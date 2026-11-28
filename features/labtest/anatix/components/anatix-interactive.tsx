@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { Gear, Sparkle } from "@/components/stage";
 
 /*
  * Partes interativas da página do Anatix (monitor ao vivo simulado e botões de
@@ -67,17 +68,11 @@ export function LiveMonitor() {
 
   return (
     <div className="relative">
-      {/* formas de fundo */}
-      <div
-        aria-hidden="true"
-        className="absolute -right-4 -top-4 size-24 rotate-12 rounded-tl-2xl rounded-br-2xl bg-accent"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute -bottom-5 -left-5 size-20 rounded-full border-2 border-dashed border-secondary/50"
-      />
+      {/* stickers da Stage UI */}
+      <Gear size={72} tone="accent" motion="spin" className="absolute -bottom-9 -right-8 z-10" />
+      <Sparkle size={40} tone="secondary" motion="float" className="absolute -left-5 -top-6 z-10" />
 
-      <div className="relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
+      <div className="stage-paper stage-shadow-lg relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
         <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
           <div className="flex items-center gap-2">
             <span className="relative flex size-2">

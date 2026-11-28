@@ -48,6 +48,8 @@ export const PUBLIC_FILES = [
   "/images/icons/Organizadores.svg",
   "/images/icons/Tecnicos.svg",
   "/images/illustrations/progress.svg",
+  "/images/illustrations/illustration_footer_light.png",
+  "/images/illustrations/illustration_footer_dark.png",
   "/images/missions/bioglow-fe/thumb-mission-01.png",
   "/images/missions/bioglow-fe/thumb-mission-02.png",
   "/images/missions/bioglow-fe/thumb-mission-03.png",

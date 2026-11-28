@@ -2,7 +2,7 @@ import { FLLIcon } from "@/components/stage/icons/FLLIcon";
 import { FTCIcon } from "@/components/stage/icons/FTCIcon";
 import { OBRIcon } from "@/components/stage/icons/OBRIcon";
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Clock, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords } from "lucide-react";
+import { Activity, BookOpen, Clock, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -104,16 +104,46 @@ export const NAVIGATION = {
     icon: OBRIcon,
     scorePath: "score",
     options: [
-      { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false },
+      { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false, update: true },
     ],
     menus: [
+      {
+        key: "resgate",
+        label: "Resgate",
+        icon: Bot,
+        new: true,
+        items: [          
+          { nome: "Anatix", path: "anatix", icon: Activity, description: "Telemetria em tempo real para monitoramento de desempenho.", update: false },
+          { nome: ".BUG: Seguidor de Linha", path: "resgate/seguidor-de-linha", icon: Bug, description: "Como criar um seguidor de linha para seu robô.", },
+          { nome: ".BUG: Desafios do resgate", path: "resgate/desafios", icon: Bug, description: "Como superar desafios da modalidade prática resgate.", },
+        ],
+      },
+      {
+        key: "artistica",
+        label: "Artística",
+        icon: Palette,
+        new: true,
+        items: [
+          { nome: "Rúbrica de Avaliação", path: "artistica/rubric", icon: NotepadText, description: "Ferramenta de avaliação interativa para modalidade artística." },
+        ],
+      },
+      {
+        key: "teorica",
+        label: "Teórica",
+        icon: GraduationCap,
+        new: true,
+        items: [
+          { nome: "Provas & Gabaritos", path: "teorica/provas", icon: GraduationCap, description: "Provas e seus gabaritos dos anos anteriores da modalidade teórica"  },
+          { nome: "Testes de Conhecimento", path: "teorica/testes", icon: BrainCircuit, description: "Testes de conhecimento para treinar e avaliar o seu desempenho" },
+        ],
+      },
       {
         key: "tools",
         label: "Ferramentas",
         icon: ToolCase,
         items: [
-          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Reavaliação de conceitos por meio de flashcards", update: false },
-          { nome: "Timers", path: "timers", icon: Clock, description: "Temporizadores para auxiliar na gestão do tempo durante os treinos", update: false },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Reavaliação de conceitos por meio de flashcards", update: true },
+          { nome: "Timers", path: "timers", icon: Clock, description: "Temporizadores para auxiliar na gestão do tempo durante os treinos", update: true },
           { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist de verificação de itens para competições, seja para preparação ou para avaliação pós-evento.", update: false },
         ],
       },
@@ -123,7 +153,7 @@ export const NAVIGATION = {
         icon: BookOpen,
         items: [
           { nome: "Documentações", path: "docs", icon: BookOpen, description: "Documentos e materiais de apoio para competição.", update: false },
-          { nome: "Bastidores", path: "bastidores", icon: Clapperboard, description: "O que sua equipe precisa para brilhar no palco. Recursos que auxiliam no desenvolvimento do seu robô.", new: false },
+          { nome: "Iniciantes", path: "begins", icon: School, description: "OBR para equipes iniciantes." },
         ],
       },
     ] satisfies NavMenuGroup[],

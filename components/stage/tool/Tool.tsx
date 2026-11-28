@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -823,4 +824,115 @@ export function useToolConfirm() {
     />
   );
   return { confirm, dialog };
+}
+
+/* ======================================================= MENU (v0.10) */
+
+export type ToolMenuItem =
+  | { label: ReactNode; icon?: ReactNode; hint?: string; danger?: boolean; disabled?: boolean; onSelect: () => void }
+  | "divider";
+
+/**
+ * ToolMenu — botão que abre uma lista de ações (menu "Arquivo" das
+ * ferramentas). Fecha com Esc, clique fora ou ao escolher; setas navegam.
+ */
+export function ToolMenu({
+  label,
+  icon,
+  items,
+  align = "start",
+  className,
+}: {
+  label: ReactNode;
+  icon?: ReactNode;
+  items: ToolMenuItem[];
+  align?: "start" | "end";
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    list.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const move = (dir: 1 | -1) => {
+    const btns = [...(list.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+    btns[(i + dir + btns.length) % btns.length]?.focus();
+  };
+
+  return (
+    <div ref={root} className={cn("relative", className)}>
+      <ToolButton
+        icon={icon}
+        iconRight={<ChevronDown className="size-3.5! opacity-60" />}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {label}
+      </ToolButton>
+      {open && (
+        <div
+          ref={list}
+          id={id}
+          role="menu"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setOpen(false);
+              root.current?.querySelector<HTMLButtonElement>("button")?.focus();
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              move(1);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              move(-1);
+            }
+          }}
+          className={cn(
+            "absolute top-full z-40 mt-1 min-w-56 overflow-hidden rounded-lg border border-base-300 bg-base-100 p-1 shadow-xl",
+            align === "end" ? "right-0" : "left-0",
+          )}
+        >
+          {items.map((it, i) =>
+            it === "divider" ? (
+              <div key={i} role="separator" className="my-1 h-px bg-base-300" />
+            ) : (
+              <button
+                key={i}
+                type="button"
+                role="menuitem"
+                disabled={it.disabled}
+                onClick={() => {
+                  setOpen(false);
+                  it.onSelect();
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors focus-visible:outline-none disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0",
+                  it.danger
+                    ? "text-error hover:bg-error/10 focus-visible:bg-error/10"
+                    : "hover:bg-base-content/[0.06] focus-visible:bg-base-content/[0.06]",
+                )}
+              >
+                <span className={cn(!it.danger && "text-base-content/60")}>{it.icon}</span>
+                <span className="flex-1">{it.label}</span>
+                {it.hint && <span className="font-mono text-[11px] text-base-content/40">{it.hint}</span>}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  );
 }

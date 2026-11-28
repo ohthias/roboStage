@@ -4,22 +4,46 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight } from "lucide-react";
-import { ButtonLink, Sparkle, StickerTag } from "@/components/stage";
-import { HERO_CONFIG } from "@/features/leagues/shared/lib/hero";
+import { ArrowRight, CircleHelp } from "lucide-react";
+import { ButtonLink, Squiggle, StickerTag, cn } from "@/components/stage";
+import { HERO_CONFIG, type HeroCallout } from "@/features/leagues/shared/lib/hero";
 
 type Competicao = keyof typeof HERO_CONFIG;
 
-/** Garante caminho absoluto: "images/x.webp" quebraria em /ftc/arena (viraria /ftc/images/...). */
-const absolute = (src: string) => (src.startsWith("/") || src.startsWith("http") ? src : `/${src}`);
+/** Cartão que flutua sobre a foto: borda forte, sombra dura e leve inclinação. */
+function Callout({ item, className, rotate }: { item: HeroCallout; className?: string; rotate: number }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      style={{ rotate: `${rotate}deg` }}
+      className={cn(
+        "group/callout absolute z-20 w-52 rounded-2xl border-2 border-base-content bg-base-100 p-3.5 shadow-[5px_5px_0_0_var(--stage-shadow)] transition-[transform,box-shadow] duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_0_var(--stage-shadow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hero-accent)] sm:w-56",
+        className,
+      )}
+    >
+      <span className="flex items-center gap-2">
+        <span
+          className="grid size-7 shrink-0 place-items-center rounded-lg text-[var(--hero-accent-content)]"
+          style={{ backgroundColor: "var(--hero-accent)" }}
+        >
+          <Icon size={15} strokeWidth={2.2} />
+        </span>
+        <span className="text-sm font-black tracking-tight">{item.titulo}</span>
+        <ArrowRight size={14} className="ml-auto text-base-content/40 transition-transform group-hover/callout:translate-x-0.5" />
+      </span>
+      <span className="mt-1.5 block text-xs leading-5 text-base-content/65">{item.texto}</span>
+    </Link>
+  );
+}
 
 /**
  * Hero das páginas de competição.
  *
- * A ilustração (PNG/WebP 1:1 com fundo transparente, recorte branco e manchas
- * próprias) é a protagonista: fica sobre uma "placa de arena" com canto
- * recortado, quadriculado na cor da competição e sombra dura, e passa um pouco
- * das bordas da placa para dar a sensação de sticker saltando do tapete.
+ * Chamada grande com a palavra de destaque na cor da competição, foto real da
+ * competição numa moldura de borda forte com sombra dura e dois cartões que
+ * flutuam sobre ela levando às ferramentas mais usadas. Mesma linguagem das
+ * seções da página (canto recortado, sombra dura, kicker mono).
  */
 export default function Hero() {
   const params = useParams();
@@ -29,100 +53,114 @@ export default function Hero() {
     paramCompeticao && paramCompeticao in HERO_CONFIG ? (paramCompeticao as Competicao) : "fll";
 
   const hero = HERO_CONFIG[competicao];
-  const vars = { "--hero-accent": hero.accent } as CSSProperties;
+  const vars = { "--hero-accent": hero.accent, "--hero-accent-content": hero.accentContent } as CSSProperties;
+  const [c1, c2] = hero.callouts;
 
   return (
-    <section
-      style={vars}
-      className="stage-noise relative isolate overflow-hidden border-b border-base-300 px-6 pb-16 pt-10 sm:pb-20 md:pt-14"
-    >
-      {/* Fundo: degradê radial na cor da competição (sem filter: blur, que pesa). */}
+    <section style={vars} className="stage-noise relative isolate overflow-hidden border-b border-base-300 px-6 pb-20 pt-10 md:pt-16">
+      {/* Fundo: linhas diagonais finas e um brilho da cor da competição atrás da foto. */}
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(60% 70% at 78% 45%, color-mix(in oklab, var(--hero-accent) 16%, transparent), transparent 70%), linear-gradient(to bottom, var(--color-base-100), color-mix(in oklab, var(--hero-accent) 6%, var(--color-base-100)))",
+            "radial-gradient(45% 60% at 80% 40%, color-mix(in oklab, var(--hero-accent) 12%, transparent), transparent 70%), repeating-linear-gradient(115deg, transparent 0 46px, color-mix(in oklab, var(--color-base-content) 5%, transparent) 46px 47px), var(--color-base-100)",
         }}
       />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-[1fr_1.05fr] lg:gap-16 [&>*]:min-w-0">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 md:grid-cols-[1fr_1fr] lg:gap-20 [&>*]:min-w-0">
         {/* ------------------------------------------------------------ TEXTO */}
-        <div className="flex flex-col items-center text-center md:items-start md:text-left">
+        <div className="flex flex-col items-start">
           <p className="stage-kicker inline-flex items-center gap-2 text-base-content/55">
             <span aria-hidden="true" className="size-2 rounded-full bg-[var(--hero-accent)]" />
             {hero.badge.toUpperCase()}
           </p>
+          <p className="mt-5 text-base font-black tracking-tight text-base-content/70 sm:text-lg">{hero.titulo}</p>
 
-          <h1 className="stage-display mt-5 text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">
-            {hero.titulo}
-            <span className="text-[var(--hero-accent)]">.</span>
+          <h1 className="stage-display mt-2 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
+            {hero.chamada.antes}{" "}
+            <span
+              className="inline-block -rotate-1 px-3 italic"
+              style={{ backgroundColor: "var(--hero-accent)", color: "var(--hero-accent-content)" }}
+            >
+              {hero.chamada.destaque}
+            </span>{" "}
+            {hero.chamada.depois}
           </h1>
-
-          <p className="mt-5 flex items-center gap-3 text-lg font-black tracking-tight text-base-content/80 sm:text-xl">
-            <span aria-hidden="true" className="h-1 w-8 shrink-0 rounded-full bg-[var(--hero-accent)]" />
-            {hero.destaque}
-          </p>
 
           <p className="mt-6 max-w-md text-base leading-relaxed text-base-content/65">{hero.descricao}</p>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-4 md:justify-start">
+          <div className="mt-9 flex flex-wrap items-center gap-3">
             <ButtonLink href={hero.ctaPrimario.href} size="lg" iconRight={<ArrowRight size={20} />}>
               {hero.ctaPrimario.label}
             </ButtonLink>
-            <Link
+            <ButtonLink
               href={hero.ctaSecundario.href}
-              className="group inline-flex items-center gap-1.5 font-semibold text-base-content/70 underline-offset-4 transition-colors hover:text-primary hover:underline"
+              size="lg"
+              tone="outline"
+              className="border-2 border-base-content shadow-[4px_4px_0_0_var(--stage-shadow)] hover:border-base-content"
             >
               {hero.ctaSecundario.label}
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            </ButtonLink>
           </div>
+
+          <Link
+            href="/help"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm text-base-content/55 underline underline-offset-4 transition-colors hover:text-[var(--hero-accent)]"
+          >
+            <CircleHelp size={14} />
+            Tem alguma dúvida?
+          </Link>
         </div>
 
-        {/* ------------------------------------------------------- ILUSTRAÇÃO */}
-        <div className="group/hero relative mx-auto w-full max-w-sm sm:max-w-md md:max-w-none">
-          {/* Placa de arena: quadriculado + canto recortado + sombra dura na cor da competição */}
-          <div
-            aria-hidden="true"
-            className="stage-paper absolute bottom-[3%] left-[16%] right-[-1%] top-[16%] rotate-3 rounded-tl-[3rem] rounded-br-[3rem] border-2 border-[color-mix(in_oklab,var(--hero-accent)_45%,transparent)] shadow-[10px_10px_0_0_var(--hero-accent)] transition-transform duration-500 ease-out motion-safe:group-hover/hero:rotate-2"
-            style={{
-              backgroundColor: "color-mix(in oklab, var(--hero-accent) 10%, var(--color-base-100))",
-              backgroundImage:
-                "linear-gradient(to right, color-mix(in oklab, var(--hero-accent) 22%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--hero-accent) 22%, transparent) 1px, transparent 1px)",
-              backgroundSize: "28px 28px",
-            }}
-          />
-
-          {/* Sombra de chão, para a ilustração "pousar" na placa */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-[22%] bottom-[9%] h-[7%] rounded-[50%] bg-base-content/15 blur-md"
-          />
-
-          {/* Wrapper com z-10: em seção texturizada o stage.css põe z-index 0 na <img>. */}
-          <div className="relative z-10 transition-transform duration-500 ease-out motion-safe:group-hover/hero:-translate-y-1.5">
+        {/* ----------------------------------------------------------- FOTO */}
+        <div className="relative mx-auto w-full max-w-md pb-6 sm:pl-6 md:max-w-none md:pl-10">
+          <figure className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border-2 border-base-content bg-base-200 shadow-[10px_10px_0_0_var(--stage-shadow)] md:aspect-[4/4.4]">
             <Image
-              src={absolute(hero.imagem)}
-              alt=""
-              width={1080}
-              height={1080}
+              src={hero.foto.src}
+              alt={hero.foto.alt}
+              fill
               priority
-              sizes="(min-width: 1152px) 560px, (min-width: 768px) 48vw, 90vw"
-              className="mx-auto aspect-square h-auto w-full max-w-[560px] object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.14)]"
+              sizes="(min-width: 1152px) 520px, (min-width: 768px) 45vw, 90vw"
+              className="object-cover"
+              style={{ objectPosition: hero.foto.posicao ?? "50% 50%" }}
             />
-          </div>
+            {hero.foto.credito && (
+              <figcaption className="absolute bottom-3 left-3 rounded-md bg-black/55 px-2 py-0.5 text-[10px] text-white/85">
+                {hero.foto.credito}
+              </figcaption>
+            )}
+          </figure>
 
-          {/* Tempero: 2 stickers no máximo */}
-          <Sparkle
-            size={44}
-            color={hero.accent}
-            motion="float"
-            className="absolute left-[2%] top-[4%] z-20 hidden sm:inline-block"
-          />
-          <StickerTag tone="ink" rotate={-6} className="absolute bottom-[1%] right-[6%] z-20">
+          <StickerTag tone="ink" rotate={-6} className="absolute -top-3 right-6 z-20">
             {hero.abr}
           </StickerTag>
+
+          {/* cartões sobre a foto (no celular ficam embaixo, empilhados) */}
+          <Callout item={c1} rotate={-4} className="left-0 top-[34%] hidden sm:block md:-left-6" />
+          <Callout item={c2} rotate={3} className="bottom-0 left-[18%] hidden sm:block md:left-[6%]" />
+
+          {/* seta tracejada ligando o texto à foto */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 60"
+            className="absolute -left-20 top-[62%] hidden w-24 text-base-content/35 lg:block"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeDasharray="5 5"
+            strokeLinecap="round"
+          >
+            <path d="M4 8 C 40 4, 70 20, 104 44" />
+            <path d="M92 44 L106 46 L102 32" strokeDasharray="none" />
+          </svg>
+          <Squiggle size={64} color={hero.accent} className="absolute -right-4 bottom-10 z-20 hidden md:inline-block" />
+
+          <div className="mt-5 grid gap-3 sm:hidden">
+            {[c1, c2].map((c) => (
+              <Callout key={c.href} item={c} rotate={0} className="!static w-full" />
+            ))}
+          </div>
         </div>
       </div>
     </section>

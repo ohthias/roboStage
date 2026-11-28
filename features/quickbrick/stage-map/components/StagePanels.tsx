@@ -1,5 +1,6 @@
 "use client";
 
+import { kit } from "@/components/stage/tool/kit-classes";
 import {
   AlertTriangle,
   BookOpen,
@@ -7,6 +8,7 @@ import {
   Star,
   Box,
   Circle,
+  Copy,
   Eraser,
   Info,
   MousePointer2,
@@ -33,8 +35,10 @@ import {
   normAngle,
   segmentSpeed,
   type Issue,
+  uid,
 } from "@/features/quickbrick/stage-map/lib/stage";
 import type { Actor, ActorKind, Pose, StageDoc } from "@/features/quickbrick/stage-map/lib/types";
+import { useToolConfirm } from "@/components/stage";
 import { setPose, type StageSelection, type Tool, type ViewOptions } from "./StageCanvas";
 
 /* ------------------------------------------------------------------ */
@@ -74,17 +78,17 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
     { key: "snap", label: "Ímã de 5 cm", hint: "Alinha posições a cada 5 cm (segure Alt para desligar)" },
   ];
   return (
-    <aside className="card card-border h-fit bg-base-100">
-      <div className="card-body gap-3 p-4">
+    <aside className={`h-fit ${kit.panel}`}>
+      <div className="flex flex-col gap-3 p-3">
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Ferramenta</div>
+          <div className={kit.section}>Ferramenta</div>
           <div className="grid grid-cols-4 gap-1.5">
             {TOOLS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTool(t.id)}
                 title={t.label}
-                className={`flex flex-col items-center gap-0.5 rounded-box border-2 p-1.5 text-[10px] transition ${
+                className={`flex flex-col items-center gap-0.5 rounded-md border-2 p-1.5 text-[10px] transition ${
                   tool === t.id ? "border-primary bg-primary/10" : "border-base-300 hover:border-primary/50"
                 }`}
               >
@@ -97,7 +101,7 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
         </div>
 
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Cor e espessura</div>
+          <div className={kit.section}>Cor e espessura</div>
           <div className="flex flex-wrap items-center gap-1.5">
             {INK_COLORS.map((c) => (
               <button
@@ -132,14 +136,14 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
         </div>
 
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Exibir</div>
+          <div className={kit.section}>Exibir</div>
           <ul className="flex flex-col gap-1">
             {toggles.map((tg) => (
               <li key={tg.key}>
                 <label className="flex cursor-pointer items-center gap-2 text-sm" title={tg.hint}>
                   <input
                     type="checkbox"
-                    className="checkbox checkbox-sm checkbox-primary"
+                    className="checkbox checkbox-xs rounded-[4px] checkbox-primary"
                     checked={view[tg.key]}
                     onChange={() => setView({ ...view, [tg.key]: !view[tg.key] })}
                   />
@@ -151,7 +155,7 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
               <label className="flex cursor-pointer items-center gap-2 text-sm" title="Pista criada na aba “Seguidor de linha”">
                 <input
                   type="checkbox"
-                  className="checkbox checkbox-sm checkbox-primary"
+                  className="checkbox checkbox-xs rounded-[4px] checkbox-primary"
                   checked={doc.trackVisible}
                   onChange={() => commit({ ...doc, trackVisible: !doc.trackVisible })}
                 />
@@ -162,7 +166,7 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
         </div>
 
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Palco</div>
+          <div className={kit.section}>Palco</div>
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -170,14 +174,14 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
                 ["depth", "Profundidade (cm)"],
               ] as const
             ).map(([k, label]) => (
-              <label key={k} className="floating-label">
+              <label key={k} className={kit.label}>
                 <span>{label}</span>
                 <input
                   type="number"
                   min={60}
                   max={2000}
                   step={10}
-                  className="input input-sm"
+                  className={`${kit.field} h-8`}
                   value={doc.stage[k]}
                   onFocus={checkpoint}
                   onChange={(e) => {
@@ -188,13 +192,13 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
               </label>
             ))}
           </div>
-          <label className="floating-label mt-3">
+          <label className={`${kit.label} mt-3`}>
             <span>Folga mínima entre atores (cm)</span>
             <input
               type="number"
               min={0}
               max={200}
-              className="input input-sm w-full"
+              className={`${kit.field} h-8 w-full`}
               value={doc.safety}
               onFocus={checkpoint}
               onChange={(e) => {
@@ -205,7 +209,7 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
           </label>
           {(doc.stage.width !== OBR.stage || doc.stage.depth !== OBR.stage) && (
             <button
-              className="btn btn-xs btn-outline btn-primary mt-2 w-full"
+              className={`${kit.btn} ${kit.xs} ${kit.soft} mt-2 w-full`}
               onClick={() => commit({ ...doc, stage: { width: OBR.stage, depth: OBR.stage } })}
             >
               Voltar ao padrão OBR (2,70 × 2,70 m)
@@ -218,7 +222,7 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
         </div>
 
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Janela de 7 min no palco</div>
+          <div className={kit.section}>Janela de 7 min no palco</div>
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -226,14 +230,14 @@ export function ToolsPanel({ doc, commit, live, checkpoint, tool, setTool, ink, 
                 ["teardownTime", "Desmontar e limpar (s)"],
               ] as const
             ).map(([k, label]) => (
-              <label key={k} className="floating-label">
+              <label key={k} className={kit.label}>
                 <span>{label}</span>
                 <input
                   type="number"
                   min={0}
                   max={600}
                   step={5}
-                  className="input input-sm"
+                  className={`${kit.field} h-8`}
                   value={doc[k]}
                   onFocus={checkpoint}
                   onChange={(e) => {
@@ -318,15 +322,15 @@ export function SidePanel(props: SideProps) {
       <Inspector {...props} frame={frame} />
 
       {/* elenco */}
-      <div className="card card-border bg-base-100">
-        <div className="card-body gap-2 p-4">
+      <div className={kit.panel}>
+        <div className="flex flex-col gap-2 p-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold">Elenco</h3>
-            <span className="badge badge-ghost badge-sm">{doc.actors.length}</span>
+            <span className={`${kit.badge} bg-base-content/[0.07] text-base-content/75`}>{doc.actors.length}</span>
           </div>
           <div className="grid grid-cols-3 gap-1">
             {(["robot", "human", "prop"] as ActorKind[]).map((k) => (
-              <button key={k} className="btn btn-xs" onClick={() => addActor(k)}>
+              <button key={k} className={`${kit.btn} ${kit.xs}`} onClick={() => addActor(k)}>
                 {KIND_ICON[k]} + {ACTOR_KIND_LABEL[k]}
               </button>
             ))}
@@ -342,7 +346,7 @@ export function SidePanel(props: SideProps) {
                   <li key={a.id}>
                     <button
                       onClick={() => setSelection({ type: "actor", id: a.id })}
-                      className={`flex w-full items-center gap-2 rounded-field px-2 py-1 text-left text-sm ${sel ? "bg-primary/10" : "hover:bg-base-200"}`}
+                      className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm ${sel ? "bg-primary/10" : "hover:bg-base-200"}`}
                     >
                       <span className="size-3 shrink-0 rounded-full" style={{ background: a.color }} />
                       <span className="opacity-60">{KIND_ICON[a.kind]}</span>
@@ -365,11 +369,11 @@ export function SidePanel(props: SideProps) {
       <RulesCard />
 
       {/* notas da cena */}
-      <div className="card card-border bg-base-100">
-        <div className="card-body gap-2 p-4">
+      <div className={kit.panel}>
+        <div className="flex flex-col gap-2 p-3">
           <h3 className="text-sm font-bold">Roteiro da cena</h3>
           <textarea
-            className="textarea textarea-sm h-20 w-full"
+            className={`${kit.field} py-1.5 h-20 w-full`}
             placeholder="Falas, deixas, música, luz…"
             value={scene.notes}
             onFocus={checkpoint}
@@ -393,15 +397,15 @@ function Inspector({
   frame,
 }: SideProps & { frame: StageDoc["scenes"][number]["frames"][number] | null }) {
   const scene = doc.scenes[sceneIdx];
+  const { confirm, dialog } = useToolConfirm();
   if (!selection) {
     return (
-      <div className="card card-border bg-base-100">
-        <div className="card-body p-4">
+      <div className={kit.panel}>
+        <div className="flex flex-col p-3">
           <h3 className="text-sm font-bold">Propriedades</h3>
           <p className="text-xs opacity-60">
-            Selecione um ator, uma marcação ou um desenho no palco. Atalhos: <kbd className="kbd kbd-xs">Del</kbd> apaga,
-            setas movem (Shift = 10 cm), <kbd className="kbd kbd-xs">Q</kbd>/<kbd className="kbd kbd-xs">E</kbd> giram,{" "}
-            <kbd className="kbd kbd-xs">espaço</kbd> toca, <kbd className="kbd kbd-xs">,</kbd>/<kbd className="kbd kbd-xs">.</kbd> trocam de quadro.
+            Selecione um ator, uma marcação ou um desenho no palco para editar. Setas movem, <kbd className="kbd kbd-xs">Q</kbd>/
+            <kbd className="kbd kbd-xs">E</kbd> giram e <kbd className="kbd kbd-xs">?</kbd> mostra todos os atalhos.
           </p>
         </div>
       </div>
@@ -428,8 +432,32 @@ function Inspector({
       for (let i = frameIdx + 1; i < scene.frames.length && !src; i++) src = scene.frames[i].poses[a.id];
       commit(setPose(doc, sceneIdx, frameIdx, a.id, src ? { ...src } : { x: doc.stage.width / 2, y: doc.stage.depth / 2, angle: 0 }));
     };
-    const removeActor = () => {
-      if (!window.confirm(`Excluir “${a.name}” de toda a apresentação?`)) return;
+    const duplicateActor = () => {
+      const id = uid();
+      const copy: Actor = { ...a, id, name: `${a.name} (cópia)` };
+      const off = Math.max(10, a.size + 5);
+      commit({
+        ...doc,
+        actors: [...doc.actors, copy],
+        scenes: doc.scenes.map((s) => ({
+          ...s,
+          frames: s.frames.map((f) => {
+            const p = f.poses[a.id];
+            if (!p) return f;
+            const x = Math.min(doc.stage.width, p.x + off);
+            return { ...f, poses: { ...f.poses, [id]: { ...p, x } } };
+          }),
+        })),
+      });
+      setSelection({ type: "actor", id });
+    };
+    const removeActor = async () => {
+      const ok = await confirm({
+        title: `Excluir “${a.name}”?`,
+        message: "Sai do elenco e de todas as cenas. Dá para desfazer com Ctrl+Z.",
+        confirmLabel: "Excluir",
+      });
+      if (!ok) return;
       commit({
         ...doc,
         actors: doc.actors.filter((x) => x.id !== a.id),
@@ -447,25 +475,25 @@ function Inspector({
     const speed = frameIdx !== null ? segmentSpeed(scene, a.id, frameIdx) : null;
 
     return (
-      <div className="card card-border bg-base-100">
-        <div className="card-body gap-3 p-4">
+      <div className={kit.panel}>
+        <div className="flex flex-col gap-3 p-3">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
+            <h3 className="flex items-center gap-2 text-[13px] font-bold">
               {KIND_ICON[a.kind]} {ACTOR_KIND_LABEL[a.kind]}
             </h3>
-            <button className="btn btn-ghost btn-xs btn-square" onClick={() => setSelection(null)} aria-label="Fechar">
+            <button className={`${kit.btn} ${kit.ghost} ${kit.xs} ${kit.square}`} onClick={() => setSelection(null)} aria-label="Fechar">
               <X size={14} />
             </button>
           </div>
           <div className="flex gap-2">
-            <label className="floating-label flex-1">
+            <label className={`${kit.label} flex-1`}>
               <span>Nome</span>
-              <input className="input input-sm w-full" value={a.name} onFocus={checkpoint} onChange={(e) => patchActor({ name: e.target.value })} />
+              <input className={`${kit.field} h-8 w-full`} value={a.name} onFocus={checkpoint} onChange={(e) => patchActor({ name: e.target.value })} />
             </label>
             <input
               type="color"
               aria-label="Cor"
-              className="h-8 w-10 cursor-pointer rounded-field"
+              className="h-8 w-10 cursor-pointer rounded-md"
               value={a.color}
               onFocus={checkpoint}
               onChange={(e) => patchActor({ color: e.target.value })}
@@ -473,7 +501,7 @@ function Inspector({
           </div>
           <div className="flex gap-2">
             <select
-              className="select select-sm flex-1"
+              className={`${kit.field} h-8 pr-6 flex-1`}
               aria-label="Tipo"
               value={a.kind}
               onChange={(e) => {
@@ -487,13 +515,13 @@ function Inspector({
                 </option>
               ))}
             </select>
-            <label className="floating-label w-28">
+            <label className={`${kit.label} w-28`}>
               <span>{a.kind === "robot" ? "Lado (cm)" : "Diâmetro (cm)"}</span>
               <input
                 type="number"
                 min={5}
                 max={300}
-                className="input input-sm w-full"
+                className={`${kit.field} h-8 w-full`}
                 value={a.size}
                 onFocus={checkpoint}
                 onChange={(e) => {
@@ -520,12 +548,12 @@ function Inspector({
                     ["angle", "Giro (°)"],
                   ] as const
                 ).map(([k, label]) => (
-                  <label key={k} className="floating-label">
+                  <label key={k} className={kit.label}>
                     <span>{label}</span>
                     <input
                       type="number"
                       step={k === "angle" ? 15 : 1}
-                      className="input input-sm w-full"
+                      className={`${kit.field} h-8 w-full`}
                       value={Math.round(pose[k] * 10) / 10}
                       onFocus={checkpoint}
                       onChange={(e) => {
@@ -545,19 +573,25 @@ function Inspector({
                   </>
                 )}
               </p>
-              <button className="btn btn-xs btn-ghost" onClick={() => commit(setPose(doc, sceneIdx, frameIdx, a.id, null))}>
+              <button className={`${kit.btn} ${kit.xs} ${kit.ghost}`} onClick={() => commit(setPose(doc, sceneIdx, frameIdx, a.id, null))}>
                 Tirar de cena neste quadro
               </button>
             </>
           ) : (
-            <button className="btn btn-sm btn-primary" onClick={placeHere}>
+            <button className={`${kit.btn} ${kit.sm} ${kit.primary}`} onClick={placeHere}>
               Colocar em cena neste quadro
             </button>
           )}
 
-          <button className="btn btn-xs btn-ghost text-error" onClick={removeActor}>
-            <Trash2 size={12} /> Excluir do elenco
-          </button>
+<div className="grid grid-cols-2 gap-1.5 border-t border-base-300 pt-2">
+            <button className={`${kit.btn} ${kit.xs}`} onClick={duplicateActor}>
+              <Copy size={12} /> Duplicar
+            </button>
+            <button className={`${kit.btn} ${kit.xs} ${kit.ghost} text-error`} onClick={removeActor}>
+              <Trash2 size={12} /> Excluir
+            </button>
+          </div>
+          {dialog}
         </div>
       </div>
     );
@@ -568,23 +602,23 @@ function Inspector({
     if (!m) return null;
     const patch = (p: Partial<typeof m>) => live({ ...doc, markings: doc.markings.map((x) => (x.id === m.id ? { ...x, ...p } : x)) });
     return (
-      <div className="card card-border bg-base-100">
-        <div className="card-body gap-3 p-4">
+      <div className={kit.panel}>
+        <div className="flex flex-col gap-3 p-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold">Marcação · {MARKING_LABEL[m.kind]}</h3>
-            <button className="btn btn-ghost btn-xs btn-square" onClick={() => setSelection(null)} aria-label="Fechar">
+            <button className={`${kit.btn} ${kit.ghost} ${kit.xs} ${kit.square}`} onClick={() => setSelection(null)} aria-label="Fechar">
               <X size={14} />
             </button>
           </div>
           <div className="flex gap-2">
-            <label className="floating-label flex-1">
+            <label className={`${kit.label} flex-1`}>
               <span>{m.kind === "text" ? "Texto" : "Rótulo"}</span>
-              <input className="input input-sm w-full" value={m.label} onFocus={checkpoint} onChange={(e) => patch({ label: e.target.value })} />
+              <input className={`${kit.field} h-8 w-full`} value={m.label} onFocus={checkpoint} onChange={(e) => patch({ label: e.target.value })} />
             </label>
             <input
               type="color"
               aria-label="Cor"
-              className="h-8 w-10 cursor-pointer rounded-field"
+              className="h-8 w-10 cursor-pointer rounded-md"
               value={m.color}
               onFocus={checkpoint}
               onChange={(e) => patch({ color: e.target.value })}
@@ -615,7 +649,7 @@ function Inspector({
             </p>
           )}
           <button
-            className="btn btn-xs btn-ghost text-error"
+            className={`${kit.btn} ${kit.xs} ${kit.ghost} text-error`}
             onClick={() => {
               commit({ ...doc, markings: doc.markings.filter((x) => x.id !== m.id) });
               setSelection(null);
@@ -632,17 +666,17 @@ function Inspector({
   if (!d) return null;
   const patch = (p: Partial<typeof d>) => live({ ...doc, drawings: doc.drawings.map((x) => (x.id === d.id ? { ...x, ...p } : x)) });
   return (
-    <div className="card card-border bg-base-100">
-      <div className="card-body gap-3 p-4">
+    <div className={kit.panel}>
+      <div className="flex flex-col gap-3 p-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold">Desenho livre</h3>
-          <button className="btn btn-ghost btn-xs btn-square" onClick={() => setSelection(null)} aria-label="Fechar">
+          <button className={`${kit.btn} ${kit.ghost} ${kit.xs} ${kit.square}`} onClick={() => setSelection(null)} aria-label="Fechar">
             <X size={14} />
           </button>
         </div>
         <label className="flex items-center gap-2 text-xs">
           Cor
-          <input type="color" className="h-7 w-10 cursor-pointer rounded-field" value={d.color} onFocus={checkpoint} onChange={(e) => patch({ color: e.target.value })} />
+          <input type="color" className="h-7 w-10 cursor-pointer rounded-md" value={d.color} onFocus={checkpoint} onChange={(e) => patch({ color: e.target.value })} />
           Espessura
           <input
             type="range"
@@ -656,7 +690,7 @@ function Inspector({
           />
         </label>
         <button
-          className="btn btn-xs btn-ghost text-error"
+          className={`${kit.btn} ${kit.xs} ${kit.ghost} text-error`}
           onClick={() => {
             commit({ ...doc, drawings: doc.drawings.filter((x) => x.id !== d.id) });
             setSelection(null);
@@ -688,13 +722,13 @@ function IssuesPanel({
     info: <Info size={14} className="mt-0.5 shrink-0 text-info" />,
   };
   return (
-    <div className="card card-border bg-base-100">
-      <div className="card-body gap-2 p-4">
+    <div className={kit.panel}>
+      <div className="flex flex-col gap-2 p-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold">Verificação</h3>
           <div className="flex gap-1">
-            {errors > 0 && <span className="badge badge-error badge-sm">{errors} erro{errors > 1 ? "s" : ""}</span>}
-            {warns > 0 && <span className="badge badge-warning badge-sm">{warns} alerta{warns > 1 ? "s" : ""}</span>}
+            {errors > 0 && <span className={`${kit.badge} bg-primary/10 text-primary`}>{errors} erro{errors > 1 ? "s" : ""}</span>}
+            {warns > 0 && <span className={`${kit.badge} bg-warning/20 text-[color-mix(in_oklab,var(--color-warning)_55%,var(--color-base-content))]`}>{warns} alerta{warns > 1 ? "s" : ""}</span>}
           </div>
         </div>
         {doc.actors.length < 1 ? (
@@ -708,7 +742,7 @@ function IssuesPanel({
             return (
               <li key={i.id}>
                 <button
-                  className="flex w-full gap-2 rounded-field px-1.5 py-1 text-left hover:bg-base-200"
+                  className="flex w-full gap-2 rounded-md px-1.5 py-1 text-left hover:bg-base-200"
                   onClick={() => {
                     if (si >= 0) goTo(si, Math.round(i.t));
                     if (i.actors[0]) setSelection({ type: "actor", id: i.actors[0] });
@@ -767,13 +801,13 @@ function ResourcesPanel({
     });
 
   return (
-    <div className="card card-border bg-base-100">
-      <div className="card-body gap-2 p-4">
+    <div className={kit.panel}>
+      <div className="flex flex-col gap-2 p-3">
         <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-sm font-bold">
+          <h3 className="flex items-center gap-1.5 text-[13px] font-bold">
             <Star size={14} className="text-accent" /> Recursos avaliados
           </h3>
-          <span className="badge badge-ghost badge-sm">
+          <span className={`${kit.badge} bg-base-content/[0.07] text-base-content/75`}>
             {doc.resources.length}/{OBR.resources} · 10 pts cada
           </span>
         </div>
@@ -785,24 +819,24 @@ function ResourcesPanel({
           {doc.resources.map((r, i) => {
             const where = shownIn(r.id);
             return (
-              <li key={r.id} className="flex flex-col gap-1 rounded-field bg-base-200/60 p-2">
+              <li key={r.id} className="flex flex-col gap-1 rounded-md bg-base-200/60 p-2">
                 <div className="flex items-center gap-1">
                   <span className="w-4 text-xs font-bold opacity-50">{i + 1}</span>
                   <input
-                    className="input input-xs flex-1"
+                    className={`${kit.field} h-7 text-xs flex-1`}
                     value={r.name}
                     placeholder="Ex.: seguir a linha, reagir ao som…"
                     onFocus={checkpoint}
                     onChange={(e) => patch(r.id, { name: e.target.value })}
                     aria-label={`Recurso ${i + 1}`}
                   />
-                  <button className="btn btn-ghost btn-xs btn-square text-error" onClick={() => remove(r.id)} aria-label="Remover recurso">
+                  <button className={`${kit.btn} ${kit.ghost} ${kit.xs} ${kit.square} text-error`} onClick={() => remove(r.id)} aria-label="Remover recurso">
                     <Trash2 size={12} />
                   </button>
                 </div>
                 <div className="flex items-center gap-1 pl-5">
                   <select
-                    className="select select-xs flex-1"
+                    className={`${kit.field} h-7 pr-6 text-xs flex-1`}
                     value={r.actorId ?? ""}
                     onChange={(e) => patch(r.id, { actorId: e.target.value || null }, "commit")}
                     aria-label="Robô que demonstra"
@@ -823,7 +857,7 @@ function ResourcesPanel({
           })}
         </ul>
         {doc.resources.length < OBR.resources && (
-          <button className="btn btn-xs" onClick={() => commit({ ...doc, resources: [...doc.resources, newResource()] })}>
+          <button className={`${kit.btn} ${kit.xs}`} onClick={() => commit({ ...doc, resources: [...doc.resources, newResource()] })}>
             + Recurso
           </button>
         )}
@@ -834,9 +868,9 @@ function ResourcesPanel({
 
 function RulesCard() {
   return (
-    <div className="card card-border bg-base-100">
-      <div className="card-body gap-2 p-4">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold">
+    <div className={kit.panel}>
+      <div className="flex flex-col gap-2 p-3">
+        <h3 className="flex items-center gap-1.5 text-[13px] font-bold">
           <BookOpen size={14} /> Regras rápidas · OBR Artística 2026
         </h3>
         <ul className="list-disc space-y-0.5 pl-4 text-[11px] leading-snug opacity-80">

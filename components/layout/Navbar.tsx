@@ -6,6 +6,8 @@ import { useParams, usePathname } from "next/navigation";
 import { ChevronDown, Menu, Trophy, X, ChevronUp, Rocket } from "lucide-react";
 
 import Logo from "../stage/layout/Logo";
+import { CompetitionLogo, hasCompetitionLogo } from "../stage/icons/CompetitionLogo";
+import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { ThemeController } from "../providers/ThemeController";
 import {
   NAVIGATION,
@@ -42,6 +44,8 @@ export function Navbar() {
   const competitionOptions = Object.entries(NAVIGATION).map(([key, value]) => ({
     key,
     label: value.label,
+    // nome por extenso no seletor (FIRST LEGO League, FIRST Tech Challenge…)
+    full: COMPETICOES[key as keyof typeof COMPETICOES]?.full ?? value.label,
     href: `/${key}`,
     icon: value.icon,
   }));
@@ -286,7 +290,7 @@ export function Navbar() {
 
                 <ul
                   tabIndex={0}
-                  className="menu dropdown-content z-[1] mt-4 w-64 rounded-box border border-base-300/60 bg-base-100 p-2 shadow-xl"
+                  className="menu dropdown-content z-[1] mt-4 w-80 rounded-box border border-base-300/60 bg-base-100 p-2 shadow-xl"
                 >
                   <li className="menu-title px-3 pb-1 pt-2">
                     <span>Escolha uma competição</span>
@@ -296,12 +300,19 @@ export function Navbar() {
                     <li key={competitionItem.key}>
                       <Link
                         href={competitionItem.href}
-                        className="rounded-lg px-3 py-2 transition-all duration-200 hover:bg-base-200/80"
+                        className="flex items-center gap-3 rounded-lg px-3 py-2 transition-all duration-200 hover:bg-base-200/80"
                       >
-                        <span>
-                          <competitionItem.icon className="opacity-60" />
+                        <span className="grid h-10 w-12 shrink-0 place-items-center">
+                          {hasCompetitionLogo(competitionItem.key) ? (
+                            <CompetitionLogo competition={competitionItem.key} className="h-7" />
+                          ) : (
+                            <competitionItem.icon className="opacity-60" />
+                          )}
                         </span>
-                        {competitionItem.label}
+                        <span className="min-w-0">
+                          <span className="block font-semibold leading-tight">{competitionItem.full}</span>
+                          <span className="block text-xs text-base-content/50">{competitionItem.label}</span>
+                        </span>
                       </Link>
                     </li>
                   ))}

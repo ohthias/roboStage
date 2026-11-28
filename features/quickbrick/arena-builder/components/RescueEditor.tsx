@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { Dices, LocateFixed } from "lucide-react";
+import { Segmented, ToolButton, ToolSection, ToolSelect, cn } from "@/components/stage";
 import {
   clampVictim,
   CORNER_LABEL,
@@ -93,28 +95,32 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
   const cornerBlocked = (c: Rescue["green"]) =>
     doorBlocksCorner(r, r.entrance, c) || doorBlocksCorner(r, r.exit, c);
 
-  function DoorControl({ label, which }: { label: string; which: "entrance" | "exit" }) {
+  // Função de render (e não componente): evita recriar um componente a cada render.
+  function doorControl(label: string, which: "entrance" | "exit") {
     const d = r[which];
     return (
-      <fieldset className="fieldset">
-        <legend className="fieldset-legend">{label}</legend>
+      <ToolSection key={which} title={label}>
         <div className="flex gap-2">
-          <select
-            className="select select-sm flex-1"
-            value={d.wall}
-            onChange={(e) => setDoor(which, { wall: e.target.value as Wall })}
-          >
-            {WALLS.map((w) => (
-              <option key={w} value={w}>
-                Parede: {WALL_LABEL[w]}
-              </option>
-            ))}
-          </select>
-          <div className="join">
+          <div className="min-w-0 flex-1">
+            <ToolSelect aria-label={`${label}: parede`} value={d.wall} onChange={(e) => setDoor(which, { wall: e.target.value as Wall })}>
+              {WALLS.map((w) => (
+                <option key={w} value={w}>
+                  Parede: {WALL_LABEL[w]}
+                </option>
+              ))}
+            </ToolSelect>
+          </div>
+          <div role="radiogroup" aria-label={`${label}: ladrilho`} className="inline-flex rounded-md border border-base-300 bg-base-200/60 p-0.5">
             {Array.from({ length: wallCells(r, d.wall) }, (_, i) => (
               <button
                 key={i}
-                className={`btn btn-sm join-item ${d.cell === i ? "btn-primary" : ""}`}
+                type="button"
+                role="radio"
+                aria-checked={d.cell === i}
+                className={cn(
+                  "h-7 min-w-7 rounded-[5px] px-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                  d.cell === i ? "bg-primary text-primary-content shadow-sm" : "text-base-content/60 hover:text-base-content",
+                )}
                 onClick={() => setDoor(which, { cell: i })}
                 title={`Ladrilho ${i + 1} da parede`}
               >
@@ -123,91 +129,79 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
             ))}
           </div>
         </div>
-      </fieldset>
+      </ToolSection>
     );
   }
 
+  const zoneSelect = (zone: "green" | "red", label: string) => (
+    <ToolSection title={label}>
+      <ToolSelect aria-label={label} value={r[zone]} onChange={(e) => setZone(zone, e.target.value as Rescue["green"])}>
+        {CORNERS.map((c) => (
+          <option key={c} value={c} disabled={cornerBlocked(c)}>
+            {CORNER_LABEL[c]}
+            {cornerBlocked(c) ? " (porta)" : ""}
+          </option>
+        ))}
+      </ToolSelect>
+    </ToolSection>
+  );
+
   return (
-    <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
-      <aside className="card card-border bg-base-100 h-fit">
-        <div className="card-body gap-2 p-4">
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Tamanho da sala</legend>
-            <div className="join w-full">
-              {(["3x3", "3x4"] as const).map((s) => (
-                <button
-                  key={s}
-                  className={`btn btn-sm join-item flex-1 ${r.size === s ? "btn-primary" : ""}`}
-                  onClick={() => changeSize(s)}
-                >
-                  {s === "3x3" ? "90 × 90 cm (3×3)" : "120 × 90 cm (3×4)"}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+    <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside className="h-fit overflow-hidden rounded-lg border border-base-300 bg-base-100">
+        <div className="flex flex-col gap-1 p-3">
+          <ToolSection title="Tamanho da sala">
+            <Segmented
+              label="Tamanho da sala"
+              value={r.size}
+              onChange={(v) => changeSize(v)}
+              className="flex w-full [&>button]:flex-1"
+              options={[
+                { value: "3x3", label: "90 × 90 cm (3×3)" },
+                { value: "3x4", label: "120 × 90 cm (3×4)" },
+              ]}
+            />
+          </ToolSection>
 
-          <DoorControl label="Entrada (fita prata)" which="entrance" />
-          <DoorControl label="Saída (fita preta)" which="exit" />
+          {doorControl("Entrada (fita prata)", "entrance")}
+          {doorControl("Saída (fita preta)", "exit")}
 
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Largura do vão: {r.doorWidth} cm</legend>
+          <ToolSection title={`Largura do vão · ${String(r.doorWidth).replace(".", ",")} cm`}>
             <input
               type="range"
               min={25}
               max={30}
               step={0.5}
               value={r.doorWidth}
+              aria-label="Largura do vão em centímetros"
               onChange={(e) => setRescue({ ...r, doorWidth: Number(e.target.value) })}
-              className="range range-xs range-primary"
+              className="range range-xs range-primary w-full"
             />
-            <p className="label text-[11px]">O manual prevê de 25 a 30 cm.</p>
-          </fieldset>
+            <p className="text-[11px] text-base-content/55">O manual prevê de 25 a 30 cm.</p>
+          </ToolSection>
 
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Área de resgate verde (vivas)</legend>
-            <select className="select select-sm w-full" value={r.green} onChange={(e) => setZone("green", e.target.value as Rescue["green"])}>
-              {CORNERS.map((c) => (
-                <option key={c} value={c} disabled={cornerBlocked(c)}>
-                  {CORNER_LABEL[c]}
-                  {cornerBlocked(c) ? " (porta)" : ""}
-                </option>
-              ))}
-            </select>
-          </fieldset>
-          <fieldset className="fieldset">
-            <legend className="fieldset-legend">Área de resgate vermelha (mortas)</legend>
-            <select className="select select-sm w-full" value={r.red} onChange={(e) => setZone("red", e.target.value as Rescue["green"])}>
-              {CORNERS.map((c) => (
-                <option key={c} value={c} disabled={cornerBlocked(c)}>
-                  {CORNER_LABEL[c]}
-                  {cornerBlocked(c) ? " (porta)" : ""}
-                </option>
-              ))}
-            </select>
-          </fieldset>
+          {zoneSelect("green", "Área de resgate verde (vivas)")}
+          {zoneSelect("red", "Área de resgate vermelha (mortas)")}
 
-          <div className="divider my-1" />
-          <div className="flex gap-2">
-            <button
-              className="btn btn-sm flex-1"
-              onClick={() => setRescue({ ...r, victims: randomVictims(r) })}
-            >
-              🎲 Sortear vítimas
-            </button>
-            <button
-              className="btn btn-sm btn-ghost flex-1"
+          <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-base-300 pt-3">
+            <ToolButton icon={<Dices />} onClick={() => setRescue({ ...r, victims: randomVictims(r) })}>
+              Sortear vítimas
+            </ToolButton>
+            <ToolButton
+              variant="ghost"
+              icon={<LocateFixed />}
               onClick={() => setRescue({ ...r, victims: defaultRescue().victims.map((v) => ({ ...v, ...clampVictim(r, v.x, v.y) })) })}
             >
               Reposicionar
-            </button>
+            </ToolButton>
           </div>
-          <p className="text-[11px] opacity-70">
+          <p className="mt-1 text-[11px] leading-4 text-base-content/55">
             Arraste as vítimas no mapa. As áreas ficam nos cantos sem entrada/saída; no Nível 2 a borda é uma barreira de 6 cm.
           </p>
         </div>
       </aside>
 
-      <div className="card card-border bg-base-100">
+      <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
         <div className="p-3">
           <svg
             ref={svgRef}
@@ -222,7 +216,7 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
             <RescueArt rescue={r} level={project.level} labels victimHandlers={{ onDown: onVictimDown, onMove: onVictimMove, onUp: onVictimUp }} />
           </svg>
 
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-xs">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-4 border-t border-base-300 pt-3 text-[12px] text-base-content/70">
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-3 w-3 rounded-full border border-slate-500 bg-slate-300" /> Vítima viva (prata) ×2
             </span>
@@ -235,7 +229,7 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-1.5 w-5 bg-slate-900" /> Fita preta (saída)
             </span>
-            <span className="opacity-70">Sala: {W} × {H} cm</span>
+            <span className="font-mono text-[11px] text-base-content/50">Sala: {W} × {H} cm</span>
           </div>
         </div>
       </div>

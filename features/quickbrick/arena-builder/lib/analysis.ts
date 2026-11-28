@@ -13,9 +13,17 @@ import { connections, DIRS, isJunction, junctionCount, sideGroups, terminalSide 
 import type { Door, Project, Rescue, Tile, Wall } from "./types";
 
 export type Level = "ok" | "warn" | "error" | "info";
+/** ladrilho apontado por uma checagem (tablado + índice 0–8) */
+export interface CellRef {
+  boardId: number;
+  idx: number;
+}
+
 export interface Check {
   level: Level;
   text: string;
+  /** ladrilhos envolvidos, para destacar no mapa */
+  cells?: CellRef[];
 }
 
 export interface ScoreLine {
@@ -35,9 +43,16 @@ export interface Analysis {
 interface Placed {
   tile: Tile;
   boardId: number;
+  idx: number;
   x: number;
   y: number;
 }
+
+const refOf = (a: Placed): CellRef => ({ boardId: a.boardId, idx: a.idx });
+const uniqRefs = (list: Placed[]): CellRef[] => {
+  const seen = new Set<string>();
+  return list.filter((a) => !seen.has(`${a.boardId}:${a.idx}`) && seen.add(`${a.boardId}:${a.idx}`)).map(refOf);
+};
 
 const key = (x: number, y: number) => `${x},${y}`;
 
@@ -48,7 +63,7 @@ function placedMap(p: Project): Map<string, Placed> {
       if (tile.shape === "empty") return;
       const x = b.col + (i % 3);
       const y = b.row + Math.floor(i / 3);
-      m.set(key(x, y), { tile, boardId: b.id, x, y });
+      m.set(key(x, y), { tile, boardId: b.id, idx: i, x, y });
     });
   }
   return m;
@@ -146,16 +161,16 @@ export function analyzePath(p: Project): Analysis {
   const finishes = all.filter((a) => a.tile.shape === "finish");
   const silvers = all.filter((a) => a.tile.shape === "silver");
   const blacks = all.filter((a) => a.tile.shape === "black");
-  const need = (label: string, n: number) =>
+  const need = (label: string, list: Placed[]) =>
     checks.push(
-      n === 1
-        ? { level: "ok", text: `${label}: 1` }
-        : { level: "error", text: `${label}: ${n} (precisa ser exatamente 1)` },
+      list.length === 1
+        ? { level: "ok", text: `${label}: 1`, cells: uniqRefs(list) }
+        : { level: "error", text: `${label}: ${list.length} (precisa ser exatamente 1)`, cells: uniqRefs(list) },
     );
-  need("Ladrilho de partida", starts.length);
-  need("Ladrilho de chegada", finishes.length);
-  need("Entrada da sala de resgate (fita prata)", silvers.length);
-  need("Saída da sala de resgate (fita preta)", blacks.length);
+  need("Ladrilho de partida", starts);
+  need("Ladrilho de chegada", finishes);
+  need("Entrada da sala de resgate (fita prata)", silvers);
+  need("Saída da sala de resgate (fita preta)", blacks);
 
 
   // fitas prata/preta encostadas nas portas da sala
@@ -185,9 +200,10 @@ export function analyzePath(p: Project): Analysis {
     const ok = t.x === o.x && t.y === o.y && t.tile.rot === facing[door.wall];
     checks.push(
       ok
-        ? { level: "ok", text: `Ladrilho da fita ${name} está junto à ${name === "prata" ? "entrada" : "saída"} da sala.` }
+        ? { level: "ok", text: `Ladrilho da fita ${name} está junto à ${name === "prata" ? "entrada" : "saída"} da sala.`, cells: [refOf(t)] }
         : {
             level: "warn",
+            cells: [refOf(t)],
             text: `O ladrilho da fita ${name} não está encostado na ${name === "prata" ? "entrada" : "saída"} da sala (posição ou giro diferentes da porta).`,
           },
     );
@@ -223,6 +239,7 @@ export function analyzePath(p: Project): Analysis {
       checks.push({
         level: "error",
         text: "A partida está ligada direto à chegada, sem passar pela sala de resgate.",
+        cells: uniqRefs([starts[0], finishes[0]]),
       });
     }
   }
@@ -238,29 +255,51 @@ export function analyzePath(p: Project): Analysis {
       );
     }
   }
+  const openLineAt: Placed[] = [];
+  const openInterAt: Placed[] = [];
   reachedAll.forEach(({ at: a, group }) => {
     for (const s of sideGroups(a.tile)[group]) {
       if (terminalSide(a.tile) === s) continue;
       if (!neighborOf(map, a, s)) {
-        if (isJunction(a.tile.shape)) openInter++;
-        else openLine++;
+        if (isJunction(a.tile.shape)) {
+          openInter++;
+          openInterAt.push(a);
+        } else {
+          openLine++;
+          openLineAt.push(a);
+        }
       }
     }
   });
   if (openLine > 0)
-    checks.push({ level: "warn", text: `${openLine} ponta(s) de linha sem continuação.` });
+    checks.push({ level: "warn", text: `${openLine} ponta(s) de linha sem continuação.`, cells: uniqRefs(openLineAt) });
   if (openInter > 0)
     checks.push({
       level: "info",
       text: `${openInter} ramo(s) de interseção sem continuação (aceitável como beco sem saída).`,
+      cells: uniqRefs(openInterAt),
     });
 
+  // ladrilhos com linha que nenhum trajeto alcança (soltos no tablado)
+  if (reachedAll.size > 0) {
+    const reachedCells = new Set([...reachedAll.values()].map((n) => key(n.at.x, n.at.y)));
+    const loose = all.filter((a) => !reachedCells.has(key(a.x, a.y)));
+    if (loose.length > 0)
+      checks.push({
+        level: "warn",
+        text: `${loose.length} ladrilho(s) com linha fora do trajeto (não ligados à partida nem à fita preta).`,
+        cells: uniqRefs(loose),
+      });
+  }
+
   // "Fim em T" sem as duas marcações verdes: o robô não sabe que deve voltar
-  const deadEnds = all.filter((a) => a.tile.shape === "deadEnd" && !(a.tile.markL && a.tile.markR)).length;
+  const deadEndList = all.filter((a) => a.tile.shape === "deadEnd" && !(a.tile.markL && a.tile.markR));
+  const deadEnds = deadEndList.length;
   if (deadEnds > 0)
     checks.push({
       level: "info",
       text: `${deadEnds} ladrilho(s) "Fim em T" sem as duas marcações verdes de beco sem saída.`,
+      cells: uniqRefs(deadEndList),
     });
 
   // tablados vazios

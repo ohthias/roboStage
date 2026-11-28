@@ -1,7 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Download, FileJson, Redo2, Undo2, Upload } from "lucide-react";
+import { Clapperboard, Download, Eraser, FileJson, FolderOpen, Import, Keyboard, Map as MapIcon, Redo2, Sparkles, Theater, Undo2, Upload } from "lucide-react";
+import {
+  IconButton,
+  InlineAlert,
+  Segmented,
+  ListItem,
+  ToolBadge,
+  ToolDialog,
+  ToolEmpty,
+  ToolButton,
+  ToolInput,
+  ToolScope,
+  Toolbar,
+  ToolbarDivider,
+  ToolbarGroup,
+  ToolbarSpacer,
+  useToolConfirm,
+} from "@/components/stage";
 import { useToast } from "@/components/providers/ToastContext";
 import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import PathEditor, { type Mode, type Selection } from "@/features/quickbrick/arena-builder/components/PathEditor";
@@ -14,25 +31,107 @@ import type { StageDoc } from "@/features/quickbrick/stage-map/lib/types";
 import StageCanvas, { setPose, type StageSelection, type Tool, type ViewOptions } from "./StageCanvas";
 import { SidePanel, ToolsPanel } from "./StagePanels";
 import Timeline from "./Timeline";
+import Rehearsal, { showElapsed } from "./Rehearsal";
+import {
+  LibraryDialog,
+  ShortcutsDialog,
+  StatusBar,
+  StatusItem,
+  useLibraryAutosave,
+  useLocalLibrary,
+  useShortcutKey,
+  type ShortcutGroup,
+} from "@/features/quickbrick/shared/components/LocalLibrary";
+import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/lib/localLibrary";
+import { defaultProject } from "@/features/quickbrick/arena-builder/lib/project";
+import { fmtClock, showDuration } from "@/features/quickbrick/stage-map/lib/stage";
 
-const STORAGE_KEY = "obr-stage-map:v1";
-const ARENA_KEY = "obr-arena-builder:v1";
+const ARENA_NS = "obr-arena-builder";
 
-/** o componente só é montado no navegador (a página espera detectar a tela), então dá para ler o armazenamento já na criação */
-function loadDoc(): StageDoc {
-  try {
-    const raw = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-    if (raw) return sanitizeDoc(JSON.parse(raw)) ?? defaultDoc();
-  } catch {
-    /* armazenamento indisponível */
-  }
-  return defaultDoc();
+/** arenas salvas no Criador de Arenas deste navegador (para importar a pista) */
+function arenaLibrary() {
+  return createLibrary<Project>(window.localStorage, {
+    ns: ARENA_NS,
+    legacyKey: "obr-arena-builder:v1",
+    sanitize: sanitizeProject,
+    fallback: defaultProject,
+    nameOf: (p) => p.name,
+  });
 }
 
+const TOOL_LABEL: Record<Tool, string> = {
+  select: "mover",
+  tape: "fita",
+  rect: "área",
+  circle: "círculo",
+  cross: "marca X",
+  text: "texto",
+  pen: "lápis",
+  eraser: "borracha",
+};
+
+const SHORTCUTS: ShortcutGroup[] = [
+  {
+    title: "Reprodução",
+    items: [
+      { keys: ["espaço"], label: "Tocar / pausar" },
+      { keys: [",", "."], label: "Quadro anterior / próximo" },
+      { keys: ["←", "→"], label: "Trocar de quadro (sem seleção)" },
+      { keys: ["Shift", "←/→"], label: "Trocar de cena no ensaio" },
+    ],
+  },
+  {
+    title: "Palco",
+    items: [
+      { keys: ["←", "↑", "→", "↓"], label: "Mover o selecionado 1 cm" },
+      { keys: ["Shift", "seta"], label: "Mover 10 cm" },
+      { keys: ["Q", "E"], label: "Girar o ator 15° (Shift = 5°)" },
+      { keys: ["Del"], label: "Tirar de cena / apagar" },
+      { keys: ["Esc"], label: "Soltar a seleção" },
+    ],
+  },
+  {
+    title: "Fita",
+    items: [
+      { keys: ["Enter"], label: "Terminar a fita" },
+      { keys: ["Backspace"], label: "Desfazer o último ponto" },
+      { keys: ["Duplo clique"], label: "Terminar a fita" },
+    ],
+  },
+  {
+    title: "Arquivo",
+    items: [
+      { keys: ["Ctrl", "Z"], label: "Desfazer" },
+      { keys: ["Ctrl", "Shift", "Z"], label: "Refazer" },
+      { keys: ["?"], label: "Esta lista" },
+    ],
+  },
+];
+
 export default function StageMap() {
-  const { value: doc, ref: docRef, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<StageDoc>(loadDoc);
+  const resetRef = useRef<(d: StageDoc) => void>(() => {});
+  const library = useLocalLibrary<StageDoc>(
+    {
+      ns: "obr-stage-map",
+      legacyKey: "obr-stage-map:v1",
+      sanitize: sanitizeDoc,
+      fallback: defaultDoc,
+      nameOf: (d) => d.name,
+      withName: (d, name) => ({ ...d, name }),
+    },
+    (d) => resetRef.current(d),
+  );
+  const { value: doc, ref: docRef, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<StageDoc>(
+    () => library.initial,
+  );
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [rehearsing, setRehearsing] = useState(false);
+  const [arenaPick, setArenaPick] = useState<LibraryItem[] | null>(null);
+  useShortcutKey(useCallback(() => setShortcutsOpen(true), []));
   const [tab, setTab] = useState<"stage" | "track">("stage");
   const { addToast } = useToast();
+  const { confirm, dialog } = useToolConfirm();
 
   /* ------------------------------ cabeça de leitura ------------------------------ */
   const [head, setHead] = useState({ scene: 0, t: 0 });
@@ -59,6 +158,16 @@ export default function StageMap() {
   const [ink, setInk] = useState({ color: "#f59e0b", width: 3 });
   const [view, setView] = useState<ViewOptions>({ grid: true, snap: true, trajectories: true, onion: true });
   const [selection, setSelection] = useState<StageSelection>(null);
+
+  // abrir outro arquivo: zera histórico, cabeça de leitura e seleção
+  useLayoutEffect(() => {
+    resetRef.current = (d) => {
+      commit(d);
+      setPlaying(false);
+      setHead({ scene: 0, t: 0 });
+      setSelection(null);
+    };
+  }, [commit]);
   const stageSvg = useRef<SVGSVGElement | null>(null);
 
   /* ------------------------------ editor de pista (PathEditor) ------------------------------ */
@@ -70,16 +179,7 @@ export default function StageMap() {
   const liveTrack = useCallback((p: Project) => live({ ...docRef.current, track: p }), [live, docRef]);
 
   /* ------------------------------ persistência ------------------------------ */
-  useEffect(() => {
-    const id = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
-      } catch {
-        /* ignora */
-      }
-    }, 300);
-    return () => clearTimeout(id);
-  }, [doc]);
+  useLibraryAutosave(library, doc);
 
   useUndoShortcuts(undo, redo);
 
@@ -253,10 +353,8 @@ export default function StageMap() {
     try {
       const d = sanitizeDoc(JSON.parse(await file.text()));
       if (!d) throw new Error();
-      commit(d);
-      goTo(0, 0);
-      setSelection(null);
-      addToast("Mapa de palco importado.");
+      library.create(d);
+      addToast(`Apresentação “${d.name}” aberta.`);
     } catch {
       addToast("Arquivo inválido: não parece um Mapa de palco.");
     }
@@ -264,21 +362,41 @@ export default function StageMap() {
 
   function importArena() {
     try {
-      const raw = localStorage.getItem(ARENA_KEY);
-      const p = raw ? sanitizeProject(JSON.parse(raw)) : null;
-      if (!p || !p.boards.some((b) => b.tiles.some((tl) => tl.shape !== "empty"))) {
+      const lib = arenaLibrary();
+      lib.init();
+      const items = lib
+        .list()
+        .filter((it) => lib.load(it.id)?.boards.some((b) => b.tiles.some((tl) => tl.shape !== "empty")));
+      if (!items.length) {
         addToast("Nenhum percurso salvo no Criador de Arenas deste navegador.");
         return;
       }
-      commit({ ...doc, track: p, trackVisible: true });
-      addToast(`Percurso “${p.name}” importado do Criador de Arenas.`);
+      if (items.length === 1) return takeArena(items[0].id);
+      setArenaPick(items);
     } catch {
       addToast("Não foi possível ler o Criador de Arenas.");
     }
   }
 
-  function clearTrack() {
-    if (!window.confirm("Apagar todas as linhas da pista?")) return;
+  function takeArena(id: string) {
+    const p = arenaLibrary().load(id);
+    setArenaPick(null);
+    if (!p) return;
+    commit({ ...docRef.current, track: p, trackVisible: true });
+    addToast(`Percurso “${p.name}” importado do Criador de Arenas.`);
+  }
+
+  function startRehearsal() {
+    setSelection(null);
+    setPlayAll(true);
+    setLoop(false);
+    setTab("stage");
+    setHead({ scene: 0, t: 0 });
+    setRehearsing(true);
+  }
+
+  async function clearTrack() {
+    if (!(await confirm({ title: "Apagar a pista?", message: "Todas as linhas do seguidor de linha somem. Dá para desfazer com Ctrl+Z.", confirmLabel: "Apagar pista" }))) return;
     commit({
       ...doc,
       track: { ...doc.track, boards: doc.track.boards.map((b) => ({ ...b, tiles: b.tiles.map(() => emptyTile()) })) },
@@ -292,77 +410,123 @@ export default function StageMap() {
     addToast("Exemplo carregado — repare na colisão marcada na cena 2.");
   }
 
-  function reset() {
-    if (!window.confirm("Limpar todo o mapa de palco (marcações, desenhos, pista, elenco e cenas)?")) return;
-    commit(defaultDoc());
+  async function clearAll() {
+    if (
+      !(await confirm({
+        title: "Limpar todo o mapa de palco?",
+        message: "Marcações, desenhos, pista, elenco e cenas voltam ao começo. Dá para desfazer com Ctrl+Z.",
+        confirmLabel: "Limpar tudo",
+      }))
+    )
+      return;
+    commit({ ...defaultDoc(), name: doc.name });
     goTo(0, 0);
     setSelection(null);
     addToast("Mapa de palco limpo.");
   }
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-4 px-4">
-      <header className="navbar min-h-0 flex-wrap gap-3 rounded-box bg-base-100 px-4 py-3 shadow-sm">
-        <div className="flex flex-1 flex-wrap items-center gap-3">
-          <label className="floating-label">
-            <span>Nome da apresentação</span>
-            <input
+    <ToolScope className="mx-auto flex w-full flex-col gap-4 bg-transparent px-4">
+      {dialog}
+      <LibraryDialog
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        library={library}
+        noun={{ one: "apresentação", many: "apresentações", gender: "a" }}
+        icon={<Theater />}
+        onNew={() => library.create({ ...defaultDoc(), name: "Nova apresentação" })}
+      />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} groups={SHORTCUTS} />
+      <ToolDialog open={!!arenaPick} onClose={() => setArenaPick(null)} title="Importar percurso" description="Escolha uma arena salva no Criador de Arenas deste navegador. A sala de resgate fica de fora.">
+        {arenaPick && arenaPick.length ? (
+          <div className="-mx-1 flex flex-col gap-0.5">
+            {arenaPick.map((it) => (
+              <ListItem key={it.id} leading={<MapIcon />} title={it.name} onClick={() => takeArena(it.id)} />
+            ))}
+          </div>
+        ) : (
+          <ToolEmpty title="Nenhuma arena" />
+        )}
+      </ToolDialog>
+      {rehearsing && (
+        <Rehearsal
+          doc={doc}
+          docRef={docRef}
+          sceneIdx={sceneIdx}
+          t={t}
+          frameIdx={frameIdx}
+          playing={playing}
+          togglePlay={togglePlay}
+          goTo={goTo}
+          onClose={() => {
+            setPlaying(false);
+            setRehearsing(false);
+          }}
+        />
+      )}
+      <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
+        <Toolbar label="Mapa de palco" className="gap-2 border-b-0 px-3 py-2">
+          <ToolbarGroup className="gap-2">
+            <ToolButton icon={<FolderOpen />} onClick={() => setLibraryOpen(true)} title="Minhas apresentações">
+              Apresentações
+            </ToolButton>
+            <ToolInput
               aria-label="Nome da apresentação"
-              className="input input-sm w-56"
+              icon={<Theater />}
+              className="w-56"
               value={doc.name}
               placeholder="Nome da apresentação"
               onFocus={checkpoint}
               onChange={(e) => live({ ...doc, name: e.target.value })}
             />
-          </label>
-          <div role="tablist" className="tabs tabs-box tabs-sm w-fit bg-base-200">
-            <button role="tab" className={`tab ${tab === "stage" ? "tab-active" : ""}`} onClick={() => setTab("stage")}>
-              Palco e cenas
-            </button>
-            <button role="tab" className={`tab ${tab === "track" ? "tab-active" : ""}`} onClick={() => setTab("track")}>
-              Seguidor de linha
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="join gap-0.5">
-            <button className="btn btn-sm join-item" onClick={undo} disabled={!canUndo} title="Desfazer (Ctrl+Z)">
-              <Undo2 size={16} />
-            </button>
-            <button className="btn btn-sm join-item" onClick={redo} disabled={!canRedo} title="Refazer (Ctrl+Shift+Z)">
-              <Redo2 size={16} />
-            </button>
-          </div>
-          <button className="btn btn-sm" onClick={loadSample}>
-            Exemplo
-          </button>
-          <div className="join">
-            <button className="btn btn-sm join-item" onClick={() => fileInput.current?.click()} title="Abrir arquivo .json">
-              <Upload size={14} /> Abrir
-            </button>
-            <button className="btn btn-sm join-item" onClick={exportJson} title="Salvar arquivo .json para compartilhar com a equipe">
-              <FileJson size={14} /> Salvar
-            </button>
-          </div>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importJson(f);
-              e.target.value = "";
-            }}
-          />
-          <button className="btn btn-sm btn-ghost text-error" onClick={reset}>
-            Limpar tudo
-          </button>
-          <button onClick={exportPng} className="btn btn-sm btn-primary">
-            <Download size={14} /> PNG ({tab === "stage" ? `quadro ${(frameIdx ?? Math.round(t)) + 1}` : "pista"})
-          </button>
-        </div>
-      </header>
+            <Segmented
+              label="Área"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "stage", label: "Palco e cenas" },
+                { value: "track", label: "Seguidor de linha" },
+              ]}
+            />
+          </ToolbarGroup>
+          <ToolbarSpacer />
+          <ToolbarGroup className="gap-1">
+            <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={undo} disabled={!canUndo} />
+            <IconButton label="Refazer (Ctrl+Shift+Z)" icon={<Redo2 />} onClick={redo} disabled={!canRedo} />
+            <IconButton label="Atalhos de teclado (?)" icon={<Keyboard />} onClick={() => setShortcutsOpen(true)} />
+            <ToolbarDivider />
+            <ToolButton variant="secondary" icon={<Clapperboard />} onClick={startRehearsal} title="Ver a apresentação inteira em tela cheia, com relógio">
+              Ensaiar
+            </ToolButton>
+            <ToolButton icon={<Sparkles />} onClick={loadSample}>
+              Exemplo
+            </ToolButton>
+            <ToolButton icon={<Upload />} onClick={() => fileInput.current?.click()} title="Abrir arquivo .json">
+              Abrir
+            </ToolButton>
+            <ToolButton icon={<FileJson />} onClick={exportJson} title="Salvar arquivo .json para compartilhar com a equipe">
+              Salvar .json
+            </ToolButton>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importJson(f);
+                e.target.value = "";
+              }}
+            />
+            <ToolButton variant="danger" icon={<Eraser />} onClick={clearAll}>
+              Limpar tudo
+            </ToolButton>
+            <ToolButton variant="primary" icon={<Download />} onClick={exportPng}>
+              PNG ({tab === "stage" ? `quadro ${(frameIdx ?? Math.round(t)) + 1}` : "pista"})
+            </ToolButton>
+          </ToolbarGroup>
+        </Toolbar>
+      </div>
 
       {tab === "stage" ? (
         <div className="grid items-start gap-4 xl:grid-cols-[250px_1fr] 2xl:grid-cols-[250px_1fr_330px]">
@@ -382,7 +546,7 @@ export default function StageMap() {
           </div>
 
           <main className="flex min-w-0 flex-col gap-3">
-            <div className="card card-border overflow-auto bg-base-100">
+            <div className="overflow-auto rounded-lg border border-base-300 bg-base-100">
               <StageCanvas
                 doc={doc}
                 docRef={docRef}
@@ -400,9 +564,26 @@ export default function StageMap() {
                 issues={issues}
                 svgRef={stageSvg}
               />
+              <StatusBar className="font-sans">
+                <StatusItem label="cena">
+                  {sceneIdx + 1}/{doc.scenes.length}
+                </StatusItem>
+                <StatusItem label="quadro">
+                  {frameIdx !== null ? `${frameIdx + 1}/${scene.frames.length}` : `${(t + 1).toFixed(1)}/${scene.frames.length}`}
+                </StatusItem>
+                <StatusItem label="tempo">
+                  {fmtClock(showElapsed(doc, sceneIdx, t))} de {fmtClock(showDuration(doc))}
+                </StatusItem>
+                <StatusItem label="em cena">{Object.keys(scene.frames[Math.min(scene.frames.length - 1, Math.round(t))].poses).length}</StatusItem>
+                <StatusItem label="ferramenta">{TOOL_LABEL[tool]}</StatusItem>
+                {issues.filter((i) => i.level === "error").length > 0 && (
+                  <StatusItem tone="error">{issues.filter((i) => i.level === "error").length} erro(s)</StatusItem>
+                )}
+                <span className="ml-auto text-base-content/45">? atalhos</span>
+              </StatusBar>
               {frameIdx !== null && scene.frames[frameIdx].note && (
-                <div className="border-t border-base-300 px-4 py-2 text-sm">
-                  <span className="badge badge-info badge-sm mr-2">Quadro {frameIdx + 1}</span>
+                <div className="flex items-center gap-2 border-t border-base-300 px-4 py-2 text-[13px]">
+                  <ToolBadge tone="info">Quadro {frameIdx + 1}</ToolBadge>
                   {scene.frames[frameIdx].note}
                 </div>
               )}
@@ -443,18 +624,22 @@ export default function StageMap() {
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="alert alert-soft alert-info flex flex-wrap items-center gap-3 text-sm">
-            <span className="flex-1">
-              Monte aqui as linhas que os robôs seguidores vão percorrer. Cada quadrícula tem 30 cm e cada peça 3×3 tem 90 cm, o mesmo
-              tamanho dos painéis de MDF do palco. Só o que estiver dentro da área azul (o palco) aparece na aba <b>Palco e cenas</b>.
-            </span>
-            <button className="btn btn-sm" onClick={importArena}>
-              Importar do Criador de Arenas
-            </button>
-            <button className="btn btn-sm btn-ghost text-error" onClick={clearTrack}>
-              Limpar pista
-            </button>
-          </div>
+          <InlineAlert
+            type="info"
+            action={
+              <div className="flex flex-wrap gap-1.5">
+                <ToolButton icon={<Import />} onClick={importArena}>
+                  Importar do Criador de Arenas
+                </ToolButton>
+                <ToolButton variant="danger" icon={<Eraser />} onClick={clearTrack}>
+                  Limpar pista
+                </ToolButton>
+              </div>
+            }
+          >
+            Monte aqui as linhas que os robôs seguidores vão percorrer. Cada quadrícula tem 30 cm e cada peça 3×3 tem 90 cm, o mesmo
+            tamanho dos painéis de MDF do palco. Só o que estiver dentro da área azul (o palco) aparece na aba <b>Palco e cenas</b>.
+          </InlineAlert>
           <PathEditor
             project={doc.track}
             commit={commitTrack}
@@ -473,6 +658,6 @@ export default function StageMap() {
           />
         </div>
       )}
-    </div>
+    </ToolScope>
   );
 }

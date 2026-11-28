@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { collides, rotateBoard, rotatedIndex, emptyBoard } from "@/features/quickbrick/arena-builder/lib/project";
 import { roomCols, roomRows, roomH, roomW, WALL_T } from "@/features/quickbrick/arena-builder/lib/rescue";
 import {
@@ -17,10 +17,15 @@ import {
   rotateTile,
   setShape,
   SHAPE_GROUPS,
+  SHAPE_LABEL,
   SHAPES,
   toggleHazard,
 } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { StatusBar, StatusItem } from "@/features/quickbrick/shared/components/LocalLibrary";
+import type { CellRef } from "@/features/quickbrick/arena-builder/lib/analysis";
+import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@/components/stage";
 import RescueArt from "./RescueArt";
 import { SvgDefs, TileArt, TilePreview } from "./TileSvg";
 
@@ -49,7 +54,17 @@ interface Props {
   boardLabel?: string;
   /** destaca uma área a partir da origem (em cm), ex.: o palco do Mapa de palco */
   area?: { w: number; h: number; label: string };
+  /** ladrilhos destacados (problema clicado no painel de verificação) */
+  highlight?: CellRef[];
+  /** itens extras na barra de status (pontuação, problemas) */
+  status?: ReactNode;
+  /** conteúdo abaixo do painel do ladrilho, na coluna da direita (ex.: verificação) */
+  sidebar?: ReactNode;
 }
+
+const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
+/** formas da linha base, na ordem dos atalhos 1–9 */
+const BASE_SHAPES = SHAPES.filter((s) => s.group === "base");
 
 const PAD_TOP = 16;
 
@@ -61,6 +76,15 @@ export default function PathEditor(props: Props) {
   const [hover, setHover] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [hoverCell, setHoverCell] = useState<{ boardId: number; idx: number } | null>(null);
+  const clipboard = useRef<Tile | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const flash = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice((n) => (n === msg ? null : n)), 1800);
+  };
+  const highlighted = new Set((props.highlight ?? []).map((c) => `${c.boardId}:${c.idx}`));
 
   const selTile =
     selection &&
@@ -83,6 +107,42 @@ export default function PathEditor(props: Props) {
           : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? fn(t) : t)) },
       ),
     });
+  }
+
+  /** escolhe uma peça da paleta: vira o pincel (clicar de novo volta a selecionar) */
+  function pickShape(shape: Tile["shape"]) {
+    if (mode === "paint" && brush.shape === shape) {
+      setMode("select");
+      return;
+    }
+    setBrush(setShape(brush, shape));
+    setMode("paint");
+  }
+
+  /** conta-gotas: o ladrilho vira o pincel */
+  function pickBrush(t: Tile) {
+    setBrush({ ...t, hazards: [...t.hazards] });
+    setMode("paint");
+    flash(`Pincel: ${SHAPE_LABEL[t.shape]}`);
+  }
+
+  function setTile(boardId: number, idx: number, t: Tile) {
+    commit({
+      ...project,
+      boards: project.boards.map((b) =>
+        b.id !== boardId ? b : { ...b, tiles: b.tiles.map((x, i) => (i === idx ? { ...t, hazards: [...t.hazards] } : x)) },
+      ),
+    });
+  }
+
+  /** ladrilho vizinho no espaço de trabalho (pode estar em outro tablado) */
+  function neighborCell(sel: Selection, dx: number, dy: number): Selection | null {
+    const b = project.boards.find((x) => x.id === sel.boardId);
+    if (!b) return null;
+    const x = b.col + (sel.idx % 3) + dx;
+    const y = b.row + Math.floor(sel.idx / 3) + dy;
+    const nb = project.boards.find((o) => x >= o.col && x < o.col + 3 && y >= o.row && y < o.row + 3);
+    return nb ? { boardId: nb.id, idx: (y - nb.row) * 3 + (x - nb.col) } : null;
   }
 
   function paintCell(boardId: number, idx: number) {
@@ -208,6 +268,43 @@ export default function PathEditor(props: Props) {
 
   function onKeyDown(e: React.KeyboardEvent) {
     const k = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    const arrows: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+    if (mod && k === "c" && selTile && mode === "select") {
+      e.preventDefault();
+      clipboard.current = { ...selTile, hazards: [...selTile.hazards] };
+      flash(`Copiado: ${SHAPE_LABEL[selTile.shape]}`);
+      return;
+    }
+    if (mod && k === "v" && selection && clipboard.current && mode === "select") {
+      e.preventDefault();
+      setTile(selection.boardId, selection.idx, clipboard.current);
+      flash("Colado");
+      return;
+    }
+    if (mod || e.altKey) return;
+    if (arrows[k] && selection && mode === "select") {
+      e.preventDefault();
+      const n = neighborCell(selection, ...arrows[k]);
+      if (n) setSelection(n);
+      return;
+    }
+    if (k === "b") {
+      setMode(mode === "paint" ? "select" : "paint");
+      return;
+    }
+    if (k === "i" && selTile && mode === "select") {
+      pickBrush(selTile);
+      return;
+    }
+    if (/^[1-9]$/.test(k) && BASE_SHAPES[Number(k) - 1]) {
+      e.preventDefault();
+      setBrush(setShape(brush, BASE_SHAPES[Number(k) - 1].id));
+      setMode("paint");
+      return;
+    }
+    if (k === "+" || k === "=") return setZoom((z) => ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(z) + 1)]);
+    if (k === "-") return setZoom((z) => ZOOMS[Math.max(0, ZOOMS.indexOf(z) - 1)]);
     if (k === "r") {
       e.preventDefault();
       patchTarget((t) => rotateTile(t, e.shiftKey ? -1 : 1));
@@ -215,7 +312,8 @@ export default function PathEditor(props: Props) {
       e.preventDefault();
       patchTarget(() => emptyTile());
     } else if (k === "escape") {
-      setSelection(null);
+      if (mode === "paint") setMode("select");
+      else setSelection(null);
     }
   }
 
@@ -231,9 +329,11 @@ export default function PathEditor(props: Props) {
     width: number;
     title: string;
     sub: string;
-    action?: { label: string; run: () => void };
+    actions?: { label: string; title: string; run: () => void; danger?: boolean }[];
   }) {
-    const { k, y, width, title, sub, action } = props;
+    const { k, y, width, title, sub, actions = [] } = props;
+    const BTN = 13;
+    const actionsW = actions.length * (BTN + 1);
     return (
       <g
         className="transition-opacity duration-150"
@@ -255,175 +355,105 @@ export default function PathEditor(props: Props) {
         <text x="3" y={y + 5} fontSize="4" fontWeight="700" fill="#fff" pointerEvents="none">
           ⠿ {title}
         </text>
-        <text x={action ? width - 22 : width - 3} y={y + 4.9} fontSize="3" textAnchor="end" fill="#cbd5e1" pointerEvents="none">
+        <text x={width - 3 - actionsW} y={y + 4.9} fontSize="3" textAnchor="end" fill="#cbd5e1" pointerEvents="none">
           {sub}
         </text>
-        {action && (
-          <g
-            className="cursor-pointer"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={action.run}
-          >
-            <rect x={width - 20} y={y + 1} width="19" height="5.4" rx="1.2" fill="#0ea5e9" />
-            <text x={width - 10.5} y={y + 4.9} fontSize="3.1" fontWeight="700" textAnchor="middle" fill="#fff">
-              {action.label}
-            </text>
-          </g>
-        )}
+        {actions.map((a, i) => {
+          const x = width - 1 - (actions.length - i) * (BTN + 1);
+          return (
+            <g key={a.label} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={a.run}>
+              <title>{a.title}</title>
+              <rect x={x} y={y + 1} width={BTN} height="5.4" rx="1.2" fill={a.danger ? "#dc2626" : "#0ea5e9"} />
+              <text x={x + BTN / 2} y={y + 4.9} fontSize="3" fontWeight="700" textAnchor="middle" fill="#fff" pointerEvents="none">
+                {a.label}
+              </text>
+            </g>
+          );
+        })}
       </g>
     );
   }
 
   return (
-    <div ref={rootRef} className="grid gap-4 outline-none xl:grid-cols-[280px_1fr]" onKeyDown={onKeyDown} tabIndex={0}>
-      {/* ----------------------------- caixa de ferramentas ----------------------------- */}
-      <aside className="card card-border bg-base-100 h-fit">
-        <div className="card-body gap-3 p-4">
-          <div className="tabs tabs-box w-full bg-base-200 tabs-sm">
-            <button
-              className={`tab flex-1 ${mode === "select" ? "tab-active" : ""}`}
-              onClick={() => setMode("select")}
-            >
-              Selecionar
-            </button>
-            <button
-              className={`tab flex-1 ${mode === "paint" ? "tab-active" : ""}`}
-              onClick={() => setMode("paint")}
-            >
-              Pincel
-            </button>
-          </div>
-          <p className="text-xs opacity-70">
-            {mode === "paint"
-              ? "Escolha a peça abaixo e clique (ou arraste) sobre os ladrilhos para pintar."
-              : selection
-                ? `Editando: ${boardLabel} ${selection.boardId} · linha ${Math.floor(selection.idx / 3) + 1}, coluna ${(selection.idx % 3) + 1}`
-                : "Clique em um ladrilho para editá-lo. Duplo clique gira 90°."}
-          </p>
-
-          <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Linha</div>
-            {SHAPE_GROUPS.map((g) => {
-              const items = SHAPES.filter((s) => s.group === g.id);
-              const grid = (
-                <div className="grid grid-cols-3 gap-2">
-                  {items.map((s) => {
-                    const active = target?.shape === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        title={`${s.label} — ${s.hint}`}
-                        disabled={!target}
-                        onClick={() => patchTarget((t) => setShape(t, s.id))}
-                        className={`flex flex-col items-center gap-1 rounded-box border-2 p-1.5 text-[10px] leading-tight transition ${
-                          active ? "border-primary bg-primary/10" : "border-base-300 hover:border-primary/50"
-                        } disabled:opacity-40`}
-                      >
-                        <TilePreview
-                          className="h-10 w-10"
-                          tile={{ shape: s.id, rot: 0, hazards: [], markL: false, markR: false }}
-                        />
-                        <span className="text-center">{s.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-              if (g.id === "base") return <div key={g.id}>{grid}</div>;
-              const hasActive = items.some((s) => s.id === target?.shape);
-              return (
-                <details key={g.id} className="group mt-2" open={hasActive || undefined}>
-                  <summary className="mb-1 cursor-pointer select-none text-[11px] font-medium opacity-70 hover:opacity-100">
-                    {g.label} <span className="opacity-60">({items.length})</span>
-                  </summary>
-                  {grid}
-                </details>
-              );
-            })}
-          </div>
-
-          <div className="join w-full">
-            <button className="btn btn-sm join-item flex-1" disabled={!target || target.shape === "empty"} onClick={() => patchTarget((t) => rotateTile(t, -1))}>
-              ↺ Girar
-            </button>
-            <button className="btn btn-sm join-item flex-1" disabled={!target || target.shape === "empty"} onClick={() => patchTarget((t) => rotateTile(t, 1))}>
-              Girar ↻
-            </button>
-          </div>
-          <p className="-mt-1 text-[11px] opacity-60">Atalhos: <kbd className="kbd kbd-xs">R</kbd> gira · <kbd className="kbd kbd-xs">Del</kbd> apaga</p>
-
-          <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Perigos</div>
-            <ul className="flex flex-col gap-1">
-              {HAZARDS.map((h) => {
-                const ok = !!target && hazardAllowed(target.shape, h.id) && !isBuiltinHazard(target.shape, h.id);
-                return (
-                  <li key={h.id}>
-                    <label
-                      title={h.hint}
-                      className={`flex cursor-pointer items-center gap-2 rounded-field px-1 py-0.5 text-sm ${ok ? "" : "opacity-40"}`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-sm checkbox-primary"
-                        disabled={!ok}
-                        checked={!!target?.hazards.includes(h.id)}
-                        onChange={() => patchTarget((t) => toggleHazard(t, h.id))}
-                      />
-                      <span className="flex-1">{h.label}</span>
-                      <span className="badge badge-ghost badge-sm">{h.points} pts</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-1 text-[11px] opacity-60">
-              Gap e lombada valem em qualquer ladrilho com linha (a “Tracejada” já conta como gap). Obstáculo, rampa, gangorra e passagem, só em retas.
-            </p>
-          </div>
-
-          <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">Marcações verdes</div>
-            {target && canHaveMarks(target.shape) ? (
-              <div className="grid w-fit grid-cols-2 gap-x-4 gap-y-1">
-                {markSlots(target.shape).map((m) => (
-                  <label key={m.key} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-sm checkbox-success"
-                      checked={!!target[m.key]}
-                      onChange={() => patchTarget((t) => ({ ...t, [m.key]: !t[m.key] }))}
-                    />
-                    {m.label}
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <div className="flex gap-3 opacity-40">
-                {["Esquerda", "Direita"].map((l) => (
-                  <label key={l} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="checkbox checkbox-sm checkbox-success" disabled checked={false} readOnly />
-                    {l}
-                  </label>
-                ))}
-              </div>
+    <div
+      ref={rootRef}
+      className="grid items-start gap-4 outline-none lg:grid-cols-[11.5rem_minmax(0,1fr)] xl:grid-cols-[11.5rem_minmax(0,1fr)_17.5rem] 2xl:grid-cols-[13rem_minmax(0,1fr)_19rem]"
+      onKeyDown={onKeyDown}
+      tabIndex={0}
+    >
+      {/* ------------------------------- paleta ------------------------------- */}
+      <aside aria-label="Paleta de peças" className="h-fit overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:sticky lg:top-4">
+        <div className="border-b border-base-300 p-2">
+          <button
+            type="button"
+            aria-pressed={mode === "select"}
+            onClick={() => setMode("select")}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+              mode === "select" ? "bg-primary/10 text-primary" : "hover:bg-base-content/[0.05]",
             )}
-            <p className="mt-1 text-[11px] opacity-60">
-              {(target && MARK_HINT[target.shape]) ??
-                "Só onde a linha se ramifica: interseções T e +, “Fim em T” e círculos."}
-            </p>
-          </div>
+          >
+            <MousePointer2 className="size-4" />
+            Selecionar
+            <span className="ml-auto font-mono text-[10px] text-base-content/40">Esc</span>
+          </button>
+        </div>
+        <div className="p-2">
+          <p className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Pintar com</p>
+          {SHAPE_GROUPS.map((g) => {
+            const items = SHAPES.filter((x) => x.group === g.id);
+            const grid = (
+              <div className="grid grid-cols-3 gap-1">
+                {items.map((sh) => {
+                  const active = mode === "paint" && brush.shape === sh.id;
+                  const n = g.id === "base" ? BASE_SHAPES.findIndex((x) => x.id === sh.id) + 1 : 0;
+                  return (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      title={`${sh.label}: ${sh.hint}${n ? ` (tecla ${n})` : ""}`}
+                      aria-pressed={active}
+                      onClick={() => pickShape(sh.id)}
+                      className={cn(
+                        "relative flex flex-col items-center gap-0.5 rounded-md border p-1 text-[10px] font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                        active ? "border-primary bg-primary/10 text-primary" : "border-transparent hover:border-base-300 hover:bg-base-200/60",
+                      )}
+                    >
+                      <TilePreview
+                        className="size-10"
+                        tile={{ shape: sh.id, rot: active ? brush.rot : 0, hazards: [], markL: false, markR: false }}
+                      />
+                      <span className="line-clamp-2 text-center">{sh.label}</span>
+                      {n > 0 && <span className="absolute left-1 top-0.5 font-mono text-[9px] text-base-content/35">{n}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+            if (g.id === "base") return <div key={g.id}>{grid}</div>;
+            const hasActive = mode === "paint" && items.some((x) => x.id === brush.shape);
+            return (
+              <details key={g.id} name="shape-palette-groups" className="group mt-1.5 border-t border-base-300 pt-1.5" open={hasActive || undefined}>
+                <summary className="flex cursor-pointer select-none items-center gap-1.5 rounded px-1 py-1 text-[12px] font-semibold text-base-content/65 hover:text-base-content">
+                  {g.label}
+                  <ToolBadge className="ml-auto">{items.length}</ToolBadge>
+                </summary>
+                <div className="pt-1">{grid}</div>
+              </details>
+            );
+          })}
         </div>
       </aside>
 
       {/* ----------------------------- espaço de trabalho ----------------------------- */}
       <div className="flex min-w-0 flex-col gap-3">
-        <div className="card card-border overflow-auto bg-base-100">
-          <div className="relative">
+        <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
+          <div className="relative max-h-[80vh] overflow-auto">
             <svg
               ref={svgRef}
               viewBox={`-2 ${-PAD_TOP} ${W + 4} ${H + PAD_TOP + 2}`}
-              className="arena-canvas mx-auto block w-full min-w-[720px] max-w-[1500px]"
+              className="arena-canvas mx-auto block"
+              style={{ width: `${100 * zoom}%`, minWidth: 720 * zoom, maxWidth: zoom > 1 ? "none" : 1500 }}
               role="img"
               aria-label="Espaço de trabalho com 3 tablados de 3 por 3 ladrilhos e a sala de resgate"
             >
@@ -485,7 +515,7 @@ export default function PathEditor(props: Props) {
                     width: roomW(project.rescue) + WALL_T * 2,
                     title: "Sala de resgate",
                     sub: `${roomW(project.rescue)}×${roomH(project.rescue)} cm`,
-                    action: { label: "✎ editar", run: () => onEditRescue?.() },
+                    actions: [{ label: "editar", title: "Editar a sala de resgate", run: () => onEditRescue?.() }],
                   })}
                 </g>
               </g>
@@ -515,15 +545,18 @@ export default function PathEditor(props: Props) {
                             width="30"
                             height="30"
                             fill="transparent"
-                            className="no-export cursor-pointer hover:fill-sky-500/10"
-                            onPointerDown={() => {
+                            className={cn("no-export cursor-pointer hover:fill-sky-500/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
+                            onPointerDown={(e) => {
+                              rootRef.current?.focus();
+                              if (e.altKey) return pickBrush(t);
                               if (mode === "paint") paintCell(b.id, i);
                               else setSelection({ boardId: b.id, idx: i });
-                              rootRef.current?.focus();
                             }}
                             onPointerEnter={(e) => {
+                              setHoverCell({ boardId: b.id, idx: i });
                               if (mode === "paint" && e.buttons === 1) paintCell(b.id, i);
                             }}
+                            onPointerLeave={() => setHoverCell((h) => (h?.boardId === b.id && h.idx === i ? null : h))}
                             onDoubleClick={() => {
                               if (mode === "select") {
                                 setSelection({ boardId: b.id, idx: i });
@@ -539,6 +572,20 @@ export default function PathEditor(props: Props) {
                               }
                             }}
                           />
+                          {highlighted.has(`${b.id}:${i}`) && (
+                            <rect
+                              className="no-export animate-pulse"
+                              x="1"
+                              y="1"
+                              width="28"
+                              height="28"
+                              rx="2"
+                              fill="rgb(239 68 68 / 0.12)"
+                              stroke="#ef4444"
+                              strokeWidth="1.4"
+                              pointerEvents="none"
+                            />
+                          )}
                           {selected && (
                             <rect
                               className="no-export"
@@ -557,69 +604,218 @@ export default function PathEditor(props: Props) {
                       );
                     })}
                     <g className="no-export">
-                      {renderHandle({ k: key, y: -7.4, width: 90, title: `${boardLabel} ${b.id}`, sub: `${b.col * 30}, ${b.row * 30} cm` })}
+                      {renderHandle({
+                        k: key,
+                        y: -7.4,
+                        width: 90,
+                        title: `${boardLabel} ${b.id}`,
+                        sub: `${b.col * 30}, ${b.row * 30} cm`,
+                        actions: [
+                          { label: "girar", title: `Girar ${boardLabel.toLowerCase()} 90°`, run: () => turnBoard(b.id) },
+                          { label: "limpar", title: `Limpar ${boardLabel.toLowerCase()}`, run: () => clearBoard(b.id), danger: true },
+                        ],
+                      })}
                     </g>
                   </g>
                 );
               })}
             </svg>
-            <p className="text-center text-[11px] absolute bottom-2 left-0 w-full pointer-events-none z-10 text-slate-500">
-              {showRoom
-                ? "Passe o mouse sobre um tablado ou sobre a sala para ver a legenda e arrastá-lo (encaixa a cada 30 cm)."
-                : "Passe o mouse sobre uma peça para ver a legenda e arrastá-la (encaixa a cada 30 cm)."}
-            </p>
           </div>
+          <StatusBar className="font-sans">
+            <StatusItem label={mode === "paint" ? "pintando" : "selecionando"}>{mode === "paint" ? SHAPE_LABEL[brush.shape] : "clique num ladrilho"}</StatusItem>
+            {(() => {
+              const c = hoverCell ?? selection;
+              const b = c && project.boards.find((x) => x.id === c.boardId);
+              if (!c || !b) return <StatusItem>{showRoom ? "arraste tablados e sala pela barra de título" : "arraste as peças pela barra de título"}</StatusItem>;
+              const t = b.tiles[c.idx];
+              return (
+                <StatusItem label={`${boardLabel.toLowerCase()} ${b.id}`}>
+                  L{Math.floor(c.idx / 3) + 1} C{(c.idx % 3) + 1} · {SHAPE_LABEL[t.shape]}
+                  {t.shape !== "empty" ? ` ${t.rot * 90}°` : ""}
+                  {t.hazards.length ? ` · ${t.hazards.length} perigo(s)` : ""}
+                </StatusItem>
+              );
+            })()}
+            {notice && <StatusItem tone="ok">{notice}</StatusItem>}
+            {props.status}
+            <span className="ml-auto flex items-center gap-0.5">
+              <IconButton size="xs" label="Afastar (−)" icon={<ZoomOut />} disabled={zoom === ZOOMS[0]} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])} />
+              <button
+                type="button"
+                className="h-6 w-11 rounded font-mono text-[11px] font-semibold hover:bg-base-content/[0.06]"
+                title="Voltar a 100%"
+                onClick={() => setZoom(1)}
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <IconButton size="xs" label="Aproximar (+)" icon={<ZoomIn />} disabled={zoom === ZOOMS[ZOOMS.length - 1]} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])} />
+              <IconButton size="xs" label="Ajustar à tela" icon={<Maximize2 />} onClick={() => setZoom(1)} />
+            </span>
+          </StatusBar>
         </div>
 
-        {/* ----------------------------- controles das peças ----------------------------- */}
-        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
-          {project.boards.map((b) => (
-            <div key={b.id} className="card card-border bg-base-100">
-              <div className="card-body gap-2 p-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold">{boardLabel} {b.id} · 3×3</h3>
-                  <span className="badge badge-ghost badge-sm">
-                    {b.col * 30}, {b.row * 30} cm
-                  </span>
+      </div>
+
+      {/* --------------------------- painel do ladrilho --------------------------- */}
+      <div className="flex flex-col gap-3 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start xl:col-span-1 xl:sticky xl:top-4 xl:flex xl:flex-col">
+        <section aria-label="Ladrilho" className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
+          {target ? (
+            <>
+              <header className="flex items-center gap-3 border-b border-base-300 p-3">
+                <TilePreview className="size-14 shrink-0" tile={target} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
+                    {mode === "paint"
+                      ? "Pincel"
+                      : `${boardLabel} ${selection!.boardId} · L${Math.floor(selection!.idx / 3) + 1} C${(selection!.idx % 3) + 1}`}
+                  </p>
+                  <p className="truncate text-[15px] font-bold">{SHAPE_LABEL[target.shape]}</p>
+                  {target.shape !== "empty" && <p className="text-[11px] text-base-content/55">girado {target.rot * 90}°</p>}
                 </div>
-                <div className="flex items-center gap-2">
-                  <NudgePad onMove={(dc, dr) => nudge(`b${b.id}`, dc, dr)} />
-                  <div className="flex flex-1 flex-col gap-1">
-                    <button className="btn btn-xs" onClick={() => turnBoard(b.id)}>
-                      Girar tablado 90° ↻
-                    </button>
-                    <button className="btn btn-xs btn-ghost text-error" onClick={() => clearBoard(b.id)}>
-                      Limpar tablado
-                    </button>
+              </header>
+
+              <div className="flex flex-col gap-3 p-3">
+                {mode === "paint" ? (
+                  <p className="rounded-md bg-primary/[0.07] px-2.5 py-2 text-[12px] leading-snug text-base-content/75">
+                    Clique ou arraste no mapa para pintar. <Kbd>Esc</Kbd> volta a selecionar.
+                  </p>
+                ) : (
+                  <label className="flex flex-col gap-1 text-[11px] font-semibold text-base-content/60">
+                    Peça
+                    <ToolSelect value={target.shape} onChange={(e) => patchTarget((t) => setShape(t, e.target.value as Tile["shape"]))}>
+                      {SHAPE_GROUPS.map((g) => (
+                        <optgroup key={g.id} label={g.label}>
+                          {SHAPES.filter((x) => x.group === g.id).map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {x.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </ToolSelect>
+                  </label>
+                )}
+
+                {target.shape !== "empty" && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <ToolButton icon={<RotateCcw />} onClick={() => patchTarget((t) => rotateTile(t, -1))} title="Girar para a esquerda (Shift+R)">
+                      Girar
+                    </ToolButton>
+                    <ToolButton iconRight={<RotateCw />} onClick={() => patchTarget((t) => rotateTile(t, 1))} title="Girar para a direita (R)">
+                      Girar
+                    </ToolButton>
                   </div>
-                </div>
+                )}
+
+                {target.shape !== "empty" && (
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Perigos</p>
+                    <div className="grid grid-cols-2 gap-1">
+                      {HAZARDS.map((h) => {
+                        const builtin = isBuiltinHazard(target.shape, h.id);
+                        const ok = hazardAllowed(target.shape, h.id) && !builtin;
+                        const on = builtin || target.hazards.includes(h.id);
+                        if (!ok && !on) return null;
+                        return (
+                          <button
+                            key={h.id}
+                            type="button"
+                            aria-pressed={on}
+                            disabled={!ok}
+                            title={builtin ? `${h.label}: já faz parte desta peça` : h.hint}
+                            onClick={() => patchTarget((t) => toggleHazard(t, h.id))}
+                            className={cn(
+                              "flex items-center justify-between gap-1 rounded-md border px-2 py-1.5 text-left text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default",
+                              on ? "border-primary/40 bg-primary/10 text-primary" : "border-base-300 hover:border-base-content/30",
+                            )}
+                          >
+                            {h.label}
+                            <span className="font-mono text-[10px] opacity-60">{h.points}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {canHaveMarks(target.shape) && (
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Marcações verdes</p>
+                    <div className="grid grid-cols-2 gap-1">
+                      {markSlots(target.shape).map((m) => {
+                        const on = !!target[m.key];
+                        return (
+                          <button
+                            key={m.key}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => patchTarget((t) => ({ ...t, [m.key]: !t[m.key] }))}
+                            className={cn(
+                              "rounded-md border px-2 py-1.5 text-left text-[12px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                              on ? "border-success/40 bg-success/10 text-success" : "border-base-300 hover:border-base-content/30",
+                            )}
+                          >
+                            {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {MARK_HINT[target.shape] && <p className="mt-1 text-[11px] leading-4 text-base-content/55">{MARK_HINT[target.shape]}</p>}
+                  </div>
+                )}
+
+                {mode === "select" && selection && (
+                  <div className="flex flex-wrap gap-1.5 border-t border-base-300 pt-3">
+                    <ToolButton size="xs" icon={<Pipette />} onClick={() => selTile && pickBrush(selTile)} title="Conta-gotas (I ou Alt+clique)">
+                      Pintar com este
+                    </ToolButton>
+                    <ToolButton size="xs" variant="danger" icon={<Eraser />} onClick={() => patchTarget(() => emptyTile())} title="Apagar (Del)">
+                      Apagar
+                    </ToolButton>
+                  </div>
+                )}
               </div>
+
+              {mode === "select" && selection && (
+                <footer className="flex items-center gap-3 border-t border-base-300 bg-base-200/40 p-3">
+                  <NudgePad onMove={(dc, dr) => nudge(`b${selection.boardId}`, dc, dr)} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
+                      {boardLabel} {selection.boardId}
+                    </p>
+                    <ToolButton size="xs" icon={<RotateCw />} onClick={() => turnBoard(selection.boardId)}>
+                      Girar 90°
+                    </ToolButton>
+                    <ToolButton size="xs" variant="danger" icon={<Eraser />} onClick={() => clearBoard(selection.boardId)}>
+                      Limpar
+                    </ToolButton>
+                  </div>
+                </footer>
+              )}
+            </>
+          ) : (
+            <div className="p-4">
+              <p className="text-[13px] font-bold">Como montar</p>
+              <ol className="mt-2 space-y-2 text-[12px] leading-snug text-base-content/70">
+                {[
+                  "Escolha uma peça na paleta (ou tecle 1 a 9).",
+                  "Clique ou arraste no mapa para pintar.",
+                  "Em Selecionar, clique num ladrilho para girar, trocar a peça e marcar perigos.",
+                  showRoom ? "Arraste tablados e a sala pela barra de título." : "Arraste as peças pela barra de título.",
+                ].map((t, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="grid size-5 shrink-0 place-items-center rounded bg-primary/10 font-mono text-[10px] font-bold text-primary">{i + 1}</span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-3 text-[11px] text-base-content/50">
+                <Kbd>?</Kbd> mostra todos os atalhos.
+              </p>
             </div>
-          ))}
-          {showRoom && (
-          <div className="card card-border bg-base-100">
-            <div className="card-body gap-2 p-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold">Sala de resgate</h3>
-                <span className="badge badge-ghost badge-sm">
-                  {project.roomPos.col * 30}, {project.roomPos.row * 30} cm
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <NudgePad onMove={(dc, dr) => nudge("room", dc, dr)} />
-                <div className="flex flex-1 flex-col gap-1">
-                  <button className="btn btn-xs btn-info" onClick={onEditRescue}>
-                    ✎ Editar sala
-                  </button>
-                  <span className="text-[11px] opacity-60">
-                    {roomW(project.rescue)} × {roomH(project.rescue)} cm
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
           )}
-        </div>
+        </section>
+        {props.sidebar}
       </div>
     </div>
   );
@@ -629,11 +825,11 @@ function NudgePad({ onMove }: { onMove: (dc: number, dr: number) => void }) {
   return (
     <div className="grid grid-cols-3 gap-0.5">
       <span />
-      <button className="btn btn-xs btn-square" aria-label="Mover para cima" onClick={() => onMove(0, -1)}>↑</button>
+      <IconButton size="xs" variant="outline" label="Mover para cima" icon={<ArrowUp />} onClick={() => onMove(0, -1)} />
       <span />
-      <button className="btn btn-xs btn-square" aria-label="Mover para a esquerda" onClick={() => onMove(-1, 0)}>←</button>
-      <button className="btn btn-xs btn-square" aria-label="Mover para baixo" onClick={() => onMove(0, 1)}>↓</button>
-      <button className="btn btn-xs btn-square" aria-label="Mover para a direita" onClick={() => onMove(1, 0)}>→</button>
+      <IconButton size="xs" variant="outline" label="Mover para a esquerda" icon={<ArrowLeft />} onClick={() => onMove(-1, 0)} />
+      <IconButton size="xs" variant="outline" label="Mover para baixo" icon={<ArrowDown />} onClick={() => onMove(0, 1)} />
+      <IconButton size="xs" variant="outline" label="Mover para a direita" icon={<ArrowRight />} onClick={() => onMove(1, 0)} />
     </div>
   );
 }

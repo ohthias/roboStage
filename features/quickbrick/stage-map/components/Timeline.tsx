@@ -1,5 +1,7 @@
 "use client";
 
+import { kit } from "@/components/stage/tool/kit-classes";
+import { useToolConfirm } from "@/components/stage";
 import {
   ChevronLeft,
   ChevronRight,
@@ -47,6 +49,7 @@ export default function Timeline(props: Props) {
   const scene = doc.scenes[sceneIdx];
   const n = scene.frames.length;
   const fi = frameIdx ?? Math.round(t);
+  const { confirm, dialog } = useToolConfirm();
 
   const patchScene = (fn: (s: Scene) => Scene, mode: "commit" | "live" = "commit") => {
     const next = { ...doc, scenes: doc.scenes.map((s, i) => (i === sceneIdx ? fn(s) : s)) };
@@ -78,9 +81,14 @@ export default function Timeline(props: Props) {
     goTo(sceneIdx + 1, 0);
   }
 
-  function deleteScene() {
+  async function deleteScene() {
     if (doc.scenes.length <= 1) return;
-    if (!window.confirm(`Excluir a cena “${scene.name}”?`)) return;
+    const ok = await confirm({
+      title: `Excluir a cena “${scene.name}”?`,
+      message: `${scene.frames.length} quadro(s) somem junto. Dá para desfazer com Ctrl+Z.`,
+      confirmLabel: "Excluir cena",
+    });
+    if (!ok) return;
     commit({ ...doc, scenes: doc.scenes.filter((_, i) => i !== sceneIdx) });
     goTo(Math.max(0, sceneIdx - 1), 0);
   }
@@ -145,18 +153,19 @@ export default function Timeline(props: Props) {
   const timeTone: keyof typeof TONE = allTotal < OBR.minTime || allTotal > OBR.maxTime ? "error" : allTotal < OBR.minTime + 10 || allTotal > OBR.maxTime - 20 ? "warning" : "success";
 
   return (
-    <div className="card card-border bg-base-100">
-      <div className="card-body gap-3 p-3">
+    <div className={kit.panel}>
+      {dialog}
+      <div className="flex flex-col gap-3 p-3">
         {/* cenas */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide opacity-60">Cenas</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Cenas</span>
           <div className="flex flex-1 flex-wrap gap-1">
             {doc.scenes.map((s, i) => {
               const flag = sceneFlag(s);
               return (
                 <button
                   key={s.id}
-                  className={`btn btn-xs gap-1 ${i === sceneIdx ? "btn-primary" : "btn-ghost bg-base-200"}`}
+                  className={`${kit.btn} ${kit.xs} gap-1 ${i === sceneIdx ? kit.primary : "bg-base-200"}`}
                   onClick={() => goTo(i, 0)}
                   title={`${s.frames.length} quadros · ${sceneDuration(s).toFixed(1)} s`}
                 >
@@ -166,49 +175,49 @@ export default function Timeline(props: Props) {
               );
             })}
           </div>
-          <div className="join">
-            <button className="btn btn-xs join-item" onClick={() => moveScene(-1)} disabled={sceneIdx === 0} title="Mover cena para a esquerda">
+          <div className="inline-flex gap-0.5">
+            <button className={`${kit.btn} ${kit.xs}`} onClick={() => moveScene(-1)} disabled={sceneIdx === 0} title="Mover cena para a esquerda">
               <ChevronLeft size={14} />
             </button>
             <button
-              className="btn btn-xs join-item"
+              className={`${kit.btn} ${kit.xs}`}
               onClick={() => moveScene(1)}
               disabled={sceneIdx === doc.scenes.length - 1}
               title="Mover cena para a direita"
             >
               <ChevronRight size={14} />
             </button>
-            <button className="btn btn-xs join-item" onClick={duplicateScene} title="Duplicar cena">
+            <button className={`${kit.btn} ${kit.xs}`} onClick={duplicateScene} title="Duplicar cena">
               <Copy size={14} />
             </button>
-            <button className="btn btn-xs join-item text-error" onClick={deleteScene} disabled={doc.scenes.length <= 1} title="Excluir cena">
+            <button className={`${kit.btn} ${kit.xs} text-error`} onClick={deleteScene} disabled={doc.scenes.length <= 1} title="Excluir cena">
               <Trash2 size={14} />
             </button>
           </div>
-          <button className="btn btn-xs btn-primary btn-outline" onClick={addScene} title="Nova cena começando onde esta termina">
+          <button className={`${kit.btn} ${kit.xs} ${kit.soft}`} onClick={addScene} title="Nova cena começando onde esta termina">
             <Plus size={14} /> Cena
           </button>
         </div>
 
         {/* ajustes da cena */}
         <div className="flex flex-wrap items-end gap-3">
-          <label className="floating-label">
+          <label className={kit.label}>
             <span>Nome da cena</span>
             <input
-              className="input input-sm w-48"
+              className={`${kit.field} h-8 w-48`}
               value={scene.name}
               onFocus={checkpoint}
               onChange={(e) => patchScene((s) => ({ ...s, name: e.target.value }), "live")}
             />
           </label>
-          <label className="floating-label">
+          <label className={kit.label}>
             <span>Segundos por quadro</span>
             <input
               type="number"
               min={0.1}
               max={120}
               step={0.5}
-              className="input input-sm w-32"
+              className={`${kit.field} h-8 w-32`}
               value={scene.frameDuration}
               onFocus={checkpoint}
               onChange={(e) => {
@@ -220,7 +229,7 @@ export default function Timeline(props: Props) {
           <label className="flex h-8 cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="toggle toggle-sm toggle-primary"
+              className="toggle toggle-xs toggle-primary"
               checked={scene.smooth}
               onChange={() => patchScene((s) => ({ ...s, smooth: !s.smooth }))}
             />
@@ -260,27 +269,27 @@ export default function Timeline(props: Props) {
 
         {/* reprodução */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="join">
-            <button className="btn btn-sm join-item" onClick={() => goTo(sceneIdx, Math.max(0, Math.ceil(t) - 1))} title="Quadro anterior (,)">
+          <div className="inline-flex gap-0.5">
+            <button className={`${kit.btn} ${kit.sm}`} onClick={() => goTo(sceneIdx, Math.max(0, Math.ceil(t) - 1))} title="Quadro anterior (,)">
               <SkipBack size={16} />
             </button>
-            <button className="btn btn-sm btn-primary join-item w-20" onClick={togglePlay} title="Reproduzir/pausar (espaço)">
+            <button className={`${kit.btn} ${kit.sm} ${kit.primary} w-20`} onClick={togglePlay} title="Reproduzir/pausar (espaço)">
               {playing ? <Pause size={16} /> : <Play size={16} />}
               {playing ? "Pausar" : "Tocar"}
             </button>
-            <button className="btn btn-sm join-item" onClick={() => goTo(sceneIdx, Math.min(n - 1, Math.floor(t) + 1))} title="Próximo quadro (.)">
+            <button className={`${kit.btn} ${kit.sm}`} onClick={() => goTo(sceneIdx, Math.min(n - 1, Math.floor(t) + 1))} title="Próximo quadro (.)">
               <SkipForward size={16} />
             </button>
           </div>
           <button
-            className={`btn btn-sm btn-square ${playAll ? "btn-active btn-secondary" : "btn-ghost"}`}
+            className={`${kit.btn} ${kit.sm} ${kit.square} ${playAll ? kit.secondary : kit.ghost}`}
             onClick={() => setPlayAll(!playAll)}
             title="Tocar todas as cenas em sequência"
           >
             <ListVideo size={16} />
           </button>
           <button
-            className={`btn btn-sm btn-square ${loop ? "btn-active btn-secondary" : "btn-ghost"}`}
+            className={`${kit.btn} ${kit.sm} ${kit.square} ${loop ? kit.secondary : kit.ghost}`}
             onClick={() => setLoop(!loop)}
             title="Repetir"
           >
@@ -304,7 +313,7 @@ export default function Timeline(props: Props) {
 
         {/* quadros */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide opacity-60">Quadros</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Quadros</span>
           <div className="flex flex-1 flex-wrap gap-1">
             {scene.frames.map((f, i) => {
               const flag = frameFlag(i);
@@ -313,7 +322,7 @@ export default function Timeline(props: Props) {
                 <button
                   key={f.id}
                   onClick={() => goTo(sceneIdx, i)}
-                  className={`relative flex h-11 w-12 flex-col items-center justify-center rounded-field border-2 text-xs transition ${
+                  className={`relative flex h-11 w-12 flex-col items-center justify-center rounded-md border-2 text-xs transition ${
                     active ? "border-primary bg-primary/10 font-bold" : "border-base-300 hover:border-primary/50"
                   }`}
                   title={f.note || `Quadro ${i + 1}`}
@@ -332,20 +341,20 @@ export default function Timeline(props: Props) {
             })}
             <button
               onClick={addFrame}
-              className="flex h-11 w-12 items-center justify-center rounded-field border-2 border-dashed border-base-300 hover:border-primary"
+              className="flex h-11 w-12 items-center justify-center rounded-md border-2 border-dashed border-base-300 hover:border-primary"
               title="Novo quadro (copia o atual)"
             >
               <Plus size={16} />
             </button>
           </div>
-          <div className="join">
-            <button className="btn btn-xs join-item" onClick={() => moveFrame(-1)} disabled={frameIdx === null || frameIdx === 0} title="Mover quadro para trás">
+          <div className="inline-flex gap-0.5">
+            <button className={`${kit.btn} ${kit.xs}`} onClick={() => moveFrame(-1)} disabled={frameIdx === null || frameIdx === 0} title="Mover quadro para trás">
               <ChevronLeft size={14} />
             </button>
-            <button className="btn btn-xs join-item" onClick={() => moveFrame(1)} disabled={frameIdx === null || frameIdx === n - 1} title="Mover quadro para frente">
+            <button className={`${kit.btn} ${kit.xs}`} onClick={() => moveFrame(1)} disabled={frameIdx === null || frameIdx === n - 1} title="Mover quadro para frente">
               <ChevronRight size={14} />
             </button>
-            <button className="btn btn-xs join-item text-error" onClick={deleteFrame} disabled={n <= 1 || frameIdx === null} title="Excluir quadro">
+            <button className={`${kit.btn} ${kit.xs} text-error`} onClick={deleteFrame} disabled={n <= 1 || frameIdx === null} title="Excluir quadro">
               <Trash2 size={14} />
             </button>
           </div>
@@ -353,7 +362,7 @@ export default function Timeline(props: Props) {
 
         {frameIdx !== null && doc.resources.some((r) => r.name.trim()) && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wide opacity-60">Recursos neste quadro</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Recursos neste quadro</span>
             {doc.resources
               .filter((r) => r.name.trim())
               .map((r) => {
@@ -361,7 +370,7 @@ export default function Timeline(props: Props) {
                 return (
                   <button
                     key={r.id}
-                    className={`badge cursor-pointer gap-1 ${on ? "badge-accent" : "badge-ghost"}`}
+                    className={`${kit.badge} cursor-pointer gap-1 ${on ? "bg-accent/25 text-[color-mix(in_oklab,var(--color-accent)_45%,var(--color-base-content))]" : "bg-base-content/[0.07] text-base-content/75"}`}
                     onClick={() =>
                       patchScene((s) => ({
                         ...s,
@@ -382,10 +391,10 @@ export default function Timeline(props: Props) {
         )}
 
         {frameIdx !== null ? (
-          <label className="floating-label">
+          <label className={kit.label}>
             <span>Nota do quadro {frameIdx + 1} (deixa, luz, música…)</span>
             <input
-              className="input input-sm w-full"
+              className={`${kit.field} h-8 w-full`}
               placeholder={`Nota do quadro ${frameIdx + 1} (deixa, luz, música…)`}
               value={scene.frames[frameIdx].note}
               onFocus={checkpoint}
@@ -400,7 +409,7 @@ export default function Timeline(props: Props) {
         ) : (
           <div className="flex items-center gap-2 text-xs opacity-70">
             Você está entre dois quadros: as posições só podem ser editadas num quadro.
-            <button className="btn btn-xs" onClick={() => goTo(sceneIdx, Math.round(t))}>
+            <button className={`${kit.btn} ${kit.xs}`} onClick={() => goTo(sceneIdx, Math.round(t))}>
               Ir ao quadro {Math.round(t) + 1}
             </button>
           </div>

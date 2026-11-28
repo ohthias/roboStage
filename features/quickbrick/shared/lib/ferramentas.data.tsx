@@ -1,7 +1,7 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { BookText, Puzzle, FlaskConical, Theater } from "lucide-react";
+import { BookText, Puzzle, FlaskConical, Theater, Wrench } from "lucide-react";
 
 export interface SeasonLogo {
   name: string;
@@ -175,7 +175,7 @@ export const ferramentas: Ferramenta[] = [
   },
   {
     id: 9,
-    titulo: "Mapa de palco",
+    titulo: "Criador de cenas e apresentações",
     descricao:
       "Planeje a apresentação da OBR Artística: marcações no chão, desenhos livres, pistas de seguidor de linha e as trajetórias de robôs e atores em cada cena, com animação quadro a quadro e aviso de colisões.",
     categoria: "Criar",
@@ -184,9 +184,37 @@ export const ferramentas: Ferramenta[] = [
     image: asset("/images/products/quickbrick/StageMap.png"),
     customContent: null,
   },
+  {
+    id: 10,
+    titulo: "Simulador de engrenagens",
+    descricao:
+      "Simule o funcionamento de engrenagens em diferentes configurações e visualize como elas interagem entre si.",
+    categoria: "Simular",
+    icon: <Wrench className="w-5 h-5" />,
+    link: "/obr/quickbrick/simulador-de-engrenagens",
+    customContent: null,
+    feitoPor: ["FEI", "https://www.instagram.com/feirobotica/"],
+  },
+  {
+    id: 11,
+    titulo: "Design de palcos",
+    descricao: "Ferramenta para criar e personalizar palcos de apresentações artísticas, permitindo que os usuários desenhem layouts para o chão da arena, adicionem elementos cênicos e definam a disposição de atores e robôs.",
+    categoria: "Criar",
+    icon: <Theater className="w-5 h-5" />,
+    link: "/obr/quickbrick/design-de-palcos",
+  },
+  {
+    id: 12,
+    titulo: "Simulador de trajetórias",
+    descricao:
+      "Conecte seu robô por USB e teste os sensores de refletância em diferentes superfícies e trajetórias, acompanhando as leituras em tempo real.",
+    categoria: "Simular",
+    icon: <Wrench className="w-5 h-5" />,
+    link: "/obr/quickbrick/simulador-de-trajetorias",
+  }
 ];
 
 export const ferramentasPorCompeticao: Record<string, number[]> = {
   fll: [1, 2, 3, 4, 5, 6, 7],
-  obr: [8, 9, 5, 6],
+  obr: [8, 9, 5, 6, 10, 11, 12],
 };

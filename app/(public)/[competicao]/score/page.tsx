@@ -26,9 +26,10 @@ export async function generateMetadata({
 
   if (competicao === "obr") {
     return {
-      title: "Pontuador OBR | RoboStage",
+      title: { absolute: "Pontuador OBR Resgate | RoboStage" },
       description:
-        "Pontuador da Olimpíada Brasileira de Robótica para calcular a pontuação da sua equipe.",
+        "Pontuador da OBR Resgate: perigos do trajeto, checkpoints, vítimas e chegada, com o cronômetro de calibração e round.",
+      alternates: { canonical: "/obr/score" },
     };
   }
 
@@ -95,7 +96,7 @@ export default async function ScorePage({
 
   if (competicao === "obr") {
     return (
-      <div className="bg-linear-to-b from-base-100 to-base-200">
+      <div className="min-h-screen bg-base-100">
         <PontuadorOBR />
       </div>
     );

@@ -45,3 +45,4 @@ export * from "./covers/CoverPicker";
 
 // kit ferramenta (QuickBrick, StageBook, LabTest)
 export * from "./tool/Tool";
+export * from "./tool/kit-classes";

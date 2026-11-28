@@ -16,7 +16,6 @@ const publicRoutePatterns = [
   "/legal(.*)",
   "/licences(.*)",
   "/news(.*)",
-  "/bastidores(.*)",
   "/onboarding",
   "/api/data/missions(.*)",
   "/api/data/fllDocs(.*)",
@@ -39,7 +38,6 @@ const publicRoutePatterns = [
   "/showlive(.*)",
   "/sponsors(.*)",
   "/stagebook(.*)",
-  "/universe(.*)",
 ];
 
 const AFTER_AUTH_PATH = "/dashboard";

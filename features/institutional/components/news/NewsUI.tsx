@@ -11,21 +11,23 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { toneClasses, type Tone } from "@/features/home/components/shared";
+import { Card, CoverArt, StickerTag, cn, coverFromSeed, type CoverPattern, type Tone } from "@/components/stage";
 import { formatNewsDate, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 
 /* ------------------------------------------------------------ categorias */
 
-const CATEGORY: Record<string, { icon: LucideIcon; tone: Tone }> = {
-  atualizações: { icon: Megaphone, tone: "primary" },
-  novidades: { icon: Sparkles, tone: "accent" },
-  desenvolvimento: { icon: Code2, tone: "secondary" },
-  infraestrutura: { icon: Server, tone: "secondary" },
-  comunidade: { icon: Users, tone: "accent" },
+type CategoryTone = "primary" | "secondary" | "accent";
+
+const CATEGORY: Record<string, { icon: LucideIcon; tone: CategoryTone; pattern: CoverPattern }> = {
+  atualizações: { icon: Megaphone, tone: "primary", pattern: "confetti" },
+  novidades: { icon: Sparkles, tone: "accent", pattern: "orbit" },
+  desenvolvimento: { icon: Code2, tone: "secondary", pattern: "circuit" },
+  infraestrutura: { icon: Server, tone: "secondary", pattern: "blocks" },
+  comunidade: { icon: Users, tone: "accent", pattern: "halftone" },
 };
 
-export function categoryStyle(category?: string) {
-  return CATEGORY[(category ?? "").toLowerCase()] ?? { icon: Newspaper, tone: "primary" as Tone };
+export function categoryStyle(category?: string): { icon: LucideIcon; tone: CategoryTone; pattern?: CoverPattern } {
+  return CATEGORY[(category ?? "").toLowerCase()] ?? { icon: Newspaper, tone: "primary" };
 }
 
 export function categorySlug(category: string) {
@@ -39,10 +41,16 @@ export function categorySlug(category: string) {
 
 /* ----------------------------------------------------------------- capa */
 
-const coverBg: Record<Tone, string> = {
-  primary: "bg-primary text-primary-content",
-  secondary: "bg-secondary text-secondary-content",
-  accent: "bg-accent text-accent-content",
+const coverInk: Record<CategoryTone, string> = {
+  primary: "text-primary-content",
+  secondary: "text-secondary-content",
+  accent: "text-accent-content",
+};
+
+const hoverShadow: Record<CategoryTone, string> = {
+  primary: "hover:border-primary hover:shadow-[8px_8px_0_0_var(--color-primary)]",
+  secondary: "hover:border-secondary hover:shadow-[8px_8px_0_0_var(--color-secondary)]",
+  accent: "hover:border-accent hover:shadow-[8px_8px_0_0_var(--color-accent)]",
 };
 
 export function NewsCover({
@@ -67,22 +75,25 @@ export function NewsCover({
     );
   }
 
-  // Sem capa: bloco gráfico na cor da categoria, no estilo das formas da home.
-  const { icon: Icon, tone } = categoryStyle(news.category);
+  // Sem capa: arte gerada da Stage UI, na cor da categoria e estável pelo slug.
+  const { icon: Icon, tone, pattern } = categoryStyle(news.category);
   return (
-    <div aria-hidden="true" className={`relative overflow-hidden ${coverBg[tone]} ${className}`}>
-      <div className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] bg-[size:20px_20px] opacity-[0.12]" />
-      <div className="absolute -right-10 -top-10 size-40 rounded-full border-[22px] border-current opacity-15 transition-transform duration-700 group-hover:scale-110" />
-      <div className="absolute -bottom-6 left-8 size-16 rotate-12 rounded-tl-2xl rounded-br-2xl bg-current opacity-10" />
+    <div aria-hidden="true" className={cn("relative isolate overflow-hidden", coverInk[tone], className)}>
+      <CoverArt
+        pattern={pattern ?? coverFromSeed(news.slug).pattern}
+        tone={tone as Tone}
+        seed={news.slug}
+        className="absolute inset-0 -z-10 h-full w-full transition-transform duration-700 group-hover:scale-105"
+      />
       <Icon
         size={big ? 64 : 40}
         strokeWidth={1.4}
-        className="absolute bottom-5 left-5 opacity-80 transition-transform duration-500 group-hover:-rotate-6"
+        className="absolute bottom-5 left-5 opacity-90 drop-shadow transition-transform duration-500 group-hover:-rotate-6"
       />
       {news.category && (
-        <span className="absolute right-5 top-5 font-mono text-[10px] font-bold tracking-[0.2em] opacity-70">
-          {news.category.toUpperCase()}
-        </span>
+        <StickerTag tone="ink" size="sm" shadow={false} className="absolute right-5 top-5">
+          {news.category}
+        </StickerTag>
       )}
     </div>
   );
@@ -95,9 +106,9 @@ export function NewsMeta({ news, className = "" }: { news: NewsSummary; classNam
   return (
     <div className={`flex flex-wrap items-center gap-3 font-mono text-[11px] text-base-content/50 ${className}`}>
       {news.category && (
-        <span className={`rounded-tl-md rounded-br-md bg-base-200 px-2 py-0.5 font-bold tracking-wider ${toneClasses[tone].tag}`}>
-          {news.category.toUpperCase()}
-        </span>
+        <StickerTag tone={tone} size="sm" shadow={false}>
+          {news.category}
+        </StickerTag>
       )}
       {news.date && (
         <span className="inline-flex items-center gap-1">
@@ -116,8 +127,9 @@ export function NewsCard({ news, index }: { news: NewsSummary; index?: number })
   return (
     <Link
       href={newsHref(news.slug)}
-      className={`group flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${toneClasses[tone].hover}`}
+      className="group block h-full rounded-tl-[2rem] rounded-br-[2rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
+      <Card corner padded={false} className={cn("flex h-full flex-col overflow-hidden border border-base-300 transition-all duration-300 hover:-translate-y-1", hoverShadow[tone])}>
       <NewsCover news={news} className="aspect-[16/8]" />
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-start justify-between gap-3">
@@ -126,7 +138,7 @@ export function NewsCard({ news, index }: { news: NewsSummary; index?: number })
             <span className="font-mono text-xs text-base-content/30">/{String(index + 1).padStart(2, "0")}</span>
           )}
         </div>
-        <h3 className="mt-3 text-lg font-bold leading-snug tracking-tight transition-colors group-hover:text-primary">
+        <h3 className="mt-3 text-lg font-black leading-snug tracking-tight transition-colors group-hover:text-primary">
           {news.title}
         </h3>
         {news.description && (
@@ -134,9 +146,10 @@ export function NewsCard({ news, index }: { news: NewsSummary; index?: number })
         )}
         <span className="mt-5 inline-flex items-center gap-1 border-t border-base-300 pt-4 text-sm font-bold">
           Ler notícia
-          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden />
         </span>
       </div>
+      </Card>
     </Link>
   );
 }

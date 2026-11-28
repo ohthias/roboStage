@@ -19,11 +19,22 @@ import {
 
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
-import { AnimatedBackground, SectionTitle, toneClasses } from "@/features/home/components/shared";
+import {
+  AnimatedBackground,
+  ButtonLink,
+  Card,
+  Chip,
+  Kicker,
+  Reveal,
+  Section,
+  SectionTitle,
+  StickerTag,
+  TeamAvatar,
+  buttonClasses,
+  cn,
+} from "@/components/stage";
 import { NewsCard, NewsCover, categorySlug, categoryStyle } from "@/features/institutional/components/news/NewsUI";
 import { ReadingProgress, ShareArticle } from "@/features/institutional/components/news/ArticleClient";
-import "@/features/home/components/home.css";
 import {
   extractHeadings,
   formatNewsDate,
@@ -111,7 +122,7 @@ const mdx = {
     </blockquote>
   ),
   pre: ({ children }: { children?: ReactNode }) => (
-    <pre className="rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none bg-[#1f1c18] text-[#f3ecdc]">{children}</pre>
+    <pre className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none">{children}</pre>
   ),
   img: ({ src = "", alt = "" }: { src?: string; alt?: string }) => (
     <img src={src} alt={alt} loading="lazy" className="rounded-tl-2xl rounded-br-2xl border border-base-300" />
@@ -161,7 +172,6 @@ export default async function Article({ params }: Params) {
   const { newer, older } = getAdjacentNews(all, data.slug);
   const related = getRelatedNews(all, data);
   const { tone, icon: CatIcon } = categoryStyle(data.category);
-  const c = toneClasses[tone];
 
   return (
     <>
@@ -188,12 +198,12 @@ export default async function Article({ params }: Params) {
 
             <div className="mt-8 max-w-4xl">
               {data.category && (
-                <span className={`inline-flex items-center gap-2 rounded-tl-lg rounded-br-lg px-3 py-1 text-[11px] font-bold tracking-[0.18em] ${c.icon}`}>
-                  <CatIcon size={13} />
-                  {data.category.toUpperCase()}
-                </span>
+                <StickerTag tone={tone} size="lg" rotate={-3}>
+                  <CatIcon size={13} aria-hidden />
+                  {data.category}
+                </StickerTag>
               )}
-              <h1 className="mt-5 text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="stage-display mt-5 text-4xl leading-[1.1] sm:text-5xl lg:text-6xl">
                 {data.title}
                 <span className="text-primary">.</span>
               </h1>
@@ -205,9 +215,7 @@ export default async function Article({ params }: Params) {
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-dashed border-base-300 pt-6 text-sm text-base-content/60">
               {data.author && (
                 <span className="inline-flex items-center gap-3">
-                  <span className="grid size-9 place-items-center rounded-tl-lg rounded-br-lg bg-base-content font-mono text-xs font-bold text-base-100">
-                    {String(data.author).slice(0, 2).toUpperCase()}
-                  </span>
+                  <TeamAvatar name={String(data.author)} size={36} tone="ink" />
                   <span className="font-semibold text-base-content">{data.author}</span>
                 </span>
               )}
@@ -223,7 +231,7 @@ export default async function Article({ params }: Params) {
               </span>
               <ShareArticle
                 title={data.title}
-                className="btn btn-sm ml-auto rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none border-base-300 bg-base-100"
+                className={buttonClasses({ tone: "outline", size: "sm", className: "ml-auto" })}
               />
             </div>
           </div>
@@ -232,17 +240,15 @@ export default async function Article({ params }: Params) {
         {data.cover && (
           <div className="px-6">
             <div className="mx-auto max-w-6xl">
-              <NewsCover
-                news={data}
-                big
-                className="aspect-[16/7] rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 shadow-[10px_10px_0_0_var(--color-secondary)]"
-              />
+              <Reveal effect="pop">
+                <NewsCover news={data} big className="stage-shadow-lg aspect-[16/7] rounded-tl-[2rem] rounded-br-[2rem] border border-base-300" />
+              </Reveal>
             </div>
           </div>
         )}
 
         {/* ====================================================== CORPO */}
-        <section className="px-6 py-16">
+        <Section innerClassName="py-16">
           <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,1fr)_17rem]">
             <article
               id="artigo"
@@ -252,11 +258,11 @@ export default async function Article({ params }: Params) {
 
               {Array.isArray(data.tags) && data.tags.length > 0 && (
                 <div className="not-prose mt-14 flex flex-wrap items-center gap-2 border-t border-dashed border-base-300 pt-6">
-                  <span className="mr-1 font-mono text-[10px] font-bold tracking-[0.2em] text-base-content/40">TAGS</span>
+                  <Kicker className="mr-1 text-[10px]">TAGS</Kicker>
                   {data.tags.map((tag) => (
-                    <span key={tag} className="rounded-tl-md rounded-br-md bg-base-200 px-2.5 py-1 font-mono text-xs text-base-content/70">
+                    <Chip key={tag} className="bg-base-200 text-base-content/70">
                       #{String(tag).toLowerCase()}
-                    </span>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -266,8 +272,8 @@ export default async function Article({ params }: Params) {
             <aside className="order-first lg:order-none">
               <div className="space-y-4 lg:sticky lg:top-24">
                 {headings.length > 1 && (
-                  <details open className="group rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 lg:[&>summary]:pointer-events-none">
-                    <summary className="flex cursor-pointer list-none items-center justify-between border-b border-base-300 px-5 py-3 font-mono text-[10px] font-bold tracking-[0.2em] text-base-content/50">
+                  <details open className="stage-paper group rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 lg:[&>summary]:pointer-events-none">
+                    <summary className="stage-kicker flex cursor-pointer list-none items-center justify-between border-b border-base-300 px-5 py-3 text-[10px] text-base-content/50">
                       <span className="inline-flex items-center gap-2">
                         <ListTree size={13} className="text-primary" />
                         NESTA NOTÍCIA
@@ -289,8 +295,8 @@ export default async function Article({ params }: Params) {
                   </details>
                 )}
 
-                <div className="hidden rounded-tl-2xl rounded-br-2xl border border-dashed border-base-content/25 p-5 lg:block">
-                  <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-base-content/45">ACHOU ALGO?</p>
+                <Card corner className="hidden border border-dashed border-base-content/25 bg-transparent p-5 lg:block">
+                  <Kicker className="text-[10px]">ACHOU ALGO?</Kicker>
                   <p className="mt-2 text-sm leading-6 text-base-content/60">
                     Sugestões e problemas viram issues no GitHub e guiam as próximas versões.
                   </p>
@@ -304,40 +310,38 @@ export default async function Article({ params }: Params) {
                     Abrir issue
                     <ArrowUpRight size={13} />
                   </a>
-                </div>
+                </Card>
               </div>
             </aside>
           </div>
-        </section>
+        </Section>
 
         {/* =================================================== ANTERIOR / PRÓXIMA */}
         {(older || newer) && (
           <nav aria-label="Outras notícias" className="px-6 pb-16">
             <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-2">
               {older ? (
-                <Link
-                  href={newsHref(older.slug)}
-                  className="group flex flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 p-6 transition-all hover:-translate-y-0.5 hover:border-primary/40"
-                >
+                <Link href={newsHref(older.slug)} className="group block rounded-tl-[2rem] rounded-br-[2rem]">
+                  <Card corner interactive className="flex h-full flex-col border border-base-300">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-base-content/45">
                     <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-1" />
                     ANTERIOR
                   </span>
                   <span className="mt-3 font-bold leading-snug group-hover:text-primary">{older.title}</span>
+                  </Card>
                 </Link>
               ) : (
                 <span className="hidden sm:block" />
               )}
               {newer && (
-                <Link
-                  href={newsHref(newer.slug)}
-                  className="group flex flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 p-6 text-right transition-all hover:-translate-y-0.5 hover:border-primary/40"
-                >
+                <Link href={newsHref(newer.slug)} className="group block rounded-tl-[2rem] rounded-br-[2rem]">
+                  <Card corner interactive className="flex h-full flex-col border border-base-300 text-right">
                   <span className="inline-flex items-center justify-end gap-1.5 font-mono text-[10px] font-bold tracking-[0.2em] text-base-content/45">
                     PRÓXIMA
                     <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
                   </span>
                   <span className="mt-3 font-bold leading-snug group-hover:text-primary">{newer.title}</span>
+                  </Card>
                 </Link>
               )}
             </div>
@@ -346,29 +350,25 @@ export default async function Article({ params }: Params) {
 
         {/* ========================================================= RELACIONADAS */}
         {related.length > 0 && (
-          <section className="border-t border-base-300 bg-base-200/40 px-6 py-20">
+          <Section tone="muted" edgeTop="torn" innerClassName="py-20">
             <div className="mx-auto max-w-6xl">
-              <RevealOnScroll>
+              <Reveal>
                 <div className="flex flex-wrap items-end justify-between gap-6">
-                  <SectionTitle kicker="/ CONTINUE LENDO" title="Sobre o" highlight="mesmo assunto." highlightClass="bg-secondary text-secondary-content" />
-                  <Link
-                    href="/news"
-                    className="inline-flex items-center gap-2 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-100 px-4 py-2 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
-                  >
-                    <Newspaper size={16} />
+                  <SectionTitle kicker="/ CONTINUE LENDO" title="Sobre o" highlight="mesmo assunto." highlightTone="secondary" />
+                  <ButtonLink href="/news" tone="outline" iconLeft={<Newspaper size={16} aria-hidden />}>
                     Todas as notícias
-                  </Link>
+                  </ButtonLink>
                 </div>
-              </RevealOnScroll>
+              </Reveal>
               <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {related.map((n, i) => (
-                  <RevealOnScroll key={n.slug} delay={i * 0.06} className="h-full">
+                  <Reveal key={n.slug} delay={i * 60} className="h-full">
                     <NewsCard news={n} />
-                  </RevealOnScroll>
+                  </Reveal>
                 ))}
               </div>
             </div>
-          </section>
+          </Section>
         )}
       </main>
       <Footer />

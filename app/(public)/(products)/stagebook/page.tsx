@@ -238,7 +238,7 @@ function DocumentPreview() {
           </div>
         </div>
         <figcaption className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
-          <Bell size={12} className="mr-1 inline text-[#fabd32]" /> Você foi marcado como responsável em{" "}
+          <Bell size={12} className="mr-1 inline text-accent" /> Você foi marcado como responsável em{" "}
           <span className="text-[#9be15d]">Testar garra com elástico</span>
         </figcaption>
       </Card>

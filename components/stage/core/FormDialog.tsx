@@ -2,6 +2,7 @@
 
 import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { BodyPortal } from "./Portal";
 
 /**
  * Kit de modais de criação/edição no padrão visual do "Novo evento" do
@@ -80,6 +81,7 @@ export function FormDialog({
   );
 
   return (
+    <BodyPortal>
     <div className="modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
         className={`modal-box flex max-h-[90vh] w-full flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl rounded-tr-none rounded-bl-none p-0 ${WIDTH[size]}`}
@@ -122,6 +124,7 @@ export function FormDialog({
       </div>
       <button type="button" className="modal-backdrop" aria-label="Fechar" onClick={close} />
     </div>
+    </BodyPortal>
   );
 }
 

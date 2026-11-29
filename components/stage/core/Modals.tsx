@@ -8,6 +8,7 @@ import { Button } from "./Button";
 import { Field, Input } from "./Form";
 import { Modal, useDialogBehavior } from "./Interactive";
 import { Starburst } from "../decor/Stickers";
+import { BodyPortal } from "./Portal";
 
 /* ------------------------------------------------------------------ */
 /*  Modais prontos, todos sobre o <Modal /> base:                      */
@@ -444,6 +445,7 @@ export function Sheet({
     );
 
   return (
+    <BodyPortal>
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -465,6 +467,7 @@ export function Sheet({
         </motion.div>
       )}
     </AnimatePresence>
+    </BodyPortal>
   );
 }
 

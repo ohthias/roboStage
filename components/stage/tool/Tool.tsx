@@ -9,6 +9,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type Ref,
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
@@ -16,6 +17,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Info, TriangleAlert, X } from "lucide-react";
 import { cn, type Tone } from "../lib";
 import { useDialogBehavior } from "../core/Interactive";
+import { BodyPortal } from "../core/Portal";
 
 /* ------------------------------------------------------------------ */
 /*  Kit Ferramenta — versão institucional e funcional dos componentes  */
@@ -194,12 +196,18 @@ export function ToolSection({ title, children, className }: { title: string; chi
 const fieldBase =
   "h-8 w-full rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors placeholder:text-base-content/40 hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50";
 
-export function ToolInput({ className, icon, suffix, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "prefix"> & { icon?: ReactNode; suffix?: ReactNode }) {
-  if (!icon && !suffix) return <input {...rest} className={cn(fieldBase, className)} />;
+export function ToolInput({
+  className,
+  icon,
+  suffix,
+  ref,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "prefix"> & { icon?: ReactNode; suffix?: ReactNode; ref?: Ref<HTMLInputElement> }) {
+  if (!icon && !suffix) return <input ref={ref} {...rest} className={cn(fieldBase, className)} />;
   return (
     <span className={cn(fieldBase, "flex items-center gap-1.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20", className)}>
       {icon && <span className="shrink-0 text-base-content/45 [&>svg]:size-3.5">{icon}</span>}
-      <input {...rest} className="h-full min-w-0 flex-1 bg-transparent outline-none" />
+      <input ref={ref} {...rest} className="h-full min-w-0 flex-1 bg-transparent outline-none" />
       {suffix && <span className="shrink-0 font-mono text-[11px] text-base-content/45">{suffix}</span>}
     </span>
   );
@@ -240,7 +248,8 @@ export function Segmented<T extends string>({
   label,
   className,
 }: {
-  options: { value: T; label?: ReactNode; icon?: ReactNode; title?: string }[];
+  /** `disabled` desliga só aquela opção (o `title` explica o motivo). */
+  options: { value: T; label?: ReactNode; icon?: ReactNode; title?: string; disabled?: boolean }[];
   value: T;
   onChange: (v: T) => void;
   size?: "xs" | "sm";
@@ -259,9 +268,10 @@ export function Segmented<T extends string>({
             aria-checked={on}
             title={o.title}
             aria-label={!o.label ? o.title : undefined}
+            disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              "inline-flex items-center justify-center gap-1 rounded-[5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary [&>svg]:size-3.5",
+              "inline-flex items-center justify-center gap-1 rounded-[5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-35 [&>svg]:size-3.5",
               size === "xs" ? "h-6 px-2 text-[11px]" : "h-7 px-2.5 text-xs",
               on ? "bg-base-100 text-base-content shadow-sm" : "text-base-content/60 hover:text-base-content",
             )}
@@ -276,11 +286,23 @@ export function Segmented<T extends string>({
 }
 
 /** ToolSwitch — interruptor pequeno com rótulo à esquerda. */
-export function ToolSwitch({ label, checked, onChange, className }: { label: string; checked: boolean; onChange: (v: boolean) => void; className?: string }) {
+export function ToolSwitch({
+  label,
+  checked,
+  onChange,
+  disabled,
+  className,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
   return (
-    <label className={cn("flex cursor-pointer items-center justify-between gap-3 py-1 text-[13px]", className)}>
+    <label className={cn("flex cursor-pointer items-center justify-between gap-3 py-1 text-[13px]", disabled && "cursor-not-allowed opacity-40", className)}>
       <span className="text-base-content/80">{label}</span>
-      <input type="checkbox" className="toggle toggle-primary toggle-xs" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="toggle toggle-primary toggle-xs" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }
@@ -704,6 +726,7 @@ export function ToolDialog({
       </div>
     );
   return (
+    <BodyPortal>
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/30 px-3" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
@@ -725,6 +748,7 @@ export function ToolDialog({
         </motion.div>
       )}
     </AnimatePresence>
+    </BodyPortal>
   );
 }
 

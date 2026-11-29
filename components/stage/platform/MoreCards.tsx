@@ -217,8 +217,10 @@ export function RobotCard({
   image,
   specs,
   accuracy,
+  accuracyLabel = "Taxa de acerto",
   tags = [],
   href,
+  unoptimized,
   className,
 }: {
   name: string;
@@ -227,15 +229,19 @@ export function RobotCard({
   specs: { label: string; value: ReactNode }[];
   /** 0–100 */
   accuracy?: number;
+  /** Texto do anel (dica e leitor de tela). */
+  accuracyLabel?: string;
   tags?: string[];
   href?: string;
+  /** Passa direto para o next/image (URLs assinadas, blob:). */
+  unoptimized?: boolean;
   className?: string;
 }) {
   return (
     <article className={cn(card, "group overflow-hidden rounded-tl-[30px] rounded-br-[30px] transition-all duration-300 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--stage-shadow)]", className)}>
       <div className="stage-dots relative aspect-[16/10] overflow-hidden border-b border-base-300 bg-base-200/60 [background-size:16px_16px]">
         {image ? (
-          <Image src={image} alt={`Robô ${name}`} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+          <Image src={image} alt={`Robô ${name}`} fill sizes="(min-width: 768px) 33vw, 100vw" unoptimized={unoptimized} className="object-cover transition-transform duration-500 group-hover:scale-105" />
         ) : (
           <div className="grid h-full place-items-center">
             <Gear size={80} tone="accent" motion="spin" />
@@ -245,7 +251,7 @@ export function RobotCard({
       </div>
       <div className="relative p-5 pt-6">
         {accuracy != null && (
-          <div className="absolute right-4 top-0 z-10 -translate-y-1/2 rounded-full bg-base-100 p-1 shadow-sm" title="Taxa de acerto">
+          <div className="absolute right-4 top-0 z-10 -translate-y-1/2 rounded-full bg-base-100 p-1 shadow-sm" title={accuracyLabel} aria-label={`${accuracyLabel}: ${accuracy}%`}>
             <ProgressRing value={accuracy} size={64} stroke={7} tone={accuracy >= 80 ? "success" : accuracy >= 60 ? "accent" : "primary"} />
           </div>
         )}
@@ -569,9 +575,13 @@ export function GoalCard({
 
 /* ======================================================= RUN COMPARE */
 
-type RunSide = { label: string; score: number; time: string; success: number };
+type RunSide = { label: string; score?: number | null; time?: string | null; success?: number | null };
 
-/** RunCompareCard — antes × depois de um ajuste no robô (LabTest). */
+/**
+ * RunCompareCard — antes × depois de um ajuste no robô (LabTest).
+ * Pontos, tempo ("m:ss") e acerto (%) são opcionais: a linha só aparece
+ * quando os dois lados têm o valor.
+ */
 export function RunCompareCard({ title, before, after, className }: { title: string; before: RunSide; after: RunSide; className?: string }) {
   const delta = (a: number, b: number, betterHigher = true) => {
     const d = b - a;
@@ -588,11 +598,14 @@ export function RunCompareCard({ title, before, after, className }: { title: str
     const [m, s] = t.split(":").map(Number);
     return m * 60 + s;
   };
-  const rows: { label: string; a: ReactNode; b: ReactNode; d: ReactNode }[] = [
-    { label: "Pontos", a: before.score, b: after.score, d: delta(before.score, after.score) },
-    { label: "Tempo", a: before.time, b: after.time, d: delta(toSec(before.time), toSec(after.time), false) },
-    { label: "Acerto", a: `${before.success}%`, b: `${after.success}%`, d: delta(before.success, after.success) },
-  ];
+  const has = (v: unknown) => v !== null && v !== undefined;
+  const rows: { label: string; a: ReactNode; b: ReactNode; d: ReactNode }[] = [];
+  if (has(before.score) && has(after.score))
+    rows.push({ label: "Pontos", a: before.score, b: after.score, d: delta(before.score!, after.score!) });
+  if (has(before.time) && has(after.time))
+    rows.push({ label: "Tempo", a: before.time, b: after.time, d: delta(toSec(before.time!), toSec(after.time!), false) });
+  if (has(before.success) && has(after.success))
+    rows.push({ label: "Acerto", a: `${before.success}%`, b: `${after.success}%`, d: delta(before.success!, after.success!) });
   return (
     <article className={cn(card, "overflow-hidden rounded-tl-[30px] rounded-br-[30px]", className)}>
       <header className="border-b border-base-300 px-5 py-4">

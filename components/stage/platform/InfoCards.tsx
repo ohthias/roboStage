@@ -313,6 +313,8 @@ export function DocCard({
   href,
   updated,
   isNew,
+  label,
+  color,
   className,
 }: {
   title: string;
@@ -321,6 +323,10 @@ export function DocCard({
   href: string;
   updated?: string;
   isNew?: boolean;
+  /** Troca a sigla do ícone (ex.: "SWOT" num diagrama). */
+  label?: string;
+  /** Cor própria do ícone (sobrepõe o tom do tipo). */
+  color?: string;
   className?: string;
 }) {
   const k = docKind[kind];
@@ -332,9 +338,9 @@ export function DocCard({
       rel={external ? "noopener noreferrer" : undefined}
       className={cn("stage-paper stage-ink group flex min-w-0 items-center gap-4 rounded-tl-xl rounded-br-xl bg-base-100 p-3 pr-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary", className)}
     >
-      <span className={cn("stage-noise relative grid h-14 w-11 shrink-0 place-items-end rounded-tl-md rounded-br-md pb-1.5 [clip-path:polygon(0_0,70%_0,100%_22%,100%_100%,0_100%)]", toneFill[k.tone])}>
+      <span className={cn("stage-noise relative grid h-14 w-11 shrink-0 place-items-end rounded-tl-md rounded-br-md pb-1.5 [clip-path:polygon(0_0,70%_0,100%_22%,100%_100%,0_100%)]", color ? "text-white" : toneFill[k.tone])} style={color ? { background: color } : undefined}>
         <span className="absolute right-0 top-0 h-[22%] w-[30%] bg-black/20" aria-hidden />
-        <span className="w-full text-center font-mono text-[9px] font-bold tracking-wider">{k.label}</span>
+        <span className="w-full text-center font-mono text-[9px] font-bold tracking-wider">{label ?? k.label}</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">

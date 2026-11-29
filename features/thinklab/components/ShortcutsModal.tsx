@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { HelpCircle, X, Keyboard } from 'lucide-react';
+import { Keyboard } from 'lucide-react';
+import { Kbd } from '@/components/stage/core/Typography';
+import { Panel, ToolButton, ToolDialog } from '@/components/stage/tool/Tool';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -9,8 +11,6 @@ interface ShortcutsModalProps {
 }
 
 export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
-  if (!isOpen) return null;
-
   const SHORTCUT_GROUPS = [
     {
       title: 'Ferramentas de Criação',
@@ -62,54 +62,41 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
   ];
 
   return (
-    <div className="modal modal-open z-50">
-      <div className="modal-box max-w-2xl bg-base-100 border border-base-300 shadow-2xl p-6">
-        <div className="flex items-center justify-between pb-3 border-b border-base-200">
-          <div>
-            <h3 className="font-bold text-lg flex items-center gap-2">
-              <Keyboard className="w-5 h-5 text-primary" />
-              Atalhos de Teclado & Dicas de Uso
-            </h3>
-            <p className="text-xs text-base-content/70 mt-0.5">
-              Produtividade rápida para diagramar e desenhar fluxogramas.
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="btn btn-sm btn-circle btn-ghost"
-            aria-label="Fechar"
+    <ToolDialog
+      open={isOpen}
+      onClose={onClose}
+      size="lg"
+      icon={<Keyboard />}
+      title="Atalhos de teclado e dicas"
+      description="Produtividade rápida para diagramar e desenhar fluxogramas."
+      footer={
+        <ToolButton variant="primary" onClick={onClose}>
+          Entendido
+        </ToolButton>
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 py-2 md:grid-cols-2">
+        {SHORTCUT_GROUPS.map((group, gi) => (
+          <Panel
+            key={group.title}
+            title={group.title}
+            className={`motion-safe:animate-rise ${gi === 2 ? 'md:col-span-2' : ''}`}
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4 max-h-[60vh] overflow-y-auto">
-          {SHORTCUT_GROUPS.map((group) => (
-            <div key={group.title} className="bg-base-200/50 rounded-xl p-3.5 border border-base-300">
-              <h4 className="font-bold text-xs uppercase text-primary tracking-wider mb-2.5">
-                {group.title}
-              </h4>
-              <div className="space-y-2 text-xs">
-                {group.shortcuts.map((s) => (
-                  <div key={s.key} className="flex items-center justify-between gap-2">
-                    <span className="text-base-content/75">{s.desc}</span>
-                    <kbd className="kbd kbd-xs font-mono font-semibold shrink-0 bg-base-100 border-base-300">
-                      {s.key}
-                    </kbd>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="modal-action mt-2">
-          <button onClick={onClose} className="btn btn-sm btn-primary">
-            Entendido
-          </button>
-        </div>
+            <dl className="grid gap-y-1.5">
+              {group.shortcuts.map((s) => (
+                <div key={s.key + s.desc} className="flex items-center justify-between gap-3">
+                  <dt className="text-base-content/75">{s.desc}</dt>
+                  <dd className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {s.key.split(/\s+ou\s+/).map((k) => (
+                      <Kbd key={k}>{k}</Kbd>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+        ))}
       </div>
-      <div className="modal-backdrop bg-black/40" onClick={onClose} />
-    </div>
+    </ToolDialog>
   );
 }

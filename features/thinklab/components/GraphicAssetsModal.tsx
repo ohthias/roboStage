@@ -1,4 +1,7 @@
 'use client';
+import { kit } from '@/components/stage/tool/kit-classes';
+import { ToolButton, ToolDialog, ToolInput } from '@/components/stage/tool/Tool';
+import { Chip } from '@/components/stage/core/Tag';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -134,68 +137,49 @@ export function GraphicAssetsModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal modal-open z-50">
-      <div className="modal-box max-w-5xl bg-base-100 border border-base-300 shadow-2xl p-6 rounded-2xl max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-base-200 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              <PackageOpen className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-bold text-lg text-base-content flex items-center gap-2">
-                Biblioteca de Elementos Gráficos Prontos
-                <span className="badge badge-primary badge-sm font-semibold">Uso Livre</span>
-              </h3>
-              <p className="text-xs text-base-content/70 mt-0.5">
-                Ilustrações, mockups de UI, ícones de cloud, personas e gráficos sketch prontos para arrastar ou inserir no canvas.
-              </p>
-            </div>
+    <ToolDialog
+      open={isOpen}
+      onClose={onClose}
+      size="2xl"
+      icon={<PackageOpen />}
+      title="Elementos gráficos prontos"
+      description="Ilustrações, mockups de UI, ícones de cloud, personas e gráficos para arrastar ou inserir."
+      bodyClassName="flex max-h-[74vh] flex-col"
+      footer={
+        <div className="flex w-full items-center justify-between gap-3">
+          <div className="text-[11px] text-base-content/60 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-primary" />
+            <span>Todos os elementos são vetores agrupados e 100% editáveis no estilo Excalidraw.</span>
           </div>
-          <button
-            onClick={onClose}
-            className="btn btn-sm btn-circle btn-ghost"
-            aria-label="Fechar modal de elementos gráficos"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <ToolButton variant="ghost" onClick={onClose}>
+            Fechar
+          </ToolButton>
         </div>
-
-        {/* Search & Categories Bar */}
+      }
+    >
+      {/* Search & Categories Bar */}
         <div className="py-3 border-b border-base-200/70 space-y-2.5 shrink-0">
-          <div className="relative flex items-center w-full">
-            <Search className="w-4 h-4 text-base-content/40 absolute left-3 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por wireframe, navegador, servidor, kanban, troféu, persona..."
-              className="input input-sm input-bordered w-full pl-9 pr-8 rounded-xl text-xs bg-base-200/40 focus:bg-base-100 focus:border-primary"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 text-base-content/40 hover:text-base-content"
-                title="Limpar busca"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <ToolInput
+            icon={<Search />}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar por wireframe, navegador, servidor, kanban, troféu, persona…"
+            aria-label="Buscar elementos gráficos"
+            className="h-9"
+            suffix={
+              searchQuery ? (
+                <button type="button" onClick={() => setSearchQuery('')} aria-label="Limpar busca" className="grid place-items-center hover:text-base-content">
+                  <X className="size-3.5" />
+                </button>
+              ) : undefined
+            }
+          />
 
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
             {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`btn btn-xs rounded-lg text-xs whitespace-nowrap px-3 ${
-                  activeCategory === cat
-                    ? 'btn-primary shadow-xs'
-                    : 'btn-ghost border border-base-300'
-                }`}
-              >
+              <Chip key={cat} active={activeCategory === cat} onClick={() => setActiveCategory(cat)} className="whitespace-nowrap">
                 {cat}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -216,7 +200,7 @@ export function GraphicAssetsModal({
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="btn btn-xs btn-outline btn-primary mt-2"
+                  className={`${kit.btn} ${kit.xs} ${kit.primary} mt-2`}
                 >
                   Limpar busca
                 </button>
@@ -277,7 +261,7 @@ export function GraphicAssetsModal({
 
                     <button
                       onClick={() => onInsertAsset(asset.elements, asset.name)}
-                      className="btn btn-xs btn-primary gap-1 shadow-xs"
+                      className={`${kit.btn} ${kit.xs} ${kit.primary} gap-1`}
                       title="Inserir no centro do canvas"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -289,19 +273,6 @@ export function GraphicAssetsModal({
             </div>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="modal-action mt-2 pt-2 border-t border-base-200 flex items-center justify-between shrink-0">
-          <div className="text-[11px] text-base-content/60 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span>Todos os elementos são vetores agrupados e 100% editáveis no estilo Excalidraw.</span>
-          </div>
-          <button onClick={onClose} className="btn btn-sm btn-ghost">
-            Fechar
-          </button>
-        </div>
-      </div>
-      <div className="modal-backdrop bg-black/40 backdrop-blur-xs" onClick={onClose} />
-    </div>
+    </ToolDialog>
   );
 }

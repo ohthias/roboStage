@@ -1,4 +1,5 @@
 'use client';
+import { kit } from '@/components/stage/tool/kit-classes';
 
 import React from 'react';
 import {
@@ -51,7 +52,9 @@ export function CanvasControls({
   onToggleSmartSnapping,
   elementCount,
 }: CanvasControlsProps) {
-  const btn = 'btn btn-sm btn-ghost btn-square border-0 font-normal';
+  const btnBase = `${kit.btn} ${kit.sm} ${kit.square}`;
+  const btn = `${btnBase} ${kit.ghost}`;
+  const btnOn = `${btnBase} ${kit.soft}`;
   return (
     <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 rounded-box border border-base-300 bg-base-100 p-1 shadow-sm select-none">
       <button onClick={onUndo} disabled={!canUndo} className={btn} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
@@ -68,7 +71,7 @@ export function CanvasControls({
       </button>
       <button
         onClick={onResetZoom}
-        className="btn btn-sm btn-ghost border-0 font-normal tabular-nums w-14 px-0 text-xs"
+        className={`${kit.btn} ${kit.sm} ${kit.ghost} w-14 px-0! text-xs tabular-nums`}
         title="Voltar para 100%"
       >
         {Math.round(zoom * 100)}%
@@ -81,7 +84,7 @@ export function CanvasControls({
 
       <button
         onClick={onToggleGrid}
-        className={cn(btn, gridType !== 'none' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+        className={gridType !== 'none' ? btnOn : btn}
         title={`Grade: ${GRID_LABELS[gridType]}`}
         aria-label={`Alternar grade (atual: ${GRID_LABELS[gridType]})`}
       >
@@ -89,7 +92,7 @@ export function CanvasControls({
       </button>
       <button
         onClick={onToggleSmartSnapping}
-        className={cn(btn, smartSnapping && 'bg-primary/10 text-primary hover:bg-primary/15')}
+        className={smartSnapping ? btnOn : btn}
         title={`Guias inteligentes: ${smartSnapping ? 'ativas (Alt ignora)' : 'desligadas'}`}
         aria-label="Alternar guias inteligentes"
         aria-pressed={smartSnapping}
@@ -168,7 +171,7 @@ export function SelectionActions({
   const top = Math.min(Math.max(8, screenTop), containerSize.height - RAIL_HEIGHT - 72);
 
   const item =
-    'btn btn-xs btn-square size-8 border border-base-300 bg-base-100 shadow-xs hover:bg-base-200 font-normal';
+    `${kit.btn} ${kit.xs} ${kit.square} size-8 shadow-xs`;
 
   return (
     <div

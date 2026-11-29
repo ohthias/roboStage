@@ -14,7 +14,7 @@ import { Gauge, RotateCw, SlidersHorizontal, Timer, TrendingUp } from "lucide-re
 
 import type { FieldDefinition, TestEntry } from "@/features/labtest/types";
 import { getFieldValue } from "@/features/labtest/types";
-import { ACCENT_STYLES, type AccentColor } from "@/features/labtest/lib/modes";
+import type { AccentColor } from "@/features/labtest/lib/modes";
 import { computeFieldStats } from "@/features/labtest/lib/stats";
 import {
   average,
@@ -25,7 +25,8 @@ import {
 } from "@/features/labtest/lib/chart-data";
 import { SeriesChartPanel } from "./charts/SeriesChart";
 import { CategoryChartPanel, type CategoryDatum } from "./charts/CategoryChart";
-import type { SeriesChartType } from "./charts/chart-panel";
+import { ChartSummary, type SeriesChartType } from "./charts/chart-panel";
+import { Panel, ToolButton } from "@/components/stage/tool/Tool";
 
 /** Opções vindas dos embeds do Stagebook (partes escondidas e tipo inicial). */
 type EmbedDisplayProps = {
@@ -52,31 +53,30 @@ const isNumeric = (field: FieldDefinition) =>
 function FieldStatBadges({
   fields,
   entries,
-  accent,
 }: {
   fields: FieldDefinition[];
   entries: TestEntry[];
-  accent: AccentColor;
+  accent?: AccentColor;
 }) {
-  const style = ACCENT_STYLES[accent];
+  // Mesma ordem das séries do gráfico logo acima.
   return (
-    <div className="flex flex-wrap gap-2">
-      {fields.map((field) => {
+    <ChartSummary
+      items={fields.flatMap((field) => {
         const stats = computeFieldStats(field, entries);
-        if (stats.average === undefined) return null;
-        return (
-          <span
-            key={field.fieldKey}
-            className={`badge badge-outline gap-1.5 py-3 text-xs ${style.text} ${style.badgeBorder}`}
-          >
-            <b>{field.label}</b>
-            média {formatWithUnit(stats.average, field.unit)} · mín{" "}
-            {formatWithUnit(stats.min, field.unit)} · máx{" "}
-            {formatWithUnit(stats.max, field.unit)}
-          </span>
-        );
+        if (stats.average === undefined) return [];
+        return [
+          {
+            key: field.fieldKey,
+            label: field.label,
+            parts: [
+              { label: "média", value: formatWithUnit(stats.average, field.unit) },
+              { label: "mín", value: formatWithUnit(stats.min, field.unit) },
+              { label: "máx", value: formatWithUnit(stats.max, field.unit) },
+            ],
+          },
+        ];
       })}
-    </div>
+    />
   );
 }
 
@@ -177,7 +177,6 @@ function MotorsCharts({
   accent: AccentColor;
 } & EmbedDisplayProps) {
   const show = (id: string) => !hiddenSections?.includes(id);
-  const style = ACCENT_STYLES[accent];
   const rotationFields = fields.filter((f) => f.fieldKey.endsWith("__rotacao"));
   const timeFields = fields.filter((f) => f.fieldKey.endsWith("__tempo"));
   const combinations = useMemo(() => buildMotorCombinations(entries), [entries]);
@@ -258,30 +257,20 @@ function MotorsCharts({
       )}
 
       {show("badges") && (
-      <div className="flex flex-wrap gap-2">
-        {combinations.map((combination) => {
-          const rotation = average(
-            combination.samples
-              .map((s) => s.rotation)
-              .filter((v): v is number => v !== null),
-          );
-          const time = average(
-            combination.samples
-              .map((s) => s.time)
-              .filter((v): v is number => v !== null),
-          );
-          return (
-            <span
-              key={combination.key}
-              className={`badge badge-outline gap-1.5 py-3 text-xs ${style.text} ${style.badgeBorder}`}
-            >
-              <b>{combination.label}</b>
-              {rotation !== null && <> média {formatWithUnit(rotation, "RPM")}</>}
-              {time !== null && <> · {formatWithUnit(time, "s")}</>}
-            </span>
-          );
-        })}
-      </div>
+        <ChartSummary
+          items={combinations.map((combination) => {
+            const rotation = average(combination.samples.map((s) => s.rotation).filter((v): v is number => v !== null));
+            const time = average(combination.samples.map((s) => s.time).filter((v): v is number => v !== null));
+            return {
+              key: combination.key,
+              label: combination.label,
+              parts: [
+                ...(rotation !== null ? [{ label: "média", value: formatWithUnit(rotation, "RPM") }] : []),
+                ...(time !== null ? [{ label: "tempo", value: formatWithUnit(time, "s") }] : []),
+              ],
+            };
+          })}
+        />
       )}
     </div>
   );
@@ -372,31 +361,22 @@ function CustomComparisonChart({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-        <div className="card-body gap-3 p-5">
-          <h3 className="flex items-center gap-2 text-sm font-bold">
-            <SlidersHorizontal className="size-4 text-primary" />
-            Escolha o que comparar
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            {comparable.map((field) => (
-              <button
-                key={field.fieldKey}
-                type="button"
-                aria-pressed={selected.includes(field.fieldKey)}
-                onClick={() => toggle(field.fieldKey)}
-                className={`btn btn-sm rounded-full ${
-                  selected.includes(field.fieldKey)
-                    ? "btn-primary"
-                    : "btn-ghost border-base-300 text-base-content/60"
-                }`}
-              >
-                {field.label}
-                {field.unit ? <span className="opacity-60">{field.unit}</span> : null}
-              </button>
-            ))}
-          </div>
+      <div data-export-ignore="true">
+      <Panel title="Escolha o que comparar" icon={<SlidersHorizontal />} className="motion-safe:animate-rise">
+        <div className="flex flex-wrap gap-1">
+          {comparable.map((field) => (
+            <ToolButton
+              key={field.fieldKey}
+              size="xs"
+              active={selected.includes(field.fieldKey)}
+              onClick={() => toggle(field.fieldKey)}
+            >
+              {field.label}
+              {field.unit ? <span className="font-normal opacity-60">{field.unit}</span> : null}
+            </ToolButton>
+          ))}
         </div>
+      </Panel>
       </div>
 
       {entries.length === 0 ? (

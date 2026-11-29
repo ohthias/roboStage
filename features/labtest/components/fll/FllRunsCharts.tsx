@@ -3,13 +3,17 @@ import { asset } from "@/lib/assets";
 
 import { useEffect, useMemo, useState } from "react";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
-import { useChartTheme } from "./charts/chart-theme";
+import { useChartTheme } from "../charts/chart-theme";
 import Image from "next/image";
 import Link from "next/link";
 import { Award, BarChart3, Disc3, Grid3x3, Hash, ListChecks, Target, TrendingUp, Trophy } from "lucide-react";
-import type { ChartTheme } from "./charts/chart-theme";
-import { ChartPanel, type SeriesChartType } from "./charts/chart-panel";
-import { FllMissionGrid, FllMissionRanking, FllMissionTable } from "./fll/FllMissionViews";
+import type { ChartTheme } from "../charts/chart-theme";
+import { ChartEmpty, ChartPanel, type SeriesChartType } from "../charts/chart-panel";
+import { InlineAlert, Panel, Segmented, ToolBadge, ToolEmpty } from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
+import type { Tone } from "@/components/stage/lib";
+import { riseDelay } from "../shared";
+import { FllMissionGrid, FllMissionRanking, FllMissionTable } from "../fll/FllMissionViews";
 import { fllEntryScore, fllMissionStats, missionsForTest } from "@/features/labtest/lib/fll-analysis";
 
 import type { TestEntry } from "@/features/labtest/types";
@@ -20,15 +24,15 @@ import {
   type FllMissionDefinition,
   type FllSubMissionDefinition,
 } from "@/features/labtest/lib/fll";
-import { ACCENT_STYLES, type AccentColor } from "@/features/labtest/lib/modes";
+import type { AccentColor } from "@/features/labtest/lib/modes";
 import {
   buildExecutionRows,
   formatNumber,
   type ChartSeries,
 } from "@/features/labtest/lib/chart-data";
-import { SectionHeader, StatCard } from "./shared";
-import { SeriesChartPanel } from "./charts/SeriesChart";
-import { CategoryChartPanel, type CategoryDatum } from "./charts/CategoryChart";
+import { StatCard } from "../shared";
+import { SeriesChartPanel } from "../charts/SeriesChart";
+import { CategoryChartPanel, type CategoryDatum } from "../charts/CategoryChart";
 
 interface FllRunsAnalysisProps {
   entries: TestEntry[];
@@ -120,26 +124,22 @@ function DefinitionChart({
 
   const distribution = useMemo<CategoryDatum[]>(() => {
     if (kind !== "switch") return [];
-    const counts = new Map<string, number>();
+    // Por índice da opção (não por ordem de aparição): a mesma resposta tem
+    // sempre a mesma cor em todos os gráficos (ex.: "Não" = 1ª cor, "Sim" = 2ª).
+    const counts = new Map<number, number>();
     for (const entry of entries) {
       const answer = answerOf(entry);
       if (answer === undefined) continue;
-      const label = optionLabel(definition, answer);
-      counts.set(label, (counts.get(label) ?? 0) + 1);
+      counts.set(answer, (counts.get(answer) ?? 0) + 1);
     }
-    return [...counts.entries()].map(([label, value]) => ({
-      name: label,
-      value,
-    }));
+    return [...counts.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([answer, value]) => ({ name: optionLabel(definition, answer), value, colorIndex: answer }));
   }, [kind, entries, answerOf, definition]);
 
   if (kind === "switch") {
     if (distribution.length === 0) {
-      return (
-        <div className="flex h-32 items-center justify-center text-sm text-base-content/40">
-          Nenhuma resposta registrada.
-        </div>
-      );
+      return <ChartEmpty height={128}>Nenhuma resposta registrada.</ChartEmpty>;
     }
     return (
       <CategoryChartPanel
@@ -156,11 +156,7 @@ function DefinitionChart({
 
   const hasAnswers = rows.some((row) => typeof row.value === "number");
   if (!hasAnswers) {
-    return (
-      <div className="flex h-32 items-center justify-center text-sm text-base-content/40">
-        Nenhuma resposta registrada.
-      </div>
-    );
+    return <ChartEmpty height={128}>Nenhuma resposta registrada.</ChartEmpty>;
   }
 
   return (
@@ -169,8 +165,8 @@ function DefinitionChart({
       title={name}
       series={series}
       rows={rows}
-      defaultType="line"
-      types={["line", "area", "bar", "step", "scatter"]}
+      defaultType="step"
+      types={["step", "bar", "line", "scatter"]}
       height={200}
     />
   );
@@ -196,19 +192,19 @@ function MissionChart({
       />
 
       {subMissions.length > 0 && (
-        <div className="border-t border-base-200 pt-4">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wide text-base-content/50">
+        <div className="border-t border-base-300 pt-3">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
             Submissões
           </p>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {subMissions.map((subMission, index) => {
               const key = getSubMissionKey(mission, subMission, index);
               const title = subMission.submission ?? subMission.name ?? `Submissão ${index + 1}`;
 
               return (
-                <div key={key} className="rounded-2xl bg-base-200/50 p-3">
-                  <p className="mb-3 text-sm font-medium">{title}</p>
+                <div key={key} className="rounded-md border border-base-300 bg-base-200/30 p-3">
+                  <p className="mb-2 text-[13px] font-semibold">{title}</p>
                   <DefinitionChart
                     name={title}
                     definition={subMission}
@@ -289,7 +285,7 @@ function FllRunsAnalysis({
   const show = (id: string) => !hiddenSections?.includes(id);
   const scoreTypes: SeriesChartType[] = ["bar", "line", "area", "step", "scatter"];
   const scoreType = seriesType && scoreTypes.includes(seriesType) ? seriesType : "bar";
-  const style = ACCENT_STYLES[accent];
+  void accent; // tom fixo da Stage UI; o accent segue na API para os embeds
   const missions = useMemo(() => testMissions ?? [], [testMissions]);
   const [cardsFilter, setCardsFilter] = useState<"all" | "weak">("all");
 
@@ -315,28 +311,41 @@ function FllRunsAnalysis({
 
   if (testMissions === null) {
     return loadFailed ? (
-      <div role="alert" className="alert alert-warning alert-soft text-sm">
+      <InlineAlert type="warning" title="Missões não carregadas">
         Não foi possível carregar as missões da temporada. Recarregue a página para tentar de novo.
-      </div>
+      </InlineAlert>
     ) : (
-      <div className="flex h-40 items-center justify-center rounded-2xl border border-base-300/70 bg-base-100">
-        <span className="loading loading-spinner text-primary" />
+      <div className="flex flex-col gap-3" aria-busy="true" aria-label="Carregando análise">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-24 animate-pulse rounded-lg bg-base-300/50" />
+          ))}
+        </div>
+        <div className="h-64 animate-pulse rounded-lg bg-base-300/40" />
       </div>
     );
   }
   if (missions.length === 0) {
     return (
-      <div role="alert" className="alert alert-warning alert-soft text-sm">
+      <InlineAlert type="warning" title="Temporada sem missões">
         As missões desta temporada não foram encontradas. Confira a temporada do teste em Editar.
-      </div>
+      </InlineAlert>
     );
   }
   if (entries.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center text-sm text-base-content/55">
-        Nenhuma execução com os filtros atuais. Registre um round para começar a análise das {missions.length} missões.
-        {executeHref && <Link href={executeHref} className="btn btn-primary btn-sm rounded-full">Nova execução</Link>}
-      </div>
+      <ToolEmpty
+        icon={<BarChart3 />}
+        title="Nenhuma execução com os filtros atuais"
+        description={`Registre um round para começar a análise das ${missions.length} missões.`}
+        action={
+          executeHref && (
+            <Link href={executeHref} className={`${kit.btn} ${kit.sm} ${kit.primary}`}>
+              Nova execução
+            </Link>
+          )
+        }
+      />
     );
   }
 
@@ -365,7 +374,7 @@ function FllRunsAnalysis({
   return (
     <div className="flex flex-col gap-5">
       {show("stats") && (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 motion-safe:animate-rise lg:grid-cols-4">
         <StatCard label="Melhor execução" value={`${formatNumber(best)} pts`} icon={Award} accent="primary" />
         <StatCard label="Menor execução" value={`${formatNumber(worst)} pts`} icon={BarChart3} accent="secondary" />
         <StatCard label="Média" value={`${formatNumber(mean)} pts`} sub={`${entries.length} execuções`} icon={Hash} accent="accent" />
@@ -416,117 +425,135 @@ function FllRunsAnalysis({
       )}
 
       {show("answers") && (
-      <div>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <SectionHeader label="Respostas por missão" />
-          <div className="join">
-            <button type="button" className={`btn join-item btn-xs ${cardsFilter === "all" ? "btn-neutral" : "btn-ghost border-base-300 bg-base-100"}`} onClick={() => setCardsFilter("all")}>
-              Todas ({missions.length})
-            </button>
-            <button type="button" className={`btn join-item btn-xs ${cardsFilter === "weak" ? "btn-neutral" : "btn-ghost border-base-300 bg-base-100"}`} onClick={() => setCardsFilter("weak")}>
-              Abaixo de 80% ({weakIds.size})
-            </button>
+      <section className="flex flex-col gap-3" aria-label="Respostas por missão">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[13px] font-bold">Respostas por missão</h3>
+            <p className="text-[11px] text-base-content/55">Distribuição das respostas e evolução de cada missão e submissão</p>
           </div>
+          <span data-export-ignore="true">
+          <Segmented
+            label="Filtrar missões"
+            size="xs"
+            value={cardsFilter}
+            onChange={setCardsFilter}
+            options={[
+              { value: "all", label: `Todas (${missions.length})` },
+              { value: "weak", label: `Abaixo de 80% (${weakIds.size})` },
+            ]}
+          />
+          </span>
         </div>
 
         {cardMissions.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-base-300 bg-base-100 p-6 text-center text-sm text-base-content/55">
-            Todas as missões estão com 80% ou mais de aproveitamento.
-          </p>
+          <ToolEmpty
+            icon={<Award />}
+            title="Tudo acima de 80%"
+            description="Todas as missões estão com 80% ou mais de aproveitamento."
+          />
         )}
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {cardMissions.map((mission) => (
-            <div
-              key={mission.id}
-              className="card border border-base-300/70 bg-base-100 shadow-sm"
-            >
-              <div className="card-body gap-3 p-5">
-                <h3 className="flex items-center gap-2 text-sm font-bold">
-                  <span className="badge badge-primary badge-soft font-mono">{mission.id}</span>
-                  <span className="min-w-0 flex-1">{mission.name}</span>
-                  {(() => {
-                    const st = stats.find((x) => x.id === mission.id);
-                    if (!st || !st.attempts) return <span className="badge badge-ghost badge-sm">sem tentativas</span>;
-                    return (
-                      <span className={`badge badge-sm badge-soft ${st.efficiency === null ? "badge-ghost" : st.efficiency >= 0.8 ? "badge-success" : st.efficiency >= 0.5 ? "badge-warning" : "badge-error"}`}>
-                        {formatNumber(st.avg)}/{st.max} pts
+          {cardMissions.map((mission, index) => {
+            const st = stats.find((x) => x.id === mission.id);
+            const eff = st?.attempts ? st.efficiency : null;
+            // Estado com rótulo (não só cor): bom ≥ 80%, atenção ≥ 50%, crítico < 50%.
+            const tone: Tone = eff === null ? "ink" : eff >= 0.8 ? "success" : eff >= 0.5 ? "warning" : "primary";
+            const stateLabel = eff === null ? "" : eff >= 0.8 ? "bom" : eff >= 0.5 ? "atenção" : "crítico";
+            return (
+              <div key={mission.id} className="motion-safe:animate-rise" style={riseDelay(index)}>
+                <Panel
+                  title={
+                    <span className="flex min-w-0 items-center gap-2">
+                      <ToolBadge tone="primary" className="font-mono">
+                        {mission.id}
+                      </ToolBadge>
+                      <span className="truncate">{mission.name}</span>
+                    </span>
+                  }
+                  actions={
+                    !st || !st.attempts ? (
+                      <ToolBadge>sem tentativas</ToolBadge>
+                    ) : (
+                      <span title={`Aproveitamento ${eff === null ? "—" : Math.round(eff * 100) + "%"}`}>
+                        <ToolBadge tone={tone} dot>
+                          {formatNumber(st.avg)}/{st.max} pts · {stateLabel}
+                        </ToolBadge>
                       </span>
-                    );
-                  })()}
-                </h3>
-
-                <p className="text-sm text-base-content/65">
-                  {mission.mission ?? "Nenhuma descrição fornecida para esta missão."}
-                </p>
-
-                <MissionChart mission={mission} entries={entries} />
+                    )
+                  }
+                >
+                  <p className="mb-3 text-[13px] leading-relaxed text-base-content/65">
+                    {mission.mission ?? "Nenhuma descrição fornecida para esta missão."}
+                  </p>
+                  <MissionChart mission={mission} entries={entries} />
+                </Panel>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
-      </div>
+      </section>
       )}
 
       {discMode !== null && show("discs") && (
-      <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-        <div className="card-body gap-4 p-5">
-          <SectionHeader label="Discos de Precisão por execução" />
+      <Panel
+        title="Discos de Precisão por execução"
+        icon={<Disc3 />}
+        actions={<ToolBadge tone="secondary">moda: {discMode} restantes</ToolBadge>}
+        className="motion-safe:animate-rise"
+      >
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {entries.filter((entry) => entry.precisionDiscs).map((entry, index) => {
+            const discs = entry.precisionDiscs;
+            const total = discs?.total ?? 6;
+            const remaining = discs?.remaining ?? 0;
+            const used = discs?.used ?? total - remaining;
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {entries.filter((entry) => entry.precisionDiscs).map((entry) => {
-              const discs = entry.precisionDiscs;
-              const total = discs?.total ?? 6;
-              const remaining = discs?.remaining ?? 0;
-              const used = discs?.used ?? total - remaining;
-
-              return (
-                <div
-                  key={entry.executionNumber}
-                  className="rounded-2xl border border-base-300/70 bg-base-200/40 p-4"
-                >
-                  <div className="mb-3 flex items-center gap-2">
-                    <span className={`flex size-8 items-center justify-center rounded-xl ${style.bgSoft}`}>
-                      <Disc3 className={`size-4 ${style.text}`} />
-                    </span>
-                    <span className="text-sm font-semibold">
-                      Execução #{entry.executionNumber}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {Array.from({ length: total }, (_, index) => {
-                      const isRemaining = index < remaining;
-                      return (
-                        <div
-                          key={index}
-                          className={`relative size-10 overflow-hidden rounded-lg bg-base-100 transition-opacity ${isRemaining ? "opacity-100" : "opacity-30"}`}
-                        >
-                          <Image
-                            src={
-                              isRemaining
-                                ? asset("/images/products/labtest/fll_pt_active.png")
-                                : asset("/images/products/labtest/fll_pt_disable.png")
-                            }
-                            alt=""
-                            fill
-                            sizes="40px"
-                            className="object-contain"
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between text-xs text-base-content/50">
-                    <span>{remaining} restantes</span>
-                    <span>{used} utilizadas</span>
-                  </div>
+            return (
+              <div
+                key={entry.executionNumber}
+                className="rounded-md border border-base-300 bg-base-200/30 p-3 motion-safe:animate-rise"
+                style={riseDelay(index, 30)}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[13px] font-semibold">#{entry.executionNumber}</span>
+                  <ToolBadge tone={remaining === total ? "success" : remaining === 0 ? "primary" : "ink"}>
+                    {remaining}/{total}
+                  </ToolBadge>
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="flex flex-wrap gap-1.5" role="img" aria-label={`${remaining} de ${total} discos restantes`}>
+                  {Array.from({ length: total }, (_, i) => {
+                    const isRemaining = i < remaining;
+                    return (
+                      <div
+                        key={i}
+                        className={`relative size-9 overflow-hidden rounded-md bg-base-100 transition-opacity duration-[var(--duration-base)] ${isRemaining ? "opacity-100" : "opacity-30"}`}
+                      >
+                        <Image
+                          src={
+                            isRemaining
+                              ? asset("/images/products/labtest/fll_pt_active.png")
+                              : asset("/images/products/labtest/fll_pt_disable.png")
+                          }
+                          alt=""
+                          fill
+                          sizes="36px"
+                          className="object-contain"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2 flex items-center justify-between text-[11px] text-base-content/55">
+                  <span>{remaining} restantes</span>
+                  <span>{used} utilizados</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </Panel>
       )}
     </div>
   );

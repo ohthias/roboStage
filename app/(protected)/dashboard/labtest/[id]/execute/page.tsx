@@ -13,10 +13,11 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { InlineAlert } from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
 
 import type { FieldDefinition } from "@/features/labtest/types";
 import ExecuteTestForm from "@/features/labtest/components/ExecuteTestForm";
-import FllRoundExecution from "@/features/labtest/components/FllRoundExecution";
 import FutureEditionMatch from "@/features/labtest/components/future-edition/FutureEditionMatch";
 import { getMatchDuration, isFutureEditionConfig } from "@/features/labtest/lib/future-edition";
 import ObrRoundExecution from "@/features/labtest/components/obr/ObrRoundExecution";
@@ -25,6 +26,7 @@ import { getLabTestViewData } from "@/features/labtest/actions/labtest";
 import { getExecutionContext, type ExecutionContext } from "@/features/stagebook/actions/roster";
 import { ExecutionOperatorProvider } from "@/features/labtest/components/execution-operator";
 import { OperatorSelect, TrainingSessionBanner } from "@/features/stagebook/components/training-session-banner";
+import FllRoundExecution from "@/features/labtest/components/fll/FllRoundExecution";
 
 export default function ExecuteTestPage() {
   const params = useParams();
@@ -98,12 +100,9 @@ export default function ExecuteTestPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 md:px-8">
-      <Link
-        href={`/dashboard/labtest/${testId}`}
-        className="group mb-4 inline-flex items-center gap-1.5 text-sm text-base-content/55 hover:text-base-content"
-      >
-        <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-        {test?.name ?? "Voltar ao teste"}
+      <Link href={`/dashboard/labtest/${testId}`} className={`${kit.btn} ${kit.xs} ${kit.ghost} mb-4 max-w-full text-base-content/60`}>
+        <ArrowLeft />
+        <span className="truncate">{test?.name ?? "Voltar ao teste"}</span>
       </Link>
 
       {context?.session ? (
@@ -122,13 +121,21 @@ export default function ExecuteTestPage() {
           <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando teste">
             <div className="h-4 w-40 animate-pulse rounded bg-base-300/70" />
             <div className="h-8 w-72 animate-pulse rounded bg-base-300/70" />
-            <div className="mt-4 h-64 animate-pulse rounded-tl-3xl rounded-br-3xl bg-base-300/50" />
+            <div className="mt-4 h-64 animate-pulse rounded-lg bg-base-300/50" />
           </div>
         ) : error || !test ? (
-          <div className="rounded-tl-3xl rounded-br-3xl border border-error/40 bg-base-100 p-6">
-            <p className="font-semibold text-error">Não foi possível carregar o teste.</p>
-            <p className="mt-2 text-sm text-base-content/60">{error ?? "Teste não encontrado."}</p>
-          </div>
+          <InlineAlert
+            type="error"
+            title="Não foi possível carregar o teste."
+            className="motion-safe:animate-rise"
+            action={
+              <Link href="/dashboard/labtest" className={`${kit.btn} ${kit.xs}`}>
+                Voltar aos testes
+              </Link>
+            }
+          >
+            {error ?? "Teste não encontrado."}
+          </InlineAlert>
         ) : isObrConfig(test.config) ? (
           <ObrRoundExecution
             testId={test.id}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { InlineAlert, Segmented as KitSegmented } from "@/components/stage/tool/Tool";
 
 /** Um passo numerado do formulário. */
 export function Step({
@@ -17,7 +18,10 @@ export function Step({
   children: ReactNode;
 }) {
   return (
-    <li className="relative grid grid-cols-[2rem_1fr] gap-x-4 pb-10 last:pb-0">
+    <li
+      className="relative grid grid-cols-[2rem_1fr] gap-x-4 pb-10 last:pb-0 motion-safe:animate-rise"
+      style={{ animationDelay: `${(n - 1) * 60}ms` }}
+    >
       {/* linha que liga os passos */}
       {!last && (
         <span
@@ -26,7 +30,7 @@ export function Step({
         />
       )}
       <span
-        className={`relative z-10 flex size-8 items-center justify-center rounded-tl-lg rounded-br-lg font-mono text-xs font-bold transition-colors ${
+        className={`relative z-10 flex size-8 items-center justify-center rounded-tl-lg rounded-br-lg font-mono text-xs font-bold transition-colors duration-[var(--duration-base)] ease-[var(--ease-out)] ${
           done
             ? "bg-primary text-primary-content"
             : "border border-base-300 bg-base-100 text-base-content/60"
@@ -82,7 +86,7 @@ export function CharCount({ value, max }: { value: string; max: number }) {
   );
 }
 
-/** Controle segmentado simples (abas pequenas). */
+/** Controle segmentado (kit ferramenta da Stage UI), com a API antiga do formulário. */
 export function Segmented<T extends string>({
   label,
   value,
@@ -95,31 +99,13 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex w-fit max-w-full flex-wrap gap-1 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/50 p-1"
-    >
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(o.value)}
-            className={`cursor-pointer rounded-tl-lg rounded-br-lg px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-              active
-                ? "bg-base-100 text-base-content shadow-sm"
-                : "text-base-content/55 hover:text-base-content"
-            }`}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
+    <KitSegmented<T>
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={options.map((o) => ({ value: o.value, label: o.label }))}
+      className="max-w-full flex-wrap"
+    />
   );
 }
 
@@ -156,7 +142,7 @@ export function CheckChip({
   );
 }
 
-/** Nota discreta (substitui os alertas grandes). */
+/** Aviso do formulário — InlineAlert do kit (neutro vira informativo). */
 export function Note({
   tone = "neutral",
   children,
@@ -164,15 +150,5 @@ export function Note({
   tone?: "neutral" | "info" | "warning" | "error";
   children: ReactNode;
 }) {
-  const tones = {
-    neutral: "border-base-300 text-base-content/60",
-    info: "border-info/60 text-base-content/70",
-    warning: "border-warning text-base-content/75",
-    error: "border-error text-error",
-  };
-  return (
-    <div className={`border-l-2 py-1 pl-3 text-sm leading-6 ${tones[tone]}`}>
-      {children}
-    </div>
-  );
+  return <InlineAlert type={tone === "neutral" ? "info" : tone}>{children}</InlineAlert>;
 }

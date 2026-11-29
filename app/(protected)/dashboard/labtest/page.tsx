@@ -1,4 +1,8 @@
 import { Activity, CheckCircle2, FlaskConical, Layers, Plus, Trophy } from "lucide-react";
+import { InlineAlert } from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
+import { Highlight } from "@/components/stage/core/Typography";
+import { LabTestPager } from "@/features/labtest/components/LabTestPager";
 import Link from "next/link";
 import { LabTestCard } from "@/features/labtest/components/LabTestCard";
 import { StatCard } from "@/features/labtest/components/shared";
@@ -18,6 +22,7 @@ import {
 import { getLatestExecutionScores, listTests } from "@/features/labtest/actions/create";
 import { getResourcesTags } from "@/features/stagebook/actions/tags";
 import { listMilestones } from "@/features/stagebook/actions/milestones";
+import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
 
 export default async function LabTestPage({
   searchParams,
@@ -75,24 +80,23 @@ export default async function LabTestPage({
     tests.filter(predicate).length;
 
   return (
-    <div className="min-h-full bg-base-200/40 px-4 py-8 text-base-content sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-            Lab<span className="text-primary">Test</span>
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-base-content/60 sm:text-base">
-            Gerencie, configure e acompanhe os testes realizados pelo seus
-            teste, seja nos desafios das competições ou testes isolados.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <PersonalTransferButton kind="labtest" />
-          <LabTestToolbar viewMode={viewMode} params={params} />
-        </div>
-      </header>
+    <PageShell width="full" className="min-h-full">
+      <PageHeader
+        kicker="Testes do robô"
+        title="Lab"
+        highlight="Test"
+        description="Configure, rode e acompanhe os testes do robô, nos desafios das competições ou em testes isolados."
+        sticker="gear"
+        stickerTone="primary"
+        actions={
+          <>
+            <PersonalTransferButton kind="labtest" />
+            <LabTestToolbar viewMode={viewMode} params={params} />
+          </>
+        }
+      />
 
-      <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo dos testes">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo dos testes">
         <StatCard
           label="Total de testes"
           value={tests.length}
@@ -131,8 +135,8 @@ export default async function LabTestPage({
         />
       </section>
 
-      <nav className="mt-8 space-y-4">
-        <LabTestTabs active="geral" />
+      <nav className="space-y-4">
+        <LabTestTabs active="geral" counts={{ geral: tests.length }} />
         <LabTestFilters
           filters={filters}
           params={params}
@@ -143,14 +147,27 @@ export default async function LabTestPage({
       </nav>
 
       <main className="flex-1">
+        {hasFilters && filteredTests.length > 0 && (
+          <InlineAlert
+            type="info"
+            className="mt-4 motion-safe:animate-rise"
+            action={
+              <Link href={listHref({ visualizacao: params.visualizacao, ordem: params.ordem }, {})} className={`${kit.btn} ${kit.xs} ${kit.ghost}`}>
+                Limpar filtros
+              </Link>
+            }
+          >
+            Mostrando <Highlight variant="marker">{filteredTests.length} de {tests.length}</Highlight> testes com os filtros aplicados.
+          </InlineAlert>
+        )}
         {filteredTests.length > 0 && (
-          <p className="mt-5 text-xs text-base-content/50">
+          <p className="mt-4 text-xs text-base-content/50">
             Ordenados por {LIST_SORT_LABEL[filters.sort].toLowerCase()}
           </p>
         )}
         {/* Empty state */}
         {filteredTests.length === 0 ? (
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center">
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center motion-safe:animate-rise">
             <Layers className="size-9 text-base-content/20" />
 
             <p className="text-sm font-medium text-base-content">
@@ -166,16 +183,16 @@ export default async function LabTestPage({
             {hasFilters ? (
               <Link
                 href={listHref({ visualizacao: params.visualizacao, ordem: params.ordem }, {})}
-                className="btn btn-ghost btn-sm mt-2"
+                className={`${kit.btn} ${kit.sm} mt-2`}
               >
                 Limpar filtros
               </Link>
             ) : (
               <Link
                 href="/dashboard/labtest/new"
-                className="btn btn-primary btn-sm mt-2 gap-2"
+                className={`${kit.btn} ${kit.sm} ${kit.primary} mt-2`}
               >
-                <Plus size={16} />
+                <Plus />
                 Novo teste
               </Link>
             )}
@@ -188,31 +205,14 @@ export default async function LabTestPage({
                 : "mt-3 flex flex-col gap-3"
             }
           >
-            {labeledTests.map((test) => (
-              <LabTestCard key={test.id} test={test} viewMode={viewMode} featured={test.id === featuredId} />
+            {labeledTests.map((test, index) => (
+              <LabTestCard key={test.id} test={test} viewMode={viewMode} featured={test.id === featuredId} index={index} />
             ))}
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div className="mt-6 flex justify-center gap-2">
-            {Array.from({ length: totalPages }, (_, index) => {
-              const page = index + 1;
-              return (
-                <Link
-                  key={page}
-                  href={listHref(params, { pagina: page === 1 ? undefined : String(page) })}
-                  className={`btn btn-sm btn-circle ${
-                    page === currentPage ? "btn-primary" : "btn-ghost"
-                  }`}
-                >
-                  {page}
-                </Link>
-              );
-            })}
-          </div>
-        )}
+        <LabTestPager page={currentPage} total={totalPages} params={params} />
       </main>
-    </div>
+    </PageShell>
   );
 }

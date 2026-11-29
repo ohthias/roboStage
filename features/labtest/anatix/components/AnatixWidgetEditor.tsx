@@ -38,6 +38,8 @@ import {
   createWidget,
 } from "@/features/labtest/anatix/lib/dashboard";
 import { AnatixWidgetView, type WidgetContext } from "./AnatixWidgetView";
+import { IconButton, InlineAlert, Segmented, ToolButton, ToolSwitch } from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
 
 export const WIDGET_ICON: Record<AnatixWidgetType, typeof ChartLine> = {
   line: ChartLine,
@@ -118,28 +120,24 @@ export function AnatixWidgetEditor({
 
   return (
     <dialog ref={dialogRef} className="modal">
-      <div className="modal-box flex max-h-[92vh] w-11/12 max-w-5xl flex-col p-0">
-        <header className="flex items-center justify-between gap-3 border-b border-base-200 px-5 py-4">
+      <div className="modal-box flex max-h-[92vh] w-11/12 max-w-5xl flex-col overflow-hidden rounded-lg border border-base-300 p-0 shadow-xl">
+        <header className="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
           <div className="flex items-center gap-2">
             {draft && !initial && (
-              <button type="button" className="btn btn-ghost btn-xs btn-square" onClick={() => setDraft(null)} aria-label="Voltar aos tipos">
-                <ArrowLeft size={15} />
-              </button>
+              <IconButton label="Voltar aos tipos" icon={<ArrowLeft />} size="xs" onClick={() => setDraft(null)} />
             )}
-            <h3 className="text-lg font-black tracking-tight">
+            <h3 className="text-sm font-bold">
               {!draft ? "Adicionar bloco" : initial ? "Editar bloco" : `Novo bloco · ${spec!.label}`}
             </h3>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={close} aria-label="Fechar">
-            <X size={16} />
-          </button>
+          <IconButton label="Fechar" icon={<X />} size="xs" onClick={close} />
         </header>
 
         {!draft ? (
-          <div className="overflow-y-auto p-5">
+          <div className="overflow-y-auto p-4">
             {(["chart", "table"] as const).map((group) => (
               <section key={group} className="mb-5 last:mb-0">
-                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-base-content/50">
+                <h4 className={kit.section}>
                   {group === "chart" ? "Gráficos" : "Tabelas"}
                 </h4>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -150,14 +148,14 @@ export function AnatixWidgetEditor({
                         key={s.type}
                         type="button"
                         onClick={() => chooseType(s.type)}
-                        className="flex items-start gap-3 rounded-xl border border-base-300 bg-base-100 p-3 text-left transition hover:border-primary/50 hover:bg-primary/5"
+                        className="flex items-start gap-3 rounded-md border border-base-300 bg-base-100 p-2.5 text-left transition-colors duration-[var(--duration-fast)] hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
                       >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                           <Icon size={17} />
                         </span>
                         <span className="flex flex-col gap-0.5">
-                          <span className="text-sm font-semibold">{s.label}</span>
-                          <span className="text-xs leading-snug text-base-content/55">{s.description}</span>
+                          <span className="text-[13px] font-semibold">{s.label}</span>
+                          <span className="text-[11px] leading-snug text-base-content/55">{s.description}</span>
                         </span>
                       </button>
                     );
@@ -169,11 +167,11 @@ export function AnatixWidgetEditor({
         ) : (
           <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             {/* Formulário */}
-            <div className="flex flex-col gap-4 border-base-200 p-5 lg:border-r">
+            <div className="flex flex-col gap-4 border-base-300 p-4 lg:border-r">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-base-content/70">Título</span>
+                <span className="text-[11px] font-semibold text-base-content/60">Título</span>
                 <input
-                  className="input input-bordered input-sm w-full"
+                  className={`${kit.field} h-8 w-full`}
                   value={draft.title}
                   maxLength={80}
                   onChange={(e) => patch({ title: e.target.value })}
@@ -181,9 +179,9 @@ export function AnatixWidgetEditor({
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-base-content/70">Tipo</span>
+                <span className="text-[11px] font-semibold text-base-content/60">Tipo</span>
                 <select
-                  className="select select-bordered select-sm w-full"
+                  className={`${kit.field} h-8 w-full`}
                   value={draft.type}
                   onChange={(e) => chooseType(e.target.value as AnatixWidgetType)}
                 >
@@ -202,7 +200,7 @@ export function AnatixWidgetEditor({
 
               {spec!.metrics.max > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="flex items-baseline justify-between text-xs font-semibold text-base-content/70">
+                  <span className="flex items-baseline justify-between text-[11px] font-semibold text-base-content/60">
                     {spec!.metrics.labels ? "Eixos" : "Métricas"}
                     <span className="font-normal text-base-content/45">
                       {spec!.metrics.min === spec!.metrics.max
@@ -215,7 +213,7 @@ export function AnatixWidgetEditor({
                     spec!.metrics.labels.map((label, i) => (
                       <select
                         key={label}
-                        className="select select-bordered select-sm w-full"
+                        className={`${kit.field} h-8 w-full`}
                         value={draft.metrics[i] ?? ""}
                         onChange={(e) => {
                           const next = [...draft.metrics];
@@ -236,28 +234,29 @@ export function AnatixWidgetEditor({
                         const on = idx >= 0;
                         const missing = !ctx.store.metrics.has(n);
                         return (
-                          <button
+                          <ToolButton
                             key={n}
-                            type="button"
+                            size="xs"
+                            aria-pressed={on}
                             onClick={() => toggleMetric(n)}
                             disabled={!on && spec!.metrics.max > 1 && draft.metrics.length >= spec!.metrics.max}
-                            className={`btn btn-xs rounded-full ${on ? "btn-neutral" : "btn-ghost border-base-300"} ${missing ? "italic" : ""}`}
+                            className={`${on ? "border-base-content/25 bg-base-200/70" : "text-base-content/50"} ${missing ? "italic" : ""}`}
                             title={missing ? "Ainda não recebida nesta sessão" : undefined}
                           >
                             {on && (
                               <span className="size-2 rounded-full" style={{ background: ctx.theme.series[idx % ctx.theme.series.length] }} />
                             )}
                             {n}
-                          </button>
+                          </ToolButton>
                         );
                       })}
                     </div>
                   ) : (
                     <p className="text-xs text-base-content/50">Nenhuma métrica recebida ainda — digite o nome abaixo.</p>
                   )}
-                  <div className="join w-full">
+                  <div className="flex w-full gap-1">
                     <input
-                      className="input input-bordered input-xs join-item w-full"
+                      className={`${kit.field} h-7 w-full text-xs`}
                       placeholder="Outra métrica pelo nome (ex.: erro)"
                       value={customMetric}
                       maxLength={80}
@@ -269,58 +268,48 @@ export function AnatixWidgetEditor({
                         }
                       }}
                     />
-                    <button type="button" className="btn btn-xs join-item" onClick={addCustomMetric} aria-label="Adicionar métrica">
-                      <Plus size={12} />
-                    </button>
+                    <IconButton label="Adicionar métrica" icon={<Plus />} size="xs" variant="outline" onClick={addCustomMetric} />
                   </div>
                   {!metricsOk && (
-                    <p className="text-xs text-warning">Escolha pelo menos {spec!.metrics.min} métricas.</p>
+                    <InlineAlert type="warning">Escolha pelo menos {spec!.metrics.min} métricas.</InlineAlert>
                   )}
                 </div>
               )}
 
               {spec!.windowed && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-base-content/70">Janela de tempo</span>
-                  <div className="join flex-wrap">
-                    {WIDGET_WINDOWS.map((w) => (
-                      <button
-                        key={w.label}
-                        type="button"
-                        className={`btn join-item btn-xs ${draft.windowSec === w.value ? "btn-primary" : "btn-ghost border-base-300"}`}
-                        onClick={() => patch({ windowSec: w.value })}
-                      >
-                        {w.label}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="text-[11px] font-semibold text-base-content/60">Janela de tempo</span>
+                  <Segmented
+                    label="Janela de tempo"
+                    size="xs"
+                    value={draft.windowSec === null ? "all" : String(draft.windowSec)}
+                    onChange={(v) => patch({ windowSec: v === "all" ? null : Number(v) })}
+                    options={WIDGET_WINDOWS.map((w) => ({ value: w.value === null ? "all" : String(w.value), label: w.label }))}
+                    className="max-w-full flex-wrap"
+                  />
                 </div>
               )}
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-base-content/70">Largura</span>
-                <div className="join">
-                  {WIDGET_SIZES.map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      className={`btn join-item btn-xs flex-1 ${draft.size === s.key ? "btn-primary" : "btn-ghost border-base-300"}`}
-                      onClick={() => patch({ size: s.key })}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
+                <span className="text-[11px] font-semibold text-base-content/60">Largura</span>
+                <Segmented
+                  label="Largura"
+                  size="xs"
+                  value={draft.size}
+                  onChange={(size) => patch({ size })}
+                  options={WIDGET_SIZES.map((sz) => ({ value: sz.key, label: sz.label }))}
+                  className="w-full [&>button]:flex-1"
+                />
               </div>
 
               <WidgetOptionsForm key={`${draft.id}-${draft.type}`} draft={draft} machines={machines} onChange={patchOptions} />
             </div>
 
             {/* Pré-visualização */}
-            <div className="flex min-w-0 flex-col gap-2 bg-base-200/40 p-5">
-              <span className="text-xs font-semibold text-base-content/60">Pré-visualização com os dados atuais</span>
-              <div className="rounded-2xl border border-base-300 bg-base-100 p-4">
-                <h4 className="mb-3 text-sm font-bold tracking-tight">{draft.title || spec!.label}</h4>
+            <div className="flex min-w-0 flex-col gap-2 bg-base-200/40 p-4">
+              <span className={kit.section}>Pré-visualização com os dados atuais</span>
+              <div className="rounded-lg border border-base-300 bg-base-100 p-3 motion-safe:animate-rise sm:p-4">
+                <h4 className="mb-3 text-[13px] font-bold">{draft.title || spec!.label}</h4>
                 <AnatixWidgetView widget={draft} ctx={ctx} height={240} />
               </div>
             </div>
@@ -328,13 +317,12 @@ export function AnatixWidgetEditor({
         )}
 
         {draft && (
-          <footer className="flex justify-end gap-2 border-t border-base-200 px-5 py-3">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
+          <footer className="flex justify-end gap-2 border-t border-base-300 bg-base-200/40 px-4 py-2.5">
+            <ToolButton variant="ghost" onClick={close}>
               Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
+            </ToolButton>
+            <ToolButton
+              variant="primary"
               disabled={!metricsOk}
               onClick={() => {
                 onSave({ ...draft, title: draft.title.trim() || spec!.label });
@@ -342,7 +330,7 @@ export function AnatixWidgetEditor({
               }}
             >
               {initial ? "Salvar bloco" : "Adicionar ao painel"}
-            </button>
+            </ToolButton>
           </footer>
         )}
       </div>
@@ -374,14 +362,14 @@ function WidgetOptionsForm({
   const has = (k: (typeof spec.options)[number]) => spec.options.includes(k);
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-xl border border-base-300 p-3">
-      <legend className="px-1 text-xs font-semibold text-base-content/70">Opções</legend>
+    <fieldset className="flex flex-col gap-3 rounded-md border border-base-300 p-3">
+      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Opções</legend>
 
       {has("transform") && (
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-base-content/60">Mostrar</span>
           <select
-            className="select select-bordered select-xs w-full"
+            className={`${kit.field} h-7 w-full text-xs`}
             value={o.transform ?? "raw"}
             onChange={(e) => onChange({ transform: e.target.value as AnatixWidgetOptions["transform"] })}
           >
@@ -414,17 +402,18 @@ function WidgetOptionsForm({
               const current = o.stats ?? ["avg", "max"];
               const on = current.includes(k);
               return (
-                <button
+                <ToolButton
                   key={k}
-                  type="button"
-                  className={`btn btn-xs rounded-full ${on ? "btn-neutral" : "btn-ghost border-base-300"}`}
+                  size="xs"
+                  active={on}
+                  aria-pressed={on}
                   onClick={() => {
                     const next = on ? current.filter((s) => s !== k) : [...current, k];
                     if (next.length) onChange({ stats: next });
                   }}
                 >
                   {STAT_LABEL[k]}
-                </button>
+                </ToolButton>
               );
             })}
           </div>
@@ -434,22 +423,13 @@ function WidgetOptionsForm({
       {(has("step") || has("stacked") || has("horizontal")) && (
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {has("step") && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs">
-              <input type="checkbox" className="toggle toggle-xs toggle-primary" checked={!!o.step} onChange={(e) => onChange({ step: e.target.checked })} />
-              Degraus
-            </label>
+            <ToolSwitch label="Degraus" checked={!!o.step} onChange={(step) => onChange({ step })} className="flex-row-reverse justify-end gap-2 py-0 text-xs" />
           )}
           {has("stacked") && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs">
-              <input type="checkbox" className="toggle toggle-xs toggle-primary" checked={!!o.stacked} onChange={(e) => onChange({ stacked: e.target.checked })} />
-              Empilhar
-            </label>
+            <ToolSwitch label="Empilhar" checked={!!o.stacked} onChange={(stacked) => onChange({ stacked })} className="flex-row-reverse justify-end gap-2 py-0 text-xs" />
           )}
           {has("horizontal") && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs">
-              <input type="checkbox" className="toggle toggle-xs toggle-primary" checked={!!o.horizontal} onChange={(e) => onChange({ horizontal: e.target.checked })} />
-              Barras deitadas
-            </label>
+            <ToolSwitch label="Barras deitadas" checked={!!o.horizontal} onChange={(horizontal) => onChange({ horizontal })} className="flex-row-reverse justify-end gap-2 py-0 text-xs" />
           )}
         </div>
       )}
@@ -473,7 +453,7 @@ function WidgetOptionsForm({
         <label className="flex flex-col gap-1.5 text-xs text-base-content/60">
           Agrupar amostras a cada
           <select
-            className="select select-bordered select-xs w-full"
+            className={`${kit.field} h-7 w-full text-xs`}
             value={o.bucketMs ?? 250}
             onChange={(e) => onChange({ bucketMs: Number(e.target.value) })}
           >
@@ -488,11 +468,11 @@ function WidgetOptionsForm({
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1 text-xs text-base-content/60">
             Mínimo
-            <input className="input input-bordered input-xs" inputMode="decimal" placeholder="observado" defaultValue={o.min ?? ""} onChange={(e) => onChange({ min: numOrNull(e.target.value) })} />
+            <input className={`${kit.field} h-7 text-xs`} inputMode="decimal" placeholder="observado" defaultValue={o.min ?? ""} onChange={(e) => onChange({ min: numOrNull(e.target.value) })} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-base-content/60">
             Máximo
-            <input className="input input-bordered input-xs" inputMode="decimal" placeholder="observado" defaultValue={o.max ?? ""} onChange={(e) => onChange({ max: numOrNull(e.target.value) })} />
+            <input className={`${kit.field} h-7 text-xs`} inputMode="decimal" placeholder="observado" defaultValue={o.max ?? ""} onChange={(e) => onChange({ max: numOrNull(e.target.value) })} />
           </label>
         </div>
       )}
@@ -502,13 +482,13 @@ function WidgetOptionsForm({
           {has("target") && (
             <label className="flex flex-col gap-1 text-xs text-base-content/60">
               Meta / referência
-              <input className="input input-bordered input-xs" inputMode="decimal" placeholder="nenhuma" defaultValue={o.target ?? ""} onChange={(e) => onChange({ target: numOrNull(e.target.value) })} />
+              <input className={`${kit.field} h-7 text-xs`} inputMode="decimal" placeholder="nenhuma" defaultValue={o.target ?? ""} onChange={(e) => onChange({ target: numOrNull(e.target.value) })} />
             </label>
           )}
           {has("unit") && (
             <label className="flex flex-col gap-1 text-xs text-base-content/60">
               Unidade
-              <input className="input input-bordered input-xs" placeholder="ex.: cm" maxLength={12} defaultValue={o.unit ?? ""} onChange={(e) => onChange({ unit: e.target.value.trim() || undefined })} />
+              <input className={`${kit.field} h-7 text-xs`} placeholder="ex.: cm" maxLength={12} defaultValue={o.unit ?? ""} onChange={(e) => onChange({ unit: e.target.value.trim() || undefined })} />
             </label>
           )}
         </div>
@@ -518,7 +498,7 @@ function WidgetOptionsForm({
         <label className="flex flex-col gap-1.5 text-xs text-base-content/60">
           Máquina de estados
           <select
-            className="select select-bordered select-xs w-full"
+            className={`${kit.field} h-7 w-full text-xs`}
             value={o.machine ?? ""}
             onChange={(e) => onChange({ machine: e.target.value || null })}
           >

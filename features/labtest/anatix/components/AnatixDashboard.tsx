@@ -25,6 +25,18 @@ import {
   Upload,
 } from "lucide-react";
 import { useChartTheme } from "@/features/labtest/components/charts/chart-theme";
+import {
+  IconButton,
+  InlineAlert,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolEmpty,
+  ToolMenu,
+  ToolSelect,
+  useToolConfirm,
+} from "@/components/stage/tool/Tool";
+import { riseDelay } from "@/features/labtest/components/shared";
 import { ANATIX_MAX_WIDGETS, type AnatixWidget, type AnatixWidgetSize } from "@/features/labtest/anatix/types";
 import {
   DASHBOARD_PRESETS,
@@ -168,41 +180,44 @@ export function AnatixDashboard({
     }
   }
 
+  const { confirm: askConfirm, dialog: confirmDialog } = useToolConfirm();
+
   return (
     <div ref={ref} className="flex flex-col gap-4">
       {/* Barra de ferramentas */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-base-300 bg-base-100 px-4 py-3">
-        <div className="flex items-center gap-2 text-sm">
-          <LayoutDashboard size={16} className="text-primary" />
-          <span className="font-bold">Meu painel</span>
-          <span className="text-xs text-base-content/50">
-            {widgets.length}/{ANATIX_MAX_WIDGETS} blocos · salvo automaticamente
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-2">
+        <div className="flex items-center gap-2 text-[13px]">
+          <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-primary">
+            <LayoutDashboard size={15} />
           </span>
+          <span className="font-bold">Meu painel</span>
+          <ToolBadge tone={full ? "warning" : "ink"} className="font-mono">
+            {widgets.length}/{ANATIX_MAX_WIDGETS}
+          </ToolBadge>
+          <span className="hidden text-[11px] text-base-content/50 sm:inline">salvo automaticamente</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => openEditor(null)} disabled={full}>
-            <Plus size={15} /> Adicionar bloco
-          </button>
+          <ToolButton variant="primary" icon={<Plus />} onClick={() => openEditor(null)} disabled={full}>
+            Adicionar bloco
+          </ToolButton>
 
           <div className="dropdown dropdown-end">
-            <button type="button" tabIndex={0} className="btn btn-ghost btn-sm border-base-300">
-              <Sparkles size={14} /> Modelos
-            </button>
-            <ul tabIndex={0} className="dropdown-content menu z-20 mt-1 w-80 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+            <ToolButton tabIndex={0} icon={<Sparkles />}>
+              Modelos
+            </ToolButton>
+            <ul tabIndex={0} className="dropdown-content z-30 mt-1 w-80 rounded-lg border border-base-300 bg-base-100 p-1 shadow-xl">
               {DASHBOARD_PRESETS.map((p) => (
-                <li key={p.key}>
-                  <div className="flex flex-col items-start gap-1">
-                    <span className="text-sm font-semibold">{p.label}</span>
-                    <span className="text-xs text-base-content/55">{p.description}</span>
-                    <span className="mt-1 flex gap-1">
-                      <button type="button" className="btn btn-xs btn-primary" onClick={() => applyPreset(p.key, "replace")}>
-                        Usar
-                      </button>
-                      <button type="button" className="btn btn-xs btn-ghost border-base-300" onClick={() => applyPreset(p.key, "append")} disabled={full}>
-                        Somar ao painel
-                      </button>
-                    </span>
-                  </div>
+                <li key={p.key} className="flex flex-col items-start gap-1 rounded-md px-2.5 py-2 hover:bg-base-content/[0.04]">
+                  <span className="text-[13px] font-semibold">{p.label}</span>
+                  <span className="text-[11px] leading-snug text-base-content/55">{p.description}</span>
+                  <span className="mt-1 flex gap-1">
+                    <ToolButton size="xs" variant="primary" onClick={() => applyPreset(p.key, "replace")}>
+                      Usar
+                    </ToolButton>
+                    <ToolButton size="xs" onClick={() => applyPreset(p.key, "append")} disabled={full}>
+                      Somar ao painel
+                    </ToolButton>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -210,8 +225,8 @@ export function AnatixDashboard({
 
           {widgets.length > 0 && (
             <>
-              <select
-                className="select select-sm select-bordered w-auto"
+              <ToolSelect
+                className="w-auto"
                 value=""
                 aria-label="Janela de tempo de todos os blocos"
                 onChange={(e) => {
@@ -222,46 +237,42 @@ export function AnatixDashboard({
                 {WIDGET_WINDOWS.map((w) => (
                   <option key={w.label} value={w.value ?? "all"}>{w.label}</option>
                 ))}
-              </select>
-              <button
-                type="button"
-                className={`btn btn-sm ${arranging ? "btn-neutral" : "btn-ghost border-base-300"}`}
-                onClick={() => setArranging((a) => !a)}
-              >
-                {arranging ? <Check size={14} /> : <LayoutGrid size={14} />}
+              </ToolSelect>
+              <ToolButton active={arranging} icon={arranging ? <Check /> : <LayoutGrid />} onClick={() => setArranging((a) => !a)}>
                 {arranging ? "Concluir" : "Organizar"}
-              </button>
+              </ToolButton>
             </>
           )}
 
-          <div className="dropdown dropdown-end">
-            <button type="button" tabIndex={0} className="btn btn-ghost btn-sm btn-square border-base-300" aria-label="Mais opções do painel">
-              <EllipsisVertical size={15} />
-            </button>
-            <ul tabIndex={0} className="dropdown-content menu z-20 mt-1 w-56 rounded-box border border-base-300 bg-base-100 p-1.5 text-sm shadow-lg">
-              <li>
-                <button type="button" onClick={exportLayout} disabled={!widgets.length}>
-                  <Download size={14} /> Exportar layout (.json)
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => importRef.current?.click()}>
-                  <Upload size={14} /> Importar layout
-                </button>
-              </li>
-              {widgets.length > 0 && (
-                <li>
-                  <button
-                    type="button"
-                    className="text-error"
-                    onClick={() => confirm("Remover todos os blocos do painel?") && onChange([])}
-                  >
-                    <Trash2 size={14} /> Limpar painel
-                  </button>
-                </li>
-              )}
-            </ul>
-          </div>
+          <ToolMenu
+            label={<span className="sr-only">Mais opções do painel</span>}
+            icon={<EllipsisVertical />}
+            align="end"
+            className="[&>button]:px-2 [&>button>svg:last-child]:hidden"
+            items={[
+              { label: "Exportar layout (.json)", icon: <Download />, onSelect: exportLayout, disabled: !widgets.length },
+              { label: "Importar layout", icon: <Upload />, onSelect: () => importRef.current?.click() },
+              ...(widgets.length > 0
+                ? [
+                    "divider" as const,
+                    {
+                      label: "Limpar painel",
+                      icon: <Trash2 />,
+                      danger: true,
+                      onSelect: async () => {
+                        const ok = await askConfirm({
+                          title: "Limpar o painel?",
+                          message: `Os ${widgets.length} blocos saem do painel. Exporte o layout antes, se quiser guardar.`,
+                          confirmLabel: "Limpar",
+                          intent: "danger",
+                        });
+                        if (ok) onChange([]);
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+          />
           <input
             ref={importRef}
             type="file"
@@ -277,9 +288,9 @@ export function AnatixDashboard({
       </div>
 
       {notice && (
-        <div role="status" className="alert alert-info alert-soft py-2 text-sm">
+        <InlineAlert type="info" className="motion-safe:animate-rise">
           {notice}
-        </div>
+        </InlineAlert>
       )}
 
       {widgets.length === 0 ? (
@@ -300,7 +311,8 @@ export function AnatixDashboard({
             return (
               <article
                 key={w.id}
-                className={`flex min-w-0 flex-col rounded-2xl border bg-base-100 p-4 transition sm:p-5 ${SPAN[w.size]} ${
+                style={riseDelay(i)}
+                className={`flex min-w-0 flex-col rounded-lg border bg-base-100 p-3 transition-[border-color,box-shadow,opacity] duration-[var(--duration-base)] motion-safe:animate-rise sm:p-4 ${SPAN[w.size]} ${
                   overId === w.id && dragId !== w.id ? "border-primary ring-2 ring-primary/30" : "border-base-300"
                 } ${dragId === w.id ? "opacity-50" : ""} ${arranging ? "cursor-grab" : ""}`}
                 draggable={arranging}
@@ -332,8 +344,8 @@ export function AnatixDashboard({
                       <Icon size={15} className="mt-0.5 shrink-0 text-primary" />
                     )}
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-bold tracking-tight" title={w.title}>{w.title}</h3>
-                      <p className="truncate text-xs text-base-content/50">
+                      <h3 className="truncate text-[13px] font-bold leading-tight" title={w.title}>{w.title}</h3>
+                      <p className="truncate text-[11px] text-base-content/55">
                         {spec.label}
                         {spec.windowed && ` · ${windowLabel(w.windowSec)}`}
                         {metricsLabel && ` · ${metricsLabel}`}
@@ -343,85 +355,49 @@ export function AnatixDashboard({
 
                   {arranging ? (
                     <div className="flex shrink-0 items-center gap-1">
-                      <div className="join">
-                        {WIDGET_SIZES.map((s) => (
-                          <button
-                            key={s.key}
-                            type="button"
-                            className={`btn join-item btn-xs ${w.size === s.key ? "btn-neutral" : "btn-ghost border-base-300"}`}
-                            onClick={() => update(w.id, { size: s.key })}
-                            title={`Largura ${s.label}`}
-                          >
-                            {s.label}
-                          </button>
-                        ))}
-                      </div>
-                      <button type="button" className="btn btn-ghost btn-xs btn-square" disabled={i === 0} onClick={() => move(w.id, -1)} aria-label="Mover para antes">
-                        <ArrowLeft size={13} />
-                      </button>
-                      <button type="button" className="btn btn-ghost btn-xs btn-square" disabled={i === widgets.length - 1} onClick={() => move(w.id, 1)} aria-label="Mover para depois">
-                        <ArrowRight size={13} />
-                      </button>
+                      <Segmented<AnatixWidgetSize>
+                        label="Largura do bloco"
+                        size="xs"
+                        value={w.size}
+                        onChange={(size) => update(w.id, { size })}
+                        options={WIDGET_SIZES.map((sz) => ({ value: sz.key, label: sz.label, title: `Largura ${sz.label}` }))}
+                      />
+                      <IconButton label="Mover para antes" icon={<ArrowLeft />} size="xs" disabled={i === 0} onClick={() => move(w.id, -1)} />
+                      <IconButton label="Mover para depois" icon={<ArrowRight />} size="xs" disabled={i === widgets.length - 1} onClick={() => move(w.id, 1)} />
                     </div>
                   ) : (
-                    <div className="flex shrink-0 items-center gap-0.5">
+                    <div className="flex shrink-0 items-center gap-0.5 [&_button]:h-7 [&_button]:px-1.5 [&_button]:text-[11px]">
                       {spec.windowed && (
-                        <div className="dropdown dropdown-end">
-                          <button type="button" tabIndex={0} className="btn btn-ghost btn-xs gap-1 px-1.5 text-base-content/60" aria-label="Janela de tempo">
-                            <Timer size={12} /> {windowLabel(w.windowSec)}
-                          </button>
-                          <ul tabIndex={0} className="dropdown-content menu menu-xs z-20 mt-1 w-28 rounded-box border border-base-300 bg-base-100 p-1 shadow">
-                            {WIDGET_WINDOWS.map((opt) => (
-                              <li key={opt.label}>
-                                <button
-                                  type="button"
-                                  className={w.windowSec === opt.value ? "menu-active" : ""}
-                                  onClick={() => update(w.id, { windowSec: opt.value })}
-                                >
-                                  {opt.label}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+                        <ToolMenu
+                          label={windowLabel(w.windowSec)}
+                          icon={<Timer />}
+                          align="end"
+                          className="[&>button]:border-transparent [&>button]:bg-transparent"
+                          items={WIDGET_WINDOWS.map((opt) => ({
+                            label: opt.label,
+                            icon: w.windowSec === opt.value ? <Check /> : <span className="size-4" />,
+                            onSelect: () => update(w.id, { windowSec: opt.value }),
+                          }))}
+                        />
                       )}
-                      <div className="dropdown dropdown-end">
-                        <button type="button" tabIndex={0} className="btn btn-ghost btn-xs btn-square" aria-label={`Opções de ${w.title}`}>
-                          <EllipsisVertical size={14} />
-                        </button>
-                        <ul tabIndex={0} className="dropdown-content menu menu-sm z-20 mt-1 w-48 rounded-box border border-base-300 bg-base-100 p-1 shadow">
-                          <li>
-                            <button type="button" onClick={() => openEditor(w)}>
-                              <Pencil size={13} /> Editar
-                            </button>
-                          </li>
-                          <li>
-                            <button type="button" onClick={() => duplicate(w.id)}>
-                              <Copy size={13} /> Duplicar
-                            </button>
-                          </li>
-                          <li className="menu-title px-3 pt-2 pb-1 text-[11px]">Largura</li>
-                          <li>
-                            <div className="join gap-0 p-1">
-                              {WIDGET_SIZES.map((s) => (
-                                <button
-                                  key={s.key}
-                                  type="button"
-                                  className={`btn join-item btn-xs ${w.size === s.key ? "btn-neutral" : "btn-ghost border-base-300"}`}
-                                  onClick={() => update(w.id, { size: s.key })}
-                                >
-                                  {s.label}
-                                </button>
-                              ))}
-                            </div>
-                          </li>
-                          <li>
-                            <button type="button" className="text-error" onClick={() => remove(w.id)}>
-                              <Trash2 size={13} /> Remover
-                            </button>
-                          </li>
-                        </ul>
-                      </div>
+                      <ToolMenu
+                        label={<span className="sr-only">Opções de {w.title}</span>}
+                        icon={<EllipsisVertical />}
+                        align="end"
+                        className="[&>button]:border-transparent [&>button]:bg-transparent [&>button>svg:last-child]:hidden"
+                        items={[
+                          { label: "Editar", icon: <Pencil />, onSelect: () => openEditor(w) },
+                          { label: "Duplicar", icon: <Copy />, onSelect: () => duplicate(w.id), disabled: full },
+                          "divider",
+                          ...WIDGET_SIZES.map((sz) => ({
+                            label: `Largura ${sz.label}`,
+                            icon: w.size === sz.key ? <Check /> : <span className="size-4" />,
+                            onSelect: () => update(w.id, { size: sz.key }),
+                          })),
+                          "divider" as const,
+                          { label: "Remover", icon: <Trash2 />, danger: true, onSelect: () => remove(w.id) },
+                        ]}
+                      />
                     </div>
                   )}
                 </header>
@@ -435,7 +411,7 @@ export function AnatixDashboard({
             <button
               type="button"
               onClick={() => openEditor(null)}
-              className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-base-300 text-sm text-base-content/50 transition hover:border-primary/50 hover:text-primary"
+              className="flex min-h-40 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-base-300 text-[13px] text-base-content/55 transition-colors duration-[var(--duration-base)] hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Plus size={20} />
               Adicionar bloco
@@ -453,38 +429,38 @@ export function AnatixDashboard({
           onSave={save}
         />
       )}
+      {confirmDialog}
     </div>
   );
 }
 
 function EmptyDashboard({ onAdd, onPreset }: { onAdd: () => void; onPreset: (key: string) => void }) {
   return (
-    <div className="rounded-2xl border border-dashed border-base-300 bg-base-100 p-6 sm:p-8">
-      <div className="mx-auto flex max-w-xl flex-col items-center text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-primary/15 text-primary">
-          <LayoutDashboard size={22} />
-        </span>
-        <h3 className="mt-3 text-lg font-black tracking-tight">Monte o painel do seu jeito</h3>
-        <p className="mt-1 text-sm text-base-content/60">
-          Combine gráficos de linha, área, barras, dispersão, histograma, medidores, radar e tabelas de estatísticas,
-          amostras e correlação. Comece do zero ou a partir de um modelo.
-        </p>
-        <button type="button" className="btn btn-primary btn-sm mt-4" onClick={onAdd}>
-          <Plus size={15} /> Adicionar primeiro bloco
-        </button>
-      </div>
-      <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        {DASHBOARD_PRESETS.map((p) => (
+    <div className="rounded-lg border border-dashed border-base-300 bg-base-100 p-4 motion-safe:animate-rise sm:p-6">
+      <ToolEmpty
+        icon={<LayoutDashboard />}
+        title="Monte o painel do seu jeito"
+        description="Combine gráficos de linha, área, barras, dispersão, histograma, medidores, radar e tabelas de estatísticas, amostras e correlação. Comece do zero ou a partir de um modelo."
+        action={
+          <ToolButton variant="primary" icon={<Plus />} onClick={onAdd}>
+            Adicionar primeiro bloco
+          </ToolButton>
+        }
+        className="border-0 py-4"
+      />
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {DASHBOARD_PRESETS.map((p, i) => (
           <button
             key={p.key}
             type="button"
             onClick={() => onPreset(p.key)}
-            className="flex flex-col items-start gap-1 rounded-xl border border-base-300 p-3 text-left transition hover:border-primary/50 hover:bg-primary/5"
+            style={riseDelay(i)}
+            className="flex flex-col items-start gap-1 rounded-md border border-base-300 p-3 text-left transition-colors duration-[var(--duration-fast)] hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary motion-safe:animate-rise"
           >
-            <span className="flex items-center gap-1.5 text-sm font-semibold">
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <Sparkles size={13} className="text-primary" /> {p.label}
             </span>
-            <span className="text-xs leading-snug text-base-content/55">{p.description}</span>
+            <span className="text-[11px] leading-snug text-base-content/55">{p.description}</span>
           </button>
         ))}
       </div>

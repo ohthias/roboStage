@@ -14,6 +14,8 @@ import {
   Radar,
   type LucideProps,
 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+import { InlineAlert, Segmented, ToolSwitch } from "@/components/stage/tool/Tool";
 
 export type SeriesChartType =
   | "line"
@@ -49,6 +51,7 @@ export const CHART_TYPE_META: Record<
   donut: { label: "Rosca", icon: Donut },
 };
 
+/** Tipo de gráfico — Segmented do kit, só com ícones; o motivo de um tipo desligado vai na dica. */
 export function ChartTypePicker<T extends string>({
   value,
   options,
@@ -61,40 +64,24 @@ export function ChartTypePicker<T extends string>({
   disabled?: Partial<Record<T, string>>;
   onChange: (value: T) => void;
 }) {
+  if (options.length < 2) return null;
   return (
-    <div className="flex items-center gap-0.5 rounded-full bg-base-200 p-1" role="radiogroup" aria-label="Tipo de gráfico">
-      {options.map((type) => {
+    <Segmented<T>
+      label="Tipo de gráfico"
+      size="xs"
+      value={value}
+      onChange={onChange}
+      options={options.map((type) => {
         const meta = CHART_TYPE_META[type as keyof typeof CHART_TYPE_META];
         const Icon = meta.icon;
         const reason = disabled?.[type];
-        return (
-          <div
-            key={type}
-            className="tooltip tooltip-bottom"
-            data-tip={reason ? `${meta.label} — ${reason}` : meta.label}
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={value === type}
-              aria-label={meta.label}
-              disabled={Boolean(reason)}
-              onClick={() => onChange(type)}
-              className={`btn btn-circle btn-xs size-7 border-0 ${
-                value === type
-                  ? "btn-primary shadow-sm"
-                  : "btn-ghost text-base-content/55"
-              }`}
-            >
-              <Icon className="size-4" />
-            </button>
-          </div>
-        );
+        return { value: type, icon: <Icon />, title: reason ? `${meta.label} — ${reason}` : meta.label, disabled: Boolean(reason) };
       })}
-    </div>
+    />
   );
 }
 
+/** Opção do gráfico (rótulos, média, normalizar) — ToolSwitch do kit. */
 export function OptionToggle({
   label,
   checked,
@@ -107,21 +94,20 @@ export function OptionToggle({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label
-      className={`flex cursor-pointer items-center gap-2 text-xs text-base-content/70 ${disabled ? "opacity-40" : ""}`}
-    >
-      <input
-        type="checkbox"
-        className="toggle toggle-primary toggle-xs"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      {label}
-    </label>
+    <ToolSwitch
+      label={label}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      className="flex-row-reverse justify-end gap-2 py-0 text-xs [&>span]:text-base-content/65"
+    />
   );
 }
 
+/**
+ * Legenda clicável (≥ 2 séries). O texto fica na cor de texto; a cor da série
+ * só aparece no marcador — identidade nunca depende só da cor.
+ */
 export function SeriesLegend({
   items,
   hidden,
@@ -134,7 +120,7 @@ export function SeriesLegend({
   if (items.length < 2) return null;
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1" role="group" aria-label="Séries">
       {items.map((item) => {
         const off = hidden.has(item.key);
         return (
@@ -144,16 +130,13 @@ export function SeriesLegend({
             onClick={() => onToggle(item.key)}
             aria-pressed={!off}
             title={off ? "Mostrar série" : "Ocultar série"}
-            className={`badge badge-lg gap-2 border-base-300 bg-base-100 px-3 text-xs transition ${off ? "opacity-40 line-through" : ""}`}
+            className={`inline-flex h-6 items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-2 text-[11px] font-semibold text-base-content/80 transition-[opacity,border-color] duration-[var(--duration-fast)] hover:border-base-content/30 focus-visible:outline-2 focus-visible:outline-primary ${
+              off ? "opacity-45 line-through" : ""
+            }`}
           >
-            <span
-              className="size-2.5 rounded-full"
-              style={{ backgroundColor: item.color }}
-            />
+            <span className="size-2 rounded-full" style={{ backgroundColor: item.color }} />
             {item.label}
-            {item.unit ? (
-              <span className="text-base-content/40">{item.unit}</span>
-            ) : null}
+            {item.unit ? <span className="font-normal text-base-content/45">{item.unit}</span> : null}
           </button>
         );
       })}
@@ -161,6 +144,64 @@ export function SeriesLegend({
   );
 }
 
+/** Estado vazio de gráfico (mesmo visual em todos). */
+export function ChartEmpty({ children = "Sem dados para mostrar.", height = 160 }: { children?: ReactNode; height?: number }) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-base-300 px-4 text-center text-xs text-base-content/50"
+      style={{ minHeight: height }}
+    >
+      <BarChart3 className="size-5 text-base-content/25" />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Resumo numérico sob o gráfico (média, mín, máx…). Texto em cor de texto;
+ * a cor da série só no marcador, na mesma ordem das séries do gráfico.
+ */
+export function ChartSummary({
+  items,
+}: {
+  items: { key: string; label: string; color?: string; parts: { label: string; value: ReactNode }[] }[];
+}) {
+  if (!items.length) return null;
+  return (
+    <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Resumo">
+      {items.map((item) => (
+        <li key={item.key} className="flex min-w-0 flex-col gap-1 rounded-md border border-base-300 bg-base-200/30 px-2.5 py-1.5">
+          <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-base-content/80">
+            {item.color && <span className="size-2 shrink-0 rounded-full" style={{ background: item.color }} />}
+            <span className="truncate">{item.label}</span>
+          </span>
+          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-base-content/55">
+            {item.parts.map((part) => (
+              <span key={part.label}>
+                {part.label} <b className="font-mono font-semibold tabular-nums text-base-content">{part.value}</b>
+              </span>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Aviso dentro do gráfico (ex.: unidades misturadas no mesmo eixo). */
+export function ChartNote({ children }: { children: ReactNode }) {
+  return (
+    <InlineAlert type="warning" className="px-2 py-1 [&_svg]:size-3.5">
+      <span className="text-xs">{children}</span>
+    </InlineAlert>
+  );
+}
+
+/**
+ * Moldura dos gráficos — mesma caixa do Panel do kit ferramenta (borda fina,
+ * raio pequeno, cabeçalho com ícone, título e subtítulo; ações à direita).
+ * `bare` tira a moldura para uso dentro de outro card.
+ */
 export function ChartPanel({
   icon: Icon,
   title,
@@ -182,7 +223,11 @@ export function ChartPanel({
   if (bare) {
     return (
       <div className="flex flex-col gap-3">
-        {actions && <div className="flex justify-end">{actions}</div>}
+        {actions && (
+          <div className="flex justify-end" data-export-ignore="true">
+            {actions}
+          </div>
+        )}
         {children}
         {footer}
       </div>
@@ -190,24 +235,22 @@ export function ChartPanel({
   }
 
   return (
-    <section className="card border border-base-300/70 bg-base-100 shadow-sm">
-      <div className="card-body gap-4 p-5">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {Icon && (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Icon className="size-4" />
-              </span>
-            )}
-            <div className="min-w-0">
-              <h3 className="truncate text-sm font-bold tracking-tight">{title}</h3>
-              {subtitle && (
-                <p className="truncate text-xs text-base-content/50">{subtitle}</p>
-              )}
-            </div>
+    <section className="overflow-hidden rounded-lg border border-base-300 bg-base-100 motion-safe:animate-rise">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-base-300 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {Icon && (
+            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+              <Icon className="size-4" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h3 className="truncate text-[13px] font-bold leading-tight">{title}</h3>
+            {subtitle && <p className="truncate text-[11px] text-base-content/55">{subtitle}</p>}
           </div>
-          {actions}
-        </header>
+        </div>
+        {actions && <div data-export-ignore="true">{actions}</div>}
+      </header>
+      <div className="flex flex-col gap-3 p-3 sm:p-4">
         {children}
         {footer}
       </div>

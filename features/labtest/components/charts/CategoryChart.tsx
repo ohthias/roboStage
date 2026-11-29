@@ -32,9 +32,10 @@ import {
   type ChartSeries,
   type TooltipExtra,
 } from "@/features/labtest/lib/chart-data";
-import { useChartTheme } from "./chart-theme";
+import { CHART_MARKS as M, useChartTheme } from "./chart-theme";
 import { ChartTooltip } from "./chart-tooltip";
 import {
+  ChartEmpty,
   ChartPanel,
   ChartTypePicker,
   OptionToggle,
@@ -45,7 +46,12 @@ export interface CategoryDatum {
   name: string;
   value: number;
   extras?: TooltipExtra[];
+  /** Posição fixa na paleta (pizza): a cor segue a categoria, não a ordem. */
+  colorIndex?: number;
 }
+
+/** Pizza/rosca: até 7 fatias com nome; o resto vira "Outros" (nunca recicla cor). */
+const MAX_SLICES = 7;
 
 const ALL_TYPES: CategoryChartType[] = [
   "bar",
@@ -101,12 +107,31 @@ export function CategoryChartPanel({
     () => data.map((item) => ({ ...item, __extras: item.extras })),
     [data],
   );
-  const color = (index: number) => theme.series[index % theme.series.length];
-  const tickStyle = { fontSize: 11, fill: theme.axis };
+  const isPie = effective === "pie" || effective === "donut";
+  // Pizza: as maiores fatias com nome e o resto somado em "Outros".
+  const slices = useMemo(() => {
+    if (rows.length <= MAX_SLICES + 1) return rows;
+    const sorted = [...rows].sort((a, b) => b.value - a.value);
+    const rest = sorted.slice(MAX_SLICES);
+    return [
+      ...sorted.slice(0, MAX_SLICES),
+      { name: `Outros (${rest.length})`, value: rest.reduce((sum, r) => sum + r.value, 0), extras: undefined, __extras: undefined, colorIndex: undefined },
+    ];
+  }, [rows]);
+  // Barras, linha, área e radar medem UMA grandeza: uma cor só. Cores
+  // diferentes por categoria só na pizza, onde a fatia é a identidade.
+  const single = theme.series[0];
+  const sliceColor = (index: number, name: string) => {
+    if (name.startsWith("Outros (")) return theme.axis;
+    const fixed = slices[index]?.colorIndex;
+    return theme.series[(fixed ?? index) % theme.series.length];
+  };
+  const color = (_index: number) => single;
+  const tickStyle = { fontSize: M.tick, fill: theme.axis };
   const labelProp = showLabels
     ? {
         position: "top" as const,
-        fontSize: 10,
+        fontSize: M.label,
         fill: theme.axis,
         formatter: (v: unknown) => (typeof v === "number" ? formatNumber(v) : ""),
       }
@@ -135,7 +160,6 @@ export function CategoryChartPanel({
   const grid = (
     <CartesianGrid
       stroke={theme.grid}
-      strokeDasharray="3 4"
       vertical={effective === "hbar"}
       horizontal={effective !== "hbar"}
     />
@@ -170,14 +194,15 @@ export function CategoryChartPanel({
       <PieChart>
         {tooltip(true)}
         <Pie
-          data={rows}
+          data={slices}
           dataKey="value"
           nameKey="name"
           innerRadius={effective === "donut" ? "55%" : 0}
           outerRadius="82%"
-          paddingAngle={effective === "donut" ? 3 : 1}
+          paddingAngle={effective === "donut" ? 2 : 0}
           stroke={theme.surface}
-          strokeWidth={2}
+          strokeWidth={M.ring}
+          cornerRadius={effective === "donut" ? 3 : 0}
           label={
             showLabels
               ? ({ name, percent }: { name?: string; percent?: number }) =>
@@ -186,8 +211,8 @@ export function CategoryChartPanel({
           }
           labelLine={false}
         >
-          {rows.map((_, index) => (
-            <Cell key={index} fill={color(index)} />
+          {slices.map((slice, index) => (
+            <Cell key={index} fill={sliceColor(index, slice.name)} />
           ))}
         </Pie>
       </PieChart>
@@ -197,15 +222,15 @@ export function CategoryChartPanel({
       <RadarChart data={rows} outerRadius="70%" margin={{ top: 8, right: 32, bottom: 8, left: 32 }}>
         <PolarGrid stroke={theme.grid} />
         <PolarAngleAxis dataKey="name" tick={tickStyle} />
-        <PolarRadiusAxis tick={{ fontSize: 9, fill: theme.axis }} axisLine={false} />
+        <PolarRadiusAxis tick={{ fontSize: M.label, fill: theme.axis }} axisLine={false} />
         {tooltip()}
         <Radar
           dataKey="value"
           name={measure.label}
           stroke={color(0)}
           fill={color(0)}
-          fillOpacity={0.2}
-          strokeWidth={2}
+          fillOpacity={M.areaOpacity}
+          strokeWidth={M.line}
         />
       </RadarChart>
     );
@@ -221,9 +246,9 @@ export function CategoryChartPanel({
           dataKey="value"
           name={measure.label}
           stroke={color(0)}
-          strokeWidth={2.5}
-          dot={{ r: 4, fill: color(0), stroke: theme.surface, strokeWidth: 1.5 }}
-          activeDot={{ r: 6 }}
+          strokeWidth={M.line}
+          dot={{ r: M.dot, fill: color(0), stroke: theme.surface, strokeWidth: M.ring }}
+          activeDot={{ r: M.activeDot, stroke: theme.surface, strokeWidth: M.ring }}
           label={labelProp}
         />
       </LineChart>
@@ -241,9 +266,9 @@ export function CategoryChartPanel({
           name={measure.label}
           stroke={color(0)}
           fill={color(0)}
-          fillOpacity={0.16}
-          strokeWidth={2.5}
-          dot={{ r: 3.5, fill: color(0), stroke: theme.surface, strokeWidth: 1.5 }}
+          fillOpacity={M.areaOpacity}
+          strokeWidth={M.line}
+          dot={{ r: M.dot, fill: color(0), stroke: theme.surface, strokeWidth: M.ring }}
           label={labelProp}
         />
       </AreaChart>
@@ -271,11 +296,11 @@ export function CategoryChartPanel({
         <Bar
           dataKey="value"
           name={measure.label}
-          radius={[0, 6, 6, 0]}
+          radius={[0, M.barRadius, M.barRadius, 0]}
           maxBarSize={28}
           label={
             showLabels
-              ? { position: "right", fontSize: 10, fill: theme.axis, formatter: (v: unknown) => (typeof v === "number" ? formatNumber(v) : "") }
+              ? { position: "right", fontSize: M.label, fill: theme.axis, formatter: (v: unknown) => (typeof v === "number" ? formatNumber(v) : "") }
               : false
           }
         >
@@ -295,7 +320,7 @@ export function CategoryChartPanel({
         <Bar
           dataKey="value"
           name={measure.label}
-          radius={[6, 6, 0, 0]}
+          radius={[M.barRadius, M.barRadius, 0, 0]}
           maxBarSize={48}
           label={labelProp}
         >
@@ -327,13 +352,31 @@ export function CategoryChartPanel({
     >
       <div ref={ref} className="flex flex-col gap-3">
         {headerExtra}
-        <div style={{ height: chartHeight }}>
-          <ResponsiveContainer width="100%" height="100%">
-            {chart}
-          </ResponsiveContainer>
-        </div>
+        {rows.length === 0 ? (
+          <ChartEmpty height={Math.min(chartHeight, 200)}>Sem dados para mostrar.</ChartEmpty>
+        ) : (
+          <div style={{ height: chartHeight }}>
+            <ResponsiveContainer width="100%" height="100%">
+              {chart}
+            </ResponsiveContainer>
+          </div>
+        )}
+        {isPie && slices.length > 1 && (
+          // Legenda da pizza: nome, valor e % — a fatia nunca depende só da cor.
+          <ul className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2" aria-label={`Legenda de ${title}`}>
+            {slices.map((slice, index) => (
+              <li key={slice.name} className="flex min-w-0 items-center gap-2">
+                <span className="size-2.5 shrink-0 rounded-sm" style={{ background: sliceColor(index, slice.name) }} />
+                <span className="min-w-0 flex-1 truncate text-base-content/75">{slice.name}</span>
+                <span className="shrink-0 font-mono tabular-nums text-base-content/60">
+                  {formatNumber(slice.value)} · {total > 0 ? formatNumber((slice.value / total) * 100) : 0}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         {effective !== "radar" && !compact && (
-          <div className="border-t border-base-200 pt-3">
+          <div className="border-t border-base-300 pt-3" data-export-ignore="true">
             <OptionToggle
               label="Rótulos de valor"
               checked={showLabels}

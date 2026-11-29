@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BarChart3, Cpu, LayoutDashboard, Map as MapIcon, Table2, ToyBrick } from "lucide-react";
+import { BarChart3, Check, Cpu, LayoutDashboard, Map as MapIcon, Table2, ToyBrick } from "lucide-react";
+import { InlineAlert, ToolButton, ToolInput, ToolSelect } from "@/components/stage/tool/Tool";
+import { Code } from "@/components/stage/core/Typography";
 import {
   createAnatixLab,
   updateAnatixLab,
@@ -85,11 +87,12 @@ export function AnatixLabForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 overflow-y-auto h-[calc(100vh-10rem)]">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-semibold text-base-content/70">Nome do laboratório</span>
-        <input
-          className="input input-bordered w-full"
+        <ToolInput
+          className="w-full"
+          autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
@@ -101,7 +104,7 @@ export function AnatixLabForm({
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-semibold text-base-content/70">Descrição (opcional)</span>
         <textarea
-          className="textarea textarea-bordered w-full"
+          className="w-full resize-none rounded-md border border-base-300 bg-base-100 px-2.5 py-2 text-[13px] transition-colors placeholder:text-base-content/40 hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={400}
@@ -115,19 +118,19 @@ export function AnatixLabForm({
         {TRANSPORT_OPTIONS.map(({ key, label, hint, icon: Icon }) => (
           <label
             key={key}
-            className="flex cursor-pointer items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-3 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5"
+            className="flex cursor-pointer items-center gap-3 rounded-md border border-base-300 bg-base-100 p-2.5 transition-colors duration-[var(--duration-fast)] hover:border-base-content/25 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30"
           >
             <input
               type="radio"
               name="anatix-transport"
-              className="radio radio-primary radio-sm"
+              className="radio radio-primary radio-xs"
               checked={config.transport === key}
               onChange={() => setConfig({ ...config, transport: key })}
             />
             <Icon className="size-4 text-base-content/60" />
             <span className="flex flex-col">
-              <span className="text-sm font-semibold">{label}</span>
-              <span className="text-xs text-base-content/50">{hint}</span>
+              <span className="text-[13px] font-semibold">{label}</span>
+              <span className="text-[11px] text-base-content/50">{hint}</span>
             </span>
           </label>
         ))}
@@ -136,8 +139,8 @@ export function AnatixLabForm({
       {config.transport === "serial" ? (
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-semibold text-base-content/70">Baud rate</span>
-          <select
-            className="select select-bordered w-full"
+          <ToolSelect
+            className="w-full"
             value={config.baudRate}
             onChange={(e) => setConfig({ ...config, baudRate: Number(e.target.value) })}
           >
@@ -146,20 +149,20 @@ export function AnatixLabForm({
                 {b.toLocaleString("pt-BR")} {b === 115200 ? "(padrão)" : ""}
               </option>
             ))}
-          </select>
+          </ToolSelect>
           <span className="text-[11px] text-base-content/50">
-            Precisa ser igual ao <code>Serial.begin()</code> do robô.
+            Precisa ser igual ao <Code>Serial.begin()</Code> do robô.
           </span>
         </label>
       ) : (
-        <p className="rounded-xl bg-base-200/60 px-3 py-2 text-xs text-base-content/60">
-          No Pybricks Code, adicione o arquivo <code>anatix.py</code> ao projeto e use{" "}
-          <code>anx.begin(&quot;MeuRobo&quot;, hub)</code>. Baixe a biblioteca e exemplos em{" "}
-          <Link href="/fll/anatix" className="link" target="_blank">
+        <InlineAlert type="info">
+          No Pybricks Code, adicione o arquivo <Code>anatix.py</Code> ao projeto e use{" "}
+          <Code>anx.begin(&quot;MeuRobo&quot;, hub)</Code>. Biblioteca e exemplos em{" "}
+          <Link href="/fll/anatix" className="font-semibold text-primary hover:underline" target="_blank">
             /fll/anatix
           </Link>
           .
-        </p>
+        </InlineAlert>
       )}
 
       <fieldset className="flex flex-col gap-2">
@@ -167,11 +170,11 @@ export function AnatixLabForm({
         {VIEW_OPTIONS.map(({ key, label, hint, icon: Icon }) => (
           <label
             key={key}
-            className="flex cursor-pointer items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-3 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5"
+            className="flex cursor-pointer items-center gap-3 rounded-md border border-base-300 bg-base-100 p-2.5 transition-colors duration-[var(--duration-fast)] hover:border-base-content/25 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30"
           >
             <input
               type="checkbox"
-              className="checkbox checkbox-primary checkbox-sm"
+              className="checkbox checkbox-primary checkbox-xs"
               checked={config.views[key]}
               onChange={(e) =>
                 setConfig({ ...config, views: { ...config.views, [key]: e.target.checked } })
@@ -179,19 +182,29 @@ export function AnatixLabForm({
             />
             <Icon className="size-4 text-base-content/60" />
             <span className="flex flex-col">
-              <span className="text-sm font-semibold">{label}</span>
-              <span className="text-xs text-base-content/50">{hint}</span>
+              <span className="text-[13px] font-semibold">{label}</span>
+              <span className="text-[11px] text-base-content/50">{hint}</span>
             </span>
           </label>
         ))}
       </fieldset>
 
-      {error && <p className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
+      {(error || noView) && (
+        <InlineAlert type={error ? "error" : "warning"}>{error ?? "Escolha ao menos uma forma de análise."}</InlineAlert>
+      )}
 
-      <button type="submit" className="btn btn-primary" disabled={pending}>
-        {pending && <span className="loading loading-spinner loading-sm" />}
-        {lab ? "Salvar alterações" : "Criar laboratório"}
-      </button>
+      <div className="sticky bottom-0 -mx-1 bg-base-100 px-1 pt-1">
+        <ToolButton
+          type="submit"
+          variant="primary"
+          size="md"
+          className="w-full"
+          disabled={pending || noView}
+          icon={pending ? <span className="loading loading-spinner loading-xs" /> : <Check />}
+        >
+          {lab ? "Salvar alterações" : "Criar laboratório"}
+        </ToolButton>
+      </div>
     </form>
   );
 }

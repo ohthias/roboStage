@@ -11,8 +11,8 @@ import {
 
 function Shell({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-40 max-w-64 rounded-xl border border-base-300 bg-base-100 px-3 py-2.5 text-xs shadow-xl">
-      {title && <p className="mb-1.5 font-semibold text-base-content">{title}</p>}
+    <div className="min-w-40 max-w-64 rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-xs shadow-lg">
+      {title && <p className="mb-1.5 border-b border-base-300 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-base-content/60">{title}</p>}
       <div className="flex flex-col gap-1">{children}</div>
     </div>
   );

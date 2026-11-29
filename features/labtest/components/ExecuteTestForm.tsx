@@ -14,15 +14,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, Circle, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 import {
-  AlertCircle,
-  CheckCircle2,
-  Circle,
-  Loader2,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
+  IconButton,
+  InlineAlert,
+  Panel,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+} from "@/components/stage/tool/Tool";
+import { Code, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
 import { getModeMeta } from "@/features/labtest/lib/catalog";
@@ -326,9 +328,13 @@ export default function ExecuteTestForm({
     }
   };
 
+  /* ------------------------------- atalhos ------------------------------- */
+  const modKey = useModKey();
+  // ⌘/Ctrl + Enter salva; ⌘/Ctrl + J adiciona outra execução.
+  useHotkey("Enter", () => !submitting && drafts.length > 0 && handleSave(), { mod: true, enabled: fields.length > 0 });
+  useHotkey("j", () => setDrafts((prev) => [...prev, makeDraft()]), { mod: true, enabled: fields.length > 0 });
+
   /* --------------------------------- tela --------------------------------- */
-  const btnShape =
-    "rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none";
   const saveLabel =
     drafts.length > 1 ? `Salvar ${drafts.length} execuções` : "Salvar execução";
 
@@ -359,9 +365,10 @@ export default function ExecuteTestForm({
               </p>
             )}
             {f.calc ? (
+              <div className="flex flex-col gap-1">
               <div
                 id={inputId}
-                className="flex h-10 w-full max-w-56 items-center justify-between rounded-tl-lg rounded-br-lg border border-dashed border-base-300 bg-base-200/40 px-3"
+                className="flex h-9 w-full max-w-56 items-center justify-between rounded-md border border-dashed border-base-300 bg-base-200/40 px-3"
                 aria-live="polite"
               >
                 <span className="font-mono tabular-nums">
@@ -372,9 +379,11 @@ export default function ExecuteTestForm({
                       : `${v}${f.unit ? ` ${f.unit}` : ""}`;
                   })()}
                 </span>
-                <span className="font-mono text-[10px] uppercase text-primary">
-                  auto
-                </span>
+                <ToolBadge tone="primary">auto</ToolBadge>
+              </div>
+              <span className="text-[11px] text-base-content/50">
+                Fórmula <Code>{f.calc}</Code>
+              </span>
               </div>
             ) : (
               <FieldValueInput
@@ -398,31 +407,35 @@ export default function ExecuteTestForm({
   return (
     <div className="flex flex-col gap-6 pb-28 lg:pb-0">
       {/* Cabeçalho */}
-      <header>
-        <p className="font-mono text-xs tracking-[0.2em] text-base-content/45">
-          / {modeLabel.toUpperCase()} · EXECUÇÃO #{nextExecutionNumber}
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+      <header className="motion-safe:animate-rise">
+        <div className="flex flex-wrap items-center gap-1">
+          <ToolBadge tone="secondary">{modeLabel}</ToolBadge>
+          <ToolBadge className="font-mono">Execução #{nextExecutionNumber}</ToolBadge>
+        </div>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
           {testName}
         </h1>
         <p className="mt-1 text-sm text-base-content/60">
           {contextLine(mode, season, config, fields.length)}
         </p>
+        {fields.length > 0 && (
+          <p className="mt-2 hidden text-xs text-base-content/50 sm:block">
+            <Kbd>{modKey}</Kbd> + <Kbd>Enter</Kbd> salva · <Kbd>{modKey}</Kbd> + <Kbd>J</Kbd> adiciona outra execução
+          </p>
+        )}
       </header>
 
       {fields.length === 0 ? (
-        <div className="rounded-tl-3xl rounded-br-3xl border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center text-sm text-base-content/55">
-          Este teste não tem campos para registrar. Confira a configuração dele.
-        </div>
+        <InlineAlert type="warning" title="Nada para registrar">
+          Este teste não tem campos. Confira a configuração dele em <Highlight variant="marker">Editar</Highlight>.
+        </InlineAlert>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
           <div className="flex flex-col gap-5">
             {isFllRuns && catalogError && (
-              <div className="flex items-start gap-2 rounded-tl-2xl rounded-br-2xl border border-error/40 bg-base-100 p-4 text-sm text-error">
-                <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                Não foi possível carregar as missões da temporada. Recarregue a
-                página.
-              </div>
+              <InlineAlert type="error" title="Missões não carregadas">
+                Não foi possível carregar as missões da temporada. Recarregue a página.
+              </InlineAlert>
             )}
 
             {drafts.map((d, index) => {
@@ -430,42 +443,46 @@ export default function ExecuteTestForm({
               const badKeys = new Set(problems.flatMap((p) => p.keys));
               const number = nextExecutionNumber + index;
               return (
-                <section
+                <div
                   key={d.id}
                   id={`draft-${d.id}`}
-                  aria-labelledby={`draft-title-${d.id}`}
-                  className={`scroll-mt-24 rounded-tl-3xl rounded-br-3xl border bg-base-100 p-5 sm:p-6 ${
-                    problems.length ? "border-error/50" : "border-base-300"
-                  }`}
+                  className="scroll-mt-24 motion-safe:animate-rise"
                 >
-                  <div className="mb-5 flex items-center gap-3">
-                    <span className="flex size-8 items-center justify-center rounded-tl-lg rounded-br-lg bg-primary font-mono text-xs font-bold text-primary-content">
-                      {String(number).padStart(2, "0")}
-                    </span>
-                    <h2
-                      id={`draft-title-${d.id}`}
-                      className="flex-1 text-base font-semibold"
-                    >
-                      Execução #{number}
-                    </h2>
-                    {isFllRuns && catalog && (
-                      <span className="font-mono text-sm tabular-nums text-primary">
-                        {fllPoints(d)} pts
+                <Panel
+                  className={`transition-colors duration-[var(--duration-base)] ${problems.length ? "border-error/50 motion-safe:animate-shake" : ""}`}
+                  title={
+                    <span className="inline-flex items-center gap-2">
+                      <span className="grid size-6 place-items-center rounded-tl-md rounded-br-md bg-primary font-mono text-[11px] font-bold text-primary-content">
+                        {String(number).padStart(2, "0")}
                       </span>
-                    )}
-                    {drafts.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDrafts((prev) => prev.filter((x) => x.id !== d.id))
-                        }
-                        className="btn btn-ghost btn-sm btn-square text-base-content/45 hover:text-error"
-                        aria-label={`Remover execução #${number}`}
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    )}
-                  </div>
+                      Execução #{number}
+                    </span>
+                  }
+                  actions={
+                    <>
+                      {isFllRuns && catalog && (
+                        <ToolBadge tone="primary" className="font-mono tabular-nums">
+                          {fllPoints(d)} pts
+                        </ToolBadge>
+                      )}
+                      {!isFllRuns && (
+                        <ToolBadge className="font-mono">
+                          {filledCount(d)}/{inputFields(d).length}
+                        </ToolBadge>
+                      )}
+                      {drafts.length > 1 && (
+                        <IconButton
+                          label={`Remover execução #${number}`}
+                          icon={<Trash2 />}
+                          size="xs"
+                          className="text-base-content/50 hover:text-error"
+                          onClick={() => setDrafts((prev) => prev.filter((x) => x.id !== d.id))}
+                        />
+                      )}
+                    </>
+                  }
+                >
+                  <div className="p-1 sm:p-2">
 
                   {/* Runs FLL */}
                   {isFllRuns ? (
@@ -516,39 +533,19 @@ export default function ExecuteTestForm({
                           <p className="mb-1.5 text-sm font-medium text-base-content/80">
                             Dupla testada
                           </p>
-                          <div
-                            role="radiogroup"
-                            aria-label="Dupla testada"
-                            className="flex flex-wrap gap-2"
-                          >
-                            {pairOptions.map((p) => {
-                              const active = p.base === d.pair;
-                              return (
-                                <button
-                                  key={p.base}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={active}
-                                  onClick={() =>
-                                    patchDraft(d.id, () => ({ pair: p.base }))
-                                  }
-                                  className={`cursor-pointer rounded-tl-lg rounded-br-lg border px-3 py-1.5 font-mono text-xs transition-colors ${
-                                    active
-                                      ? "border-primary bg-primary/10 text-primary"
-                                      : "border-base-300 hover:border-base-content/30"
-                                  }`}
-                                >
-                                  {p.title}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <Segmented
+                            label="Dupla testada"
+                            value={d.pair}
+                            onChange={(pair) => patchDraft(d.id, () => ({ pair }))}
+                            options={pairOptions.map((p) => ({ value: p.base, label: <span className="font-mono">{p.title}</span> }))}
+                            className="max-w-full flex-wrap"
+                          />
                         </div>
                       )}
                       {groupMotorFields(fieldsFor(d)).map((g) => (
                         <div
                           key={g.base}
-                          className="rounded-tl-2xl rounded-br-2xl border border-base-300 p-4"
+                          className="rounded-md border border-base-300 p-3"
                         >
                           <p className="mb-3 font-mono text-xs font-semibold text-base-content/70">
                             {g.title}
@@ -569,98 +566,93 @@ export default function ExecuteTestForm({
                     onChange={(e) =>
                       patchDraft(d.id, () => ({ notes: e.target.value }))
                     }
-                    className="textarea mt-5 w-full resize-none text-sm"
+                    className="mt-5 w-full resize-none rounded-md border border-base-300 bg-base-100 px-2.5 py-2 text-[13px] transition-colors placeholder:text-base-content/40 hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     aria-label={`Observações da execução #${number}`}
                   />
 
                   {problems.length > 0 && (
-                    <ul className="mt-3 space-y-1 border-l-2 border-error pl-3 text-sm text-error">
-                      {problems.map((p) => (
-                        <li key={p.message}>{p.message}</li>
-                      ))}
-                    </ul>
+                    <InlineAlert type="error" className="mt-3" title="Falta ajustar">
+                      <ul className="list-disc space-y-0.5 pl-4">
+                        {problems.map((p) => (
+                          <li key={p.message}>{p.message}</li>
+                        ))}
+                      </ul>
+                    </InlineAlert>
                   )}
-                </section>
+                  </div>
+                </Panel>
+                </div>
               );
             })}
 
-            <button
-              type="button"
+            <ToolButton
+              size="md"
+              icon={<Plus />}
               onClick={() => setDrafts((prev) => [...prev, makeDraft()])}
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl border border-dashed border-base-300 py-4 text-sm text-base-content/60 transition-colors hover:border-primary hover:text-primary"
+              className="h-12 border-dashed text-base-content/65 hover:border-primary hover:text-primary"
+              aria-keyshortcuts="Control+J Meta+J"
             >
-              <Plus className="size-4" />
               Adicionar outra execução
-            </button>
+              <span className="ml-2 hidden text-[11px] font-normal sm:inline">
+                <Kbd>{modKey}</Kbd> + <Kbd>J</Kbd>
+              </span>
+            </ToolButton>
           </div>
 
           {/* Resumo */}
-          <aside className="hidden lg:sticky lg:top-24 lg:block">
-            <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5">
-              <p className="font-mono text-[11px] tracking-[0.2em] text-base-content/45">
-                / RESUMO
-              </p>
-              <ul className="mt-3 space-y-2 text-sm">
+          <aside className="hidden motion-safe:animate-rise lg:sticky lg:top-24 lg:block" style={{ animationDelay: "100ms" }}>
+            <Panel
+              title="Resumo"
+              actions={
+                <ToolBadge tone={readyCount === drafts.length && drafts.length > 0 ? "success" : "ink"}>
+                  {readyCount}/{drafts.length} pronta{drafts.length > 1 ? "s" : ""}
+                </ToolBadge>
+              }
+              footer={
+                <div className="flex w-full flex-col gap-1.5">
+                  <ToolButton
+                    variant="primary"
+                    size="md"
+                    className="w-full"
+                    onClick={handleSave}
+                    disabled={submitting || drafts.length === 0}
+                    icon={submitting ? <Loader2 className="animate-spin" /> : <Save />}
+                    aria-keyshortcuts="Control+Enter Meta+Enter"
+                  >
+                    {submitting ? "Salvando…" : saveLabel}
+                  </ToolButton>
+                  <ToolButton variant="ghost" size="xs" icon={<X />} className="w-full text-base-content/55" onClick={() => router.back()}>
+                    Cancelar
+                  </ToolButton>
+                </div>
+              }
+            >
+              <ul className="space-y-2 text-[13px]">
                 {drafts.map((d, i) => {
                   const ok = allProblems[i].length === 0;
                   return (
-                    <li
-                      key={d.id}
-                      className="flex items-center justify-between gap-2"
-                    >
+                    <li key={d.id} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
                         {ok ? (
-                          <CheckCircle2 className="size-4 text-success" />
+                          <CheckCircle2 className="size-4 text-success motion-safe:animate-pop" />
                         ) : (
                           <Circle className="size-4 text-base-content/35" />
                         )}
                         Execução #{nextExecutionNumber + i}
                       </span>
                       <span className="font-mono text-xs text-base-content/55">
-                        {isFllRuns
-                          ? catalog
-                            ? `${fllPoints(d)} pts`
-                            : "—"
-                          : `${filledCount(d)}/${inputFields(d).length}`}
+                        {isFllRuns ? (catalog ? `${fllPoints(d)} pts` : "—") : `${filledCount(d)}/${inputFields(d).length}`}
                       </span>
                     </li>
                   );
                 })}
               </ul>
-              <div className="my-4 h-px bg-base-300" />
-              <p className="text-xs text-base-content/55">
-                {readyCount} de {drafts.length} pronta
-                {drafts.length > 1 ? "s" : ""}
-              </p>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={submitting || drafts.length === 0}
-                className={`btn btn-primary mt-3 w-full ${btnShape}`}
-              >
-                {submitting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Save className="size-4" />
-                )}
-                {submitting ? "Salvando…" : saveLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="btn btn-ghost btn-sm mt-2 w-full text-base-content/55"
-              >
-                Cancelar
-              </button>
               {error && (
-                <p
-                  className="mt-3 border-l-2 border-error pl-3 text-sm text-error"
-                  role="alert"
-                >
+                <InlineAlert type="error" className="mt-3" onClose={() => setError(null)}>
                   {error}
-                </p>
+                </InlineAlert>
               )}
-            </div>
+            </Panel>
           </aside>
         </div>
       )}
@@ -676,19 +668,15 @@ export default function ExecuteTestForm({
               {error ??
                 `${readyCount} de ${drafts.length} pronta${drafts.length > 1 ? "s" : ""}`}
             </p>
-            <button
-              type="button"
+            <ToolButton
+              variant="primary"
+              size="md"
               onClick={handleSave}
               disabled={submitting || drafts.length === 0}
-              className={`btn btn-primary shrink-0 ${btnShape}`}
+              icon={submitting ? <Loader2 className="animate-spin" /> : <Save />}
             >
-              {submitting ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Save className="size-4" />
-              )}
               {drafts.length > 1 ? `Salvar (${drafts.length})` : "Salvar"}
-            </button>
+            </ToolButton>
           </div>
         </div>
       )}

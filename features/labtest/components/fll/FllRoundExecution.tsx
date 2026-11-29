@@ -34,7 +34,7 @@ import { getSubMissionKey } from "@/features/labtest/lib/fll";
 import { createTestExecution } from "@/features/labtest/actions/labtest";
 import { useExecutionOperator } from "@/features/labtest/components/execution-operator";
 import { updateLabTestStatus } from "@/features/labtest/actions/create";
-import { LabTestModels } from "./LabTestModels";
+import { LabTestModels } from "../LabTestModels";
 
 const ROUND_SECONDS = 150;
 const DISCS = 6;
@@ -423,12 +423,12 @@ export default function FllRoundExecution({
                 {strategy.length} missões
               </span>
             </div>
-            <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-2 sm:p-4 [&_.card]:mb-3 [&_.card:last-child]:mb-0">
+            <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-2 sm:p-4 ">
               {strategy.map((mission) => {
                 const locked = !canScore(mission.id);
                 const mark = firstMarks[mission.id];
                 return (
-                  <div key={mission.id} className="relative">
+                  <div key={mission.id} className="relative mb-4 last:mb-0">
                     {mark && (
                       <span
                         className={`badge badge-sm absolute right-4 top-4 z-10 gap-1 font-mono ${

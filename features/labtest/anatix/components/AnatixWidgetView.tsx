@@ -32,6 +32,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
 import type { ChartTheme } from "@/features/labtest/components/charts/chart-theme";
 import type { AnatixStatKey, AnatixWidget } from "@/features/labtest/anatix/types";
 import {
@@ -56,7 +57,7 @@ import {
 } from "@/features/labtest/anatix/lib/analysis";
 import { STAT_LABEL, WIDGET_SPEC } from "@/features/labtest/anatix/lib/dashboard";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
-import { AnatixEmpty } from "./AnatixPanel";
+import { AnatixEmpty, legendText } from "./AnatixPanel";
 
 export interface WidgetContext {
   store: AnatixStore;
@@ -95,7 +96,7 @@ const tooltipProps = (theme: ChartTheme) => ({
   contentStyle: {
     background: theme.surface,
     border: `1px solid ${theme.grid}`,
-    borderRadius: 12,
+    borderRadius: 8, boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
     fontSize: 12,
   },
   labelStyle: { color: theme.text },
@@ -220,7 +221,7 @@ function LineWidget({ widget, ctx, metrics, height }: WidgetProps) {
           <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={(t) => `${fmtNum(t, 1)}s`} allowDuplicatedCategory={false} {...axisProps(theme)} />
           <YAxis tickFormatter={(v) => fmtNum(v)} width={56} {...axisProps(theme)} />
           <Tooltip {...tooltipProps(theme)} labelFormatter={(t) => `t = ${fmtNum(Number(t))} s`} formatter={(v) => withUnit(Number(v), unit)} />
-          {lines.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+          {lines.length > 1 && <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={8} formatter={legendText} />}
           {widget.options.target !== null && widget.options.target !== undefined && (
             <ReferenceLine y={widget.options.target} stroke={theme.axis} strokeDasharray="5 4" label={{ value: "meta", fill: theme.axis, fontSize: 10, position: "insideTopRight" }} />
           )}
@@ -272,7 +273,7 @@ function AreaWidget({ widget, ctx, metrics, height }: WidgetProps) {
           <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={(t) => `${fmtNum(t, 1)}s`} {...axisProps(theme)} />
           <YAxis tickFormatter={(v) => fmtNum(v)} width={56} domain={stacked ? [0, "auto"] : ["auto", "auto"]} {...axisProps(theme)} />
           <Tooltip {...tooltipProps(theme)} labelFormatter={(t) => `t = ${fmtNum(Number(t))} s`} formatter={(v) => withUnit(Number(v), widget.options.unit)} />
-          {metrics.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+          {metrics.length > 1 && <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={8} formatter={legendText} />}
           {widget.options.target !== null && widget.options.target !== undefined && (
             <ReferenceLine y={widget.options.target} stroke={theme.axis} strokeDasharray="5 4" />
           )}
@@ -341,7 +342,7 @@ function BarsWidget({ widget, ctx, metrics, height }: WidgetProps) {
             </>
           )}
           <Tooltip {...tooltipProps(theme)} formatter={(v) => fmtNum(Number(v))} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={8} formatter={legendText} />
           {stats.map((k, i) => (
             <Bar key={k} dataKey={k} name={STAT_LABEL[k]} fill={color(theme, i)} radius={horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0]} isAnimationActive={false} />
           ))}
@@ -527,11 +528,12 @@ function KpiWidget({ widget, ctx, metrics }: WidgetProps) {
           {widget.options.unit && <span className="ml-1 text-base font-semibold text-base-content/50">{widget.options.unit}</span>}
         </p>
         {delta !== 0 && (
-          <span className={`badge badge-soft badge-sm gap-0.5 ${up ? "badge-success" : "badge-error"}`}>
+          // Subir ou descer não é bom nem ruim por si: seta + valor, sem cor de status.
+          <ToolBadge>
             {up ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
             {fmtNum(Math.abs(delta))}
             {pct !== null && ` (${fmtNum(Math.abs(pct), 1)}%)`}
-          </span>
+          </ToolBadge>
         )}
       </div>
       <div className="h-14">
@@ -588,7 +590,7 @@ function RadarWidget({ widget, ctx, metrics, height }: WidgetProps) {
           <PolarAngleAxis dataKey="name" tick={{ fill: theme.axis, fontSize: 11 }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
           <Tooltip {...tooltipProps(theme)} formatter={(v) => `${fmtNum(Number(v), 0)}% da faixa`} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={8} formatter={legendText} />
           <Radar dataKey="média" stroke={theme.series[1]} fill={theme.series[1]} fillOpacity={0.12} isAnimationActive={false} />
           <Radar dataKey="agora" stroke={theme.series[0]} fill={theme.series[0]} fillOpacity={0.3} isAnimationActive={false} />
         </RadarChart>
@@ -678,7 +680,7 @@ function EventRateWidget({ widget, ctx, height }: WidgetProps) {
           <XAxis dataKey="t" tickFormatter={(t) => `${fmtNum(Number(t), 1)}s`} minTickGap={20} {...axisProps(theme)} />
           <YAxis allowDecimals={false} width={44} {...axisProps(theme)} />
           <Tooltip {...tooltipProps(theme)} labelFormatter={(t) => `≈ ${fmtNum(Number(t), 1)} s`} />
-          {names.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+          {names.length > 1 && <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={8} formatter={legendText} />}
           {names.map((n, i) => (
             <Bar key={n} dataKey={`e${i}`} name={n} stackId={widget.options.stacked ? "ev" : undefined} fill={color(theme, i)} isAnimationActive={false} />
           ))}
@@ -692,9 +694,9 @@ function EventRateWidget({ widget, ctx, height }: WidgetProps) {
 
 function CsvButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="btn btn-ghost btn-xs border-base-300" onClick={onClick}>
-      <Download size={12} /> CSV
-    </button>
+    <ToolButton size="xs" icon={<Download />} onClick={onClick}>
+      CSV
+    </ToolButton>
   );
 }
 
@@ -929,7 +931,7 @@ function TransitionsTable({ widget, ctx, height }: WidgetProps) {
             <tr key={`${r.machine}-${r.from}-${i}`}>
               <td className="font-mono">{fmtMs(r.from - firstT)}</td>
               {!filter && <td className="font-semibold">{r.machine}</td>}
-              <td><span className="badge badge-sm badge-primary badge-soft">{r.state}</span></td>
+              <td><ToolBadge tone="primary">{r.state}</ToolBadge></td>
               <td>
                 <div className="flex items-center gap-2">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-base-200">

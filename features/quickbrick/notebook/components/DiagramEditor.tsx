@@ -85,20 +85,19 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
   };
 
   return (
-    <div className="qb-paper h-screen px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mx-auto mb-6 flex max-w-[1400px] flex-wrap items-end justify-between gap-4">
+    <div className="qb-paper px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <header className="mx-auto mb-6 flex max-w-[1400px] flex-wrap items-end justify-between gap-4 border-b border-base-300 pb-5">
         <div className="min-w-0">
           <Link
             href={`/dashboard/quickbrick/${diagram.notebookId}`}
             onClick={() => void flush()}
-            className="qb-hand inline-flex items-center gap-1.5 text-sm text-base-content/55 hover:text-primary"
+            className="stage-kicker inline-flex items-center gap-1.5 text-base-content/45 hover:text-primary"
           >
-            <ArrowLeft className="size-3.5" />
-            {diagram.notebookName}
+            <ArrowLeft className="size-3.5" />/ QuickBrick Studio / {diagram.notebookName}
           </Link>
-          <div className="mt-1 flex items-center gap-3">
+          <div className="mt-2 flex items-center gap-3">
             <span
-              className="grid size-10 shrink-0 place-items-center rounded-xl text-white shadow-sm"
+              className="stage-noise grid size-10 shrink-0 place-items-center rounded-tl-lg rounded-br-lg text-white shadow-[3px_3px_0_0_var(--stage-shadow)]"
               style={{ background: meta.color }}
             >
               <DiagramIcon kind={diagram.kind} className="size-5" />
@@ -117,13 +116,13 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
                     setEditingTitle(false);
                   }
                 }}
-                className="qb-serif input input-ghost h-auto px-1 text-3xl"
+                className="qb-serif input input-ghost h-auto px-1 text-2xl sm:text-3xl"
                 aria-label="Título do diagrama"
               />
             ) : (
               <button
                 onClick={() => setEditingTitle(true)}
-                className="qb-serif group flex min-w-0 items-center gap-2 text-left text-3xl leading-tight sm:text-4xl"
+                className="qb-serif group flex min-w-0 items-center gap-2 text-left text-2xl leading-tight sm:text-3xl"
                 title="Renomear diagrama"
               >
                 <span className="truncate">{title}</span>
@@ -131,7 +130,7 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
               </button>
             )}
           </div>
-          <p className="qb-serif mt-1 text-sm italic text-base-content/50">
+          <p className="mt-1 text-sm text-base-content/55">
             {meta.label}
             {diagram.season ? ` · ${seasonName(diagram.season) ?? diagram.season}` : ""}
           </p>
@@ -159,7 +158,7 @@ function SaveBadge({ state, error }: { state: SaveState; error: string | null })
     <span
       role="status"
       aria-live="polite"
-      className={`qb-hand inline-flex items-center gap-1.5 rounded-full border border-base-300 bg-base-100/80 px-3 py-1 text-sm ${s.cls}`}
+      className={`stage-label inline-flex items-center gap-1.5 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-100 px-3 py-1.5 ${s.cls}`}
     >
       {s.icon}
       {s.text}
@@ -224,7 +223,7 @@ function DiagramBody({ diagram, onChange }: { diagram: DiagramDetail; onChange: 
 function DesktopOnly({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="qb-hand rounded-2xl border border-dashed border-base-300 bg-base-100/70 p-6 text-center text-base-content/60 md:hidden">
+      <div className="qb-hand rounded-tl-2xl rounded-br-2xl border border-dashed border-base-300 bg-base-100/70 p-6 text-center text-base-content/60 md:hidden">
         Esta ferramenta precisa de uma tela maior. Abra o caderno em um notebook ou desktop para editar.
       </div>
       <div className="hidden md:block">{children}</div>

@@ -1,17 +1,28 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Bot,
   Box,
+  CalendarDays,
   Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
   Download,
   ExternalLink,
   FileBox,
+  History,
   ImagePlus,
   Images,
   Layers3,
@@ -20,12 +31,41 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
-  Rotate3d,
   Trash2,
+  Trophy,
   Upload,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
-import { ConfirmDialog } from "@/features/stagebook/components/modal";
+import {
+  Field,
+  Input,
+  Select,
+  SwitchRow,
+  Textarea,
+} from "@/components/stage/core/Form";
+import { StageImage, type MediaFrame } from "@/components/stage/core/Media";
+import {
+  ImageGallery,
+  MediaDropzone,
+} from "@/components/stage/core/MediaClient";
+import { Chip } from "@/components/stage/core/Tag";
+import { FactList } from "@/components/stage/core/Typography";
+import { DocCard } from "@/components/stage/platform/InfoCards";
+import { RobotCard } from "@/components/stage/platform/MoreCards";
+import {
+  IconButton,
+  InlineAlert,
+  ListItem,
+  Panel,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolDialog,
+  ToolEmpty,
+  ToolSwitch,
+  ToolTabs,
+} from "@/components/stage/tool/Tool";
+import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { formatBytes } from "@/lib/format";
 import {
@@ -35,6 +75,7 @@ import {
   PHOTO_TYPES,
   STUDIO_MAX_BYTES,
   seasonName,
+  type DiagramKind,
   type NotebookDiagramDTO,
   type NotebookPhotoDTO,
 } from "@/features/quickbrick/notebook/lib/notebook";
@@ -51,12 +92,80 @@ import {
 } from "@/features/quickbrick/shared/actions";
 import { DiagramIcon } from "./diagram-icon";
 import { NotebookFormModal } from "./notebook-form";
-import { CompareModal, NewDiagramModal, PhotoUploadModal } from "./notebook-modals";
+import {
+  CompareModal,
+  NewDiagramModal,
+  PhotoUploadModal,
+} from "./notebook-modals";
 import { StudioViewer, type StudioViewerHandle } from "./StudioViewer";
-import { fmtDate, fmtFull, fmtTime, putToSignedUrl, toLocalInput } from "./upload";
+import {
+  fmtDate,
+  fmtDelta,
+  fmtFull,
+  fmtTime,
+  putToSignedUrl,
+  toLocalInput,
+} from "./upload";
 
 type View = "3d" | "photo";
-type Focus = { type: "photo"; id: string } | { type: "diagram"; id: string } | { type: "notebook" };
+type Focus =
+  | { type: "photo"; id: string }
+  | { type: "diagram"; id: string }
+  | { type: "notebook" };
+type Tab = "galeria" | "comparar" | "diagramas";
+type ConfirmKind = "notebook" | "photo" | "studio" | "diagram";
+
+/** Siglas curtas para o ícone de documento do DocCard. */
+const DIAGRAM_CODE: Record<DiagramKind, string> = {
+  estrategia: "MESA",
+  "matriz-risco": "RISCO",
+  swot: "SWOT",
+  "swot-missoes": "SWOT·M",
+  "tabela-missoes": "MISS",
+  heatmap: "CALOR",
+};
+
+const FRAMES: { value: MediaFrame; label: string }[] = [
+  { value: "polaroid", label: "Polaroid" },
+  { value: "card", label: "Cartão" },
+  { value: "plain", label: "Limpa" },
+  { value: "sticker", label: "Adesivo" },
+  { value: "torn", label: "Papel rasgado" },
+  { value: "arch", label: "Arco" },
+];
+
+const CONFIRM_COPY: Record<
+  ConfirmKind,
+  { title: string; description: string; label: string }
+> = {
+  notebook: {
+    title: "Excluir caderno?",
+    description:
+      "Fotos, diagramas e o arquivo do Studio serão apagados para sempre.",
+    label: "Excluir caderno",
+  },
+  photo: {
+    title: "Excluir esta versão?",
+    description: "A foto e as observações desta versão serão apagadas.",
+    label: "Excluir versão",
+  },
+  studio: {
+    title: "Remover projeto do Studio?",
+    description: "O arquivo .io será removido do armazenamento.",
+    label: "Remover arquivo",
+  },
+  diagram: {
+    title: "Excluir diagrama?",
+    description: "O conteúdo do diagrama será apagado.",
+    label: "Excluir diagrama",
+  },
+};
+
+const rise = (i: number): CSSProperties => ({
+  animationDelay: `${Math.min(i * 40, 320)}ms`,
+});
+const versionName = (p: NotebookPhotoDTO, n: number) =>
+  p.title || `Versão ${n}`;
 
 export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   const router = useRouter();
@@ -69,12 +178,20 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
 
   const latest = photos.at(-1) ?? null;
   const [view, setView] = useState<View>(studio ? "3d" : "photo");
-  const [focus, setFocus] = useState<Focus>(latest ? { type: "photo", id: latest.id } : { type: "notebook" });
-  const [activePhotoId, setActivePhotoId] = useState<string | null>(latest?.id ?? null);
+  const [focus, setFocus] = useState<Focus>(
+    latest ? { type: "photo", id: latest.id } : { type: "notebook" },
+  );
+  const [activePhotoId, setActivePhotoId] = useState<string | null>(
+    latest?.id ?? null,
+  );
+  const [tab, setTab] = useState<Tab>("galeria");
 
   const activeIndex = photos.findIndex((p) => p.id === activePhotoId);
   const activePhoto = activeIndex >= 0 ? photos[activeIndex] : null;
-  const focusedDiagram = focus.type === "diagram" ? (diagrams.find((d) => d.id === focus.id) ?? null) : null;
+  const focusedDiagram =
+    focus.type === "diagram"
+      ? (diagrams.find((d) => d.id === focus.id) ?? null)
+      : null;
 
   // Visualizador 3D
   const viewerRef = useRef<StudioViewerHandle>(null);
@@ -82,12 +199,22 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   const [showEdges, setShowEdges] = useState(true);
   const [viewerKey, setViewerKey] = useState(0);
 
+  // Aparência das fotos (só visual, não é salvo)
+  const [frame, setFrame] = useState<MediaFrame>("polaroid");
+  const [tape, setTape] = useState(true);
+  const [tilt, setTilt] = useState(true);
+  const [kindFilter, setKindFilter] = useState<DiagramKind | "all">("all");
+
   // Modais
   const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [dropKey, setDropKey] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
   const [newDiagramOpen, setNewDiagramOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [confirm, setConfirm] = useState<null | { kind: "notebook" | "photo" | "studio" | "diagram"; id: string }>(null);
+  const [confirm, setConfirm] = useState<null | {
+    kind: ConfirmKind;
+    id: string;
+  }>(null);
   const [pending, start] = useTransition();
 
   const photoInput = useRef<HTMLInputElement>(null);
@@ -102,9 +229,17 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
 
   const stepPhoto = (dir: -1 | 1) => {
     if (!photos.length) return;
-    const next = photos[(Math.max(activeIndex, 0) + dir + photos.length) % photos.length];
+    const next =
+      photos[(Math.max(activeIndex, 0) + dir + photos.length) % photos.length];
     selectPhoto(next.id);
   };
+
+  useHotkey("ArrowLeft", () => stepPhoto(-1), {
+    enabled: view === "photo" && photos.length > 1 && !compareOpen,
+  });
+  useHotkey("ArrowRight", () => stepPhoto(1), {
+    enabled: view === "photo" && photos.length > 1 && !compareOpen,
+  });
 
   // Só ligas com suporte (hoje, FLL Challenge) aceitam conteúdo novo.
   const league = notebook.league;
@@ -112,14 +247,25 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   const lockedMessage = league
     ? `O QuickBrick Studio ainda não tem suporte para ${league.code}. Por enquanto só a FLL.`
     : "Defina a competição do caderno em “Editar” para continuar.";
-  const openNewDiagram = () => (locked ? addToast(lockedMessage, "warning") : setNewDiagramOpen(true));
-  const pickStudio = () => (locked ? addToast(lockedMessage, "warning") : studioInput.current?.click());
+  const openNewDiagram = () =>
+    locked ? addToast(lockedMessage, "warning") : setNewDiagramOpen(true);
+  const pickStudio = () =>
+    locked ? addToast(lockedMessage, "warning") : studioInput.current?.click();
+  const canAddPhoto =
+    !locked && storageReady && photos.length < NOTEBOOK_MAX_PHOTOS;
 
   const pickPhoto = () => {
     if (locked) return addToast(lockedMessage, "warning");
-    if (!storageReady) return addToast("O armazenamento de arquivos não está configurado.", "error");
+    if (!storageReady)
+      return addToast(
+        "O armazenamento de arquivos não está configurado.",
+        "error",
+      );
     if (photos.length >= NOTEBOOK_MAX_PHOTOS)
-      return addToast(`Limite de ${NOTEBOOK_MAX_PHOTOS} fotos por caderno. Remova uma para adicionar outra.`, "warning");
+      return addToast(
+        `Limite de ${NOTEBOOK_MAX_PHOTOS} fotos por caderno. Remova uma para adicionar outra.`,
+        "warning",
+      );
     photoInput.current?.click();
   };
 
@@ -127,27 +273,44 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     if (!file) return;
     if (!(PHOTO_TYPES as readonly string[]).includes(file.type))
       return addToast("Use uma imagem JPG, PNG ou WEBP.", "error");
-    if (file.size > PHOTO_MAX_BYTES) return addToast("A foto pode ter no máximo 12 MB.", "error");
+    if (file.size > PHOTO_MAX_BYTES)
+      return addToast("A foto pode ter no máximo 12 MB.", "error");
     setUploadFile(file);
+  };
+
+  const closeUpload = () => {
+    setUploadFile(null);
+    setDropKey((k) => k + 1); // limpa a prévia do dropzone
   };
 
   const onStudioChosen = async (file: File | undefined) => {
     if (!file) return;
-    if (!/\.io$/i.test(file.name)) return addToast("Envie um arquivo .io do BrickLink Studio 2.0.", "error");
-    if (file.size > STUDIO_MAX_BYTES) return addToast("O arquivo do Studio pode ter no máximo 60 MB.", "error");
+    if (!/\.io$/i.test(file.name))
+      return addToast("Envie um arquivo .io do BrickLink Studio 2.0.", "error");
+    if (file.size > STUDIO_MAX_BYTES)
+      return addToast("O arquivo do Studio pode ter no máximo 60 MB.", "error");
     setStudioProgress(0);
     try {
-      const req = await requestStudioUpload(notebook.id, { fileName: file.name, size: file.size });
+      const req = await requestStudioUpload(notebook.id, {
+        fileName: file.name,
+        size: file.size,
+      });
       if (!req.ok) throw new Error(req.error);
       await putToSignedUrl(req.data.uploadUrl, file, setStudioProgress);
-      const done = await confirmStudioUpload(notebook.id, { key: req.data.key, fileName: file.name });
+      const done = await confirmStudioUpload(notebook.id, {
+        key: req.data.key,
+        fileName: file.name,
+      });
       if (!done.ok) throw new Error(done.error);
       setStudio(done.data);
       setViewerKey((k) => k + 1);
       setView("3d");
       addToast("Projeto do Studio enviado!", "success");
     } catch (err) {
-      addToast(err instanceof Error ? err.message : "Falha ao enviar o arquivo.", "error");
+      addToast(
+        err instanceof Error ? err.message : "Falha ao enviar o arquivo.",
+        "error",
+      );
     } finally {
       setStudioProgress(null);
     }
@@ -166,11 +329,15 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   };
 
   const screenshot = () => {
-    const data = view === "3d" ? viewerRef.current?.screenshot() : activePhoto?.url;
+    const data =
+      view === "3d" ? viewerRef.current?.screenshot() : activePhoto?.url;
     if (!data) return;
     const a = document.createElement("a");
     a.href = data;
-    a.download = view === "3d" ? `${notebook.name}-3d.png` : (activePhoto?.fileName ?? "foto.png");
+    a.download =
+      view === "3d"
+        ? `${notebook.name}-3d.png`
+        : (activePhoto?.fileName ?? "foto.png");
     a.target = "_blank";
     a.click();
   };
@@ -191,7 +358,9 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
         setPhotos(rest);
         const fallback = rest.at(-1) ?? null;
         setActivePhotoId(fallback?.id ?? null);
-        setFocus(fallback ? { type: "photo", id: fallback.id } : { type: "notebook" });
+        setFocus(
+          fallback ? { type: "photo", id: fallback.id } : { type: "notebook" },
+        );
         if (!fallback && studio) setView("3d");
       }
       if (confirm.kind === "studio") {
@@ -215,9 +384,44 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     const i = activeIndex >= 0 ? activeIndex : photos.length - 1;
     return [photos[Math.max(0, i - 1)]?.id ?? null, photos[i]?.id ?? null];
   }, [activeIndex, photos]);
+  const [compareLeft, compareRight] = compareInitial.map(
+    (id) => photos.find((p) => p.id === id) ?? null,
+  );
+
+  // O quanto do caderno já foi preenchido — vira o anel do RobotCard.
+  const checklist = [
+    { label: "Nome do robô", done: Boolean(notebook.robotName) },
+    { label: "Descrição", done: Boolean(notebook.description?.trim()) },
+    { label: "1ª foto", done: photos.length >= 1 },
+    { label: "Evolução (2+ fotos)", done: photos.length >= 2 },
+    { label: "Projeto 3D", done: Boolean(studio) },
+    { label: "Diagrama", done: diagrams.length >= 1 },
+  ];
+  const completeness = Math.round(
+    (checklist.filter((c) => c.done).length / checklist.length) * 100,
+  );
+
+  const diagramKinds = [...new Set(diagrams.map((d) => d.kind))];
+  const shownDiagrams =
+    kindFilter === "all"
+      ? diagrams
+      : diagrams.filter((d) => d.kind === kindFilter);
+  const diagramHref = (d: NotebookDiagramDTO) =>
+    `/dashboard/quickbrick/${notebook.id}/diagramas/${d.id}`;
+
+  const goGallery = () => {
+    setTab("galeria");
+    document
+      .getElementById("qb-gallery")
+      ?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const heading =
-    view === "3d" ? (notebook.robotName ?? notebook.name) : (activePhoto?.title ?? `Versão ${activeIndex + 1}`);
+    view === "3d"
+      ? (notebook.robotName ?? notebook.name)
+      : activePhoto
+        ? versionName(activePhoto, activeIndex + 1)
+        : "Versões";
   const subheading =
     view === "3d"
       ? studio
@@ -227,89 +431,205 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
         ? `${fmtDate(activePhoto.takenAt)} às ${fmtTime(activePhoto.takenAt)}`
         : "Nenhuma foto ainda";
 
+  const confirmCopy = confirm ? CONFIRM_COPY[confirm.kind] : null;
+
   return (
-    <div className="qb-paper h-full px-4 pb-10 pt-6 sm:px-6 lg:px-8 min-h-screen">
-      {/* Cabeçalho */}
-      <header className="mx-auto mb-6 flex max-w-[1500px] flex-wrap items-center justify-between gap-4">
+    <div className="qb-paper h-full min-h-screen px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      {/* ── Cabeçalho ─────────────────────────────────────── */}
+      <header className="mx-auto mb-6 flex max-w-[1500px] flex-wrap items-end justify-between gap-4 border-b border-base-300 pb-5 motion-safe:animate-rise">
         <div className="flex min-w-0 items-center gap-4">
           <Link
             href="/dashboard/quickbrick"
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-base-100 shadow-sm ring-1 ring-base-300 transition hover:ring-primary/40"
+            className="stage-noise grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl text-white shadow-[3px_3px_0_0_var(--stage-shadow)] transition duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:-translate-y-0.5"
             aria-label="Voltar aos cadernos"
             title="Voltar aos cadernos"
-            style={{ color: notebook.coverColor ?? undefined }}
+            style={{
+              background: notebook.coverColor ?? "var(--color-primary)",
+            }}
           >
-            <NotebookPen className="size-6" strokeWidth={1.6} />
+            <NotebookPen className="size-6" strokeWidth={1.8} />
           </Link>
           <div className="min-w-0">
-            <h1 className="qb-serif truncate text-4xl leading-none sm:text-5xl">{notebook.name}</h1>
-            <p className="qb-hand mt-1 truncate text-lg text-base-content/55">
-              {[league?.code, notebook.robotName && `Robô ${notebook.robotName}`, seasonName(notebook.season), "QuickBrick Studio"]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+            <nav
+              aria-label="Caminho"
+              className="stage-kicker flex items-center gap-1 text-base-content/45"
+            >
+              <Link href="/dashboard/quickbrick" className="hover:text-primary">
+                / QuickBrick Studio
+              </Link>
+              <span>/ Caderno</span>
+            </nav>
+            <h1 className="mt-1 truncate text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+              {notebook.name}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {league ? (
+                <Chip
+                  active={league.supported}
+                  tone="primary"
+                  soon={!league.supported}
+                  icon={<Trophy size={12} />}
+                >
+                  {league.code}
+                </Chip>
+              ) : (
+                <Chip soon icon={<Trophy size={12} />}>
+                  Sem competição
+                </Chip>
+              )}
+              {notebook.season && (
+                <Chip icon={<CalendarDays size={12} />}>
+                  {seasonName(notebook.season) ?? notebook.season}
+                </Chip>
+              )}
+              {notebook.robotName && (
+                <Chip icon={<Bot size={12} />}>Robô {notebook.robotName}</Chip>
+              )}
+              <span className="text-xs text-base-content/45">
+                Atualizado em {fmtDate(notebook.updatedAt)}
+              </span>
+            </div>
           </div>
         </div>
-        <nav className="flex items-center gap-1" aria-label="Ações do caderno">
-          <HeaderAction icon={Images} label="Galeria" onClick={() => document.getElementById("qb-gallery")?.scrollIntoView({ behavior: "smooth" })} />
-          <HeaderAction icon={Layers3} label="Diagramas" onClick={openNewDiagram} />
-          <HeaderAction icon={Pencil} label="Editar" onClick={() => setEditOpen(true)} />
-          <HeaderAction icon={Trash2} label="Excluir" danger onClick={() => setConfirm({ kind: "notebook", id: notebook.id })} />
-        </nav>
+        <div
+          role="toolbar"
+          aria-label="Ações do caderno"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <ToolButton variant="ghost" icon={<Images />} onClick={goGallery}>
+            Galeria
+          </ToolButton>
+          <ToolButton icon={<Layers3 />} onClick={openNewDiagram}>
+            Novo diagrama
+          </ToolButton>
+          <ToolButton icon={<Pencil />} onClick={() => setEditOpen(true)}>
+            Editar
+          </ToolButton>
+          <IconButton
+            label="Excluir caderno"
+            icon={<Trash2 />}
+            className="hover:border-error/40 hover:bg-error/10 hover:text-error"
+            onClick={() => setConfirm({ kind: "notebook", id: notebook.id })}
+          />
+        </div>
       </header>
 
-      {locked && (
-        <div role="alert" className="alert alert-info mx-auto mb-5 max-w-[1500px] text-sm">
-          <span>{lockedMessage} O conteúdo já salvo continua disponível para consulta.</span>
-          <button className="btn btn-sm" onClick={() => setEditOpen(true)}>
-            Escolher competição
-          </button>
+      {(locked || !storageReady) && (
+        <div className="mx-auto mb-5 grid max-w-[1500px] gap-2">
+          {locked && (
+            <InlineAlert
+              type="info"
+              title="Caderno em modo consulta"
+              action={
+                <ToolButton size="xs" onClick={() => setEditOpen(true)}>
+                  Escolher competição
+                </ToolButton>
+              }
+            >
+              {lockedMessage} O conteúdo já salvo continua disponível.
+            </InlineAlert>
+          )}
+          {!storageReady && (
+            <InlineAlert type="warning" title="Armazenamento indisponível">
+              O R2 não está configurado neste servidor — fotos e o arquivo do
+              Studio não podem ser enviados.
+            </InlineAlert>
+          )}
         </div>
       )}
 
-      {!storageReady && (
-        <div role="alert" className="alert alert-warning mx-auto mb-5 max-w-[1500px] text-sm">
-          O armazenamento R2 não está configurado neste servidor — fotos e o arquivo do Studio não podem ser enviados.
-        </div>
-      )}
-
-      <div className="mx-auto grid max-w-[1500px] gap-5 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_300px]">
+      <div className="mx-auto grid max-w-[1500px] gap-5 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_310px]">
         {/* ── Coluna esquerda ─────────────────────────────── */}
         <aside className="order-2 space-y-5 lg:order-1">
           <Panel
-            label="Versões do robô"
-            meta={`${photos.length}/${NOTEBOOK_MAX_PHOTOS}`}
-            action={
-              <button className="btn btn-ghost btn-xs btn-square" onClick={pickPhoto} aria-label="Adicionar versão" title="Adicionar versão">
-                <Plus className="size-4" />
-              </button>
+            className="motion-safe:animate-rise"
+            icon={<History />}
+            title={
+              <span className="flex items-center gap-2">
+                Versões do robô
+                <ToolBadge>
+                  {photos.length}/{NOTEBOOK_MAX_PHOTOS}
+                </ToolBadge>
+              </span>
+            }
+            actions={
+              <IconButton
+                size="xs"
+                label="Adicionar versão"
+                icon={<Plus />}
+                onClick={pickPhoto}
+                disabled={!canAddPhoto}
+              />
             }
           >
             {photos.length === 0 ? (
-              <EmptyHint text="Envie a primeira foto do robô para começar a linha do tempo." />
+              <ToolEmpty
+                icon={<Camera />}
+                title="Linha do tempo vazia"
+                description="Envie a primeira foto do robô para começar."
+                action={
+                  <ToolButton
+                    size="xs"
+                    variant="primary"
+                    icon={<ImagePlus />}
+                    onClick={pickPhoto}
+                    disabled={!canAddPhoto}
+                  >
+                    Adicionar foto
+                  </ToolButton>
+                }
+              />
             ) : (
-              <ol className="-mx-1 space-y-1">
-                {[...photos].reverse().map((p) => {
+              <ol className="relative space-y-1 before:absolute before:bottom-3 before:left-[1.6rem] before:top-3 before:w-px before:bg-base-300">
+                {[...photos].reverse().map((p, i) => {
                   const n = photos.indexOf(p) + 1;
                   const active = focus.type === "photo" && focus.id === p.id;
                   return (
-                    <li key={p.id}>
+                    <li
+                      key={p.id}
+                      className="relative motion-safe:animate-rise"
+                      style={rise(i)}
+                    >
                       <button
+                        type="button"
                         onClick={() => selectPhoto(p.id)}
                         aria-current={active || undefined}
-                        className={`flex w-full items-center gap-3 rounded-xl px-1.5 py-1.5 text-left transition ${
-                          active ? "bg-primary/10 ring-1 ring-primary/25" : "hover:bg-base-200/70"
+                        className={`flex w-full items-center gap-3 rounded-md px-1.5 py-1.5 text-left transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-primary ${
+                          active
+                            ? "bg-primary/10"
+                            : "hover:bg-base-content/[0.05]"
                         }`}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.url} alt="" className="size-11 shrink-0 rounded-lg object-cover ring-1 ring-base-300" />
+                        <span className="w-11 shrink-0">
+                          {p.url ? (
+                            <StageImage
+                              src={p.url}
+                              alt=""
+                              ratio="1/1"
+                              sizes="44px"
+                              unoptimized
+                            />
+                          ) : (
+                            <span className="grid aspect-square place-items-center rounded-2xl bg-base-200 text-base-content/40">
+                              <Camera className="size-4" />
+                            </span>
+                          )}
+                        </span>
                         <span className="min-w-0 flex-1">
-                          <span className="qb-serif block truncate text-base leading-tight">{p.title || `Versão ${n}`}</span>
-                          <span className="block truncate text-xs text-base-content/50">
+                          <span
+                            className={`block truncate text-[13px] font-semibold leading-tight ${active ? "text-primary" : ""}`}
+                          >
+                            {versionName(p, n)}
+                          </span>
+                          <span className="block truncate text-[11px] text-base-content/55">
                             {fmtDate(p.takenAt)} · {fmtTime(p.takenAt)}
                           </span>
                         </span>
-                        <span className="qb-hand shrink-0 text-sm text-base-content/40">v{n}</span>
+                        <ToolBadge
+                          tone={n === photos.length ? "primary" : "ink"}
+                        >
+                          v{n}
+                        </ToolBadge>
                       </button>
                     </li>
                   );
@@ -319,71 +639,122 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
           </Panel>
 
           <Panel
-            label="Diagramas"
-            meta={String(diagrams.length)}
-            action={
-              <button className="btn btn-ghost btn-xs btn-square" onClick={openNewDiagram} aria-label="Novo diagrama" title="Novo diagrama">
-                <Plus className="size-4" />
-              </button>
+            className="motion-safe:animate-rise"
+            icon={<Layers3 />}
+            title={
+              <span className="flex items-center gap-2">
+                Diagramas <ToolBadge>{diagrams.length}</ToolBadge>
+              </span>
+            }
+            actions={
+              <IconButton
+                size="xs"
+                label="Novo diagrama"
+                icon={<Plus />}
+                onClick={openNewDiagram}
+                disabled={locked}
+              />
+            }
+            footer={
+              diagrams.length > 0 ? (
+                <ToolButton
+                  size="xs"
+                  variant="ghost"
+                  iconRight={<ArrowRight />}
+                  onClick={() => setTab("diagramas")}
+                >
+                  Ver todos
+                </ToolButton>
+              ) : undefined
             }
           >
             {diagrams.length === 0 ? (
-              <EmptyHint text="Estratégia, riscos, SWOT, missões e mapa de calor ficam aqui." />
+              <ToolEmpty
+                icon={<Layers3 />}
+                title="Sem diagramas"
+                description="Estratégia, riscos, SWOT, missões e mapa de calor ficam aqui."
+              />
             ) : (
               <ul className="-mx-1 space-y-0.5">
-                {diagrams.map((d) => {
-                  const active = focus.type === "diagram" && focus.id === d.id;
-                  return (
-                    <li key={d.id}>
-                      <button
-                        onClick={() => setFocus({ type: "diagram", id: d.id })}
-                        onDoubleClick={() => router.push(`/dashboard/quickbrick/${notebook.id}/diagramas/${d.id}`)}
-                        aria-current={active || undefined}
-                        className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition ${
-                          active ? "bg-base-200 font-medium" : "hover:bg-base-200/60"
-                        }`}
-                      >
-                        <span className="size-2 shrink-0 rounded-full" style={{ background: DIAGRAM_META[d.kind].color }} />
-                        <span className="min-w-0 flex-1 truncate">{d.title}</span>
-                        <DiagramIcon kind={d.kind} className="size-3.5 shrink-0 text-base-content/35" />
-                      </button>
-                    </li>
-                  );
-                })}
+                {diagrams.map((d) => (
+                  <li key={d.id}>
+                    <ListItem
+                      title={d.title}
+                      description={DIAGRAM_META[d.kind].label}
+                      selected={focus.type === "diagram" && focus.id === d.id}
+                      onClick={() => setFocus({ type: "diagram", id: d.id })}
+                      leading={
+                        <span
+                          className="grid size-7 place-items-center rounded-md text-white"
+                          style={{ background: DIAGRAM_META[d.kind].color }}
+                        >
+                          <DiagramIcon kind={d.kind} className="size-3.5" />
+                        </span>
+                      }
+                    />
+                  </li>
+                ))}
               </ul>
             )}
-            <button className="btn btn-ghost btn-sm mt-2 w-full justify-start gap-2 text-base-content/60" onClick={openNewDiagram}>
-              <Plus className="size-4" /> Novo diagrama
-            </button>
+          </Panel>
+
+          <Panel className="motion-safe:animate-rise" icon={<Upload />} title="Enviar foto">
+            {canAddPhoto ? (
+              <MediaDropzone
+                key={dropKey}
+                accept={PHOTO_TYPES.join(",")}
+                maxFiles={1}
+                maxSizeMB={PHOTO_MAX_BYTES / 1024 / 1024}
+                label="Arraste a foto da nova versão"
+                hint={`JPG, PNG ou WEBP até 12 MB · ${NOTEBOOK_MAX_PHOTOS - photos.length} vagas restantes`}
+                onChange={(files) => files[0] && onPhotoChosen(files[0])}
+              />
+            ) : (
+              <InlineAlert
+                type={photos.length >= NOTEBOOK_MAX_PHOTOS ? "warning" : "info"}
+                title="Envio de fotos indisponível"
+              >
+                {photos.length >= NOTEBOOK_MAX_PHOTOS
+                  ? `Limite de ${NOTEBOOK_MAX_PHOTOS} fotos atingido. Remova uma versão para adicionar outra.`
+                  : locked
+                    ? lockedMessage
+                    : "O armazenamento de arquivos não está configurado."}
+              </InlineAlert>
+            )}
           </Panel>
         </aside>
 
         {/* ── Centro ───────────────────────────────────────── */}
         <section className="order-1 min-w-0 space-y-5 lg:order-2">
-          <div className="qb-sheet qb-spiral relative overflow-hidden">
+          <div className="qb-sheet qb-spiral relative overflow-hidden motion-safe:animate-rise">
             <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-5 sm:px-8">
               <div className="min-w-0">
-                <h2 className="qb-serif truncate text-3xl leading-tight sm:text-[2.6rem]">{heading}</h2>
-                <p className="qb-serif truncate text-base italic text-base-content/50">{subheading}</p>
+                <p className="qb-label">
+                  {view === "3d" ? "Modelo 3D" : "Versão do robô"}
+                </p>
+                <h2 className="mt-1 truncate text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+                  {heading}
+                </h2>
+                <p className="truncate text-sm text-base-content/55">
+                  {subheading}
+                </p>
               </div>
-              <div className="rounded-2xl border border-base-300 bg-base-200/50 p-2.5 shadow-sm">
-                <p className="qb-label mb-2 px-1">Modo de visão</p>
-                <div className="join" role="tablist" aria-label="Modo de visão">
-                  <ViewTab active={view === "3d"} onClick={() => setView("3d")} icon={Box} label="Modelo 3D" />
-                  <ViewTab
-                    active={view === "photo"}
-                    onClick={() => {
-                      setView("photo");
-                      if (activePhoto) setFocus({ type: "photo", id: activePhoto.id });
-                    }}
-                    icon={Camera}
-                    label="Foto da versão"
-                  />
-                </div>
-              </div>
+              <Segmented
+                label="Modo de visão"
+                value={view}
+                onChange={(v) => {
+                  setView(v);
+                  if (v === "photo" && activePhoto)
+                    setFocus({ type: "photo", id: activePhoto.id });
+                }}
+                options={[
+                  { value: "3d", label: "Modelo 3D", icon: <Box /> },
+                  { value: "photo", label: "Foto", icon: <Camera /> },
+                ]}
+              />
             </div>
 
-            <div className="qb-stage relative mx-4 mt-3 h-[380px] overflow-hidden rounded-2xl sm:mx-6 sm:h-[440px]">
+            <div className="qb-stage relative mx-4 mt-4 h-[380px] overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 sm:mx-6 sm:h-[460px]">
               {view === "3d" ? (
                 studio ? (
                   <StudioViewer
@@ -394,157 +765,372 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
                     showEdges={showEdges}
                   />
                 ) : (
-                  <StageEmpty
-                    icon={FileBox}
-                    title="Sem projeto do Studio"
-                    text="Envie o arquivo .io do BrickLink Studio 2.0 para ver o robô em 3D."
-                    action={
-                      <button className="btn btn-primary btn-sm" onClick={pickStudio} disabled={!storageReady || studioProgress !== null}>
-                        <Upload className="size-4" /> Enviar arquivo .io
-                      </button>
-                    }
-                  />
+                  <div className="grid h-full place-items-center p-6">
+                    <ToolEmpty
+                      className="max-w-sm bg-base-100/85"
+                      icon={<FileBox />}
+                      title="Sem projeto do Studio"
+                      description="Envie o arquivo .io do BrickLink Studio 2.0 para ver o robô em 3D."
+                      action={
+                        <ToolButton
+                          variant="primary"
+                          icon={<Upload />}
+                          onClick={pickStudio}
+                          disabled={!storageReady || studioProgress !== null}
+                        >
+                          Enviar arquivo .io
+                        </ToolButton>
+                      }
+                    />
+                  </div>
                 )
-              ) : activePhoto ? (
-                <figure className="grid h-full place-items-center p-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+              ) : activePhoto?.url ? (
+                <div
+                  key={activePhoto.id}
+                  className="grid h-full place-items-center p-6 motion-safe:animate-pop"
+                >
+                  <StageImage
                     src={activePhoto.url}
                     alt={activePhoto.title ?? "Foto do robô"}
-                    className="max-h-full max-w-full rounded-lg object-contain shadow-lg"
+                    frame={frame}
+                    badge={`v${activeIndex + 1}`}
+                    sizes="(min-width: 1280px) 50vw, 100vw"
+                    unoptimized
+                    imgClassName="object-cover"
+                    className="aspect-[4/3] h-full max-w-full"
                   />
-                </figure>
+                </div>
               ) : (
-                <StageEmpty
-                  icon={Camera}
-                  title="Nenhuma foto ainda"
-                  text="Cada foto vira uma versão do robô, com data, hora e observações."
-                  action={
-                    <button className="btn btn-primary btn-sm" onClick={pickPhoto} disabled={!storageReady}>
-                      <ImagePlus className="size-4" /> Adicionar foto
-                    </button>
-                  }
-                />
+                <div className="grid h-full place-items-center p-6">
+                  <ToolEmpty
+                    className="max-w-sm bg-base-100/85"
+                    icon={<Camera />}
+                    title={
+                      activePhoto ? "Foto indisponível" : "Nenhuma foto ainda"
+                    }
+                    description="Cada foto vira uma versão do robô, com data, hora e observações."
+                    action={
+                      <ToolButton
+                        variant="primary"
+                        icon={<ImagePlus />}
+                        onClick={pickPhoto}
+                        disabled={!canAddPhoto}
+                      >
+                        Adicionar foto
+                      </ToolButton>
+                    }
+                  />
+                </div>
               )}
 
               {studioProgress !== null && (
-                <div className="absolute inset-x-6 bottom-4">
-                  <progress className="progress progress-primary w-full" value={Math.round(studioProgress * 100)} max={100} />
+                <div className="absolute inset-x-6 bottom-4 flex items-center gap-3 rounded-md border border-base-300 bg-base-100/90 px-3 py-2 text-xs font-semibold">
+                  Enviando .io
+                  <progress
+                    className="progress progress-primary flex-1"
+                    value={Math.round(studioProgress * 100)}
+                    max={100}
+                  />
+                  {Math.round(studioProgress * 100)}%
                 </div>
               )}
             </div>
 
             {/* Barra de ferramentas do palco */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
+            <div
+              role="toolbar"
+              aria-label="Ferramentas do palco"
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6"
+            >
               {view === "3d" ? (
-                <div className="join">
-                  <ToolButton icon={Rotate3d} label="Girar" active={autoRotate} onClick={() => setAutoRotate((v) => !v)} disabled={!studio} />
-                  <ToolButton icon={Layers3} label="Arestas" active={showEdges} onClick={() => setShowEdges((v) => !v)} disabled={!studio} />
-                  <ToolButton icon={RotateCcw} label="Resetar vista" onClick={() => viewerRef.current?.resetView()} disabled={!studio} />
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <ToolSwitch
+                    label="Girar"
+                    checked={autoRotate}
+                    onChange={setAutoRotate}
+                    disabled={!studio}
+                  />
+                  <ToolSwitch
+                    label="Arestas"
+                    checked={showEdges}
+                    onChange={setShowEdges}
+                    disabled={!studio}
+                  />
+                  <ToolButton
+                    variant="ghost"
+                    icon={<RotateCcw />}
+                    onClick={() => viewerRef.current?.resetView()}
+                    disabled={!studio}
+                  >
+                    Resetar vista
+                  </ToolButton>
                 </div>
               ) : (
-                <div className="join">
-                  <ToolButton icon={ChevronLeft} label="Anterior" onClick={() => stepPhoto(-1)} disabled={photos.length < 2} />
-                  <ToolButton icon={ChevronRight} label="Próxima" onClick={() => stepPhoto(1)} disabled={photos.length < 2} />
-                  <ToolButton
-                    icon={ExternalLink}
-                    label="Original"
-                    onClick={() => activePhoto && window.open(activePhoto.url, "_blank", "noopener")}
-                    disabled={!activePhoto}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <IconButton
+                    label="Versão anterior (←)"
+                    icon={<ChevronLeft />}
+                    variant="outline"
+                    onClick={() => stepPhoto(-1)}
+                    disabled={photos.length < 2}
+                  />
+                  <ToolBadge className="tabular-nums">
+                    {photos.length
+                      ? `${Math.max(activeIndex, 0) + 1} / ${photos.length}`
+                      : "0 / 0"}
+                  </ToolBadge>
+                  <IconButton
+                    label="Próxima versão (→)"
+                    icon={<ChevronRight />}
+                    variant="outline"
+                    onClick={() => stepPhoto(1)}
+                    disabled={photos.length < 2}
                   />
                 </div>
               )}
-              <div className="join">
-                <ToolButton icon={Camera} label={view === "3d" ? "Captura" : "Baixar foto"} onClick={screenshot} disabled={view === "3d" ? !studio : !activePhoto} />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {view === "photo" && (
+                  <ToolButton
+                    variant="ghost"
+                    icon={<ExternalLink />}
+                    onClick={() =>
+                      activePhoto &&
+                      window.open(activePhoto.url, "_blank", "noopener")
+                    }
+                    disabled={!activePhoto?.url}
+                  >
+                    Original
+                  </ToolButton>
+                )}
+                <ToolButton
+                  icon={<Camera />}
+                  onClick={screenshot}
+                  disabled={view === "3d" ? !studio : !activePhoto?.url}
+                >
+                  {view === "3d" ? "Captura" : "Baixar foto"}
+                </ToolButton>
                 {view === "3d" && studio && (
                   <>
-                    <ToolButton icon={Download} label=".io" onClick={downloadStudio} />
-                    <ToolButton icon={RefreshCw} label="Trocar" onClick={pickStudio} disabled={studioProgress !== null} />
+                    <ToolButton icon={<Download />} onClick={downloadStudio}>
+                      .io
+                    </ToolButton>
+                    <ToolButton
+                      icon={<RefreshCw />}
+                      onClick={pickStudio}
+                      disabled={studioProgress !== null}
+                    >
+                      Trocar
+                    </ToolButton>
                   </>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            {/* Galeria (polaroids) */}
-            <Panel id="qb-gallery" label="Galeria de versões" meta={`${photos.length}/${NOTEBOOK_MAX_PHOTOS}`}>
-              <div className="flex gap-3 overflow-x-auto pb-2 pt-3">
-                {photos.map((p, i) => (
-                  <button
-                    key={p.id}
-                    onClick={() => selectPhoto(p.id)}
-                    className={`qb-polaroid relative w-[92px] shrink-0 text-left ${activePhotoId === p.id && view === "photo" ? "ring-2 ring-primary/50" : ""}`}
-                    style={{ rotate: `${((i % 3) - 1) * 1.5}deg` }}
-                    title={p.title ?? `Versão ${i + 1}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt="" className="aspect-square w-full rounded-sm object-cover" />
-                    <span className="qb-hand mt-1 block truncate text-center text-sm leading-tight">{p.title || `Versão ${i + 1}`}</span>
-                    <span className="block text-center text-[10px] text-base-content/45">{fmtDate(p.takenAt)}</span>
-                  </button>
-                ))}
-                {photos.length < NOTEBOOK_MAX_PHOTOS && (
-                  <button
-                    onClick={pickPhoto}
-                    disabled={!storageReady}
-                    className="grid w-[92px] shrink-0 place-items-center rounded-lg border border-dashed border-base-300 bg-base-100/50 text-base-content/50 transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
-                  >
-                    <span className="flex flex-col items-center gap-1 py-6">
-                      <Plus className="size-5" />
-                      <span className="qb-hand text-sm">Adicionar foto</span>
-                    </span>
-                  </button>
-                )}
-              </div>
-            </Panel>
+          {/* Galeria · Comparar · Diagramas */}
+          <section
+            id="qb-gallery"
+            className="qb-sheet scroll-mt-24 p-4 sm:p-5 motion-safe:animate-rise"
+            style={rise(2)}
+          >
+            <ToolTabs
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { value: "galeria", label: "Galeria", count: photos.length },
+                { value: "comparar", label: "Comparar versões" },
+              ]}
+            />
 
-            {/* Comparar versões */}
-            <Panel label="Comparar versões">
-              {photos.length < 2 ? (
-                <EmptyHint text="Com duas versões ou mais você compara fotos e anotações lado a lado." />
-              ) : (
-                <>
-                  <div className="mt-1 flex items-center gap-2 rounded-xl border border-base-300 bg-base-100 p-2">
-                    <CompareChip photo={activePhoto ?? photos[photos.length - 1]} hint="Você está aqui" />
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-content">VS</span>
-                    <CompareChip photo={photos[Math.max(0, (activeIndex >= 0 ? activeIndex : photos.length - 1) - 1)]} hint="Versão anterior" />
+            <div key={tab} className="pt-5 motion-safe:animate-rise">
+              {tab === "galeria" && (
+                <div className="space-y-5">
+                  {photos.some((p) => p.url) ? (
+                    <ImageGallery
+                      className="px-3 pt-2"
+                      columns={3}
+                      items={photos
+                        .map((p, i) => ({ p, i }))
+                        .filter(({ p }) => p.url)
+                        .map(({ p, i }) => ({
+                          key: p.id,
+                          src: p.url,
+                          alt: versionName(p, i + 1),
+                          ratio: "1/1" as const,
+                          frame: "polaroid" as const,
+                          tape: tape && i % 2 === 0,
+                          tilt: tilt ? ((i % 3) - 1) * 1.5 : undefined,
+                          badge: `v${i + 1}`,
+                          caption: versionName(p, i + 1),
+                          credit: fmtFull(p.takenAt),
+                          sizes: "(min-width: 1024px) 220px, 45vw",
+                          unoptimized: true,
+                        }))}
+                    />
+                  ) : (
+                    <ToolEmpty
+                      icon={<Images />}
+                      title="Galeria vazia"
+                      description="As fotos das versões aparecem aqui como polaroids."
+                    />
+                  )}
+
+                  <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_240px]">
+                    <div className="self-start rounded-lg border border-base-300 bg-base-100 px-3 py-2">
+                      <p className="qb-label mb-1">Aparência</p>
+                      <SwitchRow
+                        label="Fita adesiva"
+                        description="Nas polaroids da galeria e do palco."
+                        checked={tape}
+                        onChange={setTape}
+                      />
+                      <SwitchRow
+                        label="Fotos inclinadas"
+                        description="Um leve giro, como coladas à mão."
+                        checked={tilt}
+                        onChange={setTilt}
+                      />
+                    </div>
                   </div>
-                  <button className="btn btn-ghost btn-sm mt-3 w-full border-base-300" onClick={() => setCompareOpen(true)}>
-                    Abrir comparação <ArrowRight className="size-4" />
-                  </button>
-                </>
+                </div>
               )}
-            </Panel>
-          </div>
+
+              {tab === "comparar" &&
+                (photos.length < 2 || !compareLeft || !compareRight ? (
+                  <ToolEmpty
+                    icon={<Images />}
+                    title="Precisa de duas versões"
+                    description="Com duas fotos ou mais você compara imagens e anotações lado a lado."
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid items-center gap-6 sm:grid-cols-[1fr_auto_1fr]">
+                      <CompareSlot
+                        photo={compareLeft}
+                        number={photos.indexOf(compareLeft) + 1}
+                        hint="Versão anterior"
+                        tilt={tilt ? -1.5 : undefined}
+                      />
+                      <div className="flex flex-col items-center gap-1.5">
+                        <span className="stage-noise grid size-11 place-items-center rounded-full bg-primary text-xs font-black text-primary-content motion-safe:animate-pop">
+                          VS
+                        </span>
+                        <span className="qb-hand text-sm text-base-content/55">
+                          {fmtDelta(compareLeft.takenAt, compareRight.takenAt)}
+                        </span>
+                      </div>
+                      <CompareSlot
+                        photo={compareRight}
+                        number={photos.indexOf(compareRight) + 1}
+                        hint="Você está aqui"
+                        tilt={tilt ? 1.5 : undefined}
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <ToolButton
+                        variant="primary"
+                        iconRight={<ArrowRight />}
+                        onClick={() => setCompareOpen(true)}
+                      >
+                        Abrir comparação completa
+                      </ToolButton>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </section>
         </section>
 
         {/* ── Coluna direita ──────────────────────────────── */}
         <aside className="order-3 space-y-5 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0 xl:col-span-1 xl:block xl:space-y-5">
+          <div className="space-y-3 motion-safe:animate-rise">
+            <RobotCard
+              name={notebook.robotName ?? notebook.name}
+              version={
+                photos.length ? `Versão ${photos.length}` : "Sem versões"
+              }
+              image={latest?.url || undefined}
+              unoptimized
+              accuracy={completeness}
+              accuracyLabel="Caderno completo"
+              specs={[
+                { label: "Competição", value: league?.code ?? "—" },
+                {
+                  label: "Temporada",
+                  value:
+                    seasonName(notebook.season)?.replace(/\s*\(.*\)$/, "") ??
+                    "—",
+                },
+                { label: "Versões", value: photos.length },
+                { label: "Diagramas", value: diagrams.length },
+              ]}
+              tags={notebook.tags.map((t) => t.name)}
+            />
+            <div
+              className="flex flex-wrap gap-1.5"
+              aria-label={`Caderno ${completeness}% completo`}
+            >
+              {checklist.map((c) => (
+                <Chip
+                  key={c.label}
+                  soon={!c.done}
+                  active={c.done}
+                  tone="success"
+                  icon={c.done ? <Check size={12} /> : undefined}
+                >
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
           {focusedDiagram ? (
             <DiagramDetails
               diagram={focusedDiagram}
-              href={`/dashboard/quickbrick/${notebook.id}/diagramas/${focusedDiagram.id}`}
-              onDelete={() => setConfirm({ kind: "diagram", id: focusedDiagram.id })}
+              href={diagramHref(focusedDiagram)}
+              onDelete={() =>
+                setConfirm({ kind: "diagram", id: focusedDiagram.id })
+              }
             />
           ) : activePhoto && focus.type === "photo" ? (
             <VersionDetails
               key={activePhoto.id}
               photo={activePhoto}
               number={activeIndex + 1}
-              onSaved={(p) => setPhotos((list) => list.map((x) => (x.id === p.id ? p : x)).sort((a, b) => a.takenAt.localeCompare(b.takenAt)))}
+              onSaved={(p) =>
+                setPhotos((list) =>
+                  list
+                    .map((x) => (x.id === p.id ? p : x))
+                    .sort((a, b) => a.takenAt.localeCompare(b.takenAt)),
+                )
+              }
               onDelete={() => setConfirm({ kind: "photo", id: activePhoto.id })}
             />
           ) : null}
 
-          <Panel label="Sobre o caderno">
+          <Panel
+            title="Sobre o caderno"
+            icon={<NotebookPen />}
+            actions={
+              <IconButton
+                size="xs"
+                label="Editar caderno"
+                icon={<Pencil />}
+                onClick={() => setEditOpen(true)}
+              />
+            }
+          >
             {notebook.description ? (
-              <p className="qb-ruled whitespace-pre-wrap text-sm text-base-content/80">{notebook.description}</p>
+              <p className="qb-ruled whitespace-pre-wrap text-sm text-base-content/80">
+                {notebook.description}
+              </p>
             ) : (
-              <EmptyHint text="Sem descrição. Use “Editar” para contar o objetivo do robô." />
+              <p className="rounded-md border border-dashed border-base-300 px-3 py-2.5 text-xs leading-relaxed text-base-content/55">
+                Sem descrição. Use “Editar” para contar o objetivo do robô.
+              </p>
             )}
             <div className="mt-4 space-y-2">
-              <p className="qb-label">Tags e milestone</p>
+              <p className="qb-label">Tags e meta</p>
               <ResourceLabels
                 kind="quickbrick"
                 resourceId={notebook.id}
@@ -554,46 +1140,88 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
             </div>
           </Panel>
 
-          <Panel label="Projeto Studio 2.0">
-            {studio ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary/10 text-secondary">
-                    <FileBox className="size-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{studio.fileName}</p>
-                    <p className="text-xs text-base-content/50">
-                      {formatBytes(studio.size)} · enviado em {fmtDate(studio.uploadedAt)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button className="btn btn-sm flex-1" onClick={() => setView("3d")}>
-                    <Box className="size-4" /> Ver em 3D
-                  </button>
-                  <button
-                    className="btn btn-sm btn-ghost btn-square text-error"
-                    onClick={() => setConfirm({ kind: "studio", id: notebook.id })}
-                    aria-label="Remover arquivo do Studio"
-                    title="Remover arquivo"
+          <Panel
+            title="Projeto Studio 2.0"
+            icon={<FileBox />}
+            actions={
+              studio ? (
+                <IconButton
+                  size="xs"
+                  label="Remover arquivo do Studio"
+                  icon={<Trash2 />}
+                  className="hover:text-error"
+                  onClick={() =>
+                    setConfirm({ kind: "studio", id: notebook.id })
+                  }
+                />
+              ) : undefined
+            }
+            footer={
+              studio ? (
+                <>
+                  <ToolButton
+                    size="xs"
+                    variant="ghost"
+                    icon={<Download />}
+                    onClick={downloadStudio}
                   >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-              </div>
+                    Baixar .io
+                  </ToolButton>
+                  <ToolButton
+                    size="xs"
+                    icon={<Box />}
+                    onClick={() => setView("3d")}
+                  >
+                    Ver em 3D
+                  </ToolButton>
+                </>
+              ) : undefined
+            }
+          >
+            {studio ? (
+              <FactList
+                className="text-sm [&>div]:py-2"
+                items={[
+                  {
+                    label: "Arquivo",
+                    value: (
+                      <span
+                        className="block max-w-[150px] truncate"
+                        title={studio.fileName}
+                      >
+                        {studio.fileName}
+                      </span>
+                    ),
+                  },
+                  { label: "Tamanho", value: formatBytes(studio.size) },
+                  { label: "Enviado", value: fmtDate(studio.uploadedAt) },
+                ]}
+              />
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-base-content/65">
                   Exporte o projeto no{" "}
-                  <a href="https://www.bricklink.com/v3/studio/download.page" target="_blank" rel="noreferrer" className="link link-primary">
+                  <a
+                    href="https://www.bricklink.com/v3/studio/download.page"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="link link-primary"
+                  >
                     BrickLink Studio 2.0
                   </a>{" "}
-                  e envie o arquivo <code className="rounded bg-base-200 px-1">.io</code> para ter a prévia 3D.
+                  e envie o arquivo{" "}
+                  <code className="rounded bg-base-200 px-1">.io</code> para ter
+                  a prévia 3D.
                 </p>
-                <button className="btn btn-sm btn-primary w-full" onClick={pickStudio} disabled={!storageReady || studioProgress !== null}>
-                  <Upload className="size-4" /> Enviar arquivo .io
-                </button>
+                <ToolButton
+                  variant="primary"
+                  icon={<Upload />}
+                  className="w-full"
+                  onClick={pickStudio}
+                  disabled={!storageReady || studioProgress !== null}
+                >
+                  Enviar arquivo .io
+                </ToolButton>
               </div>
             )}
           </Panel>
@@ -628,9 +1256,13 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
           notebookId={notebook.id}
           file={uploadFile}
           versionNumber={photos.length + 1}
-          onClose={() => setUploadFile(null)}
+          onClose={closeUpload}
           onUploaded={(photo) => {
-            setPhotos((list) => [...list, photo].sort((a, b) => a.takenAt.localeCompare(b.takenAt)));
+            setPhotos((list) =>
+              [...list, photo].sort((a, b) =>
+                a.takenAt.localeCompare(b.takenAt),
+              ),
+            );
             selectPhoto(photo.id);
             addToast("Versão salva no caderno!", "success");
           }}
@@ -650,30 +1282,45 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
           onClose={() => setCompareOpen(false)}
         />
       )}
-      {editOpen && <NotebookFormModal open notebook={notebook} leagues={detail.leagues} onClose={() => setEditOpen(false)} />}
-      <ConfirmDialog
+      {editOpen && (
+        <NotebookFormModal
+          open
+          notebook={notebook}
+          leagues={detail.leagues}
+          onClose={() => setEditOpen(false)}
+        />
+      )}
+
+      <ToolDialog
         open={confirm !== null}
-        pending={pending}
-        title={
-          confirm?.kind === "notebook"
-            ? "Excluir caderno?"
-            : confirm?.kind === "photo"
-              ? "Excluir esta versão?"
-              : confirm?.kind === "studio"
-                ? "Remover projeto do Studio?"
-                : "Excluir diagrama?"
+        onClose={() => !pending && setConfirm(null)}
+        title={confirmCopy?.title ?? ""}
+        description={confirmCopy?.description}
+        footer={
+          <>
+            <ToolButton
+              variant="ghost"
+              onClick={() => setConfirm(null)}
+              disabled={pending}
+            >
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="danger"
+              icon={
+                pending ? (
+                  <span className="loading loading-spinner loading-xs" />
+                ) : (
+                  <Trash2 />
+                )
+              }
+              onClick={runConfirm}
+              disabled={pending}
+            >
+              {pending ? "Excluindo…" : confirmCopy?.label}
+            </ToolButton>
+          </>
         }
-        description={
-          confirm?.kind === "notebook"
-            ? "Fotos, diagramas e o arquivo do Studio serão apagados para sempre."
-            : confirm?.kind === "photo"
-              ? "A foto e as observações desta versão serão apagadas."
-              : confirm?.kind === "studio"
-                ? "O arquivo .io será removido do armazenamento."
-                : "O conteúdo do diagrama será apagado."
-        }
-        onConfirm={runConfirm}
-        onCancel={() => setConfirm(null)}
       />
     </div>
   );
@@ -683,118 +1330,40 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
 // Peças de interface
 // ---------------------------------------------------------------------------
 
-type IconType = React.ComponentType<{ className?: string; strokeWidth?: number }>;
-
-function Panel({
-  label,
-  meta,
-  action,
-  children,
-  id,
+function CompareSlot({
+  photo,
+  number,
+  hint,
+  tilt,
 }: {
-  label: string;
-  meta?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  id?: string;
+  photo: NotebookPhotoDTO;
+  number: number;
+  hint: string;
+  tilt?: number;
 }) {
   return (
-    <section id={id} className="qb-sheet scroll-mt-24 p-4">
-      <header className="mb-3 flex items-center justify-between gap-2 border-b border-dashed border-base-300 pb-2">
-        <h3 className="qb-label flex items-center gap-2">
-          {label}
-          {meta && <span className="rounded-full bg-base-200 px-1.5 font-sans text-[10px] text-base-content/50">{meta}</span>}
-        </h3>
-        {action}
-      </header>
-      {children}
-    </section>
-  );
-}
-
-function HeaderAction({ icon: Icon, label, onClick, danger }: { icon: IconType; label: string; onClick: () => void; danger?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex w-16 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] transition hover:bg-base-100 ${
-        danger ? "text-base-content/60 hover:text-error" : "text-base-content/70 hover:text-base-content"
-      }`}
-    >
-      <Icon className="size-[18px]" strokeWidth={1.7} />
-      {label}
-    </button>
-  );
-}
-
-function ViewTab({ active, onClick, icon: Icon, label }: { active: boolean; onClick: () => void; icon: IconType; label: string }) {
-  return (
-    <button
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      title={label}
-      className={`btn join-item btn-sm gap-1.5 ${active ? "btn-active border-base-300 bg-base-100 shadow-sm" : "btn-ghost"}`}
-    >
-      <Icon className="size-4" strokeWidth={1.7} />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  );
-}
-
-function ToolButton({
-  icon: Icon,
-  label,
-  onClick,
-  active,
-  disabled,
-}: {
-  icon: IconType;
-  label: string;
-  onClick: () => void;
-  active?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={active}
-      className={`btn join-item btn-sm gap-1.5 border-base-300 font-normal ${active ? "bg-base-200" : "bg-base-100"}`}
-    >
-      <Icon className="size-3.5" strokeWidth={1.8} />
-      {label}
-    </button>
-  );
-}
-
-function StageEmpty({ icon: Icon, title, text, action }: { icon: IconType; title: string; text: string; action: React.ReactNode }) {
-  return (
-    <div className="grid h-full place-items-center p-6 text-center">
-      <div className="flex max-w-sm flex-col items-center gap-3">
-        <span className="grid size-16 place-items-center rounded-full bg-base-100 text-base-content/40 shadow-sm ring-1 ring-base-300">
-          <Icon className="size-7" strokeWidth={1.4} />
-        </span>
-        <p className="qb-serif text-2xl">{title}</p>
-        <p className="qb-hand text-lg leading-snug text-base-content/55">{text}</p>
-        {action}
-      </div>
-    </div>
-  );
-}
-
-function EmptyHint({ text }: { text: string }) {
-  return <p className="qb-hand py-2 text-base leading-snug text-base-content/50">{text}</p>;
-}
-
-function CompareChip({ photo, hint }: { photo: NotebookPhotoDTO; hint: string }) {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-2">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={photo.url} alt="" className="size-9 shrink-0 rounded-full object-cover ring-1 ring-base-300" />
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold leading-tight">{photo.title || "Versão"}</p>
-        <p className="truncate text-[11px] text-base-content/50">{hint}</p>
-      </div>
+    <div className="mx-auto w-full max-w-[260px]">
+      {photo.url ? (
+        <StageImage
+          src={photo.url}
+          alt={versionName(photo, number)}
+          frame="polaroid"
+          ratio="1/1"
+          tilt={tilt}
+          badge={`v${number}`}
+          caption={versionName(photo, number)}
+          sizes="260px"
+          unoptimized
+        />
+      ) : (
+        <div className="grid aspect-square place-items-center rounded-2xl bg-base-200 text-base-content/40">
+          <Camera />
+        </div>
+      )}
+      <p className="mt-3 text-center text-xs text-base-content/55">
+        <span className="font-semibold text-base-content/75">{hint}</span> ·{" "}
+        {fmtDate(photo.takenAt)}
+      </p>
     </div>
   );
 }
@@ -812,18 +1381,26 @@ function VersionDetails({
 }) {
   const { addToast } = useToast();
   const [title, setTitle] = useState(photo.title ?? "");
-  const [takenAt, setTakenAt] = useState(() => toLocalInput(new Date(photo.takenAt)));
+  const [takenAt, setTakenAt] = useState(() =>
+    toLocalInput(new Date(photo.takenAt)),
+  );
   const [notes, setNotes] = useState(photo.notes ?? "");
   const [saving, setSaving] = useState(false);
 
   const dirty =
     title !== (photo.title ?? "") ||
     notes !== (photo.notes ?? "") ||
-    new Date(takenAt).getTime() !== new Date(toLocalInput(new Date(photo.takenAt))).getTime();
+    new Date(takenAt).getTime() !==
+      new Date(toLocalInput(new Date(photo.takenAt))).getTime();
 
   const save = async () => {
+    if (!dirty || saving || !takenAt) return;
     setSaving(true);
-    const res = await updatePhoto(photo.id, { title, notes, takenAt: new Date(takenAt).toISOString() });
+    const res = await updatePhoto(photo.id, {
+      title,
+      notes,
+      takenAt: new Date(takenAt).toISOString(),
+    });
     setSaving(false);
     if (!res.ok) return addToast(res.error, "error");
     onSaved(res.data);
@@ -831,110 +1408,202 @@ function VersionDetails({
   };
 
   return (
-    <>
-      <Panel
-        label="Detalhes da versão"
-        action={
-          <button className="btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-error" onClick={onDelete} aria-label="Excluir versão" title="Excluir versão">
-            <Trash2 className="size-3.5" />
-          </button>
-        }
-      >
-        <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.url} alt="" className="size-14 shrink-0 rounded-full object-cover shadow ring-2 ring-base-100" />
-          <div className="min-w-0 flex-1">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={80}
-              placeholder={`Versão ${number}`}
-              aria-label="Nome da versão"
-              className="qb-serif w-full truncate bg-transparent text-2xl leading-tight outline-none focus:underline focus:decoration-dashed"
-            />
-            <p className="qb-serif text-sm italic text-base-content/50">Versão {number} do robô</p>
-          </div>
-        </div>
-        <dl className="mt-4 grid grid-cols-[88px_1fr] gap-x-3 gap-y-2.5 text-sm">
-          <dt className="text-base-content/50">Data e hora</dt>
-          <dd>
-            <input
-              type="datetime-local"
-              value={takenAt}
-              onChange={(e) => setTakenAt(e.target.value)}
-              className="input input-ghost input-xs -ml-2 w-full px-2"
-              aria-label="Data e hora da versão"
-            />
-          </dd>
-          <dt className="text-base-content/50">Registrada</dt>
-          <dd className="truncate">{fmtFull(photo.createdAt)}</dd>
-          <dt className="text-base-content/50">Arquivo</dt>
-          <dd className="truncate" title={photo.fileName}>{photo.fileName}</dd>
-          <dt className="text-base-content/50">Tamanho</dt>
-          <dd>{formatBytes(photo.size)}</dd>
-        </dl>
-      </Panel>
-
-      <Panel label="Mudanças nesta versão">
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          maxLength={4000}
-          rows={6}
-          placeholder="O que mudou no robô? Anexos, motores, sensores, programação…"
-          className="qb-ruled w-full resize-y rounded-md px-1 text-sm outline-none focus:ring-1 focus:ring-primary/30"
-          aria-label="Observações da versão"
+    <Panel
+      className="motion-safe:animate-rise"
+      title="Detalhes da versão"
+      icon={<Camera />}
+      actions={
+        <IconButton
+          size="xs"
+          label="Excluir versão"
+          icon={<Trash2 />}
+          className="hover:text-error"
+          onClick={onDelete}
         />
-        <div className="mt-2 flex items-center justify-between">
-          <span className="qb-hand text-sm text-base-content/45">{dirty ? "Alterações não salvas" : "Anotado ✓"}</span>
-          <button className="btn btn-primary btn-xs" onClick={save} disabled={!dirty || saving}>
-            {saving && <span className="loading loading-spinner loading-xs" />}
+      }
+      footer={
+        <>
+          <span
+            className={`mr-auto text-xs ${dirty ? "font-semibold text-warning" : "text-base-content/50"}`}
+          >
+            {dirty ? "Alterações não salvas" : "Tudo anotado"}
+          </span>
+          <ToolButton
+            size="xs"
+            variant="primary"
+            icon={
+              saving ? (
+                <span className="loading loading-spinner loading-xs" />
+              ) : (
+                <Check />
+              )
+            }
+            onClick={() => void save()}
+            disabled={!dirty || saving || !takenAt}
+          >
             Salvar
-          </button>
+          </ToolButton>
+        </>
+      }
+    >
+      <div className="mb-4 flex items-center gap-3">
+        <span className="w-16 shrink-0">
+          {photo.url ? (
+            <StageImage
+              src={photo.url}
+              alt=""
+              frame="sticker"
+              ratio="1/1"
+              sizes="64px"
+              unoptimized
+            />
+          ) : (
+            <span className="grid aspect-square place-items-center rounded-2xl bg-base-200 text-base-content/40">
+              <Camera className="size-5" />
+            </span>
+          )}
+        </span>
+        <div className="min-w-0">
+          <ToolBadge tone="primary">Versão {number}</ToolBadge>
+          <p className="qb-serif mt-1 truncate text-xl leading-tight">
+            {title || `Versão ${number}`}
+          </p>
         </div>
-      </Panel>
-    </>
+      </div>
+
+      <div className="space-y-3">
+        <Field label="Nome da versão">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={80}
+            placeholder={`Versão ${number}`}
+            className="input-sm"
+          />
+        </Field>
+        <Field label="Data e hora">
+          <Input
+            type="datetime-local"
+            value={takenAt}
+            onChange={(e) => setTakenAt(e.target.value)}
+            className="input-sm"
+          />
+        </Field>
+        <Field
+          label="Mudanças nesta versão"
+          hint={`${notes.length}/4000 · Ctrl+Enter salva`}
+        >
+          <Textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                void save();
+              }
+            }}
+            maxLength={4000}
+            rows={5}
+            placeholder="O que mudou no robô? Anexos, motores, sensores, programação…"
+            className="qb-ruled resize-y"
+          />
+        </Field>
+      </div>
+
+      <FactList
+        className="mt-3 text-sm [&>div]:py-2"
+        items={[
+          {
+            label: "Registrada",
+            value: `${fmtDate(photo.createdAt)} · ${fmtTime(photo.createdAt)}`,
+          },
+          {
+            label: "Arquivo",
+            value: (
+              <span
+                className="block max-w-[150px] truncate"
+                title={photo.fileName}
+              >
+                {photo.fileName}
+              </span>
+            ),
+          },
+          { label: "Tamanho", value: formatBytes(photo.size) },
+        ]}
+      />
+    </Panel>
   );
 }
 
-function DiagramDetails({ diagram, href, onDelete }: { diagram: NotebookDiagramDTO; href: string; onDelete: () => void }) {
+function DiagramDetails({
+  diagram,
+  href,
+  onDelete,
+}: {
+  diagram: NotebookDiagramDTO;
+  href: string;
+  onDelete: () => void;
+}) {
   const meta = DIAGRAM_META[diagram.kind];
   return (
     <Panel
-      label="Detalhes do diagrama"
-      action={
-        <button className="btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-error" onClick={onDelete} aria-label="Excluir diagrama" title="Excluir diagrama">
-          <Trash2 className="size-3.5" />
-        </button>
+      className="motion-safe:animate-rise"
+      title="Detalhes do diagrama"
+      icon={<Layers3 />}
+      actions={
+        <IconButton
+          size="xs"
+          label="Excluir diagrama"
+          icon={<Trash2 />}
+          className="hover:text-error"
+          onClick={onDelete}
+        />
       }
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full text-white shadow" style={{ background: meta.color }}>
+        <span
+          className="stage-noise grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl text-white shadow-[3px_3px_0_0_var(--stage-shadow)]"
+          style={{ background: meta.color }}
+        >
           <DiagramIcon kind={diagram.kind} className="size-6" />
         </span>
         <div className="min-w-0">
-          <p className="qb-serif truncate text-2xl leading-tight">{diagram.title}</p>
-          <p className="qb-serif text-sm italic text-base-content/50">{meta.label}</p>
+          <ToolBadge>{meta.label}</ToolBadge>
+          <p className="qb-serif mt-1 truncate text-xl leading-tight">
+            {diagram.title}
+          </p>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-[88px_1fr] gap-x-3 gap-y-2 text-sm">
-        <dt className="text-base-content/50">Conteúdo</dt>
-        <dd>{diagram.summary}</dd>
-        {diagram.season && (
-          <>
-            <dt className="text-base-content/50">Temporada</dt>
-            <dd>{seasonName(diagram.season) ?? diagram.season}</dd>
-          </>
-        )}
-        <dt className="text-base-content/50">Editado</dt>
-        <dd>
-          {fmtDate(diagram.updatedAt)} · {fmtTime(diagram.updatedAt)}
-        </dd>
-      </dl>
-      <p className="qb-hand mt-3 text-base leading-snug text-base-content/55">{meta.description}</p>
-      <Link href={href} className="btn btn-primary btn-sm mt-4 w-full">
-        Abrir diagrama <ArrowRight className="size-4" />
-      </Link>
+      <FactList
+        className="mt-3 text-sm [&>div]:py-2"
+        items={[
+          { label: "Conteúdo", value: diagram.summary },
+          ...(diagram.season
+            ? [
+                {
+                  label: "Temporada",
+                  value: seasonName(diagram.season) ?? diagram.season,
+                },
+              ]
+            : []),
+          {
+            label: "Editado",
+            value: `${fmtDate(diagram.updatedAt)} · ${fmtTime(diagram.updatedAt)}`,
+          },
+        ]}
+      />
+      <p className="qb-hand mt-3 text-base leading-snug text-base-content/55">
+        {meta.description}
+      </p>
+      <DocCard
+        className="mt-4"
+        title="Abrir no editor"
+        meta={meta.label}
+        href={href}
+        kind="link"
+        label={DIAGRAM_CODE[diagram.kind]}
+        color={meta.color}
+      />
     </Panel>
   );
 }

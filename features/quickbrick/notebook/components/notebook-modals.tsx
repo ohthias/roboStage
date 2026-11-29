@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { ArrowLeftRight, ImagePlus, Plus } from "lucide-react";
-import { Modal } from "@/features/stagebook/components/modal";
-import { DialogNote, Field, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
+import { ArrowLeftRight, CalendarClock, ImagePlus, Plus, Tag } from "lucide-react";
+import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
+import { Field, Input, Select, Stepper, Textarea } from "@/components/stage/core/Form";
+import { StageImage } from "@/components/stage/core/Media";
+import { FactList } from "@/components/stage/core/Typography";
+import { ToolBadge, ToolDialog } from "@/components/stage/tool/Tool";
 import { formatBytes } from "@/lib/format";
 import {
   confirmPhotoUpload,
@@ -103,27 +105,27 @@ export function PhotoUploadModal({
       }
     >
       <div className="grid gap-5 sm:grid-cols-[200px_1fr]">
-        <figure className="qb-polaroid relative self-start">
-          <span className="qb-tape" aria-hidden />
+        <div className="self-start px-2 pt-2">
           {preview && (
-            <Image
+            <StageImage
               src={preview}
               alt="Pré-visualização"
-              width={200}
-              height={200}
+              frame="polaroid"
+              ratio="1/1"
+              tape
+              tilt={-2}
+              badge={`v${versionNumber}`}
+              caption={title || `Versão ${versionNumber}`}
+              sizes="200px"
               unoptimized
-              className="aspect-square w-full rounded object-cover"
             />
           )}
-          <figcaption className="qb-hand mt-1 truncate text-center text-base text-base-content/60">
-            {file ? formatBytes(file.size) : ""}
-          </figcaption>
-        </figure>
+        </div>
 
         <div className="space-y-4">
           <Field label="Nome da versão">
-            <input
-              className="input input-bordered w-full"
+            <Input
+              icon={<Tag size={16} />}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={80}
@@ -131,18 +133,18 @@ export function PhotoUploadModal({
             />
           </Field>
           <Field label="Data e hora" hint="Sugerimos a data do arquivo — normalmente a da foto.">
-            <input
+            <Input
+              icon={<CalendarClock size={16} />}
               type="datetime-local"
-              className="input input-bordered w-full"
               value={takenAt}
               onChange={(e) => setTakenAt(e.target.value)}
               required
               disabled={busy}
             />
           </Field>
-          <Field label="Mudanças nesta versão" optional>
-            <textarea
-              className="textarea textarea-bordered qb-ruled min-h-28 w-full"
+          <Field label="Mudanças nesta versão (opcional)" hint={`${notes.length}/4000`}>
+            <Textarea
+              className="qb-ruled min-h-28"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               maxLength={4000}
@@ -152,7 +154,10 @@ export function PhotoUploadModal({
           </Field>
 
           {progress !== null && (
-            <progress className="progress progress-primary w-full" value={Math.round(progress * 100)} max={100} />
+            <div className="flex items-center gap-3 text-xs font-semibold">
+              <progress className="progress progress-primary flex-1" value={Math.round(progress * 100)} max={100} />
+              {Math.round(progress * 100)}%
+            </div>
           )}
           {error && <DialogNote tone="error">{error}</DialogNote>}
         </div>
@@ -238,9 +243,8 @@ export function NewDiagramModal({
       </FieldGroup>
 
       <div className={`grid gap-4 ${meta.needsSeason ? "sm:grid-cols-2" : ""}`}>
-        <Field label="Título" optional hint={`Se ficar vazio, usamos “${meta.label}”.`}>
-          <input
-            className="input input-bordered w-full"
+        <Field label="Título (opcional)" hint={`Se ficar vazio, usamos “${meta.label}”.`}>
+          <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
@@ -250,13 +254,13 @@ export function NewDiagramModal({
         </Field>
         {meta.needsSeason && (
           <Field label="Temporada">
-            <select className="select select-bordered w-full" value={season} onChange={(e) => setSeason(e.target.value)}>
+            <Select value={season} onChange={(e) => setSeason(e.target.value)}>
               {NOTEBOOK_SEASONS.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         )}
       </div>
@@ -266,6 +270,8 @@ export function NewDiagramModal({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Comparar versões
 // ---------------------------------------------------------------------------
 // Comparar versões
 // ---------------------------------------------------------------------------
@@ -282,65 +288,49 @@ export function CompareModal({
   onClose: () => void;
 }) {
   // Montado só quando aberto: o par inicial vale para esta abertura.
-  const [leftId, setLeftId] = useState(initial[0]);
-  const [rightId, setRightId] = useState(initial[1]);
+  const indexOf = (id: string | null) => Math.max(0, photos.findIndex((p) => p.id === id));
+  const [leftIdx, setLeftIdx] = useState(() => indexOf(initial[0]));
+  const [rightIdx, setRightIdx] = useState(() => indexOf(initial[1]));
 
-  const left = photos.find((p) => p.id === leftId) ?? null;
-  const right = photos.find((p) => p.id === rightId) ?? null;
+  const left = photos[leftIdx] ?? null;
+  const right = photos[rightIdx] ?? null;
 
   return (
-    <Modal open={open} onClose={onClose} title="Comparar versões" size="lg">
-      <div className="grid items-start gap-4 sm:grid-cols-[1fr_auto_1fr]">
-        <CompareSide photos={photos} photo={left} value={leftId} onChange={setLeftId} />
+    <ToolDialog open={open} onClose={onClose} title="Comparar versões" description="Escolha as versões com − e + para ver fotos e anotações lado a lado." size="lg">
+      <div className="grid items-start gap-4 pb-2 sm:grid-cols-[1fr_auto_1fr]">
+        <CompareSide photos={photos} index={leftIdx} onChange={setLeftIdx} />
         <div className="hidden flex-col items-center gap-1 self-center text-base-content/50 sm:flex">
           <span className="grid size-10 place-items-center rounded-full bg-primary text-primary-content">
             <ArrowLeftRight className="size-4" />
           </span>
           {left && right && <span className="qb-hand text-sm">{fmtDelta(left.takenAt, right.takenAt)}</span>}
         </div>
-        <CompareSide photos={photos} photo={right} value={rightId} onChange={setRightId} />
+        <CompareSide photos={photos} index={rightIdx} onChange={setRightIdx} />
       </div>
-    </Modal>
+    </ToolDialog>
   );
 }
 
-function CompareSide({
-  photos,
-  photo,
-  value,
-  onChange,
-}: {
-  photos: NotebookPhotoDTO[];
-  photo: NotebookPhotoDTO | null;
-  value: string | null;
-  onChange: (id: string) => void;
-}) {
+function CompareSide({ photos, index, onChange }: { photos: NotebookPhotoDTO[]; index: number; onChange: (i: number) => void }) {
+  const photo = photos[index];
+  if (!photo) return null;
+  const name = photo.title || `Versão ${index + 1}`;
   return (
-    <div className="min-w-0 space-y-2">
-      <select
-        className="select select-bordered select-sm w-full"
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label="Versão para comparar"
-      >
-        {photos.map((p, i) => (
-          <option key={p.id} value={p.id}>
-            {p.title || `Versão ${i + 1}`}
-          </option>
-        ))}
-      </select>
-      {photo && (
-        <>
-          <div className="qb-stage grid aspect-[4/3] place-items-center overflow-hidden rounded-xl border border-base-300">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={photo.title ?? "Foto do robô"} className="max-h-full max-w-full object-contain" />
-          </div>
-          <p className="qb-hand text-base text-base-content/60">{fmtFull(photo.takenAt)}</p>
-          <p className="qb-ruled min-h-24 whitespace-pre-wrap rounded-lg border border-base-300 px-3 text-sm">
-            {photo.notes || "Sem observações."}
-          </p>
-        </>
+    <div className="min-w-0 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <ToolBadge tone="primary">v{index + 1}</ToolBadge>
+          <p className="mt-1 truncate text-sm font-bold">{name}</p>
+        </div>
+        <Stepper label="Versão para comparar" value={index + 1} min={1} max={photos.length} onChange={(v) => onChange(v - 1)} />
+      </div>
+      {photo.url ? (
+        <StageImage src={photo.url} alt={name} frame="plain" ratio="4/3" sizes="(min-width: 640px) 320px, 90vw" unoptimized imgClassName="object-contain" />
+      ) : (
+        <div className="grid aspect-[4/3] place-items-center rounded-2xl bg-base-200 text-xs text-base-content/50">Foto indisponível</div>
       )}
+      <FactList className="text-sm [&>div]:py-1.5" items={[{ label: "Data", value: fmtFull(photo.takenAt) }, { label: "Tamanho", value: formatBytes(photo.size) }]} />
+      <p className="qb-ruled min-h-24 whitespace-pre-wrap rounded-lg border border-base-300 px-3 text-sm">{photo.notes || "Sem observações."}</p>
     </div>
   );
 }

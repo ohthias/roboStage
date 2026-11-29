@@ -1,17 +1,10 @@
 import type { ReactNode } from "react";
-import { Caveat, Instrument_Serif } from "next/font/google";
 import "./notebook.css";
 
-// Tipografia do caderno: serifada para títulos, "à mão" para rótulos.
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-qb-serif",
-  display: "swap",
-});
-const hand = Caveat({ subsets: ["latin"], variable: "--font-qb-hand", display: "swap" });
-
+/**
+ * QuickBrick Studio usa a tipografia e os tokens da Stage UI, como o resto do
+ * dashboard. `qb-studio` liga a ponte de botões/campos do notebook.css.
+ */
 export default function QuickBrickStudioLayout({ children }: { children: ReactNode }) {
-  return <div className={`${serif.variable} ${hand.variable}`}>{children}</div>;
+  return <div className="qb-studio">{children}</div>;
 }

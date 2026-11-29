@@ -193,7 +193,6 @@ export const ferramentas: Ferramenta[] = [
     icon: <Wrench className="w-5 h-5" />,
     link: "/obr/quickbrick/simulador-de-engrenagens",
     customContent: null,
-    feitoPor: ["FEI", "https://www.instagram.com/feirobotica/"],
   },
   {
     id: 11,

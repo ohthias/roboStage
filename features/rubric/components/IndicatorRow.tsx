@@ -10,6 +10,12 @@ interface IndicatorRowProps {
   comment: string;
   onSelect: (level: LevelKey) => void;
   onCommentChange: (value: string) => void;
+  /** Rótulos dos níveis. Padrão: os da FLL. */
+  levelLabels?: Record<LevelKey, string>;
+  /** Texto do card do nível 4. */
+  levelFourText?: string;
+  /** Placeholder do comentário do nível 4. */
+  levelFourPlaceholder?: string;
 }
 
 const LEVELS: LevelKey[] = [1, 2, 3, 4];
@@ -22,7 +28,16 @@ const levelFill: Record<LevelKey, string> = {
   4: "bg-secondary text-secondary-content",
 };
 
-export default function IndicatorRow({ indicator, selected, comment, onSelect, onCommentChange }: IndicatorRowProps) {
+export default function IndicatorRow({
+  indicator,
+  selected,
+  comment,
+  onSelect,
+  onCommentChange,
+  levelLabels = LEVEL_LABELS,
+  levelFourText = "A equipe foi além do esperado — descreva no comentário.",
+  levelFourPlaceholder = "De que maneiras a equipe demonstrou excelência? (200 caracteres)",
+}: IndicatorRowProps) {
   return (
     <div>
       <div role="radiogroup" className="grid grid-cols-1 gap-2 sm:grid-cols-4">
@@ -37,7 +52,7 @@ export default function IndicatorRow({ indicator, selected, comment, onSelect, o
               type="button"
               role="radio"
               aria-checked={isActive}
-              aria-label={`${LEVEL_LABELS[level]}${text ? `: ${text}` : ""}`}
+              aria-label={`${levelLabels[level]}${text ? `: ${text}` : ""}`}
               onClick={() => onSelect(level)}
               className={cn(
                 "stage-paper flex w-full flex-col gap-1.5 rounded-tl-xl rounded-br-xl border p-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
@@ -58,9 +73,9 @@ export default function IndicatorRow({ indicator, selected, comment, onSelect, o
                   {indicator.gear ? <Settings className="size-3" /> : isActive ? <Check className="size-3" strokeWidth={4} /> : null}
                 </span>
               </span>
-              <span className="stage-label text-[10px] opacity-80">{LEVEL_LABELS[level]}</span>
+              <span className="stage-label text-[10px] opacity-80">{levelLabels[level]}</span>
               <span className="text-xs leading-snug opacity-90">
-                {isExcedente ? "A equipe foi além do esperado — descreva no comentário." : text}
+                {isExcedente ? levelFourText : text}
               </span>
             </button>
           );
@@ -73,7 +88,7 @@ export default function IndicatorRow({ indicator, selected, comment, onSelect, o
           onChange={(e) => onCommentChange(e.target.value)}
           rows={2}
           maxLength={200}
-          placeholder="De que maneiras a equipe demonstrou excelência? (200 caracteres)"
+          placeholder={levelFourPlaceholder}
           className="mt-1.5 w-full resize-none rounded-md border border-warning/50 bg-base-100 px-2.5 py-1.5 text-[13px] placeholder:text-base-content/40 focus:border-warning focus:outline-none focus:ring-2 focus:ring-warning/20"
         />
       )}

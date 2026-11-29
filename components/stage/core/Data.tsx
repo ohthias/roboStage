@@ -50,18 +50,33 @@ export function TeamAvatar({
   );
 }
 
-export function AvatarStack({ names, max = 4, size = 34 }: { names: string[]; max?: number; size?: number }) {
-  const shown = names.slice(0, max);
-  const rest = names.length - shown.length;
+export function AvatarStack({
+  names = [],
+  people,
+  max = 4,
+  size = 34,
+  className,
+}: {
+  names?: string[];
+  /** Alternativa a `names` com foto (cai nas iniciais quando não há `src`). */
+  people?: { name: string; src?: string | null }[];
+  max?: number;
+  size?: number;
+  className?: string;
+}) {
+  const all = people ?? names.map((name) => ({ name, src: null }));
+  const shown = all.slice(0, max);
+  const rest = all.length - shown.length;
+  const overlap = size < 28 ? "-ml-1.5" : "-ml-2.5";
   return (
-    <div className="flex items-center">
-      {shown.map((n, i) => (
-        <TeamAvatar key={n} name={n} size={size} className={i > 0 ? "-ml-2.5" : ""} />
+    <div className={cn("flex items-center", className)} aria-label={all.map((p) => p.name).join(", ")}>
+      {shown.map((p, i) => (
+        <TeamAvatar key={`${p.name}-${i}`} name={p.name} src={p.src ?? undefined} size={size} className={i > 0 ? overlap : ""} />
       ))}
       {rest > 0 && (
         <span
-          className="-ml-2.5 inline-grid place-items-center rounded-full bg-base-200 text-xs font-bold ring-2 ring-base-100"
-          style={{ width: size, height: size }}
+          className={cn(overlap, "inline-grid place-items-center rounded-full bg-base-200 font-bold ring-2 ring-base-100")}
+          style={{ width: size, height: size, fontSize: Math.max(9, size * 0.36) }}
         >
           +{rest}
         </span>

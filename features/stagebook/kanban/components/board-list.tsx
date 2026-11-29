@@ -1,438 +1,349 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { createElement, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowUpRight,
-  KanbanSquare,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { AlertTriangle, ArrowUpRight, KanbanSquare, LayoutDashboard, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { createBoard, deleteBoard, renameBoard } from "../actions/boards";
 import { BOARD_ICON_MAP, BOARD_ICON_PRESET } from "../lib/board-icons";
-
+import { BoardIconPicker } from "./board-icon-picker";
 import { unwrapAction } from "@/lib/action-result";
+import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { ChunkyProgress } from "@/components/stage/core/Data";
+import { Field, Input, Textarea } from "@/components/stage/core/Form";
+import { Kbd } from "@/components/stage/core/Typography";
+import {
+  InlineAlert,
+  PlainCard,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolDialog,
+  ToolEmpty,
+  ToolInput,
+  ToolMenu,
+  useToolConfirm,
+} from "@/components/stage/tool/Tool";
+import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+
 type Board = {
   id: string;
   name: string;
   description: string | null;
   icon: string | null;
+  total: number;
+  done: number;
+  overdue: number;
 };
 
+type Sort = "manual" | "name" | "progress";
+
+const NAME_MAX = 120;
+const DESCRIPTION_MAX = 4000;
+const rise = (i: number) => ({ animationDelay: `${Math.min(i * 40, 360)}ms` });
+
 function BoardIcon({ name }: { name: string | null }) {
-  const Icon = name ? BOARD_ICON_MAP.get(name) : undefined;
-  return Icon ? (
-    <Icon size={22} strokeWidth={1.8} />
-  ) : (
-    <span aria-hidden="true">🗂️</span>
-  );
+  return createElement((name && BOARD_ICON_MAP.get(name)) || LayoutDashboard, { size: 18, strokeWidth: 1.8 });
 }
 
 export function BoardList({ boards }: { boards: Board[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [editingBoard, setEditingBoard] = useState<Board | null>(null);
-  const [editedName, setEditedName] = useState("");
-  const [editedDescription, setEditedDescription] = useState("");
-  const [editedIcon, setEditedIcon] = useState(BOARD_ICON_PRESET[0].name);
+  const [dialog, setDialog] = useState<null | { mode: "create" } | { mode: "edit"; board: Board }>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("manual");
+  const { confirm, dialog: confirmDialog } = useToolConfirm();
 
-  useEffect(() => {
-    if (editingBoard) {
-      setEditedName(editingBoard.name);
-      setEditedDescription(editingBoard.description ?? "");
-      setEditedIcon(
-        BOARD_ICON_MAP.has(editingBoard.icon ?? "")
-          ? editingBoard.icon!
-          : BOARD_ICON_PRESET[0].name,
-      );
-    }
-  }, [editingBoard]);
+  useHotkey("n", () => setDialog({ mode: "create" }));
 
-  function submit() {
-    const clean = name.trim();
-    if (!clean) return;
-    startTransition(async () => {
-      const board = unwrapAction(await createBoard(clean));
-      setName("");
-      setCreating(false);
-      if (board) router.push(`/dashboard/kanban/${board.id}`);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q ? boards.filter((b) => `${b.name} ${b.description ?? ""}`.toLowerCase().includes(q)) : [...boards];
+    if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    if (sort === "progress") list.sort((a, b) => (b.total ? b.done / b.total : -1) - (a.total ? a.done / a.total : -1));
+    return list;
+  }, [boards, query, sort]);
+
+  const totals = boards.reduce((acc, b) => ({ total: acc.total + b.total, done: acc.done + b.done, overdue: acc.overdue + b.overdue }), { total: 0, done: 0, overdue: 0 });
+
+  async function remove(board: Board) {
+    const ok = await confirm({
+      title: `Excluir “${board.name}”?`,
+      message: "Todas as colunas e cards deste board serão apagados.",
+      confirmLabel: "Excluir board",
+      intent: "danger",
     });
-  }
-
-  function remove(id: string) {
-    if (
-      !window.confirm(
-        "Excluir este board? Todas as colunas e cards dele serão apagados.",
-      )
-    )
-      return;
+    if (!ok) return;
     startTransition(async () => {
-      unwrapAction(await deleteBoard(id));
+      unwrapAction(await deleteBoard(board.id));
       router.refresh();
     });
   }
 
-  function openRename(board: Board) {
-    setEditingBoard(board);
-  }
-
-  function closeRename() {
-    if (!isPending) setEditingBoard(null);
-  }
-
-  function submitRename(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const clean = editedName.trim();
-    const description = editedDescription.trim();
-    const iconChanged = editedIcon !== editingBoard?.icon;
-    if (
-      !editingBoard ||
-      !clean ||
-      (clean === editingBoard.name &&
-        description === (editingBoard.description ?? "") &&
-        !iconChanged)
-    )
-      return;
-
-    startTransition(async () => {
-      unwrapAction(await renameBoard(editingBoard.id, clean, description, editedIcon));
-      setEditingBoard(null);
-      router.refresh();
-    });
-  }
+  const newButton = (label = "Novo board") => (
+    <ToolButton variant="primary" icon={<Plus />} onClick={() => setDialog({ mode: "create" })}>
+      {label}
+      <span className="ml-1 hidden opacity-80 sm:inline [&_kbd]:border-white/40 [&_kbd]:bg-white/15 [&_kbd]:text-current">
+        <Kbd>N</Kbd>
+      </span>
+    </ToolButton>
+  );
 
   return (
-    <section className="min-h-screen px-4 py-8 text-base-content sm:px-6 lg:px-8 mx-auto w-full space-y-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight text-base-content sm:text-4xl">
-            Kan<span className="text-primary">ban</span>
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-base-content/60 sm:text-base">
-            Separe suas tarefas em colunas e acompanhe o progresso de seus
-            projetos com os boards kanban.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm gap-2 rounded-lg px-4"
-          onClick={() => setCreating(true)}
-        >
-          <Plus size={15} />
-          Novo board
-        </button>
-      </header>
-      <div className="h-px bg-gradient-to-r from-primary/30 via-base-300 to-transparent" />
-      {/* Grade */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-8">
-        {boards.map((board) => (
-          <div
-            key={board.id}
-            className="group relative flex min-h-[190px] flex-col rounded-tl-2xl rounded-br-2xl border border-base-300/80 bg-base-100 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
-          >
-            <Link
-              href={`/dashboard/kanban/${board.id}`}
-              className="flex flex-1 flex-col p-5 pb-14 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-base-300/70 bg-base-200/60 text-xl transition-colors duration-200 group-hover:border-primary/20 group-hover:bg-primary/10">
-                  <BoardIcon name={board.icon} />
-                </div>
+    <PageShell>
+      <PageHeader
+        kicker="Tarefas"
+        title="Kanban"
+        description="Separe suas tarefas em colunas e acompanhe o progresso dos seus projetos com os boards."
+        actions={newButton()}
+      />
 
-                <span
-                  className="flex size-8 items-center justify-center rounded-lg text-base-content/35 transition-colors group-hover:text-primary"
-                  aria-hidden="true"
-                >
-                  <ArrowUpRight size={17} strokeWidth={1.8} />
-                </span>
-              </div>
+      {boards.length === 0 ? (
+        <ToolEmpty
+          className="mt-8 min-h-72 justify-center motion-safe:animate-rise"
+          icon={<KanbanSquare />}
+          title="Seu espaço de trabalho começa aqui"
+          description="Crie seu primeiro board para organizar tarefas, acompanhar projetos e colaborar com sua equipe."
+          action={newButton("Criar primeiro board")}
+        />
+      ) : (
+        <section className="mt-8 space-y-4">
+          <div className="flex flex-wrap items-center gap-2 motion-safe:animate-rise">
+            <ToolInput
+              icon={<Search />}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar boards"
+              aria-label="Buscar boards"
+              className="h-9 w-full sm:w-72"
+              suffix={
+                query ? (
+                  <button type="button" onClick={() => setQuery("")} aria-label="Limpar busca" className="grid place-items-center hover:text-base-content">
+                    <X className="size-3.5" />
+                  </button>
+                ) : undefined
+              }
+            />
+            <Segmented
+              label="Ordenar"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "manual", label: "Padrão" },
+                { value: "name", label: "Nome" },
+                { value: "progress", label: "Progresso" },
+              ]}
+            />
+            <div className="ml-auto flex flex-wrap items-center gap-1.5 text-xs text-base-content/55">
+              <ToolBadge>{boards.length} boards</ToolBadge>
+              <ToolBadge>
+                {totals.done}/{totals.total} cards concluídos
+              </ToolBadge>
+              {totals.overdue > 0 && (
+                <ToolBadge tone="warning">
+                  <AlertTriangle className="size-3" /> {totals.overdue} atrasados
+                </ToolBadge>
+              )}
+            </div>
+          </div>
 
-              <div className="mt-5 min-w-0">
-                <h3 className="truncate text-base font-semibold tracking-tight text-base-content transition-colors group-hover:text-primary">
-                  {board.name}
-                </h3>
-                <p
-                  className={`mt-1.5 line-clamp-2 text-sm leading-5 ${
-                    board.description
-                      ? "text-base-content/60"
-                      : "text-base-content/40 italic"
-                  }`}
-                >
-                  {board.description || "Adicione uma descrição ao seu board."}
-                </p>
-              </div>
-            </Link>
-
-            <div className="absolute bottom-4 right-4">
-              <div className="dropdown dropdown-end">
-                <button
-                  type="button"
-                  tabIndex={0}
-                  className="btn btn-ghost btn-xs btn-square text-base-content/40 hover:bg-base-200 hover:text-base-content"
-                  aria-label={`Ações do board ${board.name}`}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <MoreHorizontal size={16} />
-                </button>
-
-                <ul
-                  tabIndex={0}
-                  className="menu dropdown-content z-20 mt-1 w-44 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-lg"
-                >
-                  <li>
-                    <button type="button" onClick={() => openRename(board)}>
-                      <Pencil size={14} />
-                      Renomear board
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      className="text-error hover:bg-error/10"
-                      onClick={() => remove(board.id)}
+          {shown.length === 0 ? (
+            <ToolEmpty
+              icon={<Search />}
+              title="Nada encontrado"
+              description={`Nenhum board corresponde a “${query}”.`}
+              action={
+                <ToolButton size="xs" onClick={() => setQuery("")}>
+                  Limpar busca
+                </ToolButton>
+              }
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {shown.map((board, i) => {
+                const pct = board.total ? Math.round((board.done / board.total) * 100) : 0;
+                return (
+                  <div key={board.id} className="motion-safe:animate-rise" style={rise(i)}>
+                    <PlainCard
+                      className="h-full"
+                      title={
+                        <Link href={`/dashboard/kanban/${board.id}`} className="flex items-center gap-2.5 hover:text-primary">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-md border border-base-300 bg-base-200/60 text-base-content/70">
+                            <BoardIcon name={board.icon} />
+                          </span>
+                          <span className="truncate text-[14px]">{board.name}</span>
+                        </Link>
+                      }
+                      actions={
+                        <ToolMenu
+                          label={
+                            <>
+                              <MoreHorizontal className="size-4" />
+                              <span className="sr-only">Ações do board {board.name}</span>
+                            </>
+                          }
+                          align="end"
+                          className="[&>button>svg:last-child]:hidden [&>button]:size-8 [&>button]:px-0"
+                          items={[
+                            { label: "Abrir board", icon: <ArrowUpRight />, onSelect: () => router.push(`/dashboard/kanban/${board.id}`) },
+                            { label: "Editar board", icon: <Pencil />, onSelect: () => setDialog({ mode: "edit", board }) },
+                            "divider",
+                            { label: "Excluir board", icon: <Trash2 />, danger: true, onSelect: () => void remove(board) },
+                          ]}
+                        />
+                      }
+                      description={board.description || "Adicione uma descrição ao seu board."}
                     >
-                      <Trash2 size={14} />
-                      Excluir board
-                    </button>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {/* Novo board */}
-        {creating ? (
-          <div className="flex min-h-[190px] flex-col justify-between rounded-tl-2xl rounded-br-2xl border border-primary/40 bg-primary/[0.025] p-5">
-            <div>
-              <div className="mb-4 flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Plus size={16} />
+                      <div className="mt-2 space-y-2">
+                        <ChunkyProgress
+                          value={board.done}
+                          max={Math.max(board.total, 1)}
+                          tone={board.total > 0 && board.done === board.total ? "success" : "primary"}
+                          label={board.total ? `${board.done} de ${board.total} cards` : "Sem cards ainda"}
+                          showValue={board.total > 0}
+                        />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {board.total > 0 && pct === 100 && <ToolBadge tone="success">Tudo concluído</ToolBadge>}
+                          {board.overdue > 0 && (
+                            <ToolBadge tone="warning">
+                              <AlertTriangle className="size-3" /> {board.overdue} atrasado{board.overdue === 1 ? "" : "s"}
+                            </ToolBadge>
+                          )}
+                          <Link href={`/dashboard/kanban/${board.id}`} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-base-content/55 hover:text-primary">
+                            Abrir <ArrowUpRight className="size-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    </PlainCard>
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setDialog({ mode: "create" })}
+                className="group flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-base-300 text-center transition-colors duration-[var(--duration-fast)] hover:border-primary/45 hover:bg-primary/[0.02] motion-safe:animate-rise"
+                style={rise(shown.length)}
+              >
+                <span className="grid size-10 place-items-center rounded-full bg-base-200 text-base-content/50 group-hover:text-primary">
+                  <Plus className="size-5" />
                 </span>
-
-                <span className="text-sm font-semibold">Novo board</span>
-              </div>
-
-              <input
-                autoFocus
-                className="input input-bordered input-sm h-10 w-full rounded-lg bg-base-100"
-                placeholder="Nome do board"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") submit();
-                  if (e.key === "Escape") setCreating(false);
-                }}
-              />
-            </div>
-
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm flex-1 rounded-lg"
-                onClick={submit}
-                disabled={isPending || !name.trim()}
-              >
-                {isPending ? (
-                  <span className="loading loading-spinner loading-xs" />
-                ) : (
-                  "Criar board"
-                )}
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm rounded-lg"
-                onClick={() => setCreating(false)}
-              >
-                Cancelar
+                <span className="text-sm font-bold text-base-content/70 group-hover:text-base-content">Novo board</span>
+                <span className="text-xs text-base-content/45">Comece a organizar seu trabalho</span>
               </button>
             </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="group flex min-h-[190px] flex-col items-center justify-center gap-3 rounded-tl-2xl rounded-br-2xl border border-dashed border-base-300 bg-base-100 p-5 text-center transition-all duration-200 hover:border-primary/45 hover:bg-primary/[0.02]"
-            onClick={() => setCreating(true)}
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-dashed border-base-300 text-base-content/35 transition-colors group-hover:border-primary/40 group-hover:text-primary">
-              <Plus size={20} strokeWidth={1.8} />
-            </span>
-
-            <div>
-              <p className="text-sm font-semibold text-base-content/65 group-hover:text-base-content">
-                Novo board
-              </p>
-
-              <p className="mt-1 text-xs text-base-content/40">
-                Comece a organizar seu trabalho
-              </p>
-            </div>
-          </button>
-        )}
-      </div>
-
-      {/* Estado vazio */}
-      {boards.length === 0 && !creating && (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center">
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/8 text-primary">
-            <KanbanSquare size={26} strokeWidth={1.6} />
-          </div>
-
-          <h3 className="text-base font-semibold">
-            Seu espaço de trabalho começa aqui
-          </h3>
-
-          <p className="mt-2 max-w-sm text-sm leading-6 text-base-content/50">
-            Crie seu primeiro board para organizar tarefas, acompanhar projetos
-            e colaborar com sua equipe.
-          </p>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm mt-6 gap-2 rounded-lg px-4"
-            onClick={() => setCreating(true)}
-          >
-            <Plus size={15} />
-            Criar primeiro board
-          </button>
-        </div>
+          )}
+        </section>
       )}
 
-      {editingBoard && (
-        <dialog
-          open
-          className="modal modal-bottom sm:modal-middle"
-          aria-labelledby="edit-board-title"
-        >
-          <div className="modal-box max-w-md">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 id="edit-board-title" className="text-lg font-bold">
-                  Editar board
-                </h3>
-                <p className="mt-1 text-sm text-base-content/60">
-                  Atualize o nome e a descrição deste espaço de trabalho.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm btn-square"
-                aria-label="Fechar modal"
-                onClick={closeRename}
-                disabled={isPending}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form className="mt-6" onSubmit={submitRename}>
-              <label className="form-control w-full">
-                <span className="label-text mb-2 text-sm font-medium">
-                  Nome do board
-                </span>
-                <input
-                  autoFocus
-                  type="text"
-                  className="input input-bordered w-full"
-                  value={editedName}
-                  onChange={(event) => setEditedName(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") closeRename();
-                  }}
-                  maxLength={120}
-                  disabled={isPending}
-                />
-              </label>
-
-              <fieldset className="mt-4">
-                <legend className="mb-2 text-sm font-medium">Ícone</legend>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                  {BOARD_ICON_PRESET.map(({ name, label, icon: Icon }) => {
-                    const selected = editedIcon === name;
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        className={`tooltip tooltip-bottom btn btn-square h-12 w-full ${
-                          selected
-                            ? "btn-primary"
-                            : "btn-ghost border border-base-300"
-                        }`}
-                        data-tip={label}
-                        aria-label={`Ícone: ${label}`}
-                        aria-pressed={selected}
-                        onClick={() => setEditedIcon(name)}
-                        disabled={isPending}
-                      >
-                        <Icon size={20} strokeWidth={1.8} />
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <label className="form-control mt-4 w-full">
-                <span className="label-text mb-2 text-sm font-medium">
-                  Descrição
-                </span>
-                <textarea
-                  className="textarea textarea-bordered min-h-24 w-full resize-y"
-                  placeholder="Descreva o objetivo deste board"
-                  value={editedDescription}
-                  onChange={(event) => setEditedDescription(event.target.value)}
-                  maxLength={4000}
-                  disabled={isPending}
-                />
-                <span className="label-text-alt mt-1 text-base-content/50">
-                  {editedDescription.length}/4000
-                </span>
-              </label>
-
-              <div className="modal-action">
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={closeRename}
-                  disabled={isPending}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={
-                    isPending ||
-                    !editedName.trim() ||
-                    (editedName.trim() === editingBoard.name &&
-                      editedDescription.trim() ===
-                        (editingBoard.description ?? "") &&
-                      editedIcon === editingBoard.icon)
+      {dialog && (
+        <BoardDialog
+          key={dialog.mode === "edit" ? dialog.board.id : "new"}
+          board={dialog.mode === "edit" ? dialog.board : null}
+          busy={isPending}
+          onClose={() => setDialog(null)}
+          onSubmit={(values) =>
+            new Promise<string | null>((resolve) =>
+              startTransition(async () => {
+                if (dialog.mode === "create") {
+                  const res = await createBoard(values.name);
+                  if (!res.ok) return resolve(res.error);
+                  const id = res.data?.id;
+                  if (id && (values.description || values.icon !== BOARD_ICON_PRESET[0].name)) {
+                    await renameBoard(id, values.name, values.description, values.icon);
                   }
-                >
-                  {isPending ? (
-                    <span className="loading loading-spinner loading-sm" />
-                  ) : (
-                    "Salvar"
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <form method="dialog" className="modal-backdrop">
-            <button type="button" onClick={closeRename}>
-              Fechar
-            </button>
-          </form>
-        </dialog>
+                  resolve(null);
+                  if (id) router.push(`/dashboard/kanban/${id}`);
+                } else {
+                  const res = await renameBoard(dialog.board.id, values.name, values.description, values.icon);
+                  if (!res.ok) return resolve(res.error);
+                  resolve(null);
+                  setDialog(null);
+                  router.refresh();
+                }
+              }),
+            )
+          }
+        />
       )}
-    </section>
+      {confirmDialog}
+    </PageShell>
+  );
+}
+
+function BoardDialog({
+  board,
+  busy,
+  onClose,
+  onSubmit,
+}: {
+  board: Board | null;
+  busy: boolean;
+  onClose: () => void;
+  onSubmit: (values: { name: string; description: string; icon: string }) => Promise<string | null>;
+}) {
+  const [name, setName] = useState(board?.name ?? "");
+  const [description, setDescription] = useState(board?.description ?? "");
+  const [icon, setIcon] = useState(board?.icon && BOARD_ICON_MAP.has(board.icon) ? board.icon : BOARD_ICON_PRESET[0].name);
+  const [error, setError] = useState<string | null>(null);
+
+  const unchanged = board && name.trim() === board.name && description.trim() === (board.description ?? "") && icon === board.icon;
+  const submit = async () => {
+    if (!name.trim() || unchanged) return;
+    setError(await onSubmit({ name: name.trim(), description: description.trim(), icon }));
+  };
+
+  return (
+    <ToolDialog
+      open
+      onClose={() => !busy && onClose()}
+      size="md"
+      icon={board ? <Pencil /> : <Plus />}
+      title={board ? "Editar board" : "Novo board"}
+      description={board ? "Atualize o nome, o ícone e a descrição." : "Ele já começa com as colunas A fazer, Em andamento e Concluído."}
+      footer={
+        <>
+          <ToolButton variant="ghost" onClick={onClose} disabled={busy}>
+            Cancelar
+          </ToolButton>
+          <ToolButton
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={busy || !name.trim() || Boolean(unchanged)}
+            icon={busy ? <span className="loading loading-spinner loading-xs" /> : undefined}
+          >
+            {board ? "Salvar" : "Criar board"}
+          </ToolButton>
+        </>
+      }
+    >
+      <form
+        className="space-y-4 py-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <Field label="Nome do board" hint={`${name.length}/${NAME_MAX}`}>
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} placeholder="Ex.: Robô 2026" disabled={busy} />
+        </Field>
+        <div className="space-y-1.5">
+          <p className="text-sm font-semibold text-base-content/80">Ícone</p>
+          <BoardIconPicker value={icon} onChange={setIcon} disabled={busy} />
+        </div>
+        <Field label="Descrição (opcional)" hint={`${description.length}/${DESCRIPTION_MAX}`}>
+          <Textarea
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={DESCRIPTION_MAX}
+            placeholder="Para que serve este board?"
+            disabled={busy}
+            className="resize-y"
+          />
+        </Field>
+        {error && <InlineAlert type="error">{error}</InlineAlert>}
+        <button type="submit" hidden />
+      </form>
+    </ToolDialog>
   );
 }

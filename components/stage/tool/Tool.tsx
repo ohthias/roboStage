@@ -688,6 +688,8 @@ export function ToolDialog({
   description,
   size = "sm",
   inline,
+  icon,
+  bodyClassName,
   children,
   footer,
 }: {
@@ -695,27 +697,33 @@ export function ToolDialog({
   onClose: () => void;
   title: string;
   description?: string;
-  size?: "sm" | "md" | "lg";
+  /** sm 24rem · md 32rem · lg 42rem · xl 56rem · 2xl 64rem */
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
   inline?: boolean;
+  /** Ícone ao lado do título. */
+  icon?: ReactNode;
+  /** Classes extras do corpo (ex.: altura maior em modais de ferramenta). */
+  bodyClassName?: string;
   children?: ReactNode;
   footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useDialogBehavior(open && !inline, onClose, ref);
-  const w = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" }[size];
+  const w = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl", "2xl": "max-w-5xl" }[size];
   const panel = (
     <>
       <div className="flex items-start justify-between gap-3 px-4 pb-2 pt-4">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-[15px] font-bold leading-tight">
+          <h2 id={titleId} className="flex items-center gap-2 text-[15px] font-bold leading-tight">
+            {icon && <span className="text-primary [&>svg]:size-4">{icon}</span>}
             {title}
           </h2>
           {description && <p className="mt-0.5 text-[13px] text-base-content/60">{description}</p>}
         </div>
         <IconButton label="Fechar" icon={<X />} size="xs" onClick={onClose} />
       </div>
-      {children != null && <div className="max-h-[65vh] overflow-y-auto px-4 py-2 text-[13px]">{children}</div>}
+      {children != null && <div className={cn("max-h-[65vh] overflow-y-auto px-4 py-2 text-[13px]", bodyClassName)}>{children}</div>}
       {footer && <div className="mt-2 flex justify-end gap-2 border-t border-base-300 bg-base-200/40 px-4 py-2.5">{footer}</div>}
     </>
   );

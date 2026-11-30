@@ -16,6 +16,7 @@ import {
   Kicker,
   Mascot,
   Reveal,
+  Section,
   SkeletonBlock,
   Sparkle,
   StickerTag,
@@ -290,7 +291,7 @@ export default function HelpDesk() {
         </section>
 
         {/* ======================================================= RESULTADOS */}
-        <section className="relative mx-auto max-w-5xl px-4 pb-20 sm:px-6 lg:px-8">
+        <Section edgeTop="torn">
           {loading ? (
             <div className="space-y-4" role="status" aria-label="Carregando ferramentas">
               {[0, 1, 2].map((i) => (
@@ -305,7 +306,7 @@ export default function HelpDesk() {
               <span className="sr-only">Carregando ferramentas...</span>
             </div>
           ) : filteredTools.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-4 max-w-5xl mx-auto">
               {filteredTools.map((tool, index) => (
                 <Reveal key={tool.name} delay={Math.min(index, 6) * 40}>
                   <Card corner className="group overflow-hidden border border-base-300 p-0 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30">
@@ -358,17 +359,17 @@ export default function HelpDesk() {
           )}
 
           <Reveal>
-            <Card corner className="mt-12 flex flex-col items-start gap-4 border border-dashed border-base-content/25 bg-transparent sm:flex-row sm:items-center sm:justify-between">
+            <Card tone="paper" className="mt-12 flex flex-col items-start gap-4 border border-dashed sm:flex-row sm:items-center sm:justify-between max-w-5xl mx-auto p-6 sm:p-8">
               <p className="flex items-center gap-3 font-semibold">
-                <LifeBuoy className="size-5 text-success" aria-hidden />
+                <LifeBuoy className="size-5" aria-hidden />
                 Não achou o que procurava?
               </p>
-              <ButtonLink href="https://github.com/ohthias/roboStage/issues/new/choose" target="_blank" rel="noopener noreferrer" tone="outline" size="sm">
+              <ButtonLink href="https://github.com/ohthias/roboStage/issues/new/choose" target="_blank" rel="noopener noreferrer" tone="outline" size="sm" shape="rounded">
                 Perguntar no GitHub
               </ButtonLink>
             </Card>
           </Reveal>
-        </section>
+        </Section>
       </main>
 
       <Footer />

@@ -722,7 +722,7 @@ export default function AnatixPage() {
             <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
               {install.map(({ icon, title, tone, steps: passos, command, href, action }, i) => (
                 <Reveal key={title} delay={i * 80} className="h-full">
-                  <Card corner interactive className="flex h-full flex-col border border-base-300">
+                  <Card corner interactive className="flex h-full flex-col border border-base-300" texture="none">
                     <div className="flex items-center gap-3">
                       <IconTile icon={icon} tone={tone} size="sm" />
                       <h3 className="text-lg font-black tracking-tight">{title}</h3>

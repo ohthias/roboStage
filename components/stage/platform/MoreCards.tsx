@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
+  Check,
   CheckCircle2,
   Clock,
   Lock,
@@ -14,7 +15,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { cn, toneFill, toneSoft, toneText, toneVar, type Tone } from "../lib";
+import { cn, textureClass, toneFill, toneSoft, toneText, toneVar, type Texture, type Tone } from "../lib";
 import { StatusBadge, type Status } from "../core/Tag";
 import { AvatarStack, ChunkyProgress, TeamAvatar } from "../core/Data";
 import { Gear, Sparkle, Starburst } from "../decor/Stickers";
@@ -217,8 +218,10 @@ export function RobotCard({
   image,
   specs,
   accuracy,
+  accuracyLabel = "Taxa de acerto",
   tags = [],
   href,
+  unoptimized,
   className,
 }: {
   name: string;
@@ -227,15 +230,19 @@ export function RobotCard({
   specs: { label: string; value: ReactNode }[];
   /** 0–100 */
   accuracy?: number;
+  /** Texto do anel (dica e leitor de tela). */
+  accuracyLabel?: string;
   tags?: string[];
   href?: string;
+  /** Passa direto para o next/image (URLs assinadas, blob:). */
+  unoptimized?: boolean;
   className?: string;
 }) {
   return (
     <article className={cn(card, "group overflow-hidden rounded-tl-[30px] rounded-br-[30px] transition-all duration-300 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--stage-shadow)]", className)}>
       <div className="stage-dots relative aspect-[16/10] overflow-hidden border-b border-base-300 bg-base-200/60 [background-size:16px_16px]">
         {image ? (
-          <Image src={image} alt={`Robô ${name}`} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+          <Image src={image} alt={`Robô ${name}`} fill sizes="(min-width: 768px) 33vw, 100vw" unoptimized={unoptimized} className="object-cover transition-transform duration-500 group-hover:scale-105" />
         ) : (
           <div className="grid h-full place-items-center">
             <Gear size={80} tone="accent" motion="spin" />
@@ -245,7 +252,7 @@ export function RobotCard({
       </div>
       <div className="relative p-5 pt-6">
         {accuracy != null && (
-          <div className="absolute right-4 top-0 z-10 -translate-y-1/2 rounded-full bg-base-100 p-1 shadow-sm" title="Taxa de acerto">
+          <div className="absolute right-4 top-0 z-10 -translate-y-1/2 rounded-full bg-base-100 p-1 shadow-sm" title={accuracyLabel} aria-label={`${accuracyLabel}: ${accuracy}%`}>
             <ProgressRing value={accuracy} size={64} stroke={7} tone={accuracy >= 80 ? "success" : accuracy >= 60 ? "accent" : "primary"} />
           </div>
         )}
@@ -371,6 +378,7 @@ export function NewsCard({
   href,
   layout = "vertical",
   unoptimized,
+  texture = "both",
   className,
 }: {
   title: string;
@@ -379,6 +387,8 @@ export function NewsCard({
   image?: string | null;
   /** Cor de fundo quando não há imagem (qualquer cor CSS). Padrão: cor primária do tema. */
   color?: string;
+  /** Textura do fundo quando não há imagem. Padrão: grão + papel. */
+  texture?: Texture;
   tag?: string;
   date: string;
   readingTime?: string;
@@ -394,14 +404,28 @@ export function NewsCard({
 
   /**
    * Camada de mídia: ocupa todo o container pai (que precisa ser `relative`)
-   * e fica SEMPRE atrás do conteúdo (z-0). Sem imagem → cor sólida.
+   * e fica SEMPRE atrás do conteúdo (z-0). Sem imagem → cor com textura
+   * (`texture`) e um leve jogo de luz e sombra, para não ficar chapada.
+   * A foto nunca recebe textura.
    */
   const media = (sizes: string, zoomClass: string) => (
     <div
       aria-hidden
-      className={cn("pointer-events-none absolute inset-0 z-0 overflow-hidden", !hasImage && !color && "bg-gradient-to-br to-primary from-accent stage-texture")}
+      className={cn(
+        "pointer-events-none absolute inset-0 z-0 overflow-hidden",
+        !hasImage && textureClass[texture],
+        !hasImage && !color && "bg-gradient-to-br to-primary from-accent",
+      )}
       style={!hasImage && color ? { backgroundColor: color } : undefined}
     >
+      {!hasImage && (
+        <span
+          className={cn(
+            "absolute inset-0 bg-[radial-gradient(120%_90%_at_15%_0%,rgb(255_255_255/0.22),transparent_55%),radial-gradient(110%_90%_at_100%_100%,rgb(0_0_0/0.28),transparent_60%)]",
+            zoomClass,
+          )}
+        />
+      )}
       {hasImage && (
         <Image
           src={src}
@@ -569,9 +593,13 @@ export function GoalCard({
 
 /* ======================================================= RUN COMPARE */
 
-type RunSide = { label: string; score: number; time: string; success: number };
+type RunSide = { label: string; score?: number | null; time?: string | null; success?: number | null };
 
-/** RunCompareCard — antes × depois de um ajuste no robô (LabTest). */
+/**
+ * RunCompareCard — antes × depois de um ajuste no robô (LabTest).
+ * Pontos, tempo ("m:ss") e acerto (%) são opcionais: a linha só aparece
+ * quando os dois lados têm o valor.
+ */
 export function RunCompareCard({ title, before, after, className }: { title: string; before: RunSide; after: RunSide; className?: string }) {
   const delta = (a: number, b: number, betterHigher = true) => {
     const d = b - a;
@@ -588,11 +616,14 @@ export function RunCompareCard({ title, before, after, className }: { title: str
     const [m, s] = t.split(":").map(Number);
     return m * 60 + s;
   };
-  const rows: { label: string; a: ReactNode; b: ReactNode; d: ReactNode }[] = [
-    { label: "Pontos", a: before.score, b: after.score, d: delta(before.score, after.score) },
-    { label: "Tempo", a: before.time, b: after.time, d: delta(toSec(before.time), toSec(after.time), false) },
-    { label: "Acerto", a: `${before.success}%`, b: `${after.success}%`, d: delta(before.success, after.success) },
-  ];
+  const has = (v: unknown) => v !== null && v !== undefined;
+  const rows: { label: string; a: ReactNode; b: ReactNode; d: ReactNode }[] = [];
+  if (has(before.score) && has(after.score))
+    rows.push({ label: "Pontos", a: before.score, b: after.score, d: delta(before.score!, after.score!) });
+  if (has(before.time) && has(after.time))
+    rows.push({ label: "Tempo", a: before.time, b: after.time, d: delta(toSec(before.time!), toSec(after.time!), false) });
+  if (has(before.success) && has(after.success))
+    rows.push({ label: "Acerto", a: `${before.success}%`, b: `${after.success}%`, d: delta(before.success!, after.success!) });
   return (
     <article className={cn(card, "overflow-hidden rounded-tl-[30px] rounded-br-[30px]", className)}>
       <header className="border-b border-base-300 px-5 py-4">
@@ -647,64 +678,145 @@ export function ActivityCard({ title = "Atividade da equipe", items, className }
 /* ============================================================== TASK */
 
 const priorityMeta = {
+  urgente: { tone: "primary" as Tone, bar: "bg-error" },
   alta: { tone: "primary" as Tone, bar: "bg-primary" },
   média: { tone: "accent" as Tone, bar: "bg-accent" },
   baixa: { tone: "info" as Tone, bar: "bg-info" },
 };
+
+export type TaskPriority = keyof typeof priorityMeta;
 
 /** TaskCard — tarefa do quadro da equipe: prioridade, responsáveis, prazo e subtarefas. */
 export function TaskCard({
   title,
   priority = "média",
   assignees = [],
+  people,
   due,
   tags = [],
+  tagSlot,
   subtasks,
   late,
+  dueTone,
+  done,
+  onToggleDone,
+  toggleLocked,
+  compact,
   className,
-}: {
+  ...rest
+}: Omit<HTMLAttributes<HTMLElement>, "title"> & {
   title: string;
-  priority?: keyof typeof priorityMeta;
+  priority?: TaskPriority;
   assignees?: string[];
+  /** Responsáveis com foto (substitui `assignees`). */
+  people?: { name: string; src?: string | null }[];
   due?: string;
   tags?: string[];
+  /** Etiquetas prontas (ex.: chips coloridos do app), depois de `tags`. */
+  tagSlot?: ReactNode;
   /** [feitas, total] */
   subtasks?: [number, number];
   late?: boolean;
-  className?: string;
+  /** Destaque do prazo ("hoje" fica em âmbar; `late` em vermelho). */
+  dueTone?: "today";
+  /** Concluída: título riscado e cartão apagado. */
+  done?: boolean;
+  /** Mostra a bolinha de concluir no canto. */
+  onToggleDone?: () => void;
+  /** Bolinha travada (ex.: coluna que conclui sozinha). */
+  toggleLocked?: boolean;
+  /** Só título, responsáveis e bolinha (lista de concluídas). */
+  compact?: boolean;
 }) {
   const p = priorityMeta[priority];
+  const hasPeople = (people?.length ?? assignees.length) > 0;
   return (
-    <article className={cn(card, "group overflow-hidden rounded-xl pl-1.5 transition-all hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--stage-shadow)]", className)}>
-      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", p.bar)} />
-      <div className="p-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn("stage-label rounded-tl-md rounded-br-md px-1.5 py-0.5", toneSoft[p.tone])}>{priority}</span>
-          {tags.map((t) => (
-            <span key={t} className="rounded-tl-md rounded-br-md bg-base-200 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-base-content/70">
-              {t}
-            </span>
-          ))}
-        </div>
-        <h3 className="mt-2.5 font-bold leading-snug">{title}</h3>
-        {subtasks && (
-          <div className="mt-3 flex items-center gap-2">
-            <ChunkyProgress value={subtasks[0]} max={subtasks[1]} tone={subtasks[0] === subtasks[1] ? "success" : "secondary"} showValue={false} className="flex-1" />
-            <span className="font-mono text-[11px] text-base-content/55">
-              {subtasks[0]}/{subtasks[1]}
-            </span>
-          </div>
+    <article
+      {...rest}
+      className={cn(
+        card,
+        "group overflow-hidden rounded-xl pl-1.5 transition-all duration-[var(--duration-fast)] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--stage-shadow)]",
+        done && "opacity-70",
+        rest.onClick && "cursor-pointer",
+        className,
+      )}
+    >
+      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", done ? "bg-success" : p.bar)} />
+      <div className={compact ? "flex items-center gap-2.5 px-3 py-2" : "p-4"}>
+        {compact ? (
+          <>
+            {onToggleDone && <DoneToggle done={done} locked={toggleLocked} title={title} onToggle={onToggleDone} />}
+            <h3 className={cn("min-w-0 flex-1 truncate text-[13px] font-semibold", done && "text-base-content/50 line-through")}>{title}</h3>
+            {hasPeople && <AvatarStack names={assignees} size={20} max={2} />}
+          </>
+        ) : (
+          <>
+            <div className="flex items-start gap-2">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                {!done && <span className={cn("stage-label rounded-tl-md rounded-br-md px-1.5 py-0.5", toneSoft[p.tone])}>{priority}</span>}
+                {done && <span className={cn("stage-label rounded-tl-md rounded-br-md px-1.5 py-0.5", toneSoft.success)}>concluída</span>}
+                {tags.map((t) => (
+                  <span key={t} className="rounded-tl-md rounded-br-md bg-base-200 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-base-content/70">
+                    {t}
+                  </span>
+                ))}
+                {tagSlot}
+              </div>
+              {onToggleDone && <DoneToggle done={done} locked={toggleLocked} title={title} onToggle={onToggleDone} />}
+            </div>
+            <h3 className={cn("mt-2.5 font-bold leading-snug", done && "text-base-content/50 line-through decoration-base-content/30")}>{title}</h3>
+            {subtasks && (
+              <div className="mt-3 flex items-center gap-2">
+                <ChunkyProgress value={subtasks[0]} max={subtasks[1]} tone={subtasks[0] === subtasks[1] ? "success" : "secondary"} showValue={false} className="flex-1" />
+                <span className="font-mono text-[11px] text-base-content/55">
+                  {subtasks[0]}/{subtasks[1]}
+                </span>
+              </div>
+            )}
+            {(hasPeople || due) && (
+              <div className="mt-3 flex items-center justify-between gap-2">
+                {hasPeople ? <AvatarStack names={assignees} size={26} max={3} /> : <span />}
+                {due && (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 font-mono text-[11px] font-bold",
+                      late ? "text-error" : dueTone === "today" ? "text-[color-mix(in_oklab,var(--color-warning)_60%,var(--color-base-content))]" : "text-base-content/55",
+                    )}
+                  >
+                    <CalendarDays size={11} /> {due}
+                  </span>
+                )}
+              </div>
+            )}
+          </>
         )}
-        <div className="mt-3 flex items-center justify-between gap-2">
-          {assignees.length > 0 ? <AvatarStack names={assignees} size={26} max={3} /> : <span />}
-          {due && (
-            <span className={cn("inline-flex items-center gap-1 font-mono text-[11px] font-bold", late ? "text-error" : "text-base-content/55")}>
-              <CalendarDays size={11} /> {due}
-            </span>
-          )}
-        </div>
       </div>
     </article>
+  );
+}
+
+/** Bolinha de concluir do TaskCard (não abre o card ao clicar). */
+function DoneToggle({ done, locked, title, onToggle }: { done?: boolean; locked?: boolean; title: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={Boolean(done)}
+      aria-label={done ? `Reabrir tarefa ${title}` : `Marcar ${title} como concluída`}
+      title={locked ? "Concluída automaticamente por esta coluna" : done ? "Reabrir tarefa" : "Marcar como concluída"}
+      disabled={locked}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      className={cn(
+        "relative z-10 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        done ? "border-success bg-success text-success-content motion-safe:animate-pop" : "border-base-content/30 hover:border-success hover:bg-success/10",
+        locked && "cursor-default",
+      )}
+    >
+      {done && <Check size={11} strokeWidth={3} />}
+    </button>
   );
 }
 

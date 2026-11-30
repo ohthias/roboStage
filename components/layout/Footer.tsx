@@ -46,6 +46,7 @@ const GROUPS: FooterGroup[] = [
       { label: "FIRST® Tech Challenge (FTC)", href: "/ftc" },
       { label: "Olimpíada Brasileira de Robótica (OBR)", href: "/obr" },
       { label: "FIRST® CANOPY™", href: "/robostage-canopy", badge: "2026/27" },
+      { label: "WRO", href: "/wro", badge: "Em breve!" },
     ],
   },
   {
@@ -220,7 +221,7 @@ export function Footer() {
       </div>
 
       {/* Ilustração: a clara por padrão, a escura no tema escuro. */}
-      <div aria-hidden="true" className="pointer-events-none -mb-3 select-none leading-[0]">
+      <div aria-hidden="true" className="pointer-events-none -mb-3 select-none leading-[0] opacity-5">
         <Image
           src={ASSETS.illustrationFooterLight}
           alt=""

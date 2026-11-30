@@ -287,7 +287,6 @@ export default function StagebookPage() {
         highlight="antes da solução."
         highlightTone="secondary"
         description="O Stagebook é o espaço da sua equipe para registrar pensamentos, organizar projetos, acompanhar tarefas e transformar cada etapa da temporada em conhecimento."
-        image={asset("/images/home/banner_stagebook.png")}
         primary={{ label: "Abrir meu Stagebook", href: "/dashboard" }}
         secondary={{ label: "Explorar recursos", href: "#recursos" }}
         badges={[

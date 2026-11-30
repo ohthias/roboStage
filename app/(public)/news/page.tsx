@@ -7,17 +7,17 @@ import { Navbar } from "@/components/layout/Navbar";
 import PageHero from "@/components/layout/PageHero";
 import {
   ButtonLink,
-  Card,
   EmptyState,
   Kicker,
   Reveal,
   Section,
   StatusBadge,
   StickerTag,
+  TextBlock,
   cn,
 } from "@/components/stage";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
-import { NewsCard, NewsCover, NewsMeta, categorySlug } from "@/features/institutional/components/news/NewsUI";
+import { NewsCard, categorySlug } from "@/features/institutional/components/news/NewsUI";
 import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 
 export const metadata: Metadata = {
@@ -66,6 +66,9 @@ export default async function NewsPage({
   // Destaque: a marcada como featured ou, sem ela, a mais recente.
   const highlight = filtered.find((n) => n.featured) ?? filtered[0];
   const rest = filtered.filter((n) => n !== highlight);
+  // Ao lado do destaque, as 3 seguintes em formato compacto; o resto vai para o arquivo por mês.
+  const recent = rest.slice(0, 3);
+  const archive = rest.slice(3);
   const latest = all[0];
 
   return (
@@ -153,6 +156,21 @@ export default async function NewsPage({
 
         <Section id="lista" className="scroll-mt-32" innerClassName="py-20">
           <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <TextBlock
+                kicker={activeName ? "CATEGORIA" : "ARQUIVO"}
+                title={activeName ? "Publicações em" : "Tudo o que"}
+                highlight={activeName ?? "já saiu."}
+                lead={
+                  filtered.length
+                    ? `${filtered.length} ${filtered.length === 1 ? "publicação" : "publicações"}, da mais recente para a mais antiga.`
+                    : undefined
+                }
+                width="wide"
+                className="mb-12"
+              />
+            </Reveal>
+
             {!highlight ? (
               <EmptyState
                 title={`Nada publicado ${activeName ? `em ${activeName}` : "ainda"}.`}
@@ -165,35 +183,40 @@ export default async function NewsPage({
               />
             ) : (
               <>
-                {/* ------------------------------------------- DESTAQUE */}
-                <Reveal effect="pop">
-                  <Link href={newsHref(highlight.slug)} className="group block rounded-tl-[2rem] rounded-br-[2rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-                    <Card featured interactive padded={false} className="grid overflow-hidden border border-base-300 lg:grid-cols-[1.15fr_1fr]">
-                    <NewsCover news={highlight} big className="aspect-[16/9] lg:aspect-auto lg:min-h-[22rem]" />
-                    <div className="flex flex-col p-7 sm:p-10">
-                      <div>
-                        <StickerTag tone="primary" size="sm" rotate={-3}>
-                          <Star size={12} className="fill-current" aria-hidden />
-                          {highlight.featured ? "Em destaque" : "Mais recente"}
-                        </StickerTag>
-                      </div>
-                      <h2 className="stage-display mt-4 text-3xl leading-tight sm:text-4xl">{highlight.title}</h2>
-                      {highlight.description && (
-                        <p className="mt-4 line-clamp-4 leading-7 text-base-content/65">{highlight.description}</p>
-                      )}
-                      <NewsMeta news={highlight} className="mt-6" />
-                      <span className="mt-auto inline-flex items-center gap-2 pt-8 text-sm font-bold">
-                        Ler notícia completa
-                        <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" aria-hidden />
-                      </span>
+                {/* ------------------------------------ DESTAQUE + RECENTES */}
+                <div className={cn("grid gap-6", recent.length > 0 && "lg:grid-cols-[1.55fr_1fr]")}>
+                  <Reveal effect="pop" className="relative h-full">
+                    <StickerTag
+                      tone="accent"
+                      size="sm"
+                      rotate={-4}
+                      className="pointer-events-none absolute -top-3 left-5 z-20"
+                    >
+                      <Star size={12} className="fill-current" aria-hidden />
+                      {highlight.featured ? "Em destaque" : "Mais recente"}
+                    </StickerTag>
+                    <NewsCard news={highlight} layout="featured" className="h-full min-h-[26rem] lg:min-h-[30rem]" />
+                  </Reveal>
+
+                  {recent.length > 0 && (
+                    <div className="flex flex-col">
+                      <Kicker className="text-base-content/50">RECENTES</Kicker>
+                      <ul className="mt-4 flex flex-1 flex-col gap-4">
+                        {recent.map((n, i) => (
+                          <li key={n.slug}>
+                            <Reveal delay={i * 60}>
+                              <NewsCard news={n} layout="horizontal" />
+                            </Reveal>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    </Card>
-                  </Link>
-                </Reveal>
+                  )}
+                </div>
 
                 {/* -------------------------------------------- POR MÊS */}
-                {groupByMonth(rest).map(({ label, items }) => (
-                  <section key={label} className="mt-16" aria-label={label}>
+                {groupByMonth(archive).map(({ label, items }) => (
+                  <section key={label} className="mt-20" aria-label={label}>
                     <Reveal>
                       <div className="flex items-center gap-4">
                         <h2 className="stage-kicker shrink-0 text-base-content/50">/ {label}</h2>
@@ -203,10 +226,10 @@ export default async function NewsPage({
                         </span>
                       </div>
                     </Reveal>
-                    <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                       {items.map((n, i) => (
                         <Reveal key={n.slug} delay={(i % 3) * 60} className="h-full">
-                          <NewsCard news={n} />
+                          <NewsCard news={n} className="h-full" />
                         </Reveal>
                       ))}
                     </div>

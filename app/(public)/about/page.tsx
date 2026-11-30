@@ -1,167 +1,223 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import packageJson from "../../../package.json";
 import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  Boxes,
   BrainCircuit,
+  CalendarCheck,
   Clock,
-  Code,
   Code2,
+  Cpu,
   Cuboid,
   FlaskConical,
+  Flag,
   Github,
   HeartHandshake,
+  History,
+  LayoutDashboard,
   LifeBuoy,
   Lightbulb,
   Linkedin,
   MessageSquare,
   NotebookPen,
   Quote,
+  Radar,
   Radio,
   Rocket,
+  Route,
   Sparkles,
   Target,
   Trophy,
   Users,
+  UsersRound,
   Wrench,
   type LucideIcon,
+  Palette,
+  LayoutTemplateIcon,
 } from "lucide-react";
 
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
-import PageHero, { heroBtn } from "@/components/layout/PageHero";
-import { ACCENT_TEXT, SectionTitle, toneClasses, type Tone } from "@/features/home/components/shared";
-import { CtaBlock, ToolGrid, cornerBtn, type ToolItem } from "@/features/leagues/shared/components/CompetitionSections";
+import PageHero from "@/components/layout/PageHero";
+import {
+  Accordion,
+  ButtonLink,
+  Card,
+  Code,
+  CountdownCard,
+  FeatureCard,
+  Gear,
+  Highlight,
+  IconList,
+  Kbd,
+  Mascot,
+  MediaText,
+  Parallax,
+  Reveal,
+  Section,
+  SectionTitle,
+  SplitText,
+  Squiggle,
+  StageImage,
+  Starburst,
+  StickerTag,
+  TeamAvatar,
+  toneText,
+  type Tone,
+} from "@/components/stage";
+import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
 
 export const metadata: Metadata = {
   title: "Sobre",
   description:
-    "O RoboStage é um ecossistema gratuito e aberto para equipes de robótica: planejamento, testes, documentação, avaliação e eventos em um só lugar.",
+    "O RoboStage é um ecossistema gratuito e aberto para equipes de FLL, OBR e FTC: estratégia, testes, treinos, documentação, avaliação, eventos e o legado de cada temporada.",
 };
 
 const REPO = "https://github.com/ohthias/roboStage";
 const VERSION = `v${packageJson.version}`;
 
+/**
+ * Próxima atualização (contagem regressiva).
+ * Ajuste a data quando a v2026.10 tiver dia marcado. Depois de lançada, troque
+ * versão, data e itens para a atualização seguinte.
+ */
+const NEXT_RELEASE = {
+  version: "v2026.11",
+  title: "v2026.11 · Dados e Passos",
+  date: "2026-12-22T19:00:00-03:00",
+};
+
 /* ================================================================ DADOS */
 
 const facts: { label: string; value: string }[] = [
   { label: "versão", value: VERSION },
-  { label: "competições", value: "FLL · OBR" },
+  { label: "competições", value: "FLL · OBR · FTC" },
   { label: "licença", value: "MIT" },
   { label: "preço", value: "gratuito" },
 ];
 
-const journey = ["planejar", "estratégia", "documentar", "testar", "analisar", "competir"];
+const journey = ["planejar", "treinar", "testar", "documentar", "competir", "lembrar"];
+
+const leagues: { src: string; alt: string; name: string; text: string; tone: Tone; speed: number; tilt: number }[] = [
+  {
+    src: "/images/home/banner_hero_fll2.webp",
+    alt: "Equipe da FIRST LEGO League na mesa de competição",
+    name: "FIRST LEGO League",
+    text: "BIOGLOW e Future Edition: pontuador, QuickBrick, Partiu Mesa!, rubricas, Recall e timers da mesa.",
+    tone: "primary",
+    speed: 0.06,
+    tilt: -2,
+  },
+  {
+    src: "/images/home/banner_hero_obr.webp",
+    alt: "Robô da OBR na arena de resgate",
+    name: "OBR",
+    text: "Resgate no LabTest com falhas e presets, Anatix ao vivo, docs, teórica e bastidores.",
+    tone: "secondary",
+    speed: 0.14,
+    tilt: 1.5,
+  },
+  {
+    src: "/images/home/banner_hero_ftc.webp",
+    alt: "Robô da FIRST Tech Challenge em campo",
+    name: "FIRST Tech Challenge",
+    text: "Arena BIOBUZZ, Strategy Builder, scouting com FTCScout, pontuador e timer de partida.",
+    tone: "accent",
+    speed: 0.09,
+    tilt: -1,
+  },
+];
 
 const timeline: { icon: LucideIcon; tag: string; title: string; text: string; tone: Tone }[] = [
   {
     icon: Radio,
-    tag: "O COMEÇO",
-    title: "ShowLive",
-    text: "A primeira solução: um hub para organizar e transmitir microeventos da FIRST LEGO League.",
+    tag: "2025 · O COMEÇO",
+    title: "ShowLive e pontuador",
+    text: "Um hub para transmitir microeventos da FLL e um pontuador para treinar a mesa.",
     tone: "primary",
   },
   {
-    icon: Boxes,
-    tag: "VIRADA",
-    title: "Um ecossistema",
-    text: "O foco deixou de ser só o dia do evento e passou a acompanhar planejamento, testes e inovação.",
+    icon: Sparkles,
+    tag: "2026.1 · NOVO CICLO",
+    title: "BIOGLOW e versão por ano",
+    text: "Depois da reformulação 5.0, o projeto passa a numerar as versões por ano e a seguir a temporada.",
     tone: "secondary",
-  },
-  {
-    icon: BrainCircuit,
-    tag: "ESPECIALIZAÇÃO",
-    title: "Ferramentas dedicadas",
-    text: "Surgiram módulos para estratégia, avaliação, documentação e análise de desempenho.",
-    tone: "accent",
-  },
-  {
-    icon: Rocket,
-    tag: VERSION.toUpperCase(),
-    title: "FLL e OBR",
-    text: "OBR completa, Anatix no LabTest, caderno do robô e permissões por cargo para qualquer equipe.",
-    tone: "primary",
-  },
-];
-
-const tools: ToolItem[] = [
-  {
-    icon: Trophy,
-    tag: "PONTUAÇÃO",
-    title: "Pontuador",
-    description: "Simule missões ou rodadas completas com cronômetro, temporada por temporada.",
-    href: "/fll/score",
-    tone: "primary",
-  },
-  {
-    icon: Cuboid,
-    tag: "ESTRATÉGIA",
-    title: "QuickBrick Studio",
-    description: "Trajetórias no tapete, matrizes SWOT e de risco e o caderno do robô.",
-    href: "/fll/quickbrick",
-    tone: "secondary",
-  },
-  {
-    icon: FlaskConical,
-    tag: "TESTES",
-    title: "LabTest",
-    description: "Registre execuções e compare versões do robô com dados, não com achismo.",
-    href: "/labtest",
-    tone: "accent",
   },
   {
     icon: NotebookPen,
-    tag: "PROCESSO",
+    tag: "2026.3 · ALÉM DO TORNEIO",
     title: "Stagebook",
-    description: "Ideias, projetos e tarefas da equipe virando conhecimento que fica.",
-    href: "/stagebook",
-    tone: "primary",
-  },
-  {
-    icon: MessageSquare,
-    tag: "AVALIAÇÃO",
-    title: "Recall",
-    description: "Treine a sala de avaliação com perguntas cronometradas.",
-    href: "/fll/recall",
-    tone: "secondary",
-  },
-  {
-    icon: Clock,
-    tag: "TEMPO",
-    title: "Timers",
-    description: "Round do Robô, Sala de Avaliação e timer livre com alertas.",
-    href: "/fll/timers",
+    text: "Documentos, Kanban, calendário e um novo LabTest: o ano inteiro, não só o dia do evento.",
     tone: "accent",
   },
   {
-    icon: Code,
-    tag: "TELEMETRIA",
-    title: "Anatix",
-    description: "Sensores, estados e tempos do robô da OBR enquanto ele roda.",
-    href: "/anatix",
+    icon: BrainCircuit,
+    tag: "2026.5 · OUTRA LIGA",
+    title: "Um ecossistema por competição",
+    text: "A OBR ganha ferramentas próprias, o Anatix manda dados ao vivo e o QuickBrick vira o caderno do robô.",
     tone: "primary",
-    status: "Novo",
   },
   {
-    icon: Radio,
-    tag: "EVENTOS",
-    title: "ShowLive",
-    description: "Ranking no telão em tempo real para torneios e microeventos.",
-    href: "/showlive",
+    icon: UsersRound,
+    tag: "2026.8 · TREINO",
+    title: "Treino em equipe",
+    text: "Sessões com presença, execuções e telemetria, escala de funções, feed e Anatix na FLL com Pybricks.",
     tone: "secondary",
-    status: "Em manutenção",
+  },
+  {
+    icon: Rocket,
+    tag: `${VERSION.toUpperCase()} · AGORA`,
+    title: "Três ligas, uma história",
+    text: "Chega a FTC. Nascem o Diário, as Metas e o Legado, e a Stage UI passa a desenhar o site.",
+    tone: "accent",
   },
 ];
 
-const principles: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Target, title: "Problema primeiro", text: "Nenhuma ferramenta nasce antes da necessidade real de uma equipe." },
-  { icon: Users, title: "Feito com a comunidade", text: "Sugestões, testes e conversas guiam cada nova versão." },
-  { icon: Sparkles, title: "Menos burocracia", text: "Processos manuais viram fluxos simples. Sobra tempo para criar." },
+const nextUp = [
+  { icon: <Cpu aria-hidden />, title: "Anatix melhorado", text: "Telemetria mais estável e leitura mais clara de sensores, estados e tempos do robô durante a execução.", tone: "primary" as Tone },
+  { icon: <LayoutDashboard aria-hidden />, title: "FTC no painel", text: "As ferramentas da FTC entram no dashboard, ao lado das da FLL e da OBR, no espaço pessoal e no da equipe.", tone: "secondary" as Tone },
+  { icon: <Palette aria-hidden />, title: "OBR Artística", text: "Novos recursos para criação de cenários e artes.", tone: "accent" as Tone },
+];
+
+type ToolItem = {
+  icon: LucideIcon;
+  tag: string;
+  title: string;
+  description: string;
+  href: string;
+  tone: "primary" | "secondary" | "accent";
+  status?: string;
+};
+
+const tools: ToolItem[] = [
+  { icon: Trophy, tag: "PONTUAÇÃO", title: "Pontuador", description: "Missões e rodadas com cronômetro para FLL, OBR e FTC, temporada por temporada.", href: "/fll/score", tone: "primary" },
+  { icon: Cuboid, tag: "ESTRATÉGIA", title: "QuickBrick Studio", description: "Trajetórias, mapa de palco, heatmap, SWOT, matriz de risco e o caderno do robô.", href: "/fll/quickbrick", tone: "secondary" },
+  { icon: FlaskConical, tag: "TESTES", title: "LabTest", description: "Execuções, calibração e um painel com análise missão a missão.", href: "/labtest", tone: "accent" },
+  { icon: NotebookPen, tag: "DOCUMENTAÇÃO", title: "Stagebook", description: "Páginas com blocos inteligentes, menções, histórico de versões e exportação.", href: "/stagebook", tone: "primary" },
+  { icon: Users, tag: "EQUIPE", title: "Espaço da equipe", description: "Treinos, escala, Diário, Metas com critérios e o Legado de cada temporada.", href: "/equipe", tone: "secondary" },
+  { icon: Cpu, tag: "TELEMETRIA", title: "Anatix", description: "Sensores, estados e tempos do robô ao vivo, na OBR e na FLL com Pybricks.", href: "/anatix", tone: "accent" },
+  { icon: Radio, tag: "EVENTOS", title: "ShowLive", description: "Ranking no telão em tempo real, agora criado direto do painel.", href: "/showlive", tone: "primary" },
+  { icon: MessageSquare, tag: "AVALIAÇÃO", title: "Recall", description: "Treine a sala de avaliação com perguntas cronometradas e flashcards.", href: "/fll/recall", tone: "secondary" },
+  { icon: Clock, tag: "TEMPO", title: "Timers", description: "Round do Robô, Sala de Avaliação, FTC Match e timer livre com alertas.", href: "/fll/timers", tone: "accent" },
+  { icon: Target, tag: "FTC", title: "Strategy Builder", description: "Planeje o TeleOp da aliança em três fases, com funções e estimativa de pontos.", href: "/ftc/estrategia", tone: "primary" },
+  { icon: Radar, tag: "FTC", title: "Scouting", description: "Dados da FTCScout com as notas dos scouts: OPR, parceiros e simulação de alianças.", href: "/ftc/scouting", tone: "secondary" },
+  { icon: Flag, tag: "FTC", title: "Arena BIOBUZZ", description: "Elementos de campo, fases da partida, pontos, Ranking Points e faltas.", href: "/ftc/arena", tone: "accent" },
+  { icon: LayoutTemplateIcon, tag: "DIAGRAMAÇÃO", title: "ThinkLab", description: "Crie diagramas e fluxos de trabalho com facilidade.", href: "/stagebook", tone: "primary", status: "beta" },
+];
+
+const seasonFlow = [
+  { icon: <CalendarCheck aria-hidden />, title: "Diário", text: "O que rolou hoje, com templates, tags e vínculos para testes, páginas e cadernos.", tone: "primary" as Tone },
+  { icon: <Target aria-hidden />, title: "Metas", text: "Critérios que qualquer membro marca e progresso somado com o Kanban.", tone: "secondary" as Tone },
+  { icon: <History aria-hidden />, title: "Legado", text: "Cada competição vira um capítulo, com resultado, robô, prêmios e aprendizados.", tone: "accent" as Tone },
+  { icon: <ArrowRight aria-hidden />, title: "Transferir para a equipe", text: "O que nasceu no espaço pessoal vai para a equipe sem cópia e sem perder histórico.", tone: "primary" as Tone },
+];
+
+const principles: { icon: LucideIcon; title: string; text: string; tone: Tone }[] = [
+  { icon: Target, title: "Problema primeiro", text: "Nenhuma ferramenta nasce antes da necessidade real de uma equipe.", tone: "primary" },
+  { icon: Users, title: "Feito com a comunidade", text: "Sugestões, testes e conversas guiam cada nova versão.", tone: "secondary" },
+  { icon: Sparkles, title: "Menos burocracia", text: "Processos manuais viram fluxos simples. Sobra tempo para criar.", tone: "accent" },
 ];
 
 const builder: { icon: LucideIcon; title: string; text: string; tone: Tone }[] = [
@@ -180,7 +236,7 @@ const community: { icon: LucideIcon; title: string; text: string; href: string; 
 const faq = [
   {
     q: "O RoboStage é gratuito?",
-    a: "Sim. Criar a conta é grátis, e várias ferramentas, como o pontuador, os timers e o Recall, abrem direto pelo site.",
+    a: "Sim. Criar a conta é grátis, e várias ferramentas, como o pontuador, os timers, o Recall e as ferramentas da FTC, abrem direto pelo site.",
   },
   {
     q: "O RoboStage é oficial da FIRST ou da OBR?",
@@ -188,7 +244,19 @@ const faq = [
   },
   {
     q: "Quais competições são atendidas?",
-    a: "Hoje, FIRST LEGO League (incluindo a Future Edition) e OBR. A FTC e outras modalidades estão nos planos.",
+    a: "FIRST LEGO League (incluindo a Future Edition), OBR e, desde a v2026.9, a FIRST Tech Challenge com a temporada BIOBUZZ.",
+  },
+  {
+    q: "Comecei sozinho. Dá para levar meu trabalho para a equipe?",
+    a: "Dá. Testes, cadernos, páginas, quadros e pastas têm o botão Transferir para equipe. O item muda de dono sem virar cópia, com histórico e execuções.",
+  },
+  {
+    q: "Como as versões são numeradas?",
+    a: (
+      <>
+        No formato <Code>AAAA.N</Code>: o ano e a ordem da atualização naquele ano. A <Code>2026.9</Code> é a nona de 2026.
+      </>
+    ),
   },
   {
     q: "Posso contribuir com o projeto?",
@@ -204,35 +272,33 @@ export default function AboutPage() {
       <Navbar />
       <main className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
-          kicker="/ SOBRE O ROBOSTAGE"
+          kicker="SOBRE O ROBOSTAGE"
           title="Sobre"
           highlight="construído por quem vive a robótica."
-          description="O RoboStage nasceu dentro de uma equipe de robótica e virou um ecossistema aberto que acompanha toda a temporada, do primeiro planejamento ao dia da competição."
+          description="O RoboStage nasceu dentro de uma equipe e virou um ecossistema aberto para FLL, OBR e FTC, que acompanha a temporada do primeiro treino ao legado que fica."
           actions={
             <>
-              <a href="#historia" className={heroBtn}>
+              <ButtonLink href="#historia" size="lg" iconRight={<ArrowDown size={20} aria-hidden />}>
                 Conhecer a história
-                <ArrowDown size={20} />
-              </a>
-              <Link href="/fll" className="btn btn-ghost btn-lg">
+              </ButtonLink>
+              <ButtonLink href="#ecossistema" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} aria-hidden />}>
                 Explorar ferramentas
-                <ArrowRight size={18} />
-              </Link>
+              </ButtonLink>
             </>
           }
           aside={
             <>
               <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
                 <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
-                  <Sparkles size={13} className="text-primary" /> robostage.json
+                  <Sparkles size={13} className="text-primary" aria-hidden /> robostage.json
                 </span>
-                <span className="font-mono text-[10px] tracking-widest text-base-content/35">{VERSION}</span>
+                <span className="stage-kicker text-[10px] text-base-content/35">{VERSION}</span>
               </div>
               <dl className="grid grid-cols-2 gap-px border-b border-base-300 bg-base-300">
                 {facts.map(({ label, value }) => (
                   <div key={label} className="bg-base-100 px-5 py-4">
-                    <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-base-content/45">{label}</dt>
-                    <dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd>
+                    <dt className="stage-kicker text-[10px] text-base-content/45">{label}</dt>
+                    <dd className="stage-display mt-1 text-lg">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -240,235 +306,326 @@ export default function AboutPage() {
                 {journey.map((step, i) => (
                   <li key={step} className="inline-flex items-center gap-2">
                     <span className={i === journey.length - 1 ? "font-bold text-primary" : ""}>{step}</span>
-                    {i < journey.length - 1 && <ArrowRight size={11} className="text-base-content/30" />}
+                    {i < journey.length - 1 && <ArrowRight size={11} className="text-base-content/30" aria-hidden />}
                   </li>
                 ))}
               </ol>
-              <div className="bg-[#1f1c18] px-5 py-3 font-mono text-[11px] leading-6 text-[#f3ecdc] sm:text-xs">
-                <span className="opacity-60">feito</span> para equipes <span className="text-[#fabd32]">·</span>{" "}
-                <span className="opacity-60">construído</span> com a comunidade
+              <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
+                <span className="opacity-60">próxima</span> {NEXT_RELEASE.version} <span className="text-accent">·</span>{" "}
+                <span className="opacity-60">feito</span> com a comunidade
               </div>
             </>
           }
         />
 
         {/* ========================================================= ORIGEM */}
-        <section id="historia" className="scroll-mt-20 border-y border-base-300 bg-base-200/40 px-6 py-24">
-          <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
-            <RevealOnScroll>
-              <div className="lg:sticky lg:top-28">
-                <SectionTitle
-                  kicker="/ DE ONDE VEIO"
-                  title="Antes da plataforma,"
-                  highlight="um problema."
-                  highlightClass="bg-secondary text-secondary-content"
-                />
-              </div>
-            </RevealOnScroll>
-            <RevealOnScroll delay={0.1}>
-              <div className="space-y-6 text-base leading-8 text-base-content/70 sm:text-lg">
+        <Section id="historia" tone="muted" edgeTop="torn">
+          <div className="relative mx-auto max-w-6xl">
+            <Reveal>
+              <SplitText
+                kicker="DE ONDE VEIO"
+                title={
+                  <>
+                    Antes da plataforma, <Highlight variant="underline" tone="secondary">um problema.</Highlight>
+                  </>
+                }
+              >
                 <p>
-                  O <strong className="text-base-content">RoboStage</strong> não nasceu como ideia de mercado. Nasceu
-                  dentro de uma equipe, como resposta a problemas reais de uma temporada.
+                  O <strong className="text-base-content">RoboStage</strong> não nasceu como ideia de mercado. Nasceu dentro de uma
+                  equipe, como resposta a problemas reais de uma temporada.
                 </p>
                 <p>
-                  Informações espalhadas. Estratégias difíceis de acompanhar. Resultados de teste que se perdiam entre
-                  cadernos e planilhas. A tecnologia entrou como uma forma simples de colocar ordem nisso.
+                  Informações espalhadas. Estratégias difíceis de acompanhar. <Highlight>Resultados de teste que se perdiam</Highlight>{" "}
+                  entre cadernos e planilhas. A tecnologia entrou como uma forma simples de colocar ordem nisso.
                 </p>
                 <p>
-                  Com o tempo, ficou claro: equipes não precisavam só de uma ferramenta para o dia da competição.
-                  Precisavam de um lugar que acompanhasse{" "}
-                  <span className="inline-block -rotate-1 bg-accent px-2 font-bold text-accent-content">a jornada toda.</span>
+                  Com o tempo, ficou claro: equipes não precisavam só de uma ferramenta para o dia da competição. Precisavam de um
+                  lugar que acompanhasse{" "}
+                  <span className="font-bold">
+                    <Highlight variant="block" tone="primary">a jornada toda.</Highlight>
+                  </span>
                 </p>
-              </div>
-            </RevealOnScroll>
+              </SplitText>
+            </Reveal>
+
+            <Reveal delay={120} className="mt-20">
+              <MediaText image="/images/products/showLive/ShowLiveDashboard.png" alt="Painel do ShowLive com o ranking de um torneio" frame="card" ratio="16/9">
+                <ToneLabel tone="primary">PRIMEIRO PASSO</ToneLabel>
+                <h3 className="stage-display mt-2 text-3xl leading-tight sm:text-4xl">Tudo começou no telão.</h3>
+                <p className="mt-4 text-base leading-7 text-base-content/70 sm:text-lg">
+                  O <strong className="text-base-content">ShowLive</strong> organizava e transmitia microeventos da FLL. Dele vieram o
+                  pontuador, depois o QuickBrick, e o resto foi crescendo a cada temporada.
+                </p>
+                <p className="mt-3 text-base leading-7 text-base-content/70">
+                  Hoje ele mora no painel: <Code>/dashboard/showlive</Code> cria eventos com os modelos de desafio e abre o hub e o
+                  telão com a mesma conta.
+                </p>
+              </MediaText>
+            </Reveal>
           </div>
-        </section>
+        </Section>
+
+        {/* ===================================================== TRÊS LIGAS */}
+        <Section>
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <SectionTitle
+                kicker="/ TRÊS LIGAS"
+                title="FLL, OBR e FTC."
+                highlight="Uma casa só."
+                highlightTone="accent"
+                description="Cada competição tem ferramentas próprias. A conta, a equipe e o histórico são os mesmos."
+              />
+            </Reveal>
+            <ul className="mt-14 grid gap-10 md:grid-cols-3 md:gap-6">
+              {leagues.map(({ src, alt, name, text, tone, speed, tilt }, i) => (
+                <li key={name}>
+                  <Reveal delay={i * 80}>
+                    <Parallax speed={speed}>
+                      <StageImage src={src} alt={alt} frame="sticker" ratio="4/3" tilt={tilt} tone={tone} />
+                    </Parallax>
+                    <h3 className={`mt-6 text-xl font-black tracking-tight ${toneText[tone]}`}>{name}</h3>
+                    <p className="mt-2 text-sm leading-6 text-base-content/65">{text}</p>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
 
         {/* ======================================================= EVOLUÇÃO */}
-        <section className="px-6 py-24">
+        <Section tone="muted" edgeTop="wave">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ NOSSA EVOLUÇÃO"
                 title="Uma ideia que"
                 highlight="continuou crescendo."
-                description="Cada nova ferramenta surgiu de uma necessidade diferente da comunidade."
+                description="Cada nova ferramenta surgiu de uma necessidade diferente da comunidade. Só em 2026 foram nove atualizações."
               />
-            </RevealOnScroll>
-            <div className="relative mt-14">
-              <div
-                aria-hidden="true"
-                className="absolute left-[12.5%] right-[12.5%] top-[2.9rem] hidden border-t-2 border-dashed border-base-300 lg:block"
-              />
-              <ol className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {timeline.map(({ icon: Icon, tag, title, text, tone }, i) => {
-                  const c = toneClasses[tone];
-                  const last = i === timeline.length - 1;
-                  return (
-                    <li key={title}>
-                      <RevealOnScroll delay={i * 0.06} className="h-full">
-                        <article
-                          className={`flex h-full flex-col rounded-tl-2xl rounded-br-2xl border bg-base-100 p-6 transition-all duration-300 hover:-translate-y-1 ${
-                            last ? "border-primary/40 shadow-[6px_6px_0_0_var(--color-primary)]" : `border-base-300 ${c.hover}`
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className={`relative z-10 grid size-12 place-items-center rounded-tl-xl rounded-br-xl ${c.icon}`}>
-                              <Icon size={22} strokeWidth={1.8} />
-                            </span>
-                            <span className="font-mono text-xs tracking-widest text-base-content/40">
-                              {String(i + 1).padStart(2, "0")}
-                            </span>
-                          </div>
-                          <p className={`mt-6 text-[10px] font-bold tracking-[0.18em] ${c.tag}`}>{tag}</p>
-                          <h3 className="mt-1 text-lg font-bold">{title}</h3>
-                          <p className="mt-2 text-sm leading-6 text-base-content/60">{text}</p>
-                        </article>
-                      </RevealOnScroll>
-                    </li>
-                  );
-                })}
-              </ol>
-              <RevealOnScroll delay={0.2}>
-                <Link
-                  href="/changelog"
-                  className="mt-6 flex items-center justify-between gap-4 rounded-tl-2xl rounded-br-2xl border border-dashed border-base-content/25 px-6 py-4 transition-colors hover:border-primary hover:text-primary"
-                >
-                  <span className="font-semibold">O próximo capítulo está sendo escrito agora.</span>
+            </Reveal>
+            <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {timeline.map(({ icon, tag, title, text, tone }, i) => {
+                const last = i === timeline.length - 1;
+                return (
+                  <li key={title} className="relative">
+                    {last && (
+                      <Starburst size={58} tone="accent" rotate={14} className="absolute -right-3 -top-5 z-20 text-[10px]">
+                        hoje
+                      </Starburst>
+                    )}
+                    <Reveal delay={(i % 3) * 60} className="h-full">
+                      <Card
+                        corner={!last}
+                        featured={last}
+                        interactive
+                        className={`flex h-full flex-col border ${last ? "border-primary/40" : "border-base-300"}`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <IconTile icon={icon} tone={tone} className="relative z-10" />
+                          <span className="font-mono text-xs tracking-widest text-base-content/40">{String(i + 1).padStart(2, "0")}</span>
+                        </div>
+                        <ToneLabel tone={tone} className="mt-6">{tag}</ToneLabel>
+                        <h3 className="mt-1 text-lg font-black tracking-tight">{title}</h3>
+                        <p className="mt-2 text-sm leading-6 text-base-content/60">{text}</p>
+                      </Card>
+                    </Reveal>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {/* Próxima atualização */}
+            <div className="mt-16 grid items-start gap-10 lg:grid-cols-[minmax(0,26rem)_1fr]">
+              <Reveal effect="pop">
+                <div className="relative">
+                  <CountdownCard title={NEXT_RELEASE.title} date={NEXT_RELEASE.date} tone="secondary" />
+                </div>
+              </Reveal>
+              <Reveal delay={100}>
+                <p className="stage-kicker text-base-content/50">/ O QUE VEM POR AÍ</p>
+                <h3 className="stage-display mt-2 text-2xl sm:text-3xl">
+                  Mais telemetria <Highlight tone="accent">mais ligas no painel.</Highlight>
+                </h3>
+                <IconList items={nextUp} columns={1} className="mt-8" />
+                <LinkCard href="/changelog" dashed className="mt-8" cardClassName="flex-row items-center justify-between gap-4 bg-transparent px-6 py-4 hover:text-primary">
+                  <span className="font-semibold">Veja tudo o que já mudou, versão por versão.</span>
                   <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs">
-                    changelog <ArrowRight size={14} />
+                    changelog <ArrowRight size={14} aria-hidden />
                   </span>
-                </Link>
-              </RevealOnScroll>
+                </LinkCard>
+              </Reveal>
             </div>
           </div>
-        </section>
+        </Section>
 
         {/* ===================================================== ECOSSISTEMA */}
-        <section className="border-y border-base-300 bg-base-200/40 px-6 py-24">
+        <Section id="ecossistema">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <SectionTitle
                   kicker="/ O ECOSSISTEMA"
                   title="Uma temporada."
                   highlight="Várias necessidades."
-                  highlightClass="bg-accent text-accent-content"
-                  description="Ferramentas para cada momento da temporada, conectando estratégia, testes, documentação, avaliação e competição."
+                  highlightTone="accent"
+                  description="Estratégia, testes, treinos, documentação, avaliação e competição, nas três ligas."
                 />
-                <Link
-                  href="/fll"
-                  className="group inline-flex items-center gap-2 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-100 px-4 py-2 font-mono text-sm transition-colors hover:border-primary hover:text-primary"
-                >
+                <ButtonLink href="/fll" tone="outline" iconRight={<ArrowRight size={15} aria-hidden />} className="font-mono font-medium">
                   ver todas
-                  <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                </ButtonLink>
               </div>
-            </RevealOnScroll>
-            <ToolGrid tools={tools} />
+            </Reveal>
+            <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {tools.map(({ icon: Icon, tag, title, description, href, tone, status }, i) => (
+                <li key={title}>
+                  <Reveal delay={(i % 4) * 60} className="h-full">
+                    <FeatureCard
+                      title={title}
+                      description={description}
+                      category={tag}
+                      icon={<Icon aria-hidden />}
+                      href={href}
+                      index={i + 1}
+                      badge={status}
+                      tone={tone}
+                    />
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
+        </Section>
+
+        {/* ================================================ DA TEMPORADA AO LEGADO */}
+        <Section tone="muted" edgeTop="scallop">
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <MediaText image="/images/index/banner_stagebook.png" alt="Página do Stagebook com blocos e propriedades" frame="card" ratio="16/9" reverse>
+                <ToneLabel tone="secondary">NOVO NA {VERSION.toUpperCase()}</ToneLabel>
+                <h3 className="stage-display mt-2 text-3xl leading-tight sm:text-4xl">
+                  Da temporada <Highlight variant="block" tone="secondary">ao legado.</Highlight>
+                </h3>
+                <p className="mt-4 text-base leading-7 text-base-content/70 sm:text-lg">
+                  A equipe agora guarda o que viveu: o que foi feito em cada dia, as metas que fecharam e as competições que
+                  viraram história.
+                </p>
+                <p className="mt-3 text-sm leading-6 text-base-content/60">
+                  No Stagebook, <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> (ou <Kbd>⌘</Kbd> + <Kbd>K</Kbd>) abre a paleta de comandos para
+                  inserir blocos, pular para um título ou buscar em todas as páginas.
+                </p>
+              </MediaText>
+            </Reveal>
+            <Reveal delay={100} className="mt-14">
+              <IconList items={seasonFlow} columns={2} />
+            </Reveal>
+          </div>
+        </Section>
 
         {/* ===================================================== FILOSOFIA */}
-        <section className="px-6 py-24">
-          <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
-              <div className="relative grid gap-10 overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-primary p-8 text-primary-content shadow-[10px_10px_0_0_var(--color-base-content)] sm:p-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-                <div aria-hidden="true" className="absolute -right-16 -top-16 size-56 rounded-full border-[28px] border-primary-content/10" />
-                <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] bg-[size:22px_22px] opacity-[0.06]" />
-                <div className="relative">
-                  <p className="font-mono text-xs tracking-[0.2em] text-primary-content/70">/ POR QUE EXISTE</p>
-                  <Quote size={36} className="mt-6 text-accent" />
-                  <blockquote className="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-                    Cada funcionalidade existe porque, em algum momento, ela fez falta.
-                  </blockquote>
-                  <p className="mt-5 max-w-xl text-primary-content/80">
-                    Primeiro vem o problema. Depois, a tecnologia. É assim que o RoboStage decide o que construir.
-                  </p>
-                </div>
-                <ul className="relative grid gap-3">
-                  {principles.map(({ icon: Icon, title, text }) => (
-                    <li key={title} className="flex gap-4 rounded-tl-2xl rounded-br-2xl bg-primary-content/10 p-5">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-primary-content text-primary">
-                        <Icon size={18} />
-                      </span>
-                      <span>
-                        <span className="block font-bold">{title}</span>
-                        <span className="mt-1 block text-sm leading-6 text-primary-content/75">{text}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </RevealOnScroll>
+        <Section>
+          <div className="relative mx-auto max-w-6xl">
+            <Reveal effect="pop">
+              <Card
+                  tone="primary"
+                  featured
+                  padded={false}
+                  className="stage-grid-on-color grid gap-10 overflow-hidden p-8 pt-14 sm:p-12 lg:grid-cols-[1.15fr_1fr] lg:items-center"
+                >
+                  <Gear size={240} color="var(--color-primary-content)" motion="spin" className="pointer-events-none absolute -right-24 -top-24 opacity-10" />
+                  <div className="relative">
+                    <p className="stage-kicker text-primary-content/70">/ POR QUE EXISTE</p>
+                    <Quote size={36} className="mt-6 text-accent" aria-hidden />
+                    <blockquote className="stage-display mt-3 text-4xl leading-[1.05] sm:text-5xl">
+                      Cada funcionalidade existe porque, em algum momento, ela{" "}
+                      <Highlight variant="block" tone="accent">fez falta.</Highlight>
+                    </blockquote>
+                    <p className="mt-6 max-w-xl text-primary-content/80">
+                      Primeiro vem o problema. Depois, a tecnologia. É assim que o RoboStage decide o que construir.
+                    </p>
+                    <ol className="mt-8 flex flex-wrap items-center gap-2" aria-label="Como uma ferramenta nasce">
+                      {["problema", "conversa", "protótipo", "ferramenta"].map((step, i, all) => (
+                        <li key={step} className="inline-flex items-center gap-2">
+                          <StickerTag tone={i === all.length - 1 ? "accent" : "paper"} size="sm" rotate={i % 2 ? 2 : -2}>
+                            {step}
+                          </StickerTag>
+                          {i < all.length - 1 && <ArrowRight size={14} className="text-primary-content/50" aria-hidden />}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <ol className="relative grid gap-4">
+                    {principles.map(({ icon, title, text, tone }, i) => (
+                      <li
+                        key={title}
+                        className={`stage-noise stage-corner stage-shadow stage-press flex gap-4 bg-base-100 p-5 text-base-content ${i % 2 ? "lg:rotate-1" : "lg:-rotate-1"}`}
+                      >
+                        <IconTile icon={icon} tone={tone} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-3">
+                            <span className="font-black tracking-tight">{title}</span>
+                            <span className="font-mono text-xs text-base-content/35">{String(i + 1).padStart(2, "0")}</span>
+                          </span>
+                          <span className="mt-1 block text-sm leading-6 text-base-content/65">{text}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
         {/* =================================================== QUEM CONSTRÓI */}
-        <section className="border-y border-base-300 bg-base-200/40 px-6 py-24">
+        <Section tone="muted" edgeTop="gear">
           <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
-            <RevealOnScroll>
-              <SectionTitle
-                kicker="/ QUEM CONSTRÓI"
-                title="Feito por alguém que"
-                highlight="também está na arena."
-                highlightClass="bg-secondary text-secondary-content"
-              >
+            <Reveal>
+              <SectionTitle kicker="/ QUEM CONSTRÓI" title="Feito por alguém que" highlight="também está na arena." highlightTone="secondary">
                 <div className="mt-6 max-w-2xl space-y-4 text-base leading-7 text-base-content/65 sm:text-lg">
                   <p>
-                    O RoboStage é desenvolvido por <strong className="text-base-content">Matheus Gabriel</strong>, mentor
-                    de robótica e desenvolvedor de software.
+                    O RoboStage é desenvolvido por <strong className="text-base-content">Matheus Gabriel</strong>, mentor de robótica
+                    e desenvolvedor de software.
                   </p>
                   <p>
-                    A vivência em equipes e competições pesa em cada decisão: a ferramenta precisa fazer sentido para
-                    quem a usa no meio da temporada, não só no papel.
+                    A vivência em equipes e competições pesa em cada decisão: a ferramenta precisa fazer sentido para quem a usa no
+                    meio da temporada, não só no papel.
                   </p>
                 </div>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <a
-                    href="https://github.com/ohthias"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`btn btn-neutral ${cornerBtn}`}
-                  >
-                    <Github size={18} />
+                  <ButtonLink href="https://github.com/ohthias" {...extProps("https://github.com/ohthias")} tone="ink" iconLeft={<Github size={18} aria-hidden />}>
                     GitHub
-                  </a>
-                  <a
+                  </ButtonLink>
+                  <ButtonLink
                     href="https://www.linkedin.com/in/mathgab/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`btn btn-outline ${cornerBtn}`}
+                    {...extProps("https://www.linkedin.com/in/mathgab/")}
+                    tone="outline"
+                    iconLeft={<Linkedin size={18} aria-hidden />}
+                    iconRight={<ArrowUpRight size={15} aria-hidden />}
                   >
-                    <Linkedin size={18} />
                     LinkedIn
-                    <ArrowUpRight size={15} />
-                  </a>
+                  </ButtonLink>
                 </div>
               </SectionTitle>
-            </RevealOnScroll>
+            </Reveal>
 
-            <RevealOnScroll delay={0.1}>
+            <Reveal delay={100} effect="pop">
               <div className="relative">
-                <div aria-hidden="true" className="absolute -right-4 -top-4 size-20 rotate-12 rounded-tl-2xl rounded-br-2xl bg-accent" />
-                <div aria-hidden="true" className="absolute -bottom-5 -left-5 size-16 rounded-full border-2 border-dashed border-secondary/50" />
-                <div className="relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
+                <Parallax speed={0.15} className="absolute -right-5 -top-8 z-10">
+                  <Mascot size={70} motion="wiggle" rotate={10} />
+                </Parallax>
+                <Card featured padded={false} className="overflow-hidden">
                   <div className="flex items-center gap-4 border-b border-base-300 px-5 py-5">
-                    <span className="grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content font-mono text-lg font-bold text-base-100">
-                      MG
-                    </span>
+                    <TeamAvatar name="Matheus Gabriel" size={56} tone="ink" />
                     <span className="min-w-0">
                       <span className="block font-bold">Matheus Gabriel</span>
                       <span className="block truncate font-mono text-xs text-base-content/50">@ohthias · criador</span>
                     </span>
+                    <StickerTag tone="accent" size="sm" rotate={-4} className="ml-auto">mentor</StickerTag>
                   </div>
                   <ul className="divide-y divide-base-300">
-                    {builder.map(({ icon: Icon, title, text, tone }) => (
+                    {builder.map(({ icon, title, text, tone }) => (
                       <li key={title} className="flex items-center gap-4 px-5 py-4">
-                        <span className={`grid size-10 shrink-0 place-items-center rounded-tl-lg rounded-br-lg ${toneClasses[tone].icon}`}>
-                          <Icon size={18} />
-                        </span>
+                        <IconTile icon={icon} tone={tone} size="sm" />
                         <span className="min-w-0">
                           <span className="block font-semibold">{title}</span>
                           <span className="block text-sm text-base-content/55">{text}</span>
@@ -476,101 +633,75 @@ export default function AboutPage() {
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Card>
               </div>
-            </RevealOnScroll>
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
         {/* ===================================================== COMUNIDADE */}
-        <section className="px-6 py-24">
+        <Section>
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ CONSTRUÍDO COM A COMUNIDADE"
                 title="O próximo capítulo pode ser"
                 highlight="a sua ideia."
                 description="Muitas funcionalidades nasceram de sugestões, conversas e experiências de equipes. Escolha por onde entrar."
               />
-            </RevealOnScroll>
+            </Reveal>
             <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {community.map(({ icon: Icon, title, text, href, tone }, i) => {
-                const c = toneClasses[tone];
-                const external = href.startsWith("http");
-                const cls = `group flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-0.5 ${c.hover}`;
-                const inner = (
-                  <>
-                    <span className={`grid size-10 place-items-center rounded-tl-lg rounded-br-lg ${c.icon}`}>
-                      <Icon size={18} strokeWidth={1.8} />
-                    </span>
-                    <h3 className="mt-4 font-bold">{title}</h3>
-                    <p className="mt-1.5 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
-                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-base-content/70 group-hover:text-primary">
-                      Acessar
-                      {external ? <ArrowUpRight size={14} /> : <ArrowRight size={14} />}
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={title}>
-                    <RevealOnScroll delay={i * 0.06} className="h-full">
-                      {external ? (
-                        <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
-                          {inner}
-                        </a>
-                      ) : (
-                        <Link href={href} className={cls}>
-                          {inner}
-                        </Link>
-                      )}
-                    </RevealOnScroll>
-                  </li>
-                );
-              })}
+              {community.map(({ icon, title, text, href, tone }, i) => (
+                <li key={title}>
+                  <Reveal delay={i * 60} className="h-full">
+                    <LinkCard href={href} cardClassName="p-5">
+                      <IconTile icon={icon} tone={tone} size="sm" />
+                      <h3 className="mt-4 font-bold">{title}</h3>
+                      <p className="mt-1.5 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
+                      <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-base-content/70 group-hover:text-primary">
+                        Acessar
+                        <LinkArrow href={href} size={14} />
+                      </span>
+                    </LinkCard>
+                  </Reveal>
+                </li>
+              ))}
             </ul>
+            <Reveal delay={200}>
+              <p className="mt-8 text-sm text-base-content/60">
+                Quer mexer no visual? Os componentes do site ficam em <Code>components/stage</Code>, a Stage UI. Clone o repositório
+                e rode <Code>npm run dev</Code>.
+              </p>
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
         {/* ============================================================ FAQ */}
-        <section className="border-t border-base-300 bg-base-200/40 px-6 py-24">
+        <Section tone="muted" edgeTop="scallop">
           <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
-            <RevealOnScroll>
+            <Reveal>
               <div className="lg:sticky lg:top-28">
                 <SectionTitle kicker="/ DÚVIDAS" title="Sobre o" highlight="projeto." />
-                <Link
+                <ButtonLink
                   href="/help"
-                  className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-base-content/70 transition-colors hover:text-primary"
+                  tone="ghost"
+                  shape="rounded"
+                  iconLeft={<LifeBuoy size={18} className="text-success" aria-hidden />}
+                  iconRight={<ArrowRight size={15} aria-hidden />}
+                  className="mt-8 -ml-4"
                 >
-                  <LifeBuoy size={18} className="text-success" />
                   Mais respostas na central de ajuda
-                  <ArrowRight size={15} />
-                </Link>
-                <p className={`mt-3 font-mono text-xs ${ACCENT_TEXT}`}>
-                  Plataforma independente, sem vínculo oficial com FIRST ou OBR.
-                </p>
+                </ButtonLink>
+                <p className={`mt-3 font-mono text-xs ${toneText.accent}`}>Plataforma independente, sem vínculo oficial com FIRST ou OBR.</p>
               </div>
-            </RevealOnScroll>
-
-            <RevealOnScroll delay={0.1}>
-              <div className="space-y-3">
-                {faq.map(({ q, a }, i) => (
-                  <div
-                    key={q}
-                    className="collapse collapse-plus rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100"
-                  >
-                    <input type="radio" name="about_faq" defaultChecked={i === 0} aria-label={q} />
-                    <div className="collapse-title pr-12 font-semibold">{q}</div>
-                    <div className="collapse-content text-sm leading-6 text-base-content/65">
-                      <p>{a}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </RevealOnScroll>
+            </Reveal>
+            <Reveal delay={100}>
+              <Accordion defaultOpen={0} items={faq.map(({ q, a }) => ({ title: q, content: <p>{a}</p> }))} />
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
-        <CtaBlock
+        <PublicCta
           kicker="COMECE AGORA"
           icon={Rocket}
           title="Sua jornada na robótica começa aqui."

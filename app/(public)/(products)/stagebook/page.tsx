@@ -238,7 +238,7 @@ function DocumentPreview() {
           </div>
         </div>
         <figcaption className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
-          <Bell size={12} className="mr-1 inline text-[#fabd32]" /> Você foi marcado como responsável em{" "}
+          <Bell size={12} className="mr-1 inline text-accent" /> Você foi marcado como responsável em{" "}
           <span className="text-[#9be15d]">Testar garra com elástico</span>
         </figcaption>
       </Card>
@@ -287,7 +287,6 @@ export default function StagebookPage() {
         highlight="antes da solução."
         highlightTone="secondary"
         description="O Stagebook é o espaço da sua equipe para registrar pensamentos, organizar projetos, acompanhar tarefas e transformar cada etapa da temporada em conhecimento."
-        image={asset("/images/home/banner_stagebook.png")}
         primary={{ label: "Abrir meu Stagebook", href: "/dashboard" }}
         secondary={{ label: "Explorar recursos", href: "#recursos" }}
         badges={[

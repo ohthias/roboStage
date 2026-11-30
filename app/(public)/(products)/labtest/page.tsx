@@ -199,7 +199,6 @@ export default function LabTestPage() {
         title="Seu robô,"
         highlight="seus dados."
         description="Teste diferentes configurações, registre execuções e transforme o comportamento do seu robô em informações que ajudam sua equipe a tomar decisões melhores."
-        image={asset("/images/home/banner_labtest.png")}
         primary={{ label: "Abrir meu LabTest", href: "/dashboard" }}
         secondary={{ label: "Como funciona", href: "#como-funciona" }}
         badges={[

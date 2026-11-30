@@ -48,6 +48,8 @@ export const PUBLIC_FILES = [
   "/images/icons/Organizadores.svg",
   "/images/icons/Tecnicos.svg",
   "/images/illustrations/progress.svg",
+  "/images/illustrations/illustration_footer_light.png",
+  "/images/illustrations/illustration_footer_dark.png",
   "/images/missions/bioglow-fe/thumb-mission-01.png",
   "/images/missions/bioglow-fe/thumb-mission-02.png",
   "/images/missions/bioglow-fe/thumb-mission-03.png",
@@ -138,7 +140,10 @@ export const PUBLIC_FILES = [
   "/images/seasons/fll/bioglow_logo.png",
   "/images/seasons/fll/bioglow_logo_founders_edition.webp",
   "/images/seasons/fll/bioglow_logo_future_edition.webp",
-  "/images/seasons/ftc/biobuzz_logo.png"
+  "/images/seasons/ftc/biobuzz_logo.png",
+  "/images/competitions/wro/fileira.webp",
+  "/images/competitions/wro/mesa.webp",
+  "/images/competitions/wro/robos.webp",
 ] as const;
 
 /** Qualquer arquivo servido de public/, como URL (`/images/...`). */

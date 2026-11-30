@@ -420,7 +420,6 @@ const tools: Tool[] = [
     description: "Ranking no telão atualizado em tempo real e regras configuráveis para torneios e microeventos.",
     href: "/showlive",
     tone: "primary",
-    status: "Disponível",
   },
   {
     icon: ClipboardList,
@@ -429,7 +428,6 @@ const tools: Tool[] = [
     description: "Dados oficiais da FTCScout com as anotações dos scouts, ranking e simulação da seleção de alianças.",
     href: "/ftc/scouting",
     tone: "secondary",
-    status: "Novo",
   },
   {
     icon: Swords,
@@ -438,7 +436,6 @@ const tools: Tool[] = [
     description: "Monte o plano dos 2:00 de TeleOp em três fases, com presets e briefing para a aliança.",
     href: "/ftc/estrategia",
     tone: "accent",
-    status: "Novo",
   },
 ];
 

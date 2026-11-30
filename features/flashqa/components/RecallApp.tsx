@@ -5,8 +5,9 @@ import FlashcardScreen from "@/features/flashqa/components/FlashcardScreen";
 import ResultScreen from "@/features/flashqa/components/ResultScreen";
 import { useFlashQA } from "../hooks/useFlashQA";
 import { RECALL_MODES, RecallCompetition } from "../lib/modes";
+import type { Category } from "../types";
 
-export default function RecallApp({ competicao }: { competicao: RecallCompetition }) {
+export default function RecallApp({ competicao, initialCategory }: { competicao: RecallCompetition; initialCategory?: Category }) {
   const mode = RECALL_MODES[competicao];
   const { gameState, settings, startGame, finishGame, restartGame, goHome } =
     useFlashQA(mode);
@@ -15,7 +16,7 @@ export default function RecallApp({ competicao }: { competicao: RecallCompetitio
     <div>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-primary/5 to-transparent" />
       <main className="relative mx-auto min-h-screen max-w-6xl space-y-8 px-4 pt-8 pb-16">
-        {gameState.status === "setup" && <SetupScreen mode={mode} onStart={startGame} />}
+        {gameState.status === "setup" && <SetupScreen mode={mode} onStart={startGame} initialCategory={initialCategory} />}
 
         {gameState.status === "playing" && gameState.selectedQuestions.length > 0 && (
           <FlashcardScreen

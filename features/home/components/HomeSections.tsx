@@ -61,6 +61,7 @@ import {
 } from "@/components/stage";
 import LivePreview from "./LivePreview";
 import PersonaTabs from "./PersonaTabs";
+import RoboStageOverview from "./RoboStageOverview";
 
 /* ================================================================ FAIXA */
 
@@ -137,8 +138,7 @@ export function PlatformIntro() {
         </Reveal>
 
         <Reveal delay={100} effect="pop" className="relative">
-          <Sparkle size={40} tone="accent" motion="float" className="absolute -left-4 -top-6 z-10" />
-          <LivePreview />
+          <RoboStageOverview />
         </Reveal>
       </div>
     </Section>

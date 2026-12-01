@@ -138,7 +138,8 @@ export const PUBLIC_FILES = [
   "/images/seasons/fll/bioglow_logo.png",
   "/images/seasons/fll/bioglow_logo_founders_edition.webp",
   "/images/seasons/fll/bioglow_logo_future_edition.webp",
-  "/images/seasons/ftc/biobuzz_logo.png"
+  "/images/seasons/ftc/biobuzz_logo.png",
+  "/images/motion/robostage-overview.svg",
 ] as const;
 
 /** Qualquer arquivo servido de public/, como URL (`/images/...`). */

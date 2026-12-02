@@ -2,7 +2,7 @@ import { FLLIcon } from "@/components/stage/icons/FLLIcon";
 import { FTCIcon } from "@/components/stage/icons/FTCIcon";
 import { OBRIcon } from "@/components/stage/icons/OBRIcon";
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Clock, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot } from "lucide-react";
+import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -176,7 +176,7 @@ export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
     items: [
       { nome: "Anatix", href: "/anatix", icon: ChartLine, description: "Análise e visualização de dados em tempo real" },
       { nome: "LabTest", href: "/labtest", icon: MonitorDot, description: "Transforme seus testes em resultados concretos com gráficos e análises" },
-      { nome: "Stagebook", href: "/stagebook", icon: BookOpen, description: "Documente e organize os seus detalhes e projetos ou da sua equipe" },
+      { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },
       { nome: "Equipes", href: "/equipe", icon: Users, description: "Gerencie e visualize as equipes participantes das competições" },
       { nome: "ShowLive", href: "/showlive", icon: Telescope, description: "Crie eventos de robótica do seu jeito e compartilhe com o mundo" },
     ],

@@ -29,7 +29,7 @@ const INSTITUTIONAL_ROUTES = [
   "/assets",
   "/licences",
   "/sponsors",
-  "/stagebook",
+  "/engrena",
   "/labtest",
   "/equipe",
   "/showlive",

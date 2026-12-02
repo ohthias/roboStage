@@ -88,7 +88,7 @@ const roster: (string | null)[][] = [
 ];
 
 const milestones = [
-  { time: "set", title: "Lançamento da temporada", text: "Missões estudadas e primeiras estratégias no Stagebook.", tone: "secondary" as Tone },
+  { time: "set", title: "Lançamento da temporada", text: "Missões estudadas e primeiras estratégias no Engrena.", tone: "secondary" as Tone },
   { time: "out", title: "Robô v2 pronto", text: "Base nova testada no LabTest.", tone: "accent" as Tone },
   { time: "nov", title: "Simulado interno", text: "Três rodadas com escala de funções.", current: true },
   { time: "dez", title: "Torneio regional", text: "Faltam 18 dias." },
@@ -97,7 +97,7 @@ const milestones = [
 const steps = [
   { title: "Crie a equipe", text: "Nome, escola ou organização, liga e temporada. Você entra como Técnico." },
   { title: "Convide as pessoas", text: "Mande convites por e-mail já com o cargo de cada um: Mentor, Competidor ou Colaborador." },
-  { title: "Organize a temporada", text: "Marcos no calendário, quadros no Kanban e documentos no Stagebook, tudo dentro da equipe." },
+  { title: "Organize a temporada", text: "Marcos no calendário, quadros no Kanban e documentos no Engrena, tudo dentro da equipe." },
   { title: "Treine com dados", text: "Inicie uma sessão: presença, escala e execuções do LabTest ficam registradas juntas." },
 ];
 
@@ -483,7 +483,7 @@ export default function EquipePage() {
           text="Crie o espaço, convide quem treina com você e deixe treinos, escala e marcos no mesmo lugar."
           primary={{ label: "Criar minha equipe", href: "/dashboard/team" }}
           links={[
-            { label: "Conhecer o Stagebook", href: "/stagebook" },
+            { label: "Conhecer o Engrena", href: "/engrena" },
             { label: "Conhecer o LabTest", href: "/labtest" },
           ]}
         />

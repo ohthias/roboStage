@@ -22,12 +22,14 @@ const publicRoutePatterns = [
   "/api/data/fllDocs(.*)",
   "/api/data/obrDocs(.*)",
   "/api/data/ftcDocs(.*)",
-  // Proxy com cache para a API pública da FTCScout (Scouting FTC).
-  "/api/data/ftcscout(.*)",
+  // QuickScout: endpoints públicos e controlados (a chave da FIRST fica no servidor).
+  "/api/quickscout(.*)",
   "/api/data/toolsAbout(.*)",
   "/api/webhooks(.*)",
   "/api/revalidate(.*)",
   "/data/_file(.*)",
+  // Mapa-base do QuickScout (GeoJSON estático em public/).
+  "/data/quickscout(.*)",
   "/roboticar(.*)",
   "/anatix(.*)",
   "/robostage-canopy(.*)",

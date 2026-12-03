@@ -35,6 +35,8 @@
     "@lexical/utils": "^0.49.0",
     "@lucide/lab": "^0.1.2",
     "@neondatabase/serverless": "^1.1.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@tailwindcss/typography": "^0.5.20",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
@@ -69,7 +71,7 @@
     "three": "^0.186.1",
     "uuid": "^11.1.0"
   },
-  "devDependencies": {
+    "devDependencies": {
     "@electric-sql/pglite": "^0.5.13",
     "@tailwindcss/postcss": "^4",
     "@types/file-saver": "^2.0.7",
@@ -88,7 +90,16 @@
     "typescript": "^5",
     "vitest": "^4.0.18"
   },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.5"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
+  },
   "allowScripts": {
-    "sharp@0.34.5": true
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
   }
 }

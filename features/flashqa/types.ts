@@ -11,6 +11,7 @@ export enum Category {
   OBR_TRACK = 'Desafios da Pista',
   OBR_RESCUE = 'Área de Resgate',
   OBR_STRATEGY = 'Estratégia de Prova',
+  OBR_ARTISTIC = 'Robótica Artística',
 }
 
 export interface Question {
@@ -42,5 +43,26 @@ export interface FlashQAMode {
   sampleQuestion?: string;
   questions: Question[];
   categories: Category[];
+  /** Temas que ficam fora de "Todas" (ex.: outra modalidade da mesma competição). */
+  excludeFromAll?: Category[];
+  /** Rótulo do botão "Todas" (padrão: o próprio Category.ALL). */
+  allLabel?: string;
   defaultSettings: GameSettings;
+}
+
+/** Perguntas de um tema, respeitando os temas do modo e o que fica fora de "Todas". */
+export function questionsFor(mode: Pick<FlashQAMode, "questions" | "categories" | "excludeFromAll">, category: Category) {
+  const allowed = mode.questions.filter((q) => mode.categories.includes(q.category));
+  if (category !== Category.ALL) return allowed.filter((q) => q.category === category);
+  const excluded = mode.excludeFromAll ?? [];
+  return allowed.filter((q) => !excluded.includes(q.category));
+}
+/** Slug de um tema para a URL (?tema=robotica-artistica). */
+export function categorySlug(category: Category) {
+  return category
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
 }

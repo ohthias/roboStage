@@ -5,6 +5,8 @@ import { JudgingRoom } from "@/features/timers/components/views/JudgingRoom";
 import { CustomTimer } from "@/features/timers/components/views/CustomTimer";
 import { ObrRound } from "@/features/timers/components/views/ObrRound";
 import { FtcMatch } from "@/features/timers/components/views/FtcMatch";
+import { Pomodoro } from "@/features/timers/components/views/Pomodoro";
+import { ArtisticaStage } from "@/features/timers/components/views/ArtisticaStage";
 import { getTimers } from "@/features/timers/lib/config";
 
 type Props = {
@@ -37,6 +39,12 @@ export default async function TimerPage({ params }: Props) {
 
     case "match":
       return <FtcMatch backHref={backHref} />;
+
+    case "pomodoro":
+      return <Pomodoro backHref={backHref} />;
+
+    case "artistica":
+      return <ArtisticaStage backHref={backHref} />;
 
     default:
       notFound();

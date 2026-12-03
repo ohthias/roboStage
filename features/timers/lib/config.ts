@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Clock, Flag, Hexagon, Trophy } from "lucide-react";
+import { BookOpen, Clock, Coffee, Drama, Flag, Hexagon, Trophy } from "lucide-react";
 
-export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match";
+export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica";
 
 export type TimerOption = {
   slug: TimerMode;
@@ -60,6 +60,22 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
         "2min de calibração seguidos de 5min de round. Marque desistências de checkpoint e retire 1min a cada uma.",
       icon: Flag,
       color: "primary",
+    },
+    {
+      slug: "artistica",
+      title: "Palco da Artística",
+      description:
+        "7min de palco, do chamado ao palco limpo. Apresentação de 1:30 a 5:00, com 3-2-1 e reinícios.",
+      icon: Drama,
+      color: "secondary",
+    },
+    {
+      slug: "pomodoro",
+      title: "Pomodoro",
+      description:
+        "Blocos de foco com pausas curtas e longas para as sessões de estudo e de programação da equipe.",
+      icon: Coffee,
+      color: "accent",
     },
     CUSTOM,
   ],

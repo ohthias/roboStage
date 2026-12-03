@@ -200,6 +200,7 @@ export default function LabTestPage() {
         highlight="seus dados."
         description="Teste diferentes configurações, registre execuções e transforme o comportamento do seu robô em informações que ajudam sua equipe a tomar decisões melhores."
         primary={{ label: "Abrir meu LabTest", href: "/dashboard" }}
+        image=""
         secondary={{ label: "Como funciona", href: "#como-funciona" }}
         badges={[
           { label: "Runs", href: "#modos" },
@@ -389,8 +390,8 @@ export default function LabTestPage() {
                   engenharia e avaliações. O dado continua fazendo parte da
                   história do projeto.
                 </p>
-                <ButtonLink href="/stagebook" tone="outline" className="mt-7" iconRight={<ArrowRight size={16} />}>
-                  Levar para o Stagebook
+                <ButtonLink href="/engrena" tone="outline" className="mt-7" iconRight={<ArrowRight size={16} />}>
+                  Levar para o Engrena
                 </ButtonLink>
               </div>
               <IconList

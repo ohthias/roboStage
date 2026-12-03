@@ -26,10 +26,7 @@ const publicRoutePatterns = [
   "/api/data/toolsAbout(.*)",
   "/api/webhooks(.*)",
   "/api/revalidate(.*)",
-  // Arquivos estáticos sem extensão ignorada no matcher (pdf, py, mp3).
-  "/files(.*)",
-  "/audio(.*)",
-  "/brand(.*)",
+  "/data/_file(.*)",
   "/roboticar(.*)",
   "/anatix(.*)",
   "/robostage-canopy(.*)",
@@ -38,6 +35,8 @@ const publicRoutePatterns = [
   "/showlive(.*)",
   "/sponsors(.*)",
   "/stagebook(.*)",
+  "/engrena(.*)",
+  "/universe(.*)",
 ];
 
 const AFTER_AUTH_PATH = "/dashboard";

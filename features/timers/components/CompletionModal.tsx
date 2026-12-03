@@ -16,6 +16,10 @@ interface CompletionModalProps {
   details?: { label: string; value: React.ReactNode }[];
   /** Mostra "Parar alarme" quando o alarme está tocando. */
   onSilence?: () => void;
+  /** Faixa de destaque. Padrão: "Tempo esgotado" e "0:00". */
+  bannerLabel?: string;
+  bannerValue?: string;
+  kicker?: string;
 }
 
 /**
@@ -31,13 +35,16 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
   onClose,
   details,
   onSilence,
+  bannerLabel = "Tempo esgotado",
+  bannerValue = "0:00",
+  kicker = "Fim do tempo",
 }) => (
   <Modal
     open={isOpen}
     onClose={onClose ?? onReset}
     dismissible={false}
     title={title}
-    kicker="Fim do tempo"
+    kicker={kicker}
     icon={<Trophy size={22} />}
     iconTone="accent"
     size="sm"
@@ -56,11 +63,11 @@ export const CompletionModal: React.FC<CompletionModalProps> = ({
     <div className="stage-texture stage-grid-on-color relative -mx-6 -mt-6 mb-5 overflow-hidden border-b border-base-300 bg-primary px-6 py-8 text-center text-primary-content">
       <span className="absolute -right-3 -top-3 rotate-12" aria-hidden>
         <Starburst size={84} tone="accent" motion="spin">
-          <span className="text-[11px] font-black leading-none">0:00</span>
+          <span className="text-[11px] font-black leading-none">{bannerValue}</span>
         </Starburst>
       </span>
-      <p className="font-mono text-xs uppercase tracking-[0.2em] opacity-80">Tempo esgotado</p>
-      <p className="stage-display mt-1 text-6xl leading-none tabular-nums">0:00</p>
+      <p className="font-mono text-xs uppercase tracking-[0.2em] opacity-80">{bannerLabel}</p>
+      <p className="stage-display mt-1 text-6xl leading-none tabular-nums">{bannerValue}</p>
       <p className="mt-3 text-sm opacity-90">{subTitle}</p>
     </div>
 

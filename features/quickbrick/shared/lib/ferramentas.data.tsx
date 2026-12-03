@@ -1,7 +1,19 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { BookText, Puzzle, FlaskConical, Theater, Wrench } from "lucide-react";
+import {
+  BookText,
+  Puzzle,
+  FlaskConical,
+  Theater,
+  ScanLine,
+  Clapperboard,
+  Cog,
+  Gamepad2,
+  FileChartColumn,
+  ClipboardList,
+  Route,
+} from "lucide-react";
 
 export interface SeasonLogo {
   name: string;
@@ -60,8 +72,14 @@ function renderSeletorDeTemporadas(
                 className="h-12 w-12 object-contain transition-transform duration-300 group-hover/season:scale-110 motion-reduce:group-hover/season:scale-100"
               />
             </span>
-            <span className="text-[11px] font-black uppercase leading-none tracking-tight">{nome}</span>
-            {ano && <span className="font-mono text-[9px] leading-none text-base-content/45">{ano.replace(")", "")}</span>}
+            <span className="text-[11px] font-black uppercase leading-none tracking-tight">
+              {nome}
+            </span>
+            {ano && (
+              <span className="font-mono text-[9px] leading-none text-base-content/45">
+                {ano.replace(")", "")}
+              </span>
+            )}
           </button>
         );
       })}
@@ -175,46 +193,97 @@ export const ferramentas: Ferramenta[] = [
   },
   {
     id: 9,
-    titulo: "Criador de cenas e apresentações",
+    titulo: "Criador de Cenas e Apresentações",
     descricao:
-      "Planeje a apresentação da OBR Artística: marcações no chão, desenhos livres, pistas de seguidor de linha e as trajetórias de robôs e atores em cada cena, com animação quadro a quadro e aviso de colisões.",
+      "Dirija apresentações robóticas, crie coreografias, sincronize movimentos e músicas, organize cenas e simule a atuação de robôs e personagens.",
     categoria: "Criar",
-    icon: <Theater className="w-5 h-5" />,
+    icon: <Clapperboard className="w-5 h-5" />,
     link: "/obr/quickbrick/mapa-de-palco",
     image: asset("/images/products/quickbrick/StageMap.png"),
     customContent: null,
+    badge: "Atualizado",
   },
   {
     id: 10,
     titulo: "Simulador de engrenagens",
     descricao:
-      "Simule o funcionamento de engrenagens em diferentes configurações e visualize como elas interagem entre si.",
+      "CAD paramétrico de engrenagens retas com perfil evolvente: dimensione pelo diâmetro ou pelo módulo, deixe o assistente achar dentes compatíveis, conecte, simule as relações de transmissão e exporte STL para impressão 3D. Gratuito e sem cadastro.",
     categoria: "Simular",
-    icon: <Wrench className="w-5 h-5" />,
+    icon: <Cog className="w-5 h-5" />,
     link: "/obr/quickbrick/simulador-de-engrenagens",
     customContent: null,
-    feitoPor: ["FEI", "https://www.instagram.com/feirobotica/"],
   },
   {
     id: 11,
-    titulo: "Design de palcos",
-    descricao: "Ferramenta para criar e personalizar palcos de apresentações artísticas, permitindo que os usuários desenhem layouts para o chão da arena, adicionem elementos cênicos e definam a disposição de atores e robôs.",
+    titulo: "Design de Palcos",
+    descricao:
+      "Construa palcos personalizados, desenhe pistas, organize elementos cenográficos e prepare o ambiente para suas apresentações robóticas.",
     categoria: "Criar",
     icon: <Theater className="w-5 h-5" />,
     link: "/obr/quickbrick/design-de-palcos",
+    customContent: null,
+    badge: "Novo",
   },
   {
     id: 12,
-    titulo: "Simulador de trajetórias",
+    titulo: "ReflectLab",
     descricao:
-      "Conecte seu robô por USB e teste os sensores de refletância em diferentes superfícies e trajetórias, acompanhando as leituras em tempo real.",
+      "Conecte seu robô por USB e teste os sensores de refletância sobre branco, preto e verde em tempo real. Calibração guiada, inversão lógica, gráfico e código Arduino. Tem modo de demonstração.",
     categoria: "Simular",
-    icon: <Wrench className="w-5 h-5" />,
-    link: "/obr/quickbrick/simulador-de-trajetorias",
-  }
+    icon: <ScanLine className="w-5 h-5" />,
+    link: "/obr/quickbrick/reflectlab",
+    customContent: null,
+    badge: "Novo",
+    mobileSafe: true,
+  },
+  {
+    id: 13,
+    titulo: "Na Mão",
+    descricao:
+      "Teste os comandos do seu controle, visualize botões, gatilhos e eixos em tempo real e personalize o mapeamento de ações do robô.",
+    categoria: "Simular",
+    icon: <Gamepad2 className="w-5 h-5" />,
+    link: "/ftc/quickbrick/gamepad",
+    customContent: null,
+    badge: "Novo",
+  },
+  {
+    id: 14,
+    titulo: "DebugDeck",
+    descricao:
+      "Importe logs do robô, explore dados de telemetria, identifique falhas e investigue o comportamento do hardware e da programação.",
+    categoria: "Documentar",
+    icon: <FileChartColumn className="w-5 h-5" />,
+    link: "/ftc/quickbrick/log-analyzer",
+    customContent: null,
+    badge: "Novo",
+  },
+  {
+    id: 15,
+    titulo: "PitScan",
+    descricao:
+      "Registre características dos robôs, mecanismos, sistemas de controle e capacidades das equipes para embasar decisões estratégicas.",
+    categoria: "Documentar",
+    icon: <ClipboardList className="w-5 h-5" />,
+    link: "/ftc/quickbrick/pit-scouting",
+    customContent: null,
+    badge: "Novo",
+  },
+  {
+    id: 16,
+    titulo: "Tactic Studio",
+    descricao:
+      "Desenhe estratégias sobre a arena, planeje trajetórias, distribua funções entre os robôs da aliança e visualize diferentes cenários de partida.",
+    categoria: "Criar",
+    icon: <Route className="w-5 h-5" />,
+    link: "/ftc/quickbrick/strategy-board",
+    customContent: null,
+    badge: "Novo",
+  },
 ];
 
 export const ferramentasPorCompeticao: Record<string, number[]> = {
   fll: [1, 2, 3, 4, 5, 6, 7],
   obr: [8, 9, 5, 6, 10, 11, 12],
+  ftc: [5, 6, 10, 13, 14, 15, 16],
 };

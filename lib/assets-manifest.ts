@@ -8,6 +8,7 @@ export const PUBLIC_FILES = [
   "/brand/full_logo_secondary.png",
   "/brand/logo_outline_colorido.png",
   "/brand/logo_padrao.png",
+  "/data/quickscout/countries-110m.geojson",
   "/files/anatix/pybricks/anatix.py",
   "/files/anatix/pybricks/basico.py",
   "/files/anatix/pybricks/missoes_fll.py",

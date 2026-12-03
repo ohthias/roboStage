@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Check,
   Expand,
@@ -17,6 +19,8 @@ import {
 } from "lucide-react";
 
 import { RANKING_POINTS } from "@/features/leagues/ftc/lib/biobuzz";
+import { parseTeleopPrefill, type TeleopPrefill } from "@/features/quickscout/lib/teleop-link";
+import { eventPath } from "@/features/quickscout/lib/constants";
 
 /* ------------------------------------------------------------ regras */
 
@@ -150,9 +154,15 @@ function RolePicker({ value, onChange, name }: { value: Role; onChange: (r: Role
 /* ------------------------------------------------------------ principal */
 
 function useStrategyBuilder() {
-  const [alliance, setAlliance] = useState<"red" | "blue">("red");
-  const [match, setMatch] = useState("");
-  const [robots, setRobots] = useState<[Robot, Robot]>(() => [newRobot(), newRobot()]);
+  // Integração com o QuickScout: partida, aliança e equipes chegam pela URL.
+  const params = useSearchParams();
+  const [prefill] = useState<TeleopPrefill | null>(() => parseTeleopPrefill(new URLSearchParams(params.toString())));
+  const [alliance, setAlliance] = useState<"red" | "blue">(prefill?.alliance ?? "red");
+  const [match, setMatch] = useState(prefill?.match?.slice(0, 6) ?? "");
+  const [robots, setRobots] = useState<[Robot, Robot]>(() => [
+    { ...newRobot(), team: prefill?.teams?.[0] ? String(prefill.teams[0]) : "" },
+    { ...newRobot(), team: prefill?.teams?.[1] ? String(prefill.teams[1]) : "" },
+  ]);
   const [extras, setExtras] = useState<Extras>({ cell: 0, flower: 0, nectar: 0, garden: 0 });
   const [queue, setQueue] = useState(false);
 
@@ -226,6 +236,7 @@ function useStrategyBuilder() {
     hints,
     red,
     tint,
+    prefill,
   };
 }
 
@@ -247,10 +258,27 @@ export default function StrategyBuilder() {
     hints,
     red,
     tint,
+    prefill,
   } = useStrategyBuilder();
 
   return (
     <div className="space-y-4">
+      {prefill && (
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-tl-xl rounded-br-xl border border-secondary/40 bg-secondary/5 px-4 py-2.5 text-sm">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-secondary">/ Do QuickScout</span>
+          <span>
+            {prefill.match ? <b className="font-mono">{prefill.match}</b> : "Partida"}
+            {prefill.event ? <> · {prefill.event}</> : null}
+            {prefill.opponents?.length ? <> · adversários <span className="font-mono">{prefill.opponents.join(" + ")}</span></> : null}
+            {prefill.opponentProjection !== undefined ? <> · projeção do adversário ~{prefill.opponentProjection} pts <span className="text-xs text-base-content/55">(calculado pelo QuickScout)</span></> : null}
+          </span>
+          {prefill.event && prefill.season && (
+            <Link href={`${eventPath(prefill.season, prefill.event)}?tab=equipe`} className="ml-auto text-xs font-semibold text-primary hover:underline">
+              Voltar ao QuickScout
+            </Link>
+          )}
+        </div>
+      )}
       {/* ---------------------------------------------- placar */}
       <div className={`sticky top-2 z-30 rounded-tl-2xl rounded-br-2xl border-t-4 ${tint} border-x border-b border-x-base-300 border-b-base-300 bg-base-100/95 px-4 py-3 shadow-lg backdrop-blur`}>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

@@ -235,7 +235,7 @@ export const initiatives: Initiative[] = [
     region: "mundo",
     category: "Dados",
     competitions: ["ftc"],
-    description: "Resultados e estatísticas de todas as equipes e eventos da FTC, com OPR por fase da partida e API aberta. É a fonte do scouting da FTC no RoboStage.",
+    description: "Resultados e estatísticas de todas as equipes e eventos da FTC, com OPR por fase da partida e API aberta.",
     url: "https://ftcscout.org/",
     by: "Ex-alunos da equipe X Drive (FTC 16321)",
   },

@@ -9,7 +9,6 @@ import {
   type AllianceInput,
   type AllianceScore,
 } from "./biobuzz";
-import type { TeamStats } from "./scouting";
 
 export type Role = "hive" | "feed" | "flower" | "garden" | "defense" | "park" | "idle";
 export type PhaseKey = "cycles" | "flowers" | "final";
@@ -142,30 +141,6 @@ export function applyPreset(plan: StrategyPlan, key: PresetKey): StrategyPlan {
         ],
       };
   }
-}
-
-/** Preenche um robô a partir das médias do scouting. */
-export function robotFromStats(stats: TeamStats, base: RobotPlan = blankRobot()): RobotPlan {
-  // Só OPR (FTCScout), sem partidas anotadas: não há como saber o perfil do robô.
-  if (stats.matches === 0) return { ...base, team: stats.number };
-  return {
-    ...base,
-    team: stats.number,
-    autoLeave: stats.leaveRate >= 0.5,
-    autoPark: stats.autoParkRate >= 0.5,
-    autoTips: Math.round(stats.autoTips),
-    tips: Math.round(stats.teleTips),
-    cell: Math.round(stats.cell),
-    flower: Math.round(stats.flower),
-    bottomNectar: Math.round(stats.bottomNectar),
-    garden: Math.round(stats.garden),
-    park: stats.parkRate >= 0.5,
-    roles: {
-      cycles: stats.hiveShare >= 0.5 ? "hive" : "feed",
-      flowers: stats.hiveShare >= 0.75 ? "hive" : "flower",
-      final: stats.parkRate >= 0.5 ? "park" : "flower",
-    },
-  };
 }
 
 /* ---------------------------------------------------------- contas */

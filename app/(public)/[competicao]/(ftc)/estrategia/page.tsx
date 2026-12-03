@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { Suspense } from "react";
 
 import StrategyBuilder from "@/features/leagues/ftc/components/StrategyBuilder";
 import { AnimatedBackground } from "@/features/home/components/shared";
@@ -42,7 +43,9 @@ export default async function EstrategiaPage({ params }: Params) {
             e saia com o briefing pronto para o técnico. Os planos ficam salvos neste aparelho."
       />
 
-      <StrategyBuilder />
+      <Suspense fallback={null}>
+        <StrategyBuilder />
+      </Suspense>
     </main>
   );
 }

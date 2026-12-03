@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { Suspense } from "react";
 
-import Scouting from "@/features/leagues/ftc/components/Scouting";
-import { FTCSCOUT } from "@/features/leagues/ftc/lib/ftcscout";
-import Header from "@/components/layout/Header";
+import RadarApp from "@/features/quickscout/components/radar/RadarApp";
+import { SkeletonBlock } from "@/components/stage";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -13,34 +11,24 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { competicao } = await params;
   if (competicao !== "ftc") return {};
   const description =
-    "Scouting gratuito para a FTC BIOBUZZ com dados oficiais da FTCScout (ranking, agenda, placares e OPR): compare equipes, receba sugestões de duplas e simule a seleção de alianças dos playoffs.";
+    "QuickScout: radar das competições da FIRST Tech Challenge. Encontre eventos no mapa, acompanhe ranking, partidas e alianças e prepare sua estratégia — grátis e sem login.";
   return {
-    title: { absolute: "Scouting FTC com sugestão de alianças | RoboStage" },
+    title: { absolute: "QuickScout — radar competitivo da FTC | RoboStage" },
     description,
     alternates: { canonical: "/ftc/scouting" },
-    openGraph: {
-      title: "Scouting FTC | RoboStage",
-      description,
-      url: "/ftc/scouting",
-      type: "website",
-    },
+    openGraph: { title: "QuickScout — Encontre. Analise. Conecte.", description, url: "/ftc/scouting", type: "website" },
   };
 }
 
-export default async function ScoutingPage({ params }: Params) {
+export default async function QuickScoutPage({ params }: Params) {
   const { competicao } = await params;
   if (competicao !== "ftc") notFound();
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <Header
-        type="Estratégia"
-        name="FTC Scouting"
-        highlight=""
-        description="Desempenho de cada equipe no evento e os melhores parceiros para as alianças, com dados oficiais da FTCScout."
-      />
-
-      <Scouting />
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <Suspense fallback={<SkeletonBlock className="h-[70vh] w-full" />}>
+        <RadarApp />
+      </Suspense>
     </main>
   );
 }

@@ -92,10 +92,10 @@ const tools: FtcTool[] = [
   },
   {
     icon: ClipboardList,
-    tag: "Scouting",
-    title: "Scouting + alianças",
+    tag: "QuickScout",
+    title: "QuickScout",
     description:
-      "Importa ranking, agenda e OPR da FTCScout, soma as anotações dos seus scouts e sugere as melhores duplas para os playoffs.",
+      "Radar das competições com dados oficiais da FIRST: próxima partida, ranking, OPR, comparação de equipes e simulador de alianças. Sem login.",
     href: "/ftc/scouting",
     tone: "primary",
     status: "Novo",
@@ -144,10 +144,10 @@ const steps = [
     icon: Users,
     title: "Escolha bem a aliança",
     description:
-      "Com os dados da FTCScout e as anotações do evento, veja quem completa o seu robô e simule a seleção dos playoffs.",
+      "Com os dados oficiais da FIRST no QuickScout, compare equipes, veja parceiros recomendados e simule a seleção dos playoffs.",
     detail: "Duplas por dados",
     href: "/ftc/scouting",
-    link: "Abrir scouting",
+    link: "Abrir QuickScout",
   },
 ];
 
@@ -476,7 +476,7 @@ function ToolsSection() {
               title="Feitas para o"
               highlight="dia do campeonato."
               highlightTone="accent"
-              description="Funcionam no celular, sem login. O scouting e os planos ficam salvos no aparelho e podem ser exportados para o resto da equipe."
+              description="Funcionam no celular, sem login. Os planos e as suas preferências ficam salvos no aparelho."
             />
             <ButtonLink
               href="/ftc/docs"
@@ -601,7 +601,7 @@ function FinalCta() {
                 iconRight={<ArrowRight size={18} />}
                 className="text-secondary-content hover:bg-secondary-content/10"
               >
-                Scouting
+                QuickScout
               </ButtonLink>
               <ButtonLink
                 href="/ftc/estrategia"

@@ -67,6 +67,12 @@ export interface TestEntry {
   /** Modo "Round 2:30": placar completo (missões + inspeção + tokens). */
   roundTotal?: number;
   roundSeconds?: number;
+  /** Round 2:30: partes do placar fora das missões da estratégia. */
+  roundBreakdown?: {
+    missionsTotal?: number;
+    inspectionPoints?: number;
+    precisionPoints?: number;
+  };
 }
 
 export interface TestRecord {
@@ -133,6 +139,9 @@ export type FllExecutionResults = {
   };
   round?: {
     total?: number;
+    missionsTotal?: number;
+    inspectionPoints?: number;
+    precisionPoints?: number;
     seconds?: number;
     firstMarks?: Record<string, { seconds: number; afterTime: boolean }>;
   };

@@ -36,6 +36,8 @@ import {
   Trophy,
   XCircle,
   Clock,
+  ShieldCheck,
+  Disc3,
 } from "lucide-react";
 
 import { getModeDefinition, ACCENT_STYLES, type AccentColor } from "@/utils/labtest/modes";
@@ -253,6 +255,9 @@ function formatFieldValue(field: FieldDefinition, raw: unknown) {
   return String(raw);
 }
 
+/** Missão de inspeção de equipamentos (tratada à parte no Round 2:30). */
+const INSPECTION_MISSION_ID = "EL";
+
 function getFllAnswerLabel(mission: FllMissionDefinition, value: number) {
   const options = mission.type?.slice(1) ?? [];
 
@@ -388,6 +393,25 @@ function EntryHistory({
                 ? scoreFllExecution(missions, entry.fllAnswers)
                 : null;
 
+          // Round 2:30: inspeção de equipamentos e discos de precisão
+          // ficam fora das missões da estratégia, então aparecem à parte.
+          const isRound = isFll && typeof entry.roundTotal === "number";
+          const inspectionMission = missions.find(
+            (m) => m.id === INSPECTION_MISSION_ID,
+          );
+          const inspectionAnswer = entry.fllAnswers?.[INSPECTION_MISSION_ID];
+          const inspectionPts =
+            entry.roundBreakdown?.inspectionPoints ??
+            (inspectionMission && inspectionAnswer
+              ? scoreFllMission(inspectionMission, inspectionAnswer)
+              : null);
+          const inspectionLabel =
+            inspectionMission && inspectionAnswer
+              ? getFllAnswerLabel(inspectionMission, inspectionAnswer.value)
+              : null;
+          const discs = entry.precisionDiscs;
+          const precisionPts = entry.roundBreakdown?.precisionPoints ?? null;
+
           const isOpen = expanded === entry.id;
           // Número real da execução (a lista pode estar filtrada).
           const num = entry.executionNumber ?? entries.length - ri;
@@ -437,6 +461,13 @@ function EntryHistory({
                       {fllScore}
                       <span className="ml-1 text-xs font-bold">pts</span>
                     </span>
+
+                    {isRound && (
+                      <span className="text-xs text-base-content/40">
+                        Inspeção {inspectionPts ?? "—"} · Discos{" "}
+                        {discs ? `${discs.remaining}/${discs.total}` : "—"}
+                      </span>
+                    )}
                   </div>
                 )}
 
@@ -502,6 +533,78 @@ function EntryHistory({
 
               {isOpen && isFll ? (
                 <div className="border-t border-base-content/8 bg-base-200/20 px-5 py-5">
+                  {isRound && (
+                    <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="flex items-start gap-3 rounded-xl border border-base-content/10 bg-base-100 p-4">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${style.bgSoft} ${style.text}`}
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className={`text-xs font-bold uppercase tracking-wider ${style.text}`}>
+                                {INSPECTION_MISSION_ID}
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold">
+                                Inspeção de equipamentos
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-bold ${style.bgSoft} ${style.text}`}
+                            >
+                              {inspectionPts ?? "—"} pts
+                            </span>
+                          </div>
+                          {inspectionLabel && (
+                            <div className="mt-3 flex items-center justify-between gap-3">
+                              <span className="text-xs text-base-content/45">Resultado</span>
+                              <span className="rounded-lg bg-base-200 px-2.5 py-1 text-sm font-semibold">
+                                {inspectionLabel}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3 rounded-xl border border-base-content/10 bg-base-100 p-4">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${style.bgSoft} ${style.text}`}
+                        >
+                          <Disc3 className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className={`text-xs font-bold uppercase tracking-wider ${style.text}`}>
+                                PT
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold">
+                                Discos de precisão
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-bold ${style.bgSoft} ${style.text}`}
+                            >
+                              {precisionPts ?? "—"} pts
+                            </span>
+                          </div>
+                          {discs && (
+                            <div className="mt-3 flex items-center justify-between gap-3">
+                              <span className="text-xs text-base-content/45">
+                                Restantes
+                              </span>
+                              <span className="rounded-lg bg-base-200 px-2.5 py-1 text-sm font-semibold">
+                                {discs.remaining} de {discs.total} · {discs.used} usado(s)
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {missions.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-base-content/10 bg-base-100 p-6 text-center text-sm text-base-content/40">
                       Não foi possível carregar as missões desta temporada.
@@ -509,7 +612,12 @@ function EntryHistory({
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {missions
-                        .filter((mission) => entry.fllAnswers?.[mission.id])
+                        .filter(
+                          (mission) =>
+                            entry.fllAnswers?.[mission.id] &&
+                            // No round, a inspeção já aparece no bloco acima.
+                            !(isRound && mission.id === INSPECTION_MISSION_ID),
+                        )
                         .map((mission) => {
                           const answer = entry.fllAnswers?.[mission.id];
 

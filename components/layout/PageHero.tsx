@@ -1,55 +1,115 @@
 import type { ReactNode } from "react";
-import { AnimatedBackground } from "@/features/home/components/shared";
-import "@/features/home/components/home.css";
+import {
+  AnimatedBackground,
+  Card,
+  Gear,
+  Kicker,
+  Reveal,
+  Sparkle,
+  Starburst,
+  buttonClasses,
+  cn,
+  toneFill,
+  type Tone,
+} from "@/components/stage";
 
-// Topo das páginas institucionais no visual do Anatix.
+/** Tira a barra do começo: o `Kicker` da Stage UI já desenha "/ ". */
+export const cleanKicker = (k: string) => k.replace(/^\s*\/\s*/, "");
+
+/**
+ * Topo das páginas institucionais na Stage UI: fundo animado, kicker mono,
+ * título black com ponto vermelho, frase de destaque inclinada e uma prévia
+ * em card de destaque (canto recortado + sombra dura) com stickers.
+ */
 export default function PageHero({
   kicker,
   title,
   highlight,
+  highlightTone = "accent",
+  lead,
   description,
   actions,
+  footer,
   aside,
+  asideFrame = true,
+  burst,
 }: {
   kicker: string;
   title: string;
   highlight: string;
+  highlightTone?: Tone;
+  /** Texto antes do destaque, na mesma linha ("Robótica se faz"). */
+  lead?: string;
   description: string;
   actions?: ReactNode;
+  /** Linha extra abaixo dos botões (chips, contagens). */
+  footer?: ReactNode;
   aside?: ReactNode;
+  /** `false` quando a prévia já tem moldura própria (ex.: monitor ao vivo). */
+  asideFrame?: boolean;
+  /** Selo em estrela no canto do título ("NOVO", "v2026"). */
+  burst?: string;
 }) {
   return (
     <section className="relative isolate overflow-hidden px-6 pb-20 pt-14 sm:pt-20">
       <AnimatedBackground />
-      <div
-        className={`mx-auto grid max-w-6xl items-center gap-14 ${aside ? "lg:grid-cols-[1.05fr_1fr]" : ""} [&>*]:min-w-0`}
-      >
-        <div>
-          <p className="font-mono text-xs tracking-[0.2em] text-base-content/45">{kicker}</p>
-          <h1 className="mt-5 text-5xl font-bold tracking-tight sm:text-7xl">
-            {title}
-            <span className="text-primary">.</span>
-          </h1>
-          <p className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-            <span className="inline-block -rotate-1 bg-accent px-2 text-accent-content">{highlight}</span>
-          </p>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-base-content/65 sm:text-lg">{description}</p>
-          {actions && <div className="mt-9 flex flex-wrap items-center gap-3">{actions}</div>}
+      <div className={cn("mx-auto grid max-w-6xl items-center gap-14 [&>*]:min-w-0", !!aside && "lg:grid-cols-[1.05fr_1fr]")}>
+        <div className="relative">
+          {burst && (
+            <Starburst
+              size={78}
+              tone="accent"
+              rotate={12}
+              motion="wiggle"
+              className="absolute -top-8 right-0 hidden text-[11px] sm:inline-grid lg:right-6"
+            >
+              {burst}
+            </Starburst>
+          )}
+          <Reveal effect="fade-up">
+            <Kicker>{cleanKicker(kicker)}</Kicker>
+            <h1 className="stage-display mt-5 text-5xl sm:text-7xl">
+              {title}
+              <span className="text-primary">.</span>
+            </h1>
+            <p className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">
+              {lead && <>{lead} </>}
+              <span className={cn("stage-noise inline-block -rotate-1 px-2", toneFill[highlightTone])}>{highlight}</span>
+            </p>
+          </Reveal>
+          <Reveal effect="fade-up" delay={120}>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-base-content/65 sm:text-lg">{description}</p>
+          </Reveal>
+          {actions && (
+            <Reveal effect="fade-up" delay={240}>
+              <div className="mt-9 flex flex-wrap items-center gap-3">{actions}</div>
+            </Reveal>
+          )}
+          {footer && (
+            <Reveal effect="fade" delay={360}>
+              <div className="mt-8 flex flex-wrap gap-2">{footer}</div>
+            </Reveal>
+          )}
         </div>
 
-        {aside && (
-          <div className="relative">
-            <div aria-hidden="true" className="absolute -right-4 -top-4 size-24 rotate-12 rounded-tl-2xl rounded-br-2xl bg-accent" />
-            <div aria-hidden="true" className="absolute -bottom-5 -left-5 size-20 rounded-full border-2 border-dashed border-secondary/50" />
-            <div className="relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
+        {aside && !asideFrame && (
+          <Reveal effect="pop" delay={200} className="relative">
+            {aside}
+          </Reveal>
+        )}
+        {aside && asideFrame && (
+          <Reveal effect="pop" delay={200} className="relative">
+            <Gear size={72} tone="accent" motion="spin" className="absolute -bottom-9 -right-8 z-10" />
+            <Sparkle size={40} tone="secondary" motion="float" className="absolute -left-5 -top-6 z-10" />
+            <Card featured padded={false} className="relative overflow-hidden">
               {aside}
-            </div>
-          </div>
+            </Card>
+          </Reveal>
         )}
       </div>
     </section>
   );
 }
 
-export const heroBtn =
-  "btn btn-primary btn-lg rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none shadow-[4px_4px_0_0_var(--color-base-content)] transition-all hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-base-content)]";
+/** Classes do CTA principal (Button da Stage UI, tamanho lg) para `<a>` e botões de terceiros. */
+export const heroBtn = buttonClasses({ size: "lg" });

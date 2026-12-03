@@ -1,16 +1,6 @@
-import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarDays,
-  Code2,
-  Megaphone,
-  Newspaper,
-  Server,
-  Sparkles,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarDays, Code2, Megaphone, Newspaper, Server, Sparkles, Users, type LucideIcon } from "lucide-react";
 
+import { NewsCard as StageNewsCard } from "@/components/stage";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
 import { formatNewsDate, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 
@@ -39,12 +29,29 @@ export function categorySlug(category: string) {
 
 /* ----------------------------------------------------------------- capa */
 
+/**
+ * Capa sem foto = cor da categoria, com as texturas da Stage UI (o NewsCard
+ * aplica grão + papel e um jogo de luz e sombra). Nada de padrão ou forma.
+ * `onText`: quando o texto fica por cima da cor (card em destaque), o amarelo
+ * (accent) não dá contraste com branco, então cai para o primário.
+ */
+export function newsColor(category?: string, onText = false) {
+  const { tone } = categoryStyle(category);
+  const t = onText && tone === "accent" ? "primary" : tone;
+  return `var(--color-${t})`;
+}
+
 const coverBg: Record<Tone, string> = {
   primary: "bg-primary text-primary-content",
   secondary: "bg-secondary text-secondary-content",
   accent: "bg-accent text-accent-content",
 };
 
+/** Luz no canto de cima e sombra no de baixo: dá volume à cor sem desenhar nada. */
+const coverDepth =
+  "absolute inset-0 bg-[radial-gradient(120%_90%_at_15%_0%,rgb(255_255_255/0.22),transparent_55%),radial-gradient(110%_90%_at_100%_100%,rgb(0_0_0/0.28),transparent_60%)]";
+
+/** Capa avulsa (página da notícia): a foto, ou a cor da categoria com o ícone. */
 export function NewsCover({
   news,
   className = "",
@@ -57,33 +64,17 @@ export function NewsCover({
   if (news.cover) {
     return (
       <div className={`overflow-hidden bg-base-200 ${className}`}>
-        <img
-          src={news.cover}
-          alt=""
-          loading={big ? "eager" : "lazy"}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
+        <img src={news.cover} alt="" loading={big ? "eager" : "lazy"} className="h-full w-full object-cover" />
       </div>
     );
   }
 
-  // Sem capa: bloco gráfico na cor da categoria, no estilo das formas da home.
+  // Sem foto: cor da categoria + texturas da Stage UI + luz e sombra suaves.
   const { icon: Icon, tone } = categoryStyle(news.category);
   return (
-    <div aria-hidden="true" className={`relative overflow-hidden ${coverBg[tone]} ${className}`}>
-      <div className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] bg-[size:20px_20px] opacity-[0.12]" />
-      <div className="absolute -right-10 -top-10 size-40 rounded-full border-[22px] border-current opacity-15 transition-transform duration-700 group-hover:scale-110" />
-      <div className="absolute -bottom-6 left-8 size-16 rotate-12 rounded-tl-2xl rounded-br-2xl bg-current opacity-10" />
-      <Icon
-        size={big ? 64 : 40}
-        strokeWidth={1.4}
-        className="absolute bottom-5 left-5 opacity-80 transition-transform duration-500 group-hover:-rotate-6"
-      />
-      {news.category && (
-        <span className="absolute right-5 top-5 font-mono text-[10px] font-bold tracking-[0.2em] opacity-70">
-          {news.category.toUpperCase()}
-        </span>
-      )}
+    <div aria-hidden="true" className={`stage-texture relative grid place-items-center overflow-hidden ${coverBg[tone]} ${className}`}>
+      <span className={coverDepth} />
+      <Icon size={big ? 56 : 36} strokeWidth={1.5} className="relative opacity-70" />
     </div>
   );
 }
@@ -111,32 +102,27 @@ export function NewsMeta({ news, className = "" }: { news: NewsSummary; classNam
 
 /* ----------------------------------------------------------------- card */
 
-export function NewsCard({ news, index }: { news: NewsSummary; index?: number }) {
-  const { tone } = categoryStyle(news.category);
+/** NewsCard da Stage UI alimentado por uma `NewsSummary`. */
+export function NewsCard({
+  news,
+  layout = "vertical",
+  className,
+}: {
+  news: NewsSummary;
+  layout?: "featured" | "vertical" | "horizontal";
+  className?: string;
+}) {
   return (
-    <Link
+    <StageNewsCard
+      layout={layout}
+      title={news.title}
+      excerpt={layout === "horizontal" ? undefined : news.description}
+      image={news.cover}
+      color={newsColor(news.category, layout === "featured")}
+      tag={news.category}
+      date={news.date ? formatNewsDate(news.date) : "Sem data"}
       href={newsHref(news.slug)}
-      className={`group flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${toneClasses[tone].hover}`}
-    >
-      <NewsCover news={news} className="aspect-[16/8]" />
-      <div className="flex flex-1 flex-col p-6">
-        <div className="flex items-start justify-between gap-3">
-          <NewsMeta news={news} />
-          {index !== undefined && (
-            <span className="font-mono text-xs text-base-content/30">/{String(index + 1).padStart(2, "0")}</span>
-          )}
-        </div>
-        <h3 className="mt-3 text-lg font-bold leading-snug tracking-tight transition-colors group-hover:text-primary">
-          {news.title}
-        </h3>
-        {news.description && (
-          <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-base-content/60">{news.description}</p>
-        )}
-        <span className="mt-5 inline-flex items-center gap-1 border-t border-base-300 pt-4 text-sm font-bold">
-          Ler notícia
-          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-        </span>
-      </div>
-    </Link>
+      className={className}
+    />
   );
 }

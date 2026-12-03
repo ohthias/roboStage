@@ -18,7 +18,7 @@ export type ProductHeroProps = {
   highlight: string;
   highlightTone?: Tone;
   description: string;
-  image: string;
+  image?: string;
   primary: { label: string; href: string };
   secondary?: { label: string; href: string };
   badges?: { label: string; href?: string; soon?: boolean }[];

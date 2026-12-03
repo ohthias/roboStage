@@ -200,6 +200,7 @@ export default function LabTestPage() {
         highlight="seus dados."
         description="Teste diferentes configurações, registre execuções e transforme o comportamento do seu robô em informações que ajudam sua equipe a tomar decisões melhores."
         primary={{ label: "Abrir meu LabTest", href: "/dashboard" }}
+        image=""
         secondary={{ label: "Como funciona", href: "#como-funciona" }}
         badges={[
           { label: "Runs", href: "#modos" },

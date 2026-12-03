@@ -51,7 +51,7 @@ const QUICKBRICK_TOOLS: Record<Competition, string[]> = {
     "tabela-de-missoes",
   ],
   ftc: ["simulador-de-engrenagens", "matriz-de-risco", "matriz-swot", "na-mao", "debug-deck", "pit-scan", "tatic-studio"],
-  obr: ["criador-de-arenas", "design-de-palcos", "mapa-de-palco", "matriz-de-risco", "matriz-swot", "simulador-de-engrenagens", "simulador-de-trajetorias"],
+  obr: ["criador-de-arenas", "design-de-palcos", "mapa-de-palco", "matriz-de-risco", "matriz-swot", "simulador-de-engrenagens", "reflectlab"],
 };
 
 /** Rotas por temporada (só a FLL tem temporadas). */

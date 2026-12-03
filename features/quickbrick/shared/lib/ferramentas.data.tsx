@@ -6,7 +6,7 @@ import {
   Puzzle,
   FlaskConical,
   Theater,
-  Wrench,
+  ScanLine,
   Clapperboard,
   Cog,
   Gamepad2,
@@ -226,14 +226,15 @@ export const ferramentas: Ferramenta[] = [
   },
   {
     id: 12,
-    titulo: "Simulador de trajetórias",
+    titulo: "ReflectLab",
     descricao:
-      "Conecte seu robô por USB e teste os sensores de refletância em diferentes superfícies e trajetórias, acompanhando as leituras em tempo real.",
+      "Conecte seu robô por USB e teste os sensores de refletância sobre branco, preto e verde em tempo real. Calibração guiada, inversão lógica, gráfico e código Arduino. Tem modo de demonstração.",
     categoria: "Simular",
-    icon: <Wrench className="w-5 h-5" />,
-    link: "/obr/quickbrick/simulador-de-trajetorias",
+    icon: <ScanLine className="w-5 h-5" />,
+    link: "/obr/quickbrick/reflectlab",
     customContent: null,
     badge: "Novo",
+    mobileSafe: true,
   },
   {
     id: 13,

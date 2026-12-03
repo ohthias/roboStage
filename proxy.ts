@@ -10,6 +10,7 @@ const publicRoutePatterns = [
   "/fll(.*)",
   "/ftc(.*)",
   "/obr(.*)",
+  "/wro(.*)",
   "/help(.*)",
   "/labtest(.*)",
   "/equipe(.*)",

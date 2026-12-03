@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Clock, Coffee, Drama, Flag, Hexagon, Trophy } from "lucide-react";
+import { BookOpen, Clock, ClockPlus, Coffee, Drama, Flag, Hexagon, Trophy } from "lucide-react";
 
-export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica";
+export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica" | "multiTimer";
 
 export type TimerOption = {
   slug: TimerMode;
@@ -49,6 +49,22 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
         "0:30 de AUTO, 0:08 de transição e 2:00 de TELEOP, com avisos de 1:00 (FLOWERS e NECTAR) e 0:20, contador de TIPs e modos de treino.",
       icon: Hexagon,
       color: "primary",
+    },
+    {
+      slug: "pomodoro",
+      title: "Pomodoro",
+      description:
+        "Blocos de foco com pausas curtas e longas para as sessões de estudo e de programação da equipe.",
+      icon: Coffee,
+      color: "accent",
+    },
+    {
+      slug: "multiTimer",
+      title: "Timer Múltiplo",
+      description:
+        "Controle múltiplo de vários timers simultaneamente para gerenciar diferentes atividades ao mesmo tempo.",
+      icon: ClockPlus,
+      color: "info",
     },
     CUSTOM,
   ],

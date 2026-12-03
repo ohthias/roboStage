@@ -13,6 +13,7 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   cn,
+  confetti,
 } from "@/components/stage";
 import { useConfereAI } from "@/features/leagues/fll/confere-ai/hooks/useConfereAI";
 import {
@@ -156,7 +157,7 @@ export default function ConfereAI({
                   </p>
                 )}
               </div>
-              <ToolButton variant="primary" size="md" icon={<ShieldCheck />} onClick={() => setMarkAllModal(true)}>
+              <ToolButton variant="primary" size="md" icon={<ShieldCheck />} onClick={() => setMarkAllModal(true) }>
                 Marcar tudo como conferido
               </ToolButton>
             </section>
@@ -223,7 +224,10 @@ export default function ConfereAI({
         open={markAllModal}
         variant="mark-all"
         onClose={() => setMarkAllModal(false)}
-        onConfirm={() => markAllInMode(activeMode.id, true)}
+        onConfirm={() => {
+          markAllInMode(activeMode.id, true);
+          confetti();
+        }}
       />
     </main>
   );

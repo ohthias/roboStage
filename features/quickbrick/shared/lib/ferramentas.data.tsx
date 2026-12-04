@@ -240,7 +240,7 @@ export const ferramentas: Ferramenta[] = [
     id: 13,
     titulo: "Na Mão",
     descricao:
-      "Teste os comandos do seu controle, visualize botões, gatilhos e eixos em tempo real e personalize o mapeamento de ações do robô.",
+      "Conecte seu controle, teste botões, gatilhos e analógicos em tempo real e organize os comandos dos pilotos.",
     categoria: "Simular",
     icon: <Gamepad2 className="w-5 h-5" />,
     link: "/ftc/quickbrick/gamepad",
@@ -260,12 +260,12 @@ export const ferramentas: Ferramenta[] = [
   },
   {
     id: 15,
-    titulo: "PitScan",
+    titulo: "Estratégia da Aliança",
     descricao:
-      "Registre características dos robôs, mecanismos, sistemas de controle e capacidades das equipes para embasar decisões estratégicas.",
-    categoria: "Documentar",
-    icon: <ClipboardList className="w-5 h-5" />,
-    link: "/ftc/quickbrick/pit-scouting",
+      "Transforme a arena em uma prancheta tática: posicione robôs, desenhe trajetórias, combine jogadas e planeje cada fase da partida com sua aliança.",
+    categoria: "Criar",
+    icon: <Route className="w-5 h-5" />,
+    link: "/ftc/quickbrick/alliance-strategy",
     customContent: null,
     badge: "Novo",
   },

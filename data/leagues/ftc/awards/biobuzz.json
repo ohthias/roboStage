@@ -1,0 +1,1017 @@
+{
+  "key": "biobuzz",
+  "name": "BIOBUZZ",
+  "period": "2026/2027",
+  "program": "FIRST® CANOPY™",
+  "manual": {
+    "version": "TU11",
+    "checkedAt": "2026-12",
+    "section": "6",
+    "pages": "43–60",
+    "pdfUrl": "https://ftc.game/manual/",
+    "htmlUrl": "https://ftc.game/cm-html",
+    "teamUpdatesUrl": "https://ftc.game/tu-latest"
+  },
+  "rules": [
+    {
+      "code": "A201",
+      "text": "Portfólio: capa com o número da equipe, até 15 páginas (Carta ou A4), menos de 15 MB se digital, só conteúdo desde 1º de janeiro de 2026, fonte mínima de 10 pt, primeiro nome e inicial do sobrenome, sem depender de links ou vídeos e com crédito ao uso de IA, se houver."
+    },
+    {
+      "code": "A202",
+      "text": "Entregue o portfólio como o Event Director pedir. Sem instrução, leve uma cópia impressa para a Initial Interview e deixe outra no pit."
+    },
+    {
+      "code": "A203",
+      "text": "Só concorre a prêmios julgados quem participa da Initial Interview."
+    },
+    {
+      "code": "A204",
+      "text": "Na entrevista: pelo menos dois estudantes (em equipes com dois ou mais), cópia do portfólio e, se quiserem, itens para mostrar (inclusive o robô), um observador silencioso e uma pessoa de apoio."
+    },
+    {
+      "code": "A205",
+      "text": "Todas as equipes têm o mesmo tempo de entrevista, de no mínimo 10 minutos."
+    },
+    {
+      "code": "A207",
+      "text": "Os primeiros 5 minutos são para uma apresentação sem interrupção, se a equipe quiser. O resto é perguntas e respostas."
+    },
+    {
+      "code": "A208",
+      "text": "Um adulto pode assistir em silêncio. Técnicos e observadores não podem orientar a equipe durante a entrevista."
+    },
+    {
+      "code": "A210",
+      "text": "Proibido fotografar, filmar ou gravar áudio na Initial Interview."
+    },
+    {
+      "code": "A211",
+      "text": "A quantidade de prêmios depende do número de equipes no evento (Tabela 6-1). Em eventos com 4 a 10 equipes, sai só um entre Connect, Reach e Sustain, e só um entre Design, Innovate e Control."
+    },
+    {
+      "code": "A215",
+      "text": "Cada equipe ganha (ou fica em 2º/3º) no máximo um prêmio julgado por evento. Prêmios de aliança e individuais não contam nesse limite."
+    }
+  ],
+  "awards": [
+    {
+      "id": "inspire",
+      "name": "Inspire Award",
+      "ptName": "Prêmio Inspire",
+      "category": "inspire",
+      "icon": "inspire",
+      "summary": "O prêmio mais importante da FTC: equipe completa em robô, equipe e documentação.",
+      "recognizes": "A equipe que é exemplo para as outras: forte candidata em todas as categorias julgadas e que pratica o Gracious Professionalism dentro e fora da arena.",
+      "portfolio": "required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Entregar um PORTFOLIO.",
+          "plain": "Sem portfólio, a equipe não concorre ao Inspire, por melhor que seja o resto."
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "Ser forte candidata a pelo menos um prêmio de cada grupo:",
+          "items": [
+            "Machine, Creativity, and Innovation (MCI)",
+            "Team Attributes (TA)",
+            "Think Award"
+          ],
+          "plain": "Os juízes procuram equilíbrio. Brilhar só no robô ou só na divulgação não basta: é preciso aparecer bem nos três grupos."
+        },
+        {
+          "number": 3,
+          "level": "required",
+          "text": "Ser uma equipe positiva e inclusiva, em que cada membro contribui.",
+          "plain": "Todo mundo tem papel e voz. Na entrevista, deixem vários integrantes falarem, não só o capitão."
+        },
+        {
+          "number": 4,
+          "level": "required",
+          "text": "Descrever, demonstrar, documentar ou expor aos JUDGES as experiências e o conhecimento da equipe.",
+          "plain": "Saber contar a história da temporada, com exemplos e provas, é parte do critério."
+        }
+      ],
+      "notes": [
+        {
+          "rule": "A213",
+          "text": "O Inspire só é considerado em torneios da região da equipe (HOME REGION). FIRST Championship e eventos Premier são exceção."
+        },
+        {
+          "rule": "A214",
+          "text": "Uma equipe só ganha o 1º lugar do Inspire uma vez por temporada em torneios Qualifying ou League. Depois pode ficar em 2º ou 3º e voltar a ganhar o 1º lugar em Regional Super Qualifier e Regional Championship."
+        }
+      ],
+      "evidence": [
+        "Portfólio que liga robô, divulgação e crescimento da equipe em uma mesma história.",
+        "Exemplos concretos para cada grupo: uma decisão de engenharia (MCI), uma ação com impacto medido (TA) e uma página forte de processo (Think).",
+        "Divisão de papéis mostrando que cada integrante contribui.",
+        "Situações em que a equipe ajudou outras equipes ou adversários (Gracious Professionalism).",
+        "Robô ou protótipos para mostrar durante a entrevista."
+      ],
+      "checklist": [
+        {
+          "id": "portfolio-pronto",
+          "text": "Portfólio pronto, dentro das regras da A201 (15 páginas, capa com número)."
+        },
+        {
+          "id": "tres-grupos",
+          "text": "Temos ao menos um destaque claro em MCI, em TA e no Think."
+        },
+        {
+          "id": "historia",
+          "text": "A apresentação de 5 minutos conta uma história só, do começo ao fim da temporada."
+        },
+        {
+          "id": "todos-falam",
+          "text": "Cada integrante sabe falar da própria parte e todos falam no ensaio."
+        },
+        {
+          "id": "gp-exemplos",
+          "text": "Separamos 2 ou 3 exemplos reais de Gracious Professionalism."
+        },
+        {
+          "id": "ensaio-cronometrado",
+          "text": "Fizemos um ensaio cronometrado com perguntas de outra pessoa."
+        },
+        {
+          "id": "home-region",
+          "text": "Conferimos se o evento é da nossa HOME REGION (A213)."
+        }
+      ],
+      "questions": [
+        "Se vocês tivessem que resumir a temporada em uma frase, qual seria?",
+        "Como as decisões do robô e as ações de divulgação se conectam?",
+        "Conte um momento em que a equipe ajudou outra equipe.",
+        "Como vocês garantem que todos participam e aprendem?",
+        "Qual foi o maior erro da temporada e o que mudou depois dele?"
+      ],
+      "manual": {
+        "section": "6.3.1",
+        "page": 53
+      }
+    },
+    {
+      "id": "think",
+      "name": "Think Award",
+      "ptName": "Prêmio Think",
+      "category": "documentation",
+      "icon": "think",
+      "summary": "Portfólio que mostra com clareza a jornada de engenharia da temporada.",
+      "recognizes": "A equipe cujo portfólio registra melhor o processo de engenharia: como pensou, testou, errou, comparou e decidiu ao longo da temporada.",
+      "portfolio": "required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Entregar um PORTFOLIO com pelo menos um destes temas de engenharia:",
+          "items": [
+            "Evidência de uso do processo de engenharia.",
+            "Lições aprendidas e aplicadas no projeto do robô.",
+            "Comparação entre alternativas e o motivo da escolha.",
+            "Matemática usada para decidir o projeto ou a programação do robô."
+          ],
+          "plain": "Não basta mostrar o robô pronto: o portfólio precisa mostrar o caminho até ele, com dados e decisões."
+        },
+        {
+          "number": 2,
+          "level": "encouraged",
+          "text": "Portfólio fácil de ler e de navegar.",
+          "plain": "Juízes leem dezenas de portfólios. Sumário, títulos claros e legendas ajudam a achar o que importa."
+        }
+      ],
+      "evidence": [
+        "Ciclo de engenharia de um mecanismo: problema, ideias, protótipo, teste, ajuste.",
+        "Tabela de decisão comparando duas ou três soluções com critérios e pesos.",
+        "Cálculo usado de verdade (relação de engrenagens, torque, tempo de ciclo, PID).",
+        "Gráfico de testes antes e depois de uma mudança.",
+        "Página de lições aprendidas com o que foi aplicado no robô depois."
+      ],
+      "checklist": [
+        {
+          "id": "regras-a201",
+          "text": "Portfólio confere com a A201: até 15 páginas, capa, fonte ≥ 10 pt, sem links obrigatórios."
+        },
+        {
+          "id": "processo",
+          "text": "Pelo menos um mecanismo mostra o ciclo completo de engenharia."
+        },
+        {
+          "id": "comparacao",
+          "text": "Há uma comparação de alternativas com o motivo da escolha."
+        },
+        {
+          "id": "matematica",
+          "text": "Há um cálculo que mudou uma decisão do robô ou do código."
+        },
+        {
+          "id": "navegacao",
+          "text": "Sumário, títulos e legendas permitem achar cada tema em segundos."
+        },
+        {
+          "id": "revisao-externa",
+          "text": "Alguém de fora da equipe leu e entendeu o portfólio."
+        },
+        {
+          "id": "copias",
+          "text": "Cópia impressa para a entrevista e outra no pit (A202)."
+        }
+      ],
+      "questions": [
+        "Mostrem no portfólio uma decisão que vocês mudaram por causa de um teste.",
+        "Como vocês escolheram entre as alternativas para este mecanismo?",
+        "Que cálculo ajudou vocês a decidir algo no robô?",
+        "Quem escreve o portfólio e como ele é atualizado durante a temporada?",
+        "Qual lição aprendida vocês aplicariam na próxima temporada?"
+      ],
+      "manual": {
+        "section": "6.3.2",
+        "page": 54
+      }
+    },
+    {
+      "id": "connect",
+      "name": "Connect Award",
+      "ptName": "Prêmio Connect",
+      "category": "ta",
+      "icon": "connect",
+      "summary": "Parcerias com profissionais de STEM e um plano de desenvolvimento da equipe.",
+      "recognizes": "A equipe que constrói relações significativas com profissionais de STEM e com a comunidade de engenharia para aprender e crescer.",
+      "portfolio": "not-required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Explicar o plano de desenvolvimento profissional da equipe, com:",
+          "items": [
+            "Objetivos de aprendizagem.",
+            "Passos já dados ou planejados para alcançar esses objetivos."
+          ],
+          "plain": "Primeiro o plano: o que a equipe quer aprender e como vai chegar lá. Os contatos com profissionais entram como meio, não como lista."
+        },
+        {
+          "number": 2,
+          "level": "encouraged",
+          "text": "Construir e manter relações, presenciais ou virtuais, com profissionais de STEM.",
+          "plain": "Contato contínuo vale mais que uma visita isolada."
+        },
+        {
+          "number": 3,
+          "level": "encouraged",
+          "text": "Colaborar com a comunidade de engenharia por mentoria, troca de conhecimento, orientação técnica ou atividades em conjunto.",
+          "plain": "Mostrem o que mudou na equipe por causa dessa colaboração."
+        }
+      ],
+      "evidence": [
+        "Documento com objetivos de aprendizagem da temporada e o progresso em cada um.",
+        "Registro de encontros com mentores ou profissionais e o que foi aprendido.",
+        "Mudança no robô ou no processo que veio de uma orientação técnica.",
+        "Visitas técnicas, workshops ou projetos feitos com empresas e universidades."
+      ],
+      "checklist": [
+        {
+          "id": "plano-escrito",
+          "text": "Temos o plano de desenvolvimento escrito, com objetivos de aprendizagem."
+        },
+        {
+          "id": "passos",
+          "text": "Cada objetivo tem passos já feitos ou planejados."
+        },
+        {
+          "id": "contatos",
+          "text": "Listamos os profissionais e a frequência do contato."
+        },
+        {
+          "id": "impacto",
+          "text": "Temos um exemplo de algo que mudou por causa de um profissional."
+        },
+        {
+          "id": "quem-fala",
+          "text": "Definimos quem explica o plano na entrevista."
+        }
+      ],
+      "questions": [
+        "Quais são os objetivos de aprendizagem da equipe nesta temporada?",
+        "Como vocês encontraram e mantêm contato com profissionais de STEM?",
+        "O que um mentor ou profissional mudou no trabalho de vocês?",
+        "Como vocês sabem que estão avançando no plano?"
+      ],
+      "manual": {
+        "section": "6.3.3",
+        "page": 54
+      }
+    },
+    {
+      "id": "reach",
+      "name": "Reach Award",
+      "ptName": "Prêmio Reach",
+      "category": "ta",
+      "icon": "reach",
+      "summary": "Divulgação planejada que traz pessoas novas para a FIRST.",
+      "recognizes": "A equipe que apresentou a FIRST e recrutou pessoas novas para o programa: novas equipes, técnicos, mentores ou voluntários.",
+      "portfolio": "not-required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Explicar o planejamento das ações de divulgação, cobrindo:",
+          "items": [
+            "Objetivos.",
+            "Estratégia.",
+            "Como as atividades ajudam a comunidade FIRST a crescer."
+          ],
+          "plain": "Os juízes querem ver intenção: por que essas ações, para quem e com que meta."
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "Mostrar recrutamento bem-sucedido de novas equipes, técnicos, mentores ou voluntários que eram novos na FIRST.",
+          "plain": "O foco é gente nova que ficou na FIRST, não só quantas pessoas viram uma apresentação."
+        },
+        {
+          "number": 3,
+          "level": "encouraged",
+          "text": "Atuar como embaixadora da FIRST e divulgar o programa ao público.",
+          "plain": "Feiras, escolas, mídia e redes contam como divulgação, de preferência contínua."
+        },
+        {
+          "number": 4,
+          "level": "encouraged",
+          "text": "Criar materiais de divulgação criativos, em melhoria contínua, que apresentem a equipe e a FIRST.",
+          "plain": "Mostrem como os materiais evoluíram a partir do retorno do público."
+        }
+      ],
+      "notes": [
+        {
+          "rule": "6.1.4",
+          "text": "Os juízes valorizam ações contínuas mais que eventos isolados e olham o impacto em quem foi alcançado. Vale ler o documento Outreach Terms and Definitions."
+        }
+      ],
+      "evidence": [
+        "Plano de divulgação com objetivos, público e metas.",
+        "Lista de equipes, mentores ou voluntários novos que vocês ajudaram a trazer.",
+        "Acompanhamento das equipes iniciadas (ainda ativas? competiram?).",
+        "Materiais de divulgação e as versões anteriores.",
+        "Números de alcance usando os termos do Outreach Terms and Definitions."
+      ],
+      "checklist": [
+        {
+          "id": "plano",
+          "text": "Temos objetivos, estratégia e relação com o crescimento da FIRST explicados."
+        },
+        {
+          "id": "recrutados",
+          "text": "Listamos quem foi recrutado e em que papel (equipe, técnico, mentor, voluntário)."
+        },
+        {
+          "id": "termos",
+          "text": "Lemos o Outreach Terms and Definitions e usamos os termos certos."
+        },
+        {
+          "id": "continuidade",
+          "text": "Mostramos ações contínuas, não só eventos isolados."
+        },
+        {
+          "id": "materiais",
+          "text": "Separamos materiais de divulgação para mostrar."
+        }
+      ],
+      "questions": [
+        "Qual era o objetivo da divulgação de vocês nesta temporada?",
+        "Quantas pessoas novas entraram na FIRST por causa da equipe, e em que papel?",
+        "Como vocês acompanham as equipes que ajudaram a começar?",
+        "O que vocês mudaram nos materiais depois de ouvir o público?"
+      ],
+      "manual": {
+        "section": "6.3.4",
+        "page": 55
+      }
+    },
+    {
+      "id": "sustain",
+      "name": "Sustain Award",
+      "ptName": "Prêmio Sustain",
+      "category": "ta",
+      "icon": "sustain",
+      "summary": "Planos, recursos e liderança para a equipe continuar nos próximos anos.",
+      "recognizes": "A equipe que tem liderança, recursos e práticas para continuar existindo e crescendo a longo prazo.",
+      "portfolio": "not-required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Explicar planos de longo prazo com um ou mais destes temas:",
+          "items": [
+            "Sustentabilidade financeira.",
+            "Planejamento da temporada.",
+            "Objetivos de continuidade da equipe."
+          ],
+          "plain": "Como a equipe se mantém viva quando os veteranos se formarem ou um patrocínio acabar."
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "Explicar como o progresso desses planos é medido, revisado e acompanhado.",
+          "plain": "Plano sem acompanhamento não conta muito: mostrem metas, indicadores e revisões."
+        },
+        {
+          "number": 3,
+          "level": "encouraged",
+          "text": "Ter funções definidas e um processo intencional para formar futuros líderes estudantes.",
+          "plain": "Quem assume quando o líder atual sair? Como essa pessoa está sendo preparada?"
+        },
+        {
+          "number": 4,
+          "level": "encouraged",
+          "text": "Identificar restrições, reduzir riscos e adaptar os planos quando surgem problemas.",
+          "plain": "Mostrem um risco que vocês previram e o que fizeram a respeito."
+        }
+      ],
+      "evidence": [
+        "Plano de negócios ou orçamento com fontes de receita e custos.",
+        "Calendário da temporada com marcos e revisões.",
+        "Organograma com funções e plano de sucessão.",
+        "Painel de metas ou indicadores revisados periodicamente.",
+        "Matriz de riscos com ações de mitigação."
+      ],
+      "checklist": [
+        {
+          "id": "plano-longo",
+          "text": "Temos um plano de longo prazo (financeiro, temporada ou continuidade)."
+        },
+        {
+          "id": "medicao",
+          "text": "Sabemos explicar como medimos e revisamos o progresso."
+        },
+        {
+          "id": "funcoes",
+          "text": "Funções da equipe definidas e por escrito."
+        },
+        {
+          "id": "sucessao",
+          "text": "Existe um processo para formar os próximos líderes."
+        },
+        {
+          "id": "riscos",
+          "text": "Listamos riscos e o que fazemos para reduzi-los."
+        }
+      ],
+      "questions": [
+        "Como a equipe vai continuar quando os integrantes atuais se formarem?",
+        "De onde vem o dinheiro da equipe e o que acontece se uma fonte acabar?",
+        "Como vocês acompanham se o plano está funcionando?",
+        "Como novos líderes são preparados?",
+        "Conte um problema que obrigou vocês a mudar o plano."
+      ],
+      "manual": {
+        "section": "6.3.5",
+        "page": 55
+      }
+    },
+    {
+      "id": "innovate",
+      "name": "Innovate Award",
+      "ptName": "Prêmio Innovate",
+      "sponsor": "RTX",
+      "category": "mci",
+      "icon": "innovate",
+      "summary": "Solução criativa e confiável no robô ou em um mecanismo.",
+      "recognizes": "A equipe que projeta soluções criativas para os desafios do jogo, no robô inteiro ou em um mecanismo.",
+      "portfolio": "not-required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Mostrar o trabalho de engenharia que explica como o projeto foi desenvolvido.",
+          "plain": "A ideia original precisa vir com a história de como ela nasceu e foi testada."
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "O ROBOT ou um MECHANISM tem projeto criativo, único ou ambos.",
+          "plain": "Algo que os juízes não veem em todo robô, ou um jeito novo de resolver um problema comum."
+        },
+        {
+          "number": 3,
+          "level": "required",
+          "text": "O projeto é estável e confiável e ajuda a equipe a cumprir os objetivos de jogo na maior parte das vezes.",
+          "plain": "Criativo e quebrando toda partida não serve: precisa funcionar de verdade."
+        },
+        {
+          "number": 4,
+          "level": "encouraged",
+          "text": "Explicar como os riscos do projeto foram reduzidos.",
+          "plain": "Contem o que poderia dar errado e como vocês evitaram."
+        }
+      ],
+      "evidence": [
+        "Esboços, CAD e protótipos da ideia em versões sucessivas.",
+        "Comparação com soluções comuns e o que a de vocês faz diferente.",
+        "Registro de testes e taxa de sucesso do mecanismo.",
+        "Riscos identificados e mudanças feitas para reduzi-los.",
+        "O mecanismo em si, para demonstrar na entrevista."
+      ],
+      "checklist": [
+        {
+          "id": "mecanismo-escolhido",
+          "text": "Escolhemos o mecanismo ou a solução mais criativa para apresentar."
+        },
+        {
+          "id": "historia-ideia",
+          "text": "Sabemos contar de onde veio a ideia e como ela evoluiu."
+        },
+        {
+          "id": "dados-confiabilidade",
+          "text": "Temos dados de que funciona na maioria das partidas."
+        },
+        {
+          "id": "riscos",
+          "text": "Explicamos os riscos e como foram reduzidos."
+        },
+        {
+          "id": "demo",
+          "text": "Planejamos uma demonstração curta e segura (A204)."
+        }
+      ],
+      "questions": [
+        "O que torna essa solução diferente das outras que vocês viram?",
+        "Como surgiu a ideia e quantas versões ela teve?",
+        "Com que frequência o mecanismo funciona nas partidas?",
+        "O que poderia dar errado nesse projeto e como vocês evitaram?"
+      ],
+      "manual": {
+        "section": "6.3.6",
+        "page": 56
+      }
+    },
+    {
+      "id": "control",
+      "name": "Control Award",
+      "ptName": "Prêmio Control",
+      "category": "mci",
+      "icon": "control",
+      "summary": "Sensores e software usados com criatividade para resolver o jogo.",
+      "recognizes": "A equipe que usa sensores e software de forma criativa para resolver desafios do jogo, no AUTO e no TELEOP.",
+      "portfolio": "required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "O PORTFOLIO deve apresentar:",
+          "items": [
+            "Os componentes de controle, de hardware ou de software.",
+            "Os desafios que cada componente resolve.",
+            "Como cada componente funciona."
+          ],
+          "plain": "O portfólio resume software, sensores e controle mecânico. Não precisa (nem deve) trazer o código inteiro."
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "Usar pelo menos uma solução de hardware ou de software com realimentação externa (feedback) para controlar e melhorar o desempenho do robô.",
+          "plain": "O robô mede algo do mundo (sensor, câmera, odometria) e corrige o próprio movimento com essa informação."
+        },
+        {
+          "number": 3,
+          "level": "encouraged",
+          "text": "A solução funciona de forma consistente na maioria das partidas.",
+          "plain": "Tragam números: em quantas partidas o AUTO ou a automação funcionou."
+        },
+        {
+          "number": 4,
+          "level": "encouraged",
+          "text": "Explicar a confiabilidade da solução, demonstrando ou descrevendo as melhorias feitas.",
+          "plain": "Mostrem como a solução ficou mais confiável ao longo da temporada."
+        },
+        {
+          "number": 5,
+          "level": "encouraged",
+          "text": "Descrever o que a equipe aprendeu no processo de engenharia.",
+          "plain": "Contem o que deu errado no caminho e o que isso ensinou."
+        }
+      ],
+      "evidence": [
+        "Diagrama dos sensores e de onde ficam no robô.",
+        "Fluxograma ou máquina de estados do AUTO.",
+        "Gráfico de ajuste de PID ou de erro da odometria antes e depois.",
+        "Taxa de sucesso do AUTO nas partidas e nos treinos.",
+        "Automações do TELEOP que ajudam o piloto (alinhamento, posições pré-definidas)."
+      ],
+      "checklist": [
+        {
+          "id": "portfolio-controle",
+          "text": "O portfólio lista componentes, desafio resolvido e funcionamento de cada um."
+        },
+        {
+          "id": "feedback",
+          "text": "Temos ao menos uma solução com realimentação externa e sabemos explicá-la."
+        },
+        {
+          "id": "sem-codigo-inteiro",
+          "text": "O portfólio resume o código, sem colar o código inteiro."
+        },
+        {
+          "id": "taxa-sucesso",
+          "text": "Temos a taxa de sucesso do AUTO ou da automação."
+        },
+        {
+          "id": "melhorias",
+          "text": "Mostramos as melhorias de confiabilidade ao longo da temporada."
+        },
+        {
+          "id": "programadores",
+          "text": "Quem programou está na entrevista para responder."
+        }
+      ],
+      "questions": [
+        "Quais sensores o robô usa e para quê?",
+        "Como o robô corrige o próprio movimento durante o AUTO?",
+        "Com que frequência o AUTO funciona nas partidas oficiais?",
+        "Qual foi o problema de controle mais difícil e como vocês resolveram?",
+        "Que automação ajuda o piloto no TELEOP?"
+      ],
+      "manual": {
+        "section": "6.3.7",
+        "page": 56
+      }
+    },
+    {
+      "id": "design",
+      "name": "Design Award",
+      "ptName": "Prêmio Design",
+      "category": "mci",
+      "icon": "design",
+      "summary": "Robô bem projetado, que equilibra forma, função e aparência.",
+      "recognizes": "A equipe com o robô que equilibra forma, função e estética: eficiente, bem pensado como um todo e fácil de manter.",
+      "portfolio": "not-required",
+      "judged": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Mostrar que o ROBOT é elegante, eficiente (simples de construir e operar) e/ou prático de manter.",
+          "plain": "Um robô limpo, que dá para montar, consertar e operar sem sofrimento."
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "Considerar o ROBOT inteiro ou o processo detalhado de projeto, não só um componente.",
+          "plain": "O Design olha o conjunto. Para destacar uma peça só, o Innovate costuma combinar mais."
+        },
+        {
+          "number": 3,
+          "level": "encouraged",
+          "text": "O ROBOT se destaca em aparência e em função.",
+          "plain": "Acabamento, organização dos cabos e identidade visual contam junto com o desempenho."
+        },
+        {
+          "number": 4,
+          "level": "encouraged",
+          "text": "A equipe tem razões claras para as escolhas de projeto.",
+          "plain": "Cada decisão tem um porquê que vocês conseguem explicar."
+        },
+        {
+          "number": 5,
+          "level": "encouraged",
+          "text": "O projeto funciona de forma consistente e combina com a estratégia de jogo da equipe.",
+          "plain": "O robô foi pensado para a estratégia, e a estratégia aproveita o robô."
+        }
+      ],
+      "evidence": [
+        "CAD do robô completo e evolução das versões.",
+        "Requisitos definidos a partir da estratégia de jogo.",
+        "Exemplos de manutenção rápida (troca de peça, acesso à bateria).",
+        "Organização elétrica e de cabos.",
+        "Decisões de projeto com o motivo de cada uma."
+      ],
+      "checklist": [
+        {
+          "id": "robo-todo",
+          "text": "Sabemos apresentar o robô como um conjunto, não peça por peça."
+        },
+        {
+          "id": "estrategia",
+          "text": "Ligamos as decisões de projeto à estratégia de jogo."
+        },
+        {
+          "id": "manutencao",
+          "text": "Temos um exemplo de manutenção rápida para mostrar."
+        },
+        {
+          "id": "acabamento",
+          "text": "Cabos organizados e robô apresentável para a entrevista."
+        },
+        {
+          "id": "porques",
+          "text": "Cada integrante sabe o porquê das principais escolhas."
+        }
+      ],
+      "questions": [
+        "Que requisitos guiaram o projeto do robô?",
+        "Como a estratégia de jogo influenciou o projeto?",
+        "Quanto tempo leva para trocar a peça que mais quebra?",
+        "Se pudessem refazer uma parte do robô, qual seria e por quê?"
+      ],
+      "manual": {
+        "section": "6.3.8",
+        "page": 57
+      }
+    },
+    {
+      "id": "judges-choice",
+      "name": "Judges' Choice Award",
+      "ptName": "Escolha dos Juízes",
+      "category": "judges",
+      "icon": "judges",
+      "summary": "Para uma equipe que merece destaque e não se encaixa nos outros prêmios.",
+      "recognizes": "Uma equipe cujos esforços, desempenho ou dinâmica únicos merecem reconhecimento, mas não se encaixam em nenhuma outra categoria.",
+      "portfolio": "not-required",
+      "judged": true,
+      "optional": true,
+      "criteria": [],
+      "criteriaNote": "O manual não publica critérios para este prêmio: os juízes escolhem a equipe e explicam o motivo na entrega.",
+      "evidence": [
+        "Uma história marcante da equipe: superação, colaboração rara ou solução fora do comum.",
+        "Algo que a equipe faz e que não aparece nos critérios dos outros prêmios."
+      ],
+      "checklist": [
+        {
+          "id": "diferencial",
+          "text": "Sabemos dizer o que a nossa equipe tem de único."
+        },
+        {
+          "id": "contar",
+          "text": "Esse diferencial aparece na apresentação de 5 minutos."
+        },
+        {
+          "id": "autenticidade",
+          "text": "A apresentação é autêntica, sem tentar encaixar a equipe em um prêmio."
+        }
+      ],
+      "questions": [
+        "O que vocês acham que torna a equipe diferente das outras?",
+        "Qual momento da temporada vocês mais gostariam que os juízes conhecessem?"
+      ],
+      "manual": {
+        "section": "6.3.9",
+        "page": 57
+      }
+    },
+    {
+      "id": "winning-alliance",
+      "name": "Winning Alliance Award",
+      "ptName": "Aliança Vencedora",
+      "category": "alliance",
+      "icon": "winning",
+      "summary": "Para a aliança que vence a partida final dos playoffs.",
+      "recognizes": "As equipes da aliança que vence a partida final dos playoffs. Em eventos com mais de uma divisão, recebem o prêmio as vencedoras de cada divisão e as vencedoras da final do evento.",
+      "portfolio": "not-applicable",
+      "judged": false,
+      "criteria": [],
+      "criteriaNote": "Não há entrevista nem critério julgado: o prêmio vem do resultado dos playoffs.",
+      "evidence": [
+        "Dados de scouting para escolher ou convencer parceiros na seleção de alianças.",
+        "Lista de pontos fortes do robô para apresentar aos capitães."
+      ],
+      "checklist": [
+        {
+          "id": "scouting",
+          "text": "Temos dados de scouting das outras equipes."
+        },
+        {
+          "id": "pitch",
+          "text": "Preparamos um resumo do robô para conversar com capitães."
+        },
+        {
+          "id": "plano-playoff",
+          "text": "Combinamos estratégia e funções com os possíveis parceiros."
+        },
+        {
+          "id": "manutencao",
+          "text": "Kit de manutenção e peças de reposição prontos para os playoffs."
+        }
+      ],
+      "questions": [
+        "O que o nosso robô faz melhor e como ele completa um parceiro?",
+        "Quais equipes completariam o nosso robô na seleção de alianças?"
+      ],
+      "manual": {
+        "section": "6.4.1",
+        "page": 57
+      }
+    },
+    {
+      "id": "finalist-alliance",
+      "name": "Finalist Alliance Award",
+      "ptName": "Aliança Finalista",
+      "category": "alliance",
+      "icon": "finalist",
+      "summary": "Para a aliança vice-campeã da partida final dos playoffs.",
+      "recognizes": "As equipes da aliança que fica em segundo lugar na partida final dos playoffs, com a mesma lógica de divisões do prêmio de Aliança Vencedora.",
+      "portfolio": "not-applicable",
+      "judged": false,
+      "criteria": [],
+      "criteriaNote": "Não há entrevista nem critério julgado: o prêmio vem do resultado dos playoffs.",
+      "evidence": [
+        "Plano de jogo da aliança para cada fase da partida.",
+        "Registro do que funcionou e do que mudar entre as partidas dos playoffs."
+      ],
+      "checklist": [
+        {
+          "id": "estrategia",
+          "text": "Temos uma estratégia de aliança para AUTO, TELEOP e final."
+        },
+        {
+          "id": "comunicacao",
+          "text": "Definimos como os pilotos e técnicos se comunicam."
+        },
+        {
+          "id": "ajustes",
+          "text": "Revisamos cada partida e ajustamos o plano para a próxima."
+        }
+      ],
+      "questions": [
+        "O que mudaríamos na estratégia da aliança depois desta partida?",
+        "Como dividir as funções entre os robôs na fase final?"
+      ],
+      "manual": {
+        "section": "6.4.2",
+        "page": 57
+      }
+    },
+    {
+      "id": "first-leadership",
+      "name": "FIRST Leadership Award",
+      "ptName": "Liderança FIRST",
+      "category": "individual",
+      "icon": "leadership",
+      "summary": "Reconhece estudantes que lideram e promovem os valores da FIRST.",
+      "recognizes": "Estudantes que mostram liderança, promovem a missão e os Core Values da FIRST e vivem o Gracious Professionalism. Semifinalistas, finalistas e vencedores recebem apoio da FIRST como líderes ao longo da vida.",
+      "portfolio": "not-applicable",
+      "judged": false,
+      "criteria": [],
+      "criteriaNote": "A seção 6 não lista critérios: indicação, prazos e requisitos ficam na página oficial do FIRST Leadership Award.",
+      "evidence": [
+        "Exemplos de liderança do estudante dentro e fora da equipe.",
+        "Ações em que o estudante espalhou os Core Values da FIRST.",
+        "Relatos de colegas e mentores sobre o impacto dessa liderança."
+      ],
+      "checklist": [
+        {
+          "id": "regras-oficiais",
+          "text": "Lemos as regras e prazos na página oficial do prêmio."
+        },
+        {
+          "id": "exemplos",
+          "text": "Reunimos exemplos concretos de liderança do estudante."
+        },
+        {
+          "id": "indicacao",
+          "text": "Combinamos com o técnico quem faz a indicação e quando."
+        }
+      ],
+      "questions": [
+        "Como esse estudante ajudou outras pessoas a crescer?",
+        "Em que situação ele mostrou os Core Values na prática?"
+      ],
+      "manual": {
+        "section": "6.5.1",
+        "page": 58
+      }
+    },
+    {
+      "id": "compass",
+      "name": "Compass Award",
+      "ptName": "Prêmio Compass",
+      "category": "individual",
+      "icon": "compass",
+      "summary": "Estudantes homenageiam um técnico ou mentor com um vídeo curto.",
+      "recognizes": "Um técnico ou mentor adulto que guiou a equipe de forma marcante, indicado pelos estudantes em um vídeo de 40 a 60 segundos. Oferecido em Regional Championships; equipes que vão ao FIRST Championship também podem enviar.",
+      "portfolio": "not-applicable",
+      "judged": true,
+      "optional": true,
+      "criteria": [
+        {
+          "number": 1,
+          "level": "required",
+          "text": "Explicar com clareza a contribuição do mentor para a equipe e o que o diferencia.",
+          "plain": "Contem histórias concretas, não só elogios. O que essa pessoa fez que mudou a equipe?"
+        },
+        {
+          "number": 2,
+          "level": "required",
+          "text": "O vídeo precisa cumprir todas estas condições:",
+          "items": [
+            "Entregue no prazo definido pelo Event Director ou pelo Program Delivery Partner.",
+            "Formato .mp4, .mov, .avi ou .wmv. Links de streaming não valem.",
+            "Um vídeo por equipe por evento; pode ser atualizado entre eventos.",
+            "Música licenciada e com crédito.",
+            "Duração máxima de 60 segundos, contando os créditos."
+          ],
+          "plain": "Um detalhe técnico errado (formato, duração, música) pode tirar o vídeo da disputa."
+        }
+      ],
+      "notes": [
+        {
+          "rule": "6.5.2",
+          "text": "Revisem também o FIRST Branding and Style Guidelines antes de produzir o vídeo."
+        }
+      ],
+      "evidence": [
+        "Depoimentos curtos dos estudantes sobre o mentor.",
+        "Imagens de momentos em que o mentor fez diferença.",
+        "Roteiro do vídeo com começo, exemplo concreto e fechamento."
+      ],
+      "checklist": [
+        {
+          "id": "prazo",
+          "text": "Sabemos o prazo de envio definido pelo evento."
+        },
+        {
+          "id": "roteiro",
+          "text": "O roteiro mostra a contribuição do mentor com exemplos."
+        },
+        {
+          "id": "formato",
+          "text": "Arquivo em .mp4, .mov, .avi ou .wmv (sem link)."
+        },
+        {
+          "id": "duracao",
+          "text": "Vídeo com no máximo 60 s, créditos incluídos."
+        },
+        {
+          "id": "musica",
+          "text": "Música licenciada e creditada."
+        },
+        {
+          "id": "branding",
+          "text": "Conferimos o FIRST Branding and Style Guidelines."
+        }
+      ],
+      "questions": [
+        "Qual momento resume o que esse mentor representa para a equipe?",
+        "O que ele faz que nenhum outro adulto da equipe faz?"
+      ],
+      "manual": {
+        "section": "6.5.2",
+        "page": 58
+      }
+    },
+    {
+      "id": "digital-animation",
+      "name": "Digital Animation Award",
+      "ptName": "Animação Digital",
+      "sponsor": "Worcester Polytechnic Institute (WPI)",
+      "category": "global",
+      "icon": "animation",
+      "summary": "Animação que conta como a tecnologia afeta a sociedade.",
+      "recognizes": "Uma animação que celebra o STEAM e conta uma história sobre o impacto da tecnologia na sociedade. É um prêmio global, opcional, aberto a equipes da FTC e da FRC.",
+      "portfolio": "not-applicable",
+      "judged": true,
+      "optional": true,
+      "criteria": [],
+      "criteriaNote": "Prêmio global baseado em projeto: julgado uma vez por temporada, com regras e prazos próprios na página do Digital Animation Award. Não conta para a classificação (advancement).",
+      "evidence": [
+        "Roteiro e storyboard da animação.",
+        "Pesquisa que sustenta a história contada sobre tecnologia e sociedade.",
+        "Créditos de música, sons e recursos usados."
+      ],
+      "checklist": [
+        {
+          "id": "regras-oficiais",
+          "text": "Lemos as regras, o tema e o prazo na página oficial."
+        },
+        {
+          "id": "roteiro",
+          "text": "Roteiro e storyboard aprovados pela equipe."
+        },
+        {
+          "id": "direitos",
+          "text": "Todos os recursos usados têm licença e crédito."
+        },
+        {
+          "id": "envio",
+          "text": "Conferimos formato e prazo de envio."
+        }
+      ],
+      "questions": [
+        "Que impacto da tecnologia na sociedade a animação quer mostrar?",
+        "Por que essa história importa para quem vai assistir?"
+      ],
+      "manual": {
+        "section": "6.6.1",
+        "page": 59
+      }
+    }
+  ]
+}

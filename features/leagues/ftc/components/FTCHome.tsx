@@ -109,6 +109,15 @@ const tools: FtcTool[] = [
     tone: "secondary",
   },
   {
+    icon: Award,
+    tag: "Prêmios",
+    title: "Award Explorer",
+    description: "Os prêmios da FTC com os critérios do manual explicados, checklist de preparação e perguntas para a entrevista.",
+    href: "/ftc/awards",
+    tone: "primary",
+    status: "Novo",
+  },
+  {
     icon: BookOpen,
     tag: "Regras",
     title: "Documentação",

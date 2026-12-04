@@ -198,3 +198,77 @@ export const KEY_RULES = [
   { code: "G418", title: "FLOWER pelo topo", text: "Entra por cima, só POLLEN sai, e só por baixo." },
   { code: "G426", title: "NECTAR por TIP", text: "1 NECTAR novo por TIP da sua HIVE, ou todos com 1:00 restante." },
 ] as const;
+
+/* ------------------------------------------------- geometria (planejamento) */
+
+/**
+ * Geometria da arena BIOBUZZ em coordenadas normalizadas (0–1), vista de cima,
+ * com a aliança VERMELHA embaixo (y = 1) e a AZUL em cima (y = 0). O campo tem
+ * 6 × 6 TILES (144 pol); 1 TILE = 1/6. Posições tiradas da Figura 10-2 do
+ * Competition Manual (staging dos elementos) — confira as Field Drawings
+ * oficiais e os Team Updates antes de usar medidas para algo além do
+ * planejamento estratégico.
+ */
+export type Alliance = "red" | "blue";
+
+type NRect = { x: number; y: number; w: number; h: number };
+
+export const FIELD_INCHES = 144;
+export const TILE = 1 / 6;
+
+export const FIELD_GEOMETRY = {
+  tiles: 6,
+  /** robô padrão de 18 × 18 pol (limite de partida da FTC) */
+  robotInches: 18,
+  gardens: {
+    blue: { x: 0, y: 0, w: 0.021, h: TILE } as NRect,
+    red: { x: 1 - 0.021, y: 1 - TILE, w: 0.021, h: TILE } as NRect,
+  },
+  loadingZones: {
+    blue: { x: 4 * TILE, y: 0, w: TILE, h: TILE / 2 } as NRect,
+    red: { x: TILE, y: 1 - TILE / 2, w: TILE, h: TILE / 2 } as NRect,
+  },
+  /** ALLIANCE AREA fica fora do campo, encostada na parede da aliança */
+  allianceAreas: {
+    blue: { x: 0.165, y: -0.12, w: 0.67, h: 0.1 } as NRect,
+    red: { x: 0.165, y: 1.02, w: 0.67, h: 0.1 } as NRect,
+  },
+  /** FLOWERS na parede (centro do tubo) */
+  flowers: [
+    { x: 2 * TILE, y: 0 },
+    { x: 1, y: 2 * TILE },
+    { x: 0, y: 4 * TILE },
+    { x: 4 * TILE, y: 1 },
+  ],
+  /** HIVE: estrutura central com uma colmeia (2 CELLS) por aliança */
+  hive: {
+    frame: { x: 0.361, y: 0.322, w: 0.278, h: 0.353 } as NRect,
+    blue: { x: 0.362, y: 0.335, w: 0.313, h: 0.145 } as NRect,
+    red: { x: 0.325, y: 0.517, w: 0.313, h: 0.146 } as NRect,
+  },
+  /** elementos na posição inicial (para desenhar a arena) */
+  staging: {
+    gardenPollen: {
+      blue: [0.012, 0.032, 0.052, 0.072].map((y) => ({ x: 0.011, y })),
+      red: [0.928, 0.948, 0.968, 0.989].map((y) => ({ x: 0.989, y })),
+    },
+    cellNectar: {
+      blue: [0.349, 0.373, 0.398].map((y) => ({ x: 0.432, y })),
+      red: [0.6, 0.624, 0.648].map((y) => ({ x: 0.568, y })),
+    },
+  },
+  /** posições iniciais sugeridas (encostados na parede da aliança) */
+  starts: {
+    red: [
+      { x: 0.47, y: 1 - 0.0625 - 0.004, theta: -90 },
+      { x: 0.8, y: 1 - 0.0625 - 0.004, theta: -90 },
+    ],
+    blue: [
+      { x: 0.53, y: 0.0625 + 0.004, theta: 90 },
+      { x: 0.2, y: 0.0625 + 0.004, theta: 90 },
+    ],
+  },
+} as const;
+
+/** espelha um ponto para a outra aliança (o campo é simétrico por rotação de 180°) */
+export const mirrorPoint = <P extends { x: number; y: number }>(p: P): P => ({ ...p, x: 1 - p.x, y: 1 - p.y });

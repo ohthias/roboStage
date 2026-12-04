@@ -2,7 +2,7 @@ import { FLLIcon } from "@/components/stage/icons/FLLIcon";
 import { FTCIcon } from "@/components/stage/icons/FTCIcon";
 import { OBRIcon } from "@/components/stage/icons/OBRIcon";
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy } from "lucide-react";
+import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -184,6 +184,7 @@ export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
       { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },
       { nome: "Equipes", href: "/equipe", icon: Users, description: "Gerencie e visualize as equipes participantes das competições" },
       { nome: "ShowLive", href: "/showlive", icon: Telescope, description: "Crie eventos de robótica do seu jeito e compartilhe com o mundo" },
+      { nome: "QuickDoc", href: "/docs/quickdoc", icon: FileText, description: "Fichas, relatórios e checklists prontos para imprimir ou exportar em PDF" },
     ],
   },
 ];

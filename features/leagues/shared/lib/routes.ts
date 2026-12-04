@@ -31,6 +31,7 @@ export const SITE_PAGES = [
   "/showlive",
   "/sponsors",
   "/engrena",
+  "/docs/quickdoc",
 ] as const;
 
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */

@@ -20,7 +20,6 @@ import {
   VolumeX,
 } from "lucide-react";
 
-import { playSound } from "@/lib/audio";
 import { FIELD_COUNTS, POINTS, RANKING_POINTS } from "@/features/leagues/ftc/lib/biobuzz";
 import {
   formatClock,
@@ -244,6 +243,17 @@ const PHASE_LABEL: Record<MatchPhase, string> = {
   finished: "Fim — conte o campo",
 };
 
+function playFtcScoreSound(
+  sound: "start" | "autonomous_complete" | "drivers_controllers" | "teleop_start" | "end",
+  onEnded?: () => void,
+) {
+  const audio = new Audio(`/audio/${sound}.mp3`);
+  if (onEnded) audio.addEventListener("ended", onEnded, { once: true });
+  void audio.play().catch((error: unknown) => {
+    console.warn("Não foi possível reproduzir o áudio do placar FTC.", error);
+  });
+}
+
 function useFtcScoreController() {
   const [store, setStore, loaded] = usePersistentState<Store>(STORAGE_KEYS.score, initialStore, parseStore);
   const [clock, dispatch] = useReducer(matchTimerReducer, undefined, () => initialMatchTimer("full", true));
@@ -266,9 +276,19 @@ function useFtcScoreController() {
     const before = prevPhase.current;
     prevPhase.current = clock.phase;
     if (clock.muted || before === clock.phase) return;
-    if (clock.phase === "auto" || clock.phase === "teleop") playSound("go");
-    if (clock.phase === "transition" || clock.phase === "finished") playSound("end");
+    if (clock.phase === "auto") playFtcScoreSound("start");
+    if (clock.phase === "finished") playFtcScoreSound("end");
   }, [clock.phase, clock.muted]);
+
+  useEffect(() => {
+    if (clock.muted || !clock.isRunning) return;
+    if (clock.phase === "auto" && clock.timeLeft === 2) {
+      playFtcScoreSound("autonomous_complete", () => playFtcScoreSound("drivers_controllers"));
+    }
+    if (clock.phase === "transition" && clock.timeLeft === 3) {
+      playFtcScoreSound("teleop_start");
+    }
+  }, [clock.phase, clock.timeLeft, clock.isRunning, clock.muted]);
 
   const patch = (color: Color) => (p: Partial<AllianceSheet>) => setStore((s) => ({ ...s, [color]: { ...s[color], ...p } }));
 

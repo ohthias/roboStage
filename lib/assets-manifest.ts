@@ -2,8 +2,11 @@
 // Não edite à mão: rode `npm run data:assets`.
 
 export const PUBLIC_FILES = [
+  "/audio/autonomous_complete.mp3",
+  "/audio/drivers_controllers.mp3",
   "/audio/end.mp3",
   "/audio/start.mp3",
+  "/audio/teleop_start.mp3",
   "/brand/full_logo_primary.png",
   "/brand/full_logo_secondary.png",
   "/brand/logo_outline_colorido.png",

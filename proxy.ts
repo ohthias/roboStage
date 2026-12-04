@@ -7,6 +7,8 @@ const publicRoutePatterns = [
   "/about(.*)",
   "/assets(.*)",
   "/changelog(.*)",
+  // QuickDoc: gerador de documentos público (tudo local, sem API).
+  "/docs/quickdoc(.*)",
   "/fll(.*)",
   "/ftc(.*)",
   "/obr(.*)",

@@ -83,10 +83,10 @@ const tools: FtcTool[] = [
   {
     icon: Swords,
     tag: "Na fila",
-    title: "Estratégia TeleOp",
+    title: "Estratégia da Aliança",
     description:
-      "Divida o TELEOP em fases, dê uma função a cada robô e veja pontos e RP estimados antes de entrar.",
-    href: "/ftc/estrategia",
+      "Prancheta tática na arena: posicione os robôs, desenhe trajetórias por fase, reproduza a jogada e veja pontos e RP estimados.",
+    href: "/ftc/quickbrick/alliance-strategy",
     tone: "secondary",
     status: "Novo",
   },
@@ -107,15 +107,6 @@ const tools: FtcTool[] = [
     description: "HIVE, CELLS, FLOWERS, GARDENS, POLLEN e NECTAR: o que cada um faz e quanto vale.",
     href: "/ftc/arena",
     tone: "secondary",
-  },
-  {
-    icon: Award,
-    tag: "Prêmios",
-    title: "Award Explorer",
-    description: "Os prêmios da FTC com os critérios do manual explicados, checklist de preparação e perguntas para a entrevista.",
-    href: "/ftc/awards",
-    tone: "primary",
-    status: "Novo",
   },
   {
     icon: BookOpen,
@@ -143,9 +134,9 @@ const steps = [
     icon: Swords,
     title: "Combine o plano na fila",
     description:
-      "Com o parceiro do lado, distribua funções por fase do TELEOP e saia com um resumo para o técnico.",
+      "Com o parceiro do lado, desenhe a jogada na arena, distribua funções por fase e mostre o briefing em tela cheia.",
     detail: "Plano em 2 minutos",
-    href: "/ftc/estrategia",
+    href: "/ftc/quickbrick/alliance-strategy",
     link: "Montar estratégia",
   },
   {
@@ -613,14 +604,14 @@ function FinalCta() {
                 QuickScout
               </ButtonLink>
               <ButtonLink
-                href="/ftc/estrategia"
+                href="/ftc/quickbrick/alliance-strategy"
                 tone="ghost"
                 size="lg"
                 shape="rounded"
                 iconRight={<ArrowRight size={18} />}
                 className="text-secondary-content hover:bg-secondary-content/10"
               >
-                Estratégia TeleOp
+                Estratégia da Aliança
               </ButtonLink>
             </div>
           </div>

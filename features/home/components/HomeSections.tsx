@@ -75,7 +75,7 @@ const marqueeItems = [
   "Anatix",
   "ShowLive",
   "Scouting FTC",
-  "Estratégia TeleOp",
+  "Estratégia da Aliança",
 ];
 
 /** Faixa em marquee com as ferramentas, logo abaixo do hero. */
@@ -432,9 +432,9 @@ const tools: Tool[] = [
   {
     icon: Swords,
     tag: "FTC · Estratégia",
-    title: "Estratégia TeleOp",
-    description: "Monte o plano dos 2:00 de TeleOp em três fases, com presets e briefing para a aliança.",
-    href: "/ftc/estrategia",
+    title: "Estratégia da Aliança",
+    description: "Prancheta tática sobre a arena: robôs, trajetórias, fases da partida, reprodução e briefing para a aliança.",
+    href: "/ftc/quickbrick/alliance-strategy",
     tone: "accent",
   },
 ];

@@ -1,11 +1,13 @@
 /**
- * Ponte QuickScout → Estratégia TeleOp (/ftc/estrategia). Os dados viajam na
- * URL (nada de conta ou storage compartilhado): partida, aliança, equipes e,
- * quando houver, a projeção estatística do adversário.
+ * Ponte QuickScout → Estratégia da Aliança (/ftc/quickbrick/alliance-strategy;
+ * a rota antiga /ftc/estrategia redireciona com os mesmos parâmetros). Os
+ * dados viajam na URL (nada de conta ou storage compartilhado): partida,
+ * aliança, equipes e, quando houver, a projeção estatística do adversário.
  */
 import { z } from "zod";
 
-export const TELEOP_PATH = "/ftc/estrategia";
+export const ALLIANCE_STRATEGY_PATH = "/ftc/quickbrick/alliance-strategy";
+export const TELEOP_PATH = ALLIANCE_STRATEGY_PATH;
 
 export type TeleopPrefill = {
   season?: number;
@@ -47,7 +49,7 @@ const prefillSchema = z.object({
   oppProj: z.coerce.number().min(0).max(2000).optional(),
 });
 
-/** Lê os parâmetros na Estratégia TeleOp; qualquer coisa inválida é ignorada. */
+/** Lê os parâmetros na Estratégia da Aliança; qualquer coisa inválida é ignorada. */
 export function parseTeleopPrefill(params: URLSearchParams): TeleopPrefill | null {
   const raw = Object.fromEntries(params.entries());
   const r = prefillSchema.safeParse(raw);

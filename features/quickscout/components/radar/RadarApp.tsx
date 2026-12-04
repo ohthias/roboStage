@@ -24,6 +24,7 @@ import { EventList } from "./EventList";
 import { EventSheet } from "./EventSheet";
 import type { RadarMapHandle } from "./RadarMap";
 import { UniversalSearch } from "./UniversalSearch";
+import Header from "@/components/layout/Header";
 
 const RadarMap = dynamic(() => import("./RadarMap"), {
   ssr: false,
@@ -114,17 +115,16 @@ export default function RadarApp() {
   return (
     <div className="space-y-5">
       {/* --------------------------------------------- cabeçalho */}
-      <header className="relative isolate overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-5 py-6 shadow-[8px_8px_0_0_var(--color-secondary)] sm:px-8 sm:py-8">
+      <Header
+        type="QuickScout"
+        name="Quick"
+        highlight="Scout"
+        description="Seu radar competitivo da FTC. Encontre competições, acompanhe equipes e prepare sua próxima estratégia."
+      >
         <RadarRings />
-        <p className="stage-kicker font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-secondary">/ FTC · inteligência competitiva</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl">
-          Quick<span className="inline-block -rotate-1 bg-primary px-2 text-primary-content italic">Scout</span>
-        </h1>
-        <p className="mt-2 text-lg font-bold">Seu radar competitivo da FTC.</p>
-        <p className="mt-1 max-w-xl text-sm text-base-content/70">Encontre competições, acompanhe equipes e prepare sua próxima estratégia.</p>
         <UniversalSearch season={season} events={events} onPickEvent={(code) => setSelected(code)} className="mt-5 max-w-2xl" />
         <ContinueStrip season={season} prefs={prefs} />
-      </header>
+      </Header>
 
       <SimulatedBanner mode={res.data?.sync.mode} />
       {res.error?.state === "desativado" && !res.data && (

@@ -88,7 +88,7 @@ export const NAVIGATION = {
           { nome: "Timers", path: "timers", icon: Clock, description: "Controle o tempo de cada etapa da partida e treine no ritmo da competição.", update: true },
           { nome: "Recall", path: "recall", icon: MessageSquare, description: "Revise conceitos, memorize regras e desafie seus conhecimentos com flashcards interativos.", new: true },
           { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Da oficina à arena: confira os preparativos e não deixe nenhum detalhe para trás.", new: true },
-          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cronometre ciclos, compare resultados e descubra oportunidades para melhorar o desempenho do robô.", new: true },
+          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cada segundo conta: cronometre ciclos, registre falhas, compare tentativas e aprimore a eficiência do seu robô.", new: true },
         ],
       },
       {

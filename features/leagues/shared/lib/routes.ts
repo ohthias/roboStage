@@ -85,6 +85,7 @@ export const COMPETITION_PAGES: Record<Competicao, readonly string[]> = {
     "",
     "docs",
     "arena",
+    "cycle-test",
     "estrategia",
     "scouting",
     "score",

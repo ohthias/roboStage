@@ -1,4 +1,4 @@
-type SoundType = "start" | "warning" | "end" | "tick" | "go";
+export type SoundType = "start" | "warning" | "end" | "tick" | "go" | "cycle" | "fail" | "goal";
 
 type AudioWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
@@ -248,6 +248,71 @@ export const playSound = (type: SoundType): void => {
           duration: 0.24,
           type: "sine",
           volume: 0.22,
+        });
+
+        break;
+      }
+
+      // CYCLE — Lap Mark
+      // Bipe curto e brilhante de volta registrada (cronômetro esportivo).
+      case "cycle": {
+        tone({
+          frequency: 1318.51,
+          time: now,
+          duration: 0.09,
+          type: "triangle",
+          volume: 0.22,
+          attack: 0.003,
+        });
+
+        tone({
+          frequency: 1760,
+          time: now + 0.06,
+          duration: 0.12,
+          type: "sine",
+          volume: 0.14,
+          attack: 0.003,
+        });
+
+        break;
+      }
+
+      // FAIL — Miss Buzz
+      // Zumbido grave e descendente, curto para não atrapalhar o próximo ciclo.
+      case "fail": {
+        tone({
+          frequency: 220,
+          endFrequency: 150,
+          time: now,
+          duration: 0.22,
+          type: "square",
+          volume: 0.12,
+        });
+
+        tone({
+          frequency: 110,
+          endFrequency: 80,
+          time: now,
+          duration: 0.26,
+          type: "sine",
+          volume: 0.2,
+        });
+
+        break;
+      }
+
+      // GOAL — Target Hit
+      // Arpejo ascendente rápido: volta registrada dentro da meta.
+      case "goal": {
+        [987.77, 1318.51, 1975.53].forEach((frequency, index) => {
+          tone({
+            frequency,
+            time: now + index * 0.06,
+            duration: 0.16,
+            type: "triangle",
+            volume: 0.2,
+            attack: 0.003,
+          });
         });
 
         break;

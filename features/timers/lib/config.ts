@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Clock, ClockPlus, Coffee, Drama, Flag, Hexagon, Trophy } from "lucide-react";
+import { BookOpen, Clock, Coffee, Drama, Flag, Hexagon, LayoutGrid, Trophy } from "lucide-react";
 
-export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica" | "multiTimer";
+export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica" | "multi";
 
 export type TimerOption = {
   slug: TimerMode;
@@ -9,6 +9,8 @@ export type TimerOption = {
   description: string;
   icon: LucideIcon;
   color: string;
+  /** Selo "Novo" no catálogo. */
+  isNew?: boolean;
 };
 
 const CUSTOM: TimerOption = {
@@ -59,12 +61,13 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
       color: "accent",
     },
     {
-      slug: "multiTimer",
-      title: "Timer Múltiplo",
+      slug: "multi",
+      title: "MultiTimer",
       description:
-        "Controle múltiplo de vários timers simultaneamente para gerenciar diferentes atividades ao mesmo tempo.",
-      icon: ClockPlus,
+        "Controle vários cronômetros e contagens regressivas simultaneamente em um painel personalizável.",
+      icon: LayoutGrid,
       color: "info",
+      isNew: true,
     },
     CUSTOM,
   ],

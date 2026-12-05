@@ -254,7 +254,7 @@ export const ferramentas: Ferramenta[] = [
       "Importe logs do robô, explore dados de telemetria, identifique falhas e investigue o comportamento do hardware e da programação.",
     categoria: "Documentar",
     icon: <FileChartColumn className="w-5 h-5" />,
-    link: "/ftc/quickbrick/log-analyzer",
+    link: "/ftc/quickbrick/debug-deck",
     customContent: null,
     badge: "Novo",
   },
@@ -269,21 +269,10 @@ export const ferramentas: Ferramenta[] = [
     customContent: null,
     badge: "Novo",
   },
-  {
-    id: 16,
-    titulo: "Tactic Studio",
-    descricao:
-      "Desenhe estratégias sobre a arena, planeje trajetórias, distribua funções entre os robôs da aliança e visualize diferentes cenários de partida.",
-    categoria: "Criar",
-    icon: <Route className="w-5 h-5" />,
-    link: "/ftc/quickbrick/strategy-board",
-    customContent: null,
-    badge: "Novo",
-  },
 ];
 
 export const ferramentasPorCompeticao: Record<string, number[]> = {
   fll: [1, 2, 3, 4, 5, 6, 7],
   obr: [8, 9, 5, 6, 10, 11, 12],
-  ftc: [5, 6, 10, 13, 14, 15, 16],
+  ftc: [5, 6, 10, 13, 14, 15],
 };

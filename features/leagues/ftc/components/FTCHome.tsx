@@ -5,17 +5,23 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BookCopy,
   BookOpen,
   CalendarDays,
   ClipboardList,
+  Clock,
   Cog,
+  Cuboid,
   Flower2,
   Hexagon,
   History,
+  ListCheck,
   MapPin,
+  MessageSquare,
+  Radar,
+  RotateCcw,
   School,
   Swords,
-  Timer,
   Trophy,
   Users,
   type LucideIcon,
@@ -60,61 +66,129 @@ type FtcTool = {
 };
 
 const tools: FtcTool[] = [
+  // DESENVOLVIMENTO E ENGENHARIA
   {
-    icon: Timer,
-    tag: "Cronômetro",
-    title: "Partida BIOBUZZ",
+    icon: Cuboid,
+    tag: "Desenvolva",
+    title: "QuickBrick Studio",
     description:
-      "0:30 de AUTO, 0:08 de transição e 2:00 de TELEOP, com avisos de 1:00 e 0:20 e contador de TIPs.",
-    href: "/ftc/timers/match",
-    tone: "primary",
-    status: "Novo",
-  },
-  {
-    icon: Trophy,
-    tag: "Treino",
-    title: "Pontuador",
-    description:
-      "Conte AUTO, TIPs, FLOWERS, PARK, faltas e RP de cada treino e acompanhe a evolução das tentativas.",
-    href: "/ftc/score",
-    tone: "accent",
-    status: "Novo",
-  },
-  {
-    icon: Swords,
-    tag: "Na fila",
-    title: "Estratégia da Aliança",
-    description:
-      "Prancheta tática na arena: posicione os robôs, desenhe trajetórias por fase, reproduza a jogada e veja pontos e RP estimados.",
-    href: "/ftc/quickbrick/alliance-strategy",
+      "Explore ferramentas para projetar mecanismos, testar controles, investigar falhas e transformar ideias em soluções para o seu robô.",
+    href: "/ftc/quickbrick",
     tone: "secondary",
     status: "Novo",
   },
   {
+    icon: RotateCcw,
+    tag: "Experimente",
+    title: "Cycle Test",
+    description:
+      "Cronometre ciclos, compare tentativas e identifique oportunidades para tornar os movimentos e mecanismos do robô mais eficientes.",
+    href: "/ftc/cycle-test",
+    tone: "primary",
+    status: "Novo",
+  },
+  {
     icon: ClipboardList,
-    tag: "QuickScout",
+    tag: "Documente",
+    title: "QuickDoc",
+    description:
+      "Transforme ideias, testes e descobertas em fichas, relatórios e documentos personalizados para sua equipe.",
+    href: "/ftc/docs/quickdoc",
+    tone: "secondary",
+    status: "Novo",
+  },
+
+  // TREINAMENTO E PREPARAÇÃO
+  {
+    icon: Clock,
+    tag: "Cronometre",
+    title: "Timers",
+    description:
+      "Treine no ritmo da competição com cronômetros de partida, etapas, exercícios e atividades de preparação dos pilotos.",
+    href: "/ftc/timers",
+    tone: "primary",
+    status: "Atualizado",
+  },
+  {
+    icon: Trophy,
+    tag: "Pontue",
+    title: "Pontuador",
+    description:
+      "Simule a pontuação da BIOBUZZ, registre os resultados dos treinos e acompanhe a evolução do desempenho do robô.",
+    href: "/ftc/score",
+    tone: "accent",
+  },
+  {
+    icon: ListCheck,
+    tag: "Prepare-se",
+    title: "Confia, mas confira!",
+    description:
+      "Da oficina à arena: organize os preparativos, revise os equipamentos e garanta que nenhum detalhe fique para trás.",
+    href: "/ftc/cheklist",
+    tone: "accent",
+    status: "Novo",
+  },
+
+  // COMPETIÇÃO E ESTRATÉGIA
+  {
+    icon: Radar,
+    tag: "Investigue",
     title: "QuickScout",
     description:
-      "Radar das competições com dados oficiais da FIRST: próxima partida, ranking, OPR, comparação de equipes e simulador de alianças. Sem login.",
+      "Explore competições pelo mundo, acompanhe partidas, consulte rankings, compare equipes e simule possíveis alianças.",
     href: "/ftc/scouting",
     tone: "primary",
     status: "Novo",
   },
   {
+    icon: Swords,
+    tag: "Planeje",
+    title: "Estratégia da Aliança",
+    description:
+      "Transforme a arena em uma prancheta tática: posicione robôs, desenhe trajetórias, combine jogadas e planeje cada fase da partida.",
+    href: "/ftc/quickbrick/alliance-strategy",
+    tone: "secondary",
+    status: "Atualizado",
+  },
+
+  // CONHECIMENTO E RECURSOS
+  {
     icon: Flower2,
-    tag: "Arena",
-    title: "Elementos da arena",
-    description: "HIVE, CELLS, FLOWERS, GARDENS, POLLEN e NECTAR: o que cada um faz e quanto vale.",
+    tag: "Explore",
+    title: "Arena BIOBUZZ",
+    description:
+      "Conheça os elementos da arena, compreenda suas interações e descubra as possibilidades de pontuação da temporada.",
     href: "/ftc/arena",
     tone: "secondary",
   },
   {
-    icon: BookOpen,
-    tag: "Regras",
-    title: "Documentação",
-    description: "Competition Manual, Team Updates, Field CAD, StarterBots e resultados oficiais.",
-    href: "/ftc/docs",
+    icon: MessageSquare,
+    tag: "Aprenda",
+    title: "Recall",
+    description:
+      "Revise regras, pratique conceitos de robótica e desafie seus conhecimentos sobre a FTC com flashcards interativos.",
+    href: "/ftc/recall",
+    tone: "primary",
+    status: "Novo",
+  },
+  {
+    icon: Trophy,
+    tag: "Destaque-se",
+    title: "Award Explorer",
+    description:
+      "Explore os prêmios da FTC, compreenda os critérios de avaliação e descubra como evidenciar o trabalho da sua equipe.",
+    href: "/ftc/awards",
     tone: "accent",
+    status: "Novo",
+  },
+  {
+    icon: BookCopy,
+    tag: "Consulte",
+    title: "Documentações",
+    description:
+      "Encontre manuais, regras, rubricas, Field CAD, StarterBots e atualizações oficiais para orientar o trabalho da equipe.",
+    href: "/ftc/docs",
+    tone: "secondary",
   },
 ];
 

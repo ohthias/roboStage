@@ -81,7 +81,7 @@ export function competitionOptions(): CompetitionOption[] {
     label: NAVIGATION[key].label,
     full: COMPETICOES[key]?.full ?? NAVIGATION[key].label,
     href: `/${key}`,
-    icon: NAVIGATION[key].icon,
+    icon: ("icon" in NAVIGATION[key] ? NAVIGATION[key].icon : Trophy) as NavIcon,
   }));
 }
 
@@ -128,7 +128,7 @@ function competitionEntries(key: CompetitionKey, base: string): NavEntry[] {
         href: `${base}/${option.path}`,
         label: option.nome,
         icon: option.icon,
-        new: option.new,
+        new: "new" in option ? option.new : undefined,
         update: option.update,
       },
     });

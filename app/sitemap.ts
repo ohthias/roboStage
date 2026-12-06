@@ -34,6 +34,7 @@ const INSTITUTIONAL_ROUTES = [
   "/equipe",
   "/showlive",
   "/legal",
+  "/docs/quickdoc",
 ];
 
 /**
@@ -50,7 +51,7 @@ const QUICKBRICK_TOOLS: Record<Competition, string[]> = {
     "matriz-swot",
     "tabela-de-missoes",
   ],
-  ftc: ["simulador-de-engrenagens", "matriz-de-risco", "matriz-swot", "na-mao", "debug-deck", "pit-scan", "tatic-studio"],
+  ftc: ["simulador-de-engrenagens", "matriz-de-risco", "matriz-swot", "na-mao", "debug-deck", "alliance-strategy"],
   obr: ["criador-de-arenas", "design-de-palcos", "mapa-de-palco", "matriz-de-risco", "matriz-swot", "simulador-de-engrenagens", "reflectlab"],
 };
 

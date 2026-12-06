@@ -240,7 +240,7 @@ export const ferramentas: Ferramenta[] = [
     id: 13,
     titulo: "Na Mão",
     descricao:
-      "Teste os comandos do seu controle, visualize botões, gatilhos e eixos em tempo real e personalize o mapeamento de ações do robô.",
+      "Conecte seu controle, teste botões, gatilhos e analógicos em tempo real e organize os comandos dos pilotos.",
     categoria: "Simular",
     icon: <Gamepad2 className="w-5 h-5" />,
     link: "/ftc/quickbrick/gamepad",
@@ -254,29 +254,18 @@ export const ferramentas: Ferramenta[] = [
       "Importe logs do robô, explore dados de telemetria, identifique falhas e investigue o comportamento do hardware e da programação.",
     categoria: "Documentar",
     icon: <FileChartColumn className="w-5 h-5" />,
-    link: "/ftc/quickbrick/log-analyzer",
+    link: "/ftc/quickbrick/debug-deck",
     customContent: null,
     badge: "Novo",
   },
   {
     id: 15,
-    titulo: "PitScan",
+    titulo: "Estratégia da Aliança",
     descricao:
-      "Registre características dos robôs, mecanismos, sistemas de controle e capacidades das equipes para embasar decisões estratégicas.",
-    categoria: "Documentar",
-    icon: <ClipboardList className="w-5 h-5" />,
-    link: "/ftc/quickbrick/pit-scouting",
-    customContent: null,
-    badge: "Novo",
-  },
-  {
-    id: 16,
-    titulo: "Tactic Studio",
-    descricao:
-      "Desenhe estratégias sobre a arena, planeje trajetórias, distribua funções entre os robôs da aliança e visualize diferentes cenários de partida.",
+      "Transforme a arena em uma prancheta tática: posicione robôs, desenhe trajetórias, combine jogadas e planeje cada fase da partida com sua aliança.",
     categoria: "Criar",
     icon: <Route className="w-5 h-5" />,
-    link: "/ftc/quickbrick/strategy-board",
+    link: "/ftc/quickbrick/alliance-strategy",
     customContent: null,
     badge: "Novo",
   },
@@ -285,5 +274,5 @@ export const ferramentas: Ferramenta[] = [
 export const ferramentasPorCompeticao: Record<string, number[]> = {
   fll: [1, 2, 3, 4, 5, 6, 7],
   obr: [8, 9, 5, 6, 10, 11, 12],
-  ftc: [5, 6, 10, 13, 14, 15, 16],
+  ftc: [5, 6, 10, 13, 14, 15],
 };

@@ -1,0 +1,320 @@
+/*
+ * QuickDoc — folha do documento (pré-visualização e impressão).
+ * A folha é sempre "papel": cores fixas de impressão, independentes do tema
+ * claro/escuro da interface. Unidades reais (mm/pt) para bater com o PDF.
+ */
+
+.qd-paper {
+  --qd-ink: #1f1c18;
+  --qd-muted: #706960;
+  --qd-rule: #c4beb5;
+  --qd-head: #f4f2ee;
+  box-sizing: border-box;
+  background: #fff;
+  color: var(--qd-ink);
+  color-scheme: light;
+  font-family: Helvetica, Arial, var(--font-roboto), sans-serif;
+  font-size: 10pt;
+  line-height: 1.32;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.qd-paper *,
+.qd-paper *::before,
+.qd-paper *::after {
+  box-sizing: border-box;
+}
+.qd-paper[data-size="A5"] {
+  font-size: 9pt;
+}
+
+.qd-accent-bar {
+  height: 1.4mm;
+  background: var(--qd-accent);
+}
+.qd-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 5mm;
+  padding-top: 3.5mm;
+}
+.qd-logo {
+  max-height: 16mm;
+  max-width: 34mm;
+  object-fit: contain;
+}
+.qd-paper[data-size="A5"] .qd-logo {
+  max-height: 13mm;
+}
+.qd-kicker {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+}
+.qd-title {
+  margin: 0.4mm 0 0;
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.qd-team {
+  margin-top: 0.8mm;
+  font-size: 0.95em;
+  color: var(--qd-muted);
+}
+.qd-blank-tag {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--qd-muted);
+}
+.qd-meta {
+  margin-top: 4mm;
+  border-bottom: 0.35mm solid var(--qd-ink);
+  padding-bottom: 1mm;
+}
+
+.qd-section {
+  margin-top: 4.5mm;
+}
+.qd-section-title {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  margin: 0 0 2.5mm;
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+.qd-section-title::before {
+  content: "";
+  width: 1.6mm;
+  height: 1em;
+  background: var(--qd-accent);
+}
+.qd-section-desc {
+  margin: -1.5mm 0 2mm;
+  font-size: 0.75em;
+  color: var(--qd-muted);
+}
+
+.qd-label {
+  display: block;
+  margin-bottom: 0.8mm;
+  font-size: 0.75em;
+  font-weight: 700;
+  color: var(--qd-muted);
+}
+
+.qd-row {
+  display: flex;
+  gap: 4mm;
+  margin-bottom: 2.2mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qd-cell {
+  min-width: 0;
+  border-bottom: 0.25mm solid var(--qd-rule);
+  padding-bottom: 1mm;
+}
+.qd-cell[data-options] {
+  border-bottom: 0;
+}
+.qd-value {
+  min-height: 1.3em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qd-cell:not([data-options]) .qd-value:empty {
+  min-height: 7.5mm;
+}
+.qd-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 4mm;
+  font-size: 0.9em;
+}
+.qd-options span::before {
+  content: "";
+  display: inline-block;
+  width: 2.8mm;
+  height: 2.8mm;
+  margin-right: 1.4mm;
+  vertical-align: -0.35mm;
+  border: 0.3mm solid var(--qd-ink);
+  border-radius: 50%;
+}
+
+.qd-block {
+  margin-bottom: 3mm;
+}
+.qd-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qd-lines {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qd-lines > div {
+  height: 7.5mm;
+  border-bottom: 0.25mm solid var(--qd-rule);
+}
+.qd-paper[data-size="A5"] .qd-lines > div {
+  height: 6.5mm;
+}
+
+.qd-checks {
+  display: grid;
+  gap: 0.6mm 6mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qd-checks[data-cols="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+.qd-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 2.2mm;
+  min-height: 5mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qd-checks li[data-blank] {
+  align-items: flex-end;
+  min-height: 7.5mm;
+}
+.qd-checks li[data-blank]::after {
+  content: "";
+  flex: 1;
+  border-bottom: 0.25mm solid var(--qd-rule);
+  margin-bottom: 0.6mm;
+}
+.qd-box {
+  position: relative;
+  flex: none;
+  width: 3.2mm;
+  height: 3.2mm;
+  margin-top: 0.35mm;
+  border: 0.3mm solid var(--qd-ink);
+}
+.qd-box[data-checked]::after {
+  content: "";
+  position: absolute;
+  left: 0.85mm;
+  top: 0.05mm;
+  width: 1mm;
+  height: 2mm;
+  border: solid var(--qd-accent);
+  border-width: 0 0.55mm 0.55mm 0;
+  transform: rotate(40deg);
+}
+
+.qd-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.85em;
+}
+.qd-table th,
+.qd-table td {
+  border: 0.2mm solid var(--qd-rule);
+  padding: 1.4mm 1.8mm;
+  vertical-align: middle;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.qd-table th {
+  background: var(--qd-head);
+  font-weight: 700;
+  font-size: 0.92em;
+}
+.qd-table td {
+  height: 6.5mm;
+}
+.qd-table[data-blank] td {
+  height: 8mm;
+}
+.qd-paper[data-size="A5"] .qd-table[data-blank] td {
+  height: 7mm;
+}
+.qd-table [data-type="number"] {
+  text-align: right;
+}
+.qd-table [data-type="check"] {
+  text-align: center;
+}
+.qd-table td[data-type="check"] .qd-box {
+  display: inline-block;
+  margin: 0;
+  vertical-align: middle;
+}
+.qd-table thead {
+  display: table-header-group;
+}
+.qd-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.qd-signatures {
+  display: grid;
+  gap: 10mm;
+  margin-top: 6mm;
+  padding-top: 13mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qd-signatures div {
+  border-top: 0.3mm solid var(--qd-ink);
+  padding-top: 1.2mm;
+  text-align: center;
+  font-size: 0.75em;
+  color: var(--qd-muted);
+}
+.qd-footer {
+  margin-top: 6mm;
+  border-top: 0.25mm solid var(--qd-rule);
+  padding-top: 1.2mm;
+  font-size: 0.7em;
+  color: var(--qd-muted);
+}
+
+/* ------------------------------------------------------- impressão */
+
+.qd-print-root {
+  display: none;
+}
+
+/* Só durante a impressão do QuickDoc (atributo posto no beforeprint): o CSS
+   continua carregado em outras páginas depois de navegar pelo app. */
+@media print {
+  body[data-qd-printing] > *:not(.qd-print-root) {
+    display: none !important;
+  }
+  html:has(body[data-qd-printing]),
+  body[data-qd-printing] {
+    background: #fff !important;
+  }
+  .qd-print-root {
+    display: block;
+  }
+  .qd-print-root .qd-paper {
+    width: auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  .qd-print-root .qd-footer {
+    display: none;
+  }
+}

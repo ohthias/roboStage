@@ -12,6 +12,11 @@ export enum Category {
   OBR_RESCUE = 'Área de Resgate',
   OBR_STRATEGY = 'Estratégia de Prova',
   OBR_ARTISTIC = 'Robótica Artística',
+  // FTC
+  FTC_MECHANICS = 'Mecânica e Estrutura',
+  FTC_SENSORS = 'Sensores',
+  FTC_PROGRAMMING = 'Programação',
+  FTC_STRATEGY = 'Estratégia de Prova',
 }
 
 export interface Question {

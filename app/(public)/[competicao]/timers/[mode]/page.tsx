@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import RobotGame from "@/features/timers/components/views/RobotGame";
@@ -7,6 +8,7 @@ import { ObrRound } from "@/features/timers/components/views/ObrRound";
 import { FtcMatch } from "@/features/timers/components/views/FtcMatch";
 import { Pomodoro } from "@/features/timers/components/views/Pomodoro";
 import { ArtisticaStage } from "@/features/timers/components/views/ArtisticaStage";
+import { MultiTimer } from "@/features/timers/components/views/MultiTimer";
 import { getTimers } from "@/features/timers/lib/config";
 
 type Props = {
@@ -15,6 +17,20 @@ type Props = {
     mode: string;
   }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { competicao, mode } = await params;
+  const timer = getTimers(competicao).find((t) => t.slug === mode);
+  if (!timer) return {};
+  if (mode === "multi") {
+    return {
+      title: "MultiTimer | Timers | RoboStage",
+      description:
+        "Controle vários cronômetros e contagens regressivas simultaneamente, organize seus treinamentos e acompanhe diferentes atividades em um único painel. Vários tempos. Um só controle.",
+    };
+  }
+  return { title: `${timer.title} | Timers | RoboStage`, description: timer.description };
+}
 
 export default async function TimerPage({ params }: Props) {
   const { competicao, mode } = await params;
@@ -45,6 +61,9 @@ export default async function TimerPage({ params }: Props) {
 
     case "artistica":
       return <ArtisticaStage backHref={backHref} />;
+
+    case "multi":
+      return <MultiTimer backHref={backHref} />;
 
     default:
       notFound();

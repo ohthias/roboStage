@@ -17,6 +17,7 @@ export const PUBLIC_DIRS = {
   brand: "/brand",
   audio: "/audio",
   docs: "/files/docs",
+  quickscout: "/data/quickscout",
   downloads: "/files/downloads",
   anatixPybricks: "/files/anatix/pybricks",
   missions: "/images/missions",

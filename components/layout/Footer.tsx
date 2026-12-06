@@ -26,11 +26,13 @@ const GROUPS: FooterGroup[] = [
     title: "Ferramentas",
     links: [
       { label: "QuickBrick Studio", href: "/fll/quickbrick" },
+      { label: "QuickScout", href: "/ftc/scouting" },
+      { label: "QuickDoc", href: "/ftc/docs/quickdoc" },
       { label: "Pontuadores", href: "/fll/score" },
       { label: "Recall", href: "/fll/recall" },
       { label: "LabTest", href: "/labtest" },
       { label: "Anatix", href: "/anatix" },
-      { label: "Stagebook", href: "/stagebook" },
+      { label: "Engrena", href: "/engrena" },
       { label: "ShowLive", href: "/showlive" },
     ],
     sub: {
@@ -56,6 +58,7 @@ const GROUPS: FooterGroup[] = [
       { label: "Notícias", href: "/news" },
       { label: "Changelog", href: "/changelog" },
       { label: "Roboticar", href: "/roboticar" },
+      { label: "Every Stage Matters", href: "/every-stage-matters" },
       { label: "Assets da marca", href: "/assets", icon: <SwatchBook size={15} className={icon} aria-hidden /> },
       { label: "Apoie o projeto", href: "/sponsors", icon: <Heart size={15} className={icon} aria-hidden /> },
     ],

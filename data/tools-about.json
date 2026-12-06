@@ -1,13 +1,13 @@
 [
   {
     "name": "QuickBrick Studio",
-    "competitions": ["fll", "obr"],
+    "competitions": ["fll", "obr", "ftc"],
     "category": "planning",
     "description": "Conjunto de ferramentas para criar, simular e documentar as estratégias do robô ao longo da temporada. Reúne editores visuais, matrizes de análise, simuladores de trajetória e o caderno do robô, ajudando a equipe a planejar, testar e registrar decisões técnicas.",
     "details": [
       {
         "title": "Quais ferramentas fazem parte do QuickBrick Studio?",
-        "content": "Estratégias: desenhe diretamente sobre a imagem do tapete e planeje cada movimento do robô.\nMatriz SWOT das Missões: organize as missões da temporada em Forças, Fraquezas, Oportunidades e Ameaças.\nMapa de Calor de Missões: visualize as regiões mais problemáticas do tapete de forma interativa.\nSharks Simulator: simule trajetórias com waypoints, controle de velocidade e configuração do robô, inclusive no celular (desenvolvido pela equipe Sharks).\nMatriz de Risco: identifique e avalie riscos que podem comprometer o desempenho do robô.\nMatriz SWOT: analise o robô como um todo, indo além das missões.\nTabela de Análise de Missões: organize e analise as missões de cada temporada de forma prática.\nCriador de Arenas (OBR): monte o percurso e a sala de resgate da modalidade prática.\nCaderno do Robô: registre as versões do robô, projetos 3D do Studio 2.0 e diagramas de estratégia no Dashboard."
+        "content": "Estratégias: desenhe diretamente sobre a imagem do tapete e planeje cada movimento do robô.\nMatriz SWOT das Missões: organize as missões da temporada em Forças, Fraquezas, Oportunidades e Ameaças.\nMapa de Calor de Missões: visualize as regiões mais problemáticas do tapete de forma interativa.\nSharks Simulator: simule trajetórias com waypoints, controle de velocidade e configuração do robô, inclusive no celular (desenvolvido pela equipe Sharks).\nMatriz de Risco: identifique e avalie riscos que podem comprometer o desempenho do robô.\nMatriz SWOT: analise o robô como um todo, indo além das missões.\nTabela de Análise de Missões: organize e analise as missões de cada temporada de forma prática.\nCriador de Arenas (OBR): monte o percurso e a sala de resgate da modalidade prática.\nCaderno do Robô: registre as versões do robô, projetos 3D do Studio 2.0 e diagramas de estratégia no Dashboard.\nNa Mão (FTC): conecte o controle por USB ou Bluetooth, teste botões, gatilhos e analógicos em tempo real, diagnostique desvios e monte a ficha de comandos dos pilotos.\nEstratégia da Aliança (FTC): prancheta tática sobre a arena BIOBUZZ para posicionar robôs, desenhar trajetórias, planejar cada fase, reproduzir a jogada e apresentar o briefing ao parceiro."
       },
       {
         "title": "Para que serve?",

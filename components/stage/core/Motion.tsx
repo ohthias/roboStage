@@ -566,7 +566,7 @@ const CONFETTI_COLORS = ["var(--color-primary)", "var(--color-secondary)", "var(
  * confetti() — explosão de confete nas cores da marca a partir de um ponto
  * (ou do elemento clicado). Não roda com prefers-reduced-motion.
  */
-export function confetti(origin?: { x: number; y: number } | HTMLElement, amount = 70) {
+export function confetti(origin?: { x: number; y: number } | HTMLElement, amount = 200) {
   if (typeof window === "undefined") return;
   if (prefersReducedMotion()) return;
   let x = window.innerWidth / 2;

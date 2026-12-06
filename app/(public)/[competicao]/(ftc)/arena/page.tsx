@@ -272,8 +272,8 @@ export default async function ArenaPage({ params }: Params) {
             ))}
           </div>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/ftc/estrategia" className={`btn btn-primary ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)]`}>
-              Montar a estratégia do TELEOP <ArrowRight size={17} />
+            <Link href="/ftc/quickbrick/alliance-strategy" className={`btn btn-primary ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)]`}>
+              Montar a estratégia da aliança <ArrowRight size={17} />
             </Link>
             <a href={SEASON.manualHtmlUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
               Competition Manual <ArrowUpRight size={17} />

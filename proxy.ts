@@ -7,9 +7,12 @@ const publicRoutePatterns = [
   "/about(.*)",
   "/assets(.*)",
   "/changelog(.*)",
+  // QuickDoc: gerador de documentos público (tudo local, sem API).
+  "/docs/quickdoc(.*)",
   "/fll(.*)",
   "/ftc(.*)",
   "/obr(.*)",
+  "/wro(.*)",
   "/help(.*)",
   "/labtest(.*)",
   "/equipe(.*)",
@@ -21,12 +24,14 @@ const publicRoutePatterns = [
   "/api/data/fllDocs(.*)",
   "/api/data/obrDocs(.*)",
   "/api/data/ftcDocs(.*)",
-  // Proxy com cache para a API pública da FTCScout (Scouting FTC).
-  "/api/data/ftcscout(.*)",
+  // QuickScout: endpoints públicos e controlados (a chave da FIRST fica no servidor).
+  "/api/quickscout(.*)",
   "/api/data/toolsAbout(.*)",
   "/api/webhooks(.*)",
   "/api/revalidate(.*)",
   "/data/_file(.*)",
+  // Mapa-base do QuickScout (GeoJSON estático em public/).
+  "/data/quickscout(.*)",
   "/roboticar(.*)",
   "/anatix(.*)",
   "/robostage-canopy(.*)",
@@ -135,7 +140,7 @@ export default clerkMiddleware(async (auth, req) => {
 export const config = {
   matcher: [
     // Ignora internos do Next.js e arquivos estáticos (por extensão).
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|mp3|csv|docx?|xlsx?|zip|webmanifest)).*)",
     // Sempre roda para rotas de API.
     "/(api|trpc)(.*)",
   ],

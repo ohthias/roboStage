@@ -35,6 +35,39 @@ export const MATCH_TIMING = {
 
 export const MATCH_TOTAL_SECONDS = MATCH_TIMING.auto + MATCH_TIMING.transition + MATCH_TIMING.teleop;
 
+/**
+ * Fases usadas no planejamento estratégico (Estratégia da Aliança). As
+ * oficiais (`official: true`) são as do manual: AUTO, transição e TELEOP. As
+ * três partes do TELEOP são divisões só de planejamento, alinhadas às janelas
+ * do relógio (1:00 libera as FLOWERS, 0:20 é o aviso final).
+ */
+export type StrategyPhaseKey = "auto" | "transition" | "cycles" | "flowers" | "final";
+
+export type StrategyPhase = {
+  key: StrategyPhaseKey;
+  label: string;
+  short: string;
+  /** relógio da partida no início → fim da fase */
+  time: string;
+  seconds: number;
+  /** fase oficial da partida (manual) ou subdivisão de planejamento */
+  official: boolean;
+  /** fase oficial a que pertence */
+  period: "AUTO" | "TRANSIÇÃO" | "TELEOP";
+  /** pilotos no controle? (no AUTO e na transição, não) */
+  drivers: boolean;
+  /** metas que fazem sentido nesta fase */
+  goals: readonly ("leave" | "autoPark" | "autoTips" | "tips" | "cell" | "flower" | "bottomNectar" | "garden" | "park")[];
+};
+
+export const STRATEGY_PHASES: readonly StrategyPhase[] = [
+  { key: "auto", label: "Autonomous", short: "AUTO", time: "0:30 → 0:00", seconds: MATCH_TIMING.auto, official: true, period: "AUTO", drivers: false, goals: ["leave", "autoTips", "autoPark"] },
+  { key: "transition", label: "Transição", short: "Troca", time: "0:08 → 0:01", seconds: MATCH_TIMING.transition, official: true, period: "TRANSIÇÃO", drivers: false, goals: [] },
+  { key: "cycles", label: "TeleOp — Ciclos", short: "Ciclos", time: "2:00 → 1:00", seconds: MATCH_TIMING.teleop - MATCH_TIMING.flowerWindow, official: false, period: "TELEOP", drivers: true, goals: ["tips", "garden"] },
+  { key: "flowers", label: "TeleOp — Flowers", short: "FLOWERS", time: "1:00 → 0:20", seconds: MATCH_TIMING.flowerWindow - MATCH_TIMING.finalWarning, official: false, period: "TELEOP", drivers: true, goals: ["tips", "flower", "bottomNectar", "garden"] },
+  { key: "final", label: "TeleOp — Fechamento", short: "Fechamento", time: "0:20 → 0:00", seconds: MATCH_TIMING.finalWarning, official: false, period: "TELEOP", drivers: true, goals: ["tips", "cell", "flower", "garden", "park"] },
+];
+
 /* ------------------------------------------------------------ pontos */
 
 /** Tabela 10-2 do manual. */

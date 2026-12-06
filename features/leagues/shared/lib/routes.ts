@@ -31,6 +31,7 @@ export const SITE_PAGES = [
   "/showlive",
   "/sponsors",
   "/engrena",
+  "/docs/quickdoc",
 ] as const;
 
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
@@ -84,6 +85,7 @@ export const COMPETITION_PAGES: Record<Competicao, readonly string[]> = {
     "",
     "docs",
     "arena",
+    "cycle-test",
     "estrategia",
     "scouting",
     "score",

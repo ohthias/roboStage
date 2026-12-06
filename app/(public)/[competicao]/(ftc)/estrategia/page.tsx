@@ -1,48 +1,33 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { notFound, permanentRedirect } from "next/navigation";
+import { ALLIANCE_STRATEGY_PATH } from "@/features/quickscout/lib/teleop-link";
 
-import StrategyBuilder from "@/features/leagues/ftc/components/StrategyBuilder";
-import { AnimatedBackground } from "@/features/home/components/shared";
-import "@/features/home/components/home.css";
-import Header from "@/components/layout/Header";
+type Params = {
+  params: Promise<{ competicao: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-type Params = { params: Promise<{ competicao: string }> };
+export const metadata: Metadata = {
+  title: { absolute: "Estratégia da Aliança | FTC | RoboStage" },
+  alternates: { canonical: ALLIANCE_STRATEGY_PATH },
+  robots: { index: false },
+};
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { competicao } = await params;
-  if (competicao !== "ftc") return {};
-  const description =
-    "Monte o plano da aliança para o TELEOP da BIOBUZZ na fila da partida: funções por fase, metas por robô, pontos e RP estimados e briefing para o técnico.";
-  return {
-    title: { absolute: "Estratégia TeleOp | FTC BIOBUZZ | RoboStage" },
-    description,
-    alternates: { canonical: "/ftc/estrategia" },
-    openGraph: {
-      title: "Estratégia TeleOp | RoboStage",
-      description,
-      url: "/ftc/estrategia",
-      type: "website",
-    },
-  };
-}
-
-export default async function EstrategiaPage({ params }: Params) {
+/**
+ * Rota antiga do montador de estratégia do TELEOP. A ferramenta virou a
+ * Estratégia da Aliança no QuickBrick Studio; links salvos (inclusive os do
+ * QuickScout, com ?from=quickscout&…) continuam funcionando com os mesmos
+ * parâmetros. Planos salvos pelo montador antigo neste aparelho são
+ * convertidos na primeira abertura.
+ */
+export default async function EstrategiaPage({ params, searchParams }: Params) {
   const { competicao } = await params;
   if (competicao !== "ftc") notFound();
-
-  return (
-    <main className="mx-auto max-w-6xl w-full py-8 space-y-8 px-4">
-      <Header
-        type="Estratégia"
-        name="Estratégia"
-        highlight="TeleOp"
-        description="Feito para a fila da partida: escolha um plano rápido, ajuste a função de cada robô nas três fases do TELEOP
-            e saia com o briefing pronto para o técnico. Os planos ficam salvos neste aparelho."
-      />
-
-      <StrategyBuilder />
-    </main>
-  );
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(await searchParams)) {
+    if (typeof v === "string") query.set(k, v);
+    else if (Array.isArray(v) && v[0]) query.set(k, v[0]);
+  }
+  const qs = query.toString();
+  permanentRedirect(qs ? `${ALLIANCE_STRATEGY_PATH}?${qs}` : ALLIANCE_STRATEGY_PATH);
 }

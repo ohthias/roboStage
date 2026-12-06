@@ -5,17 +5,23 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BookCopy,
   BookOpen,
   CalendarDays,
   ClipboardList,
+  Clock,
   Cog,
+  Cuboid,
   Flower2,
   Hexagon,
   History,
+  ListCheck,
   MapPin,
+  MessageSquare,
+  Radar,
+  RotateCcw,
   School,
   Swords,
-  Timer,
   Trophy,
   Users,
   type LucideIcon,
@@ -60,61 +66,129 @@ type FtcTool = {
 };
 
 const tools: FtcTool[] = [
+  // DESENVOLVIMENTO E ENGENHARIA
   {
-    icon: Timer,
-    tag: "Cronômetro",
-    title: "Partida BIOBUZZ",
+    icon: Cuboid,
+    tag: "Desenvolva",
+    title: "QuickBrick Studio",
     description:
-      "0:30 de AUTO, 0:08 de transição e 2:00 de TELEOP, com avisos de 1:00 e 0:20 e contador de TIPs.",
-    href: "/ftc/timers/match",
-    tone: "primary",
-    status: "Novo",
-  },
-  {
-    icon: Trophy,
-    tag: "Treino",
-    title: "Pontuador",
-    description:
-      "Conte AUTO, TIPs, FLOWERS, PARK, faltas e RP de cada treino e acompanhe a evolução das tentativas.",
-    href: "/ftc/score",
-    tone: "accent",
-    status: "Novo",
-  },
-  {
-    icon: Swords,
-    tag: "Na fila",
-    title: "Estratégia TeleOp",
-    description:
-      "Divida o TELEOP em fases, dê uma função a cada robô e veja pontos e RP estimados antes de entrar.",
-    href: "/ftc/estrategia",
+      "Explore ferramentas para projetar mecanismos, testar controles, investigar falhas e transformar ideias em soluções para o seu robô.",
+    href: "/ftc/quickbrick",
     tone: "secondary",
     status: "Novo",
   },
   {
-    icon: ClipboardList,
-    tag: "Scouting",
-    title: "Scouting + alianças",
+    icon: RotateCcw,
+    tag: "Experimente",
+    title: "Cycle Test",
     description:
-      "Importa ranking, agenda e OPR da FTCScout, soma as anotações dos seus scouts e sugere as melhores duplas para os playoffs.",
+      "Cronometre ciclos, compare tentativas e identifique oportunidades para tornar os movimentos e mecanismos do robô mais eficientes.",
+    href: "/ftc/cycle-test",
+    tone: "primary",
+    status: "Novo",
+  },
+  {
+    icon: ClipboardList,
+    tag: "Documente",
+    title: "QuickDoc",
+    description:
+      "Transforme ideias, testes e descobertas em fichas, relatórios e documentos personalizados para sua equipe.",
+    href: "/ftc/docs/quickdoc",
+    tone: "secondary",
+    status: "Novo",
+  },
+
+  // TREINAMENTO E PREPARAÇÃO
+  {
+    icon: Clock,
+    tag: "Cronometre",
+    title: "Timers",
+    description:
+      "Treine no ritmo da competição com cronômetros de partida, etapas, exercícios e atividades de preparação dos pilotos.",
+    href: "/ftc/timers",
+    tone: "primary",
+    status: "Atualizado",
+  },
+  {
+    icon: Trophy,
+    tag: "Pontue",
+    title: "Pontuador",
+    description:
+      "Simule a pontuação da BIOBUZZ, registre os resultados dos treinos e acompanhe a evolução do desempenho do robô.",
+    href: "/ftc/score",
+    tone: "accent",
+  },
+  {
+    icon: ListCheck,
+    tag: "Prepare-se",
+    title: "Confia, mas confira!",
+    description:
+      "Da oficina à arena: organize os preparativos, revise os equipamentos e garanta que nenhum detalhe fique para trás.",
+    href: "/ftc/cheklist",
+    tone: "accent",
+    status: "Novo",
+  },
+
+  // COMPETIÇÃO E ESTRATÉGIA
+  {
+    icon: Radar,
+    tag: "Investigue",
+    title: "QuickScout",
+    description:
+      "Explore competições pelo mundo, acompanhe partidas, consulte rankings, compare equipes e simule possíveis alianças.",
     href: "/ftc/scouting",
     tone: "primary",
     status: "Novo",
   },
   {
+    icon: Swords,
+    tag: "Planeje",
+    title: "Estratégia da Aliança",
+    description:
+      "Transforme a arena em uma prancheta tática: posicione robôs, desenhe trajetórias, combine jogadas e planeje cada fase da partida.",
+    href: "/ftc/quickbrick/alliance-strategy",
+    tone: "secondary",
+    status: "Atualizado",
+  },
+
+  // CONHECIMENTO E RECURSOS
+  {
     icon: Flower2,
-    tag: "Arena",
-    title: "Elementos da arena",
-    description: "HIVE, CELLS, FLOWERS, GARDENS, POLLEN e NECTAR: o que cada um faz e quanto vale.",
+    tag: "Explore",
+    title: "Arena BIOBUZZ",
+    description:
+      "Conheça os elementos da arena, compreenda suas interações e descubra as possibilidades de pontuação da temporada.",
     href: "/ftc/arena",
     tone: "secondary",
   },
   {
-    icon: BookOpen,
-    tag: "Regras",
-    title: "Documentação",
-    description: "Competition Manual, Team Updates, Field CAD, StarterBots e resultados oficiais.",
-    href: "/ftc/docs",
+    icon: MessageSquare,
+    tag: "Aprenda",
+    title: "Recall",
+    description:
+      "Revise regras, pratique conceitos de robótica e desafie seus conhecimentos sobre a FTC com flashcards interativos.",
+    href: "/ftc/recall",
+    tone: "primary",
+    status: "Novo",
+  },
+  {
+    icon: Trophy,
+    tag: "Destaque-se",
+    title: "Award Explorer",
+    description:
+      "Explore os prêmios da FTC, compreenda os critérios de avaliação e descubra como evidenciar o trabalho da sua equipe.",
+    href: "/ftc/awards",
     tone: "accent",
+    status: "Novo",
+  },
+  {
+    icon: BookCopy,
+    tag: "Consulte",
+    title: "Documentações",
+    description:
+      "Encontre manuais, regras, rubricas, Field CAD, StarterBots e atualizações oficiais para orientar o trabalho da equipe.",
+    href: "/ftc/docs",
+    tone: "secondary",
   },
 ];
 
@@ -134,9 +208,9 @@ const steps = [
     icon: Swords,
     title: "Combine o plano na fila",
     description:
-      "Com o parceiro do lado, distribua funções por fase do TELEOP e saia com um resumo para o técnico.",
+      "Com o parceiro do lado, desenhe a jogada na arena, distribua funções por fase e mostre o briefing em tela cheia.",
     detail: "Plano em 2 minutos",
-    href: "/ftc/estrategia",
+    href: "/ftc/quickbrick/alliance-strategy",
     link: "Montar estratégia",
   },
   {
@@ -144,10 +218,10 @@ const steps = [
     icon: Users,
     title: "Escolha bem a aliança",
     description:
-      "Com os dados da FTCScout e as anotações do evento, veja quem completa o seu robô e simule a seleção dos playoffs.",
+      "Com os dados oficiais da FIRST no QuickScout, compare equipes, veja parceiros recomendados e simule a seleção dos playoffs.",
     detail: "Duplas por dados",
     href: "/ftc/scouting",
-    link: "Abrir scouting",
+    link: "Abrir QuickScout",
   },
 ];
 
@@ -476,7 +550,7 @@ function ToolsSection() {
               title="Feitas para o"
               highlight="dia do campeonato."
               highlightTone="accent"
-              description="Funcionam no celular, sem login. O scouting e os planos ficam salvos no aparelho e podem ser exportados para o resto da equipe."
+              description="Funcionam no celular, sem login. Os planos e as suas preferências ficam salvos no aparelho."
             />
             <ButtonLink
               href="/ftc/docs"
@@ -601,17 +675,17 @@ function FinalCta() {
                 iconRight={<ArrowRight size={18} />}
                 className="text-secondary-content hover:bg-secondary-content/10"
               >
-                Scouting
+                QuickScout
               </ButtonLink>
               <ButtonLink
-                href="/ftc/estrategia"
+                href="/ftc/quickbrick/alliance-strategy"
                 tone="ghost"
                 size="lg"
                 shape="rounded"
                 iconRight={<ArrowRight size={18} />}
                 className="text-secondary-content hover:bg-secondary-content/10"
               >
-                Estratégia TeleOp
+                Estratégia da Aliança
               </ButtonLink>
             </div>
           </div>

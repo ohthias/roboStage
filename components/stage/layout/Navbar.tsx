@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "../lib";
 import { ButtonLink } from "../core/Button";
 import { Logo } from "./Brand";
+import { navLinkClass } from "./NavMenu";
 
 /* ------------------------------------------------------------------ */
 /*  Navbar — barra fixa do site: logo, links com hover vermelho        */
@@ -14,24 +15,53 @@ import { Logo } from "./Brand";
 
 export type NavLink = { label: string; href: string; active?: boolean };
 
-export function ThemeToggle({ className }: { className?: string }) {
-  const [dark, setDark] = useState(false);
+const THEMES = { light: "lightScheme", dark: "darkScheme" } as const;
+
+function themeStore(kind: "local" | "session"): Storage | null {
+  try {
+    return kind === "session" ? window.sessionStorage : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/* O tema vive no atributo data-theme do <html>; o botão só o observa. */
+function subscribeTheme(onChange: () => void) {
+  const obs = new MutationObserver(onChange);
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => obs.disconnect();
+}
+const isDarkTheme = () => document.documentElement.dataset.theme === THEMES.dark;
+
+/**
+ * Alternador claro/escuro. Na montagem, reaplica o tema salvo em `storage`
+ * (padrão: localStorage) na chave `storageKey`.
+ */
+export function ThemeToggle({
+  className,
+  storage = "local",
+  storageKey = "theme",
+}: {
+  className?: string;
+  storage?: "local" | "session";
+  storageKey?: string;
+}) {
+  const dark = useSyncExternalStore(subscribeTheme, isDarkTheme, () => false);
   useEffect(() => {
-    setDark(document.documentElement.dataset.theme === "darkScheme");
-  }, []);
+    const saved = themeStore(storage)?.getItem(storageKey);
+    if (saved === THEMES.light || saved === THEMES.dark) document.documentElement.dataset.theme = saved;
+  }, [storage, storageKey]);
   const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.dataset.theme = next ? "darkScheme" : "lightScheme";
-    try {
-      localStorage.setItem("theme", next ? "darkScheme" : "lightScheme");
-    } catch {}
+    const next = dark ? THEMES.light : THEMES.dark;
+    document.documentElement.dataset.theme = next;
+    themeStore(storage)?.setItem(storageKey, next);
   };
   return (
     <button
       type="button"
       onClick={toggle}
       aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
+      aria-pressed={dark}
       className={cn("btn btn-circle btn-ghost btn-sm rounded-full! text-base-content/70 hover:text-base-content", className)}
     >
       {dark ? <Sun size={18} /> : <Moon size={18} />}
@@ -78,10 +108,7 @@ export function Navbar({
               <Link
                 href={l.href}
                 aria-current={l.active ? "page" : undefined}
-                className={cn(
-                  "inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-all duration-200 ease-out",
-                  l.active ? "bg-primary/10 text-primary" : "text-base-content/70 hover:bg-primary/10 hover:text-primary",
-                )}
+                className={navLinkClass(l.active, "px-2.5")}
               >
                 {l.label}
               </Link>

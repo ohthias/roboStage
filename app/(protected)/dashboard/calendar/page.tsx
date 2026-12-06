@@ -1,3 +1,4 @@
+import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
 import { listEventsInRange } from "@/features/stagebook/calendar/actions";
 import { CalendarView } from "@/features/stagebook/calendar/components/calendar-view";
 import { listMyTeams } from "@/features/stagebook/actions/teams";
@@ -71,20 +72,29 @@ export default async function CalendarPage({
     milestone: e.milestoneId ? (milestoneById.get(e.milestoneId) ?? null) : null,
   });
 
+  // Números do cabeçalho: eventos do mês exibido, de hoje e a próxima competição.
+  const monthKey = dateKey(monthStart).slice(0, 7);
+  const monthCount = events.filter((e) => dateKey(e.startAt).slice(0, 7) === monthKey).length;
+  const nextCompetition = nextOfType(events, "competicao");
+
   return (
-    <section className="min-h-full bg-base-100 px-4 py-8 text-base-content sm:px-6 lg:px-8 space-y-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight text-primary sm:text-4xl">
-            Calendário
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/60 sm:text-base">
-            Acompanhe os eventos e atividades suas ou da sua equipe, visualize
-            os compromissos do mês e gerencie sua agenda de forma eficiente.
-          </p>
+    <PageShell width="full">
+      <PageHeader
+        kicker={scope.type === "team" ? "Organizar · equipe" : "Organizar · espaço pessoal"}
+        title="Calendário"
+        sticker="flower"
+        description="Treinos, reuniões, prazos e competições do mês. Clique num dia para ver a agenda; dois cliques criam um evento."
+      >
+        <div className="flex flex-wrap gap-3">
+          <HeaderStat filled label={monthCount === 1 ? "evento no mês" : "eventos no mês"} value={monthCount} />
+          <HeaderStat label="hoje" value={todayEvents.length} />
+          <HeaderStat
+            label={nextCompetition ? `competição · ${clip(nextCompetition.title, 22)}` : "sem competição no período"}
+            value={nextCompetition ? fmtShort(nextCompetition.startAt) : "—"}
+          />
         </div>
-      </header>
-      
+      </PageHeader>
+
       <CalendarView
         monthStart={dateKey(monthStart)}
         gridStart={dateKey(gridStart)}
@@ -106,6 +116,17 @@ export default async function CalendarPage({
         selectedTeamIds={selectedTeamIds}
         activeTeamId={scope.type === "team" ? scope.teamId : null}
       />
-    </section>
+    </PageShell>
   );
 }
+
+function nextOfType<T extends { type: string; startAt: Date }>(list: T[], type: string) {
+  const now = Date.now();
+  return list
+    .filter((e) => e.type === type && e.startAt.getTime() >= now)
+    .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())[0];
+}
+
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+const fmtShort = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });

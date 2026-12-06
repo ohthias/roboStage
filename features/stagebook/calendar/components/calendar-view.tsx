@@ -6,10 +6,14 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarRange,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Lock,
   MapPin,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Users,
   X,
@@ -20,6 +24,7 @@ import { EVENT_TYPES, EVENT_TYPE_COLOR } from "../lib/constants";
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
+import { IconButton, Segmented, ToolBadge, ToolButton, ToolEmpty, cn } from "@/components/stage";
 
 export type CalendarEventClient = {
   id: string;
@@ -41,9 +46,13 @@ export type CalendarEventClient = {
   milestone?: MilestoneDTO | null;
 };
 
+type View = "month" | "week" | "day";
+
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const TYPE_COLOR = EVENT_TYPE_COLOR;
+
+const colorOf = (event: CalendarEventClient) => event.color || TYPE_COLOR[event.type] || TYPE_COLOR.outro;
 
 function toDateKey(iso: string) {
   return iso.slice(0, 10);
@@ -57,12 +66,15 @@ function dateFromKey(key: string) {
   return new Date(`${key}T00:00:00Z`);
 }
 
+const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+function timeLabel(event: CalendarEventClient) {
+  if (event.allDay) return "Dia inteiro";
+  return event.endAt ? `${fmtTime(event.startAt)} – ${fmtTime(event.endAt)}` : fmtTime(event.startAt);
+}
+
 function formatMonthLabel(date: Date) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 export function CalendarView({
@@ -85,15 +97,11 @@ export function CalendarView({
   const router = useRouter();
   const month = dateFromKey(monthStart);
   const [modalState, setModalState] = useState<
-    | { mode: "create"; date: string }
-    | { mode: "edit"; event: CalendarEventClient }
-    | null
+    { mode: "create"; date: string } | { mode: "edit"; event: CalendarEventClient } | null
   >(null);
-  const [isTodayPanelOpen, setIsTodayPanelOpen] = useState(false);
+  const [isAgendaOpen, setIsAgendaOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [calendarView, setCalendarView] = useState<"month" | "week" | "day">(
-    "month",
-  );
+  const [calendarView, setCalendarView] = useState<View>("month");
   const teamsDropdownRef = useRef<HTMLDetailsElement>(null);
   const todayKey = new Date().toISOString().slice(0, 10);
 
@@ -103,10 +111,8 @@ export function CalendarView({
         teamsDropdownRef.current?.removeAttribute("open");
       }
     }
-
     document.addEventListener("pointerdown", closeTeamsDropdown);
-    return () =>
-      document.removeEventListener("pointerdown", closeTeamsDropdown);
+    return () => document.removeEventListener("pointerdown", closeTeamsDropdown);
   }, []);
 
   const days = useMemo(() => {
@@ -134,21 +140,27 @@ export function CalendarView({
   }, [days, events]);
 
   const agendaDateKey = selectedDate ?? todayKey;
-  const agendaEvents = selectedDate
-    ? (eventsByDay.get(selectedDate) ?? [])
-    : todayEvents;
-  const viewAnchor = new Date(
-    `${selectedDate ?? dateKey(month)}T12:00:00Z`,
-  );
+  const agendaEvents = selectedDate ? (eventsByDay.get(selectedDate) ?? []) : todayEvents;
+  const viewAnchor = new Date(`${selectedDate ?? dateKey(month)}T12:00:00Z`);
   const weekStart = new Date(viewAnchor);
-  weekStart.setUTCDate(
-    weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7),
-  );
+  weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
   const weekDays = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(weekStart);
     day.setUTCDate(day.getUTCDate() + index);
     return day;
   });
+
+  /** Evento de outra equipe (não a ativa) só é visto, não editado. */
+  const canEdit = (event: CalendarEventClient) => !event.teamId || event.teamId === activeTeamId;
+
+  function openEvent(event: CalendarEventClient) {
+    if (canEdit(event)) setModalState({ mode: "edit", event });
+  }
+
+  function selectDay(key: string) {
+    setSelectedDate(key);
+    setIsAgendaOpen(true);
+  }
 
   function toggleTeam(teamId: string) {
     const nextTeamIds = selectedTeamIds.includes(teamId)
@@ -173,114 +185,88 @@ export function CalendarView({
       next.setUTCDate(next.getUTCDate() + offset);
     }
     const param = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
-    setSelectedDate(
-      calendarView === "month" ? null : dateKey(next),
-    );
+    setSelectedDate(calendarView === "month" ? null : dateKey(next));
     const params = new URLSearchParams({ month: param });
-    if (selectedTeamIds.length > 0)
-      params.set("teams", selectedTeamIds.join(","));
+    if (selectedTeamIds.length > 0) params.set("teams", selectedTeamIds.join(","));
     router.push(`/dashboard/calendar?${params.toString()}`);
   }
 
   function goToday() {
     setSelectedDate(calendarView === "month" ? null : todayKey);
     const params = new URLSearchParams();
-    if (selectedTeamIds.length > 0)
-      params.set("teams", selectedTeamIds.join(","));
-    router.push(
-      `/dashboard/calendar${params.size ? `?${params.toString()}` : ""}`,
-    );
+    if (selectedTeamIds.length > 0) params.set("teams", selectedTeamIds.join(","));
+    router.push(`/dashboard/calendar${params.size ? `?${params.toString()}` : ""}`);
   }
 
+  const periodLabel =
+    calendarView === "month"
+      ? formatMonthLabel(month)
+      : calendarView === "week"
+        ? `${weekDays[0].getUTCDate()} – ${weekDays[6].getUTCDate()} de ${new Intl.DateTimeFormat("pt-BR", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(weekDays[6])}`
+        : new Intl.DateTimeFormat("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(viewAnchor);
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-square"
-            onClick={() => navigate(-1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <h2 className="min-w-40 text-center text-lg font-semibold capitalize">
-            {calendarView === "month"
-              ? formatMonthLabel(month)
-              : calendarView === "week"
-                ? `${weekDays[0].getUTCDate()} - ${weekDays[6].getUTCDate()} ${new Intl.DateTimeFormat(
-                    "pt-BR",
-                    {
-                      month: "long",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    },
-                  ).format(weekDays[6])}`
-                : new Intl.DateTimeFormat("pt-BR", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  }).format(viewAnchor)}
+    <div className="space-y-5">
+      {/* Barra: período, navegação, visão, equipes e ações */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex min-w-0 items-center gap-1">
+          <IconButton label="Período anterior" icon={<ChevronLeft />} onClick={() => navigate(-1)} />
+          <h2 className="min-w-0 px-1 text-xl font-black leading-tight first-letter:uppercase tracking-tight sm:min-w-56 sm:text-center">
+            {periodLabel}
           </h2>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-square"
-            onClick={() => navigate(1)}
-          >
-            <ChevronRight size={16} />
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={goToday}
-          >
+          <IconButton label="Próximo período" icon={<ChevronRight />} onClick={() => navigate(1)} />
+          <ToolButton size="sm" className="ml-1" onClick={goToday}>
             Hoje
-          </button>
-          <div className="divider divider-horizontal" />
-          <div className="flex gap-2">
-            {(
-              [
-                ["month", "Mensal", CalendarDays],
-                ["week", "Semanal", CalendarRange],
-                ["day", "Hoje", CalendarClock],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                className={`btn btn-sm ${calendarView === value ? "btn-primary" : "btn-outline"}`}
-                title={`Visualização ${label.toLowerCase()}`}
-                aria-label={`Visualização ${label.toLowerCase()}`}
-                onClick={() => setCalendarView(value)}
-              >
-                <Icon size={15} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
+          </ToolButton>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-1">
+
+        <Segmented<View>
+          label="Visualização"
+          value={calendarView}
+          onChange={setCalendarView}
+          options={[
+            { value: "month", label: "Mês", icon: <CalendarDays /> },
+            { value: "week", label: "Semana", icon: <CalendarRange /> },
+            { value: "day", label: "Dia", icon: <CalendarClock /> },
+          ]}
+        />
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {teams.length > 0 && (
-            <details ref={teamsDropdownRef} className="dropdown dropdown-end">
+            <details ref={teamsDropdownRef} className="relative">
               <summary
-                className="btn btn-outline btn-sm list-none gap-1.5"
-                title="Incluir eventos das equipes"
+                className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] font-semibold transition-colors hover:bg-base-200/60 [&::-webkit-details-marker]:hidden"
+                title="Mostrar também os eventos das suas equipes"
               >
                 <Users size={15} />
+                Equipes
+                {selectedTeamIds.length > 0 && <ToolBadge tone="primary">{selectedTeamIds.length}</ToolBadge>}
+                <ChevronDown size={14} className="opacity-60" />
               </summary>
-              <div className="dropdown-content z-20 mt-2 w-72 rounded-xl border border-base-300 bg-base-100 p-3 shadow-xl">
-                <p className="mb-2 text-xs font-semibold text-base-content/60">
-                  Incluir eventos das equipes
+              <div className="absolute right-0 top-full z-30 mt-1 w-72 rounded-lg border border-base-300 bg-base-100 p-3 shadow-xl">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Incluir eventos das equipes</p>
+                <p className="mt-1 text-[11px] leading-4 text-base-content/50">
+                  Eventos de outra equipe aparecem só para leitura. Para editar, troque para o espaço dela.
                 </p>
-                <div className="flex flex-col gap-2">
+                <div className="mt-2 flex flex-col">
                   {teams.map((team) => (
                     <label
                       key={team.id}
-                      className="flex cursor-pointer items-center gap-2 text-sm"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 text-[13px] hover:bg-base-200/60"
                     >
                       <input
                         type="checkbox"
-                        className="checkbox checkbox-sm"
+                        className="checkbox checkbox-primary checkbox-xs"
                         checked={selectedTeamIds.includes(team.id)}
                         onChange={() => toggleTeam(team.id)}
                       />
@@ -291,403 +277,331 @@ export function CalendarView({
               </div>
             </details>
           )}
-          <div className="divider divider-horizontal" />
-          <button
-            type="button"
-            className="btn btn-primary btn-sm gap-1.5"
-            onClick={() =>
-              setModalState({ mode: "create", date: new Date().toISOString() })
-            }
-          >
-            <Plus size={15} />
-            Novo evento
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm gap-1.5"
+          <ToolButton
+            icon={isAgendaOpen ? <PanelRightClose /> : <PanelRightOpen />}
             onClick={() => {
               setSelectedDate(null);
-              setIsTodayPanelOpen((isOpen) => !isOpen);
+              setIsAgendaOpen((open) => !open);
             }}
-            aria-haspopup="dialog"
-            aria-expanded={isTodayPanelOpen}
+            aria-expanded={isAgendaOpen}
+            aria-controls="calendar-agenda"
           >
-            {isTodayPanelOpen ? (
-              <>
-                <ChevronRight size={15} />
-                Recolher
-              </>
-            ) : (
-              <>
-                <ChevronLeft size={15} />
-                Expandir
-              </>
-            )}
-          </button>
+            Agenda
+          </ToolButton>
+          <ToolButton
+            variant="primary"
+            icon={<Plus />}
+            onClick={() => setModalState({ mode: "create", date: new Date().toISOString() })}
+          >
+            Novo evento
+          </ToolButton>
         </div>
       </div>
-      <div className="h-px bg-gradient-to-r from-primary/30 via-base-300 to-transparent" />
-      <div
-        className={`flex items-start gap-4 ${isTodayPanelOpen ? "flex-col xl:flex-row" : ""}`}
-      >
+
+      <div className={cn("flex items-start gap-5", isAgendaOpen && "flex-col xl:flex-row")}>
         <div className="min-w-0 flex-1">
-          <div
-            className={`grid grid-cols-7 overflow-hidden rounded-xl border border-base-300 ${calendarView !== "month" ? "hidden" : ""}`}
-          >
-            {WEEKDAYS.map((day) => (
-              <div
-                key={day}
-                className="border-b border-base-300 bg-base-200/60 px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-base-content/50"
-              >
-                {day}
-              </div>
-            ))}
-
-            {days.map((day) => {
-              const key = dateKey(day);
-              const dayEvents = eventsByDay.get(key) ?? [];
-              const inMonth = day.getUTCMonth() === month.getUTCMonth();
-              const isToday = key === todayKey;
-              const isSelected = key === selectedDate;
-
-              return (
-                <div
-                  key={key}
-                  className={`flex min-h-[100px] cursor-pointer flex-col gap-1 border-b border-r border-base-300 p-1.5 last:border-r-0 ${
-                    inMonth ? "bg-base-200/30" : "bg-base-100"
-                  } ${isSelected ? "ring-2 ring-inset ring-primary" : ""}`}
-                  onClick={() => {
-                    setSelectedDate(key);
-                    setIsTodayPanelOpen(true);
-                  }}
-                  onDoubleClick={() =>
-                    setModalState({ mode: "create", date: `${key}T12:00:00` })
-                  }
-                >
-                  <span
-                    className={`text-xs ${
-                      isToday
-                        ? "flex h-5 w-5 items-center justify-center rounded-full bg-primary font-semibold text-primary-content"
-                        : inMonth
-                          ? "text-base-content/60"
-                          : "text-base-content/25"
-                    }`}
+          {calendarView === "month" ? (
+            <div className="overflow-hidden rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border border-base-300 bg-base-100">
+              <div className="grid grid-cols-7">
+                {WEEKDAYS.map((day) => (
+                  <div
+                    key={day}
+                    className="border-b border-base-300 bg-base-200/50 px-2 py-2 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-base-content/50"
                   >
-                    {day.getUTCDate()}
-                  </span>
-
-                  <div className="flex flex-col gap-0.5">
-                    {dayEvents.slice(0, 3).map((event) =>
-                      (() => {
-                        const eventStartKey = toDateKey(event.startAt);
-                        const eventEndKey = event.endAt
-                          ? toDateKey(event.endAt)
-                          : eventStartKey;
-                        const isFirstSegment =
-                          key === eventStartKey ||
-                          key === dateKey(days[0]);
-                        const isLastSegment = key >= eventEndKey;
-
-                        return (
-                          <button
-                            key={event.id}
-                            type="button"
-                            className={`-mx-1.5 w-[calc(100%+0.75rem)] truncate px-1.5 py-0.5 text-left text-[11px] font-medium text-white ${
-                              isFirstSegment ? "rounded-l" : "rounded-l-none"
-                            } ${isLastSegment ? "rounded-r" : "rounded-r-none"}`}
-                            style={{
-                              backgroundColor:
-                                event.color ||
-                                TYPE_COLOR[event.type] ||
-                                TYPE_COLOR.outro,
-                            }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (
-                                !event.teamId ||
-                                event.teamId === activeTeamId
-                              ) {
-                                setModalState({ mode: "edit", event });
-                              }
-                            }}
-                          >
-                            {isFirstSegment && !event.allDay
-                              ? `${new Date(event.startAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} `
-                              : ""}
-                            {event.icon && (
-                              <DocIcon value={event.icon} size={12} fallback={null} className="mr-1 inline-flex align-[-2px]" />
-                            )}
-                            {event.title}
-                          </button>
-                        );
-                      })(),
-                    )}
-                    {dayEvents.length > 3 && (
-                      <span className="px-1.5 text-[10px] text-base-content/40">
-                        +{dayEvents.length - 3} mais
-                      </span>
-                    )}
+                    {day}
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                ))}
 
-          {calendarView !== "month" && (
-            <div className="overflow-hidden rounded-xl border border-base-300">
-              <div
-                className={`grid ${calendarView === "week" ? "grid-cols-7" : "grid-cols-1"}`}
-              >
-                {(calendarView === "week" ? weekDays : [viewAnchor]).map(
-                  (day) => {
-                    const key = dateKey(day);
-                    const selected = key === selectedDate;
-                    const dayEvents = eventsByDay.get(key) ?? [];
+                {days.map((day, index) => {
+                  const key = dateKey(day);
+                  const dayEvents = eventsByDay.get(key) ?? [];
+                  const inMonth = day.getUTCMonth() === month.getUTCMonth();
+                  const isToday = key === todayKey;
+                  const isSelected = key === selectedDate;
 
-                    return (
-                      <div
-                        key={key}
-                        className={`min-h-[360px] border-base-300 p-3 ${calendarView === "week" ? "border-r last:border-r-0" : ""} ${
-                          selected ? "bg-primary/5" : "bg-base-100"
-                        }`}
-                        onClick={() => {
-                          setSelectedDate(key);
-                          setIsTodayPanelOpen(true);
-                        }}
-                        onDoubleClick={() =>
-                          setModalState({
-                            mode: "create",
-                            date: `${key}T12:00:00`,
-                          })
+                  return (
+                    <div
+                      key={key}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${day.getUTCDate()}: ${dayEvents.length} ${dayEvents.length === 1 ? "evento" : "eventos"}`}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "group/day flex min-h-[104px] cursor-pointer flex-col gap-1 border-b border-r border-base-300 p-1.5 outline-none transition-colors focus-visible:bg-primary/5",
+                        (index + 1) % 7 === 0 && "border-r-0",
+                        index >= 35 && "border-b-0",
+                        inMonth ? "bg-base-100 hover:bg-base-200/40" : "bg-base-200/30 text-base-content/40",
+                        isSelected && "bg-primary/[0.06] ring-2 ring-inset ring-primary",
+                      )}
+                      onClick={() => selectDay(key)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          selectDay(key);
                         }
-                      >
-                        <div className="mb-3 flex items-center justify-between border-b border-base-300 pb-2">
-                          <span className="text-sm font-semibold capitalize">
-                            {new Intl.DateTimeFormat("pt-BR", {
-                              weekday: "short",
-                              day: "numeric",
-                              month: calendarView === "day" ? "long" : "short",
-                              timeZone: "UTC",
-                            }).format(day)}
-                          </span>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-xs"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setModalState({
-                                mode: "create",
-                                date: `${key}T12:00:00`,
-                              });
-                            }}
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                          {dayEvents.length === 0 ? (
-                            <p className="py-8 text-center text-xs text-base-content/40">
-                              Nenhum evento
-                            </p>
-                          ) : (
-                            dayEvents.map((event) => (
-                              <button
-                                key={event.id}
-                                type="button"
-                                className="rounded-lg p-2 text-left text-xs font-medium text-white"
-                                style={{
-                                  backgroundColor:
-                                    event.color ||
-                                    TYPE_COLOR[event.type] ||
-                                    TYPE_COLOR.outro,
-                                }}
-                                onClick={(clickEvent) => {
-                                  clickEvent.stopPropagation();
-                                  if (
-                                    !event.teamId ||
-                                    event.teamId === activeTeamId
-                                  ) {
-                                    setModalState({ mode: "edit", event });
-                                  }
-                                }}
-                              >
-                                <span className="flex items-center gap-1 truncate">
-                                  {event.icon && <DocIcon value={event.icon} size={13} fallback={null} />}
-                                  <span className="truncate">{event.title}</span>
-                                </span>
-                                <span className="mt-1 block text-[10px] opacity-80">
-                                  {event.allDay
-                                    ? "Dia inteiro"
-                                    : new Date(
-                                        event.startAt,
-                                      ).toLocaleTimeString("pt-BR", {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                      })}
-                                </span>
-                              </button>
-                            ))
+                      }}
+                      onDoubleClick={() => setModalState({ mode: "create", date: `${key}T12:00:00` })}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={cn(
+                            "grid h-6 min-w-6 place-items-center px-1 text-xs font-bold",
+                            isToday
+                              ? "stage-noise rounded-tl-md rounded-br-md bg-primary text-primary-content"
+                              : inMonth
+                                ? "text-base-content/70"
+                                : "text-base-content/30",
                           )}
-                        </div>
+                        >
+                          {day.getUTCDate()}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Novo evento em ${day.getUTCDate()}`}
+                          title="Novo evento neste dia"
+                          className="grid size-5 place-items-center rounded text-base-content/40 opacity-0 transition-opacity hover:bg-base-content/10 hover:text-base-content focus-visible:opacity-100 group-hover/day:opacity-100"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setModalState({ mode: "create", date: `${key}T12:00:00` });
+                          }}
+                        >
+                          <Plus size={12} />
+                        </button>
                       </div>
-                    );
-                  },
-                )}
+
+                      <div className="flex flex-col gap-0.5">
+                        {dayEvents.slice(0, 3).map((event) => {
+                          const eventStartKey = toDateKey(event.startAt);
+                          const eventEndKey = event.endAt ? toDateKey(event.endAt) : eventStartKey;
+                          const isFirstSegment = key === eventStartKey || key === dateKey(days[0]);
+                          const isLastSegment = key >= eventEndKey;
+
+                          return (
+                            <button
+                              key={event.id}
+                              type="button"
+                              title={`${event.title} · ${timeLabel(event)}${canEdit(event) ? "" : " · só leitura"}`}
+                              className={cn(
+                                "-mx-1.5 w-[calc(100%+0.75rem)] truncate px-1.5 py-0.5 text-left text-[11px] font-semibold text-white",
+                                isFirstSegment ? "rounded-l-[4px]" : "rounded-l-none",
+                                isLastSegment ? "rounded-r-[4px]" : "rounded-r-none",
+                                !canEdit(event) && "cursor-default opacity-80",
+                              )}
+                              style={{ backgroundColor: colorOf(event) }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEvent(event);
+                              }}
+                            >
+                              {isFirstSegment && !event.allDay ? `${fmtTime(event.startAt)} ` : ""}
+                              {event.icon && (
+                                <DocIcon value={event.icon} size={12} fallback={null} className="mr-1 inline-flex align-[-2px]" />
+                              )}
+                              {event.title}
+                            </button>
+                          );
+                        })}
+                        {dayEvents.length > 3 && (
+                          <span className="px-1 font-mono text-[10px] text-base-content/50">+{dayEvents.length - 3} mais</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border border-base-300 bg-base-100">
+              <div className={cn("grid", calendarView === "week" ? "min-w-[720px] grid-cols-7" : "grid-cols-1")}>
+                {(calendarView === "week" ? weekDays : [viewAnchor]).map((day) => {
+                  const key = dateKey(day);
+                  const selected = key === selectedDate;
+                  const isToday = key === todayKey;
+                  const dayEvents = eventsByDay.get(key) ?? [];
+
+                  return (
+                    <div
+                      key={key}
+                      className={cn(
+                        "min-h-[360px] p-3",
+                        calendarView === "week" && "border-r border-base-300 last:border-r-0",
+                        selected ? "bg-primary/[0.05]" : "bg-base-100",
+                      )}
+                      onClick={() => selectDay(key)}
+                      onDoubleClick={() => setModalState({ mode: "create", date: `${key}T12:00:00` })}
+                    >
+                      <div className="mb-3 flex items-center justify-between gap-2 border-b border-base-300 pb-2">
+                        <span
+                          className={cn(
+                            "block truncate text-sm font-black tracking-tight first-letter:uppercase",
+                            isToday && "stage-noise rounded-tl-md rounded-br-md bg-primary px-1.5 text-primary-content",
+                          )}
+                        >
+                          {new Intl.DateTimeFormat("pt-BR", {
+                            weekday: "short",
+                            day: "numeric",
+                            month: calendarView === "day" ? "long" : "short",
+                            timeZone: "UTC",
+                          }).format(day)}
+                        </span>
+                        <IconButton
+                          size="xs"
+                          label="Novo evento neste dia"
+                          icon={<Plus />}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setModalState({ mode: "create", date: `${key}T12:00:00` });
+                          }}
+                        />
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        {dayEvents.length === 0 ? (
+                          <p className="py-8 text-center text-xs text-base-content/40">Nenhum evento</p>
+                        ) : (
+                          dayEvents.map((event) => (
+                            <button
+                              key={event.id}
+                              type="button"
+                              className={cn(
+                                "rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm p-2 text-left text-xs font-semibold text-white",
+                                !canEdit(event) && "cursor-default opacity-85",
+                              )}
+                              style={{ backgroundColor: colorOf(event) }}
+                              onClick={(clickEvent) => {
+                                clickEvent.stopPropagation();
+                                openEvent(event);
+                              }}
+                            >
+                              <span className="flex items-center gap-1 truncate">
+                                {event.icon && <DocIcon value={event.icon} size={13} fallback={null} />}
+                                <span className="truncate">{event.title}</span>
+                              </span>
+                              <span className="mt-1 block text-[10px] font-medium opacity-85">{timeLabel(event)}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
+
+          {/* Legenda dos tipos */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="stage-kicker text-base-content/40">/ Tipos</span>
+            {EVENT_TYPES.map((t) => (
+              <span key={t.value} className="flex items-center gap-1.5 text-xs text-base-content/60">
+                <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: TYPE_COLOR[t.value] }} />
+                {t.label}
+              </span>
+            ))}
+            <span className="text-[11px] text-base-content/45">· Dois cliques num dia criam um evento.</span>
+          </div>
         </div>
 
-        {isTodayPanelOpen && (
+        {isAgendaOpen && (
           <aside
-            className="flex w-full shrink-0 flex-col rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm xl:w-96 h-full"
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby="today-agenda-title"
+            id="calendar-agenda"
+            className="flex w-full shrink-0 flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border border-base-300 bg-base-100 xl:sticky xl:top-6 xl:w-96"
+            aria-labelledby="calendar-agenda-title"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-base-300 pb-4">
-              <div>
-                <h2 id="today-agenda-title" className="text-lg font-semibold">
-                  Agenda do dia
+            <div className="flex items-start justify-between gap-4 border-b border-base-300 bg-base-200/30 px-5 py-4">
+              <div className="min-w-0">
+                <p className="stage-kicker text-base-content/45">/ Agenda {agendaDateKey === todayKey ? "de hoje" : "do dia"}</p>
+                <h2 id="calendar-agenda-title" className="mt-1 text-lg font-black leading-tight first-letter:uppercase tracking-tight">
+                  {new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(
+                    new Date(`${agendaDateKey}T12:00:00`),
+                  )}
                 </h2>
-                <p className="mt-1 text-sm text-base-content/60">
-                  {new Intl.DateTimeFormat("pt-BR", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                  }).format(new Date(`${agendaDateKey}T12:00:00`))}
-                </p>
               </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm btn-square"
-                onClick={() => setIsTodayPanelOpen(false)}
-                aria-label="Fechar agenda de hoje"
-              >
-                <X size={18} />
-              </button>
+              <IconButton label="Fechar agenda" icon={<X />} onClick={() => setIsAgendaOpen(false)} />
             </div>
 
-            <div className="mt-4 flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-y-auto">
+            <div className="flex max-h-[calc(100vh-13rem)] flex-col gap-2 overflow-y-auto p-4">
               {agendaEvents.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-base-300 px-4 py-8 text-center">
-                  <CalendarClock
-                    className="mx-auto mb-2 text-base-content/30"
-                    size={28}
-                  />
-                  <p className="text-sm font-medium">
-                    Nada agendado para este dia
-                  </p>
-                  <p className="mt-1 text-xs text-base-content/50">
-                    Você pode criar um evento com dois cliques na data.
-                  </p>
-                </div>
+                <ToolEmpty
+                  icon={<CalendarClock />}
+                  title="Nada agendado para este dia"
+                  description="Crie um evento com dois cliques na data ou pelo botão abaixo."
+                  action={
+                    <ToolButton
+                      size="xs"
+                      icon={<Plus />}
+                      onClick={() => setModalState({ mode: "create", date: `${agendaDateKey}T12:00:00` })}
+                    >
+                      Novo evento
+                    </ToolButton>
+                  }
+                />
               ) : (
-                agendaEvents.map((event) => (
-                  <button
-                    key={event.id}
-                    type="button"
-                    className="rounded-xl border border-base-300 p-3 text-left transition-colors hover:bg-base-200/60"
-                    onClick={() => {
-                      if (!event.teamId || event.teamId === activeTeamId) {
-                        setIsTodayPanelOpen(false);
-                        setModalState({ mode: "edit", event });
-                      }
-                    }}
-                  >
-                    <div className="flex items-start gap-3">
-                      {event.icon ? (
-                        <DocIcon value={event.icon} size={20} fallback={null} className="shrink-0" />
-                      ) : (
-                        <span
-                          className="mt-1 h-3 w-3 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor:
-                              event.color ||
-                              TYPE_COLOR[event.type] ||
-                              TYPE_COLOR.outro,
-                          }}
-                        />
+                agendaEvents.map((event) => {
+                  const editable = canEdit(event);
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      className={cn(
+                        "relative overflow-hidden rounded-tl-xl rounded-br-xl border border-base-300 p-3 pl-4 text-left transition-colors",
+                        editable ? "hover:border-base-content/25 hover:bg-base-200/40" : "cursor-default",
                       )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
-                          {event.title}
-                        </span>
-                        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/55">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={12} />
-                            {event.allDay
-                              ? "Dia inteiro"
-                              : new Date(event.startAt).toLocaleTimeString(
-                                  "pt-BR",
-                                  {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  },
-                                )}
-                            {event.endAt &&
-                              ` - ${new Date(event.endAt).toLocaleTimeString(
-                                "pt-BR",
-                                {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                },
-                              )}`}
+                      onClick={() => {
+                        if (editable) {
+                          setIsAgendaOpen(false);
+                          setModalState({ mode: "edit", event });
+                        }
+                      }}
+                    >
+                      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: colorOf(event) }} />
+                      <div className="flex items-start gap-3">
+                        {event.icon && <DocIcon value={event.icon} size={20} fallback={null} className="shrink-0" />}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-bold">{event.title}</span>
+                            {!editable && <Lock size={12} className="shrink-0 text-base-content/40" aria-label="Só leitura" />}
                           </span>
-                          {event.location && (
+                          <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/55">
                             <span className="inline-flex items-center gap-1">
-                              <MapPin size={12} />
-                              {event.location}
+                              <Clock size={12} />
+                              {timeLabel(event)}
+                            </span>
+                            {event.location && (
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin size={12} />
+                                {event.location}
+                              </span>
+                            )}
+                          </span>
+                          {event.description && (
+                            <span className="mt-2 line-clamp-2 block text-xs text-base-content/65">{event.description}</span>
+                          )}
+                          {((event.tags?.length ?? 0) > 0 || event.milestone) && (
+                            <span className="mt-2 flex flex-wrap items-center gap-1">
+                              {event.milestone && <MilestoneChip milestone={event.milestone} size="xs" />}
+                              <TagList tags={event.tags ?? []} />
+                            </span>
+                          )}
+                          {event.teamName && (
+                            <span className="mt-2 inline-flex">
+                              <ToolBadge tone="primary">{event.teamName}</ToolBadge>
                             </span>
                           )}
                         </span>
-                        {event.description && (
-                          <span className="mt-2 block line-clamp-2 text-xs text-base-content/65">
-                            {event.description}
-                          </span>
-                        )}
-                        {((event.tags?.length ?? 0) > 0 || event.milestone) && (
-                          <span className="mt-2 flex flex-wrap items-center gap-1">
-                            {event.milestone && <MilestoneChip milestone={event.milestone} size="xs" />}
-                            <TagList tags={event.tags ?? []} />
-                          </span>
-                        )}
-                        {event.teamName && (
-                          <span className="mt-2 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                            {event.teamName}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  </button>
-                ))
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
           </aside>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        {EVENT_TYPES.map((t) => (
-          <span
-            key={t.value}
-            className="flex items-center gap-1.5 text-xs text-base-content/50"
-          >
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: TYPE_COLOR[t.value] }}
-            />
-            {t.label}
-          </span>
-        ))}
-      </div>
-
       {modalState && (
         <EventModal
           mode={modalState.mode}
-          initialDate={
-            modalState.mode === "create" ? modalState.date : undefined
-          }
+          initialDate={modalState.mode === "create" ? modalState.date : undefined}
           event={modalState.mode === "edit" ? modalState.event : undefined}
           onClose={() => setModalState(null)}
           onSaved={() => {

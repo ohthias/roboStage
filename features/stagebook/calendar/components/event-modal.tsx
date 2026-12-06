@@ -213,7 +213,16 @@ function EventModalContent({
 
   return (
     <>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Excluir evento?"
+        description={`“${event?.title ?? ""}” sai do calendário de todos. Páginas e cards vinculados continuam existindo.`}
+        pending={isPending}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
       <FormDialog
+        open={!confirmDelete}
         onClose={onClose}
         eyebrow="Calendário"
         title={mode === "edit" ? "Editar evento" : "Novo evento"}
@@ -467,15 +476,6 @@ function EventModalContent({
 
         {error && <DialogNote tone="error">{error}</DialogNote>}
       </FormDialog>
-
-      <ConfirmDialog
-        open={confirmDelete}
-        title="Excluir evento?"
-        description={`“${event?.title ?? ""}” sai do calendário de todos. Páginas e cards vinculados continuam existindo.`}
-        pending={isPending}
-        onConfirm={handleDelete}
-        onCancel={() => setConfirmDelete(false)}
-      />
     </>
   );
 }

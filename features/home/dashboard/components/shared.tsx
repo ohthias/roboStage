@@ -49,11 +49,13 @@ export const ROLE_LABEL: Record<string, string> = {
   colaborador: "Colaborador",
 };
 
-export const MODE_META: Record<string, { label: string; tone: Tone }> = {
-  runs: { label: "Runs", tone: "primary" },
-  calibrabot: { label: "CalibraBot", tone: "info" },
-  individual: { label: "Individual", tone: "secondary" },
-  custom: { label: "Personalizado", tone: "accent" },
+export const MODE_META: Record<string, {
+  color: string; label: string; tone: Tone 
+}> = {
+  runs: { label: "Runs", tone: "primary", color: "#F97316" },
+  calibrabot: { label: "CalibraBot", tone: "info", color: "#3B82F6" },
+  individual: { label: "Individual", tone: "secondary", color: "#6B7280" },
+  custom: { label: "Personalizado", tone: "accent", color: "#8B5CF6" },
 };
 
 const TZ = "America/Sao_Paulo";
@@ -1106,3 +1108,271 @@ export function ToneIcon({ tone, children }: { tone: Tone; children: ReactNode }
   return <span className={cn("inline-flex", toneText[tone])}>{children}</span>;
 }
 
+/* ---------- Donut (distribuição genérica) ---------- */
+
+export type DonutItem = {
+  key: string;
+  label: string;
+  count: number;
+  color: string;
+};
+
+export function modeDonutItems(
+  rows: DashboardData["testsByMode"],
+): DonutItem[] {
+  return rows.map((r) => ({
+    key: r.mode,
+    label: MODE_META[r.mode]?.label ?? r.mode,
+    count: r.count,
+    color: MODE_META[r.mode]?.color ?? "var(--color-neutral)",
+  }));
+}
+
+export function Donut({
+  items,
+  centerLabel,
+}: {
+  items: DonutItem[];
+  centerLabel: string;
+}) {
+  const total = items.reduce((s, r) => s + r.count, 0);
+  const R = 42;
+  const C = 2 * Math.PI * R;
+  let offset = 0;
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative h-40 w-40">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+          <circle
+            cx="50"
+            cy="50"
+            r={R}
+            fill="none"
+            stroke="var(--color-base-200)"
+            strokeWidth="11"
+          />
+          {total > 0 &&
+            items.map((r) => {
+              const len = (r.count / total) * C;
+              const seg = (
+                <circle
+                  key={r.key}
+                  cx="50"
+                  cy="50"
+                  r={R}
+                  fill="none"
+                  stroke={r.color}
+                  strokeWidth="11"
+                  strokeLinecap="round"
+                  strokeDasharray={`${Math.max(len - 3, 0.1)} ${C}`}
+                  strokeDashoffset={-offset}
+                />
+              );
+              offset += len;
+              return seg;
+            })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-[11px] text-base-content/45">
+            {centerLabel}
+          </span>
+          <span className="text-3xl font-black tracking-tight">{total}</span>
+        </div>
+      </div>
+
+      {items.length > 0 && (
+        <ul className="grid w-full grid-cols-2 gap-x-4 gap-y-1.5">
+          {items.map((r) => (
+            <li key={r.key} className="flex items-center gap-2 text-xs">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ background: r.color }}
+              />
+              <span className="truncate capitalize text-base-content/60">
+                {r.label}
+              </span>
+              <span className="ml-auto font-semibold">{r.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Card do perfil (coluna direita) ---------- */
+
+export function ProfileCard({
+  data,
+  stats,
+}: {
+  data: DashboardData;
+  stats: { icon: ReactNode; value: number | string; label: string }[];
+}) {
+  const { currentUser, persona, activeTeamName } = data;
+
+  return (
+    <div className="card overflow-hidden border border-base-300 bg-base-100">
+      {/* Faixa institucional RoboStage */}
+      <div className="group relative isolate h-20 overflow-hidden bg-linear-to-r from-primary to-error sm:h-24">
+        {/* Luz suave para integrar as três cores */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(115deg,transparent_15%,rgba(255,255,255,0.12)_50%,transparent_85%)]"
+        />
+
+        {/* Textura técnica discreta */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.5)_1px,transparent_1px)] [background-size:28px_28px]"
+        />
+
+        {/* Traços geométricos inspirados em circuitos */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 480 96"
+          preserveAspectRatio="xMidYMid slice"
+          className="pointer-events-none absolute inset-0 size-full text-white"
+          fill="none"
+        >
+          <g stroke="currentColor" strokeWidth="1" strokeOpacity="0.3">
+            <path d="M250 96V68H278V40H318" />
+            <path d="M310 96V82H350V54H390V26H430" />
+            <path d="M370 96V76H400V66H450" />
+            <path d="M480 18H450V38H426" />
+            <path d="M280 0V16H302V28" />
+          </g>
+          <g fill="currentColor" fillOpacity="0.45">
+            <circle cx="318" cy="40" r="2" />
+            <circle cx="390" cy="54" r="2" />
+            <circle cx="450" cy="66" r="2" />
+            <circle cx="426" cy="38" r="2" />
+            <circle cx="302" cy="28" r="2" />
+          </g>
+        </svg>
+
+        {/* Assinatura geométrica */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-16 size-48 rotate-45 border border-white/20 sm:-right-4 sm:-top-24 sm:size-64"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-5 -top-12 size-36 rotate-45 border border-white/15 sm:right-12 sm:-top-16 sm:size-44"
+        />
+
+        {/* Acabamento inferior */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-white/30"
+        />
+      </div>
+
+      <div className="-mt-10 flex flex-col items-center px-5 pb-5">
+        <Avatar
+          name={currentUser.name}
+          src={currentUser.avatarUrl}
+          size="w-20"
+          ring
+        />
+        <p className="mt-3 text-base font-bold">{currentUser.name ?? "Você"}</p>
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
+          <span className="badge badge-primary badge-sm badge-soft">
+            {PERSONA_LABEL[persona]}
+          </span>
+          {activeTeamName && (
+            <span className="badge badge-ghost badge-sm">{activeTeamName}</span>
+          )}
+        </div>
+
+        <div
+          className="mt-5 grid w-full gap-2"
+          style={{
+            gridTemplateColumns: `repeat(${stats.length}, minmax(0,1fr))`,
+          }}
+        >
+          {stats.map((s) => (
+            <div
+              key={s.label}
+              className="flex flex-col items-center gap-1 rounded-xl border border-base-300 bg-base-200/50 py-3"
+              title={s.label}
+            >
+              <span className="text-base-content/50">{s.icon}</span>
+              <span className="text-sm font-bold">{s.value}</span>
+              <span className="text-[10px] text-base-content/45">
+                {s.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ---------- Avatar ---------- */
+
+export function Avatar({
+  name,
+  src,
+  size = "w-10",
+  ring = false,
+}: {
+  name: string | null;
+  src?: string | null;
+  size?: string;
+  ring?: boolean;
+}) {
+  const initials = (name ?? "?")
+    .split(" ")
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div className={`avatar ${src ? "" : "avatar-placeholder"}`}>
+      <div
+        className={`${size} rounded-full ${
+          ring ? "ring-4 ring-base-100 ring-offset-0" : ""
+        } ${src ? "" : "bg-accent text-accent-content"}`}
+      >
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={name ?? "Avatar"} />
+        ) : (
+          <span className="text-sm font-bold">{initials}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Cabeçalho de seção ---------- */
+
+export function SectionHeader({
+  title,
+  href,
+  action = "Ver tudo",
+}: {
+  title: string;
+  href?: string;
+  action?: string;
+}) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+      {href && (
+        <Link
+          href={href}
+          className="link link-hover inline-flex items-center gap-1 text-xs font-medium text-base-content/50 hover:text-primary"
+        >
+          {action}
+          <ArrowUpRight size={12} />
+        </Link>
+      )}
+    </div>
+  );
+}

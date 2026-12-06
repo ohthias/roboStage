@@ -250,6 +250,7 @@ export default async function DashboardLayout({
                 id: t.id,
                 name: t.name,
                 role: t.role,
+                imageUrl: t.imageUrl,
               }))}
               activeTeamId={activeTeamId}
               canCreateTeam={canCreateTeam}

@@ -16,6 +16,7 @@ export * from "./core/Toasts";
 export * from "./core/Typography";
 export * from "./core/Media";
 export * from "./core/MediaClient";
+export * from "./core/Portal";
 export * from "./core/AmbientVideo";
 
 // decoração
@@ -35,6 +36,7 @@ export * from "./platform/MissionScorer";
 export * from "./platform/Timer";
 export * from "./platform/Competition";
 export * from "./platform/Dashboard";
+export * from "./platform/PageHeader";
 export * from "./platform/InfoCards";
 export * from "./platform/Checklist";
 export * from "./platform/MoreCards";

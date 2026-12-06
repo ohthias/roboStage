@@ -1,24 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  PAGE_SIZE,
-  VIEW_STORAGE_KEY,
-  type ViewMode,
-} from "../lib/explorer-types";
-
-function useStoredView(): ViewMode {
-  const [view, setView] = useState<ViewMode>("grid");
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
-      if (saved === "grid" || saved === "list") setView(saved);
-    } catch {
-      /* localStorage indisponível: mantém grade */
-    }
-  }, []);
-  return view;
-}
+import { PAGE_SIZE, type ViewMode } from "../lib/explorer-types";
+import { useStoredView } from "../lib/use-stored-view";
 
 function GridSkeleton({ count }: { count: number }) {
   return (
@@ -26,9 +9,9 @@ function GridSkeleton({ count }: { count: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="flex min-h-[96px] animate-pulse items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-4"
+          className="flex min-h-[96px] animate-pulse items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-4"
         >
-          <div className="h-12 w-12 shrink-0 rounded-xl bg-base-200" />
+          <div className="size-12 shrink-0 rounded-tl-lg rounded-br-lg bg-base-200" />
           <div className="min-w-0 flex-1 space-y-2.5">
             <div className="h-3.5 w-3/4 rounded bg-base-200" />
             <div className="h-3 w-1/3 rounded bg-base-200" />
@@ -45,7 +28,7 @@ function GridSkeleton({ count }: { count: number }) {
 
 function ListSkeleton({ count }: { count: number }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
+    <div className="overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
       <div className="hidden border-b border-base-300 bg-base-200/40 px-4 py-3 md:grid md:grid-cols-[minmax(0,2fr)_110px_minmax(0,1.2fr)_120px] md:gap-4">
         {[40, 24, 28, 36].map((w, i) => (
           <div
@@ -98,31 +81,27 @@ export function ExplorerContentSkeleton({
 
 /** Skeleton da página inteira (usado pelos loading.tsx). */
 export function ExplorerPageSkeleton({ withBreadcrumb = true }: { withBreadcrumb?: boolean }) {
-  const view = useStoredView();
+  const [view] = useStoredView();
   return (
-    <section className="min-h-full space-y-6 bg-base-100 px-4 py-8 text-base-content sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       {withBreadcrumb && (
         <div className="flex animate-pulse items-center gap-2">
-          <div className="h-4 w-16 rounded bg-base-200" />
-          <div className="h-4 w-3 rounded bg-base-200" />
-          <div className="h-4 w-28 rounded bg-base-200" />
+          <div className="size-8 rounded-md bg-base-200" />
+          <div className="h-3 w-40 rounded bg-base-200" />
         </div>
       )}
-      <div className="flex animate-pulse flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="space-y-3">
-          <div className="h-9 w-64 rounded-lg bg-base-200" />
-          <div className="h-4 w-48 rounded bg-base-200" />
-        </div>
-        <div className="h-8 w-28 rounded-lg bg-base-200" />
+      <div className="animate-pulse space-y-3 rounded-tr-2xl rounded-br-2xl rounded-bl-2xl border border-base-300 p-5">
+        <div className="h-3 w-20 rounded bg-base-200" />
+        <div className="h-9 w-64 max-w-full rounded-lg bg-base-200" />
+        <div className="h-4 w-48 rounded bg-base-200" />
       </div>
-      <div className="h-px bg-gradient-to-r from-primary/30 via-base-300 to-transparent" />
-      <div className="flex animate-pulse flex-wrap items-center gap-2 rounded-xl border border-base-300 bg-base-100 p-3">
-        <div className="h-8 w-56 rounded-lg bg-base-200" />
-        <div className="h-8 w-72 rounded-lg bg-base-200" />
-        <div className="h-8 w-24 rounded-lg bg-base-200" />
-        <div className="ml-auto h-8 w-20 rounded-lg bg-base-200" />
+      <div className="flex animate-pulse flex-wrap items-center gap-2">
+        <div className="h-8 w-64 rounded-md bg-base-200" />
+        <div className="h-8 w-80 rounded-md bg-base-200" />
+        <div className="h-8 w-20 rounded-md bg-base-200" />
+        <div className="ml-auto h-8 w-40 rounded-md bg-base-200" />
       </div>
       <ExplorerContentSkeleton view={view} />
-    </section>
+    </div>
   );
 }

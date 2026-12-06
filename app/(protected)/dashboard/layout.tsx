@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
 import { UserAvatar, UserButton } from "@clerk/nextjs";
-import { NavFooter, NavLinks } from "@/features/stagebook/shell/components/nav-links";
+import {
+  NavFooter,
+  NavLinks,
+} from "@/features/stagebook/shell/components/nav-links";
 import { SidebarTooltips } from "@/features/stagebook/shell/components/sidebar-tooltips";
 import Logo from "@/components/stage/layout/Logo";
 import {
+  BookCopyIcon,
   BookMarkedIcon,
   CalendarDays,
   EllipsisVertical,
@@ -34,6 +38,7 @@ import {
 import Link from "next/link";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { requireOnboardingComplete } from "@/features/onboarding/lib/status";
+import { ButtonLink } from "@/components/stage";
 
 export default async function DashboardLayout({
   children,
@@ -78,7 +83,7 @@ export default async function DashboardLayout({
 
       <div className="drawer-content flex min-h-screen min-w-0 flex-col bg-base-100">
         {/* Navbar */}
-        <div className="navbar sticky top-0 z-20 min-h-14 flex-nowrap gap-1 border-b border-base-300 bg-base-100/95 px-2 backdrop-blur sm:gap-2 sm:px-4">
+        <div className="navbar sticky top-0 z-20 min-h-14 flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden">
             <label
               htmlFor="lt-drawer"
@@ -92,38 +97,44 @@ export default async function DashboardLayout({
           {/* Espaço ativo (no celular a troca fica no menu lateral). */}
           <label
             htmlFor="lt-drawer"
-            className="min-w-0 cursor-pointer truncate px-2 text-sm font-medium text-base-content/70 lg:hidden"
+            className="min-w-0 cursor-pointer truncate px-2 text-xs font-medium text-base-content/70 lg:hidden"
           >
             {activeTeam ? activeTeam.name : "Espaço pessoal"}
           </label>
 
+          {/* Desktop: espaço / seção atual */}
+          <div className="hidden min-w-0 px-2 lg:block">
+            <span className="truncate text-xs font-medium text-base-content/70">
+              {activeTeam ? activeTeam.name : "Espaço pessoal"}
+            </span>
+          </div>
+
           <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
             {/* Atalhos visíveis a partir de sm */}
-            <Link
+            <ButtonLink
               href="/dashboard/diario"
-              className="btn btn-ghost btn-sm btn-square hidden sm:inline-flex"
+              size="sm" shape="square" flat tone="ghost" texture
+              className="hidden sm:inline-flex"
               title="Abrir seu diário"
               aria-label="Diário"
-            >
-              <BookMarkedIcon size={18} />
-            </Link>
-            <Link
+              iconLeft={<BookCopyIcon size={18} />}
+            />
+            <ButtonLink
               href="/dashboard/calendar"
-              className="btn btn-ghost btn-sm btn-square hidden sm:inline-flex"
+              size="sm" shape="square" flat tone="ghost" texture
+              className="hidden sm:inline-flex"
               title="Abrir seu calendário"
               aria-label="Calendário"
-            >
-              <CalendarDays size={18} />
-            </Link>
-            <Link
+              iconLeft={<CalendarDays size={18} />}
+            />
+            <ButtonLink
               href="/dashboard/folders"
-              className="btn btn-ghost btn-sm btn-square hidden sm:inline-flex"
+              size="sm" shape="square" flat tone="ghost" texture
+              className="hidden sm:inline-flex"
               title="Abrir suas pastas"
               aria-label="Pastas"
-            >
-              <FoldersIcon size={18} />
-            </Link>
-
+              iconLeft={<FoldersIcon size={18} />}
+            />
             {/* Atalhos agrupados no mobile */}
             <div className="dropdown dropdown-end shrink-0 sm:hidden">
               <div
@@ -158,11 +169,8 @@ export default async function DashboardLayout({
                 </li>
               </ul>
             </div>
-
-            <div className="shrink-0">
+            <div className="hidden shrink-0 items-center gap-1 sm:flex">
               <NotificationsBell initialNotifications={notifications} />
-            </div>
-            <div className="shrink-0">
               <ThemeController />
             </div>
             <div className="flex shrink-0 items-center">
@@ -199,7 +207,7 @@ export default async function DashboardLayout({
 
         <aside
           id="lt-sidebar"
-          className="flex h-full min-h-full w-72 max-w-[85vw] flex-col border-r border-base-300 bg-base-200 lg:max-w-none lg:is-drawer-close:w-14 lg:is-drawer-close:overflow-x-visible lg:is-drawer-close:overflow-y-visible lg:is-drawer-open:w-64"
+          className="stage-paper flex h-full min-h-full w-72 max-w-[85vw] flex-col border-r border-base-300 bg-base-200 lg:max-w-none lg:is-drawer-close:w-14 lg:is-drawer-close:overflow-x-visible lg:is-drawer-close:overflow-y-visible lg:is-drawer-open:w-64"
         >
           <div className="flex h-14 shrink-0 items-center justify-between border-b border-base-300 px-4 lg:is-drawer-close:justify-center lg:is-drawer-close:px-2 lg:is-drawer-open:px-5">
             <div className="lg:is-drawer-close:hidden">
@@ -242,6 +250,7 @@ export default async function DashboardLayout({
                 id: t.id,
                 name: t.name,
                 role: t.role,
+                imageUrl: t.imageUrl,
               }))}
               activeTeamId={activeTeamId}
               canCreateTeam={canCreateTeam}

@@ -21,7 +21,7 @@ import { useReverify } from "./reverify";
 
 export function SecuritySection() {
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <TwoFactorGroup />
       <SessionsGroup />
     </div>

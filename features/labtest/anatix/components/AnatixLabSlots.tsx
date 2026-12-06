@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Cpu, Plug, Plus, Radio, Trash2 } from "lucide-react";
+import { Cpu, Plug, Plus, Radio, Trash2, X } from "lucide-react";
+import { IconButton, PlainCard, ToolBadge, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { riseDelay } from "@/features/labtest/components/shared";
 import { deleteAnatixLab } from "@/features/labtest/anatix/actions";
 import { fmtDate } from "@/features/labtest/components/shared";
 import type { AnatixLabRecord, AnatixTransport } from "@/features/labtest/anatix/types";
@@ -23,9 +25,12 @@ export function AnatixModal({
 }) {
   return (
     <dialog ref={dialogRef} className="modal">
-      <div className="modal-box max-w-md">
-        <h3 className="mb-4 text-lg font-black tracking-tight">{title}</h3>
-        {children}
+      <div className="modal-box flex max-h-[85vh] max-w-md flex-col overflow-hidden rounded-lg border border-base-300 p-0 shadow-xl">
+        <header className="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
+          <h3 className="text-sm font-bold">{title}</h3>
+          <IconButton label="Fechar" icon={<X />} size="xs" onClick={() => dialogRef.current?.close()} />
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
       </div>
       <form method="dialog" className="modal-backdrop">
         <button aria-label="Fechar">fechar</button>
@@ -34,70 +39,103 @@ export function AnatixModal({
   );
 }
 
-function LabCard({ lab }: { lab: AnatixLabRecord }) {
+function LabCard({ lab, index }: { lab: AnatixLabRecord; index: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [confirm, setConfirm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function remove() {
-    if (!confirm(`Excluir "${lab.name}" e todas as sessões gravadas?`)) return;
     startTransition(async () => {
-      unwrapAction(await deleteAnatixLab(lab.id));
-      router.refresh();
+      try {
+        unwrapAction(await deleteAnatixLab(lab.id));
+        setConfirm(false);
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Não foi possível excluir.");
+      }
     });
   }
 
-  const views = (Object.keys(VIEW_LABEL) as (keyof typeof VIEW_LABEL)[]).filter(
-    (k) => lab.config.views[k],
-  );
+  const views = (Object.keys(VIEW_LABEL) as (keyof typeof VIEW_LABEL)[]).filter((k) => lab.config.views[k]);
+  const pybricks = lab.config.transport === "pybricks";
 
   return (
-    <article className="group relative flex min-h-56 flex-col gap-4 rounded-tl-3xl rounded-tr-lg rounded-br-3xl rounded-bl-lg border border-base-300 bg-base-100 p-5 transition hover:border-primary/40 hover:shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <span className="flex size-10 items-center justify-center rounded-full bg-primary/15 text-primary">
-          <Radio className="size-5" />
-        </span>
-        <button
-          type="button"
-          onClick={remove}
-          disabled={pending}
-          className="btn btn-ghost btn-xs btn-square relative z-10 text-base-content/40 hover:text-error"
-          aria-label={`Excluir ${lab.name}`}
-        >
-          {pending ? <span className="loading loading-spinner loading-xs" /> : <Trash2 size={14} />}
-        </button>
-      </div>
-
-      <div className="min-w-0">
-        <Link href={`/dashboard/labtest/anatix/${lab.id}`} className="after:absolute after:inset-0">
-          <h3 className="truncate text-lg font-black tracking-tight">{lab.name}</h3>
-        </Link>
-        <p className="mt-1 line-clamp-2 text-sm text-base-content/60">
-          {lab.description || "Sem descrição."}
-        </p>
-      </div>
-
-      <div className="mt-auto flex flex-wrap gap-1.5">
-        {views.map((v) => (
-          <span key={v} className="badge badge-sm badge-ghost">
-            {VIEW_LABEL[v]}
+    <div className="h-full motion-safe:animate-rise" style={riseDelay(index)}>
+      <PlainCard
+        className="flex h-full flex-col focus-within:ring-2 focus-within:ring-primary/30 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col"
+        media={
+          <div className="relative flex h-20 items-center gap-3 bg-secondary/[0.07] px-3">
+            <span className="grid size-10 place-items-center rounded-tl-lg rounded-br-lg bg-secondary text-secondary-content">
+              <Radio className="size-5" />
+            </span>
+            <span className="flex flex-col gap-1">
+              <ToolBadge tone={pybricks ? "accent" : "secondary"}>
+                {pybricks ? "LEGO · Pybricks" : "Serial · USB"}
+              </ToolBadge>
+              <span className="font-mono text-[10px] text-base-content/50">
+                {pybricks ? "Bluetooth ou cabo USB" : `${lab.config.baudRate.toLocaleString("pt-BR")} baud`}
+              </span>
+            </span>
+          </div>
+        }
+        title={
+          <Link href={`/dashboard/labtest/anatix/${lab.id}`} className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline">
+            {lab.name}
+          </Link>
+        }
+        actions={
+          <IconButton
+            label={`Excluir ${lab.name}`}
+            icon={<Trash2 />}
+            size="xs"
+            className="relative z-10 text-base-content/45 hover:text-error"
+            onClick={() => setConfirm(true)}
+          />
+        }
+        description={lab.description || "Sem descrição."}
+      >
+        <div className="flex flex-wrap gap-1 my-2">
+          {views.map((v) => (
+            <ToolBadge key={v}>{VIEW_LABEL[v]}</ToolBadge>
+          ))}
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-base-300 pt-2 text-[11px] text-base-content/55">
+          <span className="flex min-w-0 items-center gap-1.5 truncate">
+            <Cpu size={12} />
+            {lab.robotName ? `${lab.robotName} · ${lab.board ?? "?"}` : "Nenhum robô conectado ainda"}
           </span>
-        ))}
-        <span className="badge badge-sm badge-ghost">
-          {lab.config.transport === "pybricks" ? "Pybricks · Bluetooth/USB" : `${lab.config.baudRate} baud`}
-        </span>
-      </div>
+          <span className="shrink-0 font-mono">
+            {lab.sessionCount} {lab.sessionCount === 1 ? "sessão" : "sessões"}
+            {lab.lastConnectedAt ? ` · ${fmtDate(lab.lastConnectedAt)}` : ""}
+          </span>
+        </div>
+      </PlainCard>
 
-      <div className="flex items-center justify-between border-t border-base-200 pt-3 text-xs text-base-content/50">
-        <span className="flex items-center gap-1.5 truncate">
-          <Cpu size={13} />
-          {lab.robotName ? `${lab.robotName} · ${lab.board ?? "?"}` : "Nenhum robô conectado ainda"}
-        </span>
-        <span className="shrink-0">
-          {lab.sessionCount} {lab.sessionCount === 1 ? "sessão" : "sessões"}
-          {lab.lastConnectedAt ? ` · ${fmtDate(lab.lastConnectedAt)}` : ""}
-        </span>
-      </div>
-    </article>
+      <ToolDialog
+        open={confirm}
+        onClose={() => !pending && setConfirm(false)}
+        title="Excluir este laboratório?"
+        description={`"${lab.name}" e as ${lab.sessionCount} sessões gravadas somem para sempre.`}
+        footer={
+          <>
+            <ToolButton onClick={() => setConfirm(false)} disabled={pending}>
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="danger"
+              icon={pending ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              onClick={remove}
+              disabled={pending}
+            >
+              Excluir
+            </ToolButton>
+          </>
+        }
+      >
+        {error && <p className="text-sm text-error">{error}</p>}
+      </ToolDialog>
+    </div>
   );
 }
 
@@ -127,25 +165,23 @@ export function AnatixLabSlots({
   return (
     <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {labs.map((lab) => (
-          <LabCard key={lab.id} lab={lab} />
+        {labs.map((lab, index) => (
+          <LabCard key={lab.id} lab={lab} index={index} />
         ))}
-        {Array.from({ length: free }, (_, i) => (
+        {free > 0 && (
           <button
-            key={`free-${i}`}
             type="button"
             onClick={openCreate}
-            className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-tl-3xl rounded-tr-lg rounded-br-3xl rounded-bl-lg border-2 border-dashed border-base-300 bg-base-100/50 p-5 text-base-content/50 transition hover:border-primary/50 hover:text-primary"
+            style={riseDelay(labs.length)}
+            className="flex min-h-48 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-base-300 bg-base-100 p-5 text-base-content/65 transition-colors duration-[var(--duration-base)] hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:animate-rise"
           >
-            {i === 0 ? <Plus className="size-7" /> : <Plug className="size-6 opacity-50" />}
-            <span className="text-sm font-semibold">
-              {i === 0 ? "Novo laboratório Anatix" : "Espaço livre"}
-            </span>
-            <span className="text-xs">
-              {labs.length + i + 1} de {max}
+            <Plus className="size-6" />
+            <span className="text-[13px] font-semibold">Novo laboratório Anatix</span>
+            <span className="flex items-center gap-1 font-mono text-[11px] text-base-content/45">
+              <Plug size={11} /> {free} {free === 1 ? "espaço livre" : "espaços livres"} de {max}
             </span>
           </button>
-        ))}
+        )}
       </div>
 
       <AnatixModal dialogRef={dialogRef} title="Novo laboratório Anatix">

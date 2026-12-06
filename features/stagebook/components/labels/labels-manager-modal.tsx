@@ -9,7 +9,7 @@ import type { MilestoneWithUsage, TagWithUsage } from "@/features/stagebook/type
 import { LabelsManager } from "./labels-manager";
 
 /**
- * Gestão de tags e milestones em um modal — para abrir de dentro de qualquer
+ * Gestão de tags e metas em um modal — para abrir de dentro de qualquer
  * ferramenta (Kanban, Calendário…) sem sair da tela. Mesmo catálogo da página
  * /dashboard/labels.
  */
@@ -29,7 +29,7 @@ export function LabelsManagerModal({
     let alive = true;
     Promise.all([listTagsWithUsage(), listMilestonesWithUsage()])
       .then(([tags, milestones]) => alive && setData({ tags, milestones }))
-      .catch(() => alive && setError("Não foi possível carregar tags e milestones."));
+      .catch(() => alive && setError("Não foi possível carregar tags e metas."));
     return () => {
       alive = false;
     };

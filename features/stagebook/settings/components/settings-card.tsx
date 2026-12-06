@@ -1,13 +1,20 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { cn } from "@/components/stage/lib";
 
 /**
- * Vocabulário visual das configurações.
+ * Vocabulário visual das configurações, na Stage UI.
  *
- * - `SettingsGroup`: título + descrição da seção e, abaixo, linhas separadas por traço.
+ * - `SettingsGroup`: caixa de canto recortado com título black e linhas separadas por traço.
  * - `FieldRow`: rótulo e explicação à esquerda, controles à direita (empilha no celular).
- * - `SettingsCard` / `SettingRow`: caixa com borda, para listas e painéis (Uso, Dados).
+ * - `SettingsCard` / `SettingRow`: caixa com ícone, para listas e painéis (Uso, Dados).
+ *
+ * Os campos daisyUI escritos dentro das seções (`.btn`, `.input`, `.fieldset`)
+ * ganham a densidade do kit ferramenta pela ponte `.stage-form-bridge`
+ * (aplicada pela página de configurações).
  */
+
+const box = "overflow-hidden rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border bg-base-100";
 
 export function SettingsGroup({
   title,
@@ -24,19 +31,20 @@ export function SettingsGroup({
 }) {
   const danger = tone === "danger";
   return (
-    <section className="scroll-mt-24">
+    <section className={cn(box, "scroll-mt-24", danger ? "border-error/40" : "border-base-300")}>
       <header
-        className={`flex flex-wrap items-end justify-between gap-3 border-b pb-4 ${
-          danger ? "border-error/30" : "border-base-300"
-        }`}
+        className={cn(
+          "flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4",
+          danger ? "border-error/25 bg-error/5" : "border-base-300 bg-base-200/30",
+        )}
       >
         <div className="min-w-0">
-          <h2 className={`text-base font-semibold tracking-tight ${danger ? "text-error" : ""}`}>{title}</h2>
-          {description && <p className="mt-1 max-w-2xl text-sm text-base-content/60">{description}</p>}
+          <h2 className={cn("text-lg font-black leading-tight tracking-tight", danger && "text-error")}>{title}</h2>
+          {description && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-base-content/60">{description}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </header>
-      <div className="divide-y divide-base-300">{children}</div>
+      <div className="divide-y divide-base-300 px-5">{children}</div>
     </section>
   );
 }
@@ -53,13 +61,13 @@ export function FieldRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+    <div className="grid gap-x-10 gap-y-3 py-5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
           {title}
           {badge}
         </p>
-        {description && <div className="mt-1 text-sm leading-6 text-base-content/55">{description}</div>}
+        {description && <div className="mt-1 text-[13px] leading-6 text-base-content/55">{description}</div>}
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -81,7 +89,13 @@ export function ToggleField({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3">
+    <label
+      className={cn(
+        "flex cursor-pointer items-start gap-3 rounded-md border border-base-300 px-3 py-2.5 transition-colors hover:border-base-content/25",
+        checked && "border-primary/40 bg-primary/[0.04]",
+        disabled && "cursor-not-allowed opacity-60",
+      )}
+    >
       <input
         type="checkbox"
         className="toggle toggle-primary toggle-sm mt-0.5"
@@ -90,7 +104,7 @@ export function ToggleField({
         onChange={(e) => onChange(e.target.checked)}
       />
       <span className="min-w-0">
-        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-[13px] font-semibold">{label}</span>
         {hint && <span className="mt-0.5 block text-xs leading-5 text-base-content/50">{hint}</span>}
       </span>
     </label>
@@ -112,18 +126,24 @@ export function SettingsCard({
 }) {
   const danger = tone === "danger";
   return (
-    <section className={`overflow-hidden rounded-box border bg-base-100 ${danger ? "border-error/30" : "border-base-300"}`}>
-      <div className={`flex items-center gap-3 border-b px-5 py-4 ${danger ? "border-error/20 bg-error/5" : "border-base-300"}`}>
+    <section className={cn(box, danger ? "border-error/40" : "border-base-300")}>
+      <div
+        className={cn(
+          "flex items-center gap-3 border-b px-5 py-4",
+          danger ? "border-error/25 bg-error/5" : "border-base-300 bg-base-200/30",
+        )}
+      >
         <span
-          className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
-            danger ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
-          }`}
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm",
+            danger ? "bg-error text-error-content" : "stage-noise bg-primary text-primary-content",
+          )}
         >
           <Icon size={16} />
         </span>
-        <div>
-          <h2 className={`text-sm font-semibold ${danger ? "text-error" : ""}`}>{title}</h2>
-          <p className="mt-0.5 text-xs text-base-content/55">{description}</p>
+        <div className="min-w-0">
+          <h2 className={cn("text-base font-black leading-tight tracking-tight", danger && "text-error")}>{title}</h2>
+          <p className="mt-0.5 text-xs leading-5 text-base-content/55">{description}</p>
         </div>
       </div>
       {children}
@@ -144,10 +164,36 @@ export function SettingRow({
   return (
     <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="text-sm font-medium">{title}</p>
+        <p className="text-sm font-bold">{title}</p>
         <p className="mt-0.5 max-w-xl text-xs leading-5 text-base-content/55">{description}</p>
       </div>
       <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+/** Título da aba aberta: kicker numerado, título black e uma linha de contexto. */
+export function SettingsIntro({
+  index,
+  group,
+  title,
+  description,
+}: {
+  index: number;
+  group: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex items-start gap-4">
+      <span className="stage-noise stage-shadow grid size-11 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-primary font-mono text-sm font-black text-primary-content">
+        {String(index).padStart(2, "0")}
+      </span>
+      <div className="min-w-0">
+        <p className="stage-kicker text-base-content/45">/ {group}</p>
+        <h2 className="mt-1 text-2xl font-black leading-tight tracking-tight">{title}</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-base-content/60">{description}</p>
+      </div>
     </div>
   );
 }

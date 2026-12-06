@@ -20,6 +20,7 @@ import {
 } from "@/features/labtest/anatix/lib/analysis";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, AnatixPanel } from "./AnatixPanel";
+import { ToolSelect } from "@/components/stage/tool/Tool";
 
 export function AnatixMaps({
   store,
@@ -92,8 +93,8 @@ export function AnatixMaps({
         actions={
           names.length >= 2 && (
             <>
-              <select
-                className="select select-xs select-bordered"
+              <ToolSelect
+                className="w-auto"
                 value={x ?? ""}
                 onChange={(e) => onAxesChange(e.target.value, y)}
                 aria-label="Eixo X"
@@ -101,9 +102,9 @@ export function AnatixMaps({
                 {names.map((n) => (
                   <option key={n} value={n}>X: {n}</option>
                 ))}
-              </select>
-              <select
-                className="select select-xs select-bordered"
+              </ToolSelect>
+              <ToolSelect
+                className="w-auto"
                 value={y ?? ""}
                 onChange={(e) => onAxesChange(x, e.target.value)}
                 aria-label="Eixo Y"
@@ -111,7 +112,7 @@ export function AnatixMaps({
                 {names.map((n) => (
                   <option key={n} value={n}>Y: {n}</option>
                 ))}
-              </select>
+              </ToolSelect>
             </>
           )
         }
@@ -130,7 +131,7 @@ export function AnatixMaps({
                 <Tooltip
                   cursor={{ strokeDasharray: "3 3" }}
                   formatter={(v) => fmtNum(Number(v))}
-                  contentStyle={{ background: theme.surface, border: `1px solid ${theme.grid}`, borderRadius: 12, fontSize: 12 }}
+                  contentStyle={{ background: theme.surface, border: `1px solid ${theme.grid}`, borderRadius: 8, boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)", fontSize: 12 }}
                 />
                 <Scatter
                   data={xy}

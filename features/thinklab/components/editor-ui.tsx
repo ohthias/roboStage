@@ -27,7 +27,7 @@ export function PanelSection({
   return (
     <section className={cn('px-4 py-4 border-b border-base-300/70 last:border-b-0', className)}>
       <div className="flex items-center justify-between gap-2 min-h-6">
-        <h3 className="text-sm font-medium text-base-content">{title}</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-base-content/55">{title}</h3>
         {action}
       </div>
       {children && <div className="mt-3 space-y-3">{children}</div>}
@@ -68,15 +68,15 @@ export function SuffixInput({
   return (
     <label
       className={cn(
-        'input input-sm w-full bg-base-200 border-transparent shadow-none pr-0 gap-0',
-        'focus-within:border-primary/60 focus-within:outline-none',
+        'flex h-8 w-full items-center overflow-hidden rounded-md border border-base-300 bg-base-100 pl-2.5 text-[13px] transition-colors',
+        'hover:border-base-content/30 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20',
         disabled && 'opacity-50',
         className
       )}
     >
       <input
         type="number"
-        className="tabular-nums grow min-w-0"
+        className="h-full min-w-0 grow bg-transparent tabular-nums outline-none"
         value={Number.isFinite(value) ? Math.round(value * 100) / 100 : 0}
         min={min}
         max={max}
@@ -90,7 +90,7 @@ export function SuffixInput({
           onChange(clamped);
         }}
       />
-      <span className="h-full w-8 shrink-0 grid place-items-center border-l border-base-100 text-xs text-base-content/55">
+      <span className="grid h-full w-8 shrink-0 place-items-center border-l border-base-300 bg-base-200/50 font-mono text-[11px] text-base-content/50">
         {suffix}
       </span>
     </label>
@@ -140,7 +140,7 @@ export function Segmented<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn('flex w-full gap-0.5 rounded-field bg-base-200 p-0.5', className)}
+      className={cn('flex w-full gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5', className)}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -153,11 +153,9 @@ export function Segmented<T extends string | number>({
             title={opt.title}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'btn btn-ghost flex-1 border-0 font-normal shadow-none px-1',
-              size === 'xs' ? 'btn-xs' : 'btn-sm',
-              active
-                ? 'bg-base-100 text-base-content shadow-xs hover:bg-base-100'
-                : 'text-base-content/60 hover:bg-base-300/60'
+              'inline-flex flex-1 items-center justify-center gap-1 rounded-[5px] px-1 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-3.5',
+              size === 'xs' ? 'h-6 text-[11px]' : 'h-7 text-xs',
+              active ? 'bg-base-100 text-base-content shadow-sm' : 'text-base-content/60 hover:text-base-content'
             )}
           >
             {opt.label}

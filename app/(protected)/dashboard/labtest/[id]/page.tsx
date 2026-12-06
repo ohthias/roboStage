@@ -44,14 +44,13 @@ import { buildExecutionRows, toNumber, type ChartSeries } from "@/features/labte
 import { getFieldValue } from "@/features/labtest/types";
 import { EmptyState, SectionHeader, StatCard, fmtDate } from "@/features/labtest/components/shared";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
-import { FllRunsCharts } from "@/features/labtest/components/FllRunsCharts";
+import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import FutureEditionAnalysis from "@/features/labtest/components/future-edition/FutureEditionAnalysis";
 import ObrRoundAnalysis from "@/features/labtest/components/obr/ObrRoundAnalysis";
 import ObrEntryDetails from "@/features/labtest/components/obr/ObrEntryDetails";
 import { getObrArena, isObrConfig } from "@/features/labtest/lib/obr";
 import { missionsForTest } from "@/features/labtest/lib/fll-analysis";
 import { formatClock, isFutureEditionConfig } from "@/features/labtest/lib/future-edition";
-import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
 import { SeriesChartPanel } from "@/features/labtest/components/charts/SeriesChart";
 import type { FieldDefinition, ModeId, TestEntry } from "@/features/labtest/types";
@@ -69,6 +68,23 @@ import {
 } from "@/features/labtest/lib/fll";
 import { deleteTest } from "@/features/labtest/actions/create";
 import { PinToggle } from "@/features/stagebook/components/pin-toggle";
+import {
+  IconButton,
+  InlineAlert,
+  Panel,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolDialog,
+  ToolSwitch,
+  ToolTabs,
+} from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
+import { Code, FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { RunCompareCard } from "@/components/stage/platform/MoreCards";
+import { statusBadge } from "@/features/labtest/components/shared";
+import { normalizeStatus } from "@/features/labtest/lib/catalog";
+import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 
 import { unwrapAction } from "@/lib/action-result";
 import { useChartTheme } from "@/features/labtest/components/charts/chart-theme";
@@ -86,12 +102,6 @@ import {
   type ViewTab,
 } from "@/features/labtest/lib/view-dashboard";
 
-const STATUS_LABEL: Record<string, { label: string; badge: string }> = {
-  planejamento: { label: "Planejamento", badge: "badge-ghost" },
-  em_andamento: { label: "Em andamento", badge: "badge-warning" },
-  concluido: { label: "Concluído", badge: "badge-success" },
-  cancelado: { label: "Cancelado", badge: "badge-error" },
-};
 
 // ---------------------------------------------------------------------------
 // Cards de resumo — funciona para qualquer modo
@@ -819,6 +829,10 @@ export default function LabTestView() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const presetsButtonRef = useRef<HTMLButtonElement>(null);
+  // Diálogos do kit (no lugar de confirm()): excluir o teste e trocar o painel.
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [pendingPreset, setPendingPreset] = useState<string | null>(null);
 
   // Enquanto carrega, a página mostra só o spinner (igual no servidor e no
   // navegador), então dá para ler o localStorage já na inicialização.
@@ -915,11 +929,49 @@ export default function LabTestView() {
     [view.widgets, derived.metrics, fllSeason],
   );
 
+  // Atalhos: E = nova execução · 1/2/3 = abas.
+  const ready = Boolean(test && modeDef);
+  const isCompleted = normalizeStatus(test?.status) === "concluido";
+  const isCancelled = normalizeStatus(test?.status) === "cancelado";
+  const isLocked = isCompleted || isCancelled;
+  useHotkey("e", () => router.push(`/dashboard/labtest/${testId}/execute`), { enabled: ready && !isLocked });
+  useHotkey("1", () => patchView({ tab: "analysis" }), { enabled: ready });
+  useHotkey("2", () => patchView({ tab: "dashboard" }), { enabled: ready });
+  useHotkey("3", () => patchView({ tab: "history" }), { enabled: ready });
+
+  // Última execução × anterior (pontos, tempo e acerto), para o RunCompareCard.
+  const compare = useMemo(() => {
+    if (filteredRows.length < 2) return null;
+    const booleanKeys = derived.metrics.filter((m) => m.kind === "boolean").map((m) => m.key);
+    // Sem placar/tempo agregados (testes personalizados): primeiro campo de
+    // pontos (maior é melhor) e primeiro campo de tempo em segundos.
+    const campos = derived.metrics.filter((m) => m.group === "campo" && m.kind === "number");
+    const scoreKey = campos.find((m) => !m.lowerIsBetter)?.key;
+    const timeKey = campos.find((m) => m.lowerIsBetter && (m.unit ?? "s").trim() === "s")?.key;
+    const side = (row: (typeof filteredRows)[number]) => {
+      const total = row.values.__total ?? (scoreKey ? row.values[scoreKey] : null);
+      const sec = row.values.__time ?? (timeKey ? row.values[timeKey] : null);
+      const bools = booleanKeys.map((k) => row.values[k]).filter((v): v is number => v !== null && v !== undefined);
+      return {
+        label: `#${row.entry.executionNumber}`,
+        score: typeof total === "number" ? Math.round(total) : null,
+        time: typeof sec === "number" ? `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}` : null,
+        success: bools.length ? Math.round((bools.reduce((a, b) => a + b, 0) / bools.length) * 100) : null,
+      };
+    };
+    const before = side(filteredRows[filteredRows.length - 2]);
+    const after = side(filteredRows[filteredRows.length - 1]);
+    const any = [before.score, before.time, before.success].some((v) => v !== null);
+    return any ? { before, after } : null;
+  }, [filteredRows, derived.metrics]);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-base-200/40 px-4 py-8">
-        <div className="mx-auto flex max-w-5xl items-center justify-center rounded-3xl border border-base-300 bg-base-100 p-10">
-          <span className="loading loading-spinner loading-lg text-primary" />
+      <div className="min-h-screen bg-base-200/40 px-4 py-8" aria-busy="true" aria-label="Carregando teste">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3">
+          <div className="h-4 w-40 animate-pulse rounded bg-base-300/70" />
+          <div className="h-8 w-72 animate-pulse rounded bg-base-300/70" />
+          <div className="mt-2 h-64 animate-pulse rounded-lg bg-base-300/50" />
         </div>
       </div>
     );
@@ -928,19 +980,25 @@ export default function LabTestView() {
   if (error || !test || !modeDef) {
     return (
       <div className="min-h-screen bg-base-200/40 px-4 py-8">
-        <div role="alert" className="alert alert-error alert-soft mx-auto max-w-5xl">
-          <div>
-            <p className="font-semibold">Não foi possível carregar o teste.</p>
-            <p className="mt-1 text-sm opacity-80">{error ?? "Teste não encontrado."}</p>
-          </div>
-        </div>
+        <InlineAlert
+          type="error"
+          title="Não foi possível carregar o teste."
+          className="mx-auto max-w-5xl motion-safe:animate-rise"
+          action={
+            <Link href="/dashboard/labtest" className={`${kit.btn} ${kit.xs}`}>
+              Voltar aos testes
+            </Link>
+          }
+        >
+          {error ?? "Teste não encontrado."}
+        </InlineAlert>
       </div>
     );
   }
 
   const Icon = modeDef.icon;
   const style = ACCENT_STYLES[modeDef.accent as AccentColor];
-  const status = STATUS_LABEL[normalizeStatus(test.status) ?? ""] ?? { label: test.status, badge: "badge-ghost" };
+  const status = statusBadge(test.status);
   const isFE = isFutureEditionConfig(test.config);
   const hasNumericFields = fields.some((f) => f.type === "number");
   const numericFieldCount = fields.filter((f) => f.type === "number").length;
@@ -951,15 +1009,25 @@ export default function LabTestView() {
   const withAside = view.showAside && view.tab !== "dashboard";
 
   const handleDelete = async () => {
-    if (!confirm("Tem certeza que deseja excluir este teste?")) return;
-    unwrapAction(await deleteTest(test.id));
-    router.push("/dashboard/labtest");
+    setDeleting(true);
+    try {
+      unwrapAction(await deleteTest(test.id));
+      router.push("/dashboard/labtest");
+    } catch (err) {
+      setDeleting(false);
+      setConfirmDelete(false);
+      setError(err instanceof Error ? err.message : "Não foi possível excluir o teste.");
+    }
   };
 
-  const applyPreset = (key: string) => {
+  const applyPreset = (key: string, confirmed = false) => {
     const preset = VIEW_PRESETS.find((p) => p.key === key);
     if (!preset) return;
-    if (view.widgets?.length && !confirm(`Trocar o painel atual pelo modo "${preset.label}"?`)) return;
+    if (view.widgets?.length && !confirmed) {
+      setPendingPreset(key);
+      return;
+    }
+    setPendingPreset(null);
     setView((v) => ({
       ...v,
       tab: "dashboard",
@@ -973,116 +1041,107 @@ export default function LabTestView() {
   return (
     <div ref={chartRef} className="min-h-screen bg-base-200/40">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
-        <Link
-          href="/dashboard/labtest"
-          className="group flex w-fit items-center gap-2 text-sm text-base-content/50 transition-colors hover:text-primary"
-        >
-          <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-          Voltar para os testes
+        <Link href="/dashboard/labtest" className={`${kit.btn} ${kit.xs} ${kit.ghost} w-fit text-base-content/60`}>
+          <ArrowLeft /> Voltar para os testes
         </Link>
 
         {/* Cabeçalho */}
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <header className="flex flex-col gap-4 motion-safe:animate-rise lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl bg-primary text-primary-content shadow-sm">
-              <FlaskConical className="size-7" />
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-tl-xl rounded-br-xl bg-primary text-primary-content">
+              <FlaskConical className="size-6" />
             </div>
 
             <div className="min-w-0">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className={`badge badge-outline badge-sm gap-1.5 py-3 ${style.text} ${style.badgeBorder}`}>
-                  <Icon className="size-3.5" />
+              <div className="mb-2 flex flex-wrap items-center gap-1">
+                <ToolBadge tone="secondary">
+                  <Icon className="size-3" />
                   {modeDef.label}
-                </span>
-                {test.season && <span className="badge badge-ghost badge-sm py-3">Temporada {test.season}</span>}
-                <span className={`badge badge-sm badge-soft py-3 ${status.badge}`}>{status.label}</span>
+                </ToolBadge>
+                {test.season && <ToolBadge className="font-mono uppercase">Temporada {test.season}</ToolBadge>}
+                <ToolBadge tone={status.tone} dot>
+                  {status.label}
+                </ToolBadge>
               </div>
 
               <h1 className="break-words text-2xl font-black tracking-tight sm:text-3xl">{test.name}</h1>
-              <p className="mt-1 text-sm text-base-content/50">
-                Criado em {test.createdAt ? fmtDate(test.createdAt) : "—"} · {entries.length}{" "}
-                {entries.length === 1 ? "execução" : "execuções"}
+              <p className="mt-1 text-sm text-base-content/55">
+                Criado em {test.createdAt ? fmtDate(test.createdAt) : "—"} ·{" "}
+                <Highlight variant="marker">
+                  {entries.length} {entries.length === 1 ? "execução" : "execuções"}
+                </Highlight>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/dashboard/labtest/${test.id}/execute`} className="btn btn-sm btn-primary gap-2 rounded-full">
-              {isFE || isObr ? <Play className="size-4" /> : <Plus className="size-4" />}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!isLocked && <Link
+              href={`/dashboard/labtest/${test.id}/execute`}
+              className={`${kit.btn} ${kit.sm} ${kit.primary} rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm`}
+              title="Atalho: E"
+            >
+              {isFE || isObr ? <Play /> : <Plus />}
               {newExecutionLabel}
-            </Link>
-            <Link href={`/dashboard/labtest/${test.id}/export`} className="btn btn-sm btn-outline gap-2 rounded-full">
-              <FileDown className="size-4" />
+              <span className="ml-1 hidden sm:inline [&_kbd]:border-white/40 [&_kbd]:bg-white/15 [&_kbd]:text-current">
+                <Kbd>E</Kbd>
+              </span>
+            </Link>}
+            <Link href={`/dashboard/labtest/${test.id}/export`} className={`${kit.btn} ${kit.sm}`}>
+              <FileDown />
               Exportar
             </Link>
-            <PinToggle kind="labtest" resourceId={test.id} />
-            <Link href={`/dashboard/labtest/${test.id}/edit`} className="btn btn-sm btn-outline gap-2 rounded-full">
-              <Settings2 className="size-4" />
+            <Link href={`/dashboard/labtest/${test.id}/edit`} className={`${kit.btn} ${kit.sm}`}>
+              <Settings2 />
               Editar
             </Link>
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost btn-square rounded-full text-error hover:bg-error/10"
-              onClick={handleDelete}
-              aria-label="Excluir teste"
-              title="Excluir teste"
-            >
-              <Trash2 className="size-4" />
-            </button>
+            <PinToggle kind="labtest" resourceId={test.id} />
+            <IconButton
+              label="Excluir teste"
+              icon={<Trash2 />}
+              variant="danger"
+              onClick={() => setConfirmDelete(true)}
+            />
           </div>
         </header>
 
         {/* Abas + exibição */}
-        <nav className="flex flex-wrap items-center justify-between gap-3">
-          <div role="tablist" className="tabs tabs-box bg-base-100 shadow-sm">
-            {TABS.map(({ key, label, icon: TabIcon }) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={view.tab === key}
-                onClick={() => patchView({ tab: key })}
-                className={`tab gap-1.5 ${view.tab === key ? "tab-active" : ""}`}
-              >
-                <TabIcon className="size-4" />
-                {label}
-                {key === "history" && (
-                  <span className="badge badge-xs badge-ghost">{filteredEntries.length}</span>
-                )}
-              </button>
-            ))}
-          </div>
+        <nav className="flex flex-wrap items-end justify-between gap-3">
+          <ToolTabs<ViewTab>
+            value={view.tab}
+            onChange={(tab) => patchView({ tab })}
+            className="min-w-0 flex-1"
+            tabs={TABS.map(({ key, label, icon: TabIcon }, i) => ({
+              value: key,
+              count: key === "history" ? filteredEntries.length : undefined,
+              label: (
+                <span className="inline-flex items-center gap-1.5" title={`Atalho: ${i + 1}`}>
+                  <TabIcon className="size-4" />
+                  {label}
+                </span>
+              ),
+            }))}
+          />
 
           <div className="dropdown dropdown-end">
-            <button type="button" tabIndex={0} className="btn btn-sm btn-ghost rounded-full border-base-300 bg-base-100">
-              <SlidersHorizontal className="size-4" /> Exibir
-            </button>
-            <div tabIndex={0} className="dropdown-content z-30 mt-1 w-60 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
-              <div className="flex flex-col gap-1">
-              {(
-                [
-                  ["showSummary", "Cards de resumo"],
-                  ["showAside", "Coluna lateral (registrar, sobre o teste)"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-base-200">
-                  <input
-                    type="checkbox"
-                    className="toggle toggle-xs toggle-primary"
-                    checked={view[key]}
-                    onChange={(e) => patchView({ [key]: e.target.checked })}
-                  />
-                  {label}
-                </label>
-              ))}
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs mt-1 justify-start text-base-content/60"
+            <ToolButton tabIndex={0} icon={<SlidersHorizontal />}>
+              Exibir
+            </ToolButton>
+            <div tabIndex={0} className="dropdown-content z-30 mt-1 w-72 rounded-lg border border-base-300 bg-base-100 p-3 shadow-lg">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Exibir</p>
+              <ToolSwitch label="Cards de resumo" checked={view.showSummary} onChange={(on) => patchView({ showSummary: on })} />
+              <ToolSwitch label="Coluna lateral" checked={view.showAside} onChange={(on) => patchView({ showAside: on })} />
+              <ToolButton
+                variant="ghost"
+                size="xs"
+                icon={<RotateCcw />}
+                className="mt-2 w-full justify-start text-base-content/60"
                 onClick={() => setView({ ...DEFAULT_VIEW_STATE })}
               >
-                <RotateCcw className="size-3.5" /> Restaurar visão padrão
-              </button>
-              </div>
+                Restaurar visão padrão
+              </ToolButton>
+              <p className="mt-2 border-t border-base-300 pt-2 text-[11px] text-base-content/55">
+                Atalhos: <Kbd>E</Kbd> nova execução · <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> abas
+              </p>
             </div>
           </div>
         </nav>
@@ -1104,17 +1163,17 @@ export default function LabTestView() {
         )}
 
         <div className={`grid grid-cols-1 items-start gap-6 ${withAside ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
-          <main className="flex min-w-0 flex-col gap-6">
+          <main key={view.tab} className="flex min-w-0 flex-col gap-6 motion-safe:animate-rise">
             {view.tab === "analysis" && (
               <section className="space-y-4">
                 <div>
                   <h2 className="text-lg font-bold tracking-tight">Análise dos dados</h2>
                   <p className="mt-1 text-sm text-base-content/50">
                     Gráficos padrão deste modo, com os filtros aplicados. Quer montar do seu jeito? Use{" "}
-                    <button type="button" className="link link-primary" onClick={() => patchView({ tab: "dashboard" })}>
-                      Meu painel
-                    </button>
-                    .
+                    <button type="button" className="font-semibold text-primary hover:underline" onClick={() => patchView({ tab: "dashboard" })}>
+                      <Highlight variant="underline" tone="primary">Meu painel</Highlight>
+                    </button>{" "}
+                    (<Kbd>2</Kbd>).
                   </p>
                 </div>
 
@@ -1130,7 +1189,7 @@ export default function LabTestView() {
                     loadFailed={Boolean(seasonMissions && seasonMissions.list.length === 0)}
                     theme={chartTheme}
                     fileName={fileName}
-                    executeHref={`/dashboard/labtest/${test.id}/execute`}
+                    executeHref={isLocked ? undefined : `/dashboard/labtest/${test.id}/execute`}
                   />
                 ) : test.mode === "runs" ? (
                   hasNumericFields ? (
@@ -1174,32 +1233,25 @@ export default function LabTestView() {
                       Abra um cartão para ver o detalhe ou troque para a tabela para comparar tudo de uma vez.
                     </p>
                   </div>
-                  <div className="join">
-                    <button
-                      type="button"
-                      className={`btn join-item btn-sm ${view.historyLayout === "cards" ? "btn-neutral" : "btn-ghost border-base-300 bg-base-100"}`}
-                      onClick={() => patchView({ historyLayout: "cards" })}
-                    >
-                      <Rows3 className="size-4" /> Cartões
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn join-item btn-sm ${view.historyLayout === "table" ? "btn-neutral" : "btn-ghost border-base-300 bg-base-100"}`}
-                      onClick={() => patchView({ historyLayout: "table" })}
-                    >
-                      <Table2 className="size-4" /> Tabela
-                    </button>
-                  </div>
+                  <Segmented
+                    label="Formato do histórico"
+                    value={view.historyLayout}
+                    onChange={(historyLayout) => patchView({ historyLayout })}
+                    options={[
+                      { value: "cards", label: "Cartões", icon: <Rows3 /> },
+                      { value: "table", label: "Tabela", icon: <Table2 /> },
+                    ]}
+                  />
                 </div>
 
                 {view.historyLayout === "table" ? (
-                  <div className="rounded-2xl border border-base-300/70 bg-base-100 p-4 shadow-sm sm:p-5">
+                  <Panel title="Execuções" icon={<Table2 />}>
                     <ViewWidgetBody
                       widget={{ id: "history", type: "table-entries", title: "Execuções", metrics: visibleMetrics.map((m) => m.key), size: "full", options: {} }}
                       ctx={ctx}
                       height={420}
                     />
-                  </div>
+                  </Panel>
                 ) : (
                   <EntryHistory
                     fields={fields}
@@ -1216,13 +1268,13 @@ export default function LabTestView() {
           </main>
 
           {withAside && (
-            <aside className="flex flex-col gap-4 xl:sticky xl:top-20">
-              <div className="rounded-tl-3xl rounded-tr-lg rounded-br-3xl rounded-bl-lg bg-primary p-6 text-primary-content shadow-md">
-                {isFE || isObr ? <Play className="mb-4 size-8 opacity-80" /> : <ClipboardList className="mb-4 size-8 opacity-80" />}
-                <h3 className="text-xl font-black leading-tight">
+            <aside className="flex flex-col gap-4 motion-safe:animate-rise xl:sticky xl:top-20" style={{ animationDelay: "80ms" }}>
+              {!isLocked && <div className="rounded-tl-2xl rounded-tr-md rounded-br-2xl rounded-bl-md bg-primary p-5 text-primary-content">
+                {isFE || isObr ? <Play className="mb-3 size-7 opacity-80" /> : <ClipboardList className="mb-3 size-7 opacity-80" />}
+                <h3 className="text-lg font-black leading-tight">
                   {isFE ? "Jogar uma nova partida" : isObr ? "Jogar uma nova rodada" : "Registrar nova execução"}
                 </h3>
-                <p className="mt-2 text-sm opacity-80">
+                <p className="mt-1.5 text-sm opacity-85">
                   {isFE
                     ? "Cronômetro, pontuação ao vivo e análise em gráficos ao fim de cada partida."
                     : isObr
@@ -1231,64 +1283,124 @@ export default function LabTestView() {
                 </p>
                 <Link
                   href={`/dashboard/labtest/${test.id}/execute`}
-                  className="btn mt-5 w-full rounded-full border-0 bg-base-100 text-base-content hover:bg-base-200"
+                  className={`${kit.btn} ${kit.sm} mt-4 w-full border-transparent bg-base-100 text-base-content hover:bg-base-200`}
                 >
-                  {isFE || isObr ? <Play className="size-4" /> : <Plus className="size-4" />}
+                  {isFE || isObr ? <Play /> : <Plus />}
                   {newExecutionLabel}
                 </Link>
-              </div>
+              </div>}
 
-              <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-                <div className="card-body gap-3 p-5">
-                  <h3 className="text-sm font-bold">Sobre o teste</h3>
+              {compare && (
+                <RunCompareCard
+                  title="Última execução × anterior"
+                  before={compare.before}
+                  after={compare.after}
+                  className="rounded-lg! [&_header]:px-4 [&_header]:py-3 [&>div]:px-4"
+                />
+              )}
+
+              <Panel title="Sobre o teste" icon={<FlaskConical />}>
+                <FactList
+                  className="[&>div]:py-2"
+                  items={[
+                    { label: "Modo", value: modeDef.label },
+                    ...(test.season ? [{ label: "Temporada", value: String(test.season).toUpperCase() }] : []),
+                    { label: "Status", value: <ToolBadge tone={status.tone} dot>{status.label}</ToolBadge> },
+                    { label: "Criado em", value: test.createdAt ? fmtDate(test.createdAt) : "—" },
+                    { label: "Execuções", value: entries.length },
+                    { label: "Campos", value: fields.length },
+                    { label: "Código", value: <Code>{String(test.id).slice(0, 8)}</Code> },
+                  ]}
+                />
+                <div className="mt-3">
                   {test.description ? (
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-base-content/65">{test.description}</p>
+                    <p className="whitespace-pre-wrap text-[13px] leading-6 text-base-content/65">{test.description}</p>
                   ) : (
-                    <p className="text-sm italic text-base-content/40">Nenhuma descrição adicionada.</p>
-                  )}
-
-                  {labels && (
-                    <div className="border-t border-base-200 pt-3">
-                      <ResourceLabels
-                        kind="labtest"
-                        resourceId={test.id}
-                        initialTags={labels.tags}
-                        initialMilestone={labels.milestone}
-                      />
-                    </div>
+                    <p className="text-[13px] italic text-base-content/40">Nenhuma descrição adicionada.</p>
                   )}
                 </div>
-              </div>
+
+                {labels && (
+                  <div className="mt-3 border-t border-base-300 pt-3">
+                    <ResourceLabels
+                      kind="labtest"
+                      resourceId={test.id}
+                      initialTags={labels.tags}
+                      initialMilestone={labels.milestone}
+                    />
+                  </div>
+                )}
+              </Panel>
 
               {entries.length > 0 && (
-                <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-                  <div className="card-body gap-2 p-5">
-                    <h3 className="mb-1 text-sm font-bold">Últimas execuções</h3>
+                <Panel title="Últimas execuções" icon={<History />} padded={false}>
+                  <ul className="divide-y divide-base-300">
                     {[...entries].slice(-4).reverse().map((entry) => (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        onClick={() =>
-                          setView((v) => ({
-                            ...v,
-                            tab: "history",
-                            filters: { ...v.filters, range: "all", search: `#${entry.executionNumber}` },
-                          }))
-                        }
-                        className="flex items-center justify-between rounded-xl bg-base-200/60 px-3 py-2 text-left text-sm transition hover:bg-base-200"
-                        title="Ver no histórico"
-                      >
-                        <span className="font-semibold">#{entry.executionNumber}</span>
-                        <span className="text-xs text-base-content/50">{fmtDate(entry.createdAt)}</span>
-                      </button>
+                      <li key={entry.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setView((v) => ({
+                              ...v,
+                              tab: "history",
+                              filters: { ...v.filters, range: "all", search: `#${entry.executionNumber}` },
+                            }))
+                          }
+                          className="flex w-full items-center justify-between px-3 py-2 text-left text-[13px] transition-colors duration-[var(--duration-fast)] hover:bg-base-content/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                          title="Ver no histórico"
+                        >
+                          <span className="font-mono font-semibold">#{entry.executionNumber}</span>
+                          <span className="text-xs text-base-content/50">{fmtDate(entry.createdAt)}</span>
+                        </button>
+                      </li>
                     ))}
-                  </div>
-                </div>
+                  </ul>
+                </Panel>
               )}
             </aside>
           )}
         </div>
       </div>
+
+      <ToolDialog
+        open={confirmDelete}
+        onClose={() => !deleting && setConfirmDelete(false)}
+        title="Excluir este teste?"
+        description={`"${test.name}" e as ${entries.length} execuções somem para todos da equipe.`}
+        footer={
+          <>
+            <ToolButton onClick={() => setConfirmDelete(false)} disabled={deleting}>
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="danger"
+              className="border-error bg-error text-error-content hover:bg-error/90"
+              icon={deleting ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              Excluir teste
+            </ToolButton>
+          </>
+        }
+      >
+        <InlineAlert type="warning">Essa ação não pode ser desfeita. Exporte os dados antes, se precisar deles.</InlineAlert>
+      </ToolDialog>
+
+      <ToolDialog
+        open={pendingPreset !== null}
+        onClose={() => setPendingPreset(null)}
+        title="Trocar o painel atual?"
+        description={`Os blocos de "Meu painel" serão trocados pelo modo "${VIEW_PRESETS.find((p) => p.key === pendingPreset)?.label ?? ""}".`}
+        footer={
+          <>
+            <ToolButton onClick={() => setPendingPreset(null)}>Manter o atual</ToolButton>
+            <ToolButton variant="primary" onClick={() => pendingPreset && applyPreset(pendingPreset, true)}>
+              Trocar painel
+            </ToolButton>
+          </>
+        }
+      />
     </div>
   );
 }

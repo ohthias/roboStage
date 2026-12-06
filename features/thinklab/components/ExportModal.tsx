@@ -1,4 +1,6 @@
 'use client';
+import { kit } from '@/components/stage/tool/kit-classes';
+import { ToolButton, ToolDialog } from '@/components/stage/tool/Tool';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -8,15 +10,10 @@ import {
   FileCode,
   Image as ImageIcon,
   FileText,
-  FileJson,
-  X,
   Eye,
   Loader2,
   ExternalLink,
   Layers,
-  Printer,
-  Sparkles,
-  Database,
 } from 'lucide-react';
 import { CanvasElement } from '@/features/thinklab/types';
 import {
@@ -28,6 +25,12 @@ import {
   openPdfPreview,
   getElementsBoundingBox,
 } from '@/features/thinklab/lib/svg-exporter';
+
+/* Controle segmentado no visual do kit (mesmo do <Segmented />). */
+const segWrap = "inline-flex gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5";
+const segItem = "inline-flex items-center justify-center gap-1 rounded-[5px] h-7 px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary [&_svg]:size-3.5";
+const segOn = "bg-base-100 text-base-content shadow-sm";
+const segOff = "text-base-content/60 hover:text-base-content";
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -188,34 +191,28 @@ export function ExportModal({
   };
 
   return (
-    <div className="modal modal-open z-50">
-      <div className="modal-box max-w-5xl bg-base-100 border border-base-300 shadow-2xl p-6 rounded-2xl max-h-[92vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-base-200 shrink-0">
-          <div>
-            <h3 className="font-bold text-lg flex items-center gap-2 text-base-content">
-              <Download className="w-5 h-5 text-primary" />
-              Central de Exportação de Diagramas
-            </h3>
-            <p className="text-xs text-base-content/70 mt-0.5">
-              Converta seu desenho em imagem PNG em alta resolução, documento PDF pronto para impressão ou vetor puro SVG.
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="btn btn-sm btn-circle btn-ghost"
-            aria-label="Fechar"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <ToolDialog
+      open={isOpen}
+      onClose={onClose}
+      size="2xl"
+      icon={<Download />}
+      title="Central de exportação"
+      description="PNG em alta resolução, PDF pronto para impressão ou vetor SVG."
+      bodyClassName="flex max-h-[74vh] flex-col"
+      footer={
+        <div className="flex w-full items-center justify-between gap-3">
+          <ToolButton variant="ghost" onClick={onClose}>
+            Concluir / Fechar
+          </ToolButton>
         </div>
-
-        {/* Format Selector Navigation Pills */}
+      }
+    >
+      {/* Format Selector Navigation Pills */}
         <div className="flex items-center gap-1.5 py-3 border-b border-base-200/60 overflow-x-auto scrollbar-none shrink-0">
           <button
             onClick={() => setExportSection('all')}
-            className={`btn btn-xs rounded-lg text-xs gap-1.5 ${
-              exportSection === 'all' ? 'btn-primary' : 'btn-ghost border border-base-300'
+            className={`${kit.btn} ${kit.xs} gap-1.5 ${
+              exportSection === 'all' ? kit.soft : ''
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -223,8 +220,8 @@ export function ExportModal({
           </button>
           <button
             onClick={() => setExportSection('png')}
-            className={`btn btn-xs rounded-lg text-xs gap-1.5 ${
-              exportSection === 'png' ? 'btn-primary' : 'btn-ghost border border-base-300'
+            className={`${kit.btn} ${kit.xs} gap-1.5 ${
+              exportSection === 'png' ? kit.soft : ''
             }`}
           >
             <ImageIcon className="w-3.5 h-3.5 text-info" />
@@ -232,8 +229,8 @@ export function ExportModal({
           </button>
           <button
             onClick={() => setExportSection('pdf')}
-            className={`btn btn-xs rounded-lg text-xs gap-1.5 ${
-              exportSection === 'pdf' ? 'btn-primary' : 'btn-ghost border border-base-300'
+            className={`${kit.btn} ${kit.xs} gap-1.5 ${
+              exportSection === 'pdf' ? kit.soft : ''
             }`}
           >
             <FileText className="w-3.5 h-3.5 text-error" />
@@ -241,8 +238,8 @@ export function ExportModal({
           </button>
           <button
             onClick={() => setExportSection('svg')}
-            className={`btn btn-xs rounded-lg text-xs gap-1.5 ${
-              exportSection === 'svg' ? 'btn-primary' : 'btn-ghost border border-base-300'
+            className={`${kit.btn} ${kit.xs} gap-1.5 ${
+              exportSection === 'svg' ? kit.soft : ''
             }`}
           >
             <FileCode className="w-3.5 h-3.5 text-warning" />
@@ -303,13 +300,13 @@ export function ExportModal({
                 <label className="text-[11px] font-medium text-base-content/70 block mb-1">
                   Margem Externa (Padding)
                 </label>
-                <div className="join w-full">
+                <div className={`${segWrap} w-full`}>
                   {[20, 40, 80].map((p) => (
                     <button
                       key={p}
                       onClick={() => setPadding(p)}
-                      className={`btn btn-xs join-item flex-1 ${
-                        padding === p ? 'btn-primary' : 'btn-ghost border border-base-300'
+                      className={`${segItem} flex-1 ${
+                        padding === p ? segOn : segOff
                       }`}
                     >
                       {p}px
@@ -336,7 +333,7 @@ export function ExportModal({
                   <label className="text-[11px] text-base-content/70 block mb-1">
                     Escala de Resolução
                   </label>
-                  <div className="join w-full">
+                  <div className={`${segWrap} w-full`}>
                     {[
                       { scale: 1, label: '1x (Web)' },
                       { scale: 2, label: '2x (Retina HD)' },
@@ -345,8 +342,8 @@ export function ExportModal({
                       <button
                         key={item.scale}
                         onClick={() => setPngScale(item.scale)}
-                        className={`btn btn-xs join-item flex-1 ${
-                          pngScale === item.scale ? 'btn-primary' : 'btn-ghost border border-base-300'
+                        className={`${segItem} flex-1 ${
+                          pngScale === item.scale ? segOn : segOff
                         }`}
                       >
                         {item.label}
@@ -359,7 +356,7 @@ export function ExportModal({
                   <button
                     onClick={handleDownloadPng}
                     disabled={isGeneratingPng}
-                    className="btn btn-sm btn-info text-info-content gap-1.5 text-xs shadow-xs"
+                    className={`${kit.btn} ${kit.sm} ${kit.primary} gap-1.5`}
                   >
                     {isGeneratingPng ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -372,7 +369,7 @@ export function ExportModal({
                   <button
                     onClick={handleCopyPng}
                     disabled={isGeneratingPng}
-                    className="btn btn-sm btn-outline gap-1.5 text-xs"
+                    className={`${kit.btn} ${kit.sm} gap-1.5`}
                     title="Copiar imagem PNG para colar direto no chat ou documento"
                   >
                     {copiedImage ? (
@@ -407,7 +404,7 @@ export function ExportModal({
                     <select
                       value={pdfFormat}
                       onChange={(e) => setPdfFormat(e.target.value as 'a4' | 'a3' | 'letter')}
-                      className="select select-bordered select-xs w-full rounded-lg"
+                      className={`${kit.field} w-full h-8`}
                     >
                       <option value="a4">A4 (Padrão)</option>
                       <option value="a3">A3 (Grande)</option>
@@ -422,7 +419,7 @@ export function ExportModal({
                     <select
                       value={pdfOrientation}
                       onChange={(e) => setPdfOrientation(e.target.value as 'auto' | 'portrait' | 'landscape')}
-                      className="select select-bordered select-xs w-full rounded-lg"
+                      className={`${kit.field} w-full h-8`}
                     >
                       <option value="auto">Automática ({roundedWidth >= roundedHeight ? 'Paisagem' : 'Retrato'})</option>
                       <option value="landscape">Paisagem (Horizontal)</option>
@@ -449,7 +446,7 @@ export function ExportModal({
                       value={pdfTitle}
                       onChange={(e) => setPdfTitle(e.target.value)}
                       placeholder="Título do Diagrama no PDF"
-                      className="input input-xs input-bordered w-full rounded-lg text-xs"
+                      className={`${kit.field} w-full text-xs h-8`}
                     />
                   )}
                 </div>
@@ -458,7 +455,7 @@ export function ExportModal({
                   <button
                     onClick={handleDownloadPdf}
                     disabled={isGeneratingPdf || isPreviewingPdf}
-                    className="btn btn-sm btn-error text-error-content gap-1.5 text-xs shadow-xs"
+                    className={`${kit.btn} ${kit.sm} ${kit.primary} gap-1.5`}
                   >
                     {isGeneratingPdf ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -471,7 +468,7 @@ export function ExportModal({
                   <button
                     onClick={handlePreviewPdf}
                     disabled={isGeneratingPdf || isPreviewingPdf}
-                    className="btn btn-sm btn-outline gap-1.5 text-xs"
+                    className={`${kit.btn} ${kit.sm} gap-1.5`}
                     title="Abrir o PDF em uma nova aba do navegador para visualização ou impressão direta"
                   >
                     {isPreviewingPdf ? (
@@ -495,7 +492,7 @@ export function ExportModal({
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     onClick={handleDownloadSvg}
-                    className="btn btn-sm btn-warning text-warning-content gap-1.5 text-xs shadow-xs"
+                    className={`${kit.btn} ${kit.sm} ${kit.primary} gap-1.5`}
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Baixar SVG</span>
@@ -503,7 +500,7 @@ export function ExportModal({
 
                   <button
                     onClick={handleCopySvg}
-                    className="btn btn-sm btn-outline gap-1.5 text-xs"
+                    className={`${kit.btn} ${kit.sm} gap-1.5`}
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copied ? 'Copiado!' : 'Copiar SVG'}</span>
@@ -517,11 +514,11 @@ export function ExportModal({
           <div className="lg:col-span-7 flex flex-col h-[460px]">
             {/* Tabs */}
             <div className="flex items-center justify-between border-b border-base-200 pb-2 mb-3 shrink-0">
-              <div className="join">
+              <div className={`${segWrap}`}>
                 <button
                   onClick={() => setActiveTab('preview')}
-                  className={`btn btn-xs join-item ${
-                    activeTab === 'preview' ? 'btn-neutral' : 'btn-ghost'
+                  className={`${segItem} ${
+                    activeTab === 'preview' ? segOn : segOff
                   }`}
                 >
                   <Eye className="w-3 h-3 mr-1" />
@@ -529,8 +526,8 @@ export function ExportModal({
                 </button>
                 <button
                   onClick={() => setActiveTab('code')}
-                  className={`btn btn-xs join-item ${
-                    activeTab === 'code' ? 'btn-neutral' : 'btn-ghost'
+                  className={`${segItem} ${
+                    activeTab === 'code' ? segOn : segOff
                   }`}
                 >
                   <FileCode className="w-3 h-3 mr-1" />
@@ -573,15 +570,6 @@ export function ExportModal({
             )}
           </div>
         </div>
-
-        {/* Modal actions footer */}
-        <div className="modal-action mt-2 pt-2 border-t border-base-200 flex items-center justify-between shrink-0">
-          <button onClick={onClose} className="btn btn-sm btn-ghost">
-            Concluir / Fechar
-          </button>
-        </div>
-      </div>
-      <div className="modal-backdrop bg-black/40 backdrop-blur-xs" onClick={onClose} />
-    </div>
+    </ToolDialog>
   );
 }

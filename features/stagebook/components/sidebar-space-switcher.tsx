@@ -9,7 +9,7 @@ import { useToast } from "@/components/providers/ToastContext";
 import { roleLabel } from "@/features/stagebook/lib/team-permissions";
 import { TeamAvatar } from "@/features/stagebook/team/components/team-avatar";
 
-type TeamOption = { id: string; name: string; role: string };
+type TeamOption = { id: string; name: string; role: string; imageUrl: string | null };
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
@@ -74,7 +74,7 @@ export function SidebarSpaceSwitcher({
 
   const tile = (team: TeamOption | null, size: "xs" | "sm" = "sm") =>
     team ? (
-      <TeamAvatar name={team.name} size={size} />
+      <TeamAvatar name={team.name} size={size} imageUrl={team.imageUrl} />
     ) : (
       <span
         className={`inline-flex shrink-0 items-center justify-center bg-base-content text-base-100 ${

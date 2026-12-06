@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { fmtMs, fmtNum, metricsToCsv } from "@/features/labtest/anatix/lib/analysis";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, AnatixPanel } from "./AnatixPanel";
+import { ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
 
 function downloadText(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -55,13 +56,9 @@ export function AnatixTables({
         hint="Resumo de cada ANX_VALUE recebido"
         actions={
           metrics.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs border-base-300"
-              onClick={() => downloadText(`${fileName}.csv`, metricsToCsv(store.metrics))}
-            >
-              <Download size={13} /> CSV
-            </button>
+            <ToolButton size="xs" icon={<Download />} onClick={() => downloadText(`${fileName}.csv`, metricsToCsv(store.metrics))}>
+              CSV
+            </ToolButton>
           )
         }
       >
@@ -140,7 +137,7 @@ export function AnatixTables({
               {states.map(([machine, s]) => (
                 <tr key={machine}>
                   <td className="font-semibold">{machine}</td>
-                  <td><span className="badge badge-sm badge-primary badge-soft">{s.state}</span></td>
+                  <td><ToolBadge tone="primary">{s.state}</ToolBadge></td>
                   <td className="text-right font-mono">{fmtMs(s.since - firstT)}</td>
                 </tr>
               ))}

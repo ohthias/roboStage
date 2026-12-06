@@ -11,13 +11,14 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import type { ChartTheme } from "@/features/labtest/components/charts/chart-theme";
+import { CHART_MARKS as M, type ChartTheme } from "@/features/labtest/components/charts/chart-theme";
+import { ChartEmpty } from "@/features/labtest/components/charts/chart-panel";
+import { Segmented, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
 import type { TestEntry } from "@/features/labtest/types";
 import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
 import {
@@ -46,10 +47,17 @@ function downloadCsv(name: string, text: string) {
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
+  return <ChartEmpty height={144}>{children}</ChartEmpty>;
+}
+
+/** Botão de exportar CSV no padrão do kit. */
+function CsvButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="flex min-h-36 items-center justify-center rounded-xl border border-dashed border-base-300 px-4 py-6 text-center text-sm text-base-content/50">
-      {children}
-    </div>
+    <span data-export-ignore="true">
+      <ToolButton size="xs" icon={<Download />} onClick={onClick}>
+        CSV
+      </ToolButton>
+    </span>
   );
 }
 
@@ -88,43 +96,72 @@ export function FllMissionRanking({
     max: s.max,
     eff: s.efficiency,
   }));
-  const axis = { stroke: theme.axis, fontSize: 11, tickLine: false };
+  const axis = { stroke: theme.axis, fontSize: M.tick, tickLine: false };
+  const lostFill = /^#[0-9a-f]{6}$/i.test(theme.series[0]) ? `${theme.series[0]}38` : theme.grid;
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/55">
-        <span>Barra cheia = máximo da missão · parte clara = pontos que ficaram na mesa</span>
-        <div className="join">
-          {(
-            [
-              ["lost", "Mais pontos perdidos"],
-              ["eff", "Menor aproveitamento"],
-              ["test", "Ordem do teste"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setOrder(k)} className={`btn join-item btn-xs ${order === k ? "btn-neutral" : "btn-ghost border-base-300"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <span className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ background: theme.series[0] }} /> Média feita
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ background: lostFill }} /> Perdido em média
+          </span>
+          <span className="text-base-content/45">barra cheia = máximo da missão</span>
+        </span>
+        <span data-export-ignore="true">
+        <Segmented
+          label="Ordenar ranking"
+          size="xs"
+          value={order}
+          onChange={setOrder}
+          options={[
+            { value: "lost", label: "Mais pontos perdidos" },
+            { value: "eff", label: "Menor aproveitamento" },
+            { value: "test", label: "Ordem do teste" },
+          ]}
+          className="max-w-full overflow-x-auto [&>button]:shrink-0 [&>button]:whitespace-nowrap"
+        />
+        </span>
       </div>
       <div style={{ height: Math.max(height, data.length * 26 + 50) }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 4 }} barCategoryGap={4}>
+          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 4 }} barCategoryGap={6}>
             <CartesianGrid stroke={theme.grid} horizontal={false} />
             <XAxis type="number" {...axis} />
             <YAxis type="category" dataKey="name" width={52} {...axis} />
             <Tooltip
-              contentStyle={{ background: theme.surface, border: `1px solid ${theme.grid}`, borderRadius: 12, fontSize: 12 }}
-              labelFormatter={(_, p) => {
-                const d = p?.[0]?.payload as (typeof data)[number] | undefined;
-                return d ? `${d.name} · ${d.full} (máx ${d.max} pts · ${pct(d.eff)})` : "";
+              cursor={{ fill: theme.grid }}
+              content={({ active, payload }) => {
+                const d = payload?.[0]?.payload as (typeof data)[number] | undefined;
+                if (!active || !d) return null;
+                return (
+                  <div className="min-w-44 max-w-64 rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-xs shadow-lg">
+                    <p className="mb-1.5 border-b border-base-300 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-base-content/60">
+                      {d.name} · {d.full}
+                    </p>
+                    {[
+                      ["Média feita", `${pts(d.média)} pts`, theme.series[0]],
+                      ["Perdido em média", `${pts(d.perdido)} pts`, lostFill],
+                      ["Máximo", `${d.max} pts`, null],
+                      ["Aproveitamento", pct(d.eff), null],
+                    ].map(([label, value, color]) => (
+                      <div key={label} className="flex items-center justify-between gap-4 py-0.5">
+                        <span className="flex items-center gap-1.5 text-base-content/60">
+                          {color && <span className="size-2 rounded-full" style={{ background: color }} />}
+                          {label}
+                        </span>
+                        <span className="font-semibold tabular-nums text-base-content">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                );
               }}
-              formatter={(v, n) => [`${pts(Number(v))} pts`, String(n)]}
             />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="média" stackId="m" name="Média feita" fill={theme.series[0]} isAnimationActive={false} />
-            <Bar dataKey="perdido" stackId="m" name="Perdido em média" fill={/^#[0-9a-f]{6}$/i.test(theme.series[0]) ? `${theme.series[0]}38` : theme.grid} radius={[0, 5, 5, 0]} isAnimationActive={false} />
+            <Bar dataKey="média" stackId="m" name="Média feita" fill={theme.series[0]} stroke={theme.surface} strokeWidth={M.ring} isAnimationActive={false} />
+            <Bar dataKey="perdido" stackId="m" name="Perdido em média" fill={lostFill} stroke={theme.surface} strokeWidth={M.ring} radius={[0, M.barRadius, M.barRadius, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -215,9 +252,7 @@ export function FllMissionTable({
           {entries.length} execuções · clique na missão para ver as submissões · <span className="text-success">verde</span> ≥ 80% de aproveitamento,{" "}
           <span className="text-error">vermelho</span> &lt; 50%
         </span>
-        <button
-          type="button"
-          className="btn btn-ghost btn-xs border-base-300"
+        <CsvButton
           onClick={() =>
             downloadCsv(
               `${fileName}-missoes.csv`,
@@ -227,12 +262,10 @@ export function FllMissionTable({
               ),
             )
           }
-        >
-          <Download size={12} /> CSV
-        </button>
+        />
       </div>
       <div className="overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
-        <table className="table table-pin-rows table-sm">
+        <table className="table table-pin-rows table-sm text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
           <thead>
             <tr>
               {th("test", "Missão", "Ordem do teste", false)}
@@ -254,7 +287,7 @@ export function FllMissionTable({
                     <td className="min-w-48">
                       <div className="flex items-center gap-1.5">
                         {canOpen ? (isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : <span className="inline-block w-[13px] shrink-0" />}
-                        <span className="badge badge-primary badge-soft badge-sm font-mono">{s.id}</span>
+                        <ToolBadge tone="primary" className="font-mono">{s.id}</ToolBadge>
                         <span className="truncate text-sm font-semibold" title={s.name}>{s.name}</span>
                       </div>
                     </td>
@@ -325,21 +358,28 @@ export function FllMissionGrid({
 }) {
   const grid = useMemo(() => fllMissionGrid(missions, entries), [missions, entries]);
   if (!grid.executions.length) return <Empty>Nenhuma execução com os filtros atuais.</Empty>;
+  // Magnitude = uma matiz só (sequencial), do claro (zerou) ao escuro (máximo).
+  const strength = (r: number) => Math.round(8 + Math.max(0, Math.min(1, r)) * 72);
   const bg = (r: number | null) =>
-    r === null ? "transparent" : `color-mix(in oklab, ${r >= 1 ? theme.series[4] : r > 0 ? theme.series[2] : theme.series[0]} ${r >= 1 ? 70 : r > 0 ? Math.round(25 + r * 45) : 22}%, ${theme.surface})`;
+    r === null ? "transparent" : `color-mix(in oklab, ${theme.sequential} ${strength(r)}%, ${theme.surface})`;
+  const fg = (r: number | null) => (r !== null && strength(r) > 50 ? "#ffffff" : undefined);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-base-content/55">
         <span className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm" style={{ background: bg(1) }} /> máximo</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm" style={{ background: bg(0.5) }} /> parcial</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm" style={{ background: bg(0) }} /> zerou</span>
+          <span className="flex items-center gap-1.5">
+            zerou
+            <span className="flex overflow-hidden rounded-sm">
+              {[0, 0.25, 0.5, 0.75, 1].map((r) => (
+                <span key={r} className="h-2.5 w-4" style={{ background: bg(r) }} />
+              ))}
+            </span>
+            máximo
+          </span>
           <span>— = missão fora da execução</span>
         </span>
-        <button
-          type="button"
-          className="btn btn-ghost btn-xs border-base-300"
+        <CsvButton
           onClick={() =>
             downloadCsv(
               `${fileName}-missoes-por-execucao.csv`,
@@ -352,12 +392,10 @@ export function FllMissionGrid({
               ),
             )
           }
-        >
-          <Download size={12} /> CSV
-        </button>
+        />
       </div>
       <div className="overflow-x-auto">
-        <table className="table table-xs">
+        <table className="table table-xs [&_td]:border-2 [&_td]:border-base-100 [&_thead_th]:text-[11px] [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
           <thead>
             <tr>
               <th className="sticky left-0 z-10 bg-base-100">Missão</th>
@@ -378,7 +416,7 @@ export function FllMissionGrid({
                   <td
                     key={i}
                     className="text-center font-mono"
-                    style={{ background: bg(c.ratio) }}
+                    style={{ background: bg(c.ratio), color: fg(c.ratio) }}
                     title={c.points === null ? "fora da execução" : `${c.points} de ${r.max} pts`}
                   >
                     {c.points === null ? "—" : c.points}

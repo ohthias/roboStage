@@ -13,18 +13,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DashboardData } from "@/features/home/dashboard/lib/data";
-import {
-  Donut,
-  EmptyState,
-  ProfileCard,
-  SectionHeader,
-  firstName,
-  formatDate,
-  greeting,
-  modeDonutItems,
-  personalizedGreeting,
-  type DonutItem,
-} from "./shared";
+import { Donut, DonutItem, firstName, formatDate, greeting, modeDonutItems, personalizedGreeting, ProfileCard, QuietEmpty, SectionHeader } from "./shared";
 
 const EVENT_COLORS = [
   "var(--color-primary)",
@@ -182,9 +171,8 @@ export function ExplorerDashboard({
             href="/dashboard/calendar"
           />
           {upcomingEvents.length === 0 ? (
-            <EmptyState
+            <QuietEmpty
               icon={<CalendarDays size={20} />}
-              title="Nada agendado"
               text={
                 isOrg
                   ? "Crie o primeiro microevento ou reunião da sua organização."
@@ -242,9 +230,8 @@ export function ExplorerDashboard({
             href={isOrg ? "/dashboard/kanban" : "/dashboard/documents"}
           />
           {rows.length === 0 ? (
-            <EmptyState
+            <QuietEmpty
               icon={isOrg ? <KanbanSquare size={20} /> : <BookOpen size={20} />}
-              title={isOrg ? "Tudo em dia" : "Nada em andamento"}
               text={
                 isOrg
                   ? "Nenhum card com prazo próximo."

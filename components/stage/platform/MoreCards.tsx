@@ -747,7 +747,7 @@ export function TaskCard({
           <>
             {onToggleDone && <DoneToggle done={done} locked={toggleLocked} title={title} onToggle={onToggleDone} />}
             <h3 className={cn("min-w-0 flex-1 truncate text-[13px] font-semibold", done && "text-base-content/50 line-through")}>{title}</h3>
-            {hasPeople && <AvatarStack names={assignees} size={20} max={2} />}
+            {hasPeople && <AvatarStack people={people} names={assignees} size={20} max={2} />}
           </>
         ) : (
           <>
@@ -775,7 +775,7 @@ export function TaskCard({
             )}
             {(hasPeople || due) && (
               <div className="mt-3 flex items-center justify-between gap-2">
-                {hasPeople ? <AvatarStack names={assignees} size={26} max={3} /> : <span />}
+                {hasPeople ? <AvatarStack people={people} names={assignees} size={26} max={3} /> : <span />}
                 {due && (
                   <span
                     className={cn(

@@ -114,6 +114,7 @@ export const PUBLIC_FILES = [
   "/images/products/labtest/calibrabot_kitIA.png",
   "/images/products/labtest/calibrabot_motores_duplas.png",
   "/images/products/labtest/calibrabot_motores_individual.png",
+  "/images/products/labtest/calibrabot_obr.png",
   "/images/products/labtest/fll_pt_active.png",
   "/images/products/labtest/fll_pt_disable.png",
   "/images/products/labtest/run_FE.png",

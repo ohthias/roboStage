@@ -37,9 +37,11 @@ import {
   type ChartSeries,
   type SeriesDatum,
 } from "@/features/labtest/lib/chart-data";
-import { useChartTheme } from "./chart-theme";
+import { CHART_MARKS as M, useChartTheme } from "./chart-theme";
 import { ChartTooltip } from "./chart-tooltip";
 import {
+  ChartEmpty,
+  ChartNote,
   ChartPanel,
   ChartTypePicker,
   OptionToggle,
@@ -122,7 +124,7 @@ export function SeriesChartPanel({
   const available = types.filter((item) => ALL_TYPES.includes(item));
   const effectiveType = disabled[type] ? "line" : type;
 
-  const tickStyle = { fontSize: 11, fill: theme.axis };
+  const tickStyle = { fontSize: M.tick, fill: theme.axis };
   const fmtLabel = (value: unknown) =>
     typeof value === "number" ? formatNumber(value) : "";
 
@@ -147,7 +149,7 @@ export function SeriesChartPanel({
   );
 
   const grid = (
-    <CartesianGrid stroke={theme.grid} strokeDasharray="3 4" vertical={false} />
+    <CartesianGrid stroke={theme.grid} vertical={false} />
   );
   const xAxis = (
     <XAxis
@@ -183,10 +185,10 @@ export function SeriesChartPanel({
               strokeDasharray="5 4"
               strokeOpacity={0.7}
               label={{
-                value: `média ${formatNumber(value)}`,
+                value: `média ${item.label} ${formatNumber(value)}`,
                 position: "insideTopRight",
-                fontSize: 10,
-                fill: item.color,
+                fontSize: M.label,
+                fill: theme.axis,
               }}
             />
           ),
@@ -202,14 +204,14 @@ export function SeriesChartPanel({
         label={{
           value: `máx ${formatNumber(referenceMax)}`,
           position: "insideTopLeft",
-          fontSize: 10,
+          fontSize: M.label,
           fill: theme.axis,
         }}
       />
     ) : null;
 
   const labelProp = showLabels
-    ? { position: "top" as const, fontSize: 10, fill: theme.axis, formatter: fmtLabel }
+    ? { position: "top" as const, fontSize: M.label, fill: theme.axis, formatter: fmtLabel }
     : false;
 
   const margin = { top: 12, right: 12, bottom: 0, left: 0 };
@@ -220,7 +222,7 @@ export function SeriesChartPanel({
     // Empilhar valores já normalizados (cada um até 100%) não faz sentido.
     const stacked = effectiveType === "stacked" && !isNormalized;
     chart = (
-      <BarChart data={data} margin={margin} barGap={4}>
+      <BarChart data={data} margin={margin} barGap={2}>
         {grid}
         {xAxis}
         {yAxis}
@@ -233,13 +235,15 @@ export function SeriesChartPanel({
             dataKey={item.key}
             name={item.label}
             fill={item.color}
+            stroke={theme.surface}
+            strokeWidth={stacked ? M.ring : 0}
             stackId={stacked ? "stack" : undefined}
             radius={
               stacked
                 ? index === visible.length - 1
-                  ? [6, 6, 0, 0]
+                  ? [M.barRadius, M.barRadius, 0, 0]
                   : 0
-                : [6, 6, 0, 0]
+                : [M.barRadius, M.barRadius, 0, 0]
             }
             maxBarSize={40}
             label={labelProp}
@@ -264,11 +268,11 @@ export function SeriesChartPanel({
             name={item.label}
             stroke={item.color}
             fill={item.color}
-            fillOpacity={0.16}
-            strokeWidth={2.5}
+            fillOpacity={M.areaOpacity}
+            strokeWidth={M.line}
             connectNulls
-            dot={{ r: 3, fill: item.color, stroke: theme.surface, strokeWidth: 1.5 }}
-            activeDot={{ r: 5.5 }}
+            dot={{ r: M.dot, fill: item.color, stroke: theme.surface, strokeWidth: M.ring }}
+            activeDot={{ r: M.activeDot, stroke: theme.surface, strokeWidth: M.ring }}
             label={labelProp}
           />
         ))}
@@ -326,7 +330,8 @@ export function SeriesChartPanel({
               name={item.label}
               data={points}
               fill={item.color}
-              fillOpacity={0.85}
+              stroke={theme.surface}
+              strokeWidth={M.ring}
             />
           );
         })}
@@ -340,7 +345,7 @@ export function SeriesChartPanel({
         <PolarRadiusAxis
           angle={90}
           domain={[0, 100]}
-          tick={{ fontSize: 9, fill: theme.axis }}
+          tick={{ fontSize: M.label, fill: theme.axis }}
           tickFormatter={(value: number) => `${value}%`}
           axisLine={false}
         />
@@ -352,8 +357,8 @@ export function SeriesChartPanel({
             name={item.label}
             stroke={item.color}
             fill={item.color}
-            fillOpacity={0.18}
-            strokeWidth={2}
+            fillOpacity={M.areaOpacity}
+            strokeWidth={M.line}
           />
         ))}
       </RadarChart>
@@ -374,10 +379,10 @@ export function SeriesChartPanel({
             dataKey={item.key}
             name={item.label}
             stroke={item.color}
-            strokeWidth={2.5}
+            strokeWidth={M.line}
             connectNulls
-            dot={{ r: 3.5, fill: item.color, stroke: theme.surface, strokeWidth: 1.5 }}
-            activeDot={{ r: 6 }}
+            dot={{ r: M.dot, fill: item.color, stroke: theme.surface, strokeWidth: M.ring }}
+            activeDot={{ r: M.activeDot, stroke: theme.surface, strokeWidth: M.ring }}
             label={labelProp}
           />
         ))}
@@ -416,9 +421,7 @@ export function SeriesChartPanel({
         />
 
         {rows.length === 0 ? (
-          <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-base-300 text-sm text-base-content/45">
-            Sem execuções registradas.
-          </div>
+          <ChartEmpty height={Math.min(height, 200)}>Sem execuções registradas.</ChartEmpty>
         ) : (
           <div style={{ height }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -428,7 +431,8 @@ export function SeriesChartPanel({
         )}
 
         <div
-          className={`flex-wrap items-center gap-x-5 gap-y-2 border-t border-base-200 pt-3 ${compact ? "hidden" : "flex"}`}
+          data-export-ignore="true"
+          className={`flex-wrap items-center gap-x-5 gap-y-2 border-t border-base-300 pt-3 ${compact ? "hidden" : "flex"}`}
         >
           {effectiveType !== "radar" && effectiveType !== "scatter" && (
             <>
@@ -455,15 +459,13 @@ export function SeriesChartPanel({
             />
           )}
           {isRadar && (
-            <span className="text-xs text-base-content/50">
+            <span className="text-[11px] text-base-content/55">
               Radar compara séries em % do próprio máximo; o tooltip mostra o
               valor real.
             </span>
           )}
           {mixed && !isNormalized && !isRadar && (
-            <span className="text-xs text-warning">
-              Unidades diferentes no mesmo eixo — use “Normalizar escalas”.
-            </span>
+            <ChartNote>Unidades diferentes no mesmo eixo — ligue “Normalizar escalas”.</ChartNote>
           )}
         </div>
       </div>

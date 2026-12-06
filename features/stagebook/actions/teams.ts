@@ -36,7 +36,7 @@ export async function canCurrentUserCreateTeam(): Promise<boolean> {
 export async function listMyTeams() {
   const userId = await requireAuthenticatedUser();
 
-  return db
+  const myTeams = await db
     .select({
       id: teams.id,
       name: teams.name,
@@ -47,6 +47,31 @@ export async function listMyTeams() {
     .innerJoin(teams, eq(teams.id, teamMembers.teamId))
     .where(eq(teamMembers.userId, userId))
     .orderBy(teams.name);
+
+  const client = await clerkClient();
+
+  return Promise.all(
+    myTeams.map(async (team) => {
+      if (!team.clerkOrgId) return { ...team, imageUrl: null };
+
+      try {
+        const organization = await client.organizations.getOrganization({
+          organizationId: team.clerkOrgId,
+        });
+        return {
+          ...team,
+          imageUrl: organization.hasImage ? organization.imageUrl : null,
+        };
+      } catch (error) {
+        console.warn(
+          "[stagebook] não foi possível ler a imagem da equipe no Clerk:",
+          team.clerkOrgId,
+          error,
+        );
+        return { ...team, imageUrl: null };
+      }
+    }),
+  );
 }
 
 /**

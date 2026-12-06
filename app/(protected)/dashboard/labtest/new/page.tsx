@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Check,
-  CheckCircle2,
   Circle,
   Gauge,
   ListChecks,
@@ -14,6 +13,10 @@ import {
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
+import { InlineAlert, Panel, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
+import { FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 import { useToast } from "@/components/providers/ToastContext";
 import {
   CALIBRA_OPTIONS,
@@ -27,7 +30,7 @@ import { TestDetailsSection } from "@/features/labtest/components/new/TestDetail
 import { RunsSection } from "@/features/labtest/components/new/RunsSection";
 import { CalibrabotSection } from "@/features/labtest/components/new/CalibrabotSection";
 import { CustomSection } from "@/features/labtest/components/new/CustomSection";
-import { Note, Step } from "@/features/labtest/components/new/FormBits";
+import { Step } from "@/features/labtest/components/new/FormBits";
 
 import { unwrapAction } from "@/lib/action-result";
 type CustomParamMeta = {
@@ -81,6 +84,7 @@ export default function CreateTest() {
 
   const { addToast } = useToast();
   const router = useRouter();
+  const modKey = useModKey();
 
   function updateCustomMeta(id: string, patch: Partial<CustomParamMeta>) {
     setCustomMeta((prev) => ({
@@ -270,6 +274,9 @@ export default function CreateTest() {
     });
   }
 
+  // ⌘/Ctrl + Enter cria o teste de qualquer campo.
+  useHotkey("Enter", () => !isSaving && handleSave(), { mod: true });
+
   /* ------------------------------------------------------------ */
   /* Resumo                                                        */
   /* ------------------------------------------------------------ */
@@ -327,20 +334,18 @@ export default function CreateTest() {
   })();
 
   const submitButton = (className = "") => (
-    <button
-      type="button"
+    <ToolButton
+      variant="primary"
+      size="md"
       onClick={handleSave}
-      className={`btn btn-primary rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none ${className}`}
+      className={className}
       disabled={isSaving}
       aria-disabled={!canCreateTest}
+      aria-keyshortcuts="Control+Enter Meta+Enter"
+      icon={isSaving ? <Loader2 className="animate-spin" /> : <Check />}
     >
-      {isSaving ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <Check className="size-4" />
-      )}
       {isSaving ? "Criando…" : "Criar teste"}
-    </button>
+    </ToolButton>
   );
 
   return (
@@ -348,33 +353,33 @@ export default function CreateTest() {
       className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 md:px-8 lg:pb-12"
     >
       {/* Cabeçalho */}
-      <Link
-        href="/dashboard/labtest"
-        className="group inline-flex items-center gap-1.5 text-sm text-base-content/55 hover:text-base-content"
-      >
-        <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
+      <Link href="/dashboard/labtest" className={`${kit.btn} ${kit.xs} ${kit.ghost} text-base-content/60`}>
+        <ArrowLeft />
         LabTest
       </Link>
 
-      <header className="mt-4 mb-8">
+      <header className="mt-4 mb-8 motion-safe:animate-rise">
         <p className="font-mono text-xs tracking-[0.2em] text-base-content/45">
           / NOVO TESTE
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight">
           Criar{" "}
-          <span className="inline-block -rotate-1 bg-accent px-2 italic text-accent-content">
+          <Highlight variant="block" tone="accent">
             teste
-          </span>
+          </Highlight>
         </h1>
         <p className="mt-2 max-w-xl text-sm text-base-content/60">
-          Três passos: dê um nome, escolha o tipo e configure. Depois é só
-          executar e comparar os resultados.
+          Três passos: dê um nome, escolha o tipo e configure. Depois é só{" "}
+          <Highlight variant="marker">executar e comparar</Highlight> os resultados.
+          <span className="mt-1 block text-xs text-base-content/50">
+            Pronto? <Kbd>{modKey}</Kbd> + <Kbd>Enter</Kbd> cria o teste de qualquer campo.
+          </span>
         </p>
       </header>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         {/* Passos */}
-        <ol className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5 sm:p-8">
+        <ol className="rounded-lg border border-base-300 bg-base-100 p-5 sm:p-8">
           <Step
             n={1}
             title="Identificação"
@@ -407,9 +412,9 @@ export default function CreateTest() {
                       setSaveError(null);
                       t.setMode(value);
                     }}
-                    className={`relative flex cursor-pointer flex-col items-start gap-2 rounded-tl-xl rounded-br-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    className={`relative flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-4 text-left transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       active
-                        ? "border-primary bg-primary/5"
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/15"
                         : "border-base-300 hover:border-base-content/25"
                     }`}
                   >
@@ -421,7 +426,11 @@ export default function CreateTest() {
                       {description}
                     </span>
                     {active && (
-                      <CheckCircle2 className="absolute right-3 top-3 size-4 text-primary" />
+                      <span className="absolute right-3 top-3 motion-safe:animate-pop">
+                        <ToolBadge tone="primary">
+                          <Check className="size-3" /> Escolhido
+                        </ToolBadge>
+                      </span>
                     )}
                   </button>
                 );
@@ -531,47 +540,48 @@ export default function CreateTest() {
         </ol>
 
         {/* Resumo (desktop) */}
-        <aside className="hidden lg:sticky lg:top-24 lg:block">
-          <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-base-content/45">
-              / RESUMO
-            </p>
+        <aside className="hidden motion-safe:animate-rise lg:sticky lg:top-24 lg:block" style={{ animationDelay: "120ms" }}>
+          <Panel
+            title="Resumo"
+            footer={
+              <div className="flex w-full flex-col gap-2">
+                {submitButton("w-full")}
+                <p className="text-center text-[11px] text-base-content/50">
+                  <Kbd>{modKey}</Kbd> + <Kbd>Enter</Kbd>
+                </p>
+              </div>
+            }
+          >
+            <FactList
+              className="[&>div]:py-2 [&_dd]:max-w-[60%] [&_dd]:break-words [&_dd]:text-[13px]"
+              items={[
+                { label: "Nome", value: testName.trim() || <span className="font-normal text-base-content/35">—</span> },
+                { label: "Tipo", value: typeLabel },
+                { label: "Config.", value: configSummary ?? <span className="font-normal text-base-content/35">—</span> },
+              ]}
+            />
 
-            <dl className="mt-4 space-y-3 text-sm">
-              <SummaryRow label="Nome" value={testName.trim() || null} />
-              <SummaryRow label="Tipo" value={typeLabel} />
-              <SummaryRow label="Configuração" value={configSummary} />
-            </dl>
-
-            <div className="my-5 h-px bg-base-300" />
-
-            {missing.length > 0 ? (
-              <ul className="space-y-2 text-sm" aria-label="O que falta">
-                {missing.map((m) => (
-                  <li
-                    key={m}
-                    className="flex items-start gap-2 text-base-content/60"
-                  >
-                    <Circle className="mt-0.5 size-3.5 shrink-0" />
-                    {m}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="flex items-center gap-2 text-sm font-medium text-success">
-                <CheckCircle2 className="size-4" />
-                Tudo pronto para criar.
-              </p>
-            )}
-
-            {submitButton("mt-5 w-full")}
+            <div className="mt-3">
+              {missing.length > 0 ? (
+                <ul className="space-y-1.5 text-[13px]" aria-label="O que falta">
+                  {missing.map((m) => (
+                    <li key={m} className="flex items-start gap-2 text-base-content/60">
+                      <Circle className="mt-0.5 size-3.5 shrink-0" />
+                      {m}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <InlineAlert type="success">Tudo pronto para criar.</InlineAlert>
+              )}
+            </div>
 
             {saveError && (
-              <div className="mt-4">
-                <Note tone="error">{saveError}</Note>
-              </div>
+              <InlineAlert type="error" className="mt-3" onClose={() => setSaveError(null)}>
+                {saveError}
+              </InlineAlert>
             )}
-          </div>
+          </Panel>
         </aside>
       </div>
 
@@ -594,27 +604,6 @@ export default function CreateTest() {
           {submitButton("shrink-0")}
         </div>
       </div>
-    </div>
-  );
-}
-
-function SummaryRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | null;
-}) {
-  return (
-    <div>
-      <dt className="text-xs text-base-content/45">{label}</dt>
-      <dd
-        className={`mt-0.5 break-words ${
-          value ? "font-medium" : "text-base-content/35"
-        }`}
-      >
-        {value ?? "—"}
-      </dd>
     </div>
   );
 }

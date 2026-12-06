@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { boards, boardColumns } from "@/db/schema";
+import { boards, boardCards, boardColumns } from "@/db/schema";
 import { resolveStagebookScope, scopeOwnership } from "@/features/stagebook/lib/scope";
 import { scopeWhere } from "@/features/stagebook/lib/permissions";
 import { nextPosition } from "@/features/stagebook/lib/position";
@@ -33,6 +33,25 @@ export async function listBoards() {
     .from(boards)
     .where(scopeWhere(scope, { userId: boards.userId, teamId: boards.teamId }))
     .orderBy(boards.position);
+}
+
+/** Contagens de cards por board (total, concluídos e atrasados) para a lista. */
+export async function listBoardStats(boardIds: string[]) {
+  if (boardIds.length === 0) return {} as Record<string, { total: number; done: number; overdue: number }>;
+  // Só ids que o escopo atual enxerga (evita contar boards de outra conta).
+  const visible = (await listBoards()).map((b) => b.id).filter((id) => boardIds.includes(id));
+  if (visible.length === 0) return {} as Record<string, { total: number; done: number; overdue: number }>;
+  const rows = await db
+    .select({
+      boardId: boardCards.boardId,
+      total: sql<number>`count(*)::int`,
+      done: sql<number>`count(${boardCards.completedAt})::int`,
+      overdue: sql<number>`count(*) filter (where ${boardCards.completedAt} is null and ${boardCards.dueAt} < date_trunc('day', now()))::int`,
+    })
+    .from(boardCards)
+    .where(inArray(boardCards.boardId, visible))
+    .groupBy(boardCards.boardId);
+  return Object.fromEntries(rows.map((r) => [r.boardId, { total: r.total, done: r.done, overdue: r.overdue }]));
 }
 
 export async function createBoard(name: string) {

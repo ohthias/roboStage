@@ -1,4 +1,5 @@
 'use client';
+import { kit } from '@/components/stage/tool/kit-classes';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -64,7 +65,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
       <div className="flex-1 grid place-items-center px-6 text-center">
         <div>
           <p className="text-sm font-medium">Não foi possível carregar as missões</p>
-          <button onClick={retry} className="btn btn-sm btn-ghost mt-2 gap-1.5 font-normal">
+          <button onClick={retry} className={`${kit.btn} ${kit.sm} ${kit.ghost} mt-2 gap-1.5 font-normal`}>
             <RefreshCw className="size-4" /> Tentar de novo
           </button>
         </div>
@@ -85,7 +86,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
           <p className="text-xs text-base-content/55 mt-1 mb-3">
             Marque as ligas em que você participa ou tem interesse para liberar as missões delas aqui.
           </p>
-          <Link href="/dashboard/leagues" className="btn btn-sm btn-primary font-normal">
+          <Link href="/dashboard/leagues" className={`${kit.btn} ${kit.sm} ${kit.primary} font-normal`}>
             Escolher ligas
           </Link>
         </div>
@@ -103,7 +104,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
   return (
     <div className="flex flex-col min-h-0 flex-1">
       <div className="px-4 pt-4 pb-2">
-        <label className="input input-sm w-full bg-base-200 border-transparent shadow-none focus-within:border-primary/60 focus-within:outline-none">
+        <label className={`${kit.field} w-full bg-base-200 border-transparent shadow-none focus-within:border-primary/60 focus-within:outline-none h-8`}>
           <Search className="size-3.5 opacity-50" />
           <input
             type="text"
@@ -154,7 +155,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
                   {pack.seasons.length > 1 && (
                     <div className="px-4 pb-2">
                       <select
-                        className="select select-sm w-full bg-base-200 border-transparent shadow-none"
+                        className={`${kit.field} w-full bg-base-200 border-transparent shadow-none h-8`}
                         value={season?.key}
                         onChange={(e) => setSeasonByLeague((prev) => ({ ...prev, [pack.leagueId]: e.target.value }))}
                         aria-label={`Temporada de ${pack.leagueCode}`}

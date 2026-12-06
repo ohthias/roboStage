@@ -4,18 +4,13 @@ import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowLeft,
   BarChart3,
   Bluetooth,
   Cable,
-  CircleSlash,
-  Cpu,
   Database,
-  History,
   LayoutDashboard,
   Map as MapIcon,
-  MemoryStick,
   Pause,
   Play,
   Plug,
@@ -59,18 +54,36 @@ import { AnatixLabForm } from "./AnatixLabForm";
 import { AnatixModal } from "./AnatixLabSlots";
 
 import { unwrapAction } from "@/lib/action-result";
+import {
+  IconButton,
+  InfoTile,
+  InlineAlert,
+  Panel,
+  ToolBadge,
+  ToolButton,
+  ToolDialog,
+  ToolSelect,
+  ToolSwitch,
+  ToolTabs,
+} from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
+import { Code, Highlight, Kbd } from "@/components/stage/core/Typography";
+import type { Tone } from "@/components/stage/lib";
+import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+
 const FLUSH_MS = 2000;
 const BATCH_SIZE = 1500;
 const UI_TICK_MS = 250;
 
-const STATUS_META: Record<AnatixStatus, { label: string; tone: string; dot: string }> = {
-  unsupported: { label: "Navegador sem Web Serial", tone: "text-warning", dot: "bg-warning" },
-  idle: { label: "Desconectado", tone: "text-base-content/60", dot: "bg-base-content/30" },
-  opening: { label: "Abrindo porta…", tone: "text-info", dot: "bg-info animate-pulse" },
-  handshake: { label: "Verificando conexão…", tone: "text-info", dot: "bg-info animate-pulse" },
-  connected: { label: "Conectado", tone: "text-success", dot: "bg-success" },
-  silent: { label: "Sem dados do robô", tone: "text-warning", dot: "bg-warning animate-pulse" },
-  error: { label: "Falha na conexão", tone: "text-error", dot: "bg-error" },
+/** Estado da conexão: rótulo + tom do ToolBadge (+ pulso enquanto espera). */
+const STATUS_META: Record<AnatixStatus, { label: string; tone: Tone; pulse?: boolean }> = {
+  unsupported: { label: "Navegador sem Web Serial", tone: "warning" },
+  idle: { label: "Desconectado", tone: "ink" },
+  opening: { label: "Abrindo porta…", tone: "info", pulse: true },
+  handshake: { label: "Verificando conexão…", tone: "info", pulse: true },
+  connected: { label: "Conectado", tone: "success" },
+  silent: { label: "Sem dados do robô", tone: "warning", pulse: true },
+  error: { label: "Falha na conexão", tone: "primary" },
 };
 
 /** Rótulos que mudam quando o robô é um hub LEGO com Pybricks. */
@@ -289,21 +302,39 @@ export function AnatixLabView({
     }
   }
 
+  // Confirmações no ToolDialog (no lugar de confirm()).
+  const [confirmSession, setConfirmSession] = useState<AnatixSessionRecord | null>(null);
+  const [confirmLab, setConfirmLab] = useState(false);
+  const [removing, setRemoving] = useState(false);
+
   function removeSession(session: AnatixSessionRecord) {
-    if (!confirm("Excluir esta sessão gravada?")) return;
     if (source.kind === "saved" && source.session.id === session.id) setSource({ kind: "live" });
+    setRemoving(true);
     startTransition(async () => {
-      unwrapAction(await deleteAnatixSession(session.id));
-      router.refresh();
+      try {
+        unwrapAction(await deleteAnatixSession(session.id));
+        router.refresh();
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : "Não foi possível excluir a sessão.");
+      } finally {
+        setRemoving(false);
+        setConfirmSession(null);
+      }
     });
   }
 
   function removeLab() {
-    if (!confirm(`Excluir "${lab.name}" e todas as sessões gravadas?`)) return;
+    setRemoving(true);
     startTransition(async () => {
-      await conn.disconnect();
-      unwrapAction(await deleteAnatixLab(lab.id));
-      router.push("/dashboard/labtest/anatix");
+      try {
+        await conn.disconnect();
+        unwrapAction(await deleteAnatixLab(lab.id));
+        router.push("/dashboard/labtest/anatix");
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : "Não foi possível excluir o laboratório.");
+        setRemoving(false);
+        setConfirmLab(false);
+      }
     });
   }
 
@@ -311,271 +342,287 @@ export function AnatixLabView({
   const shownVersion = source.kind === "saved" ? source.store.version : version;
   const loop = store.loop.at(-1);
   const baseStatus = STATUS_META[conn.status];
-  const status =
+  const status: { label: string; tone: Tone; pulse?: boolean } =
     isPybricks && conn.status === "handshake"
       ? pybricks.programRunning
-        ? { label: "Aguardando o Anatix…", tone: "text-info", dot: "bg-info animate-pulse" }
-        : { label: "Hub conectado · programa parado", tone: "text-base-content/70", dot: "bg-info" }
+        ? { label: "Aguardando o Anatix…", tone: "info", pulse: true }
+        : { label: "Hub conectado · programa parado", tone: "info" }
       : { ...baseStatus, label: (isPybricks && PYBRICKS_STATUS_LABEL[conn.status]) || baseStatus.label };
   const hub = pybricks.hub;
   const hello = live.hello;
   const fileName = `anatix-${lab.name.replace(/\W+/g, "_")}`;
 
+  // Atalhos: Espaço pausa/retoma a tela ao vivo · 1–4 trocam a análise.
+  useHotkey(" ", () => source.kind === "live" && setPaused((p) => !p));
+  useHotkey("1", () => enabledViews[0] && setView(enabledViews[0].key));
+  useHotkey("2", () => enabledViews[1] && setView(enabledViews[1].key));
+  useHotkey("3", () => enabledViews[2] && setView(enabledViews[2].key));
+  useHotkey("4", () => enabledViews[3] && setView(enabledViews[3].key));
+
+  const connectionLine = isPybricks
+    ? connected && hello && hub
+      ? `${hello.robot} · ${hello.board} · ${HUB_KIND_LABEL[hub.kind]}`
+      : hub
+        ? `${hub.name} · ${HUB_KIND_LABEL[hub.kind]}${hub.firmware ? ` · Pybricks ${hub.firmware}` : ""}`
+        : "LEGO com Pybricks · Bluetooth ou cabo USB"
+    : connected && hello
+      ? `${hello.robot} · ${hello.board} · ${serial.portLabel ?? ""}`
+      : `${config.baudRate.toLocaleString("pt-BR")} baud${serial.knownPorts ? ` · ${serial.knownPorts} porta(s) já autorizada(s)` : ""}`;
+
+  const liveOn = source.kind === "live" && connected && !paused;
+
   return (
     <div className="min-h-full bg-base-200/40 px-4 py-8 text-base-content sm:px-6 lg:px-8">
       {banner}
       {/* Cabeçalho */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 motion-safe:animate-rise sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <Link href="/dashboard/labtest/anatix" className="btn btn-ghost btn-xs -ml-2 mb-2 gap-1 text-base-content/60">
-            <ArrowLeft size={14} /> Laboratórios Anatix
+          <Link href="/dashboard/labtest/anatix" className={`${kit.btn} ${kit.xs} ${kit.ghost} -ml-2 mb-2 text-base-content/60`}>
+            <ArrowLeft /> Laboratórios Anatix
           </Link>
+          <div className="mb-2 flex flex-wrap items-center gap-1">
+            <ToolBadge tone={isPybricks ? "accent" : "secondary"}>
+              {isPybricks ? <ToyBrick className="size-3" /> : <Cable className="size-3" />}
+              {isPybricks ? "LEGO · Pybricks" : "Serial · USB"}
+            </ToolBadge>
+            <ToolBadge tone={status.tone} dot className={status.pulse ? "[&>span:first-child]:animate-pulse" : ""}>
+              {status.label}
+            </ToolBadge>
+            {sessions.length > 0 && <ToolBadge>{sessions.length} {sessions.length === 1 ? "sessão" : "sessões"}</ToolBadge>}
+          </div>
           <h1 className="truncate text-3xl font-black tracking-tight">{lab.name}</h1>
-          {lab.description && (
-            <p className="mt-1 max-w-2xl text-sm text-base-content/60">{lab.description}</p>
-          )}
+          {lab.description && <p className="mt-1 max-w-2xl text-sm text-base-content/60">{lab.description}</p>}
         </div>
-        <div className="flex gap-2">
-          <button type="button" className="btn btn-ghost btn-sm border-base-300 bg-base-100" onClick={() => settingsRef.current?.showModal()}>
-            <Settings2 size={15} /> Configurar
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm btn-square border-base-300 bg-base-100 hover:text-error" onClick={removeLab} aria-label="Excluir laboratório">
-            <Trash2 size={15} />
-          </button>
+        <div className="flex gap-1.5">
+          <ToolButton icon={<Settings2 />} onClick={() => settingsRef.current?.showModal()}>
+            Configurar
+          </ToolButton>
+          <IconButton label="Excluir laboratório" icon={<Trash2 />} variant="danger" onClick={() => setConfirmLab(true)} />
         </div>
       </header>
 
-      {/* Conexão */}
+      {/* Conexão + indicadores */}
       <section className="mt-6 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <div className="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-full bg-primary/15 text-primary">
-                {isPybricks ? <ToyBrick size={18} /> : <Cable size={18} />}
+        <div className="motion-safe:animate-rise" style={{ animationDelay: "60ms" }}>
+          <Panel
+            title={
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+                  {isPybricks ? <ToyBrick size={14} /> : <Cable size={14} />}
+                </span>
+                <span className="truncate">Conexão</span>
               </span>
-              <div>
-                <p className={`flex items-center gap-2 text-sm font-bold ${status.tone}`}>
-                  <span className={`size-2.5 rounded-full ${status.dot}`} />
-                  {status.label}
-                </p>
-                <p className="text-xs text-base-content/50">
-                  {isPybricks
-                    ? connected && hello && hub
-                      ? `${hello.robot} · ${hello.board} · ${HUB_KIND_LABEL[hub.kind]}`
-                      : hub
-                        ? `${hub.name} · ${HUB_KIND_LABEL[hub.kind]}${hub.firmware ? ` · Pybricks ${hub.firmware}` : ""}`
-                        : "LEGO com Pybricks · Bluetooth ou cabo USB"
-                    : connected && hello
-                      ? `${hello.robot} · ${hello.board} · ${serial.portLabel ?? ""}`
-                      : `${config.baudRate.toLocaleString("pt-BR")} baud${serial.knownPorts ? ` · ${serial.knownPorts} porta(s) já autorizada(s)` : ""}`}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {isPybricks ? (
+            }
+            actions={
+              isPybricks ? (
                 hubLinked || busy ? (
                   <>
                     {hubLinked &&
                       (pybricks.programRunning ? (
-                        <button type="button" className="btn btn-sm btn-ghost border-base-300" onClick={() => void pybricks.stopProgram()}>
-                          <Square size={14} /> Parar programa
-                        </button>
+                        <ToolButton icon={<Square />} onClick={() => void pybricks.stopProgram()}>
+                          Parar programa
+                        </ToolButton>
                       ) : (
-                        <button type="button" className="btn btn-sm btn-primary" onClick={startHubProgram}>
-                          <Play size={14} /> Iniciar programa
-                        </button>
+                        <ToolButton variant="primary" icon={<Play />} onClick={startHubProgram}>
+                          Iniciar programa
+                        </ToolButton>
                       ))}
-                    <button type="button" className="btn btn-sm btn-error btn-outline" onClick={() => void pybricks.disconnect()}>
-                      <Unplug size={15} /> Desconectar
-                    </button>
+                    <ToolButton variant="danger" icon={<Unplug />} onClick={() => void pybricks.disconnect()}>
+                      Desconectar
+                    </ToolButton>
                   </>
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost border-base-300"
-                      disabled={!pybricks.supports.usb}
-                      onClick={() => startPybricks("usb")}
-                    >
-                      <Cable size={15} /> Cabo USB
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      disabled={!pybricks.supports.bluetooth}
-                      onClick={() => startPybricks("ble")}
-                    >
-                      <Bluetooth size={15} /> Bluetooth
-                    </button>
+                    <ToolButton icon={<Cable />} disabled={!pybricks.supports.usb} onClick={() => startPybricks("usb")}>
+                      Cabo USB
+                    </ToolButton>
+                    <ToolButton variant="primary" icon={<Bluetooth />} disabled={!pybricks.supports.bluetooth} onClick={() => startPybricks("ble")}>
+                      Bluetooth
+                    </ToolButton>
                   </>
                 )
               ) : connected || busy ? (
-                <button type="button" className="btn btn-sm btn-error btn-outline" onClick={() => void serial.disconnect()}>
-                  <Unplug size={15} /> Desconectar
-                </button>
+                <ToolButton variant="danger" icon={<Unplug />} onClick={() => void serial.disconnect()}>
+                  Desconectar
+                </ToolButton>
               ) : (
                 <>
                   {serial.knownPorts > 0 && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost border-base-300"
-                      disabled={serial.status === "unsupported"}
-                      onClick={() => startConnection(true)}
-                    >
-                      <RotateCcw size={15} /> Reconectar
-                    </button>
+                    <ToolButton icon={<RotateCcw />} disabled={serial.status === "unsupported"} onClick={() => startConnection(true)}>
+                      Reconectar
+                    </ToolButton>
                   )}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary"
-                    disabled={serial.status === "unsupported"}
-                    onClick={() => startConnection(false)}
-                  >
-                    <Plug size={15} /> Conectar robô
-                  </button>
+                  <ToolButton variant="primary" icon={<Plug />} disabled={serial.status === "unsupported"} onClick={() => startConnection(false)}>
+                    Conectar robô
+                  </ToolButton>
                 </>
-              )}
-            </div>
-          </div>
-
-          {conn.status === "unsupported" && (
-            <div role="alert" className="alert alert-warning alert-soft mt-4 text-sm">
-              <AlertTriangle size={16} />
-              {isPybricks
-                ? "A conexão com o hub usa Web Bluetooth e WebUSB. Abra o RoboStage no Chrome ou Edge em um computador."
-                : "A conexão USB usa a Web Serial API. Abra o RoboStage no Chrome, Edge ou Opera em um computador."}
-            </div>
-          )}
-          {conn.error && (
-            <div role="alert" className="alert alert-error alert-soft mt-4 text-sm">
-              <CircleSlash size={16} />
-              {conn.error}
-            </div>
-          )}
-          {isPybricks && conn.status === "handshake" && (
-            <p className="mt-4 text-xs text-base-content/60">
-              {pybricks.programRunning ? (
-                <>
-                  Programa rodando. Enviando <code>ANX PING</code> e aguardando o robô se apresentar… Confira se o
-                  programa importa o <code>anatix.py</code> e chama <code>anx.update()</code> (ou{" "}
-                  <code>anx.keep_alive()</code> com <code>multitask</code>).
-                </>
-              ) : (
-                <>
-                  Hub conectado. Inicie o programa pelo botão do hub ou em <b>Iniciar programa</b>; cada execução
-                  vira uma sessão.
-                </>
-              )}
-            </p>
-          )}
-          {!isPybricks && serial.status === "handshake" && (
-            <p className="mt-4 text-xs text-base-content/60">
-              Porta aberta. Enviando <code>ANX PING</code> e aguardando o robô se apresentar…
-              (placas como o Uno reiniciam ao conectar).
-            </p>
-          )}
-          {conn.status === "silent" && (
-            <p className="mt-4 text-xs text-warning">
-              Conectado, mas o robô parou de enviar. Ele travou, reiniciou ou o{" "}
-              <code>{isPybricks ? "anx.update()" : "ANX_UPDATE()"}</code> deixou de ser chamado.
-            </p>
-          )}
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-base-200 pt-4">
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="toggle toggle-primary toggle-sm"
-                checked={record}
-                disabled={connected || busy}
-                onChange={(e) => setRecord(e.target.checked)}
-              />
-              <Database size={14} className="text-base-content/50" />
-              Salvar sessão no banco
-            </label>
-            {saveInfo.active || saveInfo.saved > 0 ? (
-              <span className="text-xs text-base-content/60">
-                {saveInfo.saved.toLocaleString("pt-BR")} frames gravados
-                {saveInfo.failed > 0 && <span className="text-error"> · {saveInfo.failed} falharam</span>}
-              </span>
-            ) : null}
-            {connected && (
-              <div className="ml-auto flex items-center gap-1.5">
-                <select
-                  className="select select-xs select-bordered"
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value) void conn.send(ANATIX_COMMANDS.rate(Number(e.target.value)));
-                    e.target.value = "";
-                  }}
-                  aria-label="Período dos relatórios"
-                >
-                  <option value="" disabled>Relatórios a cada…</option>
-                  {[100, 250, 500, 1000].map((ms) => (
-                    <option key={ms} value={ms}>{ms} ms</option>
-                  ))}
-                </select>
-                <button type="button" className="btn btn-ghost btn-xs border-base-300" onClick={() => void conn.send(ANATIX_COMMANDS.reset)}>
-                  Zerar estatísticas
-                </button>
+              )
+            }
+            footer={
+              <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+                <ToolSwitch
+                  label="Salvar sessão no banco"
+                  checked={record}
+                  disabled={connected || busy}
+                  onChange={setRecord}
+                  className="flex-row-reverse justify-end gap-2 py-0"
+                />
+                {(saveInfo.active || saveInfo.saved > 0) && (
+                  <ToolBadge tone={saveInfo.failed > 0 ? "warning" : saveInfo.active ? "success" : "ink"} dot>
+                    {saveInfo.saved.toLocaleString("pt-BR")} frames gravados
+                    {saveInfo.failed > 0 && ` · ${saveInfo.failed} falharam`}
+                  </ToolBadge>
+                )}
+                {connected && (
+                  <div className="ml-auto flex items-center gap-1.5">
+                    <ToolSelect
+                      className="w-auto"
+                      defaultValue=""
+                      onChange={(e) => {
+                        if (e.target.value) void conn.send(ANATIX_COMMANDS.rate(Number(e.target.value)));
+                        e.target.value = "";
+                      }}
+                      aria-label="Período dos relatórios"
+                    >
+                      <option value="" disabled>
+                        Relatórios a cada…
+                      </option>
+                      {[100, 250, 500, 1000].map((ms) => (
+                        <option key={ms} value={ms}>
+                          {ms} ms
+                        </option>
+                      ))}
+                    </ToolSelect>
+                    <ToolButton size="xs" icon={<RotateCcw />} onClick={() => void conn.send(ANATIX_COMMANDS.reset)}>
+                      Zerar estatísticas
+                    </ToolButton>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          {saveError && <p className="mt-2 text-xs text-error">{saveError}</p>}
+            }
+          >
+            <p className="truncate font-mono text-xs text-base-content/60">{connectionLine}</p>
+
+            <div className="mt-3 flex flex-col gap-2 empty:hidden">
+              {conn.status === "unsupported" && (
+                <InlineAlert type="warning" title="Navegador sem suporte">
+                  {isPybricks
+                    ? "A conexão com o hub usa Web Bluetooth e WebUSB. Abra o RoboStage no Chrome ou Edge em um computador."
+                    : "A conexão USB usa a Web Serial API. Abra o RoboStage no Chrome, Edge ou Opera em um computador."}
+                </InlineAlert>
+              )}
+              {conn.error && <InlineAlert type="error">{conn.error}</InlineAlert>}
+              {isPybricks && conn.status === "handshake" && (
+                <InlineAlert type="info">
+                  {pybricks.programRunning ? (
+                    <>
+                      Programa rodando. Enviando <Code>ANX PING</Code> e aguardando o robô se apresentar… Confira se o
+                      programa importa o <Code>anatix.py</Code> e chama <Code>anx.update()</Code> (ou{" "}
+                      <Code>anx.keep_alive()</Code> com <Code>multitask</Code>).
+                    </>
+                  ) : (
+                    <>
+                      Hub conectado. Inicie o programa pelo botão do hub ou em <b>Iniciar programa</b>; cada execução vira
+                      uma sessão.
+                    </>
+                  )}
+                </InlineAlert>
+              )}
+              {!isPybricks && serial.status === "handshake" && (
+                <InlineAlert type="info">
+                  Porta aberta. Enviando <Code>ANX PING</Code> e aguardando o robô se apresentar… (placas como o Uno
+                  reiniciam ao conectar).
+                </InlineAlert>
+              )}
+              {conn.status === "silent" && (
+                <InlineAlert type="warning" title="O robô parou de enviar">
+                  Ele travou, reiniciou ou o <Code>{isPybricks ? "anx.update()" : "ANX_UPDATE()"}</Code> deixou de ser
+                  chamado.
+                </InlineAlert>
+              )}
+              {saveError && (
+                <InlineAlert type="error" onClose={() => setSaveError(null)}>
+                  {saveError}
+                </InlineAlert>
+              )}
+            </div>
+          </Panel>
         </div>
 
         {/* Indicadores rápidos */}
-        <div className="grid grid-cols-2 gap-3">
-          <Metric icon={Zap} label="Loops por segundo" value={fmtNum(loop?.lps)} sub={loop ? `pior loop ${fmtNum(loop.maxUs)} µs` : "—"} />
-          <Metric icon={MemoryStick} label="RAM livre" value={loop && loop.freeRam >= 0 ? `${fmtNum(loop.freeRam)} B` : "—"} sub={hello?.board ?? "placa desconhecida"} />
-          <Metric icon={Cpu} label="Frames recebidos" value={store.frameCount.toLocaleString("pt-BR")} sub={`${store.invalidFrames} inválidos · ${store.droppedByRobot} descartados`} />
-          <Metric icon={History} label="Duração" value={fmtMs(store.firstT !== null && store.lastT !== null ? store.lastT - store.firstT : null)} sub={`${store.metrics.size} métricas · ${store.states.size} estados`} />
+        <div className="grid grid-cols-2 gap-3 motion-safe:animate-rise" style={{ animationDelay: "120ms" }}>
+          <InfoTile label="Loops por segundo" value={fmtNum(loop?.lps)} hint={loop ? `pior loop ${fmtNum(loop.maxUs)} µs` : "—"} />
+          <InfoTile
+            label="RAM livre"
+            value={loop && loop.freeRam >= 0 ? fmtNum(loop.freeRam) : "—"}
+            unit={loop && loop.freeRam >= 0 ? "B" : undefined}
+            hint={hello?.board ?? "placa desconhecida"}
+          />
+          <InfoTile
+            label="Frames recebidos"
+            value={store.frameCount.toLocaleString("pt-BR")}
+            hint={`${store.invalidFrames} inválidos · ${store.droppedByRobot} descartados`}
+          />
+          <InfoTile
+            label="Duração"
+            value={fmtMs(store.firstT !== null && store.lastT !== null ? store.lastT - store.firstT : null)}
+            hint={`${store.metrics.size} métricas · ${store.states.size} estados`}
+          />
         </div>
       </section>
 
       {/* Fonte + abas de análise */}
-      <nav className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" className="tabs tabs-box bg-base-100">
-          {enabledViews.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={currentView === key}
-              className={`tab gap-1.5 ${currentView === key ? "tab-active" : ""}`}
-              onClick={() => setView(key)}
-            >
-              <Icon size={14} /> {label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <nav className="mt-8 flex flex-wrap items-end justify-between gap-3">
+        <ToolTabs<AnatixViewKey>
+          value={currentView}
+          onChange={setView}
+          className="min-w-0 flex-1"
+          tabs={enabledViews.map(({ key, label, icon: Icon }, i) => ({
+            value: key,
+            label: (
+              <span className="inline-flex items-center gap-1.5" title={`Atalho: ${i + 1}`}>
+                <Icon size={14} /> {label}
+              </span>
+            ),
+          }))}
+        />
+        <div className="flex flex-wrap items-center gap-1.5 pb-1">
           {source.kind === "saved" ? (
             <>
-              <span className="badge badge-info badge-soft">
+              <ToolBadge tone="info" dot>
                 Sessão de {new Date(source.session.startedAt).toLocaleString("pt-BR")}
-              </span>
-              <button type="button" className="btn btn-sm btn-ghost border-base-300 bg-base-100" onClick={() => setSource({ kind: "live" })}>
+              </ToolBadge>
+              <ToolButton icon={<Zap />} onClick={() => setSource({ kind: "live" })}>
                 Voltar ao vivo
-              </button>
+              </ToolButton>
             </>
           ) : (
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost border-base-300 bg-base-100"
-              onClick={() => setPaused((p) => !p)}
-            >
-              {paused ? <Play size={14} /> : <Pause size={14} />}
-              {paused ? "Retomar" : "Pausar tela"}
-            </button>
+            <>
+              {liveOn && (
+                <ToolBadge tone="primary" dot className="[&>span:first-child]:animate-pulse">
+                  Ao vivo
+                </ToolBadge>
+              )}
+              <ToolButton icon={paused ? <Play /> : <Pause />} onClick={() => setPaused((p) => !p)} aria-keyshortcuts="Space">
+                {paused ? "Retomar" : "Pausar tela"}
+                <span className="ml-1 hidden sm:inline">
+                  <Kbd>Espaço</Kbd>
+                </span>
+              </ToolButton>
+            </>
           )}
         </div>
       </nav>
 
-      <main className="mt-4">
+      {paused && source.kind === "live" && (
+        <InlineAlert type="info" className="mt-3 motion-safe:animate-rise">
+          Tela pausada: os dados continuam chegando e sendo gravados. <Highlight variant="marker">Espaço</Highlight> retoma.
+        </InlineAlert>
+      )}
+
+      <main key={currentView} className="mt-4 motion-safe:animate-rise">
         {enabledViews.length === 0 ? (
-          <p className="text-sm text-base-content/60">Ative o painel, gráficos, mapas ou tabelas em Configurar.</p>
+          <InlineAlert type="warning">Ative o painel, gráficos, mapas ou tabelas em Configurar.</InlineAlert>
         ) : currentView === "custom" ? (
           <AnatixDashboard
             store={store}
@@ -605,73 +652,78 @@ export function AnatixLabView({
       </main>
 
       {/* Histórico */}
-      <section className="mt-8 rounded-2xl border border-base-300 bg-base-100 p-5">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
-          <Database size={15} /> Sessões gravadas
-        </h2>
-        {sessions.length === 0 ? (
-          <p className="text-sm text-base-content/50">
-            Nenhuma sessão ainda. Conecte o robô com “Salvar sessão no banco” ligado.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="table table-sm">
-              <thead>
-                <tr>
-                  <th>Início</th>
-                  <th>Robô</th>
-                  <th className="text-right">Duração</th>
-                  <th className="text-right">Frames</th>
-                  <th className="text-right">Métricas</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.map((s) => {
-                  const duration = s.endedAt
-                    ? new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()
-                    : null;
-                  const isOpen = source.kind === "saved" && source.session.id === s.id;
-                  return (
-                    <tr key={s.id} className={isOpen ? "bg-primary/5" : ""}>
-                      <td>
-                        {fmtDate(s.startedAt)}{" "}
-                        <span className="text-base-content/50">
-                          {new Date(s.startedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                      </td>
-                      <td>{s.robotName ?? "—"} <span className="text-base-content/50">{s.board ?? ""}</span></td>
-                      <td className="text-right">{duration === null ? <span className="badge badge-ghost badge-sm">interrompida</span> : fmtMs(duration)}</td>
-                      <td className="text-right font-mono">{s.frameCount.toLocaleString("pt-BR")}</td>
-                      <td className="text-right font-mono">{Object.keys(s.summary?.metrics ?? {}).length}</td>
-                      <td className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-xs border-base-300"
-                            disabled={loadingSession === s.id}
-                            onClick={() => void openSession(s)}
-                          >
-                            {loadingSession === s.id && <span className="loading loading-spinner loading-xs" />}
-                            Analisar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-xs btn-square hover:text-error"
-                            onClick={() => removeSession(s)}
-                            aria-label="Excluir sessão"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <section className="mt-8">
+        <Panel title="Sessões gravadas" icon={<Database />} padded={false} actions={<ToolBadge>{sessions.length}</ToolBadge>}>
+          {sessions.length === 0 ? (
+            <p className="px-3 py-6 text-center text-[13px] text-base-content/55">
+              Nenhuma sessão ainda. Conecte o robô com <Highlight variant="marker">Salvar sessão no banco</Highlight> ligado.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="table table-sm text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
+                <thead>
+                  <tr>
+                    <th>Início</th>
+                    <th>Robô</th>
+                    <th className="text-right">Duração</th>
+                    <th className="text-right">Frames</th>
+                    <th className="text-right">Métricas</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {sessions.map((s) => {
+                    const duration = s.endedAt ? new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime() : null;
+                    const isOpen = source.kind === "saved" && source.session.id === s.id;
+                    return (
+                      <tr key={s.id} className={`transition-colors duration-[var(--duration-fast)] ${isOpen ? "bg-primary/5" : "hover:bg-base-content/[0.03]"}`}>
+                        <td>
+                          {fmtDate(s.startedAt)}{" "}
+                          <span className="text-base-content/50">
+                            {new Date(s.startedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {isOpen && (
+                            <ToolBadge tone="info" className="ml-2">
+                              aberta
+                            </ToolBadge>
+                          )}
+                        </td>
+                        <td>
+                          {s.robotName ?? "—"} <span className="text-base-content/50">{s.board ?? ""}</span>
+                        </td>
+                        <td className="text-right">
+                          {duration === null ? <ToolBadge tone="warning">interrompida</ToolBadge> : <span className="font-mono">{fmtMs(duration)}</span>}
+                        </td>
+                        <td className="text-right font-mono">{s.frameCount.toLocaleString("pt-BR")}</td>
+                        <td className="text-right font-mono">{Object.keys(s.summary?.metrics ?? {}).length}</td>
+                        <td className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <ToolButton
+                              size="xs"
+                              active={isOpen}
+                              disabled={loadingSession === s.id}
+                              icon={loadingSession === s.id ? <span className="loading loading-spinner loading-xs" /> : <BarChart3 />}
+                              onClick={() => void openSession(s)}
+                            >
+                              Analisar
+                            </ToolButton>
+                            <IconButton
+                              label="Excluir sessão"
+                              icon={<Trash2 />}
+                              size="xs"
+                              className="text-base-content/45 hover:text-error"
+                              onClick={() => setConfirmSession(s)}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
       </section>
 
       <AnatixModal dialogRef={settingsRef} title="Configurar laboratório">
@@ -684,28 +736,54 @@ export function AnatixLabView({
           }}
         />
       </AnatixModal>
-    </div>
-  );
-}
 
-function Metric({
-  icon: Icon,
-  label,
-  value,
-  sub,
-}: {
-  icon: typeof Zap;
-  label: string;
-  value: string;
-  sub: string;
-}) {
-  return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-base-300 bg-base-100 p-4">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-base-content/60">
-        <Icon size={13} /> {label}
-      </p>
-      <p className="truncate text-2xl font-black tracking-tight">{value}</p>
-      <p className="truncate text-[11px] text-base-content/50">{sub}</p>
+      <ToolDialog
+        open={confirmSession !== null}
+        onClose={() => !removing && setConfirmSession(null)}
+        title="Excluir esta sessão?"
+        description={
+          confirmSession
+            ? `Sessão de ${new Date(confirmSession.startedAt).toLocaleString("pt-BR")} com ${confirmSession.frameCount.toLocaleString("pt-BR")} frames.`
+            : undefined
+        }
+        footer={
+          <>
+            <ToolButton onClick={() => setConfirmSession(null)} disabled={removing}>
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="danger"
+              icon={removing ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              disabled={removing}
+              onClick={() => confirmSession && removeSession(confirmSession)}
+            >
+              Excluir sessão
+            </ToolButton>
+          </>
+        }
+      />
+
+      <ToolDialog
+        open={confirmLab}
+        onClose={() => !removing && setConfirmLab(false)}
+        title="Excluir este laboratório?"
+        description={`"${lab.name}" e as ${sessions.length} sessões gravadas somem para sempre. A conexão com o robô é encerrada.`}
+        footer={
+          <>
+            <ToolButton onClick={() => setConfirmLab(false)} disabled={removing}>
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="danger"
+              icon={removing ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              disabled={removing}
+              onClick={removeLab}
+            >
+              Excluir laboratório
+            </ToolButton>
+          </>
+        }
+      />
     </div>
   );
 }

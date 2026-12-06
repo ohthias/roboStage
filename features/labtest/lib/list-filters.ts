@@ -6,6 +6,7 @@ import { MODE_META, STATUS_META, normalizeStatus, type ModeKey } from "./catalog
 
 export type ListSort = "recente" | "criacao" | "nome" | "execucoes";
 export type ListStatus = keyof typeof STATUS_META;
+export type ListDateField = "criacao" | "conclusao";
 
 export const LIST_SORT_LABEL: Record<ListSort, string> = {
   recente: "Execução mais recente",
@@ -19,12 +20,27 @@ export type ListFilters = {
   mode: ModeKey | null;
   status: ListStatus | null;
   season: string | null;
+  dateField: ListDateField;
+  from: string | null;
+  to: string | null;
   sort: ListSort;
   /** Só testes que ainda não foram executados. */
   neverRun: boolean;
 };
 
-export type ListParams = Partial<Record<"q" | "modo" | "status" | "temporada" | "ordem" | "novos" | "visualizacao" | "pagina", string>>;
+export type ListParams = Partial<Record<
+  "q" | "modo" | "status" | "temporada" | "ordem" | "novos" |
+  "data" | "de" | "ate" | "visualizacao" | "pagina",
+  string
+>>;
+
+function validDateParam(value: string | undefined) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value
+    ? null
+    : value;
+}
 
 export function parseListFilters(p: ListParams | undefined): ListFilters {
   const mode = p?.modo && p.modo in MODE_META ? (p.modo as ModeKey) : null;
@@ -35,13 +51,17 @@ export function parseListFilters(p: ListParams | undefined): ListFilters {
     mode,
     status,
     season: p?.temporada?.slice(0, 40) || null,
+    dateField: p?.data === "conclusao" ? "conclusao" : "criacao",
+    from: validDateParam(p?.de),
+    to: validDateParam(p?.ate),
     sort,
     neverRun: p?.novos === "1",
   };
 }
 
 export function activeListFilterCount(f: ListFilters) {
-  return (f.q.trim() ? 1 : 0) + (f.mode ? 1 : 0) + (f.status ? 1 : 0) + (f.season ? 1 : 0) + (f.neverRun ? 1 : 0);
+  return (f.q.trim() ? 1 : 0) + (f.mode ? 1 : 0) + (f.status ? 1 : 0) +
+    (f.season ? 1 : 0) + (f.neverRun ? 1 : 0) + (f.from || f.to ? 1 : 0);
 }
 
 const norm = (s: string) =>
@@ -54,18 +74,31 @@ type Filterable = {
   status: string;
   season: string | null;
   createdAt: Date;
+  completedAt: Date | null;
   executionCount: number;
 };
+
+function dateKey(value: Date) {
+  return value.toISOString().slice(0, 10);
+}
 
 export function applyListFilters<T extends Filterable>(tests: T[], f: ListFilters): T[] {
   const q = norm(f.q.trim());
   const list = tests.filter(
-    (t) =>
-      (!f.mode || t.mode === f.mode) &&
-      (!f.status || normalizeStatus(t.status) === f.status) &&
-      (!f.season || t.season === f.season) &&
-      (!f.neverRun || t.executionCount === 0) &&
-      (!q || norm(`${t.name} ${t.description ?? ""} ${t.season ?? ""}`).includes(q)),
+    (t) => {
+      const selectedDate = f.dateField === "conclusao" ? t.completedAt : t.createdAt;
+      const selectedDateKey = selectedDate ? dateKey(selectedDate) : null;
+      return (
+        (!f.mode || t.mode === f.mode) &&
+        (!f.status || normalizeStatus(t.status) === f.status) &&
+        (!f.season || t.season === f.season) &&
+        (!f.neverRun || t.executionCount === 0) &&
+        (!f.from || Boolean(selectedDateKey && selectedDateKey >= f.from)) &&
+        (!f.to || Boolean(selectedDateKey && selectedDateKey <= f.to)) &&
+        (!f.from && !f.to || Boolean(selectedDateKey)) &&
+        (!q || norm(`${t.name} ${t.description ?? ""} ${t.season ?? ""}`).includes(q))
+      );
+    },
   );
   // "recente" já vem ordenado do banco (última execução, depois criação).
   if (f.sort === "criacao") list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());

@@ -6,6 +6,7 @@ import { ExternalLink, Lock, PanelLeftClose, PanelLeftOpen, Radio } from "lucide
 import { useToast } from "@/components/providers/ToastContext";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
 import type { UserPreferences } from "@/features/stagebook/types/preferences";
+import { Segmented } from "@/components/stage/tool/Tool";
 import { FieldRow, SettingsGroup, ToggleField } from "./settings-card";
 
 /** Salva na hora (otimista, desfaz se o servidor recusar). */
@@ -37,31 +38,21 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
   const { prefs, change, isPending } = usePreferences(initial);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <SettingsGroup title="Interface" description="Posição e comportamento dos menus e painéis no computador.">
         <FieldRow title="Menu lateral" description="Como o menu aparece ao abrir o RoboStage.">
-          <div className="join" role="radiogroup" aria-label="Posição do menu lateral">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={prefs.sidebarExpanded}
-              className={`btn btn-sm join-item gap-1.5 ${prefs.sidebarExpanded ? "btn-primary" : ""}`}
-              disabled={isPending}
-              onClick={() => change({ sidebarExpanded: true }, "Menu lateral expandido.")}
-            >
-              <PanelLeftOpen size={14} /> Expandido
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!prefs.sidebarExpanded}
-              className={`btn btn-sm join-item gap-1.5 ${!prefs.sidebarExpanded ? "btn-primary" : ""}`}
-              disabled={isPending}
-              onClick={() => change({ sidebarExpanded: false }, "Menu lateral recolhido.")}
-            >
-              <PanelLeftClose size={14} /> Só ícones
-            </button>
-          </div>
+          <Segmented<"expanded" | "icons">
+            label="Posição do menu lateral"
+            value={prefs.sidebarExpanded ? "expanded" : "icons"}
+            onChange={(v) =>
+              !isPending &&
+              change({ sidebarExpanded: v === "expanded" }, v === "expanded" ? "Menu lateral expandido." : "Menu lateral recolhido.")
+            }
+            options={[
+              { value: "expanded", label: "Expandido", icon: <PanelLeftOpen />, disabled: isPending },
+              { value: "icons", label: "Só ícones", icon: <PanelLeftClose />, disabled: isPending },
+            ]}
+          />
         </FieldRow>
 
         <FieldRow

@@ -1,4 +1,5 @@
 'use client';
+import { kit } from '@/components/stage/tool/kit-classes';
 
 import React, { useState } from 'react';
 import { MessageCircleQuestion, PackageOpen, LayoutTemplate } from 'lucide-react';
@@ -92,13 +93,13 @@ export function EditorSidebar({
       {tab === 'layers' && <LayersPanel elements={elements} selectedIds={selectedIds} onSelectIds={onSelectIds} />}
 
       <div className="shrink-0 border-t border-base-300 px-2 py-2 flex flex-col">
-        <button onClick={onOpenTemplates} className="btn btn-ghost btn-sm justify-start font-normal gap-2.5">
+        <button onClick={onOpenTemplates} className={`${kit.btn} ${kit.ghost} ${kit.sm} justify-start font-normal gap-2.5`}>
           <LayoutTemplate className="size-4" /> Modelos prontos
         </button>
-        <button onClick={onOpenGraphicAssets} className="btn btn-ghost btn-sm justify-start font-normal gap-2.5">
+        <button onClick={onOpenGraphicAssets} className={`${kit.btn} ${kit.ghost} ${kit.sm} justify-start font-normal gap-2.5`}>
           <PackageOpen className="size-4" /> Galeria de gráficos
         </button>
-        <button onClick={onOpenHelp} className="btn btn-ghost btn-sm justify-start font-normal gap-2.5">
+        <button onClick={onOpenHelp} className={`${kit.btn} ${kit.ghost} ${kit.sm} justify-start font-normal gap-2.5`}>
           <MessageCircleQuestion className="size-4" /> Precisa de ajuda?
         </button>
       </div>

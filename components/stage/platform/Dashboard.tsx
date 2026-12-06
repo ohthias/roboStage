@@ -16,14 +16,20 @@ export function DashboardBanner({
   phrase,
   stats,
   action,
+  date,
+  children,
 }: {
   greeting: string;
   name: string;
-  phrase: string;
+  phrase: ReactNode;
   stats?: { label: string; value: ReactNode }[];
   action?: ReactNode;
+  /** Data já formatada (ex.: no fuso da plataforma); sem ela, usa a data do servidor. */
+  date?: string;
+  /** Conteúdo extra abaixo da frase (ex.: um aviso de sessão ao vivo). */
+  children?: ReactNode;
 }) {
-  const today = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const today = date ?? new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   return (
     <section className="stage-paper overflow-hidden rounded-3xl border border-base-300 bg-base-100 p-8 shadow-sm">
       <div className="stage-dots absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
@@ -39,10 +45,11 @@ export function DashboardBanner({
           <span className="text-primary">{name}</span>.
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-base-content/70 md:text-lg">{phrase}</p>
+        {children}
         {stats && (
           <div className="mt-6 flex flex-wrap gap-3">
             {stats.map((s, i) => (
-              <div key={s.label} className={cn("rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100/80 px-4 py-2.5 backdrop-blur", i === 0 && "stage-shadow border-transparent bg-primary text-primary-content")}>
+              <div key={s.label} className={cn("min-w-28 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100/80 px-4 py-2.5 backdrop-blur", i === 0 && "stage-shadow border-transparent bg-primary text-primary-content")}>
                 <p className="text-2xl font-black leading-none tracking-tight">{s.value}</p>
                 <p className="stage-label mt-1 opacity-70">{s.label}</p>
               </div>
@@ -129,19 +136,30 @@ export function ProjectCard({
   title,
   kind,
   updated,
+  subtitle,
   progress,
+  progressLabel = "Progresso",
   members,
+  meta,
   tone = "secondary",
   href = "#",
 }: {
   title: string;
   kind: string;
-  updated: string;
-  progress: number;
-  members: string[];
+  /** Vira "Editado {updated}". Ignorado quando há `subtitle`. */
+  updated?: string;
+  /** Linha abaixo do título no lugar de "Editado …" (ex.: prazo de uma meta). */
+  subtitle?: string;
+  /** 0–100. Sem valor, a barra some. */
+  progress?: number | null;
+  progressLabel?: string;
+  members?: string[];
+  /** Rodapé alternativo (ex.: melhor nota), ao lado dos avatares. */
+  meta?: ReactNode;
   tone?: Tone;
   href?: string;
 }) {
+  const line = subtitle ?? (updated ? `Editado ${updated}` : null);
   return (
     <Link
       href={href}
@@ -156,12 +174,17 @@ export function ProjectCard({
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-4 p-4">
-        <div>
-          <h3 className="text-lg font-bold tracking-tight">{title}</h3>
-          <p className="mt-1 text-xs text-base-content/55">Editado {updated}</p>
+        <div className="min-w-0">
+          <h3 className="truncate text-lg font-bold tracking-tight">{title}</h3>
+          {line && <p className="mt-1 truncate text-xs text-base-content/55">{line}</p>}
         </div>
-        <ChunkyProgress value={progress} tone={tone} label="Progresso" />
-        <AvatarStack names={members} size={30} />
+        {progress != null && <ChunkyProgress value={progress} tone={tone} label={progressLabel} />}
+        {(members?.length || meta) && (
+          <div className="mt-auto flex items-center justify-between gap-3">
+            {members?.length ? <AvatarStack names={members} size={30} /> : <span />}
+            {meta && <span className="min-w-0 truncate text-xs font-semibold text-base-content/60">{meta}</span>}
+          </div>
+        )}
       </div>
     </Link>
   );

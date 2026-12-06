@@ -1,4 +1,5 @@
 'use client';
+import { Kbd } from '@/components/stage/core/Typography';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -310,8 +311,8 @@ export function ComponentLibrary({ onInsertComponent, onInsertAsset, focusSearch
     <div className="flex flex-col min-h-0 flex-1">
       {/* Busca */}
       <div className="px-4 pt-4 pb-2">
-        <label className="input input-sm w-full bg-base-200 border-transparent shadow-none focus-within:border-primary/60 focus-within:outline-none">
-          <Search className="size-3.5 opacity-50" />
+        <label className="flex h-8 w-full items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors hover:border-base-content/30 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+          <Search className="size-3.5 shrink-0 text-base-content/45" />
           <input
             ref={searchRef}
             type="text"
@@ -319,7 +320,7 @@ export function ComponentLibrary({ onInsertComponent, onInsertAsset, focusSearch
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
             placeholder="Buscar componentes"
-            className="grow"
+            className="h-full min-w-0 grow bg-transparent outline-none placeholder:text-base-content/40"
             aria-label="Buscar componentes e gráficos"
           />
           {query ? (
@@ -327,7 +328,7 @@ export function ComponentLibrary({ onInsertComponent, onInsertAsset, focusSearch
               <X className="size-3.5" />
             </button>
           ) : (
-            <kbd className="kbd kbd-xs">/</kbd>
+            <Kbd>/</Kbd>
           )}
         </label>
       </div>

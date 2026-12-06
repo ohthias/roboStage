@@ -4,8 +4,6 @@ import { createElement, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  Check,
-  ChevronDown,
   ChevronRight,
   CircleCheck,
   LayoutDashboard,
@@ -14,10 +12,26 @@ import {
   Palette,
   Pencil,
   Plus,
+  Search,
   Settings2,
   Tags,
   Trash2,
 } from "lucide-react";
+import { AvatarStack, ChunkyProgress } from "@/components/stage/core/Data";
+import { Chip } from "@/components/stage/core/Tag";
+import { TaskCard, type TaskPriority } from "@/components/stage/platform/MoreCards";
+import {
+  IconButton,
+  InlineAlert,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolInput,
+  ToolMenu,
+  ToolSwitch,
+  useToolConfirm,
+} from "@/components/stage/tool/Tool";
+import { ColumnDialog } from "./column-dialog";
 import {
   createCard,
   createColumn,
@@ -57,19 +71,17 @@ type Tag = { id: string; name: string; color: string | null };
 type Milestone = { id: string; name: string; color?: string | null; dueAt: string | Date | null };
 type TeamMember = { userId: string; name: string | null; avatarUrl: string | null; role: string };
 
-const PRIORITY_STYLE: Record<string, string> = {
-  alta: "text-warning",
-  urgente: "text-error",
-};
+/** Prioridade do banco → prioridade do TaskCard. */
+const TASK_PRIORITY: Record<string, TaskPriority> = { baixa: "baixa", media: "média", alta: "alta", urgente: "urgente" };
 
-const PRIORITY_LABEL: Record<string, string> = {
-  baixa: "Baixa",
-  media: "Média",
-  alta: "Alta",
-  urgente: "Urgente",
-};
+const PRIORITY_FILTERS = [
+  { value: "all", label: "Todas" },
+  { value: "urgente", label: "Urgente" },
+  { value: "alta", label: "Alta" },
+  { value: "media", label: "Média" },
+  { value: "baixa", label: "Baixa" },
+];
 
-const COLUMN_COLORS = ["#64748b", "#2563eb", "#0891b2", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#9333ea", "#db2777"];
 
 function isDueToday(dueAt: string | null) {
   if (!dueAt) return false;
@@ -86,30 +98,8 @@ function isOverdue(dueAt: string | null) {
   return due < today && !isDueToday(dueAt);
 }
 
-/**
- * Fundo do card na cor da coluna. Mistura com --color-base-100 para manter o
- * texto legível nos temas claro e escuro; concluídos ficam mais suaves.
- */
-function cardTint(color: string | null, done: boolean) {
-  if (!color) return null;
-  const amount = done ? 5 : 10;
-  return {
-    bg: `color-mix(in oklab, ${color} ${amount}%, var(--color-base-100))`,
-    border: `color-mix(in oklab, ${color} ${amount * 2.5}%, var(--color-base-100))`,
-  };
-}
-
 function formatDue(dueAt: string) {
   return new Date(dueAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
-}
-
-function initials(name: string | null) {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
 }
 
 export function BoardView({
@@ -156,6 +146,12 @@ export function BoardView({
   // Atualização otimista do check de conclusão (o servidor confirma no refresh).
   const [completionOverride, setCompletionOverride] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [editingColumn, setEditingColumn] = useState<Column | null>(null);
+  const [dragColumnId, setDragColumnId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [hideDone, setHideDone] = useState(false);
+  const { confirm, dialog: confirmDialog } = useToolConfirm();
 
   const isCompleted = (card: Card) => completionOverride[card.id] ?? Boolean(card.completedAt);
 
@@ -228,26 +224,16 @@ export function BoardView({
     });
   }
 
-  function handleRenameColumn(column: Column) {
-    const next = window.prompt("Nome da coluna", column.name);
-    if (!next || !next.trim() || next.trim() === column.name) return;
-    startTransition(async () => {
-      unwrapAction(await renameColumn(boardId, column.id, next.trim()));
-      refresh();
+  async function handleDeleteColumn(column: Column) {
+    const ok = await confirm({
+      title: `Excluir a coluna “${column.name}”?`,
+      message: "Os cards dentro dela também serão apagados.",
+      confirmLabel: "Excluir coluna",
+      intent: "danger",
     });
-  }
-
-  function handleColumnColor(column: Column, color: string | null) {
+    if (!ok) return;
     startTransition(async () => {
-      unwrapAction(await updateColumnColor(boardId, column.id, color));
-      refresh();
-    });
-  }
-
-  function handleDeleteColumn(columnId: string) {
-    if (!window.confirm("Excluir esta coluna? Os cards dentro dela também serão apagados.")) return;
-    startTransition(async () => {
-      unwrapAction(await deleteColumn(boardId, columnId));
+      unwrapAction(await deleteColumn(boardId, column.id));
       refresh();
     });
   }
@@ -279,6 +265,23 @@ export function BoardView({
 
   const selectedCard = cards.find((c) => c.id === selectedCardId) ?? null;
 
+  // Filtros só do quadro (não mexem no servidor).
+  const q = query.trim().toLowerCase();
+  const visible = (card: Card) =>
+    (priorityFilter === "all" || card.priority === priorityFilter) &&
+    (!q || `${card.title} ${card.description ?? ""}`.toLowerCase().includes(q));
+  const filtering = priorityFilter !== "all" || Boolean(q);
+
+  const totalCards = cards.length;
+  const doneCount = cards.filter((c) => isCompleted(c)).length;
+  const overdueCount = cards.filter((c) => !isCompleted(c) && isOverdue(c.dueAt)).length;
+  const todayCount = cards.filter((c) => !isCompleted(c) && isDueToday(c.dueAt)).length;
+  const people = useMemo(() => {
+    const seen = new Map<string, { name: string; src: string | null }>();
+    for (const a of assignees) if (!seen.has(a.userId)) seen.set(a.userId, { name: a.name ?? "Sem nome", src: a.avatarUrl });
+    return [...seen.values()];
+  }, [assignees]);
+
   function renderCard(card: Card, column: Column, compact = false) {
     const cardAssignees = assigneesByCard.get(card.id) ?? [];
     const cardTagList = tagsByCard.get(card.id) ?? [];
@@ -286,11 +289,29 @@ export function BoardView({
     const dueToday = !done && isDueToday(card.dueAt);
     const overdue = !done && isOverdue(card.dueAt);
     const locked = Boolean(column.rules?.autoComplete);
-    const tint = cardTint(column.color, done);
     return (
-      <div
+      <TaskCard
         key={card.id}
+        title={card.title}
+        priority={TASK_PRIORITY[card.priority] ?? "média"}
+        people={cardAssignees.map((a) => ({ name: a.name ?? "Sem nome", src: a.avatarUrl }))}
+        due={card.dueAt ? (dueToday ? "Hoje" : formatDue(card.dueAt)) : undefined}
+        late={overdue}
+        dueTone={dueToday ? "today" : undefined}
+        tagSlot={cardTagList.map((t) => (
+          <TagChip key={t.tagId} tag={t} size="xs" />
+        ))}
+        done={done}
+        compact={compact}
+        onToggleDone={() => handleToggleCompleted(card)}
+        toggleLocked={locked}
         draggable
+        tabIndex={0}
+        role="button"
+        aria-label={`Abrir tarefa ${card.title}`}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && e.target === e.currentTarget) setSelectedCardId(card.id);
+        }}
         onDragStart={() => setDraggedCardId(card.id)}
         onDragEnd={() => setDraggedCardId(null)}
         onDragOver={(e) => {
@@ -303,70 +324,8 @@ export function BoardView({
           dropBeforeCard(column.id, card);
         }}
         onClick={() => setSelectedCardId(card.id)}
-        style={tint ? { backgroundColor: tint.bg, borderColor: tint.border } : undefined}
-        className={`group/card flex cursor-pointer gap-2.5 rounded-lg border border-base-300/70 bg-base-100 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors hover:border-base-content/15 active:cursor-grabbing ${compact ? "px-3 py-2" : "p-3"} ${draggedCardId === card.id ? "opacity-40" : ""}`}
-      >
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={done}
-          aria-label={done ? `Reabrir tarefa ${card.title}` : `Marcar ${card.title} como concluída`}
-          title={locked ? "Concluída automaticamente por esta coluna" : done ? "Reabrir tarefa" : "Marcar como concluída"}
-          disabled={locked}
-          onClick={(e) => {
-            e.stopPropagation();
-            handleToggleCompleted(card);
-          }}
-          className={`mt-px flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-            done
-              ? "border-success bg-success text-success-content"
-              : "border-base-content/25 hover:border-success hover:bg-success/10"
-          } ${locked ? "cursor-default" : ""}`}
-        >
-          {done && <Check size={10} strokeWidth={3} />}
-        </button>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <span className={`text-[13px] font-medium leading-[1.35] ${done ? "text-base-content/45 line-through decoration-base-content/30" : "text-base-content"}`}>
-              {card.title}
-            </span>
-            {cardAssignees.length > 0 && (
-              <div className="flex shrink-0 -space-x-1.5">
-                {cardAssignees.slice(0, 2).map((a) =>
-                  a.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={a.userId} src={a.avatarUrl} alt={a.name ?? ""} title={a.name ?? undefined} className="size-5 rounded-full border border-base-100 object-cover" />
-                  ) : (
-                    <span key={a.userId} title={a.name ?? undefined} className="flex size-5 items-center justify-center rounded-full border border-base-100 bg-base-300 text-[8px] font-semibold text-base-content/70">
-                      {initials(a.name)}
-                    </span>
-                  )
-                )}
-              </div>
-            )}
-          </div>
-
-          {!compact && (card.dueAt || PRIORITY_STYLE[card.priority] || cardTagList.length > 0) && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/45">
-              {card.dueAt && (
-                <span className={dueToday ? "font-medium text-warning" : overdue ? "font-medium text-error" : ""} title={dueToday ? "Entrega hoje" : overdue ? "Prazo vencido" : "Prazo de entrega"}>
-                  {dueToday ? "Entrega hoje" : `Prazo ${formatDue(card.dueAt)}`}
-                </span>
-              )}
-              {!done && PRIORITY_STYLE[card.priority] && (
-                <span className={`inline-flex items-center gap-0.5 ${PRIORITY_STYLE[card.priority]}`} title={`Prioridade: ${PRIORITY_LABEL[card.priority]}`}>
-                  <AlertTriangle size={11} />
-                  {PRIORITY_LABEL[card.priority]}
-                </span>
-              )}
-              {cardTagList.map((t) => (
-                <TagChip key={t.tagId} tag={t} size="xs" />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${draggedCardId === card.id ? "opacity-40" : ""}`}
+      />
     );
   }
 
@@ -374,160 +333,188 @@ export function BoardView({
     <div className="flex h-[calc(100vh-4rem)] flex-col">
       <LiveRefresh />
 
-      <header className="px-8 pt-6">
-        <nav className="flex items-center gap-1.5 text-xs text-base-content/45" aria-label="Navegação">
-          <Link href="/dashboard/kanban" className="hover:text-base-content">Kanban</Link>
-          <span>/</span>
-          <span className="truncate text-base-content/65">{boardName}</span>
+      <header className="space-y-4 px-4 pt-6 sm:px-8 motion-safe:animate-rise">
+        <nav className="stage-kicker flex items-center gap-1 text-base-content/45" aria-label="Navegação">
+          <Link href="/dashboard/kanban" className="hover:text-primary">/ Kanban</Link>
+          <span className="truncate">/ {boardName}</span>
         </nav>
 
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => setBoardSettingsOpen(true)}
-              className="group/title flex items-center gap-3 text-left"
-              title="Editar board"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-base-300/60 text-base-content/70">
-                {createElement((boardIcon && BOARD_ICON_MAP.get(boardIcon)) || LayoutDashboard, { size: 17, strokeWidth: 1.8 })}
-              </span>
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{boardName}</h1>
-              <Pencil size={14} className="shrink-0 text-base-content/30 opacity-0 transition-opacity group-hover/title:opacity-100 group-focus-visible/title:opacity-100" />
-            </button>
-            {boardDescription && (
-              <p className="mt-1.5 max-w-2xl pl-11 text-[13px] leading-relaxed text-base-content/50">{boardDescription}</p>
-            )}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="stage-noise grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content text-base-100 shadow-[3px_3px_0_0_var(--stage-shadow)]">
+              {createElement((boardIcon && BOARD_ICON_MAP.get(boardIcon)) || LayoutDashboard, { size: 22, strokeWidth: 1.8 })}
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-black tracking-tight sm:text-3xl">{boardName}</h1>
+              {boardDescription && <p className="mt-0.5 max-w-2xl truncate text-[13px] text-base-content/55">{boardDescription}</p>}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1 text-xs">
-            {VIEW_OPTIONS.map((option) => {
-              const Icon = option.icon;
-              const active = viewMode === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setViewMode(option.value)}
-                  title={`Visualização ${option.label}`}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors ${active ? "font-medium text-base-content" : "text-base-content/50 hover:text-base-content"}`}
-                >
-                  <Icon size={14} />
-                  <span className="hidden md:inline">{option.label}</span>
-                </button>
-              );
-            })}
-            <span className="mx-1 h-4 w-px bg-base-300" />
-            <button type="button" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-base-content/50 hover:text-base-content" onClick={() => setTagsModalOpen(true)}>
-              <Tags size={14} />
+          <div role="toolbar" aria-label="Ações do board" className="flex flex-wrap items-center gap-1.5">
+            <ToolButton variant="ghost" icon={<Tags />} onClick={() => setTagsModalOpen(true)}>
               <span className="hidden md:inline">Tags</span>
-            </button>
-            <button type="button" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-base-content/50 hover:text-base-content" onClick={() => setMilestonesModalOpen(true)}>
-              <MilestoneIcon size={14} />
+            </ToolButton>
+            <ToolButton variant="ghost" icon={<MilestoneIcon />} onClick={() => setMilestonesModalOpen(true)}>
               <span className="hidden md:inline">Milestones</span>
-            </button>
-            <button type="button" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-base-content/50 hover:text-base-content" onClick={() => setBoardSettingsOpen(true)}>
-              <Pencil size={14} />
+            </ToolButton>
+            <ToolButton icon={<Pencil />} onClick={() => setBoardSettingsOpen(true)}>
               <span className="hidden md:inline">Editar</span>
-            </button>
+            </ToolButton>
           </div>
+        </div>
+
+        {/* Resumo do board */}
+        <div className="grid gap-3 rounded-lg border border-base-300 bg-base-100 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <ChunkyProgress
+            value={doneCount}
+            max={Math.max(totalCards, 1)}
+            tone={totalCards > 0 && doneCount === totalCards ? "success" : "primary"}
+            label={totalCards ? `${doneCount} de ${totalCards} tarefas concluídas` : "Nenhuma tarefa ainda"}
+            showValue={totalCards > 0}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolBadge>{columns.length} colunas</ToolBadge>
+            {todayCount > 0 && <ToolBadge tone="warning">{todayCount} para hoje</ToolBadge>}
+            {overdueCount > 0 && (
+              <ToolBadge tone="primary">
+                <AlertTriangle className="size-3" /> {overdueCount} atrasada{overdueCount === 1 ? "" : "s"}
+              </ToolBadge>
+            )}
+            {people.length > 0 && <AvatarStack people={people} size={26} max={5} className="ml-1" />}
+          </div>
+        </div>
+
+        {/* Visualização e filtros */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Visualização"
+            value={viewMode}
+            onChange={setViewMode}
+            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="hidden md:inline">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
+          />
+          <ToolInput
+            icon={<Search />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar tarefas"
+            aria-label="Buscar tarefas"
+            className="h-8 w-full sm:w-56"
+          />
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por prioridade">
+            {PRIORITY_FILTERS.map((f) => (
+              <Chip key={f.value} active={priorityFilter === f.value} onClick={() => setPriorityFilter(f.value)}>
+                {f.label}
+              </Chip>
+            ))}
+          </div>
+          {viewMode === "kanban" && (
+            <ToolSwitch label="Ocultar concluídas" checked={hideDone} onChange={setHideDone} className="ml-auto" />
+          )}
         </div>
       </header>
 
       {notice && (
-        <div role="alert" className="mx-8 mt-4 flex items-center justify-between gap-3 rounded-lg border border-error/20 bg-error/5 px-3 py-2 text-xs text-error">
-          <span>{notice}</span>
-          <button type="button" className="text-error/70 hover:text-error" onClick={() => setNotice(null)}>Fechar</button>
-        </div>
+        <InlineAlert type="error" className="mx-4 mt-4 sm:mx-8" onClose={() => setNotice(null)}>
+          {notice}
+        </InlineAlert>
       )}
 
-      <div className="flex flex-1 items-start gap-4 overflow-x-auto px-8 pb-8 pt-6">
+      <div className="flex flex-1 items-start gap-4 overflow-x-auto px-4 pb-8 pt-5 sm:px-8">
         {viewMode !== "kanban" && (
           <div className="w-full min-w-[min(42rem,100%)]">
-            <BoardAlternativeViews mode={viewMode} columns={columns} cards={cards} milestones={milestones} onSelectCard={setSelectedCardId} />
+            <BoardAlternativeViews mode={viewMode} columns={columns} cards={cards.filter(visible)} milestones={milestones} onSelectCard={setSelectedCardId} />
           </div>
         )}
         {viewMode === "kanban" && (
           <>
-            {columns.map((column) => {
-              const columnCards = cardsByColumn.get(column.id) ?? [];
+            {columns.map((column, ci) => {
+              const columnCards = (cardsByColumn.get(column.id) ?? []).filter(visible);
               const autoComplete = Boolean(column.rules?.autoComplete);
               // Coluna de conclusão automática: tudo nela já está concluído.
-              // Demais colunas: as concluídas vão para o menu suspenso.
+              // Demais colunas: as concluídas vão para o grupo "Concluídas".
               const openCards = autoComplete ? columnCards : columnCards.filter((c) => !isCompleted(c));
               const doneCards = autoComplete ? [] : columnCards.filter((c) => isCompleted(c));
               const hasRules = Object.entries(column.rules ?? {}).some(([key, value]) => key !== "autoComplete" && (Array.isArray(value) ? value.length > 0 : Boolean(value)));
+              const limit = column.rules?.maxCards ?? null;
+              const allOpen = autoComplete ? (cardsByColumn.get(column.id) ?? []).length : (cardsByColumn.get(column.id) ?? []).filter((c) => !isCompleted(c)).length;
+              const dragOver = dragColumnId === column.id;
               return (
                 <section
                   key={column.id}
                   aria-label={column.name}
-                  className="flex w-[min(17.5rem,calc(100vw-4rem))] shrink-0 flex-col"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => dropOnColumnEnd(column.id)}
+                  style={{ animationDelay: `${Math.min(ci * 50, 300)}ms`, ...(column.color ? { borderTopColor: column.color } : {}) }}
+                  className={`flex max-h-full w-[min(18.5rem,calc(100vw-3rem))] shrink-0 flex-col rounded-lg border border-base-300 bg-base-200/45 motion-safe:animate-rise ${column.color ? "border-t-[3px]" : ""} ${dragOver ? "ring-2 ring-primary/30" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedCardId && dragColumnId !== column.id) setDragColumnId(column.id);
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragColumnId(null);
+                  }}
+                  onDrop={() => {
+                    setDragColumnId(null);
+                    dropOnColumnEnd(column.id);
+                  }}
                 >
-                  <div className="group mb-3 flex h-7 items-center justify-between gap-2">
-                    <button type="button" className="flex min-w-0 items-center gap-2 text-left text-[13px] text-base-content/75 hover:text-base-content" onClick={() => handleRenameColumn(column)} title="Renomear coluna">
-                      {column.color && <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: column.color }} />}
-                      <span className="truncate">{column.name}</span>
-                      <span className="rounded bg-base-300/70 px-1.5 text-[10px] font-medium leading-4 text-base-content/55">{openCards.length}</span>
-                      {autoComplete && <CircleCheck size={13} className="shrink-0 text-success" aria-label="Conclusão automática" />}
-                      {hasRules && <Settings2 size={12} className="shrink-0 text-base-content/35" aria-label="Regras ativas" />}
-                    </button>
-
-                    <div className="dropdown dropdown-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <button type="button" tabIndex={0} className="btn btn-ghost btn-xs btn-square text-base-content/50" aria-label="Opções da coluna">
-                        <MoreHorizontal size={14} />
-                      </button>
-                      <ul tabIndex={0} className="menu dropdown-content z-10 mt-1 w-52 rounded-lg border border-base-300 bg-base-100 p-1.5 text-xs shadow-lg">
-                        <li>
-                          <button type="button" onClick={() => openRules(column)}>
-                            <Settings2 size={13} />
-                            Regras da coluna
-                          </button>
-                        </li>
-                        <li className="menu-title flex-row items-center gap-2 px-2 py-1 text-[11px]"><Palette size={12} /> Cor</li>
-                        <li>
-                          <div className="flex flex-wrap gap-1.5 px-2 py-1.5">
-                            {COLUMN_COLORS.map((color) => (
-                              <button key={color} type="button" aria-label={`Usar cor ${color}`} className="flex size-5 items-center justify-center rounded-full" style={{ backgroundColor: color }} onClick={() => handleColumnColor(column, color)}>
-                                {column.color === color && <Check size={11} className="text-white" />}
-                              </button>
-                            ))}
-                            {column.color && <button type="button" className="text-[11px] text-base-content/60 underline" onClick={() => handleColumnColor(column, null)}>Limpar</button>}
-                          </div>
-                        </li>
-                        <li>
-                          <button type="button" className="text-error" onClick={() => handleDeleteColumn(column.id)}>
-                            <Trash2 size={12} />
-                            Excluir
-                          </button>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    {openCards.map((card) => renderCard(card, column))}
-
+                  <div className="flex items-center gap-2 px-3 pb-2 pt-2.5">
                     <button
                       type="button"
-                      className="flex items-center gap-2 px-1 py-1.5 text-left text-xs text-base-content/45 transition-colors hover:text-base-content"
-                      onClick={() => handleAddCard(column.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px] font-bold hover:text-primary"
+                      onClick={() => setEditingColumn(column)}
+                      title="Editar coluna"
                     >
-                      <Plus size={14} />
-                      Adicionar tarefa
+                      <span className="truncate">{column.name}</span>
+                      <ToolBadge tone={limit != null && allOpen >= limit ? "warning" : "ink"}>
+                        {limit != null ? `${allOpen}/${limit}` : openCards.length}
+                      </ToolBadge>
+                      {autoComplete && <CircleCheck size={13} className="shrink-0 text-success" aria-label="Conclusão automática" />}
+                      {hasRules && <Settings2 size={12} className="shrink-0 text-base-content/40" aria-label="Regras ativas" />}
                     </button>
+                    <IconButton size="xs" label={`Nova tarefa em ${column.name}`} icon={<Plus />} onClick={() => handleAddCard(column.id)} />
+                    <ToolMenu
+                      label={
+                        <>
+                          <MoreHorizontal className="size-4" />
+                          <span className="sr-only">Opções da coluna {column.name}</span>
+                        </>
+                      }
+                      align="end"
+                      className="[&>button>svg:last-child]:hidden [&>button]:size-7 [&>button]:px-0"
+                      items={[
+                        { label: "Renomear e cor", icon: <Palette />, onSelect: () => setEditingColumn(column) },
+                        { label: "Regras da coluna", icon: <Settings2 />, onSelect: () => openRules(column) },
+                        "divider",
+                        { label: "Excluir coluna", icon: <Trash2 />, danger: true, onSelect: () => void handleDeleteColumn(column) },
+                      ]}
+                    />
+                  </div>
 
-                    {doneCards.length > 0 && (
-                      <details className="group/done mt-1">
-                        <summary className="flex cursor-pointer list-none items-center gap-1.5 px-1 py-1 text-xs text-base-content/45 hover:text-base-content [&::-webkit-details-marker]:hidden">
-                          <ChevronRight size={13} className="group-open/done:hidden" />
-                          <ChevronDown size={13} className="hidden group-open/done:block" />
+                  {limit != null && (
+                    <div className="px-3 pb-2">
+                      <ChunkyProgress value={allOpen} max={limit} tone={allOpen >= limit ? "warning" : "secondary"} showValue={false} />
+                    </div>
+                  )}
+
+                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                    {openCards.map((card) => renderCard(card, column))}
+
+                    {openCards.length === 0 && (
+                      <p className="rounded-md border border-dashed border-base-300 px-3 py-4 text-center text-xs text-base-content/45">
+                        {filtering ? "Nada com esses filtros." : "Arraste tarefas para cá."}
+                      </p>
+                    )}
+
+                    <ToolButton variant="ghost" size="xs" icon={<Plus />} className="justify-start text-base-content/55" onClick={() => handleAddCard(column.id)}>
+                      Adicionar tarefa
+                    </ToolButton>
+
+                    {doneCards.length > 0 && !hideDone && (
+                      <details className="group/done">
+                        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-base-content/55 hover:bg-base-content/[0.05] [&::-webkit-details-marker]:hidden">
+                          <ChevronRight size={13} className="transition-transform duration-[var(--duration-fast)] group-open/done:rotate-90" />
                           Concluídas
-                          <span className="rounded bg-base-300/70 px-1.5 text-[10px] font-medium leading-4">{doneCards.length}</span>
+                          <ToolBadge tone="success">{doneCards.length}</ToolBadge>
                         </summary>
-                        <div className="mt-2 flex flex-col gap-1.5">
-                          {doneCards.map((card) => renderCard(card, column, true))}
-                        </div>
+                        <div className="mt-1.5 flex flex-col gap-1.5">{doneCards.map((card) => renderCard(card, column, true))}</div>
                       </details>
                     )}
                   </div>
@@ -535,12 +522,11 @@ export function BoardView({
               );
             })}
 
-            <div className="w-[min(17.5rem,calc(100vw-4rem))] shrink-0">
+            <div className="w-[min(18.5rem,calc(100vw-3rem))] shrink-0">
               {addingColumn ? (
-                <div className="flex flex-col gap-2">
-                  <input
+                <div className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-3 motion-safe:animate-pop">
+                  <ToolInput
                     autoFocus
-                    className="input input-bordered input-sm w-full"
                     placeholder="Nome da coluna"
                     value={newColumnName}
                     onChange={(e) => setNewColumnName(e.target.value)}
@@ -549,24 +535,19 @@ export function BoardView({
                       if (e.key === "Escape") setAddingColumn(false);
                     }}
                   />
-                  <div className="flex gap-2">
-                    <button type="button" className="btn btn-primary btn-xs" onClick={handleAddColumn}>
+                  <div className="flex gap-1.5">
+                    <ToolButton size="xs" variant="primary" onClick={handleAddColumn} disabled={!newColumnName.trim()}>
                       Adicionar
-                    </button>
-                    <button type="button" className="btn btn-ghost btn-xs" onClick={() => setAddingColumn(false)}>
+                    </ToolButton>
+                    <ToolButton size="xs" variant="ghost" onClick={() => setAddingColumn(false)}>
                       Cancelar
-                    </button>
+                    </ToolButton>
                   </div>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  className="flex h-7 items-center gap-2 text-[13px] text-base-content/40 transition-colors hover:text-base-content"
-                  onClick={() => setAddingColumn(true)}
-                >
-                  <Plus size={14} />
+                <ToolButton variant="ghost" icon={<Plus />} className="w-full justify-start border-dashed! border-base-300!" onClick={() => setAddingColumn(true)}>
                   Nova coluna
-                </button>
+                </ToolButton>
               )}
             </div>
           </>
@@ -623,6 +604,24 @@ export function BoardView({
           }}
         />
       )}
+
+      {editingColumn && (
+        <ColumnDialog
+          key={editingColumn.id}
+          column={editingColumn}
+          onClose={() => setEditingColumn(null)}
+          onSave={(name, color) => {
+            const column = editingColumn;
+            setEditingColumn(null);
+            startTransition(async () => {
+              if (name !== column.name) unwrapAction(await renameColumn(boardId, column.id, name));
+              if (color !== column.color) unwrapAction(await updateColumnColor(boardId, column.id, color));
+              refresh();
+            });
+          }}
+        />
+      )}
+      {confirmDialog}
 
       {tagsModalOpen && (
         <LabelsManagerModal

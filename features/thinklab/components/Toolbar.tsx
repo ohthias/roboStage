@@ -16,7 +16,7 @@ import {
   Spline,
 } from 'lucide-react';
 import { ToolType } from '@/features/thinklab/types';
-import { cn } from './editor-ui';
+import { ToolButton } from '@/components/stage/tool/Tool';
 
 interface ToolbarProps {
   activeTool: ToolType;
@@ -79,23 +79,18 @@ export function Toolbar({ activeTool, onSelectTool }: ToolbarProps) {
           {group.map((tool) => {
             const active = activeTool === tool.id;
             return (
-              <button
+              <ToolButton
                 key={tool.id}
-                type="button"
+                variant="ghost"
+                active={active}
                 onClick={() => onSelectTool(tool.id)}
                 aria-label={tool.label}
-                aria-pressed={active}
                 title={`${tool.label} (${tool.shortcut})`}
-                className={cn(
-                  'btn btn-sm btn-ghost shrink-0 border-0 font-normal gap-1.5 px-2',
-                  active
-                    ? 'bg-primary/10 text-primary hover:bg-primary/15'
-                    : 'text-base-content/55 hover:text-base-content hover:bg-base-200'
-                )}
+                icon={tool.icon}
+                className={active ? 'gap-1.5 px-2' : 'gap-1.5 px-2 text-base-content/55 hover:text-base-content'}
               >
-                {tool.icon}
-                {active && <span className="hidden xl:inline text-[13px]">{tool.short}</span>}
-              </button>
+                {active && <span className="hidden xl:inline">{tool.short}</span>}
+              </ToolButton>
             );
           })}
         </React.Fragment>

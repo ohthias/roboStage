@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------------------
 // /dashboard/labtest/[id]/edit
-// Edita os dados de organização do teste: nome, descrição, pasta, tags e
-// marco. A configuração (modo, missões, parâmetros) não muda aqui, para não
-// invalidar as execuções já registradas.
+// Edita os dados de organização e o estado do teste. A configuração (modo,
+// missões, parâmetros) não muda aqui, para não invalidar execuções registradas.
 // ---------------------------------------------------------------------------
 
 import { notFound } from "next/navigation";
@@ -43,6 +42,9 @@ export default async function EditTestPage({
         description: test.description,
         folderId: test.folderId,
         season: test.season,
+        status: test.status,
+        completedAt: test.completedAt?.toISOString() ?? null,
+        reopenedAt: test.reopenedAt?.toISOString() ?? null,
         createdAt: test.createdAt,
         modeLabel: getModeMeta(test.mode).label,
         configSummary: summarizeConfig(test.mode, test.config),

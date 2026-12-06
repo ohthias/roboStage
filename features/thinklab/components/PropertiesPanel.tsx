@@ -1,4 +1,5 @@
 'use client';
+import { kit } from '@/components/stage/tool/kit-classes';
 
 import React, { useState } from 'react';
 import {
@@ -118,7 +119,7 @@ function TextField({ element, onCommit }: { element: CanvasElement; onCommit: (v
   const [draft, setDraft] = useState(element.text ?? '');
   return (
     <textarea
-      className="textarea textarea-sm w-full bg-base-200 border-transparent shadow-none focus:border-primary/60 focus:outline-none resize-y min-h-16"
+      className={`${kit.field} w-full bg-base-200 border-transparent shadow-none focus:border-primary/60 focus:outline-none resize-y min-h-16 py-2`}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => draft !== (element.text ?? '') && onCommit(draft)}
@@ -243,7 +244,7 @@ export function PropertiesPanel({
               <div className="flex items-center gap-0.5">
                 <button
                   onClick={onBringToFront}
-                  className="btn btn-ghost btn-xs btn-square"
+                  className={`${kit.btn} ${kit.ghost} ${kit.xs} ${kit.square}`}
                   title="Trazer para frente"
                   aria-label="Trazer para frente"
                 >
@@ -251,7 +252,7 @@ export function PropertiesPanel({
                 </button>
                 <button
                   onClick={onSendToBack}
-                  className="btn btn-ghost btn-xs btn-square"
+                  className={`${kit.btn} ${kit.ghost} ${kit.xs} ${kit.square}`}
                   title="Enviar para trás"
                   aria-label="Enviar para trás"
                 >
@@ -272,7 +273,7 @@ export function PropertiesPanel({
             />
             {!allMedia && (
               <select
-                className="select select-sm w-full bg-base-200 border-transparent shadow-none"
+                className={`${kit.field} w-full bg-base-200 border-transparent shadow-none h-8`}
                 value={fillStyle}
                 onChange={(e) => onChangeStyle('fillStyle', e.target.value as FillStyle)}
                 aria-label="Padrão de preenchimento"
@@ -369,7 +370,7 @@ export function PropertiesPanel({
             action={
               <input
                 type="checkbox"
-                className="toggle toggle-sm toggle-primary"
+                className="toggle toggle-primary toggle-xs"
                 checked={roundness}
                 onChange={(e) => onChangeStyle('roundness', e.target.checked)}
                 aria-label="Cantos arredondados"
@@ -457,14 +458,14 @@ export function PropertiesPanel({
       {hasSelection && (
         <div className="shrink-0 border-t border-base-300 p-3 flex items-center gap-2">
           {canGroup && onGroup && !hasGroup && (
-            <button onClick={onGroup} className="btn btn-sm btn-ghost font-normal gap-1.5" title="Agrupar (Ctrl+G)">
+            <button onClick={onGroup} className={`${kit.btn} ${kit.sm} ${kit.ghost} font-normal gap-1.5`} title="Agrupar (Ctrl+G)">
               <Group className="size-4" /> Agrupar
             </button>
           )}
           {hasGroup && onUngroup && (
             <button
               onClick={onUngroup}
-              className="btn btn-sm btn-ghost font-normal gap-1.5"
+              className={`${kit.btn} ${kit.sm} ${kit.ghost} font-normal gap-1.5`}
               title="Desagrupar (Ctrl+Shift+G)"
             >
               <Ungroup className="size-4" /> Desagrupar
@@ -473,7 +474,7 @@ export function PropertiesPanel({
           <div className="ml-auto flex items-center gap-1">
             <button
               onClick={onDuplicate}
-              className="btn btn-sm btn-square btn-ghost"
+              className={`${kit.btn} ${kit.sm} ${kit.square} ${kit.ghost}`}
               title="Duplicar (Ctrl+D)"
               aria-label="Duplicar"
             >
@@ -481,7 +482,7 @@ export function PropertiesPanel({
             </button>
             <button
               onClick={onDelete}
-              className="btn btn-sm btn-square btn-ghost text-error hover:bg-error/10"
+              className={`${kit.btn} ${kit.sm} ${kit.square} ${kit.ghost} text-error hover:bg-error/10`}
               title="Excluir (Del)"
               aria-label="Excluir"
             >

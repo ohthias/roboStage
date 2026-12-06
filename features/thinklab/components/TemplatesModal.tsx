@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { LayoutTemplate, Plus, ArrowRight, X } from 'lucide-react';
+import { LayoutTemplate, Plus, ArrowRight } from 'lucide-react';
+import { Chip } from '@/components/stage/core/Tag';
+import { PlainCard, ToolBadge, ToolButton, ToolDialog } from '@/components/stage/tool/Tool';
+import { ThinkLabThumbnail } from './ThinkLabThumbnail';
 import { DIAGRAM_TEMPLATES } from '@/features/thinklab/lib/templates';
 import { CanvasElement } from '@/features/thinklab/types';
 
@@ -18,8 +21,6 @@ export function TemplatesModal({
 }: TemplatesModalProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
 
-  if (!isOpen) return null;
-
   const categories = [
     'Todos',
     'Gestão & Qualidade',
@@ -33,98 +34,79 @@ export function TemplatesModal({
   );
 
   return (
-    <div className="modal modal-open z-50">
-      <div className="modal-box max-w-3xl bg-base-100 border border-base-300 shadow-2xl p-6">
-        <div className="flex items-center justify-between pb-3 border-b border-base-200">
-          <div>
-            <h3 className="font-bold text-lg flex items-center gap-2">
-              <LayoutTemplate className="w-5 h-5 text-primary" />
-              Modelos Prontos de Diagramas
-            </h3>
-            <p className="text-xs text-base-content/70 mt-0.5">
-              Ishikawa (Espinha de Peixe), 5W2H, Mapa de Empatia, Fluxogramas e Arquiteturas.
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="btn btn-sm btn-circle btn-ghost"
-            aria-label="Fechar"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <ToolDialog
+      open={isOpen}
+      onClose={onClose}
+      size="xl"
+      icon={<LayoutTemplate />}
+      title="Modelos prontos"
+      description="Ishikawa, 5W2H, mapa de empatia, fluxogramas e arquiteturas."
+      bodyClassName="max-h-[70vh]"
+      footer={
+        <ToolButton variant="ghost" onClick={onClose}>
+          Cancelar
+        </ToolButton>
+      }
+    >
+      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-1.5 bg-base-100 px-4 pb-3 pt-1" role="group" aria-label="Categorias">
+        {categories.map((cat) => (
+          <Chip key={cat} active={selectedCategory === cat} onClick={() => setSelectedCategory(cat)}>
+            {cat}
+            {cat !== 'Todos' && (
+              <span className="opacity-60">{DIAGRAM_TEMPLATES.filter((t) => t.category === cat).length}</span>
+            )}
+          </Chip>
+        ))}
+      </div>
 
-        {/* Filter categories */}
-        <div className="flex items-center gap-1.5 pt-3 pb-1 overflow-x-auto scrollbar-none">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`btn btn-xs rounded-md text-xs whitespace-nowrap ${
-                selectedCategory === cat ? 'btn-primary' : 'btn-ghost border border-base-300'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Template cards list */}
-        <div className="grid grid-cols-1 gap-3.5 my-3 max-h-[58vh] overflow-y-auto pr-1">
-          {filteredTemplates.map((tmpl) => (
-            <div
-              key={tmpl.id}
-              className="p-4 rounded-xl border border-base-300 hover:border-primary/50 transition-all bg-base-200/40 hover:bg-base-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs text-base-content/60">
-                  <span className="font-semibold text-primary">{tmpl.category}</span>
-                  <span>·</span>
-                  <span>{tmpl.elements.length} elementos</span>
+      <div className="grid grid-cols-1 gap-3 pb-2 sm:grid-cols-2">
+        {filteredTemplates.map((tmpl, i) => (
+          <div key={tmpl.id} className="motion-safe:animate-rise" style={{ animationDelay: `${Math.min(i * 40, 320)}ms` }}>
+            <PlainCard
+              className="h-full"
+              media={
+                <div className="aspect-[16/8] overflow-hidden bg-base-200/40">
+                  <ThinkLabThumbnail elements={tmpl.elements} name={tmpl.name} className="h-full w-full" />
                 </div>
-                <h4 className="font-bold text-sm text-base-content">
-                  {tmpl.name}
-                </h4>
-                <p className="text-xs text-base-content/70 max-w-lg">
-                  {tmpl.description}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
+              }
+              title={tmpl.name}
+              description={tmpl.description}
+              meta={
+                <span className="flex items-center gap-1.5">
+                  <ToolBadge tone="primary">{tmpl.category}</ToolBadge>
+                  <ToolBadge>{tmpl.elements.length} elementos</ToolBadge>
+                </span>
+              }
+            >
+              <div className="mt-3 flex justify-end gap-1.5">
+                <ToolButton
+                  size="xs"
+                  icon={<Plus />}
+                  title="Adiciona os elementos mantendo o que você já desenhou"
                   onClick={() => {
                     onLoadTemplate(tmpl.elements, 'append');
                     onClose();
                   }}
-                  className="btn btn-xs btn-outline gap-1"
-                  title="Adiciona os elementos mantendo o que você já desenhou"
                 >
-                  <Plus className="w-3 h-3" />
-                  <span>Adicionar</span>
-                </button>
-                <button
+                  Adicionar
+                </ToolButton>
+                <ToolButton
+                  size="xs"
+                  variant="primary"
+                  icon={<ArrowRight />}
+                  title="Substitui todo o canvas por este modelo"
                   onClick={() => {
                     onLoadTemplate(tmpl.elements, 'replace');
                     onClose();
                   }}
-                  className="btn btn-xs btn-primary gap-1"
-                  title="Substitui todo o canvas por este modelo"
                 >
-                  <ArrowRight className="w-3 h-3" />
-                  <span>Substituir</span>
-                </button>
+                  Substituir
+                </ToolButton>
               </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="modal-action mt-2">
-          <button onClick={onClose} className="btn btn-sm btn-ghost">
-            Cancelar
-          </button>
-        </div>
+            </PlainCard>
+          </div>
+        ))}
       </div>
-      <div className="modal-backdrop bg-black/40" onClick={onClose} />
-    </div>
+    </ToolDialog>
   );
 }

@@ -32,6 +32,7 @@ import {
 import { DIAGRAM_TEMPLATES } from '@/features/thinklab/lib/templates';
 
 import { unwrapAction } from "@/lib/action-result";
+import { useToolConfirm } from '@/components/stage/tool/Tool';
 const STORAGE_KEY = 'excaliflow_saved_diagram_v1';
 
 // Chaves de estilo que também viram o padrão dos próximos elementos desenhados
@@ -119,6 +120,7 @@ export default function ThinkLabCanvas() {
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { confirm: confirmTool, dialog: confirmDialog } = useToolConfirm();
   useEffect(() => {
     let cancelled = false;
     getThinkLabById(id)
@@ -275,12 +277,17 @@ export default function ThinkLabCanvas() {
   };
 
   // Clear Canvas
-  const handleClearCanvas = () => {
-    if (window.confirm('Deseja limpar todos os elementos do canvas?')) {
-      commitElements([], true);
-      setSelectedIds([]);
-      notify('Canvas limpo com sucesso.');
-    }
+  const handleClearCanvas = async () => {
+    const ok = await confirmTool({
+      title: 'Limpar o canvas?',
+      message: 'Todos os elementos do quadro serão removidos. Você ainda pode desfazer com Ctrl+Z.',
+      confirmLabel: 'Limpar canvas',
+      intent: 'danger',
+    });
+    if (!ok) return;
+    commitElements([], true);
+    setSelectedIds([]);
+    notify('Canvas limpo com sucesso.');
   };
 
   // Load Template
@@ -852,7 +859,7 @@ export default function ThinkLabCanvas() {
 
       {toastMessage && (
         <div className="toast toast-bottom toast-center z-50 mb-16 pointer-events-none">
-          <div className="alert alert-soft py-2 px-4 text-sm shadow-md">{toastMessage}</div>
+          <div role="status" className="motion-safe:animate-pop rounded-md border border-base-300 bg-base-100 px-3 py-2 text-[13px] font-semibold text-base-content shadow-lg">{toastMessage}</div>
         </div>
       )}
 
@@ -895,6 +902,7 @@ export default function ThinkLabCanvas() {
         isOpen={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
       />
+      {confirmDialog}
 
     </main>
   );

@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookPlus, Check, Trophy } from "lucide-react";
-import { DialogNote, ChipGroup, Field, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
+import { BookPlus, Bot, Check, NotebookPen, Trophy } from "lucide-react";
+import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
+import { Field, Input, PillChoice, Textarea } from "@/components/stage/core/Form";
 import { useToast } from "@/components/providers/ToastContext";
 import { createNotebook, updateNotebook } from "@/features/quickbrick/shared/actions";
 import {
@@ -167,9 +168,9 @@ export function NotebookFormModal({
 
       <div className="grid gap-5 sm:grid-cols-[1fr_168px]">
         <div className="space-y-4">
-          <Field label="Nome do caderno">
-            <input
-              className="input input-bordered w-full"
+          <Field label="Nome do caderno" hint={`${values.name.length}/100`}>
+            <Input
+              icon={<NotebookPen size={16} />}
               value={values.name}
               onChange={(e) => set({ name: e.target.value })}
               maxLength={100}
@@ -178,9 +179,9 @@ export function NotebookFormModal({
               placeholder="Ex.: Caderno do Robô 2026"
             />
           </Field>
-          <Field label="Nome do robô" optional>
-            <input
-              className="input input-bordered w-full"
+          <Field label="Nome do robô (opcional)">
+            <Input
+              icon={<Bot size={16} />}
               value={values.robotName}
               onChange={(e) => set({ robotName: e.target.value })}
               maxLength={80}
@@ -211,7 +212,7 @@ export function NotebookFormModal({
         <div className="hidden sm:block" aria-hidden>
           <p className="mb-2 text-sm font-medium">Prévia</p>
           <div
-            className="qb-spiral relative aspect-[4/5] overflow-hidden rounded-l-md rounded-r-2xl shadow-[0_14px_30px_-18px_rgba(0,0,0,0.55)] transition-colors"
+            className="qb-spiral stage-noise relative aspect-[4/5] overflow-hidden rounded-tl-md rounded-tr-[1.5rem] rounded-br-md rounded-bl-[0.35rem] border border-black/20 shadow-[4px_4px_0_0_var(--stage-shadow)] transition-colors"
             style={{ background: `linear-gradient(135deg, ${values.coverColor}, color-mix(in oklab, ${values.coverColor} 70%, black))` }}
           >
             <span
@@ -219,12 +220,12 @@ export function NotebookFormModal({
               style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 1px, transparent 1px 6px)" }}
             />
             {league && (
-              <span className="absolute left-5 top-4 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black/70">
+              <span className="stage-label absolute left-5 top-4 rounded-tl-md rounded-br-md bg-white/90 px-2 py-0.5 text-black/75">
                 {league.code}
               </span>
             )}
             <span className="absolute bottom-0 right-4 top-0 w-1.5 bg-black/25" />
-            <span className="absolute bottom-4 left-5 right-8 rounded-md bg-base-100 px-2.5 py-2 shadow-md">
+            <span className="absolute bottom-4 left-5 right-8 rounded-tl-lg rounded-br-lg border border-black/10 bg-base-100 px-2.5 py-2 shadow-[3px_3px_0_0_rgb(0_0_0/0.35)]">
               <span className="qb-serif block truncate text-base leading-tight text-base-content">
                 {values.name.trim() || "Seu caderno"}
               </span>
@@ -237,20 +238,29 @@ export function NotebookFormModal({
       </div>
 
       <FieldGroup legend="Temporada">
-        <ChipGroup
-          ariaLabel="Temporada"
+        <PillChoice
+          label="Temporada"
+          tone="primary"
           value={values.season}
           onChange={(season) => set({ season })}
           options={NOTEBOOK_SEASONS.map((s) => {
             const [label, meta] = splitSeason(s.name);
-            return { value: s.id as string, label, meta };
+            return {
+              value: s.id as string,
+              label: (
+                <span className="flex items-baseline gap-1.5">
+                  {label}
+                  {meta && <span className="font-mono text-[10px] opacity-70">{meta}</span>}
+                </span>
+              ),
+            };
           })}
         />
       </FieldGroup>
 
-      <Field label="Descrição" optional>
-        <textarea
-          className="textarea textarea-bordered min-h-20 w-full"
+      <Field label="Descrição (opcional)" hint={`${values.description.length}/1000`}>
+        <Textarea
+          className="min-h-20"
           value={values.description}
           onChange={(e) => set({ description: e.target.value })}
           maxLength={1000}

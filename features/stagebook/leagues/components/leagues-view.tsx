@@ -1,17 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import {
-  Check,
-  Eye,
-  Info,
-  Pencil,
-  Search,
-  Sparkles,
-  Trash2,
-  Trophy,
-  Users,
-} from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { ArrowUpRight, Check, Eye, Info, Pencil, Sparkles, Trash2, Trophy, Users } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import {
   ACCESS_META,
@@ -21,18 +12,32 @@ import {
   type AccessLevel,
   type FeatureId,
 } from "@/features/stagebook/lib/league-features";
+import { getLeagueBrand } from "@/features/leagues/shared/lib/league-branding";
+import { LeagueLogo } from "@/components/stage/layout/LeagueLogo";
+import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
 import {
-  removeLeagueInterest,
-  saveLeagueInterest,
-  type LeagueRelation,
-} from "../actions";
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolDialog,
+  ToolEmpty,
+  ToolInput,
+  ToolTabs,
+  cn,
+  type Tone,
+} from "@/components/stage";
+import { removeLeagueInterest, saveLeagueInterest, type LeagueRelation } from "../actions";
+import { competitionHref, type CompetitionKey } from "../lib/implemented";
 
 import { unwrapAction, type ActionResult } from "@/lib/action-result";
+
 export type LeagueItem = {
   id: string;
   code: string;
   name: string;
   description: string | null;
+  /** Competição implementada a que a liga pertence (FLL, FTC ou OBR). */
+  competition: CompetitionKey;
   relation: LeagueRelation | null;
   teamName: string | null;
   season: string | null;
@@ -41,61 +46,46 @@ export type LeagueItem = {
 type Tab = "ligas" | "comparar";
 type Filter = "all" | "participante" | "interessado" | "none";
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "Todas" },
-  { key: "participante", label: "Participo" },
-  { key: "interessado", label: "Acompanhando" },
-  { key: "none", label: "Não adicionadas" },
-];
-
 const RELATION_LABEL: Record<LeagueRelation, string> = {
   participante: "Participo",
   interessado: "Acompanhando",
 };
 
-function normalize(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-}
-
-/** Ranking para escolher o melhor nível de acesso entre várias ligas. */
-const LEVEL_RANK: Record<AccessLevel, number> = {
-  soon: 0,
-  paused: 1,
-  simple: 2,
-  full: 3,
+const RELATION_HINT: Record<LeagueRelation, string> = {
+  participante: "Sua equipe compete nesta liga. Libera os recursos da liga no LabTest, QuickBrick e ThinkLab.",
+  interessado: "Você só quer acompanhar: notícias e páginas da liga, sem vincular equipe ou temporada.",
 };
 
+/** Ranking para escolher o melhor nível de acesso entre várias ligas. */
+const LEVEL_RANK: Record<AccessLevel, number> = { soon: 0, paused: 1, simple: 2, full: 3 };
+
+const LEVEL_TONE: Record<AccessLevel, Tone> = { full: "primary", simple: "info", paused: "warning", soon: "ink" };
+
 function LevelBadge({ level }: { level: AccessLevel }) {
-  const meta = ACCESS_META[level];
-  return (
-    <span className={`badge badge-sm badge-outline ${meta.badge}`}>{meta.label}</span>
-  );
+  return <ToolBadge tone={LEVEL_TONE[level]}>{ACCESS_META[level].label}</ToolBadge>;
 }
 
-export function LeaguesView({ leagues: serverLeagues }: { leagues: LeagueItem[] }) {
+export function LeaguesView({ leagues: serverLeagues, news }: { leagues: LeagueItem[]; news?: ReactNode }) {
   const { addToast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [items, setItems] = useState(serverLeagues);
-  useEffect(() => setItems(serverLeagues), [serverLeagues]);
+  // Dados novos do servidor (revalidação) substituem o estado local otimista.
+  const [lastServer, setLastServer] = useState(serverLeagues);
+  if (lastServer !== serverLeagues) {
+    setLastServer(serverLeagues);
+    setItems(serverLeagues);
+  }
 
   const [tab, setTab] = useState<Tab>("ligas");
-  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
   // Edição
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState<LeagueItem | null>(null);
   const [draftRelation, setDraftRelation] = useState<LeagueRelation>("participante");
   const [draftTeam, setDraftTeam] = useState("");
   const [draftSeason, setDraftSeason] = useState("");
 
-  const accessById = useMemo(
-    () => new Map(items.map((l) => [l.id, getLeagueAccess(l)])),
-    [items],
-  );
+  const accessById = useMemo(() => new Map(items.map((l) => [l.id, getLeagueAccess(l)])), [items]);
 
   const counts = useMemo(
     () => ({
@@ -107,17 +97,15 @@ export function LeaguesView({ leagues: serverLeagues }: { leagues: LeagueItem[] 
     [items],
   );
 
-  const filtered = useMemo(() => {
-    const needle = normalize(query.trim());
-    return items.filter((league) => {
-      if (filter === "none" && league.relation) return false;
-      if ((filter === "participante" || filter === "interessado") && league.relation !== filter) {
-        return false;
-      }
-      if (!needle) return true;
-      return normalize(`${league.code} ${league.name} ${league.description ?? ""}`).includes(needle);
-    });
-  }, [items, query, filter]);
+  const filtered = useMemo(
+    () =>
+      items.filter((league) => {
+        if (filter === "all") return true;
+        if (filter === "none") return !league.relation;
+        return league.relation === filter;
+      }),
+    [items, filter],
+  );
 
   // Recursos liberados pelas ligas em que o usuário participa (melhor nível de cada um).
   const unlocked = useMemo(() => {
@@ -143,40 +131,30 @@ export function LeaguesView({ leagues: serverLeagues }: { leagues: LeagueItem[] 
         addToast(success, "success");
       } catch (error) {
         rollback();
-        addToast(
-          error instanceof Error ? error.message : "Não foi possível atualizar a liga.",
-          "error",
-        );
+        addToast(error instanceof Error ? error.message : "Não foi possível atualizar a liga.", "error");
       }
     });
   }
 
   function follow(league: LeagueItem) {
-    const previous = league;
     patchLocal(league.id, { relation: "interessado", teamName: null, season: null });
     run(
       () => saveLeagueInterest({ leagueId: league.id, relationType: "interessado" }),
       `Acompanhando ${league.code}.`,
-      () => patchLocal(league.id, previous),
+      () => patchLocal(league.id, league),
     );
   }
 
   function remove(league: LeagueItem) {
-    const previous = league;
     patchLocal(league.id, { relation: null, teamName: null, season: null });
-    run(
-      () => removeLeagueInterest(league.id),
-      `${league.code} removida da sua lista.`,
-      () => patchLocal(league.id, previous),
-    );
+    run(() => removeLeagueInterest(league.id), `${league.code} removida da sua lista.`, () => patchLocal(league.id, league));
   }
 
   function openEditor(league: LeagueItem, relation?: LeagueRelation) {
     setEditing(league);
     setDraftRelation(relation ?? league.relation ?? "participante");
     setDraftTeam(league.teamName ?? "");
-    setDraftSeason(league.season ?? "");
-    dialogRef.current?.showModal();
+    setDraftSeason(league.season ?? getLeagueBrand(league).seasons[0] ?? "");
   }
 
   function saveEditor() {
@@ -189,7 +167,7 @@ export function LeaguesView({ leagues: serverLeagues }: { leagues: LeagueItem[] 
       season: participates ? draftSeason.trim() || null : null,
     };
     patchLocal(league.id, next);
-    dialogRef.current?.close();
+    setEditing(null);
     run(
       () =>
         saveLeagueInterest({
@@ -203,340 +181,301 @@ export function LeaguesView({ leagues: serverLeagues }: { leagues: LeagueItem[] 
     );
   }
 
+  const editingBrand = editing ? getLeagueBrand(editing) : null;
+
   return (
-    <section className="min-h-full space-y-6 bg-base-100 px-4 py-8 text-base-content sm:px-6 lg:px-8">
-      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-            Ligas e <span className="text-info">competições</span>
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-base-content/60 sm:text-base">
-            Veja as competições disponíveis, marque em quais você participa ou
-            acompanha e confira os recursos que cada uma libera.
-          </p>
+    <PageShell width="xl">
+      <PageHeader
+        kicker="Competições"
+        title="Ligas e "
+        highlight="competições"
+        sticker="starburst"
+        description="As competições que já têm ferramentas no RoboStage. Marque onde sua equipe compete ou o que você acompanha e veja o que cada uma libera."
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap gap-3">
+            <HeaderStat filled label={counts.all === 1 ? "liga disponível" : "ligas disponíveis"} value={counts.all} />
+            <HeaderStat label="participo" value={counts.participante} />
+            <HeaderStat label="acompanho" value={counts.interessado} />
+          </div>
+          <ToolTabs<Tab>
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "ligas", label: <><Trophy size={14} /> Ligas</> },
+              { value: "comparar", label: <><Eye size={14} /> Comparar recursos</> },
+            ]}
+          />
         </div>
-
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "ligas"}
-            onClick={() => setTab("ligas")}
-            className={`btn btn-sm join-item gap-2 ${tab === "ligas" ? "btn-secondary" : "btn-ghost border-base-300"}`}
-          >
-            <Trophy size={15} />
-            Ligas
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "comparar"}
-            onClick={() => setTab("comparar")}
-            className={`btn btn-sm join-item gap-2 ${tab === "comparar" ? "btn-secondary" : "btn-ghost border-base-300"}`}
-          >
-            <Eye size={15} />
-            Comparar recursos
-          </button>
-        </div>
-      </header>
-
-      <div className="h-px bg-gradient-to-r from-info/30 via-base-300 to-transparent" />
+      </PageHeader>
 
       {/* Recursos liberados para o usuário */}
-      <div className="rounded-tl-2xl rounded-br-2xl border border-info bg-info/5 p-5 shadow-sm">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info/10 text-info">
-            <Sparkles size={15} />
+      <section className="overflow-hidden rounded-tl-[26px] rounded-br-[26px] border border-base-300 bg-base-100">
+        <header className="flex items-center gap-3 border-b border-base-300 bg-base-200/30 px-5 py-4">
+          <span className="stage-noise grid size-9 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-primary text-primary-content">
+            <Sparkles size={16} />
           </span>
-          <div>
-            <h2 className="text-sm font-semibold">Recursos liberados para você</h2>
-            <p className="text-xs text-base-content/50">
+          <div className="min-w-0">
+            <h2 className="text-base font-black leading-tight tracking-tight">Recursos liberados para você</h2>
+            <p className="text-xs text-base-content/55">
               {counts.participante === 0
-                ? "Marque as ligas em que você participa para ver o que elas liberam."
-                : `Com base em ${counts.participante} ${counts.participante === 1 ? "liga em que você participa" : "ligas em que você participa"}.`}
+                ? "Marque “Participo” em uma liga para ver o que ela libera nas ferramentas."
+                : `Melhor nível entre ${counts.participante === 1 ? "a liga em que você participa" : `as ${counts.participante} ligas em que você participa`}.`}
             </p>
           </div>
-        </div>
-
-        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+        </header>
+        <ul className="grid grid-cols-2 gap-px bg-base-300 md:grid-cols-3 lg:grid-cols-5">
           {unlocked.map(({ feature, level }) => (
-            <li
-              key={feature.id}
-              className={`rounded-box border p-3 ${level ? "border-base-300 bg-base-100" : "border-dashed border-base-300 opacity-60"}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium">{feature.label}</p>
-                {level ? <LevelBadge level={level} /> : <span className="text-[11px] text-base-content/40">—</span>}
-              </div>
-              <p className="mt-1 text-xs text-base-content/50">{feature.tool}</p>
+            <li key={feature.id} className={cn("bg-base-100 p-3 odd:last:col-span-2 sm:p-4 md:odd:last:col-span-1", !level && "text-base-content/50")}>
+              <p className="stage-label text-base-content/45">{feature.tool}</p>
+              <p className="mt-1 text-sm font-bold leading-snug">{feature.label}</p>
+              <div className="mt-2">{level ? <LevelBadge level={level} /> : <ToolBadge>Não liberado</ToolBadge>}</div>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[11px] text-base-content/80 italic">
-          Disponíveis em todas as ligas: {GENERAL_FEATURES.join(", ")}.
+        <p className="border-t border-base-300 px-5 py-2.5 text-[12px] text-base-content/55">
+          Em qualquer liga: {GENERAL_FEATURES.join(", ")}.
         </p>
-      </div>
+      </section>
 
       {tab === "ligas" ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="input input-sm flex w-full items-center gap-2 border-base-300 flex-1">
-              <Search size={15} className="shrink-0 text-base-content/45" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar liga…"
-                aria-label="Buscar liga"
-                className="grow"
-              />
-            </label>
-
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar ligas">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={filter === f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={`btn btn-sm gap-1.5 ${filter === f.key ? "btn-info" : "btn-ghost border-base-300"}`}
-                >
-                  {f.label}
-                  <span className={`text-[10px] font-semibold ${filter === f.key ? "opacity-80" : "text-base-content/45"}`}>
-                    {counts[f.key]}
-                  </span>
-                </button>
-              ))}
+        <section className="space-y-4" aria-label="Ligas">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="stage-kicker text-base-content/45">
+              / {filtered.length} {filtered.length === 1 ? "liga" : "ligas"}
+            </p>
+            <div className="-mx-4 max-w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0">
+            <Segmented<Filter>
+              className="whitespace-nowrap"
+              label="Filtrar ligas"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: `Todas · ${counts.all}` },
+                { value: "participante", label: `Participo · ${counts.participante}` },
+                { value: "interessado", label: `Acompanho · ${counts.interessado}` },
+                { value: "none", label: `Não adicionadas · ${counts.none}` },
+              ]}
+            />
             </div>
           </div>
 
           {items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-base-300 p-12 text-center">
-              <Trophy size={36} className="mx-auto mb-3 text-base-content/25" />
-              <h2 className="font-medium">Nenhuma liga cadastrada</h2>
-              <p className="mt-1 text-sm text-base-content/55">
-                O catálogo de ligas ainda está vazio.
-              </p>
-            </div>
+            <ToolEmpty icon={<Trophy />} title="Nenhuma liga disponível" description="As ligas do RoboStage (FLL, FTC e OBR) ainda não estão no catálogo." />
           ) : filtered.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-base-300 p-10 text-center">
-              <Search size={26} className="mx-auto mb-3 text-base-content/30" />
-              <h2 className="font-semibold">Nenhuma liga encontrada</h2>
-              <p className="mt-1 text-sm text-base-content/55">Ajuste a busca ou o filtro.</p>
-            </div>
+            <ToolEmpty icon={<Trophy />} title="Nenhuma liga neste filtro" description="Escolha outro filtro para ver as demais ligas." />
           ) : (
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((league) => {
-                const access = accessById.get(league.id)!;
-                const active = league.relation !== null;
-                return (
-                  <li
-                    key={league.id}
-                    className={`flex flex-col rounded-2xl border bg-base-100 p-5 transition-colors ${
-                      league.relation === "participante"
-                        ? "border-primary/40 bg-primary/[0.03]"
-                        : "border-base-300"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-black tracking-tight text-primary">
-                        {league.code.slice(0, 4).toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h2 className="text-sm font-semibold leading-snug">{league.name}</h2>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs text-base-content/45">{league.code}</span>
-                          {league.relation && (
-                            <span
-                              className={`badge badge-sm ${league.relation === "participante" ? "badge-primary" : "badge-outline"}`}
-                            >
-                              {RELATION_LABEL[league.relation]}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {league.description && (
-                      <p className="mt-3 line-clamp-3 text-xs leading-5 text-base-content/55">
-                        {league.description}
-                      </p>
-                    )}
-
-                    {league.relation === "participante" && (league.teamName || league.season) && (
-                      <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-base-content/60">
-                        <Users size={13} />
-                        {[league.teamName, league.season].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
-
-                    <div className="mt-4 space-y-1.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-base-content/45">
-                        Recursos
-                      </p>
-                      <ul className="space-y-1.5">
-                        {access.features.map((feature) => (
-                          <li
-                            key={feature.id}
-                            title={feature.detail}
-                            className="flex items-center justify-between gap-2 text-xs"
-                          >
-                            <span className={active || feature.level === "full" ? "" : "text-base-content/60"}>
-                              {feature.label}
-                            </span>
-                            <LevelBadge level={feature.level} />
-                          </li>
-                        ))}
-                      </ul>
-                      {access.note && (
-                        <p className="flex items-start gap-1.5 pt-1 text-[11px] leading-4 text-base-content/45">
-                          <Info size={12} className="mt-px shrink-0" />
-                          {access.note}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-5 flex flex-1 items-end gap-2">
-                      {league.relation ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm flex-1 gap-2 border-base-300"
-                            onClick={() => openEditor(league)}
-                            disabled={isPending}
-                          >
-                            <Pencil size={14} />
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm btn-square text-error"
-                            title="Remover da minha lista"
-                            aria-label={`Remover ${league.code} da minha lista`}
-                            onClick={() => remove(league)}
-                            disabled={isPending}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm flex-1"
-                            onClick={() => openEditor(league, "participante")}
-                            disabled={isPending}
-                          >
-                            Participo
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm flex-1 border-base-300"
-                            onClick={() => follow(league)}
-                            disabled={isPending}
-                          >
-                            Acompanhar
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
+            <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((league) => (
+                <LeagueCard
+                  key={league.id}
+                  league={league}
+                  access={accessById.get(league.id)!}
+                  pending={isPending}
+                  onEdit={() => openEditor(league)}
+                  onParticipate={() => openEditor(league, "participante")}
+                  onFollow={() => follow(league)}
+                  onRemove={() => remove(league)}
+                />
+              ))}
             </ul>
           )}
-        </>
+        </section>
       ) : (
         <CompareTable items={items} accessById={accessById} />
       )}
 
-      {/* Modal de edição */}
-      <dialog ref={dialogRef} className="modal" onClose={() => setEditing(null)}>
-        <div className="modal-box max-w-md border border-base-300">
-          <h3 className="text-lg font-bold">{editing?.name}</h3>
-          <p className="mt-1 text-xs text-base-content/50">{editing?.code}</p>
+      {news}
 
-          <div className="mt-5 space-y-4">
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/50">
-                Sua relação
-              </p>
-              <div className="join w-full">
-                {(Object.keys(RELATION_LABEL) as LeagueRelation[]).map((relation) => (
-                  <button
-                    key={relation}
-                    type="button"
-                    aria-pressed={draftRelation === relation}
-                    onClick={() => setDraftRelation(relation)}
-                    className={`btn btn-sm join-item flex-1 gap-1.5 ${draftRelation === relation ? "btn-primary" : "btn-ghost border-base-300"}`}
-                  >
-                    {draftRelation === relation && <Check size={14} />}
-                    {RELATION_LABEL[relation]}
-                  </button>
-                ))}
-              </div>
+      {/* Edição da relação com a liga */}
+      <ToolDialog
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        size="md"
+        icon={<Trophy />}
+        title={editing?.name ?? "Liga"}
+        description="Diga como você se relaciona com esta liga."
+        footer={
+          <>
+            <ToolButton onClick={() => setEditing(null)}>Cancelar</ToolButton>
+            <ToolButton variant="primary" icon={<Check />} onClick={saveEditor} disabled={isPending}>
+              Salvar
+            </ToolButton>
+          </>
+        }
+      >
+        {editing && (
+          <div className="space-y-4 pb-2">
+            <div className="space-y-1.5">
+              <p className="text-[12px] font-bold text-base-content/80">Sua relação</p>
+              <Segmented<LeagueRelation>
+                label="Sua relação com a liga"
+                value={draftRelation}
+                onChange={setDraftRelation}
+                options={(Object.keys(RELATION_LABEL) as LeagueRelation[]).map((r) => ({ value: r, label: RELATION_LABEL[r] }))}
+              />
+              <p className="text-[11px] leading-4 text-base-content/50">{RELATION_HINT[draftRelation]}</p>
             </div>
 
-            {draftRelation === "participante" ? (
-              <>
-                <label className="form-control w-full">
-                  <span className="label-text mb-1 text-xs font-semibold">Nome da equipe</span>
-                  <input
-                    className="input input-sm w-full border-base-300"
-                    value={draftTeam}
-                    maxLength={80}
-                    onChange={(e) => setDraftTeam(e.target.value)}
-                    placeholder="Opcional"
-                  />
+            {draftRelation === "participante" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="text-[12px] font-bold text-base-content/80">
+                    Nome da equipe <span className="font-normal text-base-content/45">(opcional)</span>
+                  </span>
+                  <ToolInput value={draftTeam} maxLength={80} onChange={(e) => setDraftTeam(e.target.value)} placeholder="Ex.: Robôs do Cerrado" />
+                  <span className="block text-[11px] text-base-content/50">Como aparece no painel e no Legado.</span>
                 </label>
-                <label className="form-control w-full">
-                  <span className="label-text mb-1 text-xs font-semibold">Temporada</span>
-                  <input
-                    className="input input-sm w-full border-base-300"
+                <label className="space-y-1">
+                  <span className="text-[12px] font-bold text-base-content/80">
+                    Temporada <span className="font-normal text-base-content/45">(opcional)</span>
+                  </span>
+                  <ToolInput
                     value={draftSeason}
                     maxLength={40}
+                    list={`seasons-${editing.id}`}
                     onChange={(e) => setDraftSeason(e.target.value)}
                     placeholder="Ex.: 2026/2027"
                   />
+                  <datalist id={`seasons-${editing.id}`}>
+                    {editingBrand?.seasons.map((s) => <option key={s} value={s} />)}
+                  </datalist>
+                  <span className="block text-[11px] text-base-content/50">Usada para filtrar testes e missões da temporada.</span>
                 </label>
-              </>
-            ) : (
-              <p className="rounded-lg bg-base-200/60 p-3 text-xs text-base-content/60">
-                Equipe e temporada só são registradas para quem participa da liga.
-              </p>
-            )}
-
-            {editing && (
-              <div className="rounded-xl border border-base-300 p-3">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-base-content/45">
-                  O que esta liga libera
-                </p>
-                <ul className="space-y-1.5">
-                  {getLeagueAccess(editing).features.map((f) => (
-                    <li key={f.id} className="flex items-center justify-between gap-2 text-xs">
-                      <span>{f.label}</span>
-                      <LevelBadge level={f.level} />
-                    </li>
-                  ))}
-                </ul>
+                {editingBrand && editingBrand.seasons.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 sm:col-span-2">
+                    {editingBrand.seasons.map((s) => (
+                      <ToolButton key={s} size="xs" active={draftSeason === s} onClick={() => setDraftSeason(s)}>
+                        {s}
+                      </ToolButton>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </div>
 
-          <div className="modal-action">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => dialogRef.current?.close()}>
-              Cancelar
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={saveEditor} disabled={isPending}>
-              Salvar
-            </button>
+            <div className="rounded-md border border-base-300 p-3">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">O que esta liga libera</p>
+              <ul className="space-y-1.5">
+                {getLeagueAccess(editing).features.map((f) => (
+                  <li key={f.id} className="flex items-center justify-between gap-2 text-[13px]">
+                    <span>{f.label}</span>
+                    <LevelBadge level={f.level} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
+        )}
+      </ToolDialog>
+    </PageShell>
+  );
+}
+
+function LeagueCard({
+  league,
+  access,
+  pending,
+  onEdit,
+  onParticipate,
+  onFollow,
+  onRemove,
+}: {
+  league: LeagueItem;
+  access: ReturnType<typeof getLeagueAccess>;
+  pending: boolean;
+  onEdit: () => void;
+  onParticipate: () => void;
+  onFollow: () => void;
+  onRemove: () => void;
+}) {
+  const brand = getLeagueBrand(league);
+  const participates = league.relation === "participante";
+  return (
+    <li
+      className={cn(
+        "group flex flex-col overflow-hidden rounded-tl-[26px] rounded-br-[26px] border bg-base-100 transition-shadow",
+        participates ? "stage-shadow border-base-content/80" : "border-base-300 hover:shadow-[6px_6px_0_0_var(--stage-shadow)]",
+      )}
+    >
+      <div className="relative">
+        <LeagueLogo league={league} className="h-32 border-b border-base-300" />
+        <span aria-hidden className="absolute inset-x-0 bottom-0 h-1" style={{ backgroundColor: brand.color }} />
+        {league.relation && (
+          <span
+            className={cn(
+              "stage-label absolute left-3 top-3 rounded-tl-md rounded-br-md px-2 py-1",
+              participates ? "stage-noise bg-primary text-primary-content" : "bg-base-100 text-base-content shadow-sm",
+            )}
+          >
+            {RELATION_LABEL[league.relation]}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-5">
+        <p className="stage-kicker text-base-content/45">/ {league.code}</p>
+        <h2 className="mt-1 text-lg font-black leading-tight tracking-tight">{league.name}</h2>
+        {(brand.tagline || league.description) && (
+          <p className="mt-2 line-clamp-3 text-[13px] leading-5 text-base-content/60">{league.description || brand.tagline}</p>
+        )}
+
+        {participates && (league.teamName || league.season) && (
+          <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-base-content/70">
+            <Users size={13} />
+            {[league.teamName, league.season].filter(Boolean).join(" · ")}
+          </p>
+        )}
+
+        <div className="mt-4 rounded-md border border-base-300">
+          <p className="border-b border-base-300 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
+            Recursos nas ferramentas
+          </p>
+          <ul className="divide-y divide-base-300">
+            {access.features.map((feature) => (
+              <li key={feature.id} title={feature.detail} className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+                <span className={cn(feature.level === "soon" && "text-base-content/55")}>{feature.label}</span>
+                <LevelBadge level={feature.level} />
+              </li>
+            ))}
+          </ul>
         </div>
-        <form method="dialog" className="modal-backdrop">
-          <button type="submit" aria-label="Fechar">fechar</button>
-        </form>
-      </dialog>
-    </section>
+        {access.note && (
+          <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-4 text-base-content/50">
+            <Info size={12} className="mt-px shrink-0" />
+            {access.note}
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-1 flex-col justify-end gap-2">
+          <div className="flex gap-2">
+            {league.relation ? (
+              <>
+                <ToolButton className="flex-1" icon={<Pencil />} onClick={onEdit} disabled={pending}>
+                  Editar
+                </ToolButton>
+                <ToolButton variant="danger" icon={<Trash2 />} onClick={onRemove} disabled={pending} aria-label={`Remover ${league.code} da minha lista`} title="Remover da minha lista" />
+              </>
+            ) : (
+              <>
+                <ToolButton variant="primary" className="flex-1" onClick={onParticipate} disabled={pending}>
+                  Participo
+                </ToolButton>
+                <ToolButton className="flex-1" onClick={onFollow} disabled={pending}>
+                  Acompanhar
+                </ToolButton>
+              </>
+            )}
+          </div>
+          <Link
+            href={competitionHref(league.competition)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[13px] font-bold text-primary underline-offset-4 hover:underline"
+          >
+            Abrir a página da {league.code} <ArrowUpRight size={14} />
+          </Link>
+        </div>
+      </div>
+    </li>
   );
 }
 
@@ -550,48 +489,44 @@ function CompareTable({
   if (items.length === 0) return null;
 
   return (
-    <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
-        <table className="table">
+    <section className="space-y-3" aria-label="Comparar recursos">
+      <div className="overflow-x-auto rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
+        <table className="w-full text-left text-[13px]">
           <thead>
-            <tr className="border-base-300 bg-base-200/40 text-xs uppercase tracking-wide text-base-content/55">
-              <th>Liga</th>
+            <tr className="border-b border-base-300 bg-base-200/40">
+              <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-base-content/55">Liga</th>
               {FEATURES.map((feature) => (
-                <th key={feature.id}>
-                  <span className="block font-semibold">{feature.label}</span>
-                  <span className="block text-[10px] font-normal normal-case text-base-content/40">
-                    {feature.tool}
-                  </span>
+                <th key={feature.id} className="px-4 py-3 align-bottom">
+                  <span className="block text-[12px] font-bold">{feature.label}</span>
+                  <span className="stage-label block text-base-content/40">{feature.tool}</span>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-base-300">
             {items.map((league) => {
               const access = accessById.get(league.id)!;
-              const byFeature = new Map<FeatureId, (typeof access.features)[number]>(
-                access.features.map((f) => [f.id, f]),
-              );
+              const byFeature = new Map<FeatureId, (typeof access.features)[number]>(access.features.map((f) => [f.id, f]));
               return (
-                <tr
-                  key={league.id}
-                  className={`border-base-300/60 ${league.relation === "participante" ? "bg-primary/[0.04]" : ""}`}
-                >
-                  <td className="min-w-48">
-                    <p className="text-sm font-semibold">{league.name}</p>
-                    <p className="text-xs text-base-content/45">
-                      {league.code}
-                      {league.relation && ` · ${RELATION_LABEL[league.relation]}`}
-                    </p>
+                <tr key={league.id} className={cn(league.relation === "participante" && "bg-primary/[0.04]")}>
+                  <td className="min-w-52 px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <LeagueLogo league={league} size="sm" className="h-10 w-14 shrink-0 rounded-tl-md rounded-br-md" />
+                      <div className="min-w-0">
+                        <p className="font-bold leading-tight">{league.name}</p>
+                        <p className="text-xs text-base-content/50">
+                          {league.code}
+                          {league.relation && ` · ${RELATION_LABEL[league.relation]}`}
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   {FEATURES.map((feature) => {
                     const cell = byFeature.get(feature.id)!;
                     return (
-                      <td key={feature.id} className="min-w-44 align-top">
+                      <td key={feature.id} className="min-w-44 px-4 py-3 align-top">
                         <LevelBadge level={cell.level} />
-                        <p className="mt-1 text-[11px] leading-4 text-base-content/50">
-                          {cell.detail}
-                        </p>
+                        <p className="mt-1 text-[11px] leading-4 text-base-content/55">{cell.detail}</p>
                       </td>
                     );
                   })}
@@ -602,14 +537,12 @@ function CompareTable({
         </table>
       </div>
 
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-base-content/50">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-base-content/55">
         {(Object.keys(ACCESS_META) as AccessLevel[]).map((level) => (
-          <span key={level} className="inline-flex items-center gap-1.5">
-            <LevelBadge level={level} />
-          </span>
+          <LevelBadge key={level} level={level} />
         ))}
-        <span>· Em todas as ligas: {GENERAL_FEATURES.join(", ")}.</span>
+        <span>· Em qualquer liga: {GENERAL_FEATURES.join(", ")}.</span>
       </p>
-    </div>
+    </section>
   );
 }

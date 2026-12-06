@@ -5,6 +5,7 @@ import { AnimatePresence, MotionLazy, motion } from "./lazy-motion";
 import { Plus, X } from "lucide-react";
 import { cn, toneFill, type Tone } from "../lib";
 import { Flower } from "../decor/Stickers";
+import { BodyPortal } from "./Portal";
 
 /* ================================================================ TABS */
 
@@ -260,6 +261,7 @@ export function Modal({ open, onClose, dismissible = true, inline, size = "md", 
   }
 
   return (
+    <BodyPortal>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -287,5 +289,6 @@ export function Modal({ open, onClose, dismissible = true, inline, size = "md", 
         </motion.div>
       )}
     </AnimatePresence>
+    </BodyPortal>
   );
 }

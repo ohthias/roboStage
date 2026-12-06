@@ -1,4 +1,7 @@
-import { ArrowUpRight, History, Play, Sparkles, type LucideIcon } from "lucide-react";
+import { History, Play, Sparkles, type LucideIcon } from "lucide-react";
+import { PlainCard, ToolBadge } from "@/components/stage/tool/Tool";
+import { kit } from "@/components/stage/tool/kit-classes";
+import { riseDelay, statusBadge } from "@/features/labtest/components/shared";
 import Image from "next/image";
 import Link from "next/link";
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";
@@ -9,8 +12,6 @@ import {
   getRunVariant,
   getTestImage,
   type RunVariant,
-  normalizeStatus,
-  STATUS_META,
   summarizeConfig,
   type TestImage,
 } from "@/features/labtest/lib/catalog";
@@ -68,13 +69,6 @@ const toDate = (v: Date | string | null | undefined) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const STATUS_DOT: Record<string, string> = {
-  "badge-warning": "bg-warning",
-  "badge-success": "bg-success",
-  "badge-error": "bg-error",
-  "badge-info": "bg-info",
-  "badge-primary": "bg-primary",
-};
 
 export function TestImagePreview({
   image,
@@ -168,10 +162,7 @@ function RunVariantPreview({
 
 function cardData(test: LabTestCardData) {
   const modeMeta = getModeMeta(test.mode);
-  const statusMeta = STATUS_META[normalizeStatus(test.status) ?? ("" as keyof typeof STATUS_META)] ?? {
-    label: test.status,
-    badgeClass: "badge-ghost",
-  };
+  const status = statusBadge(test.status);
   const lastRun = toDate(test.lastExecutedAt);
   const created = toDate(test.createdAt);
   const count = test.executionCount ?? 0;
@@ -181,8 +172,7 @@ function cardData(test: LabTestCardData) {
     testImage: getTestImage(test),
     runVariant: getRunVariant(test),
     configSummary: summarizeConfig(test.mode, test.config),
-    statusLabel: statusMeta.label,
-    statusDot: STATUS_DOT[statusMeta.badgeClass] ?? "bg-base-content/40",
+    status,
     lastRunLabel: lastRun
       ? `Última execução ${relativeTime(lastRun)}`
       : created
@@ -203,36 +193,18 @@ function Preview({ data }: { data: ReturnType<typeof cardData> }) {
   );
 }
 
-/** Chips da linha de metadados (modo, temporada, execuções, milestone, tags). */
-function MetaChips({
-  test,
-  data,
-  tone = "light",
-}: {
-  test: LabTestCardData;
-  data: ReturnType<typeof cardData>;
-  tone?: "light" | "onColor";
-}) {
-  const chip =
-    tone === "onColor"
-      ? "bg-white/15 text-white backdrop-blur-sm"
-      : "bg-base-200 text-base-content/75";
+/** Selos da linha de metadados (modo, temporada, execuções, milestone, tags). */
+function MetaBadges({ test, data, withLabels = true }: { test: LabTestCardData; data: ReturnType<typeof cardData>; withLabels?: boolean }) {
   const ModeIcon = data.ModeIcon;
   return (
-    <div className="relative z-10 flex flex-wrap items-center gap-1.5">
-      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${chip}`}>
+    <div className="relative z-10 flex flex-wrap items-center gap-1">
+      <ToolBadge tone="secondary">
         <ModeIcon className="size-3" /> {data.modeMeta.label}
-      </span>
-      {test.season && (
-        <span className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-wide ${chip}`}>
-          {test.season}
-        </span>
-      )}
-      {data.count > 0 && (
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${chip}`}>{data.countLabel}</span>
-      )}
-      {tone === "light" && test.milestone && <MilestoneChip milestone={test.milestone} size="xs" />}
-      {tone === "light" && <TagList tags={test.tags ?? []} />}
+      </ToolBadge>
+      {test.season && <ToolBadge className="font-mono uppercase">{test.season}</ToolBadge>}
+      {data.count > 0 && <ToolBadge>{data.countLabel}</ToolBadge>}
+      {withLabels && test.milestone && <MilestoneChip milestone={test.milestone} size="xs" />}
+      {withLabels && <TagList tags={test.tags ?? []} />}
     </div>
   );
 }
@@ -240,7 +212,7 @@ function MetaChips({
 function ScorePill({ score, tone = "dark" }: { score: number; tone?: "dark" | "onColor" }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-sm font-bold tabular-nums ${
+      className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-sm font-bold tabular-nums ${
         tone === "onColor" ? "bg-black/30 text-white backdrop-blur-sm" : "bg-base-content text-base-100"
       }`}
       title="Pontos na última execução"
@@ -252,92 +224,89 @@ function ScorePill({ score, tone = "dark" }: { score: number; tone?: "dark" | "o
 }
 
 /**
- * Card do LabTest. Na grade segue o "card de produto" (imagem recortada
- * dentro do card, título com placar em pílula, chips e botão largo); o
- * `featured` é a versão imersiva usada no teste executado mais recentemente.
- * Título é o link principal (esticado sobre o card); o botão de executar fica
- * por cima, com link próprio.
+ * Card do LabTest no kit ferramenta (PlainCard + ToolBadge). Título é o link
+ * principal (esticado sobre o card); "Executar" fica por cima, com link
+ * próprio. O `featured` mantém a versão imersiva para o teste executado mais
+ * recentemente. Entram com `animate-rise` escalonado pelo `index`.
  */
 export function LabTestCard({
   test,
   viewMode,
   featured = false,
+  index = 0,
 }: {
   test: LabTestCardData;
   viewMode: "grid" | "list";
   /** Teste executado mais recentemente — destaque na primeira página. */
   featured?: boolean;
+  /** Posição na lista (atraso da animação de entrada). */
+  index?: number;
 }) {
   const data = cardData(test);
   const href = `/dashboard/labtest/${test.id}`;
   const executeHref = `/dashboard/labtest/${test.id}/execute`;
+  const rise = "motion-safe:animate-rise";
 
-  const titleLink = (className: string) => (
-    <Link
-      href={href}
-      className={`min-w-0 after:absolute after:inset-0 after:z-0 after:content-[''] focus-visible:outline-none ${className}`}
-    >
+  const titleLink = (className = "") => (
+    <Link href={href} className={`min-w-0 outline-none after:absolute after:inset-0 after:z-0 after:content-[''] focus-visible:underline ${className}`}>
       {test.name}
     </Link>
   );
 
-  const statusPill = (onColor = false) => (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${
-        onColor ? "bg-white/70 text-base-content" : "bg-base-100/85 text-base-content/80 shadow-sm"
-      }`}
-    >
-      <span className={`size-1.5 rounded-full ${data.statusDot}`} aria-hidden />
-      {data.statusLabel}
-    </span>
+  const statusBadgeEl = (
+    <ToolBadge tone={data.status.tone} dot>
+      {data.status.label}
+    </ToolBadge>
   );
 
-  const shell =
-    "group relative isolate overflow-hidden rounded-tl-[28px] rounded-br-[28px] rounded-tr-lg rounded-bl-lg transition duration-200 hover:-translate-y-0.5 focus-within:ring-2 focus-within:ring-primary/50";
+  const executeLink = (label: string, className = "") => (
+    <Link href={executeHref} className={`${kit.btn} ${kit.sm} relative z-10 ${className}`}>
+      <Play /> {label}
+    </Link>
+  );
+
+  const lastRun = (
+    <span className="inline-flex items-center gap-1" title={data.lastRunTitle}>
+      <History className="size-3" /> {data.lastRunLabel}
+    </span>
+  );
 
   // --- Lista ---------------------------------------------------------------
   if (viewMode === "list") {
     return (
-      <article className={`${shell} flex items-stretch gap-4 border border-base-300/70 bg-base-100 p-2.5 shadow-sm hover:shadow-lg`}>
-        <div className="relative w-28 shrink-0 overflow-hidden rounded-tl-[20px] rounded-br-[20px] rounded-tr-md rounded-bl-md bg-primary/[0.07] sm:w-44">
-          <Preview data={data} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col py-1.5 pr-2">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="mb-1 flex flex-wrap items-center gap-1.5">
-                {statusPill()}
-                {featured && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                    <Sparkles className="size-3" /> Mais recente
-                  </span>
-                )}
-              </div>
-              <h3 className="truncate text-base font-bold tracking-tight">
-                {titleLink("transition-colors group-hover:text-primary")}
-              </h3>
-            </div>
-            {data.hasScore && <ScorePill score={test.lastScore as number} />}
-          </div>
-          <p className="mt-1 line-clamp-1 text-sm text-base-content/55">
-            {test.description || data.configSummary}
-          </p>
-          <div className="mt-3">
-            <MetaChips test={test} data={data} />
-          </div>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3">
-            <span className="inline-flex items-center gap-1.5 text-xs text-base-content/50" title={data.lastRunTitle}>
-              <History className="size-3.5" /> {data.lastRunLabel}
+      <div className={rise} style={riseDelay(index)}>
+        <PlainCard
+          className="focus-within:ring-2 focus-within:ring-primary/30 sm:min-h-32 sm:[&>div:last-child]:pl-[11.5rem]"
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              {titleLink("text-sm transition-colors group-hover:text-primary")}
+              {statusBadgeEl}
+              {featured && (
+                <ToolBadge tone="primary">
+                  <Sparkles className="size-3" /> Mais recente
+                </ToolBadge>
+              )}
             </span>
-            <Link
-              href={executeHref}
-              className="btn btn-sm relative z-10 gap-1.5 rounded-full border-none bg-base-content px-4 text-base-100 hover:bg-base-content/85"
-            >
-              <Play className="size-3.5" /> Executar
-            </Link>
+          }
+          actions={
+            <div className="flex items-center gap-1.5">
+              {data.hasScore && <ScorePill score={test.lastScore as number} />}
+              {executeLink("Executar", "hover:border-primary/40 hover:text-primary")}
+            </div>
+          }
+          description={test.description || data.configSummary}
+          meta={
+            <>
+              {lastRun}
+            </>
+          }
+        >
+          <div className="pointer-events-none absolute inset-y-2 left-2 hidden w-40 overflow-hidden rounded-md bg-primary/[0.06] sm:block">
+            <Preview data={data} />
           </div>
-        </div>
-      </article>
+          <MetaBadges test={test} data={data} />
+        </PlainCard>
+      </div>
     );
   }
 
@@ -345,36 +314,34 @@ export function LabTestCard({
   if (featured) {
     return (
       <article
-        className={`${shell} flex min-h-[420px] flex-col justify-end text-white shadow-lg hover:shadow-2xl md:col-span-2`}
+        className={`${rise} group relative isolate flex min-h-[400px] flex-col justify-end overflow-hidden rounded-lg text-white shadow-sm transition-shadow duration-[var(--duration-base)] ease-[var(--ease-out)] focus-within:ring-2 focus-within:ring-primary/40 hover:shadow-lg md:col-span-2`}
         style={{
+          ...riseDelay(index),
           background:
             "linear-gradient(180deg, color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100)) 0%, color-mix(in oklab, var(--color-primary) 22%, var(--color-base-100)) 38%, var(--color-primary) 72%, color-mix(in oklab, var(--color-primary) 80%, black) 100%)",
         }}
       >
-        <div className="absolute inset-x-0 top-0 h-[62%] transition-transform duration-500 group-hover:scale-[1.03]">
+        <div className="absolute inset-x-0 top-0 h-[62%] transition-transform duration-[var(--duration-slow)] ease-[var(--ease-out)] group-hover:scale-[1.03]">
           <Preview data={data} />
         </div>
-        <div className="absolute left-4 top-4 z-10 flex flex-wrap gap-1.5">
-          {statusPill(true)}
+        <div className="absolute left-3 top-3 z-10 flex gap-1 [&>span]:bg-white/80 [&>span]:backdrop-blur">
+          {statusBadgeEl}
+          <ToolBadge tone="primary">
+            <Sparkles className="size-3" /> Executado mais recentemente
+          </ToolBadge>
         </div>
-        <span className="absolute right-4 top-4 z-10 inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-primary backdrop-blur-md">
-          <Sparkles className="size-3" /> Executado mais recentemente
-        </span>
 
         <div className="relative space-y-3 p-5 pt-10">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-2xl font-bold leading-tight tracking-tight drop-shadow-sm">{titleLink("")}</h3>
+            <h3 className="text-2xl font-bold leading-tight tracking-tight drop-shadow-sm">{titleLink()}</h3>
             {data.hasScore && <ScorePill score={test.lastScore as number} tone="onColor" />}
           </div>
           <p className="line-clamp-2 max-w-2xl text-sm text-white/80">{test.description || data.configSummary}</p>
-          <MetaChips test={test} data={data} tone="onColor" />
+          <div className="[&_span]:bg-white/15 [&_span]:text-white">
+            <MetaBadges test={test} data={data} withLabels={false} />
+          </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href={executeHref}
-              className="btn relative z-10 h-12 flex-1 gap-2 rounded-full border-none bg-white text-base font-semibold text-base-content shadow-sm hover:bg-white/90 sm:flex-none sm:px-10"
-            >
-              <Play className="size-4" /> Nova execução
-            </Link>
+            {executeLink("Nova execução", "h-10 border-transparent bg-white px-6 text-base-content hover:bg-white/90")}
             <span className="text-xs text-white/75" title={data.lastRunTitle}>
               {data.lastRunLabel}
             </span>
@@ -386,41 +353,23 @@ export function LabTestCard({
 
   // --- Grade: card padrão ---------------------------------------------------
   return (
-    <article className={`${shell} flex flex-col border border-base-300/70 bg-base-100 p-2.5 shadow-sm hover:shadow-xl`}>
-      <div className="relative h-48 overflow-hidden rounded-tl-[20px] rounded-br-[20px] rounded-tr-md rounded-bl-md bg-primary/[0.07]">
-        <Preview data={data} />
-        <div className="absolute left-3 top-3 z-10">{statusPill()}</div>
-        <ArrowUpRight
-          aria-hidden
-          className="absolute right-3 top-3 size-4 text-base-content/30 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
-        />
-      </div>
-
-      <div className="flex flex-1 flex-col px-2 pb-1 pt-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-1 text-lg font-bold tracking-tight">
-            {titleLink("transition-colors group-hover:text-primary")}
-          </h3>
-          {data.hasScore && <ScorePill score={test.lastScore as number} />}
-        </div>
-        <p className="mt-1.5 line-clamp-2 min-h-10 text-sm leading-snug text-base-content/55">
-          {test.description || data.configSummary}
-        </p>
-        <div className="mt-3">
-          <MetaChips test={test} data={data} />
-        </div>
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-base-content/45" title={data.lastRunTitle}>
-          <History className="size-3.5" /> {data.lastRunLabel}
-        </p>
-        <div className="mt-auto pt-4">
-          <Link
-            href={executeHref}
-            className="btn relative z-10 h-12 w-full gap-2 rounded-full border-none bg-base-content text-base font-semibold text-base-100 hover:bg-base-content/85"
-          >
-            <Play className="size-4" /> Nova execução
-          </Link>
-        </div>
-      </div>
-    </article>
+    <div className={`${rise} h-full`} style={riseDelay(index)}>
+      <PlainCard
+        className="flex h-full flex-col focus-within:ring-2 focus-within:ring-primary/30 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col [&>div:last-child>div:nth-child(3)]:flex [&>div:last-child>div:nth-child(3)]:flex-1 [&>div:last-child>div:nth-child(3)]:flex-col"
+        media={
+          <div className="relative h-40 bg-primary/[0.06]">
+            <Preview data={data} />
+            <div className="absolute left-2 top-2 z-10 [&>span]:bg-base-100/90 [&>span]:backdrop-blur">{statusBadgeEl}</div>
+          </div>
+        }
+        title={titleLink("text-sm transition-colors group-hover:text-primary")}
+        actions={data.hasScore ? <ScorePill score={test.lastScore as number} /> : undefined}
+        description={test.description || data.configSummary}
+      >
+        <MetaBadges test={test} data={data} />
+        <p className="mt-2 text-[11px] text-base-content/50">{lastRun}</p>
+        <div className="mt-auto pt-3">{executeLink("Nova execução", "w-full hover:border-primary/40 hover:text-primary")}</div>
+      </PlainCard>
+    </div>
   );
 }

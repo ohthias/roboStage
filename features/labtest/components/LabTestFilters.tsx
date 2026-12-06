@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownUp, Check, ChevronDown, Layers, Search, Trophy, X } from "lucide-react";
+import { ArrowDownUp, CalendarDays, Check, ChevronDown, Layers, Search, Trophy, X } from "lucide-react";
 import { ToolButton, ToolInput, ToolSwitch } from "@/components/stage/tool/Tool";
 import { Kbd } from "@/components/stage/core/Typography";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
@@ -41,6 +41,7 @@ export function LabTestFilters({
   const [pending, start] = useTransition();
   const [q, setQ] = useState(filters.q);
   const count = activeListFilterCount(filters);
+  const invalidDateRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const searchRef = useRef<HTMLInputElement>(null);
   // "/" leva direto para a busca.
   useHotkey("/", () => searchRef.current?.focus());
@@ -168,6 +169,40 @@ export function LabTestFilters({
         </div>
       )}
 
+      {/* Período */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-2 py-1">
+        <CalendarDays size={14} className="text-base-content/55" />
+        <label className="sr-only" htmlFor="test-date-field">Data usada no filtro</label>
+        <select
+          id="test-date-field"
+          aria-label="Filtrar pela data de criação ou conclusão"
+          className="h-7 bg-transparent text-xs text-base-content outline-none"
+          value={filters.dateField}
+          onChange={(event) => go({ data: event.target.value })}
+        >
+          <option value="criacao">Criação</option>
+          <option value="conclusao">Conclusão</option>
+        </select>
+        <input
+          type="date"
+          aria-label="Data inicial"
+          className="h-7 w-[8.5rem] rounded border border-base-300 bg-base-100 px-1.5 text-xs"
+          value={filters.from ?? ""}
+          onChange={(event) => go({ de: event.target.value || undefined })}
+        />
+        <span className="text-xs text-base-content/45">até</span>
+        <input
+          type="date"
+          aria-label="Data final"
+          className="h-7 w-[8.5rem] rounded border border-base-300 bg-base-100 px-1.5 text-xs"
+          value={filters.to ?? ""}
+          onChange={(event) => go({ ate: event.target.value || undefined })}
+        />
+        {invalidDateRange && (
+          <span className="w-full text-[11px] text-error">A data inicial deve vir antes da data final.</span>
+        )}
+      </div>
+
       {/* Nunca executados */}
       <ToolSwitch
         label="Nunca executados"
@@ -184,7 +219,16 @@ export function LabTestFilters({
           className="text-base-content/60 hover:text-error"
           onClick={() => {
             setQ("");
-            go({ q: undefined, modo: undefined, status: undefined, temporada: undefined, novos: undefined });
+            go({
+              q: undefined,
+              modo: undefined,
+              status: undefined,
+              temporada: undefined,
+              novos: undefined,
+              data: undefined,
+              de: undefined,
+              ate: undefined,
+            });
           }}
         >
           Limpar ({count})

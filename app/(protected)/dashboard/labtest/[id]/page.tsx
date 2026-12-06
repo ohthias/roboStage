@@ -83,6 +83,7 @@ import { kit } from "@/components/stage/tool/kit-classes";
 import { Code, FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
 import { RunCompareCard } from "@/components/stage/platform/MoreCards";
 import { statusBadge } from "@/features/labtest/components/shared";
+import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 
 import { unwrapAction } from "@/lib/action-result";
@@ -930,7 +931,10 @@ export default function LabTestView() {
 
   // Atalhos: E = nova execução · 1/2/3 = abas.
   const ready = Boolean(test && modeDef);
-  useHotkey("e", () => router.push(`/dashboard/labtest/${testId}/execute`), { enabled: ready });
+  const isCompleted = normalizeStatus(test?.status) === "concluido";
+  const isCancelled = normalizeStatus(test?.status) === "cancelado";
+  const isLocked = isCompleted || isCancelled;
+  useHotkey("e", () => router.push(`/dashboard/labtest/${testId}/execute`), { enabled: ready && !isLocked });
   useHotkey("1", () => patchView({ tab: "analysis" }), { enabled: ready });
   useHotkey("2", () => patchView({ tab: "dashboard" }), { enabled: ready });
   useHotkey("3", () => patchView({ tab: "history" }), { enabled: ready });
@@ -1071,7 +1075,7 @@ export default function LabTestView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <Link
+            {!isLocked && <Link
               href={`/dashboard/labtest/${test.id}/execute`}
               className={`${kit.btn} ${kit.sm} ${kit.primary} rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm`}
               title="Atalho: E"
@@ -1081,7 +1085,7 @@ export default function LabTestView() {
               <span className="ml-1 hidden sm:inline [&_kbd]:border-white/40 [&_kbd]:bg-white/15 [&_kbd]:text-current">
                 <Kbd>E</Kbd>
               </span>
-            </Link>
+            </Link>}
             <Link href={`/dashboard/labtest/${test.id}/export`} className={`${kit.btn} ${kit.sm}`}>
               <FileDown />
               Exportar
@@ -1185,7 +1189,7 @@ export default function LabTestView() {
                     loadFailed={Boolean(seasonMissions && seasonMissions.list.length === 0)}
                     theme={chartTheme}
                     fileName={fileName}
-                    executeHref={`/dashboard/labtest/${test.id}/execute`}
+                    executeHref={isLocked ? undefined : `/dashboard/labtest/${test.id}/execute`}
                   />
                 ) : test.mode === "runs" ? (
                   hasNumericFields ? (
@@ -1265,7 +1269,7 @@ export default function LabTestView() {
 
           {withAside && (
             <aside className="flex flex-col gap-4 motion-safe:animate-rise xl:sticky xl:top-20" style={{ animationDelay: "80ms" }}>
-              <div className="rounded-tl-2xl rounded-tr-md rounded-br-2xl rounded-bl-md bg-primary p-5 text-primary-content">
+              {!isLocked && <div className="rounded-tl-2xl rounded-tr-md rounded-br-2xl rounded-bl-md bg-primary p-5 text-primary-content">
                 {isFE || isObr ? <Play className="mb-3 size-7 opacity-80" /> : <ClipboardList className="mb-3 size-7 opacity-80" />}
                 <h3 className="text-lg font-black leading-tight">
                   {isFE ? "Jogar uma nova partida" : isObr ? "Jogar uma nova rodada" : "Registrar nova execução"}
@@ -1284,7 +1288,7 @@ export default function LabTestView() {
                   {isFE || isObr ? <Play /> : <Plus />}
                   {newExecutionLabel}
                 </Link>
-              </div>
+              </div>}
 
               {compare && (
                 <RunCompareCard

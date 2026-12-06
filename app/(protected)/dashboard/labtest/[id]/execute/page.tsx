@@ -23,6 +23,7 @@ import { getMatchDuration, isFutureEditionConfig } from "@/features/labtest/lib/
 import ObrRoundExecution from "@/features/labtest/components/obr/ObrRoundExecution";
 import { getObrArena, isObrConfig } from "@/features/labtest/lib/obr";
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { getExecutionContext, type ExecutionContext } from "@/features/stagebook/actions/roster";
 import { ExecutionOperatorProvider } from "@/features/labtest/components/execution-operator";
 import { OperatorSelect, TrainingSessionBanner } from "@/features/stagebook/components/training-session-banner";
@@ -97,6 +98,7 @@ export default function ExecuteTestPage() {
         suggestedOperatorId={context.suggestedOperatorId}
       />
     ) : null;
+  const isCancelled = normalizeStatus(test?.status) === "cancelado";
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 md:px-8">
@@ -135,6 +137,32 @@ export default function ExecuteTestPage() {
             }
           >
             {error ?? "Teste não encontrado."}
+          </InlineAlert>
+        ) : isCancelled ? (
+          <InlineAlert
+            type="warning"
+            title="Teste cancelado"
+            className="motion-safe:animate-rise"
+            action={
+              <Link href={`/dashboard/labtest/${testId}/edit`} className={`${kit.btn} ${kit.xs}`}>
+                Configurações do teste
+              </Link>
+            }
+          >
+            Este teste não aceita novos lançamentos e seu estado não pode ser alterado.
+          </InlineAlert>
+        ) : normalizeStatus(test.status) === "concluido" ? (
+          <InlineAlert
+            type="warning"
+            title="Teste concluído"
+            className="motion-safe:animate-rise"
+            action={
+              <Link href={`/dashboard/labtest/${testId}/edit`} className={`${kit.btn} ${kit.xs}`}>
+                Configurações do teste
+              </Link>
+            }
+          >
+            Novos lançamentos estão bloqueados. O teste só pode ser reaberto após 2 dias, nas configurações.
           </InlineAlert>
         ) : isObrConfig(test.config) ? (
           <ObrRoundExecution

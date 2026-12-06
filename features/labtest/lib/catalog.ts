@@ -52,6 +52,10 @@ export const STATUS_META = {
     label: "Concluído",
     badgeClass: "badge-success",
   },
+  reaberto: {
+    label: "Reaberto após conclusão",
+    badgeClass: "badge-warning",
+  },
   cancelado: {
     label: "Cancelado",
     badgeClass: "badge-error",
@@ -60,6 +64,7 @@ export const STATUS_META = {
 
 export type ModeKey = keyof typeof MODE_META;
 export type StatusKey = keyof typeof STATUS_META;
+export const TEST_REOPEN_DELAY_MS = 2 * 24 * 60 * 60 * 1000;
 
 /**
  * Aceita a chave ("em_andamento") ou o rótulo ("Em andamento"). Testes antigos

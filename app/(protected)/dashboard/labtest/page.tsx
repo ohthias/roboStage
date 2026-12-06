@@ -1,4 +1,11 @@
-import { Activity, CheckCircle2, FlaskConical, Layers, Plus, Trophy } from "lucide-react";
+import {
+  Activity,
+  CheckCircle2,
+  FlaskConical,
+  Layers,
+  Plus,
+  Trophy,
+} from "lucide-react";
 import { InlineAlert } from "@/components/stage/tool/Tool";
 import { kit } from "@/components/stage/tool/kit-classes";
 import { Highlight } from "@/components/stage/core/Typography";
@@ -19,7 +26,10 @@ import {
   parseListFilters,
   type ListParams,
 } from "@/features/labtest/lib/list-filters";
-import { getLatestExecutionScores, listTests } from "@/features/labtest/actions/create";
+import {
+  getLatestExecutionScores,
+  listTests,
+} from "@/features/labtest/actions/create";
 import { getResourcesTags } from "@/features/stagebook/actions/tags";
 import { listMilestones } from "@/features/stagebook/actions/milestones";
 import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
@@ -39,13 +49,20 @@ export default async function LabTestPage({
     temporada: raw.temporada,
     ordem: raw.ordem,
     novos: raw.novos,
+    data: raw.data,
+    de: raw.de,
+    ate: raw.ate,
     visualizacao: raw.visualizacao,
   };
   const viewMode = params.visualizacao === "grid" ? "grid" : "list";
   const filters = parseListFilters(params);
   const hasFilters = activeListFilterCount(filters) > 0;
   const filteredTests = applyListFilters(tests, filters);
-  const seasons = [...new Set(tests.map((t) => t.season).filter((s): s is string => Boolean(s)))].sort();
+  const seasons = [
+    ...new Set(
+      tests.map((t) => t.season).filter((s): s is string => Boolean(s)),
+    ),
+  ].sort();
   const pageSize = 9;
   const totalPages = Math.max(1, Math.ceil(filteredTests.length / pageSize));
   const currentPage = Math.min(
@@ -60,21 +77,32 @@ export default async function LabTestPage({
   // Tags e milestones universais dos testes exibidos nesta página.
   // e pontos da última execução de cada um.
   const [tagsByTest, milestoneList, lastScores] = await Promise.all([
-    getResourcesTags("labtest", paginatedTests.map((t) => t.id)),
+    getResourcesTags(
+      "labtest",
+      paginatedTests.map((t) => t.id),
+    ),
     listMilestones(),
-    getLatestExecutionScores(paginatedTests.filter((t) => t.executionCount > 0).map((t) => t.id)),
+    getLatestExecutionScores(
+      paginatedTests.filter((t) => t.executionCount > 0).map((t) => t.id),
+    ),
   ]);
   const milestoneById = new Map(milestoneList.map((m) => [m.id, m]));
   const labeledTests = paginatedTests.map((test) => ({
     ...test,
     tags: tagsByTest[test.id] ?? [],
-    milestone: test.milestoneId ? (milestoneById.get(test.milestoneId) ?? null) : null,
+    milestone: test.milestoneId
+      ? (milestoneById.get(test.milestoneId) ?? null)
+      : null,
     lastScore: lastScores[test.id] ?? null,
   }));
   // A lista já vem da execução mais recente para a mais antiga; o primeiro
   // teste da primeira página ganha destaque se já foi executado.
   const featuredId =
-    filters.sort === "recente" && currentPage === 1 && labeledTests[0]?.lastExecutedAt ? labeledTests[0].id : null;
+    filters.sort === "recente" &&
+    currentPage === 1 &&
+    labeledTests[0]?.lastExecutedAt
+      ? labeledTests[0].id
+      : null;
 
   const countBy = (predicate: (t: (typeof tests)[number]) => boolean) =>
     tests.filter(predicate).length;
@@ -96,14 +124,20 @@ export default async function LabTestPage({
         }
       />
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo dos testes">
+      <section
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        aria-label="Resumo dos testes"
+      >
         <StatCard
           label="Total de testes"
           value={tests.length}
           sub="criados pela equipe"
           icon={FlaskConical}
           accent="primary"
-          href={listHref({ visualizacao: params.visualizacao, ordem: params.ordem }, {})}
+          href={listHref(
+            { visualizacao: params.visualizacao, ordem: params.ordem },
+            {},
+          )}
           active={!hasFilters}
         />
         <StatCard
@@ -112,7 +146,11 @@ export default async function LabTestPage({
           sub="testes ativos agora"
           icon={Activity}
           accent="secondary"
-          href={listHref(params, { status: filters.status === "em_andamento" ? undefined : "em_andamento", pagina: undefined })}
+          href={listHref(params, {
+            status:
+              filters.status === "em_andamento" ? undefined : "em_andamento",
+            pagina: undefined,
+          })}
           active={filters.status === "em_andamento"}
         />
         <StatCard
@@ -121,7 +159,10 @@ export default async function LabTestPage({
           sub="finalizados"
           icon={CheckCircle2}
           accent="info"
-          href={listHref(params, { status: filters.status === "concluido" ? undefined : "concluido", pagina: undefined })}
+          href={listHref(params, {
+            status: filters.status === "concluido" ? undefined : "concluido",
+            pagina: undefined,
+          })}
           active={filters.status === "concluido"}
         />
         <StatCard
@@ -130,21 +171,21 @@ export default async function LabTestPage({
           sub="pontuação por temporada"
           icon={Trophy}
           accent="accent"
-          href={listHref(params, { modo: filters.mode === "runs" ? undefined : "runs", pagina: undefined })}
+          href={listHref(params, {
+            modo: filters.mode === "runs" ? undefined : "runs",
+            pagina: undefined,
+          })}
           active={filters.mode === "runs"}
         />
       </section>
 
-      <nav className="space-y-4">
-        <LabTestTabs active="geral" counts={{ geral: tests.length }} />
-        <LabTestFilters
-          filters={filters}
-          params={params}
-          seasons={seasons}
-          shown={filteredTests.length}
-          total={tests.length}
-        />
-      </nav>
+      <LabTestFilters
+        filters={filters}
+        params={params}
+        seasons={seasons}
+        shown={filteredTests.length}
+        total={tests.length}
+      />
 
       <main className="flex-1">
         {hasFilters && filteredTests.length > 0 && (
@@ -152,12 +193,22 @@ export default async function LabTestPage({
             type="info"
             className="mt-4 motion-safe:animate-rise"
             action={
-              <Link href={listHref({ visualizacao: params.visualizacao, ordem: params.ordem }, {})} className={`${kit.btn} ${kit.xs} ${kit.ghost}`}>
+              <Link
+                href={listHref(
+                  { visualizacao: params.visualizacao, ordem: params.ordem },
+                  {},
+                )}
+                className={`${kit.btn} ${kit.xs} ${kit.ghost}`}
+              >
                 Limpar filtros
               </Link>
             }
           >
-            Mostrando <Highlight variant="marker">{filteredTests.length} de {tests.length}</Highlight> testes com os filtros aplicados.
+            Mostrando{" "}
+            <Highlight variant="marker">
+              {filteredTests.length} de {tests.length}
+            </Highlight>{" "}
+            testes com os filtros aplicados.
           </InlineAlert>
         )}
         {filteredTests.length > 0 && (
@@ -171,7 +222,9 @@ export default async function LabTestPage({
             <Layers className="size-9 text-base-content/20" />
 
             <p className="text-sm font-medium text-base-content">
-              {hasFilters ? "Nenhum teste com esses filtros" : "Nenhum teste criado ainda"}
+              {hasFilters
+                ? "Nenhum teste com esses filtros"
+                : "Nenhum teste criado ainda"}
             </p>
 
             <p className="max-w-xs text-xs text-base-content/50">
@@ -182,7 +235,10 @@ export default async function LabTestPage({
 
             {hasFilters ? (
               <Link
-                href={listHref({ visualizacao: params.visualizacao, ordem: params.ordem }, {})}
+                href={listHref(
+                  { visualizacao: params.visualizacao, ordem: params.ordem },
+                  {},
+                )}
                 className={`${kit.btn} ${kit.sm} mt-2`}
               >
                 Limpar filtros
@@ -206,7 +262,13 @@ export default async function LabTestPage({
             }
           >
             {labeledTests.map((test, index) => (
-              <LabTestCard key={test.id} test={test} viewMode={viewMode} featured={test.id === featuredId} index={index} />
+              <LabTestCard
+                key={test.id}
+                test={test}
+                viewMode={viewMode}
+                featured={test.id === featuredId}
+                index={index}
+              />
             ))}
           </div>
         )}

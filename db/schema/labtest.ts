@@ -52,6 +52,8 @@ export const tests = pgTable("tests", {
   mode: testModeEnum("mode").notNull().default("runs"),
   season: text("season"),
   status: text("status").notNull().default("draft"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  reopenedAt: timestamp("reopened_at", { withTimezone: true }),
   config: jsonb("config").notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

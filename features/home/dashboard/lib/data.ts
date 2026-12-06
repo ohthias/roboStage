@@ -32,7 +32,6 @@ import { getActiveSessionRef, getUpcomingDutiesFor } from "@/features/stagebook/
 import { scoreExecutions } from "@/features/stagebook/lib/training-core";
 import { getMyTeamsSummary, getTeamActivity } from "@/features/stagebook/lib/team-queries";
 import { showliveFetch } from "@/features/showlive/lib/client";
-import type { ShowLiveEvent, ShowLiveOverview } from "@/features/showlive/lib/types";
 
 /* ------------------------------------------------------------------ */
 /*  Datas                                                              */
@@ -306,7 +305,6 @@ export async function getDashboardData() {
     attention,
     testPerformance,
     myTeams,
-    showlive,
   ] = await Promise.all([
     teamId ? getActiveSessionRef(teamId).catch(() => null) : Promise.resolve(null),
     teamId ? getUpcomingDutiesFor(teamId, userId).catch(() => []) : Promise.resolve([]),
@@ -331,7 +329,6 @@ export async function getDashboardData() {
     teamId && isStaff ? getAttention(teamId, now, in7days) : Promise.resolve([] as AttentionItem[]),
     wantsPerformance ? getTestPerformance(testScope) : Promise.resolve([] as TestPerformance[]),
     scope.type === "personal" ? getMyTeamsSummary(userId).catch(() => []) : Promise.resolve([]),
-    persona === "organizador" ? getShowLive() : Promise.resolve(null),
   ]);
 
   const dailyMap = new Map(dailyRows.map((r) => [r.day, r.count]));
@@ -379,7 +376,6 @@ export async function getDashboardData() {
     attention,
     testPerformance,
     myTeams,
-    showlive,
   };
 }
 
@@ -521,19 +517,5 @@ async function getTestPerformance(testScope: ReturnType<typeof creatorScopeWhere
   } catch (error) {
     console.error("[dashboard] desempenho por teste", error);
     return [];
-  }
-}
-
-/** Eventos do ShowLive do organizador. Erro da API vira aviso, sem quebrar a home. */
-async function getShowLive(): Promise<{ events: ShowLiveEvent[]; error: string | null }> {
-  try {
-    const overview = await showliveFetch<ShowLiveOverview>("/api/v1/events");
-    const order = { live: 0, draft: 1, finished: 2 } as const;
-    const events = [...overview.events].sort(
-      (a, b) => order[a.status] - order[b.status] || b.updatedAt.localeCompare(a.updatedAt),
-    );
-    return { events, error: null };
-  } catch {
-    return { events: [], error: "Não foi possível falar com o ShowLive agora." };
   }
 }

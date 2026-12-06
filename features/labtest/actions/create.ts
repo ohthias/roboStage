@@ -30,6 +30,7 @@ import { runAction } from "@/lib/action-result";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { activeSessionIdFor, scoreExecutions } from "@/features/stagebook/lib/training-core";
 import { teamMembers } from "@/db/schema/teams";
+import { normalizeStatus } from "@/features/labtest/lib/catalog";
 
 /* =========================================================================
  * Tipos de entrada — espelham o estado que o hook `useCreateTest` produz
@@ -645,11 +646,34 @@ export async function createTest(input: CreateTestInput) {
 export async function updateTestStatus(testId: string, status: string) {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
+    const [existing] = await db
+      .select({ status: tests.status })
+      .from(tests)
+      .where(and(eq(tests.id, testId), testScope(scope)))
+      .limit(1);
+
+    if (!existing) throw new ValidationError("Teste não encontrado ou sem permissão.");
+    if (normalizeStatus(existing.status) === "cancelado") {
+      throw new ValidationError("Um teste cancelado não pode ter o estado alterado.");
+    }
+    const nextStatus = normalizeStatus(status);
+    if (!nextStatus) throw new ValidationError("Estado do teste inválido.");
+    if (nextStatus === "reaberto") {
+      throw new ValidationError("Use a confirmação de reabertura nas configurações do teste.");
+    }
+    if (normalizeStatus(existing.status) === "concluido" && nextStatus !== "concluido") {
+      throw new ValidationError("Use a confirmação de reabertura nas configurações do teste.");
+    }
+
+    const completedAt =
+      nextStatus === "concluido" && normalizeStatus(existing.status) !== "concluido"
+        ? new Date()
+        : undefined;
 
     const [updated] = await db
       .update(tests)
-      .set({ status, updatedAt: new Date() })
-      .where(and(eq(tests.id, testId), testScope(scope)))
+      .set({ status: nextStatus, ...(completedAt ? { completedAt } : {}), updatedAt: new Date() })
+      .where(and(eq(tests.id, testId), eq(tests.status, existing.status), testScope(scope)))
       .returning();
 
     if (!updated) {
@@ -719,12 +743,26 @@ export async function createTestExecution(input: {
     const scope = await resolveStagebookScope();
 
     const [owned] = await db
-      .select({ id: tests.id, name: tests.name, config: tests.config, teamId: tests.teamId })
+      .select({
+        id: tests.id,
+        name: tests.name,
+        config: tests.config,
+        teamId: tests.teamId,
+        status: tests.status,
+      })
       .from(tests)
       .where(and(eq(tests.id, input.testId), testScope(scope)));
 
     if (!owned) {
       throw new ValidationError("Teste não encontrado ou sem permissão.");
+    }
+    const ownedStatus = normalizeStatus(owned.status);
+    if (ownedStatus === "concluido" || ownedStatus === "cancelado") {
+      throw new ValidationError(
+        ownedStatus === "cancelado"
+          ? "Este teste está cancelado e não aceita novos lançamentos."
+          : "Este teste está concluído e não aceita novos lançamentos.",
+      );
     }
 
     let results = input.results ?? {};
@@ -915,13 +953,36 @@ export async function updateLabTestStatus({
 }) {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
+    const [existing] = await db
+      .select({ status: tests.status, completedAt: tests.completedAt })
+      .from(tests)
+      .where(and(eq(tests.id, testId), testScope(scope)))
+      .limit(1);
+
+    if (!existing) throw new ValidationError("Teste não encontrado ou sem permissão.");
+    if (normalizeStatus(existing.status) === "cancelado") {
+      throw new ValidationError("Um teste cancelado não pode ter o estado alterado.");
+    }
+    const nextStatus = normalizeStatus(status);
+    if (nextStatus === "reaberto") {
+      throw new ValidationError("Use a confirmação de reabertura nas configurações do teste.");
+    }
+    if (
+      normalizeStatus(existing.status) === "concluido" &&
+      nextStatus !== "concluido"
+    ) {
+      throw new ValidationError("Este teste está concluído e não aceita novos lançamentos.");
+    }
 
     const [updated] = await db
       .update(tests)
       .set({
         status,
+        ...(nextStatus === "concluido" && !existing.completedAt
+          ? { completedAt: new Date() }
+          : {}),
       })
-      .where(and(eq(tests.id, testId), testScope(scope)))
+      .where(and(eq(tests.id, testId), eq(tests.status, existing.status), testScope(scope)))
       .returning();
 
     if (!updated) {

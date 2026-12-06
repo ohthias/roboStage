@@ -11,6 +11,7 @@ import {
   FolderTree,
   IdCard,
   Loader2,
+  RotateCcw,
   Search,
   Tags,
   Undo2,
@@ -32,9 +33,18 @@ import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { folderColorStyles } from "@/features/stagebook/lib/folder-colors";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
-import { updateTestDetails } from "@/features/labtest/actions/labtest";
+import {
+  updateTestCompletion,
+  updateTestDetails,
+} from "@/features/labtest/actions/labtest";
+import { updateTestStatus } from "@/features/labtest/actions/create";
 import type { FolderOption as EditFolderOption } from "@/features/stagebook/types/folders";
 import { CharCount, FieldLabel } from "../new/FormBits";
+import {
+  normalizeStatus,
+  TEST_REOPEN_DELAY_MS,
+} from "@/features/labtest/lib/catalog";
+import { statusBadge } from "@/features/labtest/components/shared";
 
 import { unwrapAction } from "@/lib/action-result";
 type EditableTest = {
@@ -43,6 +53,9 @@ type EditableTest = {
   description: string | null;
   folderId: string | null;
   season: string | null;
+  status: string;
+  completedAt: string | null;
+  reopenedAt: string | null;
   createdAt: string;
   modeLabel: string;
   configSummary: string;
@@ -52,6 +65,13 @@ const dateFmt = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "short",
   year: "numeric",
+});
+const dateTimeFmt = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
 });
 
 /** Bloco numerado do formulário — Panel do kit com dica abaixo do título. */
@@ -133,9 +153,18 @@ export function EditTestForm({
   const [folderId, setFolderId] = useState<string | null>(test.folderId);
   const [folderQuery, setFolderQuery] = useState("");
   const [tagCount, setTagCount] = useState(initialTags.length);
+  const [status, setStatus] = useState(test.status);
+  const [completedAt, setCompletedAt] = useState(test.completedAt);
+  const [reopenedAt, setReopenedAt] = useState(test.reopenedAt);
+  const [now, setNow] = useState(() => Date.now());
+  const [confirmReopen, setConfirmReopen] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmationName, setConfirmationName] = useState("");
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  const [statusSaving, startStatusSaving] = useTransition();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const modKey = useModKey();
 
@@ -155,6 +184,81 @@ export function EditTestForm({
   }, [folders, folderQuery]);
 
   const backHref = `/dashboard/labtest/${test.id}`;
+  const isCompleted = normalizeStatus(status) === "concluido";
+  const isCancelled = normalizeStatus(status) === "cancelado";
+  const completedOn = completedAt ? new Date(completedAt) : null;
+  const reopenAvailableAt = completedOn
+    ? new Date(completedOn.getTime() + TEST_REOPEN_DELAY_MS)
+    : null;
+  const canReopen = Boolean(reopenAvailableAt && now >= reopenAvailableAt.getTime());
+
+  useEffect(() => {
+    if (!isCompleted) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [isCompleted]);
+
+  const changeLifecycle = (action: "complete" | "reopen") => {
+    setLifecycleError(null);
+    startStatusSaving(async () => {
+      try {
+        const updated = unwrapAction(
+          await updateTestCompletion(
+            test.id,
+            action,
+            action === "reopen" ? confirmationName : undefined,
+          ),
+        );
+        setStatus(updated.status);
+        setCompletedAt(updated.completedAt?.toISOString() ?? null);
+        setReopenedAt(updated.reopenedAt?.toISOString() ?? null);
+        setConfirmReopen(false);
+        setConfirmationName("");
+        addToast(
+          action === "complete" ? "Teste concluído. Novos lançamentos bloqueados." : "Teste reaberto.",
+          "success",
+        );
+        router.refresh();
+      } catch (err) {
+        setLifecycleError(
+          err instanceof Error ? err.message : "Não foi possível atualizar o estado do teste.",
+        );
+      }
+    });
+  };
+
+  const changeStatus = (nextStatus: string) => {
+    setLifecycleError(null);
+    startStatusSaving(async () => {
+      try {
+        const updated = unwrapAction(await updateTestStatus(test.id, nextStatus));
+        setStatus(updated.status);
+        setCompletedAt(updated.completedAt?.toISOString() ?? null);
+        setReopenedAt(updated.reopenedAt?.toISOString() ?? null);
+        setConfirmCancel(false);
+        addToast(
+          nextStatus === "cancelado"
+            ? "Teste cancelado. O estado foi bloqueado."
+            : `Estado atualizado: ${statusBadge(updated.status).label}.`,
+          "success",
+        );
+        router.refresh();
+      } catch (err) {
+        setLifecycleError(
+          err instanceof Error ? err.message : "Não foi possível atualizar o estado do teste.",
+        );
+      }
+    });
+  };
+
+  const selectStatus = (nextStatus: string) => {
+    if (nextStatus === "cancelado") {
+      setLifecycleError(null);
+      setConfirmCancel(true);
+      return;
+    }
+    changeStatus(nextStatus);
+  };
 
   // Sair da página com alterações pendentes pede confirmação do navegador.
   useEffect(() => {
@@ -270,7 +374,7 @@ export function EditTestForm({
           </Highlight>
         </h1>
         <p className="mt-2 max-w-xl text-sm text-base-content/60">
-          Mude o nome, a descrição, a pasta e as tags. A{" "}
+          Mude os dados do teste, as tags e o estado. A{" "}
           <Highlight variant="marker">configuração continua igual</Highlight>, para não afetar as execuções já
           registradas.
         </p>
@@ -387,6 +491,84 @@ export function EditTestForm({
               onChange={({ tags }) => setTagCount(tags.length)}
             />
           </Section>
+
+          <Section
+            n={4}
+            icon={<Check />}
+            title="Estado do teste"
+            hint="Escolha o estado do teste. Concluir ou cancelar bloqueia lançamentos; reabrir um teste concluído só fica disponível após 2 dias e exige confirmar o nome."
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-base-content/55">Estado atual:</span>
+                <ToolBadge tone={statusBadge(status).tone} dot>
+                  {statusBadge(status).label}
+                </ToolBadge>
+              </div>
+              {reopenedAt && (
+                <InlineAlert type="info">
+                  Este teste foi reaberto após ser concluído em {dateTimeFmt.format(new Date(reopenedAt))}.
+                </InlineAlert>
+              )}
+
+              {isCompleted ? (
+                <div className="flex flex-col gap-3">
+                  <InlineAlert type="warning">
+                    Novos lançamentos estão bloqueados.
+                    {reopenAvailableAt ? (
+                      <> A reabertura estará disponível em {dateTimeFmt.format(reopenAvailableAt)}.</>
+                    ) : (
+                      <> Não há data de conclusão registrada para calcular quando a reabertura estará disponível.</>
+                    )}
+                  </InlineAlert>
+                  <ToolButton
+                    variant="primary"
+                    size="sm"
+                    icon={<RotateCcw />}
+                    disabled={statusSaving || !canReopen}
+                    onClick={() => setConfirmReopen(true)}
+                  >
+                    {statusSaving ? "Atualizando…" : "Reabrir teste"}
+                  </ToolButton>
+                </div>
+              ) : isCancelled ? (
+                <div className="flex flex-col gap-3">
+                  <InlineAlert type="warning">
+                    Este teste foi cancelado. O estado não pode ser alterado e novos lançamentos estão bloqueados.
+                    Nome, descrição e pasta ainda podem ser editados.
+                  </InlineAlert>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <FieldLabel htmlFor="test-status">Estado</FieldLabel>
+                  <select
+                    id="test-status"
+                    className={`${fieldClass} h-9`}
+                    value={normalizeStatus(status) ?? status}
+                    disabled={statusSaving}
+                    onChange={(event) => selectStatus(event.target.value)}
+                  >
+                    {!normalizeStatus(status) && (
+                      <option value={status}>{statusBadge(status).label}</option>
+                    )}
+                    {normalizeStatus(status) === "reaberto" && (
+                      <option value="reaberto">Reaberto após conclusão</option>
+                    )}
+                    <option value="planejamento">Planejamento</option>
+                    <option value="em_andamento">Em andamento</option>
+                    <option value="concluido">Concluído</option>
+                    <option value="cancelado">Cancelado</option>
+                  </select>
+                </div>
+              )}
+
+              {lifecycleError && (
+                <InlineAlert type="error" onClose={() => setLifecycleError(null)}>
+                  {lifecycleError}
+                </InlineAlert>
+              )}
+            </div>
+          </Section>
         </div>
 
         {/* Resumo */}
@@ -478,6 +660,84 @@ export function EditTestForm({
           </>
         }
       />
+
+      <ToolDialog
+        open={confirmReopen}
+        onClose={() => {
+          setConfirmReopen(false);
+          setConfirmationName("");
+        }}
+        title="Confirmar reabertura do teste"
+        description="A reabertura libera novos lançamentos. Digite o nome exato do teste para confirmar."
+        footer={
+          <>
+            <ToolButton
+              onClick={() => {
+                setConfirmReopen(false);
+                setConfirmationName("");
+              }}
+            >
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="primary"
+              icon={statusSaving ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+              disabled={statusSaving || confirmationName.trim() !== test.name}
+              onClick={() => changeLifecycle("reopen")}
+            >
+              Reabrir teste
+            </ToolButton>
+          </>
+        }
+      >
+        <div className="pb-2">
+          {lifecycleError && (
+            <InlineAlert type="error" className="mb-3" onClose={() => setLifecycleError(null)}>
+              {lifecycleError}
+            </InlineAlert>
+          )}
+          <FieldLabel htmlFor="confirm-reopen-test-name">Nome do teste</FieldLabel>
+          <input
+            id="confirm-reopen-test-name"
+            type="text"
+            autoComplete="off"
+            required
+            aria-invalid={Boolean(lifecycleError)}
+            className={`${fieldClass} h-9`}
+            value={confirmationName}
+            onChange={(event) => {
+              setConfirmationName(event.target.value);
+              setLifecycleError(null);
+            }}
+          />
+        </div>
+      </ToolDialog>
+
+      <ToolDialog
+        open={confirmCancel}
+        onClose={() => setConfirmCancel(false)}
+        title="Cancelar teste?"
+        description="Este estado é irreversível: o teste não poderá receber lançamentos nem ter o estado alterado."
+        footer={
+          <>
+            <ToolButton onClick={() => setConfirmCancel(false)}>Manter teste</ToolButton>
+            <ToolButton
+              variant="danger"
+              icon={statusSaving ? <Loader2 className="animate-spin" /> : <Check />}
+              disabled={statusSaving}
+              onClick={() => changeStatus("cancelado")}
+            >
+              Confirmar cancelamento
+            </ToolButton>
+          </>
+        }
+      >
+        {lifecycleError && (
+          <InlineAlert type="error" className="mb-3" onClose={() => setLifecycleError(null)}>
+            {lifecycleError}
+          </InlineAlert>
+        )}
+      </ToolDialog>
     </div>
   );
 }

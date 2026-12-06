@@ -4,11 +4,15 @@ import {
   resolveStagebookScope,
 } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { folders } from "@/db/schema/notebook";
 import { tests, testExecutions } from "@/db/schema/labtest";
+import {
+  normalizeStatus,
+  TEST_REOPEN_DELAY_MS,
+} from "@/features/labtest/lib/catalog";
 import { createTestExecution as createTestExecutionAction } from "./create";
 import { ValidationError } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
@@ -105,6 +109,8 @@ export async function getTestEditData(testId: string) {
       mode: tests.mode,
       season: tests.season,
       status: tests.status,
+      completedAt: tests.completedAt,
+      reopenedAt: tests.reopenedAt,
       config: tests.config,
       createdAt: tests.createdAt,
       updatedAt: tests.updatedAt,
@@ -125,6 +131,102 @@ export async function getTestEditData(testId: string) {
     },
     folders: await listFolderOptions(scope),
   };
+}
+
+export async function updateTestCompletion(
+  testId: string,
+  action: "complete" | "reopen",
+  confirmationName?: string,
+) {
+  return runAction(async () => {
+    if (action !== "complete" && action !== "reopen") {
+      throw new ValidationError("Ação de estado inválida.");
+    }
+
+    const scope = await resolveStagebookScope();
+    const whereScope = creatorScopeWhere(scope, {
+      userId: tests.userId,
+      teamId: tests.teamId,
+    });
+
+    const [existing] = await db
+      .select({
+        id: tests.id,
+        name: tests.name,
+        status: tests.status,
+        completedAt: tests.completedAt,
+      })
+      .from(tests)
+      .where(and(eq(tests.id, testId), whereScope))
+      .limit(1);
+
+    if (!existing) throw new ValidationError("Teste não encontrado ou sem permissão.");
+    if (normalizeStatus(existing.status) === "cancelado") {
+      throw new ValidationError("Um teste cancelado não pode ter o estado alterado.");
+    }
+
+    const now = new Date();
+    if (action === "complete") {
+      if (normalizeStatus(existing.status) === "concluido") {
+        throw new ValidationError("Este teste já está concluído.");
+      }
+
+      const [updated] = await db
+        .update(tests)
+        .set({ status: "concluido", completedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(tests.id, testId),
+            eq(tests.status, existing.status),
+            whereScope,
+          ),
+        )
+        .returning({
+          status: tests.status,
+          completedAt: tests.completedAt,
+          reopenedAt: tests.reopenedAt,
+        });
+
+      if (!updated) throw new ValidationError("O estado do teste mudou. Atualize a página e tente novamente.");
+      revalidatePath("/dashboard/labtest");
+      revalidatePath(`/dashboard/labtest/${testId}`);
+      return updated;
+    }
+
+    if (normalizeStatus(existing.status) !== "concluido" || !existing.completedAt) {
+      throw new ValidationError("Somente testes concluídos podem ser reabertos.");
+    }
+    if (confirmationName?.trim() !== existing.name) {
+      throw new ValidationError("Digite exatamente o nome do teste para confirmar a reabertura.");
+    }
+
+    const reopenAfter = new Date(now.getTime() - TEST_REOPEN_DELAY_MS);
+    if (existing.completedAt > reopenAfter) {
+      throw new ValidationError("O teste só pode ser reaberto após permanecer concluído por 2 dias.");
+    }
+
+    const [updated] = await db
+      .update(tests)
+      .set({ status: "reaberto", reopenedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(tests.id, testId),
+          eq(tests.status, existing.status),
+          lte(tests.completedAt, reopenAfter),
+          whereScope,
+        ),
+      )
+      .returning({
+        status: tests.status,
+        completedAt: tests.completedAt,
+        reopenedAt: tests.reopenedAt,
+      });
+
+    if (!updated) throw new ValidationError("O estado do teste mudou. Atualize a página e tente novamente.");
+    revalidatePath("/dashboard/labtest");
+    revalidatePath(`/dashboard/labtest/${testId}`);
+    return updated;
+  });
 }
 
 export async function updateTestDetails(

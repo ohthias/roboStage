@@ -14,6 +14,7 @@ export const STATUS_TONE: Record<StatusKey, Tone> = {
   planejamento: "ink",
   em_andamento: "warning",
   concluido: "success",
+  reaberto: "warning",
   cancelado: "primary",
 };
 

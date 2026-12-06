@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
 import { UserAvatar, UserButton } from "@clerk/nextjs";
-import { NavFooter, NavLinks } from "@/features/stagebook/shell/components/nav-links";
+import {
+  NavFooter,
+  NavLinks,
+} from "@/features/stagebook/shell/components/nav-links";
 import { SidebarTooltips } from "@/features/stagebook/shell/components/sidebar-tooltips";
-import { SectionCrumb } from "@/features/stagebook/shell/components/section-crumb";
 import Logo from "@/components/stage/layout/Logo";
 import {
+  BookCopyIcon,
+  BookMarkedIcon,
+  CalendarDays,
+  EllipsisVertical,
+  FoldersIcon,
   Lock,
   Menu,
   PanelLeft,
@@ -31,6 +38,7 @@ import {
 import Link from "next/link";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { requireOnboardingComplete } from "@/features/onboarding/lib/status";
+import { ButtonLink } from "@/components/stage";
 
 export default async function DashboardLayout({
   children,
@@ -96,14 +104,73 @@ export default async function DashboardLayout({
 
           {/* Desktop: espaço / seção atual */}
           <div className="hidden min-w-0 px-2 lg:block">
-            <SectionCrumb space={activeTeam ? activeTeam.name : "Espaço pessoal"} />
+            <span className="truncate text-xs font-medium text-base-content/70">
+              {activeTeam ? activeTeam.name : "Espaço pessoal"}
+            </span>
           </div>
 
           <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-            <div className="shrink-0">
-              <NotificationsBell initialNotifications={notifications} />
+            {/* Atalhos visíveis a partir de sm */}
+            <ButtonLink
+              href="/dashboard/diario"
+              size="sm" shape="square" flat tone="ghost" texture
+              className="hidden sm:inline-flex"
+              title="Abrir seu diário"
+              aria-label="Diário"
+              iconLeft={<BookCopyIcon size={18} />}
+            />
+            <ButtonLink
+              href="/dashboard/calendar"
+              size="sm" shape="square" flat tone="ghost" texture
+              className="hidden sm:inline-flex"
+              title="Abrir seu calendário"
+              aria-label="Calendário"
+              iconLeft={<CalendarDays size={18} />}
+            />
+            <ButtonLink
+              href="/dashboard/folders"
+              size="sm" shape="square" flat tone="ghost" texture
+              className="hidden sm:inline-flex"
+              title="Abrir suas pastas"
+              aria-label="Pastas"
+              iconLeft={<FoldersIcon size={18} />}
+            />
+            {/* Atalhos agrupados no mobile */}
+            <div className="dropdown dropdown-end shrink-0 sm:hidden">
+              <div
+                tabIndex={0}
+                role="button"
+                aria-label="Mais opções"
+                className="btn btn-ghost btn-sm btn-square"
+              >
+                <EllipsisVertical size={18} />
+              </div>
+              <ul
+                tabIndex={0}
+                className="menu dropdown-content z-50 mt-2 w-48 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+              >
+                <li>
+                  <Link href="/dashboard/diario">
+                    <BookMarkedIcon size={16} />
+                    Diário
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/dashboard/calendar">
+                    <CalendarDays size={16} />
+                    Calendário
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/dashboard/folders">
+                    <FoldersIcon size={16} />
+                    Pastas
+                  </Link>
+                </li>
+              </ul>
             </div>
-            <div className="shrink-0">
+            <div className="hidden shrink-0 items-center gap-1 sm:flex">
+              <NotificationsBell initialNotifications={notifications} />
               <ThemeController />
             </div>
             <div className="flex shrink-0 items-center">

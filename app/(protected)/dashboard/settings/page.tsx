@@ -1,9 +1,22 @@
 import Link from "next/link";
 import { currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  BarChart3,
+  Database,
+  KeyRound,
+  Mail,
+  Plug,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
+import { cn } from "@/components/stage/lib";
+import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
 import { requireAuthenticatedUser } from "@/features/stagebook/lib/scope";
 import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";
@@ -21,24 +34,38 @@ import { IntegrationsSection, PreferencesSection } from "@/features/stagebook/se
 import { SecuritySection } from "@/features/stagebook/settings/components/security-section";
 import { UsagePanel } from "@/features/stagebook/settings/components/usage-panel";
 import { DataSection } from "@/features/stagebook/settings/components/data-section";
+import { SettingsIntro } from "@/features/stagebook/settings/components/settings-card";
 import { ReverifyProvider } from "@/features/stagebook/settings/components/reverify";
 
+type TabMeta = {
+  id: string;
+  label: string;
+  group: "Conta" | "Acesso" | "Plataforma" | "Seus dados";
+  icon: LucideIcon;
+  /** Uma linha: o que a pessoa resolve nesta aba. */
+  description: string;
+};
+
 const TABS = [
-  { id: "perfil", label: "Meus dados" },
-  { id: "email", label: "E-mail" },
-  { id: "senha", label: "Senha" },
-  { id: "seguranca", label: "Segurança" },
-  { id: "preferencias", label: "Preferências" },
-  { id: "integracoes", label: "Integrações" },
-  { id: "uso", label: "Uso" },
-  { id: "dados", label: "Dados" },
-] as const;
+  { id: "perfil", label: "Meus dados", group: "Conta", icon: UserRound, description: "Foto, nome, nome de usuário e o tipo da sua conta." },
+  { id: "email", label: "E-mail", group: "Conta", icon: Mail, description: "Endereços ligados à conta e qual deles recebe os avisos." },
+  { id: "senha", label: "Senha", group: "Acesso", icon: KeyRound, description: "Crie ou troque a senha usada para entrar." },
+  { id: "seguranca", label: "Segurança", group: "Acesso", icon: ShieldCheck, description: "Sessões abertas e verificação em duas etapas." },
+  { id: "preferencias", label: "Preferências", group: "Plataforma", icon: SlidersHorizontal, description: "Menu, painéis e quem pode te convidar para equipes." },
+  { id: "integracoes", label: "Integrações", group: "Plataforma", icon: Plug, description: "Ferramentas do ecossistema que aparecem no seu painel." },
+  { id: "uso", label: "Uso", group: "Seus dados", icon: BarChart3, description: "Quanto conteúdo você criou e onde ele está." },
+  { id: "dados", label: "Dados", group: "Seus dados", icon: Database, description: "Limpe conteúdo do espaço pessoal ou exclua a conta." },
+] as const satisfies readonly TabMeta[];
 
 type TabId = (typeof TABS)[number]["id"];
+
+const GROUPS = ["Conta", "Acesso", "Plataforma", "Seus dados"] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: rawTab } = await searchParams;
   const tab: TabId = TABS.find((t) => t.id === rawTab)?.id ?? "perfil";
+  const tabIndex = TABS.findIndex((t) => t.id === tab);
+  const current = TABS[tabIndex];
 
   const userId = await requireAuthenticatedUser();
   const [clerkUser, row] = await Promise.all([
@@ -52,73 +79,140 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const lock = personaLockState(row?.createdAt ?? clerkUser?.createdAt ?? 0);
 
   return (
-    <div className="min-h-full bg-base-100">
-      <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline underline-offset-4"
-        >
-          <ArrowLeft size={16} /> Voltar ao painel
-        </Link>
+    <PageShell width="xl">
+      <PageHeader
+        kicker="Conta"
+        title="Configuções"
+        sticker="gear"
+        stickerTone="primary"
+        description="Seus dados, o acesso à conta e como o RoboStage se comporta para você. As mudanças valem só para a sua conta."
+        actions={
+          <Link
+            href="/dashboard"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-base-300 bg-base-100 px-3 text-sm font-semibold transition-colors hover:bg-base-200/60"
+          >
+            <ArrowLeft size={15} /> Voltar ao painel
+          </Link>
+        }
+      />
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Configurações</h1>
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0 text-right">
-              <p className="truncate text-sm font-medium">{displayName}</p>
-              <p className="flex items-center justify-end gap-2 truncate text-xs text-base-content/55">
-                {email}
-                {persona && <span className="badge badge-ghost badge-xs">{PERSONA_META[persona].label}</span>}
-              </p>
+      <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <SettingsNav active={tab} />
+
+        <div className="min-w-0 space-y-8">
+          <SettingsIntro index={tabIndex + 1} group={current.group} title={current.label} description={current.description} />
+
+          <ReverifyProvider>
+            <div className="stage-form-bridge space-y-8">
+              {tab === "perfil" && (
+                <>
+                  <ProfileSection />
+                  <PersonaSection current={persona} locked={lock.locked} msLeft={lock.msLeft} />
+                </>
+              )}
+              {tab === "email" && <EmailSection />}
+              {tab === "senha" && <PasswordSection />}
+              {tab === "seguranca" && <SecuritySection />}
+              {tab === "preferencias" && <PreferencesSection initial={await getPreferencesFor(userId)} />}
+              {tab === "integracoes" && (
+                <IntegrationsSection initial={await getPreferencesFor(userId)} showliveUrl={SHOWLIVE_URL} />
+              )}
+              {tab === "uso" && <UsagePanel usage={await getUserUsage(userId)} />}
+              {tab === "dados" && <DataTab userId={userId} />}
             </div>
-            <PersonAvatar name={displayName} imageUrl={clerkUser?.imageUrl ?? null} size="size-10" />
-          </div>
+          </ReverifyProvider>
         </div>
+      </div>
+    </PageShell>
+  );
+}
 
-        <nav
-          aria-label="Seções das configurações"
-          className="mt-6 flex gap-1 overflow-x-auto rounded-box border border-base-300 bg-base-100 p-1 [scrollbar-width:none]"
-        >
-          {TABS.map(({ id, label }) => {
-            const active = id === tab;
-            return (
-              <Link
-                key={id}
-                href={`/dashboard/settings?tab=${id}`}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 whitespace-nowrap rounded-field px-3.5 py-2 text-sm transition-colors ${
-                  active
-                    ? "bg-primary/10 font-semibold text-primary"
-                    : "text-base-content/60 hover:bg-base-200 hover:text-base-content"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <ReverifyProvider>
-          <div className="mt-10 space-y-12">
-            {tab === "perfil" && (
-              <>
-                <ProfileSection />
-                <PersonaSection current={persona} locked={lock.locked} msLeft={lock.msLeft} />
-              </>
-            )}
-            {tab === "email" && <EmailSection />}
-            {tab === "senha" && <PasswordSection />}
-            {tab === "seguranca" && <SecuritySection />}
-            {tab === "preferencias" && <PreferencesSection initial={await getPreferencesFor(userId)} />}
-            {tab === "integracoes" && (
-              <IntegrationsSection initial={await getPreferencesFor(userId)} showliveUrl={SHOWLIVE_URL} />
-            )}
-            {tab === "uso" && <UsagePanel usage={await getUserUsage(userId)} />}
-            {tab === "dados" && <DataTab userId={userId} />}
-          </div>
-        </ReverifyProvider>
+/** Quem está logado: avatar, nome, e-mail e tipo de conta, na linha de baixo do cabeçalho. */
+function AccountStrip({
+  name,
+  email,
+  imageUrl,
+  persona,
+}: {
+  name: string;
+  email: string | null;
+  imageUrl: string | null;
+  persona: string | null;
+}) {
+  return (
+    <div className="inline-flex max-w-full items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 py-2 pl-2 pr-4">
+      <PersonAvatar name={name} imageUrl={imageUrl} size="size-10" />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-bold">{name}</p>
+        <p className="flex min-w-0 items-center gap-2 text-xs text-base-content/55">
+          <span className="truncate">{email}</span>
+          {persona && (
+            <span className="stage-label shrink-0 rounded-tl-md rounded-br-md bg-primary/10 px-1.5 py-0.5 text-primary">{persona}</span>
+          )}
+        </p>
       </div>
     </div>
+  );
+}
+
+/** Menu das abas: lista agrupada no desktop, faixa rolável no celular. */
+function SettingsNav({ active }: { active: TabId }) {
+  return (
+    <nav aria-label="Seções das configurações" className="lg:sticky lg:top-20 lg:self-start">
+      {/* celular e tablet */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const on = id === active;
+          return (
+            <Link
+              key={id}
+              href={`/dashboard/settings?tab=${id}`}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm border px-3 text-[13px] font-semibold transition-colors",
+                on
+                  ? "stage-noise border-transparent bg-primary text-primary-content"
+                  : "border-base-300 bg-base-100 text-base-content/70 hover:text-base-content",
+              )}
+            >
+              <Icon size={14} />
+              {label}
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* desktop */}
+      <div className="hidden space-y-5 lg:block">
+        {GROUPS.map((group) => (
+          <div key={group}>
+            <p className="stage-kicker mb-2 px-3 text-base-content/40">/ {group}</p>
+            <ul className="space-y-1">
+              {TABS.filter((t) => t.group === group).map(({ id, label, icon: Icon }) => {
+                const on = id === active;
+                return (
+                  <li key={id}>
+                    <Link
+                      href={`/dashboard/settings?tab=${id}`}
+                      aria-current={on ? "page" : undefined}
+                      className={cn(
+                        "flex h-10 items-center gap-2.5 rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-3 text-sm transition-colors",
+                        on
+                          ? "stage-noise stage-shadow bg-primary font-bold text-primary-content"
+                          : "font-medium text-base-content/65 hover:bg-base-200 hover:text-base-content",
+                      )}
+                    >
+                      <Icon size={16} className="shrink-0" />
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </nav>
   );
 }
 

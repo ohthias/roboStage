@@ -89,6 +89,7 @@ async function loadFutureEditionSeasons(): Promise<MissionSeason[]> {
 const PROFILE_MISSIONS: Record<ProfileKey, { load?: () => Promise<MissionSeason[]>; note?: string }> = {
   fll: { load: loadChallengeSeasons },
   "fll-future": { load: loadFutureEditionSeasons },
+  ftc: { note: "As missões da FTC ainda não estão disponíveis no ThinkLab." },
   obr: { note: "As missões da OBR ainda não estão disponíveis no ThinkLab." },
   "obr-resgate": { note: "As missões da OBR Resgate ainda não estão disponíveis no ThinkLab." },
   generic: { note: "Esta liga ainda não tem missões cadastradas." },

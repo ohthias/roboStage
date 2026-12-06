@@ -70,7 +70,9 @@ export default async function ThinkLabDashboard({
         stickerTone="primary"
         actions={
           <>
-            <StickerTag children="Beta" tone="accent" className="mr-2 hidden sm:inline-flex" />
+            <span title="Em desenvolvimento — esta ferramenta ainda não é a versão final.">
+              <StickerTag children="Beta" tone="accent" className="mr-2 hidden sm:inline-flex" />
+            </span>
             <PersonalTransferButton kind="thinklab" />
             <form action={create}>
               <button type="submit" className={`${kit.btn} ${kit.sm} ${kit.primary} w-full rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm sm:w-auto`}>

@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { Database, HardDrive, Users } from "lucide-react";
+import { cn } from "@/components/stage/lib";
 import type { UserUsage } from "@/features/stagebook/lib/usage";
 import { formatBytes } from "@/lib/format";
 import { SettingsCard } from "./settings-card";
@@ -14,33 +16,26 @@ export function UsagePanel({ usage }: { usage: UserUsage }) {
 
   return (
     <div className="space-y-6">
-      <div className="stats stats-vertical w-full border border-base-300 bg-base-100 sm:stats-horizontal">
-        <div className="stat">
-          <div className="stat-figure text-primary">
-            <Database size={22} />
-          </div>
-          <div className="stat-title">Itens criados</div>
-          <div className="stat-value text-3xl">{usage.totals.items.toLocaleString("pt-BR")}</div>
-          <div className="stat-desc">em todas as ferramentas</div>
-        </div>
-        <div className="stat">
-          <div className="stat-figure text-primary">
-            <HardDrive size={22} />
-          </div>
-          <div className="stat-title">Conteúdo armazenado</div>
-          <div className="stat-value text-3xl">{formatBytes(usage.totals.bytes)}</div>
-          <div className="stat-desc">
-            {formatBytes(usage.totals.personalBytes)} pessoal · {formatBytes(usage.totals.teamBytes)} em equipes
-          </div>
-        </div>
-        <div className="stat">
-          <div className="stat-figure text-primary">
-            <Users size={22} />
-          </div>
-          <div className="stat-title">Equipes</div>
-          <div className="stat-value text-3xl">{usage.teams.member}</div>
-          <div className="stat-desc">{usage.teams.owner} como técnico</div>
-        </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <UsageStat
+          filled
+          icon={<Database size={18} />}
+          label="Itens criados"
+          value={usage.totals.items.toLocaleString("pt-BR")}
+          hint="em todas as ferramentas"
+        />
+        <UsageStat
+          icon={<HardDrive size={18} />}
+          label="Conteúdo armazenado"
+          value={formatBytes(usage.totals.bytes)}
+          hint={`${formatBytes(usage.totals.personalBytes)} pessoal · ${formatBytes(usage.totals.teamBytes)} em equipes`}
+        />
+        <UsageStat
+          icon={<Users size={18} />}
+          label="Equipes"
+          value={usage.teams.member}
+          hint={`${usage.teams.owner} como técnico`}
+        />
       </div>
 
       <SettingsCard
@@ -48,7 +43,7 @@ export function UsagePanel({ usage }: { usage: UserUsage }) {
         title="Consumo por categoria"
         description="“Equipes” conta o que você criou dentro de equipes — esse conteúdo pertence à equipe."
       >
-        <ul className="divide-y divide-base-200">
+        <ul className="divide-y divide-base-300">
           {rows.map((row) => (
             <li key={row.key} className="px-5 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -58,12 +53,16 @@ export function UsagePanel({ usage }: { usage: UserUsage }) {
                   {row.items === 1 ? "item" : "itens"} · {formatBytes(row.bytes)}
                 </p>
               </div>
-              <progress
-                className="progress progress-primary mt-2 h-1.5 w-full"
-                value={row.items}
-                max={maxItems}
+              <div
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={maxItems}
+                aria-valuenow={row.items}
                 aria-label={`${row.label}: ${row.items} itens`}
-              />
+                className="mt-2 h-2 w-full overflow-hidden rounded-tl-sm rounded-br-sm bg-base-200"
+              >
+                <div className="stage-noise h-full bg-primary" style={{ width: `${(row.items / maxItems) * 100}%` }} />
+              </div>
               <p className="mt-1.5 text-[11px] text-base-content/45">
                 {row.personalCount.toLocaleString("pt-BR")} pessoais · {row.teamCount.toLocaleString("pt-BR")} em equipes
               </p>
@@ -76,6 +75,37 @@ export function UsagePanel({ usage }: { usage: UserUsage }) {
         O tamanho é uma estimativa do conteúdo (páginas, quadros, testes e textos); não inclui índices nem o espaço
         interno do banco. Não há limite aplicado à sua conta.
       </p>
+    </div>
+  );
+}
+
+/** Número de resumo no padrão do HeaderStat da Stage UI (o primeiro vai cheio). */
+function UsageStat({
+  icon,
+  label,
+  value,
+  hint,
+  filled,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  hint: string;
+  filled?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-tl-2xl rounded-br-2xl border px-5 py-4",
+        filled ? "stage-noise stage-shadow border-transparent bg-primary text-primary-content" : "border-base-300 bg-base-100",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="stage-label opacity-70">{label}</p>
+        <span className={filled ? "opacity-80" : "text-primary"}>{icon}</span>
+      </div>
+      <p className="mt-2 text-3xl font-black leading-none tracking-tight">{value}</p>
+      <p className={cn("mt-1.5 text-xs", filled ? "opacity-75" : "text-base-content/55")}>{hint}</p>
     </div>
   );
 }

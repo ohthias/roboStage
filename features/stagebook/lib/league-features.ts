@@ -58,7 +58,7 @@ export const GENERAL_FEATURES = [
   "ThinkLab",
   "Kanban",
   "Calendário",
-  "Tags e milestones",
+  "Tags e metas",
 ];
 
 export const ACCESS_META: Record<
@@ -79,7 +79,7 @@ const RUNS_DETAIL: Record<AccessLevel, string> = {
   soon: "Ainda sem implementação para esta liga",
 };
 
-export type ProfileKey = "fll" | "fll-future" | "generic" | "obr" | "obr-resgate";
+export type ProfileKey = "fll" | "fll-future" | "ftc" | "generic" | "obr" | "obr-resgate";
 
 type Profile = {
   key: ProfileKey;
@@ -97,6 +97,11 @@ const PROFILES: Record<ProfileKey, Profile> = {
     key: "fll-future",
     access: { runs: "full", calibrabot: "full", custom: "full", anatix: "soon", quickbrick: "soon" },
     note: "Funciona de forma semelhante à FRC e à FTC, sem missões.",
+  },
+  ftc: {
+    key: "ftc",
+    access: { runs: "soon", calibrabot: "soon", custom: "full", anatix: "soon", quickbrick: "soon" },
+    note: "Temporada BIOBUZZ: arena, montador de estratégia, scouting com a FTCScout, pontuador e cronômetro na página da FTC.",
   },
   "obr": {
     key: "obr",
@@ -120,6 +125,8 @@ export function resolveProfileKey(league: {
   name: string;
 }): ProfileKey {
   const haystack = `${league.code} ${league.name}`.toLowerCase();
+  // Antes da FLL: "FIRST Tech Challenge" não pode cair no teste de "fll".
+  if (/\bftc\b|tech challenge/.test(haystack)) return "ftc";
   if (/\b(fll|lego league)\b/.test(haystack) || haystack.includes("fll")) {
     return haystack.includes("future") ? "fll-future" : "fll";
   }

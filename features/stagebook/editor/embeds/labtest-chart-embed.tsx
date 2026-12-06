@@ -27,7 +27,7 @@ import { getModeDefinition } from "@/features/labtest/lib/modes";
 import { computeFieldStats, entryTotal } from "@/features/labtest/lib/stats";
 import { type FllMissionDefinition } from "@/features/labtest/lib/fll";
 import { fllEntryScore, missionsForTest } from "@/features/labtest/lib/fll-analysis";
-import { FllRunsCharts } from "@/features/labtest/components/FllRunsCharts";
+import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
 import { CustomTooltip } from "@/features/labtest/components/shared";
 import { CHART_TYPE_META } from "@/features/labtest/components/charts/chart-panel";

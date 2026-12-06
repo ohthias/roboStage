@@ -88,7 +88,7 @@ export default async function ScorePage({
 
   if (competicao === "ftc") {
     return (
-      <div className="bg-linear-to-b from-base-100 to-base-200">
+      <div className="min-h-screen bg-base-100">
         <FtcScore />
       </div>
     );

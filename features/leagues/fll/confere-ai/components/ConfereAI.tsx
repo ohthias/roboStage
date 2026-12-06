@@ -13,6 +13,7 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   cn,
+  confetti,
 } from "@/components/stage";
 import { useConfereAI } from "@/features/leagues/fll/confere-ai/hooks/useConfereAI";
 import {
@@ -114,7 +115,7 @@ export default function ConfereAI({
   const hasCustom = checklistEntries.some((e) => e.custom);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-8 px-4 pb-24 pt-8">
+    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
       <Header name="Confia," highlight="mas Confira!" type="Checklist" description={info.description} />
 
       {/* Seleção de modo */}
@@ -156,7 +157,7 @@ export default function ConfereAI({
                   </p>
                 )}
               </div>
-              <ToolButton variant="primary" size="md" icon={<ShieldCheck />} onClick={() => setMarkAllModal(true)}>
+              <ToolButton variant="primary" size="md" icon={<ShieldCheck />} onClick={() => setMarkAllModal(true) }>
                 Marcar tudo como conferido
               </ToolButton>
             </section>
@@ -223,7 +224,10 @@ export default function ConfereAI({
         open={markAllModal}
         variant="mark-all"
         onClose={() => setMarkAllModal(false)}
-        onConfirm={() => markAllInMode(activeMode.id, true)}
+        onConfirm={() => {
+          markAllInMode(activeMode.id, true);
+          confetti();
+        }}
       />
     </main>
   );

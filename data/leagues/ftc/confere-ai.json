@@ -1,0 +1,814 @@
+{
+  "version": "1.0.0",
+  "modes": [
+    {
+      "id": "daily",
+      "name": "Treinos Diários",
+      "shortName": "Treinos",
+      "description": "Organize os treinos de engenharia, programação e pilotagem da FIRST Tech Challenge.",
+      "icon": "calendar",
+      "color": "primary",
+      "checklists": [
+        {
+          "id": "ftc-daily-robot",
+          "title": "Robô",
+          "description": "Confira a mecânica, a eletrônica e a segurança antes de ligar o robô.",
+          "items": [
+            {
+              "id": "ftc-daily-robot-01",
+              "text": "Bateria do robô carregada, sem danos e bem fixada",
+              "important": true
+            },
+            {
+              "id": "ftc-daily-robot-02",
+              "text": "Chave geral acessível e funcionando",
+              "important": true
+            },
+            {
+              "id": "ftc-daily-robot-03",
+              "text": "Motores, rodas e transmissão sem folgas ou travamentos"
+            },
+            {
+              "id": "ftc-daily-robot-04",
+              "text": "Estrutura, parafusos, eixos e suportes firmes"
+            },
+            {
+              "id": "ftc-daily-robot-05",
+              "text": "Cabos, conectores e alívio de tensão revisados"
+            },
+            {
+              "id": "ftc-daily-robot-06",
+              "text": "Control Hub / Robot Controller e módulos de expansão funcionando"
+            },
+            {
+              "id": "ftc-daily-robot-07",
+              "text": "Sensores, câmera e encoders limpos e fixados"
+            },
+            {
+              "id": "ftc-daily-robot-08",
+              "text": "Intake, outtake e demais mecanismos funcionando sem interferências"
+            },
+            {
+              "id": "ftc-daily-robot-09",
+              "text": "Partes móveis testadas com segurança e área de trabalho livre",
+              "important": true
+            }
+          ]
+        },
+        {
+          "id": "ftc-daily-arena",
+          "title": "Arena",
+          "description": "Prepare o campo de treino conforme o desafio da temporada.",
+          "items": [
+            {
+              "id": "ftc-daily-arena-01",
+              "text": "Piso e perímetro da arena alinhados"
+            },
+            {
+              "id": "ftc-daily-arena-02",
+              "text": "Elementos de jogo montados e posicionados conforme o layout de treino",
+              "important": true
+            },
+            {
+              "id": "ftc-daily-arena-03",
+              "text": "Peças de jogo disponíveis e em boas condições"
+            },
+            {
+              "id": "ftc-daily-arena-04",
+              "text": "Posições iniciais e referências de campo definidas"
+            },
+            {
+              "id": "ftc-daily-arena-05",
+              "text": "Áreas de pontuação e zonas relevantes identificadas"
+            },
+            {
+              "id": "ftc-daily-arena-06",
+              "text": "Referências de visão e localização disponíveis, quando utilizadas"
+            },
+            {
+              "id": "ftc-daily-arena-07",
+              "text": "Espaço seguro para pilotagem e testes"
+            }
+          ]
+        },
+        {
+          "id": "ftc-daily-programming",
+          "title": "Programação",
+          "description": "Valide a configuração e os OpModes antes de treinar.",
+          "items": [
+            {
+              "id": "ftc-daily-programming-01",
+              "text": "Driver Station conectada ao Robot Controller",
+              "important": true
+            },
+            {
+              "id": "ftc-daily-programming-02",
+              "text": "Configuração de hardware corresponde às portas e aos nomes no código"
+            },
+            {
+              "id": "ftc-daily-programming-03",
+              "text": "Gamepads reconhecidos e atribuídos aos pilotos corretos"
+            },
+            {
+              "id": "ftc-daily-programming-04",
+              "text": "OpModes de AUTO e TELEOP compilados e carregados",
+              "important": true
+            },
+            {
+              "id": "ftc-daily-programming-05",
+              "text": "Sentido dos motores, limites dos mecanismos e comandos de parada verificados"
+            },
+            {
+              "id": "ftc-daily-programming-06",
+              "text": "Encoders, IMU e localização inicial validados, quando utilizados"
+            },
+            {
+              "id": "ftc-daily-programming-07",
+              "text": "Câmera, visão computacional e iluminação testadas, quando utilizadas"
+            },
+            {
+              "id": "ftc-daily-programming-08",
+              "text": "Telemetria e mensagens de erro revisadas"
+            },
+            {
+              "id": "ftc-daily-programming-09",
+              "text": "Backup do código e versão estável identificados"
+            }
+          ]
+        },
+        {
+          "id": "ftc-daily-autonomous",
+          "title": "Autônomo (AUTO)",
+          "description": "Teste a consistência do robô sem intervenção dos pilotos.",
+          "items": [
+            {
+              "id": "ftc-daily-autonomous-01",
+              "text": "Rotinas das posições iniciais planejadas testadas"
+            },
+            {
+              "id": "ftc-daily-autonomous-02",
+              "text": "Posição e orientação inicial do robô reproduzíveis"
+            },
+            {
+              "id": "ftc-daily-autonomous-03",
+              "text": "Trajetórias e mecanismos sincronizados"
+            },
+            {
+              "id": "ftc-daily-autonomous-04",
+              "text": "Rotina termina de forma segura dentro do período autônomo",
+              "important": true
+            },
+            {
+              "id": "ftc-daily-autonomous-05",
+              "text": "Alternativa mais simples testada para situações de maior risco"
+            },
+            {
+              "id": "ftc-daily-autonomous-06",
+              "text": "Taxa de sucesso e pontuação registradas em várias tentativas"
+            }
+          ]
+        },
+        {
+          "id": "ftc-daily-teleop",
+          "title": "Pilotagem (TELEOP)",
+          "description": "Treine controle, coordenação e execução da estratégia.",
+          "items": [
+            {
+              "id": "ftc-daily-teleop-01",
+              "text": "Funções e comandos dos dois gamepads revisados, se utilizados"
+            },
+            {
+              "id": "ftc-daily-teleop-02",
+              "text": "Ciclos de coleta e pontuação praticados"
+            },
+            {
+              "id": "ftc-daily-teleop-03",
+              "text": "Comunicação entre pilotos e drive coach treinada"
+            },
+            {
+              "id": "ftc-daily-teleop-04",
+              "text": "Manobras com outros robôs simuladas sem colisões intencionais"
+            },
+            {
+              "id": "ftc-daily-teleop-05",
+              "text": "Tarefas finais da partida praticadas, quando aplicáveis"
+            },
+            {
+              "id": "ftc-daily-teleop-06",
+              "text": "Partida completa simulada com cronômetro"
+            }
+          ]
+        },
+        {
+          "id": "ftc-daily-records",
+          "title": "Testes e evolução",
+          "description": "Transforme cada treino em evidências de engenharia.",
+          "items": [
+            {
+              "id": "ftc-daily-records-01",
+              "text": "Objetivo e responsáveis pelo treino definidos"
+            },
+            {
+              "id": "ftc-daily-records-02",
+              "text": "Resultados, pontuação e tempo de ciclo registrados"
+            },
+            {
+              "id": "ftc-daily-records-03",
+              "text": "Falhas documentadas com hipótese de causa"
+            },
+            {
+              "id": "ftc-daily-records-04",
+              "text": "Alterações mecânicas e de código registradas"
+            },
+            {
+              "id": "ftc-daily-records-05",
+              "text": "Fotos, CAD e evidências relevantes organizados para o portfólio"
+            },
+            {
+              "id": "ftc-daily-records-06",
+              "text": "Próximas ações e responsáveis definidos"
+            },
+            {
+              "id": "ftc-daily-records-07",
+              "text": "Bancada organizada e baterias armazenadas com segurança ao final"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pre-championship",
+      "name": "Pré-Etapa",
+      "shortName": "Pré-Etapa",
+      "description": "Prepare o robô, a equipe e o pit antes do evento da FIRST Tech Challenge.",
+      "icon": "clipboard-check",
+      "color": "secondary",
+      "checklists": [
+        {
+          "id": "ftc-pre-robot",
+          "title": "Robô e eletrônica",
+          "description": "Confira os componentes que precisam acompanhar o robô.",
+          "items": [
+            {
+              "id": "ftc-pre-robot-01",
+              "text": "Robô principal pronto e testado",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-robot-02",
+              "text": "Baterias do robô carregadas e em boas condições",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-robot-03",
+              "text": "Carregadores compatíveis e cabos de alimentação"
+            },
+            {
+              "id": "ftc-pre-robot-04",
+              "text": "Robot Controller, Driver Station e acessórios de controle"
+            },
+            {
+              "id": "ftc-pre-robot-05",
+              "text": "Gamepads permitidos e cabos USB de reserva"
+            },
+            {
+              "id": "ftc-pre-robot-06",
+              "text": "Motores, servos, sensores e cabos de reposição"
+            },
+            {
+              "id": "ftc-pre-robot-07",
+              "text": "Peças críticas dos mecanismos e transmissão"
+            },
+            {
+              "id": "ftc-pre-robot-08",
+              "text": "Identificação e número da equipe conforme as regras vigentes",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-robot-09",
+              "text": "Transporte seguro do robô e dos componentes"
+            }
+          ]
+        },
+        {
+          "id": "ftc-pre-inspection",
+          "title": "Pré-inspeção",
+          "description": "Faça uma autoinspeção com o checklist oficial da temporada.",
+          "items": [
+            {
+              "id": "ftc-pre-inspection-01",
+              "text": "Manual da competição e Team Updates revisados",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-inspection-02",
+              "text": "Checklist oficial de inspeção preenchido internamente",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-inspection-03",
+              "text": "Dimensões iniciais e limites de extensão aplicáveis conferidos"
+            },
+            {
+              "id": "ftc-pre-inspection-04",
+              "text": "Componentes mecânicos e elétricos verificados quanto à legalidade"
+            },
+            {
+              "id": "ftc-pre-inspection-05",
+              "text": "Bateria, proteção elétrica, chave geral e cabeamento conferidos",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-inspection-06",
+              "text": "Arestas, pontos de esmagamento e fixações revisados"
+            },
+            {
+              "id": "ftc-pre-inspection-07",
+              "text": "Nomes e configurações dos dispositivos de controle conferidos"
+            },
+            {
+              "id": "ftc-pre-inspection-08",
+              "text": "Versões e configurações de software compatíveis com as regras vigentes"
+            },
+            {
+              "id": "ftc-pre-inspection-09",
+              "text": "Self Inspect do Robot Controller e da Driver Station revisado"
+            },
+            {
+              "id": "ftc-pre-inspection-10",
+              "text": "Alterações após a pré-inspeção registradas para nova conferência"
+            }
+          ]
+        },
+        {
+          "id": "ftc-pre-strategy",
+          "title": "Estratégia de competição",
+          "description": "Planeje os objetivos e a coordenação com parceiros de aliança.",
+          "items": [
+            {
+              "id": "ftc-pre-strategy-01",
+              "text": "Regras de pontuação, penalidades e ranking revisadas",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-strategy-02",
+              "text": "Rotinas AUTO definidas por posição inicial e estratégia de aliança"
+            },
+            {
+              "id": "ftc-pre-strategy-03",
+              "text": "Metas de pontuação e tempo de ciclo no TELEOP definidas"
+            },
+            {
+              "id": "ftc-pre-strategy-04",
+              "text": "Plano de contingência para falhas de mecanismos ou localização"
+            },
+            {
+              "id": "ftc-pre-strategy-05",
+              "text": "Drive team e responsabilidades definidos"
+            },
+            {
+              "id": "ftc-pre-strategy-06",
+              "text": "Estratégias compatíveis com diferentes parceiros de aliança"
+            },
+            {
+              "id": "ftc-pre-strategy-07",
+              "text": "Critérios de scouting e seleção de alianças definidos"
+            },
+            {
+              "id": "ftc-pre-strategy-08",
+              "text": "QuickScout ou planilha alternativa preparados para consulta"
+            }
+          ]
+        },
+        {
+          "id": "ftc-pre-materials",
+          "title": "Ferramentas e pit",
+          "description": "Separe os recursos necessários para manutenção e organização.",
+          "items": [
+            {
+              "id": "ftc-pre-materials-01",
+              "text": "Óculos de segurança e demais EPIs exigidos pelo evento",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-materials-02",
+              "text": "Notebook, carregador e cabo de programação"
+            },
+            {
+              "id": "ftc-pre-materials-03",
+              "text": "Backup local do código, configuração e arquivos importantes"
+            },
+            {
+              "id": "ftc-pre-materials-04",
+              "text": "Chaves, alicates e ferramentas adequadas"
+            },
+            {
+              "id": "ftc-pre-materials-05",
+              "text": "Parafusos, porcas, espaçadores e peças de reposição"
+            },
+            {
+              "id": "ftc-pre-materials-06",
+              "text": "Abraçadeiras, fitas e materiais permitidos"
+            },
+            {
+              "id": "ftc-pre-materials-07",
+              "text": "Extensão e filtro de linha, se permitidos pelo evento"
+            },
+            {
+              "id": "ftc-pre-materials-08",
+              "text": "Organizadores, identificação e materiais de limpeza"
+            },
+            {
+              "id": "ftc-pre-materials-09",
+              "text": "Lista de inventário e responsáveis pelos equipamentos"
+            }
+          ]
+        },
+        {
+          "id": "ftc-pre-team",
+          "title": "Equipe e logística",
+          "description": "Confirme a participação e os horários do evento.",
+          "items": [
+            {
+              "id": "ftc-pre-team-01",
+              "text": "Inscrição da equipe e participação no evento confirmadas",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-team-02",
+              "text": "Documentos, credenciais e autorizações exigidos pelo organizador",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-team-03",
+              "text": "Uniformes e identificação da equipe"
+            },
+            {
+              "id": "ftc-pre-team-04",
+              "text": "Horários de chegada, inspeção, entrevistas e partidas consultados"
+            },
+            {
+              "id": "ftc-pre-team-05",
+              "text": "Transporte, hospedagem e contatos de emergência organizados, se necessários"
+            },
+            {
+              "id": "ftc-pre-team-06",
+              "text": "Responsáveis pelo pit, scouting, drive team e avaliação definidos"
+            },
+            {
+              "id": "ftc-pre-team-07",
+              "text": "Água, alimentação e pausas planejadas"
+            }
+          ]
+        },
+        {
+          "id": "ftc-pre-judging",
+          "title": "Portfólio e avaliação",
+          "description": "Prepare as evidências e a apresentação para os juízes.",
+          "items": [
+            {
+              "id": "ftc-pre-judging-01",
+              "text": "Critérios dos prêmios julgados da temporada revisados",
+              "important": true
+            },
+            {
+              "id": "ftc-pre-judging-02",
+              "text": "Portfólio com número da equipe, formato e limite vigentes conferidos"
+            },
+            {
+              "id": "ftc-pre-judging-03",
+              "text": "Portfólio entregue ou preparado conforme instruções do evento, quando aplicável"
+            },
+            {
+              "id": "ftc-pre-judging-04",
+              "text": "Processo de engenharia, alternativas, testes e iterações documentados"
+            },
+            {
+              "id": "ftc-pre-judging-05",
+              "text": "Evidências de programação, controle e design organizadas"
+            },
+            {
+              "id": "ftc-pre-judging-06",
+              "text": "Impacto, sustentabilidade da equipe e ações de conexão documentados"
+            },
+            {
+              "id": "ftc-pre-judging-07",
+              "text": "Contribuições de cada integrante e Core Values exemplificados"
+            },
+            {
+              "id": "ftc-pre-judging-08",
+              "text": "Créditos de fontes e contribuições externas conferidos"
+            },
+            {
+              "id": "ftc-pre-judging-09",
+              "text": "Entrevista ensaiada com participação dos estudantes e perguntas do Recall FTC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "championship",
+      "name": "Etapa",
+      "shortName": "Etapa",
+      "description": "Conferências rápidas para o dia da competição: inspeção, partidas, pit, avaliação e alianças.",
+      "icon": "trophy",
+      "color": "accent",
+      "checklists": [
+        {
+          "id": "ftc-champ-arrival",
+          "title": "Chegada e credenciamento",
+          "description": "Organize a equipe assim que chegar ao evento.",
+          "items": [
+            {
+              "id": "ftc-champ-arrival-01",
+              "text": "Check-in e credenciais da equipe conferidos",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-arrival-02",
+              "text": "Local do pit identificado e organizado"
+            },
+            {
+              "id": "ftc-champ-arrival-03",
+              "text": "Cronograma atualizado consultado"
+            },
+            {
+              "id": "ftc-champ-arrival-04",
+              "text": "Horários de inspeção e avaliação confirmados"
+            },
+            {
+              "id": "ftc-champ-arrival-05",
+              "text": "Responsáveis pelas atividades e canais de comunicação definidos"
+            },
+            {
+              "id": "ftc-champ-arrival-06",
+              "text": "EPIs e orientações de segurança do evento conferidos"
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-inspection",
+          "title": "Inspeção oficial",
+          "description": "Confirme a liberação do robô para participar das partidas.",
+          "items": [
+            {
+              "id": "ftc-champ-inspection-01",
+              "text": "Inspeção do robô realizada e aprovação confirmada antes de competir",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-inspection-02",
+              "text": "Pendências apontadas pelos inspetores resolvidas"
+            },
+            {
+              "id": "ftc-champ-inspection-03",
+              "text": "Configurações de controle e identificação conferidas"
+            },
+            {
+              "id": "ftc-champ-inspection-04",
+              "text": "Procedimentos de fila e acesso à arena compreendidos"
+            },
+            {
+              "id": "ftc-champ-inspection-05",
+              "text": "Mudanças posteriores avaliadas quanto à necessidade de reinspeção"
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-before",
+          "title": "Antes da partida",
+          "description": "Conferência rápida antes de entrar na fila e iniciar a partida.",
+          "items": [
+            {
+              "id": "ftc-champ-before-01",
+              "text": "Horário, campo, cor da aliança e parceiro confirmados",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-before-02",
+              "text": "Bateria carregada e presa ao robô",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-before-03",
+              "text": "Robô sem peças soltas, danos ou cabos desconectados"
+            },
+            {
+              "id": "ftc-champ-before-04",
+              "text": "Driver Station carregada e gamepads conectados"
+            },
+            {
+              "id": "ftc-champ-before-05",
+              "text": "Comunicação com o Robot Controller verificada conforme procedimento do evento",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-before-06",
+              "text": "Estratégia AUTO e TELEOP combinada com a aliança"
+            },
+            {
+              "id": "ftc-champ-before-07",
+              "text": "OpMode autônomo correto selecionado e inicializado no momento permitido"
+            },
+            {
+              "id": "ftc-champ-before-08",
+              "text": "Posição inicial, configuração e peças pré-carregadas conferidas conforme regras"
+            },
+            {
+              "id": "ftc-champ-before-09",
+              "text": "Pilotos e drive coach com identificação e EPIs exigidos"
+            },
+            {
+              "id": "ftc-champ-before-10",
+              "text": "Plano de contingência combinado com a aliança"
+            },
+            {
+              "id": "ftc-champ-before-11",
+              "text": "Equipe pronta na fila no horário solicitado"
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-after",
+          "title": "Depois da partida",
+          "description": "Registre os resultados e prepare o robô para a próxima partida.",
+          "items": [
+            {
+              "id": "ftc-champ-after-01",
+              "text": "Robô desligado e retirado conforme orientação da arbitragem"
+            },
+            {
+              "id": "ftc-champ-after-02",
+              "text": "Pontuação e resultado oficial conferidos",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-after-03",
+              "text": "Falhas, penalidades e ocorrências anotadas"
+            },
+            {
+              "id": "ftc-champ-after-04",
+              "text": "Desempenho no AUTO, TELEOP e tempo de ciclo registrados"
+            },
+            {
+              "id": "ftc-champ-after-05",
+              "text": "Eventuais dúvidas encaminhadas pelo procedimento oficial do evento"
+            },
+            {
+              "id": "ftc-champ-after-06",
+              "text": "Bateria substituída ou encaminhada para recarga"
+            },
+            {
+              "id": "ftc-champ-after-07",
+              "text": "Danos, folgas e conexões inspecionados"
+            },
+            {
+              "id": "ftc-champ-after-08",
+              "text": "Ajustes necessários testados antes da próxima partida"
+            },
+            {
+              "id": "ftc-champ-after-09",
+              "text": "Necessidade de reinspeção verificada após alterações"
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-equipment",
+          "title": "Pit e equipamentos",
+          "description": "Mantenha o espaço pronto para manutenção entre partidas.",
+          "items": [
+            {
+              "id": "ftc-champ-equipment-01",
+              "text": "Robô e peças de reposição disponíveis"
+            },
+            {
+              "id": "ftc-champ-equipment-02",
+              "text": "Baterias identificadas e recarregadas com supervisão adequada",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-equipment-03",
+              "text": "Driver Station, gamepads e cabos disponíveis"
+            },
+            {
+              "id": "ftc-champ-equipment-04",
+              "text": "Notebook e versão estável do código acessíveis"
+            },
+            {
+              "id": "ftc-champ-equipment-05",
+              "text": "Ferramentas e consumíveis organizados"
+            },
+            {
+              "id": "ftc-champ-equipment-06",
+              "text": "Bancada e corredores livres de obstáculos"
+            },
+            {
+              "id": "ftc-champ-equipment-07",
+              "text": "EPIs utilizados durante os trabalhos que os exigem",
+              "important": true
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-judging",
+          "title": "Avaliação dos juízes",
+          "description": "Confira a preparação para entrevistas e visitas ao pit.",
+          "items": [
+            {
+              "id": "ftc-champ-judging-01",
+              "text": "Horário e local da entrevista confirmados",
+              "important": true
+            },
+            {
+              "id": "ftc-champ-judging-02",
+              "text": "Portfólio entregue conforme orientações do evento, quando aplicável"
+            },
+            {
+              "id": "ftc-champ-judging-03",
+              "text": "Estudantes preparados para explicar suas próprias contribuições"
+            },
+            {
+              "id": "ftc-champ-judging-04",
+              "text": "Evidências de testes, decisões de engenharia e impacto disponíveis"
+            },
+            {
+              "id": "ftc-champ-judging-05",
+              "text": "Demonstrações planejadas dentro das regras e condições de segurança"
+            },
+            {
+              "id": "ftc-champ-judging-06",
+              "text": "Equipe disponível para perguntas e visitas dos juízes"
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-scouting",
+          "title": "Scouting e alianças",
+          "description": "Acompanhe o evento para apoiar decisões competitivas.",
+          "items": [
+            {
+              "id": "ftc-champ-scouting-01",
+              "text": "Partidas e resultados oficiais acompanhados"
+            },
+            {
+              "id": "ftc-champ-scouting-02",
+              "text": "Dados de AUTO, TELEOP, consistência e penalidades registrados"
+            },
+            {
+              "id": "ftc-champ-scouting-03",
+              "text": "Capacidades e limitações dos potenciais parceiros verificadas"
+            },
+            {
+              "id": "ftc-champ-scouting-04",
+              "text": "Dados do QuickScout ou da planilha revisados antes de tomar decisões"
+            },
+            {
+              "id": "ftc-champ-scouting-05",
+              "text": "Lista de preferências de alianças atualizada, quando aplicável"
+            },
+            {
+              "id": "ftc-champ-scouting-06",
+              "text": "Representante e procedimento de seleção de alianças confirmados, se aplicável"
+            },
+            {
+              "id": "ftc-champ-scouting-07",
+              "text": "Estratégia dos playoffs alinhada com os parceiros, se classificados"
+            }
+          ]
+        },
+        {
+          "id": "ftc-champ-closing",
+          "title": "Encerramento",
+          "description": "Finalize a participação sem deixar equipamentos ou registros para trás.",
+          "items": [
+            {
+              "id": "ftc-champ-closing-01",
+              "text": "Robô desligado e baterias desconectadas para transporte seguro"
+            },
+            {
+              "id": "ftc-champ-closing-02",
+              "text": "Inventário de ferramentas, peças e dispositivos conferido"
+            },
+            {
+              "id": "ftc-champ-closing-03",
+              "text": "Pit limpo e materiais recolhidos"
+            },
+            {
+              "id": "ftc-champ-closing-04",
+              "text": "Resultados, registros de scouting e aprendizados salvos"
+            },
+            {
+              "id": "ftc-champ-closing-05",
+              "text": "Feedback e próximas melhorias registrados"
+            },
+            {
+              "id": "ftc-champ-closing-06",
+              "text": "Agradecimentos aos parceiros, voluntários e apoiadores realizados"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

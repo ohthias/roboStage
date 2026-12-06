@@ -23,17 +23,18 @@ const INSTITUTIONAL_ROUTES = [
   "/roboticar",
   "/news",
   "/help",
-  "/universe",
   "/robostage-canopy",
+  "/wro",
   "/changelog",
   "/assets",
   "/licences",
   "/sponsors",
-  "/stagebook",
+  "/engrena",
   "/labtest",
   "/equipe",
   "/showlive",
   "/legal",
+  "/docs/quickdoc",
 ];
 
 /**
@@ -50,8 +51,8 @@ const QUICKBRICK_TOOLS: Record<Competition, string[]> = {
     "matriz-swot",
     "tabela-de-missoes",
   ],
-  ftc: [],
-  obr: ["criador-de-arenas", "mapa-de-palco", "matriz-de-risco", "matriz-swot"],
+  ftc: ["simulador-de-engrenagens", "matriz-de-risco", "matriz-swot", "na-mao", "debug-deck", "alliance-strategy"],
+  obr: ["criador-de-arenas", "design-de-palcos", "mapa-de-palco", "matriz-de-risco", "matriz-swot", "simulador-de-engrenagens", "reflectlab"],
 };
 
 /** Rotas por temporada (só a FLL tem temporadas). */

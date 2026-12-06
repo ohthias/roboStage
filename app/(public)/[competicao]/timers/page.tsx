@@ -27,7 +27,7 @@ export default async function TimersPage({ params }: Props) {
   if (timers.length === 0) notFound();
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-12 px-4 pb-24 pt-8">
+    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
       <Header
         type="Timers"
         name="Controle o tempo"
@@ -36,7 +36,7 @@ export default async function TimersPage({ params }: Props) {
       />
 
       <section aria-label="Timers disponíveis" className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3">
-        {timers.map(({ slug, title, description, icon: Icon, color }, i) => (
+        {timers.map(({ slug, title, description, icon: Icon, color, isNew }, i) => (
           <Reveal key={slug} delay={(i % 3) * 60} className="h-full">
             <FeatureCard
               title={title}
@@ -47,6 +47,7 @@ export default async function TimersPage({ params }: Props) {
               index={i + 1}
               tone={toTone(color)}
               ctaLabel="Abrir timer"
+              badge={isNew ? "Novo" : undefined}
             />
           </Reveal>
         ))}

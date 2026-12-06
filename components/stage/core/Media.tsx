@@ -278,7 +278,7 @@ export function MediaHero({
       ) : (
         image && <Image src={image} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
       )}
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-100 via-base-100/75 to-base-200/20" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-100 via-base-100/50 to-base-200/20" />
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 py-24 sm:px-8 md:px-12">{children}</div>
     </header>
   );

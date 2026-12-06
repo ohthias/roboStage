@@ -1,4 +1,5 @@
 import { Category, FlashQAMode, Question } from "@/features/flashqa/types";
+import { OBR_ARTISTIC_QUESTIONS } from "./OBR-artistica";
 
 /**
  * Perguntas do RECALL para a OBR (modalidade prática — Resgate).
@@ -287,9 +288,9 @@ export const OBR_MODE: FlashQAMode = {
   name: "OBR",
   highlight: "Flashcards OBR",
   description:
-    "Treine sua equipe para explicar o robô: mecânica, sensores, programação, desafios da pista, resgate e estratégia de prova.",
+    "Treine sua equipe para explicar o robô: mecânica, sensores, programação, desafios da pista, resgate e estratégia de prova. Na Robótica Artística, ensaie a entrevista sobre os quatro recursos, o palco e o processo.",
   sampleQuestion: "Como o robô decide para onde virar em uma interseção?",
-  questions: OBR_QUESTIONS,
+  questions: [...OBR_QUESTIONS, ...OBR_ARTISTIC_QUESTIONS],
   categories: [
     Category.ALL,
     Category.OBR_MECHANICS,
@@ -298,7 +299,11 @@ export const OBR_MODE: FlashQAMode = {
     Category.OBR_TRACK,
     Category.OBR_RESCUE,
     Category.OBR_STRATEGY,
+    Category.OBR_ARTISTIC,
   ],
+  // "Todas" fica só com o Resgate; a Artística é escolhida à parte.
+  excludeFromAll: [Category.OBR_ARTISTIC],
+  allLabel: "Todas do Resgate",
   defaultSettings: {
     category: Category.ALL,
     count: 10,

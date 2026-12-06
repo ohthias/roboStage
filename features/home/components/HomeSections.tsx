@@ -61,6 +61,7 @@ import {
 } from "@/components/stage";
 import LivePreview from "./LivePreview";
 import PersonaTabs from "./PersonaTabs";
+import RoboStageOverview from "./RoboStageOverview";
 
 /* ================================================================ FAIXA */
 
@@ -70,11 +71,11 @@ const marqueeItems = [
   "LabTest",
   "Recall",
   "Timers",
-  "Stagebook",
+  "Engrena",
   "Anatix",
   "ShowLive",
   "Scouting FTC",
-  "Estratégia TeleOp",
+  "Estratégia da Aliança",
 ];
 
 /** Faixa em marquee com as ferramentas, logo abaixo do hero. */
@@ -137,8 +138,7 @@ export function PlatformIntro() {
         </Reveal>
 
         <Reveal delay={100} effect="pop" className="relative">
-          <Sparkle size={40} tone="accent" motion="float" className="absolute -left-4 -top-6 z-10" />
-          <LivePreview />
+          <RoboStageOverview />
         </Reveal>
       </div>
     </Section>
@@ -400,9 +400,9 @@ const tools: Tool[] = [
   {
     icon: NotebookPen,
     tag: "Processo",
-    title: "Stagebook",
-    description: "Registre ideias, organize projetos e acompanhe tarefas para virar conhecimento da equipe.",
-    href: "/stagebook",
+    title: "Engrena",
+    description: "Ideias, documentos, tarefas e agenda da equipe conectados e em movimento.",
+    href: "/engrena",
     tone: "secondary",
   },
   {
@@ -420,7 +420,6 @@ const tools: Tool[] = [
     description: "Ranking no telão atualizado em tempo real e regras configuráveis para torneios e microeventos.",
     href: "/showlive",
     tone: "primary",
-    status: "Disponível",
   },
   {
     icon: ClipboardList,
@@ -429,16 +428,14 @@ const tools: Tool[] = [
     description: "Dados oficiais da FTCScout com as anotações dos scouts, ranking e simulação da seleção de alianças.",
     href: "/ftc/scouting",
     tone: "secondary",
-    status: "Novo",
   },
   {
     icon: Swords,
     tag: "FTC · Estratégia",
-    title: "Estratégia TeleOp",
-    description: "Monte o plano dos 2:00 de TeleOp em três fases, com presets e briefing para a aliança.",
-    href: "/ftc/estrategia",
+    title: "Estratégia da Aliança",
+    description: "Prancheta tática sobre a arena: robôs, trajetórias, fases da partida, reprodução e briefing para a aliança.",
+    href: "/ftc/quickbrick/alliance-strategy",
     tone: "accent",
-    status: "Novo",
   },
 ];
 
@@ -700,12 +697,12 @@ const spotlight: {
     tone: "secondary",
   },
   {
-    kicker: "STAGEBOOK",
-    title: "A ideia começa aqui.",
-    text: "Registre ideias, organize projetos e acompanhe tarefas, transformando o processo da equipe em conhecimento.",
+    kicker: "ENGRENA",
+    title: "Juntos, tudo engrena.",
+    text: "Ideias que colocam tudo em movimento: documentos, tarefas e agenda da equipe conectados como peças de um mesmo mecanismo.",
     image: asset("/images/home/banner_stagebook.png"),
-    href: "/stagebook",
-    cta: "Conhecer o Stagebook",
+    href: "/engrena",
+    cta: "Conhecer o Engrena",
     tone: "primary",
   },
 ];
@@ -1062,7 +1059,7 @@ const faq = [
   {
     title: "Preciso de conta para usar as ferramentas?",
     content:
-      "Não para todas. As ferramentas públicas abrem sem login. A conta é necessária para recursos da equipe, como o painel, o LabTest e o Stagebook.",
+      "Não para todas. As ferramentas públicas abrem sem login. A conta é necessária para recursos da equipe, como o painel, o LabTest e o Engrena.",
   },
   {
     title: "Funciona no celular?",

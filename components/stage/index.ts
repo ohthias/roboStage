@@ -27,6 +27,7 @@ export * from "./decor/Marquee";
 // layout
 export * from "./layout/Brand";
 export * from "./layout/Navbar";
+export * from "./layout/NavMenu";
 export * from "./layout/Sections";
 export * from "./layout/Sidebar";
 

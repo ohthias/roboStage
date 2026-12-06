@@ -788,10 +788,16 @@ function ArtisticaSection() {
                 href: "/obr/artistica/rubric",
               },
               {
+                icon: BrainCircuit,
+                title: "Recall da Artística",
+                text: "Flashcards com perguntas de entrevista sobre recursos, palco e processo.",
+                href: "/obr/recall?tema=robotica-artistica",
+              },
+              {
                 icon: Timer,
-                title: "Timers",
+                title: "Timer de palco",
                 text: "Cronometre a apresentação e a janela de montagem nos ensaios.",
-                href: "/obr/timers",
+                href: "/obr/timers/artistica",
               },
             ].map(({ icon: Icon, title, text, href }) => (
               <li key={href}>

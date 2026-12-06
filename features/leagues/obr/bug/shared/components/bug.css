@@ -1,0 +1,31 @@
+/* .BUG: Seguidor de Linha — animações locais da feature (respeitam movimento reduzido). */
+
+@keyframes bug-ray-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.bug-ray {
+  stroke-dasharray: 8 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .bug-ray {
+    animation: bug-ray-flow 0.9s linear infinite;
+  }
+}
+
+/* âncoras não ficam escondidas atrás da navbar + índice mobile */
+.bug-article [id] {
+  scroll-margin-top: 7.5rem;
+}
+
+.bug-article table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* pausa fora da tela (PauseOffscreen põe data-paused) e com a aba oculta (o navegador já para) */
+[data-paused] .bug-ray {
+  animation-play-state: paused;
+}

@@ -1,0 +1,301 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Box, Camera, Expand, Eye, Focus, Grid3x3, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
+import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
+import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt";
+import { svgToCanvas } from "@/features/quickbrick/shared/lib/stage-core/raster";
+import type { CameraPreset, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import { base64ToBlob, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
+import { StageEngine, type DynamicActor, type EngineCallbacks, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import { parseModel } from "@/features/quickbrick/shared/lib/stage3d/models";
+
+export interface CameraRequest {
+  nonce: number;
+  preset?: ViewPreset;
+  pose?: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">;
+  follow?: string | null;
+}
+
+interface Props {
+  spec: StageSpec;
+  actors?: DynamicActor[];
+  overlay?: Overlay;
+  lightOverrides?: Map<string, { intensity: number; color: string }>;
+  selection?: string[];
+  hiddenObjects?: Set<string>;
+  continuous?: boolean;
+  gizmo?: { id: string; kind: PickKind; mode: GizmoMode; snap: boolean } | null;
+  lightHelpers?: boolean;
+  onPick?: EngineCallbacks["onPick"];
+  onTransform?: EngineCallbacks["onTransform"];
+  onSaveCamera?: (pose: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">) => void;
+  cameraRequest?: CameraRequest | null;
+  onEngine?: (e: StageEngine | null) => void;
+  /** esconde a barra de ferramentas (modo apresentação) */
+  bare?: boolean;
+  initialView?: ViewPreset;
+  className?: string;
+}
+
+const VIEWS: { id: ViewPreset; label: string }[] = [
+  { id: "audience", label: "Plateia" },
+  { id: "top", label: "Superior" },
+  { id: "front", label: "Frontal" },
+  { id: "side", label: "Lateral" },
+  { id: "back", label: "Traseira" },
+  { id: "iso", label: "Isométrica" },
+];
+
+/** visualizador 3D: o motor compartilhado + barra de câmera/qualidade + textura do piso */
+export default function Viewport3D(props: Props) {
+  const { spec, actors, overlay, lightOverrides, selection, hiddenObjects, continuous, gizmo, lightHelpers, cameraRequest, bare, initialView = "iso" } = props;
+  const host = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const floorSvg = useRef<SVGSVGElement>(null);
+  const engineRef = useRef<StageEngine | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ortho, setOrtho] = useState(false);
+  const [quality, setQuality] = useState<Quality>("auto");
+  const [technical, setTechnical] = useState(false);
+  const cbRef = useRef(props);
+  useEffect(() => {
+    cbRef.current = props;
+  });
+
+  // cria/destroi o motor
+  useEffect(() => {
+    if (!host.current) return;
+    const e = new StageEngine(host.current, {
+      onPick: (id, kind, add) => cbRef.current.onPick?.(id, kind, add),
+      onTransform: (id, kind, patch, final) => cbRef.current.onTransform?.(id, kind, patch, final),
+    });
+    if (!e.ok) {
+      setError(e.error ?? "WebGL indisponível");
+      e.dispose();
+      return;
+    }
+    engineRef.current = e;
+    e.setView(initialView);
+    cbRef.current.onEngine?.(e);
+    return () => {
+      cbRef.current.onEngine?.(null);
+      e.dispose();
+      engineRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // modelos importados
+  const assetsKey = spec.assets.map((a) => a.id + a.blobKey + a.unitScale).join("|");
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!e) return;
+    const assets = spec.assets;
+    e.setAssetResolver(async (id) => {
+      const a = assets.find((x) => x.id === id);
+      if (!a) return null;
+      const blob = (await getBlob(a.blobKey)) ?? (a.data ? base64ToBlob(a.data) : null);
+      if (!blob) return null;
+      const info = await parseModel(await blob.arrayBuffer(), a.format);
+      return info.object;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetsKey]);
+
+  useEffect(() => {
+    engineRef.current?.setSpec(spec, { hiddenObjects });
+  }, [spec, hiddenObjects]);
+
+  // textura do piso a partir da planta 2D
+  const floorKey = useMemo(
+    () => JSON.stringify([spec.stage, spec.floor, spec.track.boards, spec.trackVisible, spec.markings, spec.drawings, spec.layers, spec.objects.filter((o) => o.kind.startsWith("zone-")).map((o) => [o.x, o.y, o.w, o.d, o.rot, o.color, o.visible, o.name, o.scale])]),
+    [spec],
+  );
+  useEffect(() => {
+    const id = setTimeout(async () => {
+      const svg = floorSvg.current;
+      const e = engineRef.current;
+      if (!svg || !e) return;
+      try {
+        const max = Math.max(spec.stage.width, spec.stage.depth) > 5000 ? 4096 : 2048;
+        e.setFloorTexture(await svgToCanvas(svg, max, null));
+      } catch {
+        e.setFloorTexture(null);
+      }
+    }, 120);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floorKey]);
+
+  useEffect(() => {
+    if (actors) engineRef.current?.setActors(actors);
+  }, [actors]);
+  useEffect(() => {
+    if (overlay) engineRef.current?.setOverlay(overlay);
+  }, [overlay]);
+  useEffect(() => {
+    if (lightOverrides) engineRef.current?.setLightOverrides(lightOverrides);
+  }, [lightOverrides]);
+  useEffect(() => {
+    engineRef.current?.setSelection(selection ?? []);
+  }, [selection]);
+  useEffect(() => {
+    engineRef.current?.setContinuous(!!continuous);
+  }, [continuous]);
+  useEffect(() => {
+    engineRef.current?.setGizmo(gizmo ? { id: gizmo.id, kind: gizmo.kind } : null, gizmo?.mode, gizmo?.snap);
+  }, [gizmo?.id, gizmo?.kind, gizmo?.mode, gizmo?.snap, spec, gizmo]);
+  useEffect(() => {
+    engineRef.current?.setLightHelpers(!!lightHelpers);
+  }, [lightHelpers]);
+  useEffect(() => {
+    engineRef.current?.setTechnical(technical);
+  }, [technical]);
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!e || !cameraRequest) return;
+    if (cameraRequest.follow !== undefined) e.setFollow(cameraRequest.follow);
+    if (cameraRequest.pose) e.setCameraPose(cameraRequest.pose);
+    else if (cameraRequest.preset) {
+      if (cameraRequest.preset === "top") e.setOrtho(true);
+      e.setView(cameraRequest.preset);
+    }
+    // o botão orto/persp reflete a câmera depois da troca
+    const id = requestAnimationFrame(() => setOrtho(e.isOrtho()));
+    return () => cancelAnimationFrame(id);
+  }, [cameraRequest]);
+
+  function view(v: ViewPreset) {
+    const e = engineRef.current;
+    if (!e) return;
+    if (v === "top" && !ortho) {
+      e.setOrtho(true);
+      setOrtho(true);
+    }
+    e.setView(v);
+  }
+
+  function toggleFullscreen() {
+    const el = wrap.current;
+    if (!el) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else el.requestFullscreen?.();
+  }
+
+  return (
+    <div ref={wrap} className={`relative h-full min-h-[240px] w-full overflow-hidden bg-slate-900 ${props.className ?? ""}`}>
+      <div ref={host} className="absolute inset-0" />
+      {/* planta escondida que vira textura do piso */}
+      <svg ref={floorSvg} viewBox={`0 0 ${spec.stage.width} ${spec.stage.depth}`} width="1" height="1" className="pointer-events-none absolute -left-[9999px] top-0" aria-hidden>
+        <SvgDefs />
+        <PlanFloor spec={spec} />
+      </svg>
+      {error && (
+        <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-slate-200">
+          <div>
+            <Box className="mx-auto mb-2 opacity-60" />
+            Este dispositivo não conseguiu iniciar a visualização 3D ({error}). O editor 2D continua disponível.
+          </div>
+        </div>
+      )}
+      {!bare && !error && (
+        <div className="absolute left-2 top-2 flex flex-wrap items-center gap-1">
+          <div className="join">
+            {VIEWS.map((v) => (
+              <button key={v.id} className="btn btn-xs join-item bg-base-100/90" onClick={() => view(v.id)} title={`Vista ${v.label.toLowerCase()}`}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <button
+            className={`btn btn-xs bg-base-100/90 ${ortho ? "btn-active" : ""}`}
+            onClick={() => {
+              engineRef.current?.setOrtho(!ortho);
+              setOrtho(!ortho);
+            }}
+            title="Alternar câmera ortográfica/perspectiva"
+          >
+            {ortho ? <Grid3x3 size={12} /> : <Eye size={12} />} {ortho ? "Orto" : "Persp."}
+          </button>
+          <button className="btn btn-xs bg-base-100/90" onClick={() => engineRef.current?.frameAll()} title="Enquadrar tudo">
+            <Focus size={12} />
+          </button>
+          <button className="btn btn-xs bg-base-100/90" onClick={() => view(initialView)} title="Restaurar câmera">
+            <RotateCcw size={12} />
+          </button>
+          {props.onSaveCamera && (
+            <button
+              className="btn btn-xs bg-base-100/90"
+              onClick={() => {
+                const p = engineRef.current?.getCameraPose();
+                if (p) props.onSaveCamera!(p);
+              }}
+              title="Salvar esta posição de câmera"
+            >
+              <Save size={12} />
+            </button>
+          )}
+          {spec.cameras.length > 0 && (
+            <select
+              className="select select-xs w-28 bg-base-100/90"
+              value=""
+              aria-label="Câmeras salvas"
+              onChange={(e) => {
+                const c = spec.cameras.find((x) => x.id === e.target.value);
+                if (c) {
+                  engineRef.current?.setCameraPose(c);
+                  setOrtho(c.ortho);
+                }
+              }}
+            >
+              <option value="">
+                Câmeras…
+              </option>
+              {spec.cameras.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <button className={`btn btn-xs bg-base-100/90 ${technical ? "btn-active" : ""}`} onClick={() => setTechnical(!technical)} title="Modo técnico: volumes de colisão">
+            <ScanLine size={12} />
+          </button>
+          <select
+            className="select select-xs w-24 bg-base-100/90"
+            value={quality}
+            aria-label="Qualidade gráfica"
+            onChange={(e) => {
+              const q = e.target.value as Quality;
+              setQuality(q);
+              engineRef.current?.setQuality(q);
+            }}
+          >
+            <option value="auto">Auto</option>
+            <option value="low">Baixa</option>
+            <option value="medium">Média</option>
+            <option value="high">Alta</option>
+          </select>
+          <button className="btn btn-xs bg-base-100/90" onClick={toggleFullscreen} title="Tela cheia">
+            <Expand size={12} />
+          </button>
+        </div>
+      )}
+      {!bare && !error && (
+        <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/40 px-2 py-0.5 text-[10px] text-slate-200">
+          <Camera size={10} className="mr-1 inline" />
+          Arraste para girar · botão direito/2 dedos para mover · roda para zoom
+          {lightHelpers ? (
+            <>
+              {" "}
+              · <Lightbulb size={10} className="inline" /> clique nas esferas para editar luzes
+            </>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type { StageEngine };

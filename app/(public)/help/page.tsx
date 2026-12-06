@@ -1,11 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Accordion from "@/components/stage/core/Accordion";
 import { Footer } from "@/components/layout/Footer";
-import Loader from "@/components/stage/core/Loader";
-import Header from "@/components/layout/Header";
 import { Navbar } from "@/components/layout/Navbar";
+import {
+  Accordion,
+  AnimatedBackground,
+  Button,
+  ButtonLink,
+  Card,
+  Chip,
+  DisplayHeading,
+  EmptyState,
+  Input,
+  Kicker,
+  Mascot,
+  Reveal,
+  Section,
+  SkeletonBlock,
+  Sparkle,
+  StickerTag,
+  cn,
+} from "@/components/stage";
 import {
   BookOpen,
   ClipboardCheck,
@@ -17,6 +33,7 @@ import {
   X,
   Bot,
   ToyBrick,
+  LifeBuoy,
 } from "lucide-react";
 
 interface ToolDetail {
@@ -132,285 +149,227 @@ export default function HelpDesk() {
     });
   }, [tools, search, selectedCompetition, selectedCategory]);
 
+  const filtersOn = !!search || selectedCompetition !== "all" || selectedCategory !== "all";
+  const clearFilters = () => {
+    setSearch("");
+    setSelectedCompetition("all");
+    setSelectedCategory("all");
+  };
+
   return (
     <>
       <Navbar />
-      <main className="relative min-h-screen overflow-hidden bg-base-100">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-primary/5 via-base-100 to-base-100 max-h-[400px] [mask-image:linear-gradient(180deg,white_80%,transparent)]"
-        />
-
-        <section className="relative">
-          <div className="mx-auto max-w-6xl px-4 pb-10 pt-12 sm:px-6 sm:pt-16 lg:px-8">
-            <Header
-              type="Help Desk"
-              name="Encontre"
-              highlight="a ajuda que você precisa"
-              description="Escolha uma competição e uma categoria para encontrar rapidamente as ferramentas e os recursos do RoboStage."
-            />
-
-            <div className="mx-auto mt-10 max-w-5xl space-y-7">
-              {/* Competição */}
-              <div>
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-base-content/50">
-                  Selecione a competição
+      <main className="relative min-h-screen overflow-x-clip bg-base-100">
+        {/* ============================================================ TOPO */}
+        <section className="relative isolate overflow-hidden">
+          <AnimatedBackground />
+          <div className="mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 sm:pt-16 lg:px-8">
+            <div className="relative mx-auto max-w-3xl text-center">
+              <Mascot size={72} motion="wiggle" rotate={-8} className="absolute -left-4 -top-4 hidden md:block" />
+              <Sparkle size={34} tone="accent" motion="spin" className="absolute -right-2 top-6 hidden md:block" />
+              <Reveal effect="fade-up">
+                <DisplayHeading as="h1" size="lg" align="center" tag="Help Desk" tagStyle="sticker" tagTone="accent" highlight="a ajuda que você precisa">
+                  Encontre
+                </DisplayHeading>
+                <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-base-content/65 sm:text-lg">
+                  Escolha uma competição e uma categoria para encontrar rapidamente as ferramentas e os recursos do RoboStage.
                 </p>
+              </Reveal>
+            </div>
 
-                <div
-                  className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-                  role="tablist"
-                  aria-label="Filtrar por competição"
-                >
-                  {competitions.map((competition) => {
-                    const Icon = competition.icon;
-                    const isActive = selectedCompetition === competition.key;
-
-                    return (
-                      <button
-                        key={competition.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => {
-                          setSelectedCompetition(competition.key);
-                          setSelectedCategory("all");
-                        }}
-                        className={`group flex min-h-14 items-center gap-3 rounded-tl-2xl rounded-br-2xl border px-4 py-3 text-left text-sm font-bold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100 ${
-                          isActive
-                            ? "border-primary bg-primary text-primary-content shadow-lg shadow-primary/15"
-                            : "border-base-300 bg-base-100/80 text-base-content hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5"
-                        }`}
-                      >
-                        <span
-                          className={`grid size-9 shrink-0 place-items-center rounded-xl transition-colors ${
+            <Reveal effect="fade-up" delay={150}>
+              <Card featured className="mx-auto mt-12 max-w-5xl space-y-7 border border-base-300 p-6 sm:p-8">
+                {/* Competição */}
+                <div>
+                  <Kicker className="mb-3">SELECIONE A COMPETIÇÃO</Kicker>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="tablist" aria-label="Filtrar por competição">
+                    {competitions.map((competition) => {
+                      const Icon = competition.icon;
+                      const isActive = selectedCompetition === competition.key;
+                      return (
+                        <button
+                          key={competition.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => {
+                            setSelectedCompetition(competition.key);
+                            setSelectedCategory("all");
+                          }}
+                          className={cn(
+                            "group flex min-h-14 items-center gap-3 rounded-tl-2xl rounded-br-2xl border px-4 py-3 text-left text-sm font-bold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-base-100",
                             isActive
-                              ? "bg-white/15"
-                              : "bg-base-200 text-base-content/60 group-hover:text-primary"
-                          }`}
+                              ? "stage-noise stage-shadow border-primary bg-primary text-primary-content"
+                              : "stage-paper border-base-300 bg-base-100 text-base-content hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5",
+                          )}
                         >
-                          <Icon className="size-4" />
-                        </span>
-
-                        <span className="min-w-0">{competition.label}</span>
-
-                        <span
-                          className={`ml-auto size-2 shrink-0 rounded-full ${
-                            isActive ? "bg-primary-content" : "bg-base-300"
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
+                          <span
+                            className={cn(
+                              "grid size-9 shrink-0 place-items-center rounded-tl-lg rounded-br-lg transition-colors",
+                              isActive ? "bg-white/15" : "bg-base-200 text-base-content/60 group-hover:text-primary",
+                            )}
+                          >
+                            <Icon className="size-4" aria-hidden />
+                          </span>
+                          <span className="min-w-0">{competition.label}</span>
+                          <span className={cn("ml-auto size-2 shrink-0 rounded-full", isActive ? "bg-primary-content" : "bg-base-300")} />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              {/* Categorias */}
-              <div>
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-base-content/50">
-                  Explore por categoria
-                </p>
+                {/* Categorias */}
+                <div>
+                  <Kicker className="mb-3">EXPLORE POR CATEGORIA</Kicker>
+                  <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar por categoria">
+                    {categories.map((category) => {
+                      const Icon = category.icon;
+                      return (
+                        <Chip
+                          key={category.key}
+                          active={selectedCategory === category.key}
+                          tone="ink"
+                          icon={<Icon className="size-4" aria-hidden />}
+                          onClick={() => setSelectedCategory(category.key)}
+                          className="min-h-10 shrink-0 px-4 text-sm"
+                        >
+                          {category.label}
+                        </Chip>
+                      );
+                    })}
+                  </div>
+                </div>
 
-                <div
-                  className="flex gap-2 overflow-x-auto pb-3"
-                  role="tablist"
-                  aria-label="Filtrar por categoria"
-                >
-                  {categories.map((category) => {
-                    const Icon = category.icon;
-                    const isActive = selectedCategory === category.key;
-
-                    return (
-                      <button
-                        key={category.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setSelectedCategory(category.key)}
-                        className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                          isActive
-                            ? "border-primary bg-primary/10 font-bold text-primary"
-                            : "border-base-300 bg-base-100 text-base-content/70 hover:border-primary/40 hover:text-primary"
-                        }`}
+                {/* Busca */}
+                <div>
+                  <label htmlFor="tool-search" className="sr-only">
+                    Buscar ferramentas
+                  </label>
+                  <div className="relative">
+                    <Input
+                      id="tool-search"
+                      type="search"
+                      placeholder="Buscar ferramentas e recursos..."
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      autoComplete="off"
+                      icon={<Search className="size-5" aria-hidden />}
+                      className="h-14 rounded-tl-xl rounded-br-xl pr-12 text-base"
+                    />
+                    {search && (
+                      <Button
+                        tone="ghost"
+                        shape="circle"
+                        size="sm"
+                        onClick={() => setSearch("")}
+                        aria-label="Limpar busca"
+                        className="absolute right-3 top-1/2 -translate-y-1/2"
                       >
-                        <Icon className="size-4" />
-                        {category.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                        <X className="size-4" aria-hidden />
+                      </Button>
+                    )}
+                  </div>
 
-              {/* Busca */}
-              <div>
-                <label htmlFor="tool-search" className="sr-only">
-                  Buscar ferramentas
-                </label>
-
-                <div className="flex min-h-14 items-center gap-3 rounded-lg border border-base-300 bg-base-100 px-4 shadow-sm transition-all duration-200 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
-                  <Search className="size-5 shrink-0 text-base-content/40" />
-
-                  <input
-                    id="tool-search"
-                    type="search"
-                    placeholder="Buscar ferramentas e recursos..."
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    className="min-w-0 flex-1 bg-transparent py-3 text-sm text-base-content outline-none placeholder:text-base-content/40 sm:text-base"
-                    autoComplete="off"
-                  />
-
-                  {search && (
-                    <button
-                      type="button"
-                      onClick={() => setSearch("")}
-                      className="grid size-8 shrink-0 place-items-center rounded-full text-base-content/50 transition hover:bg-base-200 hover:text-base-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      aria-label="Limpar busca"
-                    >
-                      <X className="size-4" />
-                    </button>
+                  {!loading && (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
+                      <p className="text-sm text-base-content/60" aria-live="polite">
+                        <strong className="text-base-content">{filteredTools.length}</strong>{" "}
+                        {filteredTools.length === 1 ? "ferramenta encontrada" : "ferramentas encontradas"}
+                      </p>
+                      {filtersOn && (
+                        <Button tone="ghost" size="xs" shape="rounded" onClick={clearFilters} className="text-primary">
+                          Limpar filtros
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </div>
-
-                {!loading && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
-                    <p
-                      className="text-sm text-base-content/60"
-                      aria-live="polite"
-                    >
-                      <strong className="text-base-content">
-                        {filteredTools.length}
-                      </strong>{" "}
-                      {filteredTools.length === 1
-                        ? "ferramenta encontrada"
-                        : "ferramentas encontradas"}
-                    </p>
-
-                    {(search ||
-                      selectedCompetition !== "all" ||
-                      selectedCategory !== "all") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearch("");
-                          setSelectedCompetition("all");
-                          setSelectedCategory("all");
-                        }}
-                        className="text-xs font-bold text-primary transition-colors hover:text-primary/70"
-                      >
-                        Limpar filtros
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+              </Card>
+            </Reveal>
           </div>
         </section>
-        <section className="relative mx-auto max-w-5xl px-4 pb-20 sm:px-6 lg:px-8">
+
+        {/* ======================================================= RESULTADOS */}
+        <Section edgeTop="torn">
           {loading ? (
-            <div
-              className="flex min-h-[320px] items-center justify-center"
-              role="status"
-              aria-label="Carregando ferramentas"
-            >
-              <div className="flex flex-col items-center gap-4">
-                <Loader />
-                <span className="text-sm text-base-content/50">
-                  Carregando ferramentas...
-                </span>
-              </div>
+            <div className="space-y-4" role="status" aria-label="Carregando ferramentas">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex gap-4 rounded-tl-2xl rounded-br-2xl border border-base-300 p-6">
+                  <SkeletonBlock className="size-14 shrink-0" />
+                  <div className="flex-1 space-y-3">
+                    <SkeletonBlock className="h-5 w-1/3" />
+                    <SkeletonBlock className="h-4 w-4/5" />
+                  </div>
+                </div>
+              ))}
+              <span className="sr-only">Carregando ferramentas...</span>
             </div>
           ) : filteredTools.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-4 max-w-5xl mx-auto">
               {filteredTools.map((tool, index) => (
-                <article
-                  key={tool.name}
-                  className="group relative overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300/80 bg-base-100 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-y-0 left-0 w-1 origin-bottom scale-y-0 bg-primary transition-transform duration-300 group-hover:scale-y-100"
-                  />
-
-                  <div className="p-5 sm:p-6 md:p-7">
-                    <div className="mb-5 flex items-start gap-4">
-                      <div className="grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl border border-primary/10 bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-content sm:size-14">
-                        <ToolCase className="size-5 sm:size-6" />
-                      </div>
-
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <h2 className="text-lg font-black tracking-tight text-base-content sm:text-xl">
-                            {tool.name}
-                          </h2>
-
-                          <span className="font-mono text-[10px] font-bold tracking-wider text-base-content/35">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
+                <Reveal key={tool.name} delay={Math.min(index, 6) * 40}>
+                  <Card corner className="group overflow-hidden border border-base-300 p-0 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1 origin-bottom scale-y-0 bg-primary transition-transform duration-300 group-hover:scale-y-100"
+                    />
+                    <div className="p-5 sm:p-6 md:p-7">
+                      <div className="mb-5 flex items-start gap-4">
+                        <div className="grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-content sm:size-14">
+                          <ToolCase className="size-5 sm:size-6" aria-hidden />
                         </div>
-
-                        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-base-content/65 sm:text-base">
-                          {tool.description}
-                        </p>
+                        <div className="min-w-0 flex-1 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <h2 className="stage-display text-lg sm:text-xl">{tool.name}</h2>
+                            <span className="font-mono text-[10px] font-bold tracking-wider text-base-content/35">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            {tool.competitions?.map((c) => (
+                              <StickerTag key={c} size="sm" shadow={false}>
+                                {c}
+                              </StickerTag>
+                            ))}
+                          </div>
+                          <p className="mt-2 max-w-4xl text-sm leading-relaxed text-base-content/65 sm:text-base">{tool.description}</p>
+                        </div>
                       </div>
+                      {tool.details?.length > 0 && (
+                        <div className="border-t border-base-300/70 pt-4">
+                          <Accordion items={tool.details} />
+                        </div>
+                      )}
                     </div>
-
-                    {tool.details?.length > 0 && (
-                      <div className="border-t border-base-300/70 pt-4">
-                        <Accordion items={tool.details} />
-                      </div>
-                    )}
-                  </div>
-                </article>
+                  </Card>
+                </Reveal>
               ))}
             </div>
           ) : (
-            <div className="flex min-h-[320px] items-center justify-center py-8">
-              <div className="relative w-full max-w-lg overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-8 text-center shadow-sm sm:p-10">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full border-[24px] border-primary/5"
-                />
-
-                <div className="relative mx-auto mb-5 grid size-16 place-items-center rounded-tl-2xl rounded-br-2xl bg-base-200 text-base-content/45">
-                  <Search className="size-7" />
-                </div>
-
-                <h2 className="text-xl font-black tracking-tight text-base-content sm:text-2xl">
-                  Nenhuma ferramenta encontrada
-                </h2>
-
-                <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-base-content/60">
-                  Não encontramos recursos para os filtros selecionados
-                  {search && (
-                    <>
-                      {" "}
-                      e para a busca{" "}
-                      <strong className="break-words text-base-content">
-                        &ldquo;{search}&rdquo;
-                      </strong>
-                    </>
-                  )}
-                  . Experimente alterar os critérios ou limpar os filtros.
-                </p>
-
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm mt-6 rounded-tl-lg rounded-br-lg"
-                  onClick={() => {
-                    setSearch("");
-                    setSelectedCompetition("all");
-                    setSelectedCategory("all");
-                  }}
-                >
-                  Limpar filtros
-                  <X className="size-4" />
-                </button>
-              </div>
+            <div className="mx-auto max-w-lg py-8">
+              <EmptyState
+                title="Nenhuma ferramenta encontrada"
+                description={`Não encontramos recursos para os filtros selecionados${search ? ` e para a busca “${search}”` : ""}. Experimente alterar os critérios ou limpar os filtros.`}
+                action={
+                  <Button size="sm" onClick={clearFilters} iconRight={<X className="size-4" aria-hidden />}>
+                    Limpar filtros
+                  </Button>
+                }
+              />
             </div>
           )}
-        </section>
+
+          <Reveal>
+            <Card tone="paper" className="mt-12 flex flex-col items-start gap-4 border border-dashed sm:flex-row sm:items-center sm:justify-between max-w-5xl mx-auto p-6 sm:p-8">
+              <p className="flex items-center gap-3 font-semibold">
+                <LifeBuoy className="size-5" aria-hidden />
+                Não achou o que procurava?
+              </p>
+              <ButtonLink href="https://github.com/ohthias/roboStage/issues/new/choose" target="_blank" rel="noopener noreferrer" tone="outline" size="sm" shape="rounded">
+                Perguntar no GitHub
+              </ButtonLink>
+            </Card>
+          </Reveal>
+        </Section>
       </main>
 
       <Footer />

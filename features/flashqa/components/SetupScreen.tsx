@@ -1,11 +1,13 @@
 import React, { useState } from "react";
-import { Category, FlashQAMode, GameSettings } from "@/features/flashqa/types";
+import { Category, FlashQAMode, GameSettings, questionsFor } from "@/features/flashqa/types";
 import { ArrowRight, BookOpen, Clock, List, RotateCw, Timer, LucideIcon } from "lucide-react";
 import Header from "@/components/layout/Header";
 
 interface SetupScreenProps {
   mode: FlashQAMode;
   onStart: (settings: GameSettings) => void;
+  /** Tema já marcado ao abrir (vem do ?tema= da URL). */
+  initialCategory?: Category;
 }
 
 const TIME_OPTIONS = [30, 60, 90, 120];
@@ -44,16 +46,15 @@ function BlockHead({
 const BLOCK =
   "relative overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6";
 
-const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart }) => {
+const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart, initialCategory }) => {
   const categories = mode.categories.length ? mode.categories : [Category.ALL];
-  const [category, setCategory] = useState<Category>(mode.defaultSettings.category);
+  const [category, setCategory] = useState<Category>(initialCategory ?? mode.defaultSettings.category);
   const [count, setCount] = useState<number>(Math.min(mode.defaultSettings.count, 20));
   const [timePerCard, setTimePerCard] = useState<number>(mode.defaultSettings.timePerCard);
   const [demoFlipped, setDemoFlipped] = useState(false);
 
-  const available = mode.questions.filter(
-    (q) => category === Category.ALL || q.category === category,
-  ).length;
+  const available = questionsFor(mode, category).length;
+  const labelOf = (cat: Category) => (cat === Category.ALL && mode.allLabel ? mode.allLabel : cat);
   const effectiveCount = Math.min(count, available);
 
   const totalSeconds = effectiveCount * timePerCard;
@@ -82,10 +83,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart }) => {
           <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {categories.map((cat) => {
               const active = category === cat;
-              const total =
-                cat === Category.ALL
-                  ? mode.questions.length
-                  : mode.questions.filter((q) => q.category === cat).length;
+              const total = questionsFor(mode, cat).length;
               return (
                 <button
                   key={cat}
@@ -98,7 +96,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart }) => {
                       : "border-base-300 bg-base-100 text-base-content/70 hover:border-primary/40 hover:bg-primary/[0.03] hover:text-base-content"
                   }`}
                 >
-                  <span className="truncate">{cat}</span>
+                  <span className="truncate">{labelOf(cat)}</span>
                   <span
                     className={`font-mono text-[10px] ${active ? "text-primary-content/70" : "text-base-content/35"}`}
                   >
@@ -121,7 +119,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart }) => {
           </p>
           <p className="relative mt-3 text-sm leading-relaxed text-base-content/70">
             <span className="font-mono text-3xl font-bold text-base-content">{effectiveCount}</span>{" "}
-            perguntas de <span className="font-bold text-base-content">{category}</span>, com{" "}
+            perguntas de <span className="font-bold text-base-content">{labelOf(category)}</span>, com{" "}
             <span className="font-mono text-xl font-bold text-base-content">{timePerCard}s</span>{" "}
             cada.
           </p>
@@ -146,7 +144,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart }) => {
                 <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-base-content/50">
                   <RotateCw size={11} /> Exemplo · pergunta
                 </span>
-                <p className="text-sm font-semibold">{mode.sampleQuestion ?? "Toque para virar."}</p>
+                <p className="text-sm font-semibold">{(category !== Category.ALL && questionsFor(mode, category)[0]?.text) || mode.sampleQuestion || "Toque para virar."}</p>
               </div>
               <div
                 className="absolute inset-0 flex flex-col justify-between rounded-tl-xl rounded-br-xl bg-neutral p-4 text-left text-neutral-content [backface-visibility:hidden]"

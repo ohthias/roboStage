@@ -15,7 +15,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { cn, toneFill, toneSoft, toneText, toneVar, type Tone } from "../lib";
+import { cn, textureClass, toneFill, toneSoft, toneText, toneVar, type Texture, type Tone } from "../lib";
 import { StatusBadge, type Status } from "../core/Tag";
 import { AvatarStack, ChunkyProgress, TeamAvatar } from "../core/Data";
 import { Gear, Sparkle, Starburst } from "../decor/Stickers";
@@ -378,6 +378,7 @@ export function NewsCard({
   href,
   layout = "vertical",
   unoptimized,
+  texture = "both",
   className,
 }: {
   title: string;
@@ -386,6 +387,8 @@ export function NewsCard({
   image?: string | null;
   /** Cor de fundo quando não há imagem (qualquer cor CSS). Padrão: cor primária do tema. */
   color?: string;
+  /** Textura do fundo quando não há imagem. Padrão: grão + papel. */
+  texture?: Texture;
   tag?: string;
   date: string;
   readingTime?: string;
@@ -401,14 +404,28 @@ export function NewsCard({
 
   /**
    * Camada de mídia: ocupa todo o container pai (que precisa ser `relative`)
-   * e fica SEMPRE atrás do conteúdo (z-0). Sem imagem → cor sólida.
+   * e fica SEMPRE atrás do conteúdo (z-0). Sem imagem → cor com textura
+   * (`texture`) e um leve jogo de luz e sombra, para não ficar chapada.
+   * A foto nunca recebe textura.
    */
   const media = (sizes: string, zoomClass: string) => (
     <div
       aria-hidden
-      className={cn("pointer-events-none absolute inset-0 z-0 overflow-hidden", !hasImage && !color && "bg-gradient-to-br to-primary from-accent stage-texture")}
+      className={cn(
+        "pointer-events-none absolute inset-0 z-0 overflow-hidden",
+        !hasImage && textureClass[texture],
+        !hasImage && !color && "bg-gradient-to-br to-primary from-accent",
+      )}
       style={!hasImage && color ? { backgroundColor: color } : undefined}
     >
+      {!hasImage && (
+        <span
+          className={cn(
+            "absolute inset-0 bg-[radial-gradient(120%_90%_at_15%_0%,rgb(255_255_255/0.22),transparent_55%),radial-gradient(110%_90%_at_100%_100%,rgb(0_0_0/0.28),transparent_60%)]",
+            zoomClass,
+          )}
+        />
+      )}
       {hasImage && (
         <Image
           src={src}

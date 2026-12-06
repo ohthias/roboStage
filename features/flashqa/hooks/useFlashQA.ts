@@ -1,11 +1,12 @@
 // /hooks/useFlashQA.ts
 import { useState } from "react";
-import { Category, GameSettings, GameState } from "@/features/flashqa/types";
+import { Category, GameSettings, GameState, questionsFor } from "@/features/flashqa/types";
 
 interface FlashQAMode {
   name: string;
   questions: any[];
-  categories: string[];
+  categories: Category[];
+  excludeFromAll?: Category[];
   defaultSettings: GameSettings;
 }
 
@@ -26,15 +27,8 @@ export function useFlashQA(mode: FlashQAMode) {
 
   // ▶️ Iniciar jogo
   const startGame = (newSettings: GameSettings) => {
-    // 🔒 1. Filtra só categorias permitidas pelo modo
-    let filtered = mode.questions.filter((q) =>
-      mode.categories.includes(q.category),
-    );
-
-    // 🎯 2. Aplica filtro do usuário
-    if (newSettings.category !== Category.ALL) {
-      filtered = filtered.filter((q) => q.category === newSettings.category);
-    }
+    // Temas permitidos pelo modo + filtro do usuário ("Todas" respeita excludeFromAll)
+    const filtered = questionsFor(mode, newSettings.category);
 
     const selected = shuffle(filtered).slice(0, newSettings.count);
 

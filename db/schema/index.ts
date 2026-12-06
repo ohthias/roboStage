@@ -18,4 +18,5 @@ export * from "./quickbrick";
 export * from "./user-preferences";
 export * from "./journal";
 export * from "./legacy";
+export * from "./quickscout";
 export * from "./relations";

@@ -145,6 +145,8 @@ export type Tentativa = {
   tempo?: number;
 };
 
+type TentativaPersistida = Pick<Tentativa, "nivel" | "modo" | "data">;
+
 export const HISTORICO_KEY = "obr-teorica:historico";
 const MAX_TENTATIVAS = 30;
 
@@ -162,7 +164,19 @@ export function lerHistoricoRaw(): string {
 export function parseHistorico(raw: string): Tentativa[] {
   try {
     const list = JSON.parse(raw) as unknown;
-    return Array.isArray(list) ? (list as Tentativa[]) : [];
+    if (!Array.isArray(list)) return [];
+    return list.map((item) => {
+      const t = item as Partial<Tentativa>;
+      return {
+        nivel: t.nivel as NivelId,
+        modo: t.modo as Modo,
+        acertos: typeof t.acertos === "number" ? t.acertos : 0,
+        total: typeof t.total === "number" ? t.total : 0,
+        pct: typeof t.pct === "number" ? t.pct : 0,
+        data: typeof t.data === "string" ? t.data : new Date(0).toISOString(),
+        tempo: typeof t.tempo === "number" ? t.tempo : undefined,
+      };
+    });
   } catch {
     return [];
   }
@@ -184,8 +198,9 @@ export function assinarHistorico(cb: () => void) {
 
 export function salvarTentativa(t: Tentativa): Tentativa[] {
   const list = [t, ...lerHistorico()].slice(0, MAX_TENTATIVAS);
+  const persisted: TentativaPersistida[] = list.map(({ nivel, modo, data }) => ({ nivel, modo, data }));
   try {
-    localStorage.setItem(HISTORICO_KEY, JSON.stringify(list));
+    localStorage.setItem(HISTORICO_KEY, JSON.stringify(persisted));
     window.dispatchEvent(new Event(HISTORICO_EVENT));
   } catch {
     /* modo privado ou cota cheia: segue sem guardar */

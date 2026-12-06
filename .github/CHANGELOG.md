@@ -11,6 +11,29 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ---
 
+## [2026.9.1] — Placar completo no LabTest
+
+**Data:** 03/12/2026
+
+Patch de correção da **v2026.9**. No LabTest da FLL, a **inspeção de equipamentos** e os **discos de precisão** passam a aparecer e a somar no placar da **Run completa**, e o histórico do **Round 2:30** passa a mostrá-los em cada lançamento. Não há novas migrações de banco.
+
+### LabTest — FLL · Run completa
+
+* Corrigido o placar da **Run completa**, que somava só as missões: os **discos de precisão** eram registrados mas não pontuavam, e a **inspeção de equipamentos** nem aparecia.
+* O registro de execução da Run completa ganha a pergunta **Inspeção de equipamentos** (obrigatória, como no Round 2:30), e a pontuação da execução passa a somar missões, inspeção e discos.
+* A execução grava o placar fechado (missões, inspeção e discos), e o servidor passa a aceitar a resposta da inspeção nos testes de Run completa criados só com as missões `M`.
+* As **runs completas já gravadas** são recalculadas na leitura: os discos de precisão passam a entrar no total do histórico, dos gráficos e dos treinos. A inspeção fica em 0 nessas runs, porque não foi registrada.
+* Nova função `computeFllRunBreakdown` (`utils/labtest/fll-run-score.ts`), com testes.
+
+### LabTest — FLL · Histórico
+
+* O cabeçalho de cada lançamento de round e de run completa passa a mostrar, abaixo da **Pontuação FLL**, os pontos da inspeção e os discos restantes (`Inspeção 20 · Discos 4/6`).
+* Ao abrir um desses lançamentos, aparecem os cards **Inspeção de equipamentos (EL)**, com pontos e resposta marcada, e **Discos de precisão (PT)**, com pontos e discos restantes e usados.
+* A inspeção deixa de se repetir na grade de missões do lançamento.
+* As partes do placar salvas pelo round (missões, inspeção e discos) passam a ser lidas em `utils/labtest/view-data.ts` (`roundBreakdown`).
+
+---
+
 ## [2026.9] — Três ligas, uma história
 
 **Data:** 23/11/2026

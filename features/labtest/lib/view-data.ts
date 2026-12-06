@@ -8,6 +8,9 @@ import type {
 import { normalizeFEResult } from "@/features/labtest/lib/future-edition";
 import { normalizeObrResult } from "@/features/labtest/lib/obr";
 import { isValidCalc } from "@/features/labtest/lib/calc";
+import { MISSIONS_CATALOG } from "@/lib/data/static-data";
+import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
+import { computeFllRunBreakdown } from "@/features/labtest/lib/fll-run-score";
 
 // ---------------------------------------------------------------------------
 // Linhas do banco (teste + execuções) → dados da tela do LabTest (campos e
@@ -304,6 +307,14 @@ export function buildLabTestViewData(
   test: typeof tests.$inferSelect,
   executionRows: (typeof testExecutions.$inferSelect)[],
 ) {
+  // Run completa (FLL): o placar soma missões, inspeção e discos de precisão.
+  // Calculado na leitura, então vale também para as runs já gravadas.
+  const config = (test.config ?? {}) as Record<string, unknown>;
+  const fullRunMissions =
+    test.mode === "runs" && test.season && config.runMode === "run-completa"
+      ? ((MISSIONS_CATALOG[test.season] ?? []) as FllMissionDefinition[])
+      : null;
+
   const entries: TestEntry[] = executionRows.map((execution) => {
     const normalized = normalizeResults(execution.results);
 
@@ -343,22 +354,49 @@ export function buildLabTestViewData(
 
     const precisionDiscs = results?.precisionDiscs;
 
+    const fllAnswers =
+      futureEdition || obrRound ? undefined : normalizeFllAnswers(execution.results);
+    const fullRun =
+      fullRunMissions?.length && fllAnswers && typeof results?.round?.total !== "number"
+        ? computeFllRunBreakdown(fullRunMissions, fllAnswers, precisionDiscs?.remaining)
+        : null;
+
     return {
       id: execution.id,
       executionNumber: execution.executionNumber,
       notes: execution.notes,
       createdAt: execution.createdAt.toISOString(),
       values,
-      fllAnswers:
-        futureEdition || obrRound ? undefined : normalizeFllAnswers(execution.results),
+      fllAnswers,
       futureEdition,
       obrRound,
       roundTotal:
-        typeof results?.round?.total === "number" ? results.round.total : undefined,
+        typeof results?.round?.total === "number"
+          ? results.round.total
+          : (fullRun?.total ?? undefined),
       roundSeconds:
         typeof results?.round?.seconds === "number"
           ? results.round.seconds
           : undefined,
+      roundBreakdown: fullRun
+        ? {
+            missionsTotal: fullRun.missionsTotal,
+            inspectionPoints: fullRun.inspectionPoints,
+            precisionPoints: fullRun.precisionPoints,
+          }
+        : results?.round
+        ? {
+            ...(typeof results.round.missionsTotal === "number"
+              ? { missionsTotal: results.round.missionsTotal }
+              : {}),
+            ...(typeof results.round.inspectionPoints === "number"
+              ? { inspectionPoints: results.round.inspectionPoints }
+              : {}),
+            ...(typeof results.round.precisionPoints === "number"
+              ? { precisionPoints: results.round.precisionPoints }
+              : {}),
+          }
+        : undefined,
 
       precisionDiscs: precisionDiscs
         ? {

@@ -390,6 +390,9 @@ function validateExecutionResults(
     config.missions.forEach((mission) => {
       if (typeof mission === "string") configuredFields.add(mission);
     });
+    // Run completa (FLL): a inspeção de equipamentos entra em toda run,
+    // mesmo nos testes criados só com as missões "M".
+    if (config.runMode === "run-completa") configuredFields.add("EL");
 
     const answers = results.answers;
     const resultFields =

@@ -5,7 +5,8 @@
 // Uma ou mais execuções podem ser preenchidas de uma vez; cada uma vira uma
 // linha em test_executions. Funciona para todos os modos:
 //  - Runs (FLL): pontua cada missão com o mesmo motor do pontuador público
-//    (resposta = índice da opção), mais discos de precisão.
+//    (resposta = índice da opção), mais discos de precisão. Na "Run completa"
+//    a inspeção de equipamentos e os discos também somam no placar.
 //  - Calibrabot · Motores: rotação/tempo por motor (ou por dupla escolhida).
 //  - Calibrabot · Giroscópio / PID e Personalizado: campos do config,
 //    com obrigatórios e limites mínimo/máximo.
@@ -30,11 +31,18 @@ import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
 import { getModeMeta } from "@/features/labtest/lib/catalog";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
 import { getSubMissionKey } from "@/features/labtest/lib/fll";
-import { computeMissionBreakdown } from "@/features/scoring/lib/scores";
+import {
+  computeMissionBreakdown,
+  computePoints,
+} from "@/features/scoring/lib/scores";
 import { MissionCard } from "@/features/scoring/components/MissionCard";
 import { createTestExecution } from "@/features/labtest/actions/labtest";
 import { useExecutionOperator } from "@/features/labtest/components/execution-operator";
 import { updateLabTestStatus } from "@/features/labtest/actions/create";
+import {
+  FLL_INSPECTION_ID,
+  FLL_PRECISION_ID,
+} from "@/features/labtest/lib/fll-run-score";
 import { FieldValueInput } from "./FieldValueInput";
 import { computeCalc } from "@/features/labtest/lib/calc";
 import { LabTestModels } from "./LabTestModels";
@@ -59,6 +67,8 @@ interface Draft {
   values: Record<string, Value>;
   responses: Record<string, Record<number, number>>;
   discs: number;
+  /** Run completa: inspeção de equipamentos (0 = Não, 1 = Sim). */
+  inspection?: number;
   notes: string;
 }
 
@@ -123,6 +133,8 @@ export default function ExecuteTestForm({
   const modeLabel = getModeMeta(mode).label;
   const isFllRuns = mode === "runs" && Boolean(season);
   const isMotor = config?.tipo === "motores";
+  // Run completa: placar oficial (missões + inspeção + discos de precisão).
+  const isFullRun = isFllRuns && config?.runMode === "run-completa";
 
   /* ------------------------- catálogo FLL (runs) ------------------------- */
   const [catalog, setCatalog] = useState<Mission[] | null>(null);
@@ -146,10 +158,21 @@ export default function ExecuteTestForm({
   const fllMissions = useMemo(
     () =>
       fields
+        .filter(
+          (f) =>
+            !isFullRun ||
+            (f.fieldKey !== FLL_INSPECTION_ID && f.fieldKey !== FLL_PRECISION_ID),
+        )
         .map((f) => catalog?.find((m) => m.id === f.fieldKey))
         .filter((m): m is Mission => Boolean(m)),
-    [fields, catalog],
+    [fields, catalog, isFullRun],
   );
+  const inspectionMission = isFullRun
+    ? catalog?.find((m) => m.id === FLL_INSPECTION_ID)
+    : undefined;
+  const precisionMission = isFullRun
+    ? catalog?.find((m) => m.id === FLL_PRECISION_ID)
+    : undefined;
 
   /* ------------------------------ duplas ------------------------------ */
   const pairOptions = useMemo(
@@ -187,6 +210,8 @@ export default function ExecuteTestForm({
     if (isFllRuns) {
       if (catalogError || !catalog)
         return [{ message: "Missões não carregadas", keys: [] }];
+      if (inspectionMission && d.inspection === undefined)
+        return [{ message: "Responda a inspeção de equipamentos", keys: [] }];
       return [];
     }
     // Campos calculados não são digitados.
@@ -219,13 +244,23 @@ export default function ExecuteTestForm({
   };
 
   // GP (Gracious Professionalism) não soma no placar do robô.
-  const fllPoints = (d: Draft) =>
+  const missionPoints = (d: Draft) =>
     fllMissions
       .filter((m) => m.id !== "GP")
       .reduce(
         (sum, m) => sum + computeMissionBreakdown(m, d.responses[m.id]).total,
         0,
       );
+  const inspectionPoints = (d: Draft) =>
+    inspectionMission
+      ? computePoints(inspectionMission.type, inspectionMission.points, d.inspection)
+      : 0;
+  const precisionPoints = (d: Draft) =>
+    precisionMission
+      ? computePoints(precisionMission.type, precisionMission.points, d.discs)
+      : 0;
+  const fllPoints = (d: Draft) =>
+    missionPoints(d) + inspectionPoints(d) + precisionPoints(d);
 
   const inputFields = (d: Draft) => fieldsFor(d).filter((f) => !f.calc);
   const filledCount = (d: Draft) =>
@@ -237,8 +272,7 @@ export default function ExecuteTestForm({
   /* -------------------------------- salvar -------------------------------- */
   const buildResults = (d: Draft): Record<string, unknown> => {
     if (isFllRuns) {
-      return {
-        answers: Object.fromEntries(
+      const answers: Record<string, unknown> = Object.fromEntries(
           fllMissions.map((mission, order) => {
             const r = d.responses[mission.id] ?? {};
             return [
@@ -257,13 +291,35 @@ export default function ExecuteTestForm({
               },
             ];
           }),
-        ),
+        );
+      if (inspectionMission && d.inspection !== undefined) {
+        answers[FLL_INSPECTION_ID] = {
+          missionId: FLL_INSPECTION_ID,
+          order: -1,
+          value: d.inspection,
+          subAnswers: {},
+          objectiveAnswers: {},
+        };
+      }
+      return {
+        answers,
         missions: fllMissions.map((m) => m.id),
         precisionDiscs: {
           total: DISCS,
           remaining: d.discs,
           used: DISCS - d.discs,
         },
+        // Run completa: placar fechado, como no Round 2:30 (sem cronômetro).
+        ...(isFullRun
+          ? {
+              round: {
+                total: fllPoints(d),
+                missionsTotal: missionPoints(d),
+                inspectionPoints: inspectionPoints(d),
+                precisionPoints: precisionPoints(d),
+              },
+            }
+          : {}),
       };
     }
     // Só os campos preenchidos (e, em duplas, só os da dupla escolhida).
@@ -516,6 +572,56 @@ export default function ExecuteTestForm({
                             />
                           ))}
                         </div>
+                        {inspectionMission && (
+                          <div
+                            className={`rounded-tl-2xl rounded-br-2xl border bg-base-100 p-4 ${
+                              showErrors && d.inspection === undefined
+                                ? "border-error"
+                                : "border-base-300"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <p className="flex items-center gap-2 text-sm font-semibold">
+                                  Inspeção de equipamentos
+                                  <span className="badge badge-error badge-sm">
+                                    Obrigatório
+                                  </span>
+                                </p>
+                                <p className="mt-0.5 text-xs text-base-content/55">
+                                  {inspectionMission.mission}
+                                </p>
+                              </div>
+                              <span className="shrink-0 font-mono text-xs text-base-content/50">
+                                {inspectionPoints(d)} pts
+                              </span>
+                            </div>
+                            <div
+                              className="mt-3 flex gap-2"
+                              role="radiogroup"
+                              aria-label={`Inspeção de equipamentos da execução #${number}`}
+                            >
+                              {["Não", "Sim"].map((label, idx) => (
+                                <button
+                                  key={label}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={d.inspection === idx}
+                                  onClick={() =>
+                                    patchDraft(d.id, () => ({ inspection: idx }))
+                                  }
+                                  className={`btn btn-sm min-w-20 ${
+                                    d.inspection === idx
+                                      ? "btn-primary"
+                                      : "btn-outline border-base-300"
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         <LabTestModels
                           total={DISCS}
                           value={d.discs}
@@ -523,6 +629,12 @@ export default function ExecuteTestForm({
                             patchDraft(d.id, () => ({ discs: v }))
                           }
                         />
+                        {precisionMission && (
+                          <p className="-mt-2 text-right font-mono text-xs text-base-content/50">
+                            Discos de precisão: {precisionPoints(d)} pts · Missões:{" "}
+                            {missionPoints(d)} pts
+                          </p>
+                        )}
                       </div>
                     )
                   ) : isMotor ? (

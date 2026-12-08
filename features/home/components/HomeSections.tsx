@@ -1320,3 +1320,35 @@ export function ShowLiveSection() {
     </Section>
   );
 }
+/* ===================================================== EVERY STAGE MATTERS */
+
+/** Assinatura curta da filosofia, levando ao manifesto (/every-stage-matters). */
+export function ManifestoSignature() {
+  return (
+    <section aria-label="Every Stage Matters" className="bg-base-100 border-y border-base-300 mt-16">
+      <Reveal>
+        <Link
+          href="/every-stage-matters"
+          className="group mx-auto flex max-w-6xl flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-center gap-5">
+            <span aria-hidden="true" className="flex shrink-0 -space-x-1.5">
+              <span className="size-4 rounded-full bg-primary" />
+              <span className="size-4 rounded-full bg-secondary" />
+              <span className="size-4 rounded-full bg-accent" />
+            </span>
+            <p className="stage-display text-3xl uppercase sm:text-4xl">
+              Every{" "}
+              <span className="inline-block -rotate-1 bg-primary px-2 italic text-primary-content">Stage</span>{" "}
+              Matters.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 text-sm font-bold text-base-content/70 transition-colors group-hover:text-primary">
+            Robótica vai além do robô. Leia o manifesto
+            <ArrowRight size={16} aria-hidden className="transition-transform group-hover:translate-x-1" />
+          </span>
+        </Link>
+      </Reveal>
+    </section>
+  );
+}

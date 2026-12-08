@@ -7,6 +7,7 @@ import {
   CompetitionsSection,
   FaqSection,
   FinalCta,
+  ManifestoSignature,
   NewsSection,
   PersonasSection,
   PlatformIntro,
@@ -41,6 +42,7 @@ export default async function Page() {
         <CompetitionsSection />
         <ToolsSection />
         <StepsSection />
+        <ManifestoSignature />
         <PersonasSection />
         <SeasonsSection />
         <SpotlightSection />

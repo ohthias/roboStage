@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { useParams, usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, Rocket } from "lucide-react";
 import { Show, UserAvatar } from "@clerk/nextjs";
@@ -90,8 +90,8 @@ export function Navbar() {
     <>
       <header
         className={cn(
-          "stage-paper h-16 border-b border-base-300/70 bg-base-100/85 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/75",
-          isIndexPage ? "fixed inset-x-0 top-0 z-50" : "sticky top-0 z-40",
+          "stage-paper h-16 border-b border-base-300/70 bg-base-100/85 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/75 perf-lite:bg-base-100",
+          homeActive ? "fixed inset-x-0 top-0 z-50" : "",
         )}
       >
         <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">

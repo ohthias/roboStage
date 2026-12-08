@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { cn } from "../lib";
 

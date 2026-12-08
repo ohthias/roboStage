@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import type { ReactNode } from "react";
 import { ArrowUpRight, Check, MapPin, Users } from "lucide-react";
 import { cn, toneFill, type Tone } from "../lib";
@@ -287,8 +287,9 @@ export function LiveScoreboard({
         <span className="stage-corner-sm bg-accent px-2.5 py-0.5 font-mono text-lg font-bold text-accent-content tabular-nums">{clock}</span>
       </div>
       <div className="grid grid-cols-2">
-        <Side s={left} tone="primary" align="left" />
-        <Side s={right} tone="secondary" align="right" />
+        {/* Chamadas, não <Side />: componente criado a cada render era desmontado e montado de novo. */}
+        {Side({ s: left, tone: "primary", align: "left" })}
+        {Side({ s: right, tone: "secondary", align: "right" })}
       </div>
       {footer && <div className="px-5 py-3 text-sm text-white/70">{footer}</div>}
     </div>

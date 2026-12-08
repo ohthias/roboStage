@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import type { ReactNode } from "react";
 import { cn, textureClass, type Texture } from "../lib";
 import { EDGES, type EdgeVariant } from "../decor/Edges";

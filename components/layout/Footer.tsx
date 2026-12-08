@@ -1,8 +1,7 @@
 import { asset } from "@/lib/assets";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import Image from "next/image";
 import type { ReactNode } from "react";
-import pkg from "@/package.json";
 import Logo from "../stage/layout/Logo";
 import { communities } from "@/features/institutional/lib/community";
 import { ArrowUpRight, Bug, Heart, LayoutDashboard, LogIn, Mail, SwatchBook, UserPlus } from "lucide-react";
@@ -256,7 +255,7 @@ export function Footer() {
               •
             </span>
             <Link href="/changelog" className="link link-hover font-mono">
-              v{pkg.version}
+              v{process.env.NEXT_PUBLIC_APP_VERSION}
             </Link>
           </p>
 

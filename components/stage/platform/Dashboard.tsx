@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import type { ComponentType, ReactNode } from "react";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { cn, toneFill, toneSoft, type Tone } from "../lib";

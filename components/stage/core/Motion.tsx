@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "../lib";
+import { isLowPower, useLowPower } from "./Perf";
 
 /* ------------------------------------------------------------------ */
 /*  Animações                                                          */
@@ -124,9 +125,12 @@ export function useInView<T extends Element>(options: { once?: boolean; margin?:
  */
 export function usePauseOffscreen<T extends Element>(enabled = true) {
   const ref = useRef<T>(null);
+  // Modo leve: os enfeites em laço já estão desligados no CSS; trocar
+  // data-paused a cada rolagem só geraria recálculo de estilo.
+  const lite = useLowPower();
   useEffect(() => {
     const el = ref.current;
-    if (!el || !enabled) return;
+    if (!el || !enabled || lite) return;
     const stop = observeView(
       el,
       (visible) => {
@@ -140,7 +144,7 @@ export function usePauseOffscreen<T extends Element>(enabled = true) {
       stop();
       el.removeAttribute("data-paused");
     };
-  }, [enabled]);
+  }, [enabled, lite]);
   return ref;
 }
 
@@ -172,7 +176,7 @@ export type RevealEffect = "fade" | "fade-up" | "fade-down" | "slide-left" | "sl
 /**
  * Reveal — entra quando aparece na rolagem.
  * Renderiza visível no servidor; só "arma" (esconde) depois de montar,
- * então funciona sem JS e com prefers-reduced-motion.
+ * então funciona sem JS e com prefers-reduced-motion. No modo leve não arma.
  */
 export function Reveal({
   as: As = "div",
@@ -198,17 +202,20 @@ export function Reveal({
   // threshold 0: bloco mais alto que a tela também dispara
   const [ref, inView] = useInView<HTMLElement>({ once, threshold: 0 });
   const reduce = useReducedMotion();
+  // Modo leve: o conteúdo fica como veio do servidor (sem esconder/mostrar,
+  // sem transição e sem trocar atributo a cada bloco que entra na tela).
+  const lite = useLowPower();
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion()) return setArmed(false);
+    if (!el || prefersReducedMotion() || lite) return setArmed(false);
     // Já está na tela ao carregar? Fica como veio do servidor: esconder e
     // mostrar de novo dava um "pisca".
     const r = el.getBoundingClientRect();
     if (r.top < window.innerHeight && r.bottom > 0) return;
     setArmed(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce]);
+  }, [reduce, lite]);
   const state = !armed ? undefined : inView ? "shown" : "armed";
   return (
     <As
@@ -418,10 +425,11 @@ export function Typewriter({
 
 /* ======================================================= INTERAÇÃO */
 
-/** TiltCard — inclina em 3D seguindo o mouse, com brilho. Desliga no toque e em reduced motion. */
+/** TiltCard — inclina em 3D seguindo o mouse, com brilho. Desliga no toque, em reduced motion e no modo leve. */
 export function TiltCard({ children, max = 8, glare = true, className }: { children: ReactNode; max?: number; glare?: boolean; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const lite = useLowPower();
+  const reduce = useReducedMotion() || lite;
   const [s, setS] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, on: false });
   const move = (e: React.PointerEvent) => {
     if (reduce || e.pointerType !== "mouse" || !ref.current) return;
@@ -458,7 +466,8 @@ export function TiltCard({ children, max = 8, glare = true, className }: { child
 /** Magnetic — o elemento "puxa" levemente para o cursor (CTAs). */
 export function Magnetic({ children, strength = 0.25, className }: { children: ReactNode; strength?: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const reduce = useReducedMotion();
+  const lite = useLowPower();
+  const reduce = useReducedMotion() || lite;
   const [p, setP] = useState({ x: 0, y: 0 });
   return (
     <span
@@ -525,10 +534,12 @@ export function ScrollProgress({ className, tone = "bg-primary" }: { className?:
   );
 }
 
-/** Parallax — desloca o conteúdo mais devagar (ou mais rápido) que a rolagem. */
+/** Parallax — desloca o conteúdo mais devagar (ou mais rápido) que a rolagem. Parado no modo leve. */
 export function Parallax({ speed = 0.2, children, className }: { speed?: number; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  // Modo leve: sem medir a cada rolagem (getBoundingClientRect + setState por quadro).
+  const lite = useLowPower();
+  const reduce = useReducedMotion() || lite;
   const [y, setY] = useState(0);
   useEffect(() => {
     if (reduce) return setY(0);
@@ -564,11 +575,14 @@ const CONFETTI_COLORS = ["var(--color-primary)", "var(--color-secondary)", "var(
 
 /**
  * confetti() — explosão de confete nas cores da marca a partir de um ponto
- * (ou do elemento clicado). Não roda com prefers-reduced-motion.
+ * (ou do elemento clicado). Não roda com prefers-reduced-motion; no modo
+ * leve solta um terço das peças.
  */
 export function confetti(origin?: { x: number; y: number } | HTMLElement, amount = 200) {
   if (typeof window === "undefined") return;
   if (prefersReducedMotion()) return;
+  // Modo leve: um terço das peças (cada uma é um elemento com Web Animation).
+  if (isLowPower()) amount = Math.max(12, Math.round(amount / 3));
   let x = window.innerWidth / 2;
   let y = window.innerHeight / 2;
   if (origin instanceof HTMLElement) {

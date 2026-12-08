@@ -1,5 +1,5 @@
 import { Squares2X2Icon } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { usePathname } from "next/navigation";
 
 export default function Breadcrumbs({ start }: { start: string }) {

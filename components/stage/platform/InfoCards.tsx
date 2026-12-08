@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Download, MapPin, Quote, Smartphone, Users } from "lucide-react";
 import { cn, toneFill, toneSoft, toneText, type Tone } from "../lib";

@@ -67,7 +67,7 @@ function StickerSvg({
         viewBox="0 0 120 120"
         width={size}
         height={size}
-        className="block overflow-visible"
+        className="stage-sticker block overflow-visible"
       >
         {texture && <StickerFilters id={uid} />}
         <g filter={texture ? `url(#cut-${uid})` : undefined}>

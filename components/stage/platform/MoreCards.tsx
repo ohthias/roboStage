@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import type { HTMLAttributes, ReactNode } from "react";
 import {
   ArrowRight,
@@ -138,9 +138,10 @@ export function MatchCard({
         )}
       </header>
       <div className="space-y-2.5">
-        <Row side={home} which="home" />
+        {/* Chamadas, não <Row />: componente criado a cada render era desmontado e montado de novo. */}
+        {Row({ side: home, which: "home" })}
         <div className="ml-11 border-t border-dashed border-base-300" />
-        <Row side={away} which="away" />
+        {Row({ side: away, which: "away" })}
       </div>
       {href && (
         <Link href={href} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-primary after:absolute after:inset-0 hover:underline">

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { useState, type ComponentType } from "react";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "../lib";

@@ -15,7 +15,7 @@ const LOGOS = {
 
 export type CompetitionKey = keyof typeof LOGOS;
 
-export const hasCompetitionLogo = (key: string): key is CompetitionKey => key in LOGOS;
+export const hasCompetitionLogo = (key: string): key is CompetitionKey => Object.prototype.hasOwnProperty.call(LOGOS, key);
 
 export function CompetitionLogo({ competition, className }: { competition: CompetitionKey; className?: string }) {
   const l = LOGOS[competition];

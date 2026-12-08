@@ -12,6 +12,8 @@ export * from "./core/Data";
 export * from "./core/Interactive";
 export * from "./core/Modals";
 export * from "./core/Motion";
+export * from "./core/Perf";
+export * from "./core/perf-script";
 export * from "./core/Toasts";
 export * from "./core/Typography";
 export * from "./core/Media";

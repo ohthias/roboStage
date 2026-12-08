@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { useParams } from "next/navigation";
 import { ArrowRight, CircleHelp } from "lucide-react";
 import { ButtonLink, Squiggle, StickerTag, cn } from "@/components/stage";

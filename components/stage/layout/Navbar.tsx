@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "../lib";
@@ -84,7 +84,7 @@ export function Navbar({
   return (
     <header
       className={cn(
-        "stage-paper sticky top-0 z-40 border-b border-base-300/70 bg-base-100/80 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/70",
+        "stage-paper sticky top-0 z-40 border-b border-base-300/70 bg-base-100/80 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/70 perf-lite:bg-base-100",
         className,
       )}
     >

@@ -423,12 +423,12 @@ export default function FllRoundExecution({
                 {strategy.length} missões
               </span>
             </div>
-            <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-2 sm:p-4 ">
+            <div className="flex flex-col gap-3 rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-2 sm:gap-4 sm:p-4">
               {strategy.map((mission) => {
                 const locked = !canScore(mission.id);
                 const mark = firstMarks[mission.id];
                 return (
-                  <div key={mission.id} className="relative mb-4 last:mb-0">
+                  <div key={mission.id} className="relative">
                     {mark && (
                       <span
                         className={`badge badge-sm absolute right-4 top-4 z-10 gap-1 font-mono ${
@@ -531,7 +531,7 @@ export default function FllRoundExecution({
         </div>
 
         {/* Resumo */}
-        <aside className="hidden lg:sticky lg:top-44 lg:block">
+        <aside className="hidden lg:sticky lg:top-52 lg:block">
           <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5">
             <p className="font-mono text-[11px] tracking-[0.2em] text-base-content/45">
               / PLACAR

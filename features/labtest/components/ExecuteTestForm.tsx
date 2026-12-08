@@ -551,7 +551,7 @@ export default function ExecuteTestForm({
                       )
                     ) : (
                       <div className="flex flex-col gap-4">
-                        <div className="[&_.card]:mb-3 [&_.card]:rounded-tl-2xl [&_.card]:rounded-br-2xl [&_.card]:rounded-tr-md [&_.card]:rounded-bl-md [&_.card]:border-base-300">
+                        <div className="[&_.card]:mb-3 [&_.card]:rounded-tl-2xl [&_.card]:rounded-br-2xl [&_.card]:rounded-tr-md [&_.card]:rounded-bl-md [&_.card]:border-base-300 space-y-4">
                           {fllMissions.map((mission) => (
                             <MissionCard
                               key={mission.id}

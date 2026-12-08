@@ -1,14 +1,25 @@
+import { asset } from "@/lib/assets";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowDown, Check, Download, FileArchive, Image as ImageIcon, Printer, Monitor, Type, X } from "lucide-react";
 
-import { Footer } from "@/components/UI/Footer";
-import { Navbar } from "@/components/UI/Navbar";
-import RevealOnScroll from "@/components/UI/RevealOnScroll";
-import PageHero, { heroBtn } from "@/components/UI/PageHero";
-import { SectionTitle } from "@/components/home/shared";
-import { CtaBlock } from "@/components/competicoes/shared/CompetitionSections";
-import ColorCard, { CopyPaletteButton, type BrandColor } from "./ColorCard";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import PageHero from "@/components/layout/PageHero";
+import {
+  ButtonLink,
+  Card,
+  Chip,
+  Reveal,
+  Section,
+  SectionTitle,
+  Sparkle,
+  StickerTag,
+  buttonClasses,
+  cn,
+} from "@/components/stage";
+import { PublicCta } from "@/features/institutional/components/public/PublicKit";
+import ColorCard, { CopyPaletteButton, type BrandColor } from "@/features/institutional/components/ColorCard";
 
 export const metadata: Metadata = {
   title: "Assets",
@@ -26,7 +37,7 @@ const downloads = [
   {
     name: "Pacote completo",
     text: "Logos e ícones em todas as versões, para tela e para impressão.",
-    href: "/assets/downloads/robostage-assets.zip",
+    href: asset("/files/downloads/robostage-assets.zip"),
     size: "3,8 MB",
     files: "73 arquivos",
     featured: true,
@@ -34,14 +45,14 @@ const downloads = [
   {
     name: "Kit de logos",
     text: "Logo principal, versão clara, outline e símbolo com e sem fundo.",
-    href: "/assets/downloads/robostage-logos.zip",
+    href: asset("/files/downloads/robostage-logos.zip"),
     size: "3,3 MB",
     files: "45 arquivos",
   },
   {
     name: "Kit de ícones",
     text: "Símbolo do RoboStage nas versões padrão, inversa e outline.",
-    href: "/assets/downloads/robostage-icones.zip",
+    href: asset("/files/downloads/robostage-icones.zip"),
     size: "556 KB",
     files: "27 arquivos",
   },
@@ -61,9 +72,9 @@ function DownloadButton({ href, label = "Baixar" }: { href: string; label?: stri
     <a
       href={href}
       download
-      className="btn btn-sm rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none border-base-300 bg-base-100 hover:border-primary hover:bg-primary hover:text-primary-content"
+      className={buttonClasses({ tone: "outline", size: "sm", className: "hover:border-primary hover:bg-primary hover:text-primary-content" })}
     >
-      <Download size={15} />
+      <Download size={15} aria-hidden />
       {label}
     </a>
   );
@@ -72,7 +83,7 @@ function DownloadButton({ href, label = "Baixar" }: { href: string; label?: stri
 function Checker({ dark = false, className = "", children }: { dark?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <div
-      className={`relative grid place-items-center overflow-hidden rounded-tl-2xl rounded-br-2xl border p-8 ${dark ? "border-neutral bg-[#1f1c18]" : "border-base-300 bg-[#f7f4ec]"} ${className}`}
+      className={cn("relative grid place-items-center overflow-hidden rounded-tl-2xl rounded-br-2xl border p-8", dark ? "stage-night border-neutral" : "stage-paper border-base-300 bg-[#f7f4ec]", className)}
     >
       <div
         aria-hidden="true"
@@ -89,20 +100,20 @@ export default function BrandPage() {
       <Navbar />
       <main className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
-          kicker="/ IDENTIDADE VISUAL"
+          kicker="IDENTIDADE VISUAL"
+          burst="kit"
           title="Assets"
           highlight="a marca, pronta para usar."
           description="Recursos oficiais da identidade visual do RoboStage para projetos, apresentações, documentos, eventos e materiais digitais."
           actions={
             <>
-              <a href="/assets/downloads/robostage-assets.zip" download className={heroBtn}>
-                <FileArchive size={20} />
+              <a href={asset("/files/downloads/robostage-assets.zip")} download className={buttonClasses({ size: "lg" })}>
+                <FileArchive size={20} aria-hidden />
                 Baixar pacote completo
               </a>
-              <a href="#logos" className="btn btn-ghost btn-lg">
+              <ButtonLink href="#logos" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowDown size={18} aria-hidden />}>
                 Explorar assets
-                <ArrowDown size={18} />
-              </a>
+              </ButtonLink>
             </>
           }
           aside={
@@ -111,18 +122,18 @@ export default function BrandPage() {
                 <span className="font-mono text-xs text-base-content/60">robostage-assets.zip</span>
                 <span className="font-mono text-[10px] tracking-widest text-base-content/35">3,8 MB</span>
               </div>
-              <div className="grid place-items-center bg-[#f7f4ec] p-8">
-                <Image src="/images/logos/logo_padrao.png" alt="Símbolo do RoboStage" width={180} height={180} className="h-auto w-36 sm:w-44" priority />
+              <div className="stage-paper grid place-items-center bg-[#f7f4ec] p-8">
+                <Image src={asset("/brand/logo_padrao.png")} alt="Símbolo do RoboStage" width={180} height={180} className="h-auto w-36 sm:w-44" priority />
               </div>
               <div className="flex h-3">
                 {colors.map((c) => (
                   <span key={c.name} className="flex-1" style={{ backgroundColor: c.value }} />
                 ))}
               </div>
-              <div className="bg-[#1f1c18] px-5 py-3 font-mono text-[11px] leading-6 text-[#f3ecdc] sm:text-xs">
+              <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
                 <p>
-                  <span className="text-[#fabd32]">RGB</span> <span className="opacity-60">para telas ·</span>{" "}
-                  <span className="text-[#9be15d]">CMYK</span> <span className="opacity-60">para impressão</span>
+                  <span className="text-accent">RGB</span> <span className="opacity-60">para telas ·</span>{" "}
+                  <span className="text-success">CMYK</span> <span className="opacity-60">para impressão</span>
                 </p>
                 <p className="opacity-60">formatos: SVG · PNG · PDF</p>
               </div>
@@ -134,8 +145,8 @@ export default function BrandPage() {
           <ul className="mx-auto flex max-w-6xl gap-2 overflow-x-auto">
             {jump.map(({ href, label }) => (
               <li key={href} className="shrink-0">
-                <a href={href} className="inline-block rounded-tl-md rounded-br-md border border-base-300 bg-base-100 px-3 py-1 font-mono text-xs text-base-content/70 transition-colors hover:border-base-content hover:bg-base-content hover:text-base-100">
-                  {label}
+                <a href={href} className="group block rounded-tl-md rounded-br-md">
+                  <Chip className="bg-base-100 text-base-content/70 group-hover:border-base-content group-hover:bg-base-content group-hover:text-base-100">{label}</Chip>
                 </a>
               </li>
             ))}
@@ -143,41 +154,41 @@ export default function BrandPage() {
         </nav>
 
         {/* ============================================================ LOGOS */}
-        <section id="logos" className="scroll-mt-32 px-6 py-24">
+        <Section id="logos" className="scroll-mt-32">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ 01 · IDENTIDADE"
                 title="Logos para"
                 highlight="cada contexto."
                 description="A identidade do RoboStage tem configurações diferentes para se adaptar a cada aplicação."
               />
-            </RevealOnScroll>
+            </Reveal>
             <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              <RevealOnScroll className="h-full lg:col-span-2">
-                <article className="flex h-full flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-primary)]">
+              <Reveal className="h-full lg:col-span-2">
+                <Card featured padded={false} className="flex h-full flex-col overflow-hidden border border-base-300">
                   <div className="flex items-start justify-between gap-3 p-6">
                     <div>
-                      <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-primary">PRINCIPAL</p>
-                      <h3 className="mt-1 text-2xl font-bold">Logo principal</h3>
+                      <StickerTag tone="primary" size="sm" rotate={-3}>Principal</StickerTag>
+                      <h3 className="stage-display mt-3 text-2xl">Logo principal</h3>
                       <p className="mt-1 text-sm text-base-content/60">Símbolo acompanhado do nome RoboStage. Use sempre que possível.</p>
                     </div>
-                    <DownloadButton href="/assets/logo/full_logo_primary.png" label="PNG" />
+                    <DownloadButton href={asset("/brand/full_logo_primary.png")} label="PNG" />
                   </div>
                   <div className="flex flex-1 flex-col px-6 pb-6">
                     <Checker className="min-h-64 flex-1">
-                      <Image src="/images/logos/full_logo_primary.png" alt="Logo principal do RoboStage" width={520} height={132} className="h-auto w-full max-w-md" />
+                      <Image src={asset("/brand/full_logo_primary.png")} alt="Logo principal do RoboStage" width={520} height={132} className="h-auto w-full max-w-md" />
                     </Checker>
                   </div>
-                </article>
-              </RevealOnScroll>
+                </Card>
+              </Reveal>
               <div className="grid gap-5">
                 {[
-                  { title: "Versão clara", text: "Para fundos escuros.", href: "/assets/logo/full_logo_secondary.png", img: "/images/logos/full_logo_secondary.png", dark: true },
-                  { title: "Versão outline", text: "Alternativa com contorno colorido.", href: "/assets/logo/logo_outline_colorido.png", img: "/images/logos/logo_outline_colorido.png", dark: false },
+                  { title: "Versão clara", text: "Para fundos escuros.", href: asset("/brand/full_logo_secondary.png"), img: asset("/brand/full_logo_secondary.png"), dark: true },
+                  { title: "Versão outline", text: "Alternativa com contorno colorido.", href: asset("/brand/logo_outline_colorido.png"), img: asset("/brand/logo_outline_colorido.png"), dark: false },
                 ].map((l, i) => (
-                  <RevealOnScroll key={l.title} delay={0.08 * (i + 1)} className="h-full">
-                    <article className="flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
+                  <Reveal key={l.title} delay={80 * (i + 1)} className="h-full">
+                    <Card corner interactive className="flex h-full flex-col border border-base-300 p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <h3 className="font-bold">{l.title}</h3>
@@ -193,30 +204,31 @@ export default function BrandPage() {
                       <div className="mt-4">
                         <DownloadButton href={l.href} label="Baixar PNG" />
                       </div>
-                    </article>
-                  </RevealOnScroll>
+                    </Card>
+                  </Reveal>
                 ))}
               </div>
             </div>
           </div>
-        </section>
+        </Section>
 
         {/* ============================================================ ÍCONE */}
-        <section id="icone" className="scroll-mt-32 border-y border-base-300 bg-base-200/40 px-6 py-24">
+        <Section id="icone" tone="muted" edgeTop="torn" className="scroll-mt-32">
           <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-2 [&>*]:min-w-0">
-            <RevealOnScroll>
-              <div className="relative grid aspect-square w-full max-w-md place-items-center justify-self-center rounded-tl-3xl rounded-br-3xl border border-base-300 bg-[#f7f4ec] p-12">
+            <Reveal>
+              <div className="stage-paper relative grid aspect-square w-full max-w-md place-items-center justify-self-center rounded-tl-3xl rounded-br-3xl border border-base-300 bg-[#f7f4ec] p-12">
+                <Sparkle size={44} tone="accent" motion="spin" className="absolute -right-4 -top-4 z-10" />
                 <div aria-hidden="true" className="absolute inset-8 rounded-tl-2xl rounded-br-2xl border-2 border-dashed border-primary/40" />
                 <span aria-hidden="true" className="absolute left-8 top-3 font-mono text-[10px] tracking-widest text-primary/70">ÁREA DE PROTEÇÃO</span>
-                <Image src="/images/logos/logo_padrao.png" alt="Ícone do RoboStage" width={260} height={260} className="relative h-auto w-3/5" />
+                <Image src={asset("/brand/logo_padrao.png")} alt="Ícone do RoboStage" width={260} height={260} className="relative h-auto w-3/5" />
               </div>
-            </RevealOnScroll>
-            <RevealOnScroll delay={0.1}>
+            </Reveal>
+            <Reveal delay={100}>
               <SectionTitle
                 kicker="/ 02 · SÍMBOLO"
                 title="Dê espaço para"
                 highlight="a marca respirar."
-                highlightClass="bg-secondary text-secondary-content"
+                highlightTone="secondary"
                 description="O símbolo pode ser usado sozinho quando o contexto já deixa clara a relação com o RoboStage. Mantenha uma área livre ao redor dele, sem textos, gráficos ou outros logos."
               />
               <dl className="mt-8 grid grid-cols-2 gap-3">
@@ -226,45 +238,45 @@ export default function BrandPage() {
                   { l: "PROPORÇÃO", v: "1 : 1" },
                   { l: "COR PRINCIPAL", v: "#CF2A2A" },
                 ].map(({ l, v }) => (
-                  <div key={l} className="rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-4">
-                    <dt className="font-mono text-[10px] tracking-[0.15em] text-base-content/45">{l}</dt>
+                  <Card key={l} corner className="border border-base-300 p-4">
+                    <dt className="stage-kicker text-[10px] text-base-content/45">{l}</dt>
                     <dd className="mt-1 font-mono font-bold">{v}</dd>
-                  </div>
+                  </Card>
                 ))}
               </dl>
               <div className="mt-6">
-                <DownloadButton href="/assets/downloads/robostage-icones.zip" label="Baixar kit de ícones" />
+                <DownloadButton href={asset("/files/downloads/robostage-icones.zip")} label="Baixar kit de ícones" />
               </div>
-            </RevealOnScroll>
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
         {/* ============================================================ CORES */}
-        <section id="cores" className="scroll-mt-32 px-6 py-24">
+        <Section id="cores" className="scroll-mt-32">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <SectionTitle
                   kicker="/ 03 · SISTEMA VISUAL"
                   title="Paleta"
                   highlight="de cores."
-                  highlightClass="bg-accent text-accent-content"
+                  highlightTone="accent"
                   description="Vermelho e azul como cores principais, amarelo para destaques e um neutro quente como base. Clique numa cor para copiar."
                 />
                 <CopyPaletteButton colors={colors} />
               </div>
-            </RevealOnScroll>
+            </Reveal>
             <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {colors.map((c, i) => (
-                <RevealOnScroll key={c.name} delay={i * 0.06} className="h-full">
+                <Reveal key={c.name} delay={i * 60} className="h-full">
                   <ColorCard color={c} index={i} />
-                </RevealOnScroll>
+                </Reveal>
               ))}
             </div>
-            <RevealOnScroll>
-              <div className="mt-8 flex flex-col gap-5 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-200/50 p-6 md:flex-row md:items-center md:justify-between">
+            <Reveal>
+              <Card corner className="mt-8 flex flex-col gap-5 border border-base-300 bg-base-200/50 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-base-content/55">USO RECOMENDADO</p>
+                  <StickerTag size="sm" shadow={false}>Uso recomendado</StickerTag>
                   <p className="mt-1 text-sm text-base-content/70">
                     Equilibre vermelho e azul e use o amarelo só como destaque.
                   </p>
@@ -275,26 +287,26 @@ export default function BrandPage() {
                   <span className="flex-[2] bg-[#DED6C4]" />
                   <span className="flex-[1] bg-[#FABD32]" />
                 </div>
-              </div>
-            </RevealOnScroll>
+              </Card>
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
         {/* ======================================================= TIPOGRAFIA */}
-        <section id="tipografia" className="scroll-mt-32 border-y border-base-300 bg-base-200/40 px-6 py-24">
+        <Section id="tipografia" tone="muted" edgeTop="wave" className="scroll-mt-32">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ 04 · TIPOGRAFIA"
                 title="Roboto,"
                 highlight="do título à legenda."
                 description="A família Roboto foi escolhida pela legibilidade, neutralidade e versatilidade. Ela é gratuita no Google Fonts."
               />
-            </RevealOnScroll>
-            <RevealOnScroll>
-              <div className="mt-14 overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
+            </Reveal>
+            <Reveal>
+              <Card featured padded={false} className="mt-14 overflow-hidden border border-base-300">
                 <div className="grid gap-8 border-b border-base-300 p-8 md:grid-cols-[auto_1fr] md:items-end md:p-12">
-                  <p className="text-8xl font-black leading-none tracking-tight sm:text-9xl">Aa</p>
+                  <p className="stage-display text-8xl leading-none sm:text-9xl">Aa</p>
                   <div>
                     <p className="inline-flex items-center gap-2 font-mono text-xs text-base-content/55">
                       <Type size={14} /> Roboto · Sans Serif
@@ -319,39 +331,41 @@ export default function BrandPage() {
                     </div>
                   ))}
                 </div>
-              </div>
-            </RevealOnScroll>
-            <a
+              </Card>
+            </Reveal>
+            <ButtonLink
               href="https://fonts.google.com/specimen/Roboto"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold hover:text-primary"
+              tone="ghost"
+              shape="rounded"
+              iconLeft={<Download size={15} aria-hidden />}
+              className="-ml-4 mt-6"
             >
-              <Download size={15} /> Baixar a Roboto no Google Fonts
-            </a>
+              Baixar a Roboto no Google Fonts
+            </ButtonLink>
           </div>
-        </section>
+        </Section>
 
         {/* ======================================================== DOWNLOADS */}
-        <section id="downloads" className="scroll-mt-32 px-6 py-24">
+        <Section id="downloads" className="scroll-mt-32">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ 05 · DOWNLOADS"
                 title="Baixe o que"
                 highlight="precisa."
                 description="Todos os pacotes trazem os arquivos em RGB, para telas, e em CMYK, para impressão."
               />
-            </RevealOnScroll>
+            </Reveal>
             <div className="mt-14 grid gap-5 lg:grid-cols-3">
               {downloads.map(({ name, text, href, size, files, featured }, i) => (
-                <RevealOnScroll key={href} delay={i * 0.08} className="h-full">
-                  <article
-                    className={`flex h-full flex-col rounded-tl-3xl rounded-br-3xl border p-7 transition-all duration-300 hover:-translate-y-1 ${
-                      featured
-                        ? "border-primary bg-primary text-primary-content shadow-[8px_8px_0_0_var(--color-base-content)]"
-                        : "border-base-300 bg-base-100 hover:shadow-[6px_6px_0_0_var(--color-base-content)]"
-                    }`}
+                <Reveal key={href} delay={i * 80} className="h-full">
+                  <Card
+                    tone={featured ? "primary" : "paper"}
+                    featured
+                    interactive
+                    className={cn("flex h-full flex-col border p-7", featured ? "border-primary" : "border-base-300")}
                   >
                     <div className="flex items-center justify-between">
                       <span className={`grid size-12 place-items-center rounded-tl-xl rounded-br-xl ${featured ? "bg-primary-content/15" : "bg-primary/10 text-primary"}`}>
@@ -359,7 +373,7 @@ export default function BrandPage() {
                       </span>
                       <span className={`font-mono text-xs ${featured ? "text-primary-content/75" : "text-base-content/45"}`}>ZIP · {size}</span>
                     </div>
-                    <h3 className="mt-6 text-2xl font-bold">{name}</h3>
+                    <h3 className="stage-display mt-6 text-2xl">{name}</h3>
                     <p className={`mt-2 flex-1 text-sm leading-6 ${featured ? "text-primary-content/80" : "text-base-content/60"}`}>{text}</p>
                     <ul className={`mt-5 flex flex-wrap gap-1.5 font-mono text-[11px] ${featured ? "text-primary-content/85" : "text-base-content/65"}`}>
                       {[files, "RGB + CMYK", "SVG · PNG · PDF"].map((t) => (
@@ -369,13 +383,13 @@ export default function BrandPage() {
                     <a
                       href={href}
                       download
-                      className={`btn mt-6 rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none ${featured ? "border-none bg-base-100 text-base-content hover:bg-base-200" : "btn-primary"}`}
+                      className={buttonClasses({ tone: featured ? "outline" : "primary", className: cn("mt-6", featured && "border-none stage-shadow stage-press") })}
                     >
-                      <Download size={16} />
+                      <Download size={16} aria-hidden />
                       Baixar
                     </a>
-                  </article>
-                </RevealOnScroll>
+                  </Card>
+                </Reveal>
               ))}
             </div>
             <div className="mt-6 flex flex-wrap gap-4 font-mono text-xs text-base-content/55">
@@ -383,32 +397,32 @@ export default function BrandPage() {
               <span className="inline-flex items-center gap-1.5"><Printer size={14} /> CMYK · banners, camisetas, impressos</span>
             </div>
           </div>
-        </section>
+        </Section>
 
         {/* ============================================================== USO */}
-        <section id="uso" className="scroll-mt-32 border-t border-base-300 bg-base-200/40 px-6 py-24">
+        <Section id="uso" tone="muted" edgeTop="scallop" className="scroll-mt-32">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ 06 · APLICAÇÃO"
                 title="Use a marca"
                 highlight="corretamente."
-                highlightClass="bg-secondary text-secondary-content"
+                highlightTone="secondary"
                 description="Os assets são públicos, mas preservar a identidade visual é essencial para manter a consistência."
               />
-            </RevealOnScroll>
+            </Reveal>
             <div className="mt-14 grid gap-5 md:grid-cols-2">
               {[
                 { type: "do", title: "Faça", items: ["Mantenha as proporções originais.", "Use a versão adequada para cada fundo.", "Respeite a área de proteção.", "Prefira os arquivos SVG quando possível."] },
                 { type: "dont", title: "Evite", items: ["Distorcer ou esticar o logotipo.", "Alterar as cores oficiais.", "Adicionar sombras ou efeitos não previstos.", "Usar o logo sobre fundos que prejudiquem a leitura."] },
               ].map(({ type, title, items }, i) => (
-                <RevealOnScroll key={title} delay={i * 0.08} className="h-full">
-                  <article className={`h-full rounded-tl-2xl rounded-br-2xl border-2 bg-base-100 p-7 ${type === "do" ? "border-success/50" : "border-error/50"}`}>
+                <Reveal key={title} delay={i * 80} className="h-full">
+                  <Card corner className={cn("h-full border-2 p-7", type === "do" ? "border-success/50" : "border-error/50")}>
                     <div className="flex items-center gap-3">
-                      <span className={`grid size-10 place-items-center rounded-tl-lg rounded-br-lg ${type === "do" ? "bg-success text-success-content" : "bg-error text-error-content"}`}>
+                      <span className={cn("stage-noise grid size-10 place-items-center rounded-tl-lg rounded-br-lg", type === "do" ? "bg-success text-success-content" : "bg-error text-error-content")}>
                         {type === "do" ? <Check size={20} /> : <X size={20} />}
                       </span>
-                      <h3 className="text-xl font-bold">{title}</h3>
+                      <h3 className="stage-display text-xl">{title}</h3>
                     </div>
                     <ul className="mt-6 space-y-3">
                       {items.map((it) => (
@@ -418,14 +432,14 @@ export default function BrandPage() {
                         </li>
                       ))}
                     </ul>
-                  </article>
-                </RevealOnScroll>
+                  </Card>
+                </Reveal>
               ))}
             </div>
           </div>
-        </section>
+        </Section>
 
-        <CtaBlock
+        <PublicCta
           kicker="LEVE O ROBOSTAGE COM VOCÊ"
           icon={Download}
           title="Construindo experiências para a robótica."

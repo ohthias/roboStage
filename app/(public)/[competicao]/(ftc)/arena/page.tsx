@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Clock, Flower2, Hexagon, ShieldAlert, Sparkles, Trophy } from "lucide-react";
 
-import RevealOnScroll from "@/components/UI/RevealOnScroll";
-import ArenaExplorer from "@/components/competicoes/FTC/ArenaExplorer";
-import { AnimatedBackground, SectionTitle } from "@/components/home/shared";
-import { CtaBlock, cornerBtn } from "@/components/competicoes/shared/CompetitionSections";
-import { FIELD_COUNTS, MATCH_TIMING, POINTS, RANKING_POINTS, SEASON } from "@/utils/competitions/ftc/biobuzz";
-import { KEY_RULES } from "@/utils/competitions/ftc/arena";
-import "@/components/home/home.css";
+import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
+import ArenaExplorer from "@/features/leagues/ftc/components/ArenaExplorer";
+import { AnimatedBackground, SectionTitle } from "@/features/home/components/shared";
+import { CtaBlock, cornerBtn } from "@/features/leagues/shared/components/CompetitionSections";
+import { FIELD_COUNTS, MATCH_TIMING, POINTS, RANKING_POINTS, SEASON } from "@/features/leagues/ftc/lib/biobuzz";
+import { KEY_RULES } from "@/features/leagues/ftc/lib/arena";
+import "@/features/home/components/home.css";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -272,8 +272,8 @@ export default async function ArenaPage({ params }: Params) {
             ))}
           </div>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/ftc/estrategia" className={`btn btn-primary ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)]`}>
-              Montar a estratégia do TELEOP <ArrowRight size={17} />
+            <Link href="/ftc/quickbrick/alliance-strategy" className={`btn btn-primary ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)]`}>
+              Montar a estratégia da aliança <ArrowRight size={17} />
             </Link>
             <a href={SEASON.manualHtmlUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
               Competition Manual <ArrowUpRight size={17} />

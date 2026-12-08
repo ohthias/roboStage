@@ -29,15 +29,20 @@ The following dependencies are identified as distributed under the MIT License, 
 - `@lexical/table` — Meta Platforms, Inc. and contributors
 - `@lexical/utils` — Meta Platforms, Inc. and contributors
 - `@neondatabase/serverless` — Neon
+- `@react-three/drei` — Poimandres (pmndrs) and contributors
+- `@react-three/fiber` — Paul Henschel and Poimandres (pmndrs) contributors
 - `@tailwindcss/typography` — Tailwind Labs
 - `@vercel/analytics` — Vercel
 - `animejs` — Anime.js contributors
+- `aws4fetch` — Michael Hart
 - `drizzle-orm` — Drizzle Team and contributors
+- `emojibase-data` — Miles Johnson
 - `file-saver` — Eli Grey
 - `framer-motion` — Motion contributors
 - `html2canvas-pro` — Yorick Shan
 - `jspdf` — jsPDF contributors
 - `jspdf-autotable` — Simon Bengtsson and contributors
+- `katex` — Khan Academy and KaTeX contributors
 - `lenis` — Studio Freight and contributors
 - `lexical` — Meta Platforms, Inc. and contributors
 - `nanoid` — Andrey Sitnik and contributors
@@ -48,9 +53,12 @@ The following dependencies are identified as distributed under the MIT License, 
 - `react-markdown` — Titus Wormer and contributors
 - `recharts` — Recharts contributors
 - `remark-gfm` — Titus Wormer and contributors
+- `roughjs` — Preet Shihn
 - `svix` — Svix
 - `tailwind-merge` — Tailwind Merge contributors
+- `three` — three.js authors (mrdoob and contributors)
 - `uuid` — Robert Kieffer and contributors
+- `zod` — Colin McDonnell and contributors
 
 ### Development dependencies
 
@@ -59,6 +67,7 @@ The following dependencies are identified as distributed under the MIT License, 
 - `@types/node` — DefinitelyTyped contributors
 - `@types/react` — DefinitelyTyped contributors
 - `@types/react-dom` — DefinitelyTyped contributors
+- `@types/three` — DefinitelyTyped contributors
 - `@types/uuid` — DefinitelyTyped contributors
 - `daisyui` — daisyUI contributors
 - `drizzle-kit` — Drizzle Team and contributors
@@ -66,6 +75,7 @@ The following dependencies are identified as distributed under the MIT License, 
 - `eslint-config-next` — Vercel
 - `knip` — Knip contributors
 - `tailwindcss` — Tailwind Labs
+- `vitest` — Vitest contributors (Anthony Fu and team)
 
 ## MIT License Text
 
@@ -104,6 +114,7 @@ For authoritative license text and copyright notices, consult the LICENSE file d
 
 The following dependencies are identified as distributed under the Apache License, Version 2.0:
 
+- `@electric-sql/pglite` — Electric DB Limited (development dependency, used by the test suite)
 - `@vercel/speed-insights` — Vercel
 - `jszip` — JSZip contributors
 - `sharp` — Sharp contributors
@@ -162,6 +173,33 @@ The authoritative license text is available in the package repository:
 https://github.com/motdotla/dotenv
 
 Verify the installed package's license metadata before redistribution.
+
+---
+
+## BSD-3-Clause License
+
+The following dependencies are identified as distributed under the BSD 3-Clause License:
+
+- `@zip.js/zip.js` — Gildas Lormeau
+- `maplibre-gl` — MapLibre contributors (includes code derived from Mapbox GL JS, also under BSD-3-Clause)
+
+The BSD-3-Clause License permits redistribution and use in source and binary forms, with or without modification, provided that the copyright notice, the list of conditions and the disclaimer are retained, and that the names of the copyright holders are not used to endorse or promote derived products without prior written permission.
+
+The authoritative license texts are available in the package repositories:
+
+https://github.com/gildas-lormeau/zip.js
+
+https://github.com/maplibre/maplibre-gl-js
+
+Verify the installed package's license metadata before redistribution.
+
+---
+
+## Code Snippets
+
+RoboStage includes the following small algorithm adapted from a public source:
+
+- **mulberry32** (seeded pseudo-random number generator) — by Tommy Ettinger, released into the public domain. Used in `components/stage/decor/BackgroundStars.tsx` to place the background stars at the same positions on the server and in the browser.
 
 ---
 
@@ -255,7 +293,9 @@ The following development dependencies are used for building, validating, config
 - `@types/node`
 - `@types/react`
 - `@types/react-dom`
+- `@types/three`
 - `@types/uuid`
+- `@electric-sql/pglite`
 - `daisyui`
 - `dotenv`
 - `drizzle-kit`
@@ -264,6 +304,7 @@ The following development dependencies are used for building, validating, config
 - `knip`
 - `tailwindcss`
 - `typescript`
+- `vitest`
 
 Development dependencies may be included in local development, testing, build, or deployment environments without necessarily being shipped to end users as part of the production application.
 
@@ -283,6 +324,16 @@ The following upstream repositories provide starting points for reviewing packag
 - Heroicons: https://github.com/tailwindlabs/heroicons
 - Lexical: https://github.com/facebook/lexical
 - Neon Serverless Driver: https://github.com/neondatabase/serverless
+- React Three Fiber: https://github.com/pmndrs/react-three-fiber
+- Drei: https://github.com/pmndrs/drei
+- three.js: https://github.com/mrdoob/three.js
+- aws4fetch: https://github.com/mhart/aws4fetch
+- Emojibase: https://github.com/milesj/emojibase
+- KaTeX: https://github.com/KaTeX/KaTeX
+- MapLibre GL JS: https://github.com/maplibre/maplibre-gl-js
+- Rough.js: https://github.com/rough-stuff/rough
+- zip.js: https://github.com/gildas-lormeau/zip.js
+- Zod: https://github.com/colinhacks/zod
 - Tailwind CSS Typography: https://github.com/tailwindlabs/tailwindcss-typography
 - Vercel Analytics: https://github.com/vercel/analytics
 - Vercel Speed Insights: https://github.com/vercel/speed-insights
@@ -317,6 +368,8 @@ The following upstream repositories provide starting points for reviewing packag
 - Drizzle Kit: https://github.com/drizzle-team/drizzle-orm
 - ESLint: https://github.com/eslint/eslint
 - Knip: https://github.com/webpro-nl/knip
+- PGlite: https://github.com/electric-sql/pglite
+- Vitest: https://github.com/vitest-dev/vitest
 - Tailwind CSS: https://github.com/tailwindlabs/tailwindcss
 - DefinitelyTyped: https://github.com/DefinitelyTyped/DefinitelyTyped
 
@@ -346,4 +399,4 @@ The presence of a dependency in `package.json` does not necessarily mean that it
 
 Third-party license terms may change over time. Consult the current authoritative terms before redistributing, modifying, or commercially using applicable third-party materials.
 
-**Last reviewed: October 2026.**
+**Last reviewed: December 2026.**

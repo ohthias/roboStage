@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { getAllLegalDocuments } from "@/utils/institutional/legal";
-import { getPublishedNews, newsHref, type NewsSummary } from "@/utils/institutional/news";
-import { NAVIGATION } from "@/utils/competitions/navigation";
-import { TIMERS_BY_COMPETITION } from "@/app/(public)/[competicao]/timers/config";
-import { SITE_URL } from "@/utils/competitions/site";
+import { getAllLegalDocuments } from "@/features/institutional/lib/legal";
+import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
+import { publicSitemapPaths } from "@/features/leagues/shared/lib/routes";
+import { SITE_URL } from "@/features/leagues/shared/lib/site";
 
 /**
  * As notícias vêm do Supabase (editor RoboStage News). O sitemap é regerado a
@@ -14,82 +13,12 @@ import { SITE_URL } from "@/utils/competitions/site";
 export const revalidate = 300;
 
 type Entry = MetadataRoute.Sitemap[number];
-type Competition = keyof typeof NAVIGATION;
 
-/** Páginas institucionais (fora das competições). */
-const INSTITUTIONAL_ROUTES = [
-  "/about",
-  "/anatix",
-  "/roboticar",
-  "/news",
-  "/help",
-  "/universe",
-  "/robostage-canopy",
-  "/changelog",
-  "/assets",
-  "/licences",
-  "/sponsors",
-  "/stagebook",
-  "/labtest",
-  "/equipe",
-  "/showlive",
-  "/legal",
-];
-
-/**
- * Ferramentas do QuickBrick por competição (espelha `ferramentasPorCompeticao`
- * em components/QuickBrick/ferramentas.data.tsx). Cada competição só lista as
- * ferramentas que de fato oferece.
- */
-const QUICKBRICK_TOOLS: Record<Competition, string[]> = {
-  fll: [
-    "estrategia",
-    "heatmap",
-    "sharks-simulator",
-    "matriz-de-risco",
-    "matriz-swot",
-    "tabela-de-missoes",
-  ],
-  ftc: [],
-  obr: ["criador-de-arenas", "mapa-de-palco", "matriz-de-risco", "matriz-swot"],
-};
-
-/** Rotas por temporada (só a FLL tem temporadas). */
-const SEASON_TOOLS = ["score", "quickbrick/matriz-swot", "quickbrick/tabela-de-missoes"];
-
-/**
- * Links do menu que ainda não têm página (geravam 404 no sitemap).
- * Remova daqui quando a página existir.
- */
-const MISSING_PAGES = new Set(["/fll/docs/missions-guide"]);
-
-/** Páginas exclusivas da FLL que não estão no menu. */
-const FLL_EXTRA_ROUTES = ["/fll/future-edition/score", "/fll/future-edition/rubric"];
-
-function competitionRoutes(competition: Competition): string[] {
-  const nav = NAVIGATION[competition];
-  const base = `/${competition}`;
-
-  const fromNav = [
-    // FTC não tem pontuador (scorePath vazio).
-    ...(nav.scorePath ? [nav.scorePath] : []),
-    ...nav.options.map((o) => o.path),
-    ...nav.menus.flatMap((m) => m.items.map((i) => i.path)),
-  ].map((p) => `${base}/${p}`);
-
-  const quickbrick = QUICKBRICK_TOOLS[competition].map((t) => `${base}/quickbrick/${t}`);
-
-  const timers = (TIMERS_BY_COMPETITION[competition] ?? []).map((t) => `${base}/timers/${t.slug}`);
-
-  const seasons =
-    "seasons" in nav
-      ? nav.seasons.flatMap((s) => SEASON_TOOLS.map((tool) => `${base}/${tool}/${s.key}`))
-      : [];
-
-  const extras = competition === "fll" ? FLL_EXTRA_ROUTES : [];
-
-  return [base, ...fromNav, ...quickbrick, ...timers, ...seasons, ...extras];
-}
+// As URLs estáticas vêm da lista única de rotas (features/leagues/shared/lib/routes.ts),
+// conferida contra as pastas do app/ em tests/routes.test.ts. A versão anterior
+// montava a lista a partir dos menus e publicava URLs que davam 404
+// (/docs/quickdoc, /obr/anatix, /obr/begins, /ftc/quickbrick/na-mao,
+// /ftc/quickbrick/simulador-de-engrenagens…).
 
 /** Prioridade por profundidade: hubs pesam mais que páginas internas. */
 function priorityFor(pathname: string): number {
@@ -152,14 +81,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((d): d is Date => !!d)
     .reduce<Date | undefined>((max, d) => (!max || d > max ? d : max), undefined);
 
-  // Set elimina duplicatas (a lista antiga repetia todas as rotas da FLL).
-  const staticPaths = [
-    ...new Set([
-      "/",
-      ...INSTITUTIONAL_ROUTES,
-      ...(Object.keys(NAVIGATION) as Competition[]).flatMap(competitionRoutes),
-    ]),
-  ].filter((p) => !MISSING_PAGES.has(p));
+  // Set elimina duplicatas.
+  const staticPaths = [...new Set(publicSitemapPaths())];
 
   const staticEntries = staticPaths.map((pathname) =>
     toEntry(

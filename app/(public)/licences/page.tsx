@@ -1,243 +1,296 @@
 import type { Metadata } from "next";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { ArrowDown, Code2, ExternalLink, FileText, Scale, ShieldCheck, Sparkles, Wrench, type LucideIcon } from "lucide-react";
+import { LICENSE_LABEL, formatReviewed, type LicenseId } from "@/features/institutional/lib/licenses";
 import {
-  ExternalLink,
-  FileText,
-  Scale,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import { licenses, visualAssets } from "./licenses";
-import { Navbar } from "@/components/UI/Navbar";
-import { Footer } from "@/components/UI/Footer";
+  LICENSES_SOURCE_URL,
+  getLicensesPageData,
+  type DependencyCard,
+} from "@/features/institutional/lib/licenses.server";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import PageHero from "@/components/layout/PageHero";
+import {
+  ButtonLink,
+  Callout,
+  Card,
+  Chip,
+  Kicker,
+  Prose,
+  Reveal,
+  Section,
+  StickerTag,
+  type Tone,
+} from "@/components/stage";
+import { IconTile, extProps } from "@/features/institutional/components/public/PublicKit";
 
 export const metadata: Metadata = {
   title: "Licenças",
-  description:
-    "Licenças e atribuições das bibliotecas e projetos de código aberto utilizados pelo RoboStage.",
+  description: "Licenças e atribuições das bibliotecas e projetos de código aberto utilizados pelo RoboStage.",
 };
 
-function LicenseIcon({ license }: { license: string }) {
-  if (license.includes("MIT")) {
-    return <Scale className="size-5" />;
-  }
+const LICENSE_META: Record<LicenseId, { icon: LucideIcon; tone: Tone }> = {
+  MIT: { icon: Scale, tone: "primary" },
+  ISC: { icon: FileText, tone: "secondary" },
+  "Apache-2.0": { icon: ShieldCheck, tone: "accent" },
+  "MPL-2.0": { icon: FileText, tone: "primary" },
+  "BSD-2-Clause": { icon: Scale, tone: "secondary" },
+  "BSD-3-Clause": { icon: Scale, tone: "accent" },
+  Outra: { icon: Sparkles, tone: "primary" },
+};
 
-  if (license.includes("ISC")) {
-    return <FileText className="size-5" />;
-  }
+const anchor = (name: string) => `licenca-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
-  if (license.includes("Apache")) {
-    return <ShieldCheck className="size-5" />;
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
   }
+};
 
-  return <Sparkles className="size-5" />;
+function GroupHeading({ icon, tone, title, subtitle }: { icon: LucideIcon; tone: Tone; title: string; subtitle: string }) {
+  return (
+    <div className="mb-6 flex items-center gap-4">
+      <IconTile icon={icon} tone={tone} />
+      <div>
+        <h2 className="stage-display text-2xl sm:text-3xl">{title}</h2>
+        <p className="text-sm text-base-content/60">{subtitle}</p>
+      </div>
+    </div>
+  );
 }
 
+function LinkButton({ href, children, tone = "ghost" }: { href: string; children: React.ReactNode; tone?: "ghost" | "primary" }) {
+  return (
+    <ButtonLink
+      href={href}
+      {...extProps(href)}
+      tone={tone}
+      size="sm"
+      shape={tone === "ghost" ? "rounded" : "corner"}
+      iconRight={<ExternalLink className="size-4" aria-hidden />}
+    >
+      {children}
+    </ButtonLink>
+  );
+}
+
+function DependencyGrid({ dependencies, licenseUrl }: { dependencies: DependencyCard[]; licenseUrl: string }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {dependencies.map((dependency, i) => (
+        <Reveal key={dependency.name} delay={(i % 2) * 60} className="h-full">
+          <Card corner interactive className="flex h-full flex-col border border-base-300">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="truncate font-mono text-base font-bold">{dependency.name}</h3>
+                <p className="mt-1 text-sm text-base-content/60">{dependency.author}</p>
+              </div>
+              <StickerTag size="sm" shadow={false} className="shrink-0">
+                {dependency.license}
+              </StickerTag>
+            </div>
+
+            <p className="mt-3 flex-1 text-sm leading-6 text-base-content/70">{dependency.description}</p>
+
+            <div className="-ml-3 mt-4 flex flex-wrap gap-1">
+              <LinkButton href={dependency.repository}>{host(dependency.repository) === "npmjs.com" ? "npm" : "Repositório"}</LinkButton>
+              <LinkButton href={licenseUrl}>Licença</LinkButton>
+            </div>
+          </Card>
+        </Reveal>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Página de licenças montada a partir do `.github/LICENSES.md` (fonte única).
+ * O arquivo é lido no build (página estática): editar o LICENSES.md atualiza
+ * a página no próximo deploy. Ver features/institutional/lib/licenses.ts.
+ */
 export default function LicensesPage() {
-  const totalDependencies =
-    Object.values(licenses).reduce(
-      (total, dependencies) => total + dependencies.length,
-      0,
-    ) + 1;
+  const data = getLicensesPageData();
+  const { groups, visualAssets, snippets, markdown } = data;
+  const totalDependencies = new Set(groups.flatMap((g) => g.dependencies.map((d) => d.name))).size;
+  const reviewed = formatReviewed(data.reviewed);
 
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-base-100">
-        {/* Hero */}
-        <section className="border-b border-base-300 bg-base-200">
-          <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8">
-            <div className="max-w-3xl">
-              <div className="mb-5 flex items-center gap-2">
-                <span className="badge badge-primary badge-outline">
-                  Open Source
-                </span>
+      <main className="min-h-screen overflow-x-clip bg-base-100">
+        <PageHero
+          kicker="OPEN SOURCE"
+          title="Licenças"
+          highlight="e créditos."
+          highlightTone="secondary"
+          description="O RoboStage utiliza diversos projetos de código aberto e ferramentas de terceiros. Esta página apresenta as bibliotecas utilizadas e suas respectivas licenças, a partir do arquivo LICENSES.md do repositório."
+          actions={
+            <>
+              <ButtonLink href="#licencas" size="lg" iconRight={<ArrowDown size={18} aria-hidden />}>
+                Ver as licenças
+              </ButtonLink>
+              <ButtonLink href={LICENSES_SOURCE_URL} {...extProps(LICENSES_SOURCE_URL)} size="lg" tone="outline" iconRight={<ExternalLink size={16} aria-hidden />}>
+                LICENSES.md
+              </ButtonLink>
+            </>
+          }
+          footer={
+            <>
+              <Chip active>{totalDependencies} dependências</Chip>
+              {groups.map((g) => (
+                <a key={g.title} href={`#${anchor(g.title)}`} className="rounded-tl-md rounded-br-md">
+                  <Chip className="hover:border-primary hover:text-primary">
+                    {LICENSE_LABEL[g.license]} · {g.dependencies.length}
+                  </Chip>
+                </a>
+              ))}
+              {visualAssets.length > 0 && (
+                <a href="#recursos-visuais" className="rounded-tl-md rounded-br-md">
+                  <Chip className="hover:border-primary hover:text-primary">Recursos visuais · {visualAssets.length}</Chip>
+                </a>
+              )}
+            </>
+          }
+        />
 
-                <span className="badge badge-ghost">
-                  {totalDependencies} dependências
-                </span>
-              </div>
+        <Section id="licencas" tone="muted" edgeTop="torn" innerClassName="py-16">
+          <div className="mx-auto max-w-6xl space-y-16">
+            {groups.length === 0 && (
+              <Callout type="warning" title="Lista indisponível">
+                <p>
+                  Não foi possível ler o arquivo de licenças nesta versão do site. Consulte o{" "}
+                  <a className="link" href={LICENSES_SOURCE_URL} {...extProps(LICENSES_SOURCE_URL)}>
+                    LICENSES.md no GitHub
+                  </a>
+                  .
+                </p>
+              </Callout>
+            )}
 
-              <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-                Licenças e créditos
-              </h1>
+            {groups.map((group) => {
+              const { icon, tone } = LICENSE_META[group.license];
+              const app = group.dependencies.filter((d) => !d.dev);
+              const dev = group.dependencies.filter((d) => d.dev);
+              return (
+                <section key={group.title} id={anchor(group.title)} className="scroll-mt-24">
+                  <Reveal>
+                    <GroupHeading
+                      icon={icon}
+                      tone={tone}
+                      title={LICENSE_LABEL[group.license]}
+                      subtitle={`${group.dependencies.length} ${group.dependencies.length === 1 ? "dependência" : "dependências"}`}
+                    />
+                  </Reveal>
 
-              <p className="mt-5 text-lg leading-8 text-base-content/70">
-                O RoboStage utiliza diversos projetos de código aberto e
-                ferramentas de terceiros. Esta página apresenta as bibliotecas
-                utilizadas e suas respectivas licenças.
-              </p>
-            </div>
-          </div>
-        </section>
+                  {app.length > 0 && <DependencyGrid dependencies={app} licenseUrl={group.licenseUrl} />}
 
-        {/* Content */}
-        <section className="mx-auto max-w-6xl px-6 py-12 lg:px-8">
-          <div className="space-y-12">
-            {Object.entries(licenses).map(([licenseName, dependencies]) => (
-              <section key={licenseName}>
-                <div className="mb-5 flex items-center gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-content">
-                    <LicenseIcon license={licenseName} />
-                  </div>
+                  {dev.length > 0 && (
+                    <div className={app.length > 0 ? "mt-8" : undefined}>
+                      <Kicker className="mb-4 inline-flex items-center gap-2 text-base-content/50">
+                        <Wrench size={13} aria-hidden /> / DESENVOLVIMENTO E TESTES
+                      </Kicker>
+                      <DependencyGrid dependencies={dev} licenseUrl={group.licenseUrl} />
+                    </div>
+                  )}
+                </section>
+              );
+            })}
 
-                  <div>
-                    <h2 className="text-2xl font-bold">{licenseName}</h2>
-
-                    <p className="text-sm text-base-content/60">
-                      {dependencies.length}{" "}
-                      {dependencies.length === 1
-                        ? "dependência"
-                        : "dependências"}
-                    </p>
-                  </div>
-                </div>
+            {/* Recursos visuais */}
+            {visualAssets.length > 0 && (
+              <section id="recursos-visuais" className="scroll-mt-24">
+                <Reveal>
+                  <GroupHeading icon={Sparkles} tone="accent" title="Recursos visuais" subtitle="Atribuição específica" />
+                </Reveal>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  {dependencies.map((dependency) => (
-                    <article
-                      key={dependency.name}
-                      className="card border border-base-300 bg-base-100 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-                    >
-                      <div className="card-body">
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <h3 className="font-mono text-base font-bold">
-                              {dependency.name}
-                            </h3>
-
-                            <p className="mt-1 text-sm text-base-content/60">
-                              {dependency.author}
-                            </p>
-                          </div>
-
-                          <span className="badge badge-outline shrink-0">
-                            {dependency.license}
-                          </span>
+                  {visualAssets.map((asset, i) => (
+                    <Reveal key={asset.title} delay={(i % 2) * 60} className="h-full">
+                      <Card featured className="flex h-full flex-col gap-4 border border-base-300">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <h3 className="font-mono text-base font-bold">{asset.title}</h3>
+                          {asset.attribution && (
+                            <StickerTag tone="warning" size="sm" rotate={-3}>
+                              {asset.attribution}
+                            </StickerTag>
+                          )}
                         </div>
 
-                        <p className="mt-3 text-sm leading-6 text-base-content/70">
-                          {dependency.description}
-                        </p>
+                        <p className="max-w-3xl flex-1 text-sm leading-6 text-base-content/70">{asset.description}</p>
 
-                        {dependency.repository && (
-                          <div className="card-actions mt-4">
-                            <a
-                              href={dependency.repository}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn-sm btn-ghost"
-                            >
-                              Repositório
-                              <ExternalLink className="size-4" />
-                            </a>
-
-                            {dependency.official && (
-                              <a
-                                href={dependency.official}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn btn-sm btn-ghost"
-                              >
-                                Licença
-                                <ExternalLink className="size-4" />
-                              </a>
-                            )}
+                        {asset.links.length > 0 && (
+                          <div className="-ml-3 flex flex-wrap gap-1">
+                            {asset.links.map((href, j) => (
+                              <LinkButton key={href} href={href} tone={j === 0 ? "primary" : "ghost"}>
+                                {j === 0 ? "Site oficial" : host(href)}
+                              </LinkButton>
+                            ))}
                           </div>
                         )}
-                      </div>
-                    </article>
+                      </Card>
+                    </Reveal>
                   ))}
                 </div>
               </section>
-            ))}
+            )}
 
-            {/* Visual Assets */}
-            <section>
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-content">
-                  <Sparkles className="size-5" />
-                </div>
-
-                <div>
-                  <h2 className="text-2xl font-bold">Recursos visuais</h2>
-
-                  <p className="text-sm text-base-content/60">
-                    Atribuição específica
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {visualAssets.map((asset) => (
-                  <article
-                    key={asset.name}
-                    className="card border border-base-300 bg-base-100 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-                  >
-                    <div className="card-body flex flex-col gap-4">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                          <h3 className="font-mono text-base font-bold">
-                            {asset.name}
-                          </h3>
-
-                          <p className="mt-1 text-sm text-base-content/60">
-                            {asset.author}
-                          </p>
-                        </div>
-
-                        <span className="badge badge-warning">
-                          {asset.license}
-                        </span>
+            {/* Trechos de código */}
+            {snippets.length > 0 && (
+              <section id="trechos-de-codigo" className="scroll-mt-24">
+                <Reveal>
+                  <GroupHeading icon={Code2} tone="secondary" title="Trechos de código" subtitle="Algoritmos adaptados de fontes públicas" />
+                </Reveal>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {snippets.map((s) => (
+                    <Card key={s.name} corner className="border border-base-300">
+                      <h3 className="font-mono text-base font-bold">{s.name}</h3>
+                      <div className="mt-2 text-sm leading-6 text-base-content/70 [&_code]:font-mono [&_code]:text-xs">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{s.text}</ReactMarkdown>
                       </div>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            )}
 
-                      <p className="mt-3 max-w-3xl text-sm leading-6 text-base-content/70">
-                        {asset.description}
-                      </p>
-
-                      <div className="card-actions mt-4">
-                        <a
-                          href={asset.official}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-sm btn-primary"
-                        >
-                          Site oficial
-                          <ExternalLink className="size-4" />
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            {/* Notice */}
-            <section className="alert border border-base-300 bg-base-200">
-              <ShieldCheck className="size-6 shrink-0" />
-
-              <div>
-                <h2 className="font-bold">Sobre estas licenças</h2>
-
-                <p className="mt-1 text-sm leading-6 text-base-content/70">
-                  As licenças apresentadas nesta página pertencem aos
-                  respectivos autores e organizações. Elas não transferem
-                  propriedade sobre o código, marcas, logotipos ou outros
-                  direitos de propriedade intelectual de terceiros para o
-                  RoboStage.
+            {/* Aviso */}
+            <Reveal>
+              <Callout type="info" title="Sobre estas licenças">
+                <p>
+                  As licenças apresentadas nesta página pertencem aos respectivos autores e organizações. Elas não transferem propriedade
+                  sobre o código, marcas, logotipos ou outros direitos de propriedade intelectual de terceiros para o RoboStage. O texto
+                  de referência, em inglês, é o LICENSES.md abaixo.
                 </p>
-              </div>
-            </section>
+              </Callout>
+            </Reveal>
 
-            {/* Footer information */}
-            <footer className="border-t border-base-300 pt-8">
-              <div className="flex flex-col gap-3 text-sm text-base-content/60 sm:flex-row sm:items-center sm:justify-between">
-                <p>Última revisão: setembro de 2026.</p>
+            {/* Documento completo */}
+            {markdown && (
+              <details id="documento" className="group scroll-mt-24 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-bold [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2">
+                    <FileText size={18} aria-hidden /> Documento completo (LICENSES.md, em inglês)
+                  </span>
+                  <span className="text-sm font-normal text-base-content/60 group-open:hidden">Mostrar</span>
+                  <span className="hidden text-sm font-normal text-base-content/60 group-open:inline">Ocultar</span>
+                </summary>
+                <div className="border-t border-base-300 px-5 py-6">
+                  <Prose size="sm" className="max-w-none">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+                  </Prose>
+                </div>
+              </details>
+            )}
 
-                <p>RoboStage © {new Date().getFullYear()}</p>
-              </div>
+            <footer className="flex flex-col gap-3 border-t border-dashed border-base-300 pt-8 text-sm text-base-content/60 sm:flex-row sm:items-center sm:justify-between">
+              <Kicker className="text-[10px]">{reviewed ? `Última revisão: ${reviewed}` : "Revisão: ver LICENSES.md"}</Kicker>
+              <p>RoboStage © {new Date().getFullYear()}</p>
             </footer>
           </div>
-        </section>
+        </Section>
       </main>
       <Footer />
     </>

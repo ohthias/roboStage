@@ -52,6 +52,8 @@ export const tests = pgTable("tests", {
   mode: testModeEnum("mode").notNull().default("runs"),
   season: text("season"),
   status: text("status").notNull().default("draft"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  reopenedAt: timestamp("reopened_at", { withTimezone: true }),
   config: jsonb("config").notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -77,7 +79,7 @@ export const testExecutions = pgTable("test_executions", {
   notes: text("notes"),
   results: jsonb("results").notNull().default({}),
   // Sessão de treino em que a execução aconteceu (vínculo automático com a
-  // sessão em andamento da equipe; ver utils/stagebook/training-core.ts).
+  // sessão em andamento da equipe; ver features/stagebook/lib/training-core.ts).
   trainingSessionId: uuid("training_session_id").references(() => trainingSessions.id, {
     onDelete: "set null",
   }),

@@ -1,0 +1,231 @@
+import type { LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
+
+/** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
+export type NavMenuItem = {
+  nome: string;
+  path: string;
+  icon: LucideIcon;
+  description?: string;
+  new?: boolean;
+  update?: boolean;
+};
+
+export type NavMenuGroup = {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+  new?: boolean;
+  update?: boolean;
+  items: NavMenuItem[];
+};
+
+/** Item de menu com URL absoluta (usado fora das competições e na renderização). */
+export type NavLinkItem = Omit<NavMenuItem, "path"> & { href: string };
+
+export type NavLinkGroup = Omit<NavMenuGroup, "items"> & { items: NavLinkItem[] };
+
+export const NAVIGATION = {
+  fll: {
+    label: "FLL",
+    scorePath: "score",
+    options: [
+      { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false, update: false },
+      { nome: "Future Edition", path: "future-edition", icon: Gamepad2 },
+    ],
+    menus: [
+      {
+        key: "tools",
+        label: "Ferramentas",
+        icon: ToolCase,
+        items: [
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Reavaliação de conceitos por meio de flashcards", update: false },
+          { nome: "Rúbrica de Avaliação", path: "rubric", icon: NotepadText, description: "Ferramenta de avaliação interativa para competições de robótica" },
+          { nome: "Mapa de Empatia", path: "empathy-map", icon: UserSearch, description: "Ferramenta para análise de empatia com o profissional alvo", new: false, update: false },
+          { nome: "Timers", path: "timers", icon: Clock, description: "Temporizadores para auxiliar na gestão do tempo durante os treinos", update: false },
+          { nome: "Partiu Mesa!", path: "partiu-mesa", icon: MonitorDot, description: "Simulador de simples para teste de saídas. Para análise de desempenho do robô durante um teste de saída." },
+          { nome: "Anatix", path: "anatix", icon: Activity, description: "Telemetria em tempo real do robô LEGO com Pybricks, por Bluetooth ou cabo USB" },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist de verificação de itens para competições, seja para preparação ou para avaliação pós-evento." },
+        ],
+      },
+      {
+        key: "resources",
+        label: "Recursos",
+        icon: BookOpen,
+        items: [
+          { nome: "Documentações", path: "docs", icon: BookOpen, description: "Documentação das temporadas da liga", update: true },
+          { nome: "Guia de Missões", path: "docs/missions-guide", icon: BookCopy, description: "Guia de missões da FLL Challenge", new: false },
+          { nome: "Iniciantes da Challenge", path: "begins", icon: School, description: "FLL para equipes iniciantes" },
+          { nome: "Iniciantes da Explore", path: "explore", icon: Telescope, description: "FLL Explore para equipes iniciantes" },
+        ],
+      },
+    ] satisfies NavMenuGroup[],
+    seasons: [
+      { key: "bioglow", name: "BIOGLOW", period: "2026/2027", icon: Leaf },
+      { key: "unearthed", name: "UNEARTHED", period: "2025/2026", icon: Pickaxe },
+      { key: "submerged", name: "SUBMERGED", period: "2024/2025", icon: Fish },
+      { key: "masterpiece", name: "MASTERPIECE", period: "2023/2024", icon: Palette },
+    ],
+  },
+  ftc: {
+    label: "FTC",
+    scorePath: "score",
+    options: [
+      { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: true, update: false },
+      { nome: "QuickScout", path: "scouting", icon: Radar, new: true },
+    ],
+    menus: [
+      {
+        key: "tools",
+        label: "Ferramentas",
+        icon: ToolCase,
+        items: [
+          { nome: "Timers", path: "timers", icon: Clock, description: "Controle o tempo de cada etapa da partida e treine no ritmo da competição.", update: true },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Revise conceitos, memorize regras e desafie seus conhecimentos com flashcards interativos.", new: true },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Da oficina à arena: confira os preparativos e não deixe nenhum detalhe para trás.", new: true },
+          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cada segundo conta: cronometre ciclos, registre falhas, compare tentativas e aprimore a eficiência do seu robô.", new: true },
+        ],
+      },
+      {
+        key: "resources",
+        label: "Recursos",
+        icon: BookOpen,
+        items: [
+          { nome: "Arena BIOBUZZ", path: "arena", icon: Flower2, description: "Elementos da arena desta temporada e como pontuar em cada um",},
+          { nome: "Documentações", path: "docs", icon: BookCopy, description: "Consulte manuais, regras, especificações da arena e atualizações oficiais da temporada." },
+          { nome: "Award Explorer", path: "awards", icon: Trophy, description: "Conheça os prêmios, compreenda seus critérios e descubra como destacar o trabalho da sua equipe.", new: true },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Crie fichas, relatórios e documentos personalizados para sua equipe em poucos cliques.", new: true },
+        ],
+      },
+    ] satisfies NavMenuGroup[],
+  },
+  obr: {
+  label: "OBR",
+  scorePath: "score",
+  options: [
+    {
+      nome: "QuickBrick Studio",
+      path: "quickbrick",
+      icon: Cuboid,
+      update: true,
+    },
+  ],
+  menus: [
+    {
+      key: "resgate",
+      label: "Resgate",
+      icon: Bot,
+      items: [
+        {
+          nome: "Anatix",
+          // A página /obr/anatix não existe (o guia de Pybricks é da FLL);
+          // o Anatix com Arduino, usado na OBR, fica em /anatix.
+          path: "/anatix",
+          icon: Activity,
+          description: "Monitore e analise os dados do seu robô em tempo real.",
+        },
+        {
+          nome: ".BUG: Seguidor de Linha",
+          path: "resgate/seguidor-de-linha",
+          icon: Bug,
+          description: "Aprenda, experimente e desenvolva seguidores de linha.",
+        },
+        {
+          nome: ".BUG: Desafios do Resgate",
+          path: "resgate/desafios",
+          icon: Bug,
+          description: "Explore soluções para os obstáculos da arena.",
+        },
+      ],
+    },
+    {
+      key: "artistica",
+      label: "Artística",
+      icon: Theater,
+      items: [
+        {
+          nome: "Rubrica de Avaliação",
+          path: "artistica/rubric",
+          icon: NotepadText,
+          description: "Avalie sua apresentação e identifique melhorias.",
+        },
+      ],
+    },
+    {
+      key: "teorica",
+      label: "Teórica",
+      icon: GraduationCap,
+      items: [
+        {
+          nome: "Provas e Gabaritos",
+          path: "teorica/provas",
+          icon: FileText,
+          description: "Explore provas e gabaritos de edições anteriores.",
+        },
+        {
+          nome: "Simulados",
+          path: "teorica/testes",
+          icon: BrainCircuit,
+          description: "Teste seus conhecimentos e acompanhe sua evolução.",
+        },
+      ],
+    },
+    {
+      key: "tools",
+      label: "Preparação",
+      icon: ToolCase,
+      items: [
+        {
+          nome: "Recall",
+          path: "recall",
+          icon: MessageSquare,
+          description: "Revise conceitos com flashcards interativos.",
+          update: true,
+        },
+        {
+          nome: "Timers",
+          path: "timers",
+          icon: Clock,
+          description: "Cronometre treinos, testes e desafios.",
+          update: true,
+        },
+        {
+          nome: "Confia, mas confira!",
+          path: "cheklist",
+          icon: ListCheck,
+          description: "Organize sua equipe antes, durante e após a competição.",
+        },
+        {
+          nome: "Documentação",
+          path: "docs",
+          icon: BookOpen,
+          description: "Consulte regras, manuais e materiais de apoio.",
+        },
+      ],
+    },
+  ] satisfies NavMenuGroup[],
+},
+};
+
+/** Links simples exibidos fora das competições. */
+export const NAVIGATION_MAIN_LINKS = [
+  { href: "/about", label: "Sobre", new: false },
+  { href: "/roboticar", label: "Roboticar", new: false },
+  { href: "/news", label: "Notícias", icon: NotepadText, new: false, update: false },
+  { href: "/help", label: "Ajuda", icon: MessageSquare, new: false },
+];
+
+export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
+  {
+    key: "platforms",
+    label: "Plataforma",
+    icon: LayoutGrid,
+    items: [
+      { nome: "Anatix", href: "/anatix", icon: ChartLine, description: "Análise e visualização de dados em tempo real" },
+      { nome: "LabTest", href: "/labtest", icon: MonitorDot, description: "Transforme seus testes em resultados concretos com gráficos e análises" },
+      { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },
+      { nome: "Equipes", href: "/equipe", icon: Users, description: "Gerencie e visualize as equipes participantes das competições" },
+      { nome: "ShowLive", href: "/showlive", icon: Telescope, description: "Crie eventos de robótica do seu jeito e compartilhe com o mundo" },
+    ],
+  },
+];

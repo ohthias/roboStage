@@ -1,16 +1,15 @@
 // ---------------------------------------------------------------------------
 // /dashboard/labtest/[id]/edit
-// Edita os dados de organização do teste: nome, descrição, pasta, tags e
-// marco. A configuração (modo, missões, parâmetros) não muda aqui, para não
-// invalidar as execuções já registradas.
+// Edita os dados de organização e o estado do teste. A configuração (modo,
+// missões, parâmetros) não muda aqui, para não invalidar execuções registradas.
 // ---------------------------------------------------------------------------
 
 import { notFound } from "next/navigation";
-import { getResourceTags } from "@/utils/stagebook/actions/tags";
-import { getResourceMilestone } from "@/utils/stagebook/actions/milestones";
-import { getModeMeta, summarizeConfig } from "@/utils/labtest/catalog";
-import { getTestEditData } from "../../actions";
-import { EditTestForm } from "./edit-form";
+import { getResourceTags } from "@/features/stagebook/actions/tags";
+import { getResourceMilestone } from "@/features/stagebook/actions/milestones";
+import { getModeMeta, summarizeConfig } from "@/features/labtest/lib/catalog";
+import { getTestEditData } from "@/features/labtest/actions/labtest";
+import { EditTestForm } from "@/features/labtest/components/edit/edit-form";
 
 export const metadata = { title: "Editar teste · LabTest" };
 
@@ -43,6 +42,9 @@ export default async function EditTestPage({
         description: test.description,
         folderId: test.folderId,
         season: test.season,
+        status: test.status,
+        completedAt: test.completedAt?.toISOString() ?? null,
+        reopenedAt: test.reopenedAt?.toISOString() ?? null,
         createdAt: test.createdAt,
         modeLabel: getModeMeta(test.mode).label,
         configSummary: summarizeConfig(test.mode, test.config),

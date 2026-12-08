@@ -1,14 +1,20 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { testExecutions } from "@/db/schema";
+import { tests, testExecutions } from "@/db/schema";
 import {
   createTest,
   createTestExecution,
   deleteTest,
   listTests,
-} from "@/app/(protected)/dashboard/labtest/new/actions";
-import { getLabTestViewData } from "@/app/(protected)/dashboard/labtest/actions";
+  updateLabTestStatus,
+  updateTestStatus,
+} from "@/features/labtest/actions/create";
+import {
+  getLabTestViewData,
+  updateTestCompletion,
+  updateTestDetails,
+} from "@/features/labtest/actions/labtest";
 import { call } from "./helpers/actions";
 import { actAs } from "./helpers/context";
 import { applySchema, createTeam, createUser } from "./helpers/db";
@@ -32,6 +38,59 @@ beforeAll(async () => {
 });
 
 describe("createTestExecution", () => {
+  it("bloqueia lançamentos após concluir e exige 2 dias e o nome para reabrir", async () => {
+    actAs("user_ana");
+    const test = await call(createTest(customTest));
+    await call(updateTestCompletion(test.id, "complete"));
+
+    await expect(
+      call(updateLabTestStatus({ testId: test.id, status: "em_andamento" })),
+    ).rejects.toThrow("está concluído");
+    await expect(
+      call(createTestExecution({ testId: test.id, results: { leitura: 1 } })),
+    ).rejects.toThrow("está concluído");
+    await expect(
+      call(updateTestCompletion(test.id, "reopen", test.name)),
+    ).rejects.toThrow("após permanecer concluído por 2 dias");
+
+    await db
+      .update(tests)
+      .set({ completedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) })
+      .where(eq(tests.id, test.id));
+    await expect(
+      call(updateTestCompletion(test.id, "reopen", "Nome incorreto")),
+    ).rejects.toThrow("nome do teste");
+
+    const reopened = await call(updateTestCompletion(test.id, "reopen", test.name));
+    expect(reopened.status).toBe("reaberto");
+    expect(reopened.reopenedAt).toBeInstanceOf(Date);
+    await expect(
+      call(createTestExecution({ testId: test.id, results: { leitura: 1 } })),
+    ).resolves.toMatchObject({ executionNumber: 1 });
+  });
+
+  it("torna Cancelado irreversível, bloqueia lançamentos e permite editar dados", async () => {
+    actAs("user_ana");
+    const test = await call(createTest(customTest));
+    await call(updateTestStatus(test.id, "cancelado"));
+
+    await expect(
+      call(createTestExecution({ testId: test.id, results: { leitura: 1 } })),
+    ).rejects.toThrow("cancelado");
+    await expect(
+      call(updateTestStatus(test.id, "planejamento")),
+    ).rejects.toThrow("não pode ter o estado alterado");
+    await expect(
+      call(updateTestCompletion(test.id, "complete")),
+    ).rejects.toThrow("cancelado");
+    await expect(
+      call(updateLabTestStatus({ testId: test.id, status: "em_andamento" })),
+    ).rejects.toThrow("não pode ter o estado alterado");
+    await expect(
+      call(updateTestDetails(test.id, { name: "Sensor cancelado" })),
+    ).resolves.toMatchObject({ name: "Sensor cancelado" });
+  });
+
   it("numera em sequência mesmo com lançamentos simultâneos", async () => {
     actAs("user_ana");
     const test = await call(createTest(customTest));

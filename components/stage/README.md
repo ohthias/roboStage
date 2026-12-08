@@ -61,29 +61,29 @@ import { Button, SectionTitle, MissionScorer } from "@/components/stage";
 
 | Hoje | Na Stage UI | Observação |
 |---|---|---|
-| `components/UI/Logo.tsx` | `Logo` | Mesma API (`logoSize`, `redirectIndex`), agora com `next/link`. |
-| `components/home/shared.tsx` → `SectionTitle` | `SectionTitle` | Mesma API e visual; aceita também `highlightTone`. |
-| `components/home/shared.tsx` → `AnimatedBackground` | `AnimatedBackground` | Mesmo CSS (`rs-*`). |
-| `components/UI/Modal/BaseModal.tsx` | `Modal` | Mesma API (`open`, `onClose`, `title`, `description`, `size`, `footer`). |
-| `components/UI/Accordion.tsx` | `Accordion` | Mesma API (`items: {title, content}`), com animação. |
+| `components/ui/Logo.tsx` | `Logo` | Mesma API (`logoSize`, `redirectIndex`), agora com `next/link`. |
+| `components/site/home/shared.tsx` → `SectionTitle` | `SectionTitle` | Mesma API e visual; aceita também `highlightTone`. |
+| `components/site/home/shared.tsx` → `AnimatedBackground` | `AnimatedBackground` | Mesmo CSS (`rs-*`). |
+| `components/ui/modal/BaseModal.tsx` | `Modal` | Mesma API (`open`, `onClose`, `title`, `description`, `size`, `footer`). |
+| `components/ui/Accordion.tsx` | `Accordion` | Mesma API (`items: {title, content}`), com animação. |
 | `app/context/ToastContext.tsx` | `ToastProvider` + `useToast()` | Mesmo `addToast(message, type, duration)`; ganha título, ação, `promise()`, pausa no hover e barra de tempo. |
-| `components/UI/Modal/ModalConfirm.tsx` | `ConfirmModal` ou `useConfirm()` | Sem ref: `if (await confirm({ title })) …`; aceita ação assíncrona e `requireText`. |
-| `components/UI/Modal/ModalAlert.tsx` | `AlertModal` | |
-| `components/UI/Modal/ModalInput.tsx` | `InputModal` | Com `validate`. |
-| `components/UI/Modal/ModalPoints.tsx`, `components/Timers/CompletionModal.tsx` | `ResultModal` | Pontuação grande, detalhamento e selo de recorde. |
+| `components/ui/modal/ModalConfirm.tsx` | `ConfirmModal` ou `useConfirm()` | Sem ref: `if (await confirm({ title })) …`; aceita ação assíncrona e `requireText`. |
+| `components/ui/modal/ModalAlert.tsx` | `AlertModal` | |
+| `components/ui/modal/ModalInput.tsx` | `InputModal` | Com `validate`. |
+| `components/ui/modal/ModalPoints.tsx`, `components/competitions/shared/timers/CompletionModal.tsx` | `ResultModal` | Pontuação grande, detalhamento e selo de recorde. |
 | `components/dashboard/create-project-modal.tsx` | `StepsModal` | Assistente em etapas. |
-| `components/QuickBrick/FerramentasSection.tsx` → `FerramentaCard` | `FeatureCard` | Mesmo visual e acessibilidade (link esticado, aba "Abrir ferramenta"); ganhou `tone`. |
-| `components/UI/MessageCard.tsx` | `Toast` | Usava verde/vermelho fixos do Tailwind; agora usa os tokens do tema. |
-| `components/UI/Cards/CardDefault.tsx` | `Card` + `CardHeader` | |
-| `components/UI/Cards/CardSeason.tsx` | `SeasonCard` | |
-| `components/UI/Cards/EventCardSkeleton.tsx` | `EventCard` / `EventCardSkeleton` | |
-| `components/UI/panel-kit.tsx` | `PanelSection`, `SwitchRow`, `Button` | `ToggleRow` → `SwitchRow` (usa o `toggle` do daisyUI e é acessível). |
-| `components/Timers/TimerCircle.tsx` + `ControlBar.tsx` | `TimerDial` + `TimerControls` | |
-| `components/Rubric/IndicatorRow.tsx` (botões de nível) | `RubricLevelPicker` | Mesmo `LEVEL_LABELS`. |
+| `components/quickbrick/FerramentasSection.tsx` → `FerramentaCard` | `FeatureCard` | Mesmo visual e acessibilidade (link esticado, aba "Abrir ferramenta"); ganhou `tone`. |
+| `components/ui/MessageCard.tsx` | `Toast` | Usava verde/vermelho fixos do Tailwind; agora usa os tokens do tema. |
+| `components/ui/cards/CardDefault.tsx` | `Card` + `CardHeader` | |
+| `components/ui/cards/CardSeason.tsx` | `SeasonCard` | |
+| `components/ui/cards/EventCardSkeleton.tsx` | `EventCard` / `EventCardSkeleton` | |
+| `components/ui/panel-kit.tsx` | `PanelSection`, `SwitchRow`, `Button` | `ToggleRow` → `SwitchRow` (usa o `toggle` do daisyUI e é acessível). |
+| `components/competitions/shared/timers/TimerCircle.tsx` + `ControlBar.tsx` | `TimerDial` + `TimerControls` | |
+| `components/competitions/fll/rubric/IndicatorRow.tsx` (botões de nível) | `RubricLevelPicker` | Mesmo `LEVEL_LABELS`. |
 | `components/dashboard/sidebar.tsx` | `Sidebar` | Recebe `user` por props (passe o `useUser()` da Clerk). |
 | `components/dashboard/banner.tsx` | `DashboardBanner` | |
 | `components/dashboard/recent-projects.tsx` | `ProjectCard` | |
-| Pontuador FLL | `MissionScorer` | Lê o formato de `public/data/missions.json` (`switch`, opções, `range`, sub-missões). Confira `scoreTask` com a regra do pontuador atual antes de trocar. |
+| Pontuador FLL | `MissionScorer` | Lê o formato de `data/leagues/fll/seasons/*.json` (`switch`, opções, `range`, sub-missões). Confira `scoreTask` com a regra do pontuador atual antes de trocar. |
 
 ## Notas sobre os cards
 
@@ -245,7 +245,7 @@ As intensidades ficam em variáveis CSS (`--stage-noise-opacity`, `--stage-paper
 ## Imagens e vídeos
 
 ```tsx
-<StageImage src="/images/fll/fll_about.jpg" alt="Equipe na mesa" frame="polaroid" tape tilt={-3} caption="Round 2" />
+<StageImage src="/images/competitions/fll/fll_about.jpg" alt="Equipe na mesa" frame="polaroid" tape tilt={-3} caption="Round 2" />
 <StageImage src="…" alt="…" frame="card" effect="duotone" tone="secondary" badge="FLL" />
 <MediaGrid layout="bento" items={[{ src, alt }, …]} />
 <ImageGallery columns={4} items={[{ src, alt, caption, credit }, …]} />
@@ -286,6 +286,64 @@ As intensidades ficam em variáveis CSS (`--stage-noise-opacity`, `--stage-paper
 - `Typewriter` e `CountdownCard` só rodam visíveis (o countdown também para com a aba escondida).
 - `MediaHero`/`StageVideo ambient` usam `AmbientVideo`: baixa só perto da tela, pausa fora, fica no poster com "reduzir movimento".
 - framer-motion via `LazyMotion` (`core/lazy-motion.tsx`): os recursos baixam depois da hidratação.
-- `rs-glow` usa gradiente, não `filter: blur(90px)`.
+- `rs-glow` usa gradiente, não `filter: blur(90px)` (o `features/home/components/home.css` não redefine mais o desfoque).
+- A pausa fora da tela usa `[data-paused]:is(…)` e `[data-paused] :is(…)`: só os elementos animados recalculam o estilo, não a seção inteira.
 - `Reveal`: transição nos dois estados, não esconde o que já está na tela ao carregar, `threshold: 0`, blur de 6px, visível na impressão. `Stagger` limita o atraso a 5 passos.
 - Menos movimento: o pedido do sistema para os enfeites e deixa o marquee 3× mais lento. `<html data-motion="full">` anima tudo; `data-motion="off"` desliga tudo.
+- `BackgroundStars` é de servidor: 3 camadas de `box-shadow` com posições fixas (antes eram 100 `<div>` com `Math.random()` e erro de hidratação).
+- Nunca defina um componente dentro do render de outro (`const Row = () => …` e depois `<Row />`): ele é desmontado e montado de novo a cada render. Chame como função (`{Row({ … })}`) ou mova para fora.
+
+## Modo leve (aparelhos com pouca potência)
+
+`<html data-perf="lite" | "full">`, decidido **antes da primeira pintura** pelo `PERF_BOOT_SCRIPT`
+(`core/perf-script.ts`), que o `app/layout.tsx` põe no `<head>`. O `<html>` tem
+`suppressHydrationWarning` porque o servidor não sabe se o aparelho é fraco.
+
+**Quando liga sozinho (modo automático):**
+
+- até 2 GB de RAM (`navigator.deviceMemory`) ou até 2 núcleos (`hardwareConcurrency`);
+- até 4 GB **e** até 4 núcleos;
+- economia de dados ligada ou rede `2g`/`slow-2g`;
+- o `PerfProbe` (no layout raiz) mediu menos de ~28 fps nesta sessão. Ele existe para Safari e
+  Firefox, que não informam a RAM: roda uma vez por sessão, 2,5 s depois de carregar, com a aba
+  visível, e guarda o resultado em `sessionStorage` (`stage:perf:probe`).
+
+A pessoa escolhe em *Configurações → Preferências → Desempenho* (`localStorage`, chave
+`stage:perf`: `lite`, `full` ou ausente = automático). `data-perf-source` diz de onde veio:
+`auto`, `probe` ou `user`.
+
+**O que muda (só o que custa GPU/CPU; conteúdo, layout e cores ficam iguais):**
+
+| Onde | Completo | Leve |
+|---|---|---|
+| `stage-noise`, `stage-paper`, `stage-texture` | SVG `feTurbulence` + `mix-blend-mode` | sem `::before`/`::after` |
+| `backdrop-blur-*`, `.stage-tape` | desfoque de fundo | fundo sólido (use `perf-lite:bg-base-100` em barras translúcidas) |
+| Stickers e bordas de seção | filtros SVG (recorte e grão) | sem filtro |
+| Enfeites em laço (spin, wiggle, float, pulse, live, glow, grid) | animam | parados |
+| Marquee | ritmo normal | 1,5× mais lento (é conteúdo, continua) |
+| `Reveal` / `Stagger` | entram na rolagem | conteúdo direto, sem transição |
+| `TiltCard`, `Magnetic`, `Parallax` | seguem mouse/rolagem | parados |
+| `confetti()` | 100% das peças | um terço |
+| `AmbientVideo` | toca perto da tela | poster, sem baixar o vídeo |
+| `StageLink` (links da Stage UI, Navbar, Footer, home, ligas) | pré-carrega ao entrar na tela | só busca no clique |
+| `usePauseOffscreen` | troca `data-paused` | não observa (nada para pausar) |
+
+**API:**
+
+```tsx
+import { useLowPower, isLowPower, setPerfPreference, getPerfPreference } from "@/components/stage";
+import Link from "@/components/stage/core/StageLink"; // mesmo uso do next/link
+
+const lite = useLowPower();              // reativo (false no servidor)
+if (isLowPower()) amount /= 3;           // leitura direta, fora do React
+setPerfPreference("auto" | "lite" | "full");
+```
+
+```html
+<!-- CSS: variantes do Tailwind -->
+<div class="bg-base-100/80 backdrop-blur perf-lite:bg-base-100">…</div>
+<span class="perf-full:animate-spin-slow">…</span>
+```
+
+Ao criar um efeito novo e caro (filtro, desfoque, `mix-blend-mode`, animação em laço, medição
+na rolagem), desligue-o no modo leve com `perf-lite:` no CSS ou `useLowPower()` no JS.

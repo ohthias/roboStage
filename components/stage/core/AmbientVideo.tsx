@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "./Motion";
+import { useLowPower } from "./Perf";
 
 /**
  * AmbientVideo — vídeo de fundo leve: mudo, em loop, sem controles.
  * Só começa a baixar perto da tela, pausa quando sai e, com
- * "reduzir movimento", fica parado no poster.
+ * "reduzir movimento" ou no modo leve, fica parado no poster (e com poster,
+ * nem baixa o vídeo: decodificar vídeo é o que mais pesa num celular fraco).
  */
 export function AmbientVideo({
   src,
@@ -18,8 +20,11 @@ export function AmbientVideo({
   className?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const reduce = useReducedMotion();
+  const lite = useLowPower();
+  const reduce = useReducedMotion() || lite;
   const [near, setNear] = useState(false);
+  // Parado e com poster: não há por que baixar o arquivo.
+  const skipDownload = reduce && Boolean(poster);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
@@ -40,7 +45,7 @@ export function AmbientVideo({
     <video
       ref={ref}
       className={className}
-      src={near ? src : undefined}
+      src={near && !skipDownload ? src : undefined}
       poster={poster}
       preload="none"
       muted

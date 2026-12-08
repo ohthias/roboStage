@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyListFilters, listHref, parseListFilters } from "@/utils/labtest/list-filters";
-import { applyFilters } from "@/utils/labtest/view-dashboard";
+import { applyListFilters, listHref, parseListFilters } from "@/features/labtest/lib/list-filters";
+import { applyFilters } from "@/features/labtest/lib/view-dashboard";
 
 const t = (name: string, extra: Partial<Parameters<typeof applyListFilters>[0][number]> = {}) => ({
   name,
@@ -9,6 +9,7 @@ const t = (name: string, extra: Partial<Parameters<typeof applyListFilters>[0][n
   status: "planejamento",
   season: null,
   createdAt: new Date("2026-01-01"),
+  completedAt: null,
   executionCount: 0,
   ...extra,
 });
@@ -32,6 +33,32 @@ describe("filtros da lista do LabTest", () => {
   it("filtra temporada e nunca executados", () => {
     expect(applyListFilters(tests, parseListFilters({ temporada: "unearthed" }))).toHaveLength(1);
     expect(applyListFilters(tests, parseListFilters({ novos: "1" })).map((x) => x.name)).toEqual(["Run Unearthed"]);
+  });
+
+  it("filtra por intervalo na data de criação ou conclusão", () => {
+    const datedTests = [
+      t("Criado em janeiro", {
+        createdAt: new Date("2026-01-10T12:00:00Z"),
+        completedAt: new Date("2026-03-05T12:00:00Z"),
+      }),
+      t("Criado em fevereiro", {
+        createdAt: new Date("2026-02-10T12:00:00Z"),
+        completedAt: null,
+      }),
+    ];
+
+    expect(
+      applyListFilters(
+        datedTests,
+        parseListFilters({ de: "2026-01-01", ate: "2026-01-31" }),
+      ).map((test) => test.name),
+    ).toEqual(["Criado em janeiro"]);
+    expect(
+      applyListFilters(
+        datedTests,
+        parseListFilters({ data: "conclusao", de: "2026-03-01", ate: "2026-03-31" }),
+      ).map((test) => test.name),
+    ).toEqual(["Criado em janeiro"]);
   });
 
   it("ordena por execuções, nome e criação", () => {

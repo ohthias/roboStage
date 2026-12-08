@@ -1,0 +1,134 @@
+# Arquitetura
+
+```
+app/            só rotas, layouts e route handlers finos
+components/
+  stage/        Stage UI: única fonte de UI genérica
+  layout/       Navbar, Footer, Header, Breadcrumbs, PageHero, Hero
+  providers/    Toast, Confirm, Theme, Clerk (AppProviders em app/layout.tsx)
+features/       uma pasta por funcionalidade
+lib/            transversal, sem regra de nenhuma funcionalidade
+types/          só global: *.d.ts e League/Season (types/league.ts)
+data/           JSON de origem, fora do public
+db/             schema e cliente Drizzle
+public/         arquivos servidos como estão (ver public/README.md)
+```
+
+## app/
+
+Só `page.tsx`, `layout.tsx`, `route.ts`, `loading.tsx`, `error.tsx`, `not-found.tsx`.
+Componente, action, constante ou hook de uma rota vai para `features/<funcionalidade>/`.
+
+## features/
+
+```
+features/
+  leagues/
+    fll/ obr/ ftc/     home, docs, guias, confere-ai, partiu-mesa, scouting FTC…
+    shared/            CompetitionSections, DocsSearch, navigation, routes, competicoes
+  scoring/             scores.ts, mission-scoring.ts, useScoreCalculator, FormMission, future-edition
+  quickbrick/<tool>/   arena-builder, estrategia, heatmap, notebook, swot… (+ shared/)
+  labtest/             inclui anatix/
+  stagebook/           editor, documents, folders, kanban, journal, calendar, team, settings, shell
+  thinklab/ showlive/ timers/ flashqa/ empathy-map/ rubric/
+  institutional/       news, roboticar, páginas de produto, licenças, changelog
+  home/                home do site + dashboard/ (home logada por persona)
+  onboarding/
+```
+
+Dentro de uma funcionalidade (ou subpasta, como `quickbrick/heatmap/`):
+
+| Pasta/arquivo | O quê |
+|---|---|
+| `components/` | React |
+| `hooks/` | hooks da funcionalidade |
+| `lib/` | lógica sem JSX, storage, queries |
+| `actions/` ou `actions.ts` | server actions (`"use server"`) |
+| `types.ts` ou `types/` | tipos da funcionalidade |
+
+Regras:
+
+- Funcionalidade não importa de dentro de outra se der para evitar. Se duas precisam, a peça sobe:
+  UI genérica → `components/stage/`, lógica sem regra de negócio → `lib/`.
+- `stagebook/` é o espaço logado (dashboard). Ferramentas com página própria (labtest, quickbrick,
+  thinklab, showlive) ficam na própria pasta, mesmo quando abertas pelo dashboard.
+
+## lib/
+
+| Arquivo | O quê |
+|---|---|
+| `data/static-data.ts` | catálogo de missões, Future Edition e tools-about (`server-only`) |
+| `data/missions-client.ts` | o mesmo no navegador, via `/api/data/*` e imports sob demanda |
+| `assets.ts` | `asset("/images/...")` tipado com `assets-manifest.ts` (gerado: `npm run data:assets`) |
+| `r2.ts`, `audio.ts`, `format.ts`, `action-result.ts` | utilitários |
+| `hooks/` | `use-mobile`, `useUndoable`, `useChangeNotifier` |
+
+## data/
+
+```
+data/
+  leagues/fll/seasons/<temporada>.json   missões oficiais por temporada
+  leagues/fll/future-edition.json
+  leagues/fll/mission-guide/<temporada>.json
+  leagues/obr/confere-ai.json
+  docs/<liga>.json                       documentos oficiais por liga
+  tools-about.json
+  confere-ai.json                        checklist FLL
+```
+
+Sempre importado (`import x from "@/data/..."` ou `import()` sob demanda), nunca lido por URL.
+Temporada nova: crie `seasons/<temporada>.json`, inclua em `MISSIONS_CATALOG`
+(`lib/data/static-data.ts`) e em `SEASON_ORDER` (`scripts/generate-mission-images.mjs`),
+depois rode `npm run data:mission-images`.
+
+## Rotas
+
+Fonte única: `features/leagues/shared/lib/routes.ts`. Dela saem o `app/sitemap.ts`, o `proxy.ts`
+(quem precisa de login) e as guardas de rota das competições. O teste `tests/routes.test.ts`
+confere o registro contra as pastas do `app/` e falha se algo divergir.
+
+**Página nova em `app/(public)/[competicao]/`:**
+
+1. Registre o caminho em `COMPETITION_ROUTES`, com as competições que a aceitam (`leagues`) e as
+   regras dos segmentos dinâmicos (`params`: lista fechada, função por competição ou `"any"`
+   quando a própria página valida). `noindex: true` tira do sitemap (redirecionamentos,
+   parâmetros livres).
+2. Se a página não existir em todas as competições ou tiver parâmetro com lista fechada, ponha
+   a guarda num `layout.tsx` da pasta:
+   ```ts
+   import { competitionRouteLayout } from "@/features/leagues/shared/lib/route-guard";
+   export default competitionRouteLayout("quickbrick/heatmap");
+   ```
+   As pastas `(fll)`, `(ftc)` e `(obr)` já têm `leagueOnlyLayout("<liga>")`. A guarda fica no
+   layout porque boa parte das páginas é `"use client"` e não consegue responder 404 antes de
+   renderizar: sem ela, `/obr/<página-da-fll>` abria com status 200 e o conteúdo errado (soft 404).
+3. `npm test`: o teste acusa página sem registro, registro sem página, rota restrita sem guarda,
+   URL do sitemap sem página e `href` escrito no código que leva a lugar nenhum.
+
+**Login:** `requiresAuth()` exige sessão só em `/dashboard` e nas APIs fora de
+`PUBLIC_API_PREFIXES`. O resto do site é público, e endereços que não existem caem no 404 com
+status 404 (antes iam para o `/sign-in`).
+
+**Chave de competição:** use `isCompetitionKey()` (ou `Object.prototype.hasOwnProperty.call`),
+nunca `chave in OBJETO` nem `OBJETO[chave]` para validar: `"constructor" in {}` é `true`.
+
+**Páginas de erro:** `app/not-found.tsx` (site), `app/(public)/[competicao]/not-found.tsx`
+(dentro do layout da competição) e `app/(protected)/dashboard/not-found.tsx` (com a barra
+lateral; `dashboard/[...rest]` encaminha URLs desconhecidas do painel para ele). As três usam
+`components/layout/NotFoundView.tsx`.
+
+**Endereços antigos:** redirecionamentos permanentes ficam em `next.config.ts` (`redirects()`).
+
+## Desempenho
+
+A Stage UI tem um **modo leve** para aparelhos com pouca potência (`<html data-perf="lite">`,
+decidido no `<head>` antes da primeira pintura). Regras e API em `components/stage/README.md`
+(seção "Modo leve"). Em resumo:
+
+- efeito caro novo (filtro, desfoque, `mix-blend-mode`, animação em laço, medição na rolagem):
+  desligue com `perf-lite:` no CSS ou `useLowPower()` no JS;
+- links em páginas longas: `import Link from "@/components/stage/core/StageLink"`, que não
+  pré-carrega no modo leve;
+- animação em laço fora da Stage UI: pause fora da tela (`useInView({ once: false })` ou
+  `usePauseOffscreen()`) e com a aba escondida;
+- não importe `package.json` em componentes que possam ir para o navegador (o arquivo inteiro vai junto): a versão está em `process.env.NEXT_PUBLIC_APP_VERSION`.

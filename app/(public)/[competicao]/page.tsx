@@ -1,6 +1,6 @@
-import { COMPETICOES_COMPONENTES } from "@/utils/competitions/competicoes-map";
-
-type Competicao = keyof typeof COMPETICOES_COMPONENTES;
+import { notFound } from "next/navigation";
+import { COMPETICOES_COMPONENTES } from "@/features/leagues/shared/lib/competicoes-map";
+import { isCompetitionKey } from "@/features/leagues/shared/lib/routes";
 
 export default async function Page({
   params,
@@ -9,10 +9,9 @@ export default async function Page({
 }) {
   const { competicao } = await params;
 
-  const Comp =
-    COMPETICOES_COMPONENTES[competicao as Competicao]?.Home;
+  // Antes: "Competição não encontrada" com status 200 (soft 404).
+  if (!isCompetitionKey(competicao)) notFound();
 
-  if (!Comp) return <div>Competição não encontrada</div>;
-
+  const Comp = COMPETICOES_COMPONENTES[competicao].Home;
   return <Comp />;
 }

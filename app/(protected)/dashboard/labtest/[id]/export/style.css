@@ -1,24 +1,64 @@
 .export-page {
   min-height: 100vh;
-  background: #f0ede6;
+  background: var(--color-base-200);
   padding: 24px;
-  color: #302d28;
 }
 
-.export-toolbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 1120px;
-  margin: 0 auto 16px;
+/* Opções à esquerda, folha à direita */
+.export-layout {
+  display: grid;
+  gap: 24px;
+  max-width: 1320px;
+  margin: 0 auto;
+  align-items: start;
 }
 
+@media (min-width: 1024px) {
+  .export-layout {
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+  .export-aside {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+.export-sheet-wrap {
+  min-width: 0;
+}
+
+/* A folha é sempre clara (é o que vai para o papel), em qualquer tema. */
 .export-report {
-  max-width: 1120px;
+  max-width: 1000px;
   margin: 0 auto;
   background: #fffefa;
+  color: #302d28;
   padding: 40px;
+  border: 1px solid #e3ddd1;
+  border-radius: 8px;
   box-shadow: 0 8px 32px #302d2812;
+}
+
+.export-report.is-landscape {
+  max-width: 1320px;
+}
+
+.report-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #777166;
+}
+
+.report-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: -1px;
 }
 
 /* Cabeçalho */
@@ -110,6 +150,13 @@
   text-transform: uppercase;
 }
 
+/* Controles interativos dos gráficos ficam fora do papel */
+@media print {
+  .export-report [data-export-ignore="true"] {
+    display: none !important;
+  }
+}
+
 /* Gráficos */
 .report-chart {
   height: 300px;
@@ -188,12 +235,18 @@
     color: #302d28;
   }
 
-  .export-toolbar {
-    display: none;
+  .export-aside,
+  [data-export-ignore="true"] {
+    display: none !important;
+  }
+
+  .export-layout {
+    display: block;
   }
 
   .export-report {
     box-shadow: none;
+    border: 0;
     max-width: none;
     padding: 20px;
     background: #fff;

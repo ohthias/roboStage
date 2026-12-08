@@ -1,0 +1,638 @@
+"use client";
+
+import { createElement, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ChevronRight,
+  CircleCheck,
+  LayoutDashboard,
+  MoreHorizontal,
+  Milestone as MilestoneIcon,
+  Palette,
+  Pencil,
+  Plus,
+  Search,
+  Settings2,
+  Tags,
+  Trash2,
+} from "lucide-react";
+import { AvatarStack, ChunkyProgress } from "@/components/stage/core/Data";
+import { Chip } from "@/components/stage/core/Tag";
+import { TaskCard, type TaskPriority } from "@/components/stage/platform/MoreCards";
+import {
+  IconButton,
+  InlineAlert,
+  Segmented,
+  ToolBadge,
+  ToolButton,
+  ToolInput,
+  ToolMenu,
+  ToolSwitch,
+  useToolConfirm,
+} from "@/components/stage/tool/Tool";
+import { ColumnDialog } from "./column-dialog";
+import {
+  createCard,
+  createColumn,
+  deleteColumn,
+  moveCard,
+  renameColumn,
+  setCardCompleted,
+  updateColumnColor,
+} from "../actions/board";
+import { CardModal } from "./card-modal";
+import { ColumnRulesModal, type ColumnRules } from "./column-rules-modal";
+import { MilestonesModal } from "./milestones-modal";
+import { BoardSettingsModal } from "./board-settings-modal";
+import { BOARD_ICON_MAP } from "../lib/board-icons";
+import { TagChip } from "@/features/stagebook/components/labels/tag-chip";
+import { LabelsManagerModal } from "@/features/stagebook/components/labels/labels-manager-modal";
+import { LiveRefresh } from "@/features/stagebook/components/live-refresh";
+import { BoardAlternativeViews, VIEW_OPTIONS } from "./board-view-modes";
+import Link from "next/link";
+
+import { unwrapAction } from "@/lib/action-result";
+type Column = { id: string; name: string; position: number; color: string | null; rules: ColumnRules };
+type Card = {
+  id: string;
+  columnId: string;
+  title: string;
+  description: string | null;
+  position: number;
+  dueAt: string | null;
+  priority: string;
+  milestoneId: string | null;
+  completedAt: string | null;
+};
+type Assignee = { cardId: string; userId: string; name: string | null; avatarUrl: string | null };
+type CardTag = { cardId: string; tagId: string; name: string; color: string | null };
+type Tag = { id: string; name: string; color: string | null };
+type Milestone = { id: string; name: string; color?: string | null; dueAt: string | Date | null };
+type TeamMember = { userId: string; name: string | null; avatarUrl: string | null; role: string };
+
+/** Prioridade do banco → prioridade do TaskCard. */
+const TASK_PRIORITY: Record<string, TaskPriority> = { baixa: "baixa", media: "média", alta: "alta", urgente: "urgente" };
+
+const PRIORITY_FILTERS = [
+  { value: "all", label: "Todas" },
+  { value: "urgente", label: "Urgente" },
+  { value: "alta", label: "Alta" },
+  { value: "media", label: "Média" },
+  { value: "baixa", label: "Baixa" },
+];
+
+
+function isDueToday(dueAt: string | null) {
+  if (!dueAt) return false;
+  const due = new Date(dueAt);
+  const today = new Date();
+  return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth() && due.getDate() === today.getDate();
+}
+
+function isOverdue(dueAt: string | null) {
+  if (!dueAt) return false;
+  const due = new Date(dueAt);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return due < today && !isDueToday(dueAt);
+}
+
+function formatDue(dueAt: string) {
+  return new Date(dueAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
+}
+
+export function BoardView({
+  boardId,
+  boardName,
+  boardDescription,
+  boardIcon,
+  columns,
+  cards,
+  assignees,
+  cardTags,
+  allTags,
+  milestones,
+  teamMembers,
+  isTeamScope,
+  canManageLabels,
+}: {
+  boardId: string;
+  boardName: string;
+  boardDescription: string | null;
+  boardIcon: string | null;
+  columns: Column[];
+  cards: Card[];
+  assignees: Assignee[];
+  cardTags: CardTag[];
+  allTags: Tag[];
+  milestones: Milestone[];
+  teamMembers: TeamMember[];
+  isTeamScope: boolean;
+  /** Pode excluir/mesclar tags e milestones (owner/mentor em equipes). */
+  canManageLabels: boolean;
+}) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [addingColumn, setAddingColumn] = useState(false);
+  const [newColumnName, setNewColumnName] = useState("");
+  const [draggedCardId, setDraggedCardId] = useState<string | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [tagsModalOpen, setTagsModalOpen] = useState(false);
+  const [rulesColumn, setRulesColumn] = useState<Column | null>(null);
+  const [milestonesModalOpen, setMilestonesModalOpen] = useState(false);
+  const [boardSettingsOpen, setBoardSettingsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"kanban" | "list" | "calendar" | "timeline">("kanban");
+  // Atualização otimista do check de conclusão (o servidor confirma no refresh).
+  const [completionOverride, setCompletionOverride] = useState<Record<string, boolean>>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editingColumn, setEditingColumn] = useState<Column | null>(null);
+  const [dragColumnId, setDragColumnId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [hideDone, setHideDone] = useState(false);
+  const { confirm, dialog: confirmDialog } = useToolConfirm();
+
+  const isCompleted = (card: Card) => completionOverride[card.id] ?? Boolean(card.completedAt);
+
+  const cardsByColumn = useMemo(() => {
+    const map = new Map<string, Card[]>();
+    for (const card of cards) {
+      if (!map.has(card.columnId)) map.set(card.columnId, []);
+      map.get(card.columnId)!.push(card);
+    }
+    for (const list of map.values()) list.sort((a, b) => a.position - b.position);
+    return map;
+  }, [cards]);
+
+  const assigneesByCard = useMemo(() => {
+    const map = new Map<string, Assignee[]>();
+    for (const a of assignees) {
+      if (!map.has(a.cardId)) map.set(a.cardId, []);
+      map.get(a.cardId)!.push(a);
+    }
+    return map;
+  }, [assignees]);
+
+  const tagsByCard = useMemo(() => {
+    const map = new Map<string, CardTag[]>();
+    for (const t of cardTags) {
+      if (!map.has(t.cardId)) map.set(t.cardId, []);
+      map.get(t.cardId)!.push(t);
+    }
+    return map;
+  }, [cardTags]);
+
+  function refresh() {
+    router.refresh();
+  }
+
+  function handleToggleCompleted(card: Card) {
+    const next = !isCompleted(card);
+    setCompletionOverride((prev) => ({ ...prev, [card.id]: next }));
+    startTransition(async () => {
+      const result = await setCardCompleted(boardId, card.id, next);
+      if (!result.ok) setNotice(result.error);
+      setCompletionOverride((prev) => {
+        const { [card.id]: _, ...rest } = prev;
+        return rest;
+      });
+      refresh();
+    });
+  }
+
+  function handleAddColumn() {
+    const clean = newColumnName.trim();
+    if (!clean) return;
+    startTransition(async () => {
+      unwrapAction(await createColumn(boardId, clean));
+      setNewColumnName("");
+      setAddingColumn(false);
+      refresh();
+    });
+  }
+
+  function openRules(column: Column) {
+    setRulesColumn(column);
+  }
+
+  function handleAddCard(columnId: string) {
+    startTransition(async () => {
+      const card = unwrapAction(await createCard(boardId, columnId, "Novo card"));
+      refresh();
+      if (card) setSelectedCardId(card.id);
+    });
+  }
+
+  async function handleDeleteColumn(column: Column) {
+    const ok = await confirm({
+      title: `Excluir a coluna “${column.name}”?`,
+      message: "Os cards dentro dela também serão apagados.",
+      confirmLabel: "Excluir coluna",
+      intent: "danger",
+    });
+    if (!ok) return;
+    startTransition(async () => {
+      unwrapAction(await deleteColumn(boardId, column.id));
+      refresh();
+    });
+  }
+
+  function dropOnColumnEnd(columnId: string) {
+    if (!draggedCardId) return;
+    const columnCards = cardsByColumn.get(columnId) ?? [];
+    const last = columnCards[columnCards.length - 1];
+    startTransition(async () => {
+      const result = await moveCard(boardId, draggedCardId, columnId, last?.position ?? null, null);
+      if (!result.ok) setNotice(result.error);
+      setDraggedCardId(null);
+      refresh();
+    });
+  }
+
+  function dropBeforeCard(columnId: string, targetCard: Card) {
+    if (!draggedCardId || draggedCardId === targetCard.id) return;
+    const columnCards = cardsByColumn.get(columnId) ?? [];
+    const idx = columnCards.findIndex((c) => c.id === targetCard.id);
+    const prev = columnCards[idx - 1];
+    startTransition(async () => {
+      const result = await moveCard(boardId, draggedCardId, columnId, prev?.position ?? null, targetCard.position);
+      if (!result.ok) setNotice(result.error);
+      setDraggedCardId(null);
+      refresh();
+    });
+  }
+
+  const selectedCard = cards.find((c) => c.id === selectedCardId) ?? null;
+
+  // Filtros só do quadro (não mexem no servidor).
+  const q = query.trim().toLowerCase();
+  const visible = (card: Card) =>
+    (priorityFilter === "all" || card.priority === priorityFilter) &&
+    (!q || `${card.title} ${card.description ?? ""}`.toLowerCase().includes(q));
+  const filtering = priorityFilter !== "all" || Boolean(q);
+
+  const totalCards = cards.length;
+  const doneCount = cards.filter((c) => isCompleted(c)).length;
+  const overdueCount = cards.filter((c) => !isCompleted(c) && isOverdue(c.dueAt)).length;
+  const todayCount = cards.filter((c) => !isCompleted(c) && isDueToday(c.dueAt)).length;
+  const people = useMemo(() => {
+    const seen = new Map<string, { name: string; src: string | null }>();
+    for (const a of assignees) if (!seen.has(a.userId)) seen.set(a.userId, { name: a.name ?? "Sem nome", src: a.avatarUrl });
+    return [...seen.values()];
+  }, [assignees]);
+
+  function renderCard(card: Card, column: Column, compact = false) {
+    const cardAssignees = assigneesByCard.get(card.id) ?? [];
+    const cardTagList = tagsByCard.get(card.id) ?? [];
+    const done = isCompleted(card);
+    const dueToday = !done && isDueToday(card.dueAt);
+    const overdue = !done && isOverdue(card.dueAt);
+    const locked = Boolean(column.rules?.autoComplete);
+    return (
+      <TaskCard
+        key={card.id}
+        title={card.title}
+        priority={TASK_PRIORITY[card.priority] ?? "média"}
+        people={cardAssignees.map((a) => ({ name: a.name ?? "Sem nome", src: a.avatarUrl }))}
+        due={card.dueAt ? (dueToday ? "Hoje" : formatDue(card.dueAt)) : undefined}
+        late={overdue}
+        dueTone={dueToday ? "today" : undefined}
+        tagSlot={cardTagList.map((t) => (
+          <TagChip key={t.tagId} tag={t} size="xs" />
+        ))}
+        done={done}
+        compact={compact}
+        onToggleDone={() => handleToggleCompleted(card)}
+        toggleLocked={locked}
+        draggable
+        tabIndex={0}
+        role="button"
+        aria-label={`Abrir tarefa ${card.title}`}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && e.target === e.currentTarget) setSelectedCardId(card.id);
+        }}
+        onDragStart={() => setDraggedCardId(card.id)}
+        onDragEnd={() => setDraggedCardId(null)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropBeforeCard(column.id, card);
+        }}
+        onClick={() => setSelectedCardId(card.id)}
+        className={`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${draggedCardId === card.id ? "opacity-40" : ""}`}
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-[calc(100vh-4rem)] flex-col">
+      <LiveRefresh />
+
+      <header className="space-y-4 px-4 pt-6 sm:px-8 motion-safe:animate-rise">
+        <nav className="stage-kicker flex items-center gap-1 text-base-content/45" aria-label="Navegação">
+          <Link href="/dashboard/kanban" className="hover:text-primary">/ Kanban</Link>
+          <span className="truncate">/ {boardName}</span>
+        </nav>
+
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="stage-noise grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content text-base-100 shadow-[3px_3px_0_0_var(--stage-shadow)]">
+              {createElement((boardIcon && BOARD_ICON_MAP.get(boardIcon)) || LayoutDashboard, { size: 22, strokeWidth: 1.8 })}
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-black tracking-tight sm:text-3xl">{boardName}</h1>
+              {boardDescription && <p className="mt-0.5 max-w-2xl truncate text-[13px] text-base-content/55">{boardDescription}</p>}
+            </div>
+          </div>
+          <div role="toolbar" aria-label="Ações do board" className="flex flex-wrap items-center gap-1.5">
+            <ToolButton variant="ghost" icon={<Tags />} onClick={() => setTagsModalOpen(true)}>
+              <span className="hidden md:inline">Tags</span>
+            </ToolButton>
+            <ToolButton variant="ghost" icon={<MilestoneIcon />} onClick={() => setMilestonesModalOpen(true)}>
+              <span className="hidden md:inline">Milestones</span>
+            </ToolButton>
+            <ToolButton icon={<Pencil />} onClick={() => setBoardSettingsOpen(true)}>
+              <span className="hidden md:inline">Editar</span>
+            </ToolButton>
+          </div>
+        </div>
+
+        {/* Resumo do board */}
+        <div className="grid gap-3 rounded-lg border border-base-300 bg-base-100 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <ChunkyProgress
+            value={doneCount}
+            max={Math.max(totalCards, 1)}
+            tone={totalCards > 0 && doneCount === totalCards ? "success" : "primary"}
+            label={totalCards ? `${doneCount} de ${totalCards} tarefas concluídas` : "Nenhuma tarefa ainda"}
+            showValue={totalCards > 0}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ToolBadge>{columns.length} colunas</ToolBadge>
+            {todayCount > 0 && <ToolBadge tone="warning">{todayCount} para hoje</ToolBadge>}
+            {overdueCount > 0 && (
+              <ToolBadge tone="primary">
+                <AlertTriangle className="size-3" /> {overdueCount} atrasada{overdueCount === 1 ? "" : "s"}
+              </ToolBadge>
+            )}
+            {people.length > 0 && <AvatarStack people={people} size={26} max={5} className="ml-1" />}
+          </div>
+        </div>
+
+        {/* Visualização e filtros */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Visualização"
+            value={viewMode}
+            onChange={setViewMode}
+            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="hidden md:inline">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
+          />
+          <ToolInput
+            icon={<Search />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar tarefas"
+            aria-label="Buscar tarefas"
+            className="h-8 w-full sm:w-56"
+          />
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por prioridade">
+            {PRIORITY_FILTERS.map((f) => (
+              <Chip key={f.value} active={priorityFilter === f.value} onClick={() => setPriorityFilter(f.value)}>
+                {f.label}
+              </Chip>
+            ))}
+          </div>
+          {viewMode === "kanban" && (
+            <ToolSwitch label="Ocultar concluídas" checked={hideDone} onChange={setHideDone} className="ml-auto" />
+          )}
+        </div>
+      </header>
+
+      {notice && (
+        <InlineAlert type="error" className="mx-4 mt-4 sm:mx-8" onClose={() => setNotice(null)}>
+          {notice}
+        </InlineAlert>
+      )}
+
+      <div className="flex flex-1 items-start gap-4 overflow-x-auto px-4 pb-8 pt-5 sm:px-8">
+        {viewMode !== "kanban" && (
+          <div className="w-full min-w-[min(42rem,100%)]">
+            <BoardAlternativeViews mode={viewMode} columns={columns} cards={cards.filter(visible)} milestones={milestones} onSelectCard={setSelectedCardId} />
+          </div>
+        )}
+        {viewMode === "kanban" && (
+          <>
+            {columns.map((column, ci) => {
+              const columnCards = (cardsByColumn.get(column.id) ?? []).filter(visible);
+              const autoComplete = Boolean(column.rules?.autoComplete);
+              // Coluna de conclusão automática: tudo nela já está concluído.
+              // Demais colunas: as concluídas vão para o grupo "Concluídas".
+              const openCards = autoComplete ? columnCards : columnCards.filter((c) => !isCompleted(c));
+              const doneCards = autoComplete ? [] : columnCards.filter((c) => isCompleted(c));
+              const hasRules = Object.entries(column.rules ?? {}).some(([key, value]) => key !== "autoComplete" && (Array.isArray(value) ? value.length > 0 : Boolean(value)));
+              const limit = column.rules?.maxCards ?? null;
+              const allOpen = autoComplete ? (cardsByColumn.get(column.id) ?? []).length : (cardsByColumn.get(column.id) ?? []).filter((c) => !isCompleted(c)).length;
+              const dragOver = dragColumnId === column.id;
+              return (
+                <section
+                  key={column.id}
+                  aria-label={column.name}
+                  style={{ animationDelay: `${Math.min(ci * 50, 300)}ms`, ...(column.color ? { borderTopColor: column.color } : {}) }}
+                  className={`flex max-h-full w-[min(18.5rem,calc(100vw-3rem))] shrink-0 flex-col rounded-lg border border-base-300 bg-base-200/45 motion-safe:animate-rise ${column.color ? "border-t-[3px]" : ""} ${dragOver ? "ring-2 ring-primary/30" : ""}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedCardId && dragColumnId !== column.id) setDragColumnId(column.id);
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragColumnId(null);
+                  }}
+                  onDrop={() => {
+                    setDragColumnId(null);
+                    dropOnColumnEnd(column.id);
+                  }}
+                >
+                  <div className="flex items-center gap-2 px-3 pb-2 pt-2.5">
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px] font-bold hover:text-primary"
+                      onClick={() => setEditingColumn(column)}
+                      title="Editar coluna"
+                    >
+                      <span className="truncate">{column.name}</span>
+                      <ToolBadge tone={limit != null && allOpen >= limit ? "warning" : "ink"}>
+                        {limit != null ? `${allOpen}/${limit}` : openCards.length}
+                      </ToolBadge>
+                      {autoComplete && <CircleCheck size={13} className="shrink-0 text-success" aria-label="Conclusão automática" />}
+                      {hasRules && <Settings2 size={12} className="shrink-0 text-base-content/40" aria-label="Regras ativas" />}
+                    </button>
+                    <IconButton size="xs" label={`Nova tarefa em ${column.name}`} icon={<Plus />} onClick={() => handleAddCard(column.id)} />
+                    <ToolMenu
+                      label={
+                        <>
+                          <MoreHorizontal className="size-4" />
+                          <span className="sr-only">Opções da coluna {column.name}</span>
+                        </>
+                      }
+                      align="end"
+                      className="[&>button>svg:last-child]:hidden [&>button]:size-7 [&>button]:px-0"
+                      items={[
+                        { label: "Renomear e cor", icon: <Palette />, onSelect: () => setEditingColumn(column) },
+                        { label: "Regras da coluna", icon: <Settings2 />, onSelect: () => openRules(column) },
+                        "divider",
+                        { label: "Excluir coluna", icon: <Trash2 />, danger: true, onSelect: () => void handleDeleteColumn(column) },
+                      ]}
+                    />
+                  </div>
+
+                  {limit != null && (
+                    <div className="px-3 pb-2">
+                      <ChunkyProgress value={allOpen} max={limit} tone={allOpen >= limit ? "warning" : "secondary"} showValue={false} />
+                    </div>
+                  )}
+
+                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                    {openCards.map((card) => renderCard(card, column))}
+
+                    {openCards.length === 0 && (
+                      <p className="rounded-md border border-dashed border-base-300 px-3 py-4 text-center text-xs text-base-content/45">
+                        {filtering ? "Nada com esses filtros." : "Arraste tarefas para cá."}
+                      </p>
+                    )}
+
+                    <ToolButton variant="ghost" size="xs" icon={<Plus />} className="justify-start text-base-content/55" onClick={() => handleAddCard(column.id)}>
+                      Adicionar tarefa
+                    </ToolButton>
+
+                    {doneCards.length > 0 && !hideDone && (
+                      <details className="group/done">
+                        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-base-content/55 hover:bg-base-content/[0.05] [&::-webkit-details-marker]:hidden">
+                          <ChevronRight size={13} className="transition-transform duration-[var(--duration-fast)] group-open/done:rotate-90" />
+                          Concluídas
+                          <ToolBadge tone="success">{doneCards.length}</ToolBadge>
+                        </summary>
+                        <div className="mt-1.5 flex flex-col gap-1.5">{doneCards.map((card) => renderCard(card, column, true))}</div>
+                      </details>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+
+            <div className="w-[min(18.5rem,calc(100vw-3rem))] shrink-0">
+              {addingColumn ? (
+                <div className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-3 motion-safe:animate-pop">
+                  <ToolInput
+                    autoFocus
+                    placeholder="Nome da coluna"
+                    value={newColumnName}
+                    onChange={(e) => setNewColumnName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleAddColumn();
+                      if (e.key === "Escape") setAddingColumn(false);
+                    }}
+                  />
+                  <div className="flex gap-1.5">
+                    <ToolButton size="xs" variant="primary" onClick={handleAddColumn} disabled={!newColumnName.trim()}>
+                      Adicionar
+                    </ToolButton>
+                    <ToolButton size="xs" variant="ghost" onClick={() => setAddingColumn(false)}>
+                      Cancelar
+                    </ToolButton>
+                  </div>
+                </div>
+              ) : (
+                <ToolButton variant="ghost" icon={<Plus />} className="w-full justify-start border-dashed! border-base-300!" onClick={() => setAddingColumn(true)}>
+                  Nova coluna
+                </ToolButton>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+      {boardSettingsOpen && (
+        <BoardSettingsModal
+          boardId={boardId}
+          name={boardName}
+          description={boardDescription}
+          icon={boardIcon}
+          onClose={() => setBoardSettingsOpen(false)}
+          onSaved={refresh}
+        />
+      )}
+
+      {milestonesModalOpen && (
+        <MilestonesModal
+          milestones={milestones}
+          cards={cards}
+          onClose={() => setMilestonesModalOpen(false)}
+          onChanged={refresh}
+        />
+      )}
+
+      {rulesColumn && (
+        <ColumnRulesModal
+          boardId={boardId}
+          columnId={rulesColumn.id}
+          columnName={rulesColumn.name}
+          initialRules={rulesColumn.rules ?? {}}
+          milestones={milestones}
+          onClose={() => setRulesColumn(null)}
+          onChanged={refresh}
+        />
+      )}
+
+      {selectedCard && (
+        <CardModal
+          boardId={boardId}
+          card={selectedCard}
+          columnName={columns.find((c) => c.id === selectedCard.columnId)?.name}
+          assignees={assigneesByCard.get(selectedCard.id) ?? []}
+          tags={tagsByCard.get(selectedCard.id) ?? []}
+          completed={isCompleted(selectedCard)}
+          completionLocked={Boolean(columns.find((c) => c.id === selectedCard.columnId)?.rules?.autoComplete)}
+          onToggleCompleted={() => handleToggleCompleted(selectedCard)}
+          teamMembers={teamMembers}
+          milestones={milestones}
+          isTeamScope={isTeamScope}
+          onClose={() => setSelectedCardId(null)}
+          onChanged={() => {
+            router.refresh();
+          }}
+        />
+      )}
+
+      {editingColumn && (
+        <ColumnDialog
+          key={editingColumn.id}
+          column={editingColumn}
+          onClose={() => setEditingColumn(null)}
+          onSave={(name, color) => {
+            const column = editingColumn;
+            setEditingColumn(null);
+            startTransition(async () => {
+              if (name !== column.name) unwrapAction(await renameColumn(boardId, column.id, name));
+              if (color !== column.color) unwrapAction(await updateColumnColor(boardId, column.id, color));
+              refresh();
+            });
+          }}
+        />
+      )}
+      {confirmDialog}
+
+      {tagsModalOpen && (
+        <LabelsManagerModal
+          initialTab="tags"
+          canDelete={canManageLabels}
+          onClose={() => {
+            setTagsModalOpen(false);
+            refresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}

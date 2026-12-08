@@ -12,10 +12,13 @@ export * from "./core/Data";
 export * from "./core/Interactive";
 export * from "./core/Modals";
 export * from "./core/Motion";
+export * from "./core/Perf";
+export * from "./core/perf-script";
 export * from "./core/Toasts";
 export * from "./core/Typography";
 export * from "./core/Media";
 export * from "./core/MediaClient";
+export * from "./core/Portal";
 export * from "./core/AmbientVideo";
 
 // decoração
@@ -26,6 +29,7 @@ export * from "./decor/Marquee";
 // layout
 export * from "./layout/Brand";
 export * from "./layout/Navbar";
+export * from "./layout/NavMenu";
 export * from "./layout/Sections";
 export * from "./layout/Sidebar";
 
@@ -34,6 +38,7 @@ export * from "./platform/MissionScorer";
 export * from "./platform/Timer";
 export * from "./platform/Competition";
 export * from "./platform/Dashboard";
+export * from "./platform/PageHeader";
 export * from "./platform/InfoCards";
 export * from "./platform/Checklist";
 export * from "./platform/MoreCards";
@@ -45,3 +50,4 @@ export * from "./covers/CoverPicker";
 
 // kit ferramenta (QuickBrick, StageBook, LabTest)
 export * from "./tool/Tool";
+export * from "./tool/kit-classes";

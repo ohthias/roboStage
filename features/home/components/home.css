@@ -1,0 +1,14 @@
+/* Fundo animado no estilo da página do Anatix, usado nas seções da home.
+   .rs-background, .rs-glow e as animações vêm do components/stage/stage.css
+   (com pausa fora da tela, menos movimento e modo leve). Aqui fica só a
+   variação da grade em linhas.
+
+   Antes este arquivo redefinia .rs-glow com filter: blur(90px) e vencia o
+   stage.css nas páginas que o importam (onboarding, ShowLive, arena da FTC):
+   o desfoque animado é caro para a GPU de celulares fracos. */
+.rs-grid {
+  color: color-mix(in oklab, var(--color-base-content) 30%, transparent);
+  background-image:
+    linear-gradient(to right, currentColor 1px, transparent 1px),
+    linear-gradient(to bottom, currentColor 1px, transparent 1px);
+}

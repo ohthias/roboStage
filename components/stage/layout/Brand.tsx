@@ -1,8 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { cn } from "../lib";
 
 /* ------------------------------------------------------------------ */
-/*  Logo — idêntico ao components/UI/Logo.tsx (black, itálico, caixa- */
+/*  Logo — idêntico ao components/stage/layout/Logo.tsx (black, itálico, caixa- */
 /*  alta, "Stage" em vermelho). Mesma API: logoSize + redirectIndex.  */
 /* ------------------------------------------------------------------ */
 

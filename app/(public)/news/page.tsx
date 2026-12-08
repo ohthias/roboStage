@@ -2,13 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, History, Newspaper, Sparkles, Star } from "lucide-react";
 
-import { Footer } from "@/components/UI/Footer";
-import { Navbar } from "@/components/UI/Navbar";
-import RevealOnScroll from "@/components/UI/RevealOnScroll";
-import PageHero, { heroBtn } from "@/components/UI/PageHero";
-import { CtaBlock } from "@/components/competicoes/shared/CompetitionSections";
-import { NewsCard, NewsCover, NewsMeta, categorySlug } from "@/components/news/NewsUI";
-import { getPublishedNews, newsHref, type NewsSummary } from "@/utils/institutional/news";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import PageHero from "@/components/layout/PageHero";
+import {
+  ButtonLink,
+  EmptyState,
+  Kicker,
+  Reveal,
+  Section,
+  StatusBadge,
+  StickerTag,
+  TextBlock,
+  cn,
+} from "@/components/stage";
+import { PublicCta } from "@/features/institutional/components/public/PublicKit";
+import { NewsCard, categorySlug } from "@/features/institutional/components/news/NewsUI";
+import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 
 export const metadata: Metadata = {
   title: "Notícias",
@@ -56,6 +66,9 @@ export default async function NewsPage({
   // Destaque: a marcada como featured ou, sem ela, a mais recente.
   const highlight = filtered.find((n) => n.featured) ?? filtered[0];
   const rest = filtered.filter((n) => n !== highlight);
+  // Ao lado do destaque, as 3 seguintes em formato compacto; o resto vai para o arquivo por mês.
+  const recent = rest.slice(0, 3);
+  const archive = rest.slice(3);
   const latest = all[0];
 
   return (
@@ -63,22 +76,20 @@ export default async function NewsPage({
       <Navbar />
       <main className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
-          kicker="/ NOTÍCIAS"
+          kicker="NOTÍCIAS"
           title="Notícias"
           highlight="o que está mudando por aqui."
           description="Novidades da plataforma, avisos de infraestrutura e os bastidores do desenvolvimento, contados por quem constrói o RoboStage."
           actions={
             <>
               {latest && (
-                <Link href={newsHref(latest.slug)} className={heroBtn}>
-                  <Sparkles size={20} />
+                <ButtonLink href={newsHref(latest.slug)} size="lg" iconLeft={<Sparkles size={20} aria-hidden />}>
                   Ler a mais recente
-                </Link>
+                </ButtonLink>
               )}
-              <Link href="/changelog" className="btn btn-ghost btn-lg">
-                <History size={18} />
+              <ButtonLink href="/changelog" tone="ghost" size="lg" shape="rounded" iconLeft={<History size={18} aria-hidden />}>
                 Changelog
-              </Link>
+              </ButtonLink>
             </>
           }
           aside={
@@ -87,10 +98,7 @@ export default async function NewsPage({
                 <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
                   <Newspaper size={13} className="text-primary" /> feed.log
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-base-content/35">
-                  <span className="size-1.5 animate-pulse rounded-full bg-success" />
-                  AO VIVO
-                </span>
+                <StatusBadge status="live" />
               </div>
               <ul className="divide-y divide-base-300">
                 {all.slice(0, 4).map((n) => (
@@ -105,8 +113,8 @@ export default async function NewsPage({
                   </li>
                 ))}
               </ul>
-              <div className="bg-[#1f1c18] px-5 py-3 font-mono text-[11px] leading-6 text-[#f3ecdc] sm:text-xs">
-                <span className="opacity-60">{all.length}</span> publicações <span className="text-[#fabd32]">·</span>{" "}
+              <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
+                <span className="opacity-60">{all.length}</span> publicações <span className="text-accent">·</span>{" "}
                 <span className="opacity-60">{categories.length}</span> categorias
               </div>
             </>
@@ -120,7 +128,7 @@ export default async function NewsPage({
            z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur"
         >
           <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-            <span className="mr-2 shrink-0 font-mono text-[10px] font-bold tracking-[0.2em] text-base-content/40">FILTRO</span>
+            <Kicker className="mr-2 shrink-0 text-[10px]">FILTRO</Kicker>
             {[["", "Todas", all.length] as const, ...categories.map(([c, count]) => [categorySlug(c), c, count] as const)].map(
               ([slug, label, count]) => {
                 const on = slug === active;
@@ -130,11 +138,12 @@ export default async function NewsPage({
                     href={slug ? `/news?categoria=${slug}#lista` : "/news#lista"}
                     scroll={false}
                     aria-current={on ? "page" : undefined}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-tl-lg rounded-br-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${
+                    className={cn(
+                      "stage-corner-sm inline-flex shrink-0 items-center gap-2 border px-3 py-1.5 text-sm font-semibold transition-colors",
                       on
-                        ? "border-base-content bg-base-content text-base-100"
-                        : "border-base-300 bg-base-100 text-base-content/70 hover:border-primary hover:text-primary"
-                    }`}
+                        ? "stage-noise stage-shadow-sm border-base-content bg-base-content text-base-100"
+                        : "border-base-300 bg-base-100 text-base-content/70 hover:border-primary hover:text-primary",
+                    )}
                   >
                     {label}
                     <span className={`font-mono text-[10px] ${on ? "text-base-100/60" : "text-base-content/35"}`}>{count}</span>
@@ -145,63 +154,83 @@ export default async function NewsPage({
           </div>
         </nav>
 
-        <section id="lista" className="scroll-mt-32 px-6 py-20">
+        <Section id="lista" className="scroll-mt-32" innerClassName="py-20">
           <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <TextBlock
+                kicker={activeName ? "CATEGORIA" : "ARQUIVO"}
+                title={activeName ? "Publicações em" : "Tudo o que"}
+                highlight={activeName ?? "já saiu."}
+                lead={
+                  filtered.length
+                    ? `${filtered.length} ${filtered.length === 1 ? "publicação" : "publicações"}, da mais recente para a mais antiga.`
+                    : undefined
+                }
+                width="wide"
+                className="mb-12"
+              />
+            </Reveal>
+
             {!highlight ? (
-              <div className="rounded-tl-3xl rounded-br-3xl border-2 border-dashed border-base-content/20 p-12 text-center">
-                <Newspaper size={32} className="mx-auto text-base-content/30" />
-                <p className="mt-4 text-lg font-bold">Nada publicado {activeName ? `em ${activeName}` : "ainda"}.</p>
-                <p className="mt-2 text-sm text-base-content/60">Volte em breve ou veja todas as categorias.</p>
-                <Link href="/news" className="btn btn-sm mt-6 rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none">
-                  Ver todas
-                </Link>
-              </div>
+              <EmptyState
+                title={`Nada publicado ${activeName ? `em ${activeName}` : "ainda"}.`}
+                description="Volte em breve ou veja todas as categorias."
+                action={
+                  <ButtonLink href="/news" tone="outline" size="sm">
+                    Ver todas
+                  </ButtonLink>
+                }
+              />
             ) : (
               <>
-                {/* ------------------------------------------- DESTAQUE */}
-                <RevealOnScroll>
-                  <Link
-                    href={newsHref(highlight.slug)}
-                    className="group grid overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 transition-all duration-300 hover:-translate-y-1 hover:shadow-[10px_10px_0_0_var(--color-primary)] lg:grid-cols-[1.15fr_1fr]"
-                  >
-                    <NewsCover news={highlight} big className="aspect-[16/9] lg:aspect-auto lg:min-h-[22rem]" />
-                    <div className="flex flex-col p-7 sm:p-10">
-                      <p className="inline-flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.2em] text-primary">
-                        <Star size={12} className="fill-current" />
-                        {highlight.featured ? "EM DESTAQUE" : "MAIS RECENTE"}
-                      </p>
-                      <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{highlight.title}</h2>
-                      {highlight.description && (
-                        <p className="mt-4 line-clamp-4 leading-7 text-base-content/65">{highlight.description}</p>
-                      )}
-                      <NewsMeta news={highlight} className="mt-6" />
-                      <span className="mt-auto inline-flex items-center gap-2 pt-8 text-sm font-bold">
-                        Ler notícia completa
-                        <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-                      </span>
+                {/* ------------------------------------ DESTAQUE + RECENTES */}
+                <div className={cn("grid gap-6", recent.length > 0 && "lg:grid-cols-[1.55fr_1fr]")}>
+                  <Reveal effect="pop" className="relative h-full">
+                    <StickerTag
+                      tone="accent"
+                      size="sm"
+                      rotate={-4}
+                      className="pointer-events-none absolute -top-3 left-5 z-20"
+                    >
+                      <Star size={12} className="fill-current" aria-hidden />
+                      {highlight.featured ? "Em destaque" : "Mais recente"}
+                    </StickerTag>
+                    <NewsCard news={highlight} layout="featured" className="h-full min-h-[26rem] lg:min-h-[30rem]" />
+                  </Reveal>
+
+                  {recent.length > 0 && (
+                    <div className="flex flex-col">
+                      <Kicker className="text-base-content/50">RECENTES</Kicker>
+                      <ul className="mt-4 flex flex-1 flex-col gap-4">
+                        {recent.map((n, i) => (
+                          <li key={n.slug}>
+                            <Reveal delay={i * 60}>
+                              <NewsCard news={n} layout="horizontal" />
+                            </Reveal>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  </Link>
-                </RevealOnScroll>
+                  )}
+                </div>
 
                 {/* -------------------------------------------- POR MÊS */}
-                {groupByMonth(rest).map(({ label, items }) => (
-                  <section key={label} className="mt-16" aria-label={label}>
-                    <RevealOnScroll>
+                {groupByMonth(archive).map(({ label, items }) => (
+                  <section key={label} className="mt-20" aria-label={label}>
+                    <Reveal>
                       <div className="flex items-center gap-4">
-                        <h2 className="shrink-0 font-mono text-xs font-bold uppercase tracking-[0.2em] text-base-content/50">
-                          {label}
-                        </h2>
+                        <h2 className="stage-kicker shrink-0 text-base-content/50">/ {label}</h2>
                         <div className="h-px flex-1 border-t border-dashed border-base-300" />
                         <span className="shrink-0 font-mono text-xs text-base-content/35">
                           {items.length} {items.length === 1 ? "post" : "posts"}
                         </span>
                       </div>
-                    </RevealOnScroll>
-                    <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    </Reveal>
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                       {items.map((n, i) => (
-                        <RevealOnScroll key={n.slug} delay={(i % 3) * 0.06} className="h-full">
-                          <NewsCard news={n} />
-                        </RevealOnScroll>
+                        <Reveal key={n.slug} delay={(i % 3) * 60} className="h-full">
+                          <NewsCard news={n} className="h-full" />
+                        </Reveal>
                       ))}
                     </div>
                   </section>
@@ -209,9 +238,9 @@ export default async function NewsPage({
               </>
             )}
           </div>
-        </section>
+        </Section>
 
-        <CtaBlock
+        <PublicCta
           kicker="ACOMPANHE"
           icon={ArrowUpRight}
           title="Quer os detalhes técnicos de cada versão?"

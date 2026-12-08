@@ -1,14 +1,27 @@
 import type { Metadata } from "next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowDown, ArrowUpRight, CalendarDays, GitBranch, Newspaper, Sparkles, Tag } from "lucide-react";
+import { ArrowDown, ArrowUpRight, CalendarDays, Newspaper, Sparkles, Tag } from "lucide-react";
 
-import { Footer } from "@/components/UI/Footer";
-import { Navbar } from "@/components/UI/Navbar";
-import PageHero, { heroBtn } from "@/components/UI/PageHero";
-import { SectionTitle } from "@/components/home/shared";
-import { CtaBlock } from "@/components/competicoes/shared/CompetitionSections";
-import { getChangelog, RELEASES_URL } from "@/utils/institutional/changelog";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import PageHero from "@/components/layout/PageHero";
+import {
+  ButtonLink,
+  Card,
+  Code,
+  EmptyState,
+  Kicker,
+  Section,
+  SectionTitle,
+  StatusBadge,
+  StickerTag,
+  buttonClasses,
+  cn,
+  toneText,
+} from "@/components/stage";
+import { PublicCta } from "@/features/institutional/components/public/PublicKit";
+import { getChangelog, RELEASES_URL } from "@/features/institutional/lib/changelog";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -70,10 +83,12 @@ const md = {
     </a>
   ),
   code: ({ children }: C) => (
-    <code className="rounded bg-base-200 px-1.5 py-0.5 font-mono text-[0.85em] [overflow-wrap:anywhere]">{children}</code>
+    <span className="[overflow-wrap:anywhere]">
+      <Code>{children}</Code>
+    </span>
   ),
   pre: ({ children }: C) => (
-    <pre className="-mx-5 my-4 overflow-x-auto bg-[#1f1c18] p-4 text-xs text-[#f3ecdc] sm:mx-0 sm:rounded-tl-xl sm:rounded-br-xl [&_code]:bg-transparent [&_code]:p-0 [&_code]:[overflow-wrap:normal]">
+    <pre className="stage-night -mx-5 my-4 overflow-x-auto p-4 text-xs sm:mx-0 sm:rounded-tl-xl sm:rounded-br-xl [&_code]:bg-transparent [&_code]:p-0 [&_code]:[overflow-wrap:normal]">
       {children}
     </pre>
   ),
@@ -109,41 +124,33 @@ export default async function ChangelogPage() {
       <Navbar />
       <main className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
-          kicker="/ ATUALIZAÇÕES"
+          kicker="ATUALIZAÇÕES"
           title="Changelog"
           highlight="versão por versão."
           description="O histórico do RoboStage: novos recursos, melhorias, correções e mudanças importantes na plataforma, do primeiro beta até hoje."
           actions={
             <>
               {latest && (
-                <a href={`#${anchor(latest.version)}`} className={`${heroBtn} max-sm:w-full`}>
-                  <Sparkles size={20} />
+                <ButtonLink href={`#${anchor(latest.version)}`} size="lg" iconLeft={<Sparkles size={20} aria-hidden />} className="max-sm:w-full">
                   Ver a versão {latest.version}
-                </a>
+                </ButtonLink>
               )}
-              <a href="#versoes" className="btn btn-ghost btn-lg max-sm:w-full">
+              <ButtonLink href="#versoes" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowDown size={18} aria-hidden />} className="max-sm:w-full">
                 Todas as versões
-                <ArrowDown size={18} />
-              </a>
+              </ButtonLink>
             </>
           }
           aside={
             latest ? (
               <>
                 <div className="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3 sm:px-5">
-                  <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
-                    <span className="relative flex size-2">
-                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
-                      <span className="relative size-2 rounded-full bg-success" />
-                    </span>
-                    versão atual
-                  </span>
-                  <span className="font-mono text-[10px] tracking-widest text-base-content/35">
+                  <StatusBadge status="open">versão atual</StatusBadge>
+                  <span className="stage-kicker text-[10px] text-base-content/35">
                     {source === "github" ? "GITHUB" : "CHANGELOG.MD"}
                   </span>
                 </div>
                 <div className="px-4 py-4 sm:px-5 sm:py-5">
-                  <p className="break-all font-mono text-4xl font-bold tracking-tight sm:text-5xl">{latest.version}</p>
+                  <p className="stage-display break-all font-mono text-4xl sm:text-5xl">{latest.version}</p>
                   <p className="mt-2 break-words text-base font-bold sm:text-lg">{latest.title}</p>
                   {latest.date && (
                     <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-base-content/55">
@@ -153,9 +160,9 @@ export default async function ChangelogPage() {
                 </div>
                 <dl className="grid grid-cols-3 divide-x divide-base-300 border-t border-base-300">
                   {[
-                    { l: "VERSÕES", v: entries.length, c: "text-primary" },
-                    { l: "MUDANÇAS", v: totalChanges, c: "text-secondary" },
-                    { l: "DESDE", v: sinceYear ?? "—", c: "text-[color-mix(in_oklab,var(--color-accent)_55%,var(--color-base-content))]" },
+                    { l: "VERSÕES", v: entries.length, c: toneText.primary },
+                    { l: "MUDANÇAS", v: totalChanges, c: toneText.secondary },
+                    { l: "DESDE", v: sinceYear ?? "—", c: toneText.accent },
                   ].map(({ l, v, c }) => (
                     <div key={l} className="min-w-0 px-3 py-3 sm:px-4">
                       <dt className={`truncate text-[9px] font-bold tracking-[0.1em] sm:text-[10px] sm:tracking-[0.15em] ${c}`}>{l}</dt>
@@ -163,8 +170,8 @@ export default async function ChangelogPage() {
                     </div>
                   ))}
                 </dl>
-                <div className="bg-[#1f1c18] px-4 py-3 font-mono text-[11px] leading-6 text-[#f3ecdc] sm:px-5 sm:text-xs">
-                  <span className="opacity-60">versionamento:</span> <span className="text-[#fabd32]">AAAA.N</span>{" "}
+                <div className="stage-night px-4 py-3 font-mono text-[11px] leading-6 sm:px-5 sm:text-xs">
+                  <span className="opacity-60">versionamento:</span> <span className="text-accent">AAAA.N</span>{" "}
                   <span className="opacity-60">· ex.</span> 2026.1 = 1ª atualização de 2026
                 </div>
               </>
@@ -172,16 +179,13 @@ export default async function ChangelogPage() {
           }
         />
 
-        <section
-          id="versoes"
-          className="border-t border-base-300 bg-base-200/40 px-4 py-16 sm:px-6 sm:py-20 lg:py-24"
-        >
+        <Section id="versoes" tone="muted" edgeTop="torn" innerClassName="px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-6xl">
             <SectionTitle
               kicker="/ HISTÓRICO"
               title="Tudo o que"
               highlight="já mudou."
-              highlightClass="bg-secondary text-secondary-content"
+              highlightTone="secondary"
               description={
                 source === "local"
                   ? "Lido do arquivo CHANGELOG.md do projeto, porque as releases do GitHub não puderam ser carregadas agora."
@@ -190,21 +194,22 @@ export default async function ChangelogPage() {
             />
 
             {entries.length === 0 ? (
-              <div className="mt-10 rounded-tl-2xl rounded-br-2xl border border-dashed border-base-300 bg-base-100 p-6 text-center sm:mt-12 sm:p-10">
-                <GitBranch className="mx-auto size-10 text-base-content/40" />
-                <h2 className="mt-4 text-lg font-bold sm:text-xl">Nenhuma versão encontrada</h2>
-                <p className="mt-2 text-sm text-base-content/60">
-                  Não foi possível carregar o histórico agora. Veja as releases direto no GitHub.
-                </p>
-                <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer" className="btn btn-sm mt-5">
-                  Abrir releases <ArrowUpRight size={15} />
-                </a>
+              <div className="mt-10 sm:mt-12">
+                <EmptyState
+                  title="Nenhuma versão encontrada"
+                  description="Não foi possível carregar o histórico agora. Veja as releases direto no GitHub."
+                  action={
+                    <ButtonLink href={RELEASES_URL} target="_blank" rel="noopener noreferrer" tone="outline" size="sm" iconRight={<ArrowUpRight size={15} aria-hidden />}>
+                      Abrir releases
+                    </ButtonLink>
+                  }
+                />
               </div>
             ) : (
               <div className="mt-10 grid grid-cols-1 gap-8 sm:mt-14 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
                 {/* índice */}
                 <nav aria-label="Versões" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-                  <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-base-content/45">VERSÕES</p>
+                  <Kicker className="text-[10px]">VERSÕES</Kicker>
                   <ul
                     className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 [&::-webkit-scrollbar]:hidden
                       lg:mx-0 lg:block lg:max-h-[calc(100vh-9rem)] lg:space-y-1 lg:overflow-y-auto lg:overflow-x-visible lg:px-0 lg:pb-0 lg:pr-1 lg:[scrollbar-width:thin] lg:[&::-webkit-scrollbar]:block"
@@ -213,11 +218,12 @@ export default async function ChangelogPage() {
                       <li key={e.version} className="shrink-0 snap-start">
                         <a
                           href={`#${anchor(e.version)}`}
-                          className={`flex min-h-9 items-center justify-between gap-3 whitespace-nowrap rounded-tl-md rounded-br-md border px-3 py-1.5 font-mono text-xs transition-colors ${
+                          className={cn(
+                            "stage-corner-sm flex min-h-9 items-center justify-between gap-3 whitespace-nowrap border px-3 py-1.5 font-mono text-xs transition-colors",
                             i === 0
-                              ? "border-primary bg-primary text-primary-content"
-                              : "border-base-300 bg-base-100 text-base-content/70 hover:border-base-content/40"
-                          }`}
+                              ? "stage-noise border-primary bg-primary text-primary-content"
+                              : "border-base-300 bg-base-100 text-base-content/70 hover:border-base-content/40",
+                          )}
                         >
                           {e.version}
                           {e.date && <span className="hidden opacity-60 lg:inline">{e.date.slice(0, 7)}</span>}
@@ -237,36 +243,32 @@ export default async function ChangelogPage() {
                     {entries.map((e, i) => (
                       <li key={e.version} id={anchor(e.version)} className="relative min-w-0 scroll-mt-24 md:pl-16">
                         <span
-                          className={`absolute left-0 top-6 z-10 hidden size-10 place-items-center rounded-tl-lg rounded-br-lg md:grid ${
-                            i === 0 ? "bg-primary text-primary-content" : "border border-base-300 bg-base-100 text-base-content/50"
-                          }`}
+                          className={cn(
+                            "absolute left-0 top-6 z-10 hidden size-10 place-items-center rounded-tl-lg rounded-br-lg md:grid",
+                            i === 0 ? "stage-noise stage-shadow-sm bg-primary text-primary-content" : "border border-base-300 bg-base-100 text-base-content/50",
+                          )}
                         >
                           {i === 0 ? <Sparkles size={16} /> : <Tag size={16} />}
                         </span>
 
-                        <article
-                          className={`overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 sm:rounded-tl-3xl sm:rounded-br-3xl ${
-                            i === 0
-                              ? "mr-1 shadow-[4px_4px_0_0_var(--color-primary)] sm:mr-2 sm:shadow-[8px_8px_0_0_var(--color-primary)]"
-                              : ""
-                          }`}
+                        <Card
+                          corner
+                          featured={i === 0}
+                          padded={false}
+                          className={cn("overflow-hidden border border-base-300", i === 0 && "mr-1 sm:mr-2")}
                         >
                           <header className="flex flex-col gap-4 border-b border-base-300 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6 md:p-8">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                  className={`rounded-tl-md rounded-br-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.15em] ${
-                                    i === 0 ? "bg-primary text-primary-content" : "border border-base-300 text-base-content/60"
-                                  }`}
-                                >
-                                  {i === 0 ? "VERSÃO ATUAL" : "RELEASE"}
-                                </span>
-                                <span className="rounded-md bg-base-200 px-2 py-0.5 font-mono text-xs">{e.version}</span>
+                                <StickerTag tone={i === 0 ? "primary" : "paper"} size="sm" shadow={i === 0} rotate={i === 0 ? -2 : 0}>
+                                  {i === 0 ? "Versão atual" : "Release"}
+                                </StickerTag>
+                                <Code>{e.version}</Code>
                                 {e.changes > 0 && (
                                   <span className="font-mono text-[11px] text-base-content/45">{e.changes} mudanças</span>
                                 )}
                               </div>
-                              <h2 className="mt-3 break-words text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">{e.title}</h2>
+                              <h2 className="stage-display mt-3 break-words text-xl sm:text-2xl md:text-3xl">{e.title}</h2>
                               {e.date && (
                                 <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-base-content/55">
                                   <CalendarDays size={14} className="shrink-0" /> {formatDate(e.date)}
@@ -278,9 +280,9 @@ export default async function ChangelogPage() {
                                 href={e.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="btn btn-sm shrink-0 self-start rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none border-base-300 bg-base-100"
+                                className={buttonClasses({ tone: "outline", size: "sm", className: "shrink-0 self-start" })}
                               >
-                                GitHub <ArrowUpRight size={14} />
+                                GitHub <ArrowUpRight size={14} aria-hidden />
                               </a>
                             )}
                           </header>
@@ -308,7 +310,7 @@ export default async function ChangelogPage() {
                           ) : (
                             <p className="p-5 text-sm text-base-content/60 sm:p-6 md:p-8">Esta versão não possui descrição.</p>
                           )}
-                        </article>
+                        </Card>
                       </li>
                     ))}
                   </ol>
@@ -316,9 +318,9 @@ export default async function ChangelogPage() {
               </div>
             )}
           </div>
-        </section>
+        </Section>
 
-        <CtaBlock
+        <PublicCta
           kicker="ACOMPANHE O PROJETO"
           icon={Newspaper}
           title="Quer saber o que vem na próxima versão?"

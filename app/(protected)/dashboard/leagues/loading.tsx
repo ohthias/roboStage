@@ -1,36 +1,37 @@
 export default function Loading() {
   return (
     <div
-      className="min-h-full animate-pulse space-y-6 bg-base-100 px-4 py-8 sm:px-6 lg:px-8"
+      className="mx-auto w-full max-w-7xl animate-pulse space-y-8 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
       role="status"
       aria-busy="true"
       aria-label="Carregando ligas"
     >
-      <div className="space-y-3">
-        <div className="h-9 w-56 rounded-lg bg-base-200" />
-        <div className="h-4 w-80 max-w-full rounded bg-base-200" />
+      <div className="space-y-3 border-b border-base-300 pb-6">
+        <div className="h-3 w-28 rounded bg-base-200" />
+        <div className="h-10 w-80 max-w-full rounded-lg bg-base-200" />
+        <div className="h-4 w-96 max-w-full rounded bg-base-200" />
+        <div className="flex gap-3 pt-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-14 w-32 rounded-tl-xl rounded-br-xl bg-base-200" />
+          ))}
+        </div>
       </div>
-      <div className="h-px bg-gradient-to-r from-primary/30 via-base-300 to-transparent" />
-      <div className="h-12 rounded-xl border border-base-300 bg-base-200/40" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="space-y-4 rounded-2xl border border-base-300 p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-base-200" />
-              <div className="flex-1 space-y-2">
-                <div className="h-4 w-3/4 rounded bg-base-200" />
-                <div className="h-3 w-1/3 rounded bg-base-200" />
-              </div>
+      <div className="h-36 rounded-tl-[26px] rounded-br-[26px] border border-base-300 bg-base-200/40" />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="overflow-hidden rounded-tl-[26px] rounded-br-[26px] border border-base-300">
+            <div className="h-32 bg-base-200" />
+            <div className="space-y-3 p-5">
+              <div className="h-3 w-16 rounded bg-base-200" />
+              <div className="h-5 w-3/4 rounded bg-base-200" />
+              <div className="h-3 w-full rounded bg-base-200" />
+              <div className="h-28 rounded-md bg-base-200/70" />
+              <div className="h-8 w-full rounded-md bg-base-200" />
             </div>
-            <div className="h-3 w-full rounded bg-base-200" />
-            <div className="flex gap-2">
-              <div className="h-5 w-20 rounded-full bg-base-200" />
-              <div className="h-5 w-24 rounded-full bg-base-200" />
-            </div>
-            <div className="h-8 w-full rounded-lg bg-base-200" />
           </div>
         ))}
       </div>
+      <span className="sr-only">Carregando…</span>
     </div>
   );
 }

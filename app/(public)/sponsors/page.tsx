@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   Bug,
@@ -14,21 +12,32 @@ import {
   Lightbulb,
   MessageSquare,
   Search,
-  Server,
   Share2,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 
-import { Footer } from "@/components/UI/Footer";
-import { Navbar } from "@/components/UI/Navbar";
-import RevealOnScroll from "@/components/UI/RevealOnScroll";
-import PageHero, { heroBtn } from "@/components/UI/PageHero";
-import { SectionTitle, toneClasses, type Tone } from "@/components/home/shared";
-import { CtaBlock, cornerBtn } from "@/components/competicoes/shared/CompetitionSections";
-import { communities } from "@/utils/institutional/community";
-import ShareButton, { CopyLinkButton } from "./ShareButton";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import PageHero from "@/components/layout/PageHero";
+import {
+  ButtonLink,
+  Card,
+  Flower,
+  Mascot,
+  Reveal,
+  Section,
+  SectionTitle,
+  StatusBadge,
+  StickerTag,
+  buttonClasses,
+  toneText,
+  type Tone,
+} from "@/components/stage";
+import { communities } from "@/features/institutional/lib/community";
+import ShareButton, { CopyLinkButton } from "@/features/institutional/components/ShareButton";
+import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
 
 export const metadata: Metadata = {
   title: "Apoie o RoboStage",
@@ -67,7 +76,7 @@ const ways: {
     cta: "Compartilhar",
     status: "aberto",
     tone: "secondary",
-  }
+  },
 ];
 
 const noCode: { icon: LucideIcon; title: string; text: string; href: string; label: string }[] = [
@@ -90,11 +99,7 @@ const shareRules = {
   dont: ["Prometer funcionalidades que não existem.", "Apresentar o RoboStage como ferramenta oficial da FIRST."],
 };
 
-const hoverShadow: Record<Tone, string> = {
-  primary: "hover:shadow-[8px_8px_0_0_var(--color-primary)]",
-  secondary: "hover:shadow-[8px_8px_0_0_var(--color-secondary)]",
-  accent: "hover:shadow-[8px_8px_0_0_var(--color-accent)]",
-} as Record<Tone, string>;
+const cycle: Tone[] = ["primary", "secondary", "accent"];
 
 export default function SupportPage() {
   return (
@@ -102,52 +107,49 @@ export default function SupportPage() {
       <Navbar />
       <main className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
-          kicker="/ APOIE O ROBOSTAGE"
+          kicker="APOIE O ROBOSTAGE"
           title="Apoie"
           highlight="mantenha a robótica em movimento."
           description="O RoboStage é um projeto independente, construído para a comunidade de robótica. Seu apoio ajuda a continuar criando ferramentas, experiências e novas possibilidades."
           actions={
             <>
-              <a href="#como-apoiar" className={heroBtn}>
-                <HeartHandshake size={20} />
+              <ButtonLink href="#como-apoiar" size="lg" iconLeft={<HeartHandshake size={20} aria-hidden />}>
                 Quero apoiar
-              </a>
-              <a href={CONTRIBUTING} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-lg">
+              </ButtonLink>
+              <ButtonLink
+                href={CONTRIBUTING}
+                {...extProps(CONTRIBUTING)}
+                tone="ghost"
+                size="lg"
+                shape="rounded"
+                iconRight={<ArrowUpRight size={18} aria-hidden />}
+              >
                 Guia de contribuição
-                <ArrowUpRight size={18} />
-              </a>
+              </ButtonLink>
             </>
           }
           aside={
             <>
               <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
                 <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
-                  <Heart size={13} className="text-primary" /> formas de apoiar
+                  <Heart size={13} className="text-primary" aria-hidden /> formas de apoiar
                 </span>
-                <span className="font-mono text-[10px] tracking-widest text-base-content/35">STATUS</span>
+                <span className="stage-kicker text-[10px] text-base-content/35">STATUS</span>
               </div>
               <ul className="divide-y divide-base-300">
-                {ways.map(({ icon: Icon, tag, title, status, tone }) => (
+                {ways.map(({ icon, tag, title, status, tone }) => (
                   <li key={tag} className="flex items-center gap-4 px-5 py-4">
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-tl-lg rounded-br-lg ${toneClasses[tone].icon}`}>
-                      <Icon size={18} />
-                    </span>
+                    <IconTile icon={icon} tone={tone} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-[10px] font-bold tracking-[0.15em] ${toneClasses[tone].tag}`}>{tag}</span>
+                      <ToneLabel tone={tone} className="tracking-[0.15em]">{tag}</ToneLabel>
                       <span className="block truncate font-semibold">{title}</span>
                     </span>
-                    <span
-                      className={`shrink-0 rounded-tl-md rounded-br-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider ${
-                        status === "aberto" ? "bg-success/15 text-success" : "border border-dashed border-base-content/30 text-base-content/55"
-                      }`}
-                    >
-                      {status.toUpperCase()}
-                    </span>
+                    <StatusBadge status={status === "aberto" ? "open" : "soon"}>{status}</StatusBadge>
                   </li>
                 ))}
               </ul>
-              <div className="bg-[#1f1c18] px-5 py-3 font-mono text-[11px] leading-6 text-[#f3ecdc] sm:text-xs">
-                <span className="opacity-60">feito</span> pela comunidade <span className="text-[#fabd32]">·</span>{" "}
+              <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
+                <span className="opacity-60">feito</span> pela comunidade <span className="text-accent">·</span>{" "}
                 <span className="opacity-60">para</span> a comunidade
               </div>
             </>
@@ -155,113 +157,83 @@ export default function SupportPage() {
         />
 
         {/* ===================================================== COMO APOIAR */}
-        <section id="como-apoiar" className="scroll-mt-20 border-y border-base-300 bg-base-200/40 px-6 py-24">
+        <Section id="como-apoiar" tone="muted" edgeTop="torn">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ COMO APOIAR"
                 title="Jeitos de"
                 highlight="fazer diferença."
-                highlightClass="bg-secondary text-secondary-content"
+                highlightTone="secondary"
                 description="Pequenos apoios geram grandes possibilidades. Mais do que manter um site no ar, queremos um espaço onde equipes, mentores e competidores aprendam, testem e compartilhem."
               />
-            </RevealOnScroll>
-            <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              {ways.map(({ icon: Icon, tag, title, text, href, cta, status, tone }, i) => {
-                const c = toneClasses[tone];
-                const external = href.startsWith("http");
+            </Reveal>
+            <div className="mt-14 grid gap-6 lg:grid-cols-2">
+              {ways.map(({ icon, tag, title, text, href, cta, status, tone }, i) => {
                 const soon = status === "em breve";
-                const cls = `group relative flex h-full flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl border bg-base-100 p-7 transition-all duration-300 hover:-translate-y-1 ${
-                  soon ? "border-dashed border-base-content/25" : `border-base-300 ${hoverShadow[tone]}`
-                }`;
-                const inner = (
-                  <>
-                    <div aria-hidden="true" className={`pointer-events-none absolute -right-10 -top-10 size-32 rounded-full border border-base-300 transition-transform duration-500 group-hover:scale-125 ${c.ring}`} />
-                    <div className="relative flex items-center justify-between">
-                      <div className={`flex size-14 items-center justify-center rounded-tl-xl rounded-br-xl transition-colors duration-300 ${c.icon}`}>
-                        <Icon size={24} strokeWidth={1.8} />
-                      </div>
-                      <span className="font-mono text-xs text-base-content/35">/{String(i + 1).padStart(2, "0")}</span>
-                    </div>
-                    <p className={`relative mt-8 text-[10px] font-bold tracking-[0.18em] ${c.tag}`}>
-                      {tag} {soon && <span className="ml-1 text-base-content/45">· EM BREVE</span>}
-                    </p>
-                    <h3 className="relative mt-2 text-2xl font-bold tracking-tight">{title}</h3>
-                    <p className="relative mt-3 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
-                    <span className="relative mt-6 flex items-center justify-between border-t border-base-300 pt-4 text-sm font-bold">
-                      {cta}
-                      {external ? (
-                        <ArrowUpRight size={16} />
-                      ) : href.startsWith("#") ? (
-                        <ArrowDown size={16} className="transition-transform group-hover:translate-y-1" />
-                      ) : (
-                        <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-                      )}
-                    </span>
-                  </>
-                );
                 return (
-                  <RevealOnScroll key={tag} delay={i * 0.08} className="h-full">
-                    {external ? (
-                      <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
-                    ) : (
-                      <a href={href} className={cls}>{inner}</a>
-                    )}
-                  </RevealOnScroll>
+                  <Reveal key={tag} delay={i * 80} className="h-full">
+                    <LinkCard href={href} featured={!soon} dashed={soon} cardClassName="p-7">
+                      <div className="flex items-center justify-between">
+                        <IconTile icon={icon} tone={tone} size="lg" />
+                        <span className="font-mono text-xs text-base-content/35">/{String(i + 1).padStart(2, "0")}</span>
+                      </div>
+                      <ToneLabel tone={tone} className="mt-8">
+                        {tag} {soon && <span className="ml-1 text-base-content/45">· EM BREVE</span>}
+                      </ToneLabel>
+                      <h3 className="stage-display mt-2 text-2xl">{title}</h3>
+                      <p className="mt-3 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
+                      <span className="mt-6 flex items-center justify-between border-t border-base-300 pt-4 text-sm font-bold">
+                        {cta}
+                        <LinkArrow href={href} />
+                      </span>
+                    </LinkCard>
+                  </Reveal>
                 );
               })}
             </div>
           </div>
-        </section>
+        </Section>
 
         {/* ===================================================== SEM CÓDIGO */}
-        <section className="px-6 py-24">
+        <Section>
           <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.5fr] [&>*]:min-w-0">
-            <RevealOnScroll>
-              <div className="lg:sticky lg:top-28">
+            <Reveal>
+              <div className="relative lg:sticky lg:top-28">
                 <SectionTitle
                   kicker="/ SEM PROGRAMAR"
                   title="Você não precisa"
                   highlight="ser desenvolvedor."
-                  highlightClass="bg-accent text-accent-content"
+                  highlightTone="accent"
                   description="Usar o RoboStage e contar o que encontrou já ajuda muito: comportamentos inesperados, dificuldades de navegação e necessidades reais das equipes."
                 />
+                <Mascot size={76} motion="wiggle" rotate={-8} className="mt-8 hidden lg:block" />
               </div>
-            </RevealOnScroll>
+            </Reveal>
             <ul className="grid gap-4 sm:grid-cols-2">
-              {noCode.map(({ icon: Icon, title, text, href, label }, i) => {
-                const c = toneClasses[(["primary", "secondary", "accent"] as Tone[])[i % 3]];
-                const external = href.startsWith("http");
-                return (
-                  <li key={title} className={i === noCode.length - 1 ? "sm:col-span-2" : ""}>
-                    <RevealOnScroll delay={(i % 2) * 0.06} className="h-full">
-                      <a
-                        href={href}
-                        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className={`group flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-0.5 ${c.hover}`}
-                      >
-                        <span className={`grid size-10 place-items-center rounded-tl-lg rounded-br-lg ${c.icon}`}>
-                          <Icon size={18} strokeWidth={1.8} />
-                        </span>
-                        <h3 className="mt-4 font-bold">{title}</h3>
-                        <p className="mt-1.5 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
-                        <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-base-content/70 group-hover:text-primary">
-                          {label}
-                          {external ? <ArrowUpRight size={14} /> : <ArrowRight size={14} />}
-                        </span>
-                      </a>
-                    </RevealOnScroll>
-                  </li>
-                );
-              })}
+              {noCode.map(({ icon, title, text, href, label }, i) => (
+                <li key={title} className={i === noCode.length - 1 ? "sm:col-span-2" : ""}>
+                  <Reveal delay={(i % 2) * 60} className="h-full">
+                    <LinkCard href={href} cardClassName="p-5">
+                      <IconTile icon={icon} tone={cycle[i % 3]} size="sm" />
+                      <h3 className="mt-4 font-bold">{title}</h3>
+                      <p className="mt-1.5 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
+                      <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-base-content/70 group-hover:text-primary">
+                        {label}
+                        <LinkArrow href={href} size={14} />
+                      </span>
+                    </LinkCard>
+                  </Reveal>
+                </li>
+              ))}
             </ul>
           </div>
-        </section>
+        </Section>
 
         {/* ======================================================= COM CÓDIGO */}
-        <section className="border-y border-base-300 bg-base-200/40 px-6 py-24">
+        <Section tone="muted" edgeTop="studs" edgeBottom="studs">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <SectionTitle
                   kicker="/ CONTRIBUINDO COM CÓDIGO"
@@ -269,146 +241,143 @@ export default function SupportPage() {
                   highlight="ao Pull Request."
                   description="O projeto é aberto no GitHub. O guia de contribuição explica o ambiente, as branches, os commits e os testes."
                 />
-                <a
+                <ButtonLink
                   href={CONTRIBUTING}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-100 px-4 py-2 font-mono text-sm transition-colors hover:border-primary hover:text-primary"
+                  {...extProps(CONTRIBUTING)}
+                  tone="outline"
+                  iconLeft={<FileText size={16} aria-hidden />}
+                  iconRight={<ArrowUpRight size={15} aria-hidden />}
+                  className="font-mono font-medium"
                 >
-                  <FileText size={16} />
                   CONTRIBUTING.md
-                  <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </a>
+                </ButtonLink>
               </div>
-            </RevealOnScroll>
+            </Reveal>
             <div className="relative mt-14">
-              <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-[2.9rem] hidden border-t-2 border-dashed border-base-300 lg:block" />
+              <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[2.9rem] hidden border-t-2 border-dashed border-base-300 lg:block" />
               <ol className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {steps.map(({ icon: Icon, title, text }, i) => {
-                  const c = toneClasses[(["primary", "secondary", "accent", "primary"] as Tone[])[i]];
-                  return (
-                    <li key={title}>
-                      <RevealOnScroll delay={i * 0.06} className="h-full">
-                        <article className={`flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6 transition-all duration-300 hover:-translate-y-1 ${c.hover}`}>
-                          <div className="flex items-center justify-between">
-                            <span className={`relative z-10 grid size-12 place-items-center rounded-tl-xl rounded-br-xl ${c.icon}`}>
-                              <Icon size={22} strokeWidth={1.8} />
-                            </span>
-                            <span className="font-mono text-xs tracking-widest text-base-content/40">ETAPA {String(i + 1).padStart(2, "0")}</span>
-                          </div>
-                          <h3 className="mt-6 text-lg font-bold">{title}</h3>
-                          <p className="mt-2 text-sm leading-6 text-base-content/60">{text}</p>
-                        </article>
-                      </RevealOnScroll>
-                    </li>
-                  );
-                })}
+                {steps.map(({ icon, title, text }, i) => (
+                  <li key={title}>
+                    <Reveal delay={i * 60} className="h-full">
+                      <Card corner interactive className="flex h-full flex-col border border-base-300">
+                        <div className="flex items-center justify-between">
+                          <IconTile icon={icon} tone={(["primary", "secondary", "accent", "primary"] as Tone[])[i]} className="relative z-10" />
+                          <span className="stage-kicker text-base-content/40">ETAPA {String(i + 1).padStart(2, "0")}</span>
+                        </div>
+                        <h3 className="mt-6 text-lg font-black tracking-tight">{title}</h3>
+                        <p className="mt-2 text-sm leading-6 text-base-content/60">{text}</p>
+                      </Card>
+                    </Reveal>
+                  </li>
+                ))}
               </ol>
             </div>
           </div>
-        </section>
+        </Section>
 
         {/* ====================================================== COMPARTILHE */}
-        <section id="compartilhe" className="scroll-mt-20 px-6 py-24">
-          <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
-              <div className="relative grid gap-10 overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-primary p-8 text-primary-content shadow-[10px_10px_0_0_var(--color-base-content)] sm:p-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-                <div aria-hidden="true" className="absolute -right-16 -top-16 size-56 rounded-full border-[28px] border-primary-content/10" />
+        <Section id="compartilhe">
+          <div className="relative mx-auto max-w-6xl">
+            <Flower size={70} tone="accent" motion="spin" className="absolute -right-3 -top-8 z-10" />
+            <Reveal effect="pop">
+              <Card tone="primary" featured padded={false} className="grid gap-10 overflow-hidden p-8 sm:p-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+                <div aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full border-[28px] border-primary-content/10" />
                 <div className="relative">
-                  <p className="font-mono text-xs tracking-[0.2em] text-primary-content/70">/ DIVULGAÇÃO</p>
-                  <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                    Conhece alguém que deveria conhecer o RoboStage?
-                  </h2>
+                  <p className="stage-kicker text-primary-content/70">/ DIVULGAÇÃO</p>
+                  <h2 className="stage-display mt-3 text-3xl sm:text-4xl">Conhece alguém que deveria conhecer o RoboStage?</h2>
                   <p className="mt-4 max-w-xl text-primary-content/80">
-                    Compartilhe com sua equipe, mentor, professor ou comunidade.
-                    No celular abre o compartilhamento do aparelho; no computador,
-                    o link é copiado.
+                    Compartilhe com sua equipe, mentor, professor ou comunidade. No celular abre o compartilhamento do aparelho; no
+                    computador, o link é copiado.
                   </p>
                   <div className="mt-7 flex flex-wrap gap-3">
-                    <ShareButton className={`btn btn-lg border-none bg-base-100 text-base-content hover:bg-base-200 ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)]`} />
-                    <CopyLinkButton className="btn btn-ghost btn-lg text-primary-content hover:bg-primary-content/10" />
-                    <Link href="/assets" className="btn btn-ghost btn-lg text-primary-content hover:bg-primary-content/10">
+                    <ShareButton className={buttonClasses({ tone: "outline", size: "lg", className: "border-none stage-shadow stage-press" })} />
+                    <CopyLinkButton className={buttonClasses({ tone: "ghost", size: "lg", shape: "rounded", className: "text-primary-content hover:bg-primary-content/10" })} />
+                    <ButtonLink
+                      href="/assets"
+                      tone="ghost"
+                      size="lg"
+                      shape="rounded"
+                      iconRight={<ArrowRight size={18} aria-hidden />}
+                      className="text-primary-content hover:bg-primary-content/10"
+                    >
                       Logos e cores
-                      <ArrowRight size={18} />
-                    </Link>
+                    </ButtonLink>
                   </div>
                 </div>
                 <div className="relative grid gap-3">
                   <div className="rounded-tl-2xl rounded-br-2xl bg-primary-content/10 p-5">
-                    <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-primary-content/70">DIVULGUE ASSIM</p>
+                    <StickerTag tone="paper" size="sm" shadow={false}>Divulgue assim</StickerTag>
                     <ul className="mt-3 space-y-2 text-sm">
                       {shareRules.do.map((r) => (
-                        <li key={r} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0" /> {r}</li>
+                        <li key={r} className="flex gap-2">
+                          <Check size={16} className="mt-0.5 shrink-0" aria-hidden /> {r}
+                        </li>
                       ))}
                     </ul>
                   </div>
                   <div className="rounded-tl-2xl rounded-br-2xl bg-black/15 p-5">
-                    <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-primary-content/70">EVITE</p>
+                    <StickerTag tone="ink" size="sm" shadow={false}>Evite</StickerTag>
                     <ul className="mt-3 space-y-2 text-sm">
                       {shareRules.dont.map((r) => (
-                        <li key={r} className="flex gap-2"><X size={16} className="mt-0.5 shrink-0" /> {r}</li>
+                        <li key={r} className="flex gap-2">
+                          <X size={16} className="mt-0.5 shrink-0" aria-hidden /> {r}
+                        </li>
                       ))}
                     </ul>
                     <p className="mt-3 text-xs text-primary-content/70">O RoboStage é uma plataforma independente.</p>
                   </div>
                 </div>
-              </div>
-            </RevealOnScroll>
+              </Card>
+            </Reveal>
           </div>
-        </section>
+        </Section>
 
         {/* ======================================================= COMUNIDADE */}
-        <section className="px-6 py-24">
+        <Section className="pt-0" innerClassName="pt-0">
           <div className="mx-auto max-w-6xl">
-            <RevealOnScroll>
+            <Reveal>
               <SectionTitle
                 kicker="/ COMUNIDADE CONTRIBUINTE"
                 title="Quem já ajuda"
                 highlight="a construir."
-                highlightClass="bg-secondary text-secondary-content"
+                highlightTone="secondary"
                 description="Equipes que testam a plataforma, compartilham experiências e ajudam a definir os próximos passos."
               />
-            </RevealOnScroll>
+            </Reveal>
             <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {communities.map((c, i) => (
                 <li key={c.name}>
-                  <RevealOnScroll delay={i * 0.06}>
-                    <a
-                      href={c.urlSocial}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center gap-4 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-base-content)]"
-                    >
-                      <span className="grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content font-mono text-sm font-bold text-base-100">
+                  <Reveal delay={i * 60}>
+                    <LinkCard href={c.urlSocial} cardClassName="flex-row items-center gap-4 p-5">
+                      <span className="stage-noise grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content font-mono text-sm font-bold text-base-100">
                         {c.name.slice(0, 2).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-bold">{c.name}</span>
-                        <span className="block truncate font-mono text-xs text-base-content/50">{new URL(c.urlSocial).hostname.replace(/^www\./, "")}</span>
+                        <span className="block truncate font-mono text-xs text-base-content/50">
+                          {new URL(c.urlSocial).hostname.replace(/^www\./, "")}
+                        </span>
                       </span>
-                      <ArrowUpRight size={17} className="shrink-0 text-base-content/35 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    </a>
-                  </RevealOnScroll>
+                      <ArrowUpRight size={17} aria-hidden className={`shrink-0 ${toneText.ink} opacity-35 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5`} />
+                    </LinkCard>
+                  </Reveal>
                 </li>
               ))}
               <li>
-                <RevealOnScroll delay={0.12}>
-                  <a
-                    href={REPO}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-4 rounded-tl-2xl rounded-br-2xl border border-dashed border-base-content/25 p-5 transition-colors hover:border-primary hover:text-primary"
-                  >
-                    <span className="grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl border border-dashed border-base-content/30 text-2xl font-light">+</span>
+                <Reveal delay={120}>
+                  <LinkCard href={REPO} dashed cardClassName="flex-row items-center gap-4 bg-transparent p-5 hover:text-primary">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-tl-xl rounded-br-xl border border-dashed border-base-content/30 text-2xl font-light">
+                      +
+                    </span>
                     <span className="font-semibold">Sua equipe aqui</span>
-                  </a>
-                </RevealOnScroll>
+                  </LinkCard>
+                </Reveal>
               </li>
             </ul>
           </div>
-        </section>
+        </Section>
 
-        <CtaBlock
+        <PublicCta
           kicker="OBRIGADO"
           icon={Heart}
           title="Feito pela comunidade. Para a comunidade."
@@ -423,3 +392,4 @@ export default function SupportPage() {
     </>
   );
 }
+

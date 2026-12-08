@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
 import "./globals.css";
-import { ToastProvider } from "./context/ToastContext";
+import { AppProviders } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { ClerkProvider } from "@clerk/nextjs";
-import { ptBR } from "@clerk/localizations";
-import { ConfirmProvider } from "@/components/stage";
+import { PERF_BOOT_SCRIPT } from "@/components/stage/core/perf-script";
+import { PerfProbe } from "@/components/stage/core/Perf";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -55,17 +54,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" data-motion="full">
+    // suppressHydrationWarning: o script abaixo põe data-perf no <html> antes
+    // do React hidratar (o servidor não sabe se o aparelho é fraco).
+    <html lang="pt-BR" data-motion="full" suppressHydrationWarning>
+      <head>
+        {/* Modo leve da Stage UI: decide antes da 1ª pintura (core/perf-script.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
+      </head>
       <body className={`${roboto.variable} antialiased`}>
-        <ClerkProvider localization={ptBR}>
+        <PerfProbe />
+        <AppProviders>
           <Analytics />
           <SpeedInsights />
-          <ToastProvider>
-            <ConfirmProvider>
-              {children}
-            </ConfirmProvider>
-          </ToastProvider>
-        </ClerkProvider>
+          {children}
+        </AppProviders>
       </body>
     </html>
   );

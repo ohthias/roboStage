@@ -209,9 +209,9 @@ export function MediaGrid({
     const tilts = [-4, 3, -2, 5, -5, 2];
     return (
       <div className={cn("grid grid-cols-2 gap-x-6 gap-y-10 px-4 pt-4 sm:grid-cols-3 lg:grid-cols-4", className)}>
-        {items.map((it, i) => (
+        {items.map(({ key, ...it }, i) => (
           <StageImage
-            key={it.key ?? it.src}
+            key={key ?? it.src}
             frame="polaroid"
             ratio="1/1"
             tape={i % 2 === 0}
@@ -232,10 +232,10 @@ export function MediaGrid({
         className,
       )}
     >
-      {items.map((it, i) => {
+      {items.map(({ key, ...it }, i) => {
         const big = layout === "bento" && i === 0;
         return (
-          <div key={it.key ?? it.src} className={cn(big && "col-span-2 md:row-span-2")}>
+          <div key={key ?? it.src} className={cn(big && "col-span-2 md:row-span-2")}>
             <StageImage
               frame="plain"
               ratio="4/3"
@@ -278,7 +278,7 @@ export function MediaHero({
       ) : (
         image && <Image src={image} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
       )}
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-100 via-base-100/75 to-base-200/20" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-base-100 via-base-100/50 to-base-200/20" />
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 py-24 sm:px-8 md:px-12">{children}</div>
     </header>
   );

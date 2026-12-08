@@ -1,0 +1,104 @@
+/*
+  Every Stage Matters — só os movimentos próprios da página.
+  Cores, tipografia e tokens vêm da Stage UI (stage.css); aqui ficam os
+  keyframes das trajetórias e a regra de menos movimento.
+
+  Significado de cada movimento:
+  · esm-draw   linhas que se conectam (colaboração)
+  · esm-return trajetória que volta ao começo (iteração)
+  · esm-pulse  ponto que se expande (descoberta)
+*/
+
+@keyframes esm-draw {
+  from {
+    stroke-dashoffset: var(--esm-len, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes esm-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes esm-return {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -0.05; /* um período do tracejado (pathLength = 1) */
+  }
+}
+
+.esm-draw {
+  stroke-dasharray: var(--esm-len, 1000);
+  stroke-dashoffset: 0;
+  animation: esm-draw 1.6s var(--ease-out) both;
+  animation-delay: var(--esm-delay, 0ms);
+}
+
+.esm-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: esm-pulse 2.8s var(--ease-out) infinite;
+  animation-delay: var(--esm-delay, 0ms);
+}
+
+.esm-flow {
+  animation: esm-return 2.4s linear infinite;
+}
+
+/* Paradas fora da tela (PauseOffscreen põe data-paused no bloco). */
+[data-paused] :is(.esm-pulse, .esm-flow) {
+  animation-play-state: paused;
+}
+
+/*
+  Menos movimento. O <html> do site vem com data-motion="full", que faz a
+  Stage UI ignorar o pedido do sistema. Nesta página o pedido vale para os
+  enfeites e para as entradas na rolagem: tudo aparece no estado final.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .esm-page :is(.esm-draw, .esm-pulse, .esm-flow) {
+    animation: none;
+  }
+  .esm-page .esm-pulse {
+    opacity: 0;
+  }
+  .esm-page [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  .esm-page .esm-motion {
+    transition: none !important;
+  }
+  .esm-page .esm-anim {
+    animation: none !important;
+  }
+}
+html[data-motion="off"] .esm-page :is(.esm-draw, .esm-pulse, .esm-flow) {
+  animation: none;
+}
+html[data-motion="off"] .esm-page .esm-anim {
+  animation: none !important;
+}
+html[data-motion="off"] .esm-page .esm-pulse {
+  opacity: 0;
+}
+html[data-perf="lite"] .esm-page :is(.esm-pulse, .esm-flow) {
+  animation: none;
+}
+html[data-perf="lite"] .esm-page .esm-pulse {
+  opacity: 0;
+}

@@ -1,62 +1,22 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
+import { requiresAuth } from "@/features/leagues/shared/lib/routes";
 
-// Rotas que não exigem autenticação ou onboarding concluído.
-const publicRoutePatterns = [
-  "/",
-  "/about(.*)",
-  "/assets(.*)",
-  "/changelog(.*)",
-  "/fll(.*)",
-  "/ftc(.*)",
-  "/obr(.*)",
-  "/help(.*)",
-  "/labtest(.*)",
-  "/equipe(.*)",
-  "/legal(.*)",
-  "/licences(.*)",
-  "/news(.*)",
-  "/bastidores(.*)",
-  "/onboarding",
-  "/api/data/missions(.*)",
-  "/api/data/fllDocs(.*)",
-  "/api/data/obrDocs(.*)",
-  "/api/data/ftcDocs(.*)",
-  // Proxy com cache para a API pública da FTCScout (Scouting FTC).
-  "/api/data/ftcscout(.*)",
-  "/api/data/toolsAbout(.*)",
-  "/api/webhooks(.*)",
-  "/api/revalidate(.*)",
-  "/data/_file(.*)",
-  "/roboticar(.*)",
-  "/anatix(.*)",
-  "/robostage-canopy(.*)",
-  "/sign-in(.*)",
-  "/sign-up(.*)",
-  "/showlive(.*)",
-  "/sponsors(.*)",
-  "/stagebook(.*)",
-  "/universe(.*)",
-];
-
+// Quem precisa de login vem da lista única de rotas
+// (features/leagues/shared/lib/routes.ts): só /dashboard e as APIs privadas.
+// Antes este arquivo tinha a própria lista de rotas PÚBLICAS, divergente da
+// do sitemap (ainda liberava /universe, removida, e não liberava /api/legal),
+// e mandava qualquer outra URL para o /sign-in — inclusive endereços que não
+// existem, que deveriam cair na página 404 com status 404.
 const AFTER_AUTH_PATH = "/dashboard";
 const ONBOARDING_PATH = "/onboarding";
 const SIGN_IN_PATH = "/sign-in";
 
-const matchesPattern = (pathname: string, pattern: string) => {
-  if (pattern.endsWith("(.*)")) {
-    const basePath = pattern.slice(0, -4);
-    return pathname === basePath || pathname.startsWith(`${basePath}/`);
-  }
-  return pathname === pattern;
-};
-
-const isPublicRoute = (pathname: string) =>
-  publicRoutePatterns.some((pattern) => matchesPattern(pathname, pattern));
+const matchesPrefix = (pathname: string, prefix: string) =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`);
 
 const isAuthPage = (pathname: string) =>
-  matchesPattern(pathname, "/sign-in(.*)") ||
-  matchesPattern(pathname, "/sign-up(.*)");
+  matchesPrefix(pathname, SIGN_IN_PATH) || matchesPrefix(pathname, "/sign-up");
 
 const redirectTo = (req: NextRequest, pathname: string) => {
   const url = req.nextUrl.clone();
@@ -99,7 +59,7 @@ export default clerkMiddleware(async (auth, req) => {
     // para o dashboard quando está tudo preenchido.
   }
 
-  if (isPublicRoute(pathname)) return NextResponse.next();
+  if (!requiresAuth(pathname)) return NextResponse.next();
 
   // Sem sessão: redireciona para o sign-in antes de acessar rotas protegidas.
   if (!userId) {
@@ -135,7 +95,7 @@ export default clerkMiddleware(async (auth, req) => {
 export const config = {
   matcher: [
     // Ignora internos do Next.js e arquivos estáticos (por extensão).
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|mp3|csv|docx?|xlsx?|zip|webmanifest)).*)",
     // Sempre roda para rotas de API.
     "/(api|trpc)(.*)",
   ],

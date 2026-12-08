@@ -20,6 +20,7 @@ import { cn, toneFill, type Tone } from "../lib";
 import { StatusBadge, StickerTag } from "./Tag";
 import { AmbientVideo } from "./AmbientVideo";
 import { MediaEffectLayer, StageImage, Tape, type MediaEffect, type MediaItem, type MediaRatio } from "./Media";
+import { BodyPortal } from "./Portal";
 
 /* ------------------------------------------------------------------ */
 /*  Mídia interativa: vídeo, embed, galeria com lightbox e upload.     */
@@ -354,9 +355,9 @@ export function ImageGallery({
   return (
     <>
       <div className={cn("grid gap-4", cols, className)}>
-        {items.map((it, i) => (
+        {items.map(({ key, ...it }, i) => (
           <button
-            key={it.key ?? it.src}
+            key={key ?? it.src}
             type="button"
             onClick={() => setOpen(i)}
             className="group rounded-2xl text-left transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
@@ -367,6 +368,7 @@ export function ImageGallery({
         ))}
       </div>
 
+      <BodyPortal>
       <AnimatePresence>
         {current && open != null && (
           <motion.div
@@ -421,6 +423,7 @@ export function ImageGallery({
           </motion.div>
         )}
       </AnimatePresence>
+      </BodyPortal>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import {
   Activity,
   ArrowRight,
@@ -27,7 +27,6 @@ import {
   Play,
   Radar,
   Route,
-  School,
   ShieldAlert,
   Spline,
   Theater,
@@ -144,7 +143,7 @@ const resgateTools: ToolItem[] = [
     tag: "Telemetria",
     title: "Anatix",
     description: "Distância, sensores, estados e tempos do robô em tempo real, pelo cabo USB.",
-    href: "/obr/anatix",
+    href: "/anatix",
     tone: "accent",
   },
   {
@@ -216,14 +215,6 @@ const teamTools: ToolItem[] = [
     description: "Manuais e documentos oficiais da OBR por temporada, com link para cada um.",
     href: "/obr/docs",
     tone: "primary",
-  },
-  {
-    icon: School,
-    tag: "Começo",
-    title: "Iniciantes",
-    description: "Primeira vez na OBR? Como montar a equipe e escolher a modalidade.",
-    href: "/obr/begins",
-    tone: "secondary",
   },
   {
     icon: MessageSquare,
@@ -959,7 +950,7 @@ function TeamToolsSection() {
               title="O resto da"
               highlight="caixa de ferramentas."
               highlightTone="accent"
-              description="Tempo, checklist, regras e o começo para quem nunca participou."
+              description="Tempo, checklist, regras e revisão para a equipe toda."
             />
             <ButtonLink href="/obr/docs" tone="outline" iconLeft={<BookOpen size={16} />} iconRight={<ArrowUpRight size={15} />}>
               Regras da OBR

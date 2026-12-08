@@ -108,7 +108,7 @@ export function EnthusiastDashboard({ data }: { data: DashboardData }) {
                 return (
                   <li key={l.id}>
                     <Link
-                      href={code in COMPETICOES ? `/${code}` : "/dashboard/leagues"}
+                      href={Object.prototype.hasOwnProperty.call(COMPETICOES, code) ? `/${code}` : "/dashboard/leagues"}
                       className="group flex items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-3 transition-colors hover:border-primary/40"
                     >
                       <span className="grid size-9 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-primary/10 text-primary">

@@ -3,7 +3,7 @@ import { asset } from "@/lib/assets";
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import {
   ArrowRight,
   BookOpen,
@@ -63,7 +63,7 @@ const personas = [
     links: [
       { label: "LabTest", href: "/labtest", icon: FlaskConical },
       { label: "QuickBrick Studio", href: "/fll/quickbrick", icon: Cuboid },
-      { label: "Anatix", href: "/obr/anatix", icon: Code },
+      { label: "Anatix", href: "/anatix", icon: Code },
     ],
   },
 ] as const;

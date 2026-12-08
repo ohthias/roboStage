@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { prefersReducedMotion, useInView, useLowPower } from "@/components/stage";
 import { ACCENT_TEXT } from "./shared";
 
 const ROUND_SECONDS = 150; // 2:30, tempo de uma rodada da FLL
@@ -14,17 +15,34 @@ const missions = [
   "Saída 3 · Missão 14",
 ];
 
-function useTraining() {
+/**
+ * Simulação do treino ao vivo. Antes o relógio re-renderizava o painel a
+ * cada 900 ms para sempre, mesmo fora da tela e com a aba escondida; agora
+ * só anda visível, e no modo leve anda na metade do ritmo.
+ */
+function useTraining(visible: boolean, lite: boolean) {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) return;
-    const id = setInterval(() => setTick((n) => n + 1), 900);
-    return () => clearInterval(id);
-  }, []);
+    if (!visible || prefersReducedMotion()) return;
+    let id: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      if (id === undefined && document.visibilityState === "visible") {
+        id = setInterval(() => setTick((n) => n + 1), lite ? 1800 : 900);
+      }
+    };
+    const stop = () => {
+      if (id !== undefined) clearInterval(id);
+      id = undefined;
+    };
+    const onVisibility = () => (document.visibilityState === "visible" ? start() : stop());
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [visible, lite]);
 
   const elapsed = (tick * 6) % ROUND_SECONDS;
   const remaining = ROUND_SECONDS - elapsed;
@@ -51,12 +69,14 @@ function useTraining() {
 }
 
 export default function LivePreview() {
-  const { mm, ss, remaining, runs, last, best, avg, log } = useTraining();
+  const [ref, visible] = useInView<HTMLDivElement>({ once: false, margin: "100px 0px", threshold: 0 });
+  const lite = useLowPower();
+  const { mm, ss, remaining, runs, last, best, avg, log } = useTraining(visible, lite);
   const max = Math.max(...runs);
   const min = Math.min(...runs) - 40;
 
   return (
-    <div className="relative">
+    <div ref={ref} className="relative">
       <div
         aria-hidden="true"
         className="absolute -right-4 -top-4 size-24 rotate-12 rounded-tl-2xl rounded-br-2xl bg-accent"

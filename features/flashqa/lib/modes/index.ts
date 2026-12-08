@@ -12,5 +12,5 @@ export const RECALL_MODES = {
 export type RecallCompetition = keyof typeof RECALL_MODES;
 
 export function isRecallCompetition(value: string): value is RecallCompetition {
-  return value in RECALL_MODES;
+  return Object.prototype.hasOwnProperty.call(RECALL_MODES, value);
 }

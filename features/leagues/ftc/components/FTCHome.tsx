@@ -1,6 +1,6 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import {
   ArrowRight,
   ArrowUpRight,

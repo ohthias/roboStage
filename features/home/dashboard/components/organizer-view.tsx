@@ -18,8 +18,9 @@ export function OrganizerDashboard({ data }: { data: DashboardData }) {
   const league = primaryLeague(data);
   const base = league ? `/${league.code}` : "/fll";
 
+  // /dashboard/showlive não existe nesta versão: o ShowLive abre no app próprio.
   const tools: Tool[] = [
-    { title: "ShowLive", description: "Placar ao vivo, telão e chaveamento do evento.", href: "/dashboard/showlive", icon: MonitorPlay, tone: "ink" },
+    { title: "ShowLive", description: "Placar ao vivo, telão e chaveamento do evento.", href: SHOWLIVE_URL, icon: MonitorPlay, tone: "ink" },
     { title: "Cronômetros", description: "Tempo de round e de mesa para a arena.", href: `${base}/timers`, icon: Timer, tone: "primary" },
     { title: "Pontuador", description: "Conte os pontos de cada round sem planilha.", href: `${base}/score`, icon: Gauge, tone: "secondary" },
     league?.code === "fll" || !league
@@ -51,7 +52,7 @@ export function OrganizerDashboard({ data }: { data: DashboardData }) {
               Abrir telão
             </ButtonLink>
           ) : (
-            <ButtonLink href="/dashboard/showlive" tone="primary" size="sm" iconLeft={<MonitorPlay size={14} />}>
+            <ButtonLink href={SHOWLIVE_URL} target="_blank" rel="noreferrer" tone="primary" size="sm" iconLeft={<MonitorPlay size={14} />}>
               Abrir ShowLive
             </ButtonLink>
           )}

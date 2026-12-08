@@ -2,7 +2,7 @@
 import { asset } from "@/lib/assets";
 
 import { useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "@/components/stage/core/StageLink";
 import { ArrowDown, ArrowUpRight, ChevronRight } from "lucide-react";
 import {
   ButtonLink,

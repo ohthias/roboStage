@@ -101,5 +101,6 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
 };
 
 export function getTimers(competicao: string): TimerOption[] {
-  return TIMERS_BY_COMPETITION[competicao] ?? [];
+  // hasOwnProperty: `TIMERS_BY_COMPETITION["constructor"]` devolvia a função Object.
+  return Object.prototype.hasOwnProperty.call(TIMERS_BY_COMPETITION, competicao) ? TIMERS_BY_COMPETITION[competicao] : [];
 }

@@ -145,7 +145,7 @@ export function personalizedGreeting(persona: PersonaType) {
 
 /** Primeira liga de interesse com página pública (fll/obr/ftc), para atalhos de arena e pontuador. */
 export function primaryLeague(data: DashboardData) {
-  const hit = data.leagueInterests.find((l) => l.leagueCode.toLowerCase() in COMPETICOES);
+  const hit = data.leagueInterests.find((l) => Object.prototype.hasOwnProperty.call(COMPETICOES, l.leagueCode.toLowerCase()));
   return hit ? { code: hit.leagueCode.toLowerCase(), name: hit.leagueName } : null;
 }
 

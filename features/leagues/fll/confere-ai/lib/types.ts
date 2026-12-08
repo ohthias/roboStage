@@ -95,7 +95,7 @@ export const CONFERE_AI_COMPETITIONS: Record<
 };
 
 export function isConfereAICompetition(value: string): value is ConfereAICompetition {
-  return value in CONFERE_AI_COMPETITIONS;
+  return Object.prototype.hasOwnProperty.call(CONFERE_AI_COMPETITIONS, value);
 }
 
 export function createDefaultConfereAIState(activeMode: ConfereAIModeId = "daily"): ConfereAIState {

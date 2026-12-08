@@ -1,5 +1,13 @@
+"use client";
+
 // Motion graphic da home: visão geral do RoboStage (loop de 16 s, fundo transparente).
 // Animação feita só com CSS dentro do SVG; não precisa de biblioteca.
+// São 86 animações (algumas de `fill`, que repintam o SVG a cada quadro):
+// antes rodavam para sempre, mesmo fora da tela e com a aba escondida.
+// Agora param fora da tela (inclusive no modo leve) e com "reduzir movimento".
+
+import { useEffect, useRef } from "react";
+import { prefersReducedMotion, useInView } from "@/components/stage";
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" width="100%" height="auto" role="img" aria-label="Visão geral animada do RoboStage">
 <style>
 @keyframes rs-a1{0.000%{transform:rotate(0deg)}100.000%{transform:rotate(360deg)}}
@@ -174,6 +182,7 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" width
 .rs-a84{animation:rs-a84 16.0s cubic-bezier(.22,1,.36,1) infinite;transform-box:fill-box;transform-origin:center;}
 .rs-a85{animation:rs-a85 16.0s cubic-bezier(.22,1,.36,1) infinite;transform-box:fill-box;transform-origin:center;}
 .rs-a86{animation:rs-a86 16.0s cubic-bezier(.22,1,.36,1) infinite;transform-box:fill-box;transform-origin:center;}
+.rs-paused *{animation-play-state:paused!important}
 </style>
 <circle class="rs-a1" cx="118" cy="408" r="48" fill="none" stroke="#8FA0CF" stroke-width="2.5" stroke-dasharray="7 7"/>
 <rect x="452" y="38" width="118" height="96" rx="6" fill="#F5B82E" transform="rotate(7 511 86)"/>
@@ -330,10 +339,28 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" width
 `;
 
 export default function RoboStageOverview({ className = "" }: { className?: string }) {
+  const [ref, visible] = useInView<HTMLDivElement>({ once: false, margin: "100px 0px", threshold: 0 });
+  const box = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const sync = () =>
+      el.classList.toggle("rs-paused", !visible || document.visibilityState !== "visible" || prefersReducedMotion());
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [visible]);
+
   return (
     <div
+      ref={(node) => {
+        ref.current = node;
+        box.current = node;
+      }}
       aria-hidden="true"
-      className={`w-full ${className}`}
+      // Começa pausado (o servidor não sabe se está na tela); o efeito solta.
+      className={`rs-paused w-full ${className}`}
       dangerouslySetInnerHTML={{ __html: SVG }}
     />
   );

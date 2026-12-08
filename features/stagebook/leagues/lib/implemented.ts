@@ -20,7 +20,7 @@ const BRAND_TO_COMPETITION: Partial<Record<LeagueBrandKey, CompetitionKey>> = {
 /** Competição implementada a que a liga pertence, ou `null` se ainda não existe no RoboStage. */
 export function competitionOf(league: { code: string; name: string }): CompetitionKey | null {
   const key = BRAND_TO_COMPETITION[resolveLeagueBrandKey(league)];
-  return key && key in COMPETICOES ? key : null;
+  return key && Object.prototype.hasOwnProperty.call(COMPETICOES, key) ? key : null;
 }
 
 /** Página pública da competição (`/fll`, `/ftc`, `/obr`). */

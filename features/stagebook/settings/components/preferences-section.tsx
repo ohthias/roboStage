@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Lock, PanelLeftClose, PanelLeftOpen, Radio } from "lucide-react";
+import { ExternalLink, Feather, Gauge, Lock, PanelLeftClose, PanelLeftOpen, Radio, Sparkles } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
 import type { UserPreferences } from "@/features/stagebook/types/preferences";
 import { Segmented } from "@/components/stage/tool/Tool";
+import { getPerfPreference, isLowPower, setPerfPreference, type PerfPreference } from "@/components/stage/core/Perf";
 import { FieldRow, SettingsGroup, ToggleField } from "./settings-card";
 
 /** Salva na hora (otimista, desfaz se o servidor recusar). */
@@ -68,6 +69,7 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
             onChange={(v) => change({ layoutLocked: v }, v ? "Painéis e menus travados." : "Painéis e menus destravados.")}
           />
         </FieldRow>
+        <PerformanceField />
       </SettingsGroup>
 
       <SettingsGroup title="Equipes e privacidade" description="Quem pode te adicionar a equipes.">
@@ -86,6 +88,57 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
         </FieldRow>
       </SettingsGroup>
     </div>
+  );
+}
+
+/**
+ * Modo leve da Stage UI. Fica salvo neste navegador (não na conta): o mesmo
+ * usuário pode querer tudo no computador e o modo leve no celular velho.
+ */
+function PerformanceField() {
+  const { addToast } = useToast();
+  const [pref, setPref] = useState<PerfPreference>("auto");
+  const [lite, setLite] = useState(false);
+
+  useEffect(() => {
+    // Só existe no navegador: ler depois de hidratar.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setPref(getPerfPreference());
+    setLite(isLowPower());
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  const messages: Record<PerfPreference, string> = {
+    auto: "Desempenho automático neste navegador.",
+    lite: "Modo leve ligado neste navegador.",
+    full: "Efeitos completos neste navegador.",
+  };
+
+  return (
+    <FieldRow
+      title="Desempenho"
+      description={
+        pref === "auto"
+          ? `Automático: ${lite ? "este aparelho está no modo leve" : "efeitos completos neste aparelho"}. O modo leve tira texturas, desfoques e enfeites animados para a tela não travar em aparelhos com pouca memória. Vale só neste navegador.`
+          : "O modo leve tira texturas, desfoques e enfeites animados para a tela não travar em aparelhos com pouca memória. Vale só neste navegador."
+      }
+    >
+      <Segmented<PerfPreference>
+        label="Desempenho da interface"
+        value={pref}
+        onChange={(v) => {
+          setPerfPreference(v);
+          setPref(v);
+          setLite(isLowPower());
+          addToast(messages[v], "success");
+        }}
+        options={[
+          { value: "auto", label: "Automático", icon: <Gauge /> },
+          { value: "lite", label: "Leve", icon: <Feather /> },
+          { value: "full", label: "Completo", icon: <Sparkles /> },
+        ]}
+      />
+    </FieldRow>
   );
 }
 

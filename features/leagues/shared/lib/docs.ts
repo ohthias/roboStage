@@ -36,7 +36,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 const CATEGORY_ORDER = ["challenge", "explore", "future-edition", "regras", "campo", "equipe", "eventos", "geral"];
 
-export const isCompeticao = (c: string): c is Competicao => c in COMPETICOES;
+export const isCompeticao = (c: string): c is Competicao => Object.prototype.hasOwnProperty.call(COMPETICOES, c);
 
 /** Texto → âncora: minúsculas, sem acento, só letras/números/hífen. */
 export function anchor(text: string) {

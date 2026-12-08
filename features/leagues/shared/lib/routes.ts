@@ -1,10 +1,15 @@
 /**
- * Lista ÚNICA das rotas públicas do site. O `sitemap.ts` e o `proxy.ts` (Clerk)
- * derivam daqui, e cada competição registrada em `COMPETICOES` fica pública
- * automaticamente — antes eram três listas que divergiam (sitemap com URLs 404,
- * competição nova bloqueada pelo login).
+ * Lista ÚNICA das rotas públicas do site. Daqui saem:
+ * - o `sitemap.ts` (só URLs que existem de verdade);
+ * - o `proxy.ts` (quem precisa de login);
+ * - as guardas de rota de `app/(public)/[competicao]` (`route-guard.ts`), que
+ *   devolvem 404 de verdade quando a página não existe para aquela competição
+ *   (antes `/obr/quickbrick/heatmap` ou `/fll/score/qualquer-coisa` abriam com
+ *   status 200 e conteúdo errado: o "soft 404").
  *
- * Sem dependências de servidor: o `proxy.ts` roda no edge.
+ * O teste `tests/routes.test.ts` confere este arquivo contra as pastas do `app/`.
+ *
+ * Sem dependências de servidor nem de React: o `proxy.ts` roda no edge.
  */
 import type { FllSeason, League } from "@/types/league";
 import { COMPETICOES } from "./competicoes";
@@ -13,6 +18,15 @@ export type Competicao = League;
 
 export const COMPETITION_KEYS = Object.keys(COMPETICOES) as Competicao[];
 
+/**
+ * `true` só para as chaves cadastradas. `key in COMPETICOES` também aceitava
+ * `constructor`, `toString`, `__proto__`… (herdados de Object): `/constructor`
+ * passava pela guarda do layout e quebrava a página com erro 500.
+ */
+export function isCompetitionKey(value: unknown): value is Competicao {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(COMPETICOES, value);
+}
+
 /** Páginas institucionais, fora das competições (entram no sitemap). */
 export const SITE_PAGES = [
   "/",
@@ -20,18 +34,19 @@ export const SITE_PAGES = [
   "/anatix",
   "/assets",
   "/changelog",
+  "/engrena",
+  "/equipe",
+  "/every-stage-matters",
   "/help",
   "/labtest",
   "/legal",
   "/licences",
   "/news",
   "/robostage-canopy",
-  "/wro",
   "/roboticar",
   "/showlive",
   "/sponsors",
-  "/engrena",
-  "/docs/quickdoc",
+  "/wro",
 ] as const;
 
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
@@ -40,120 +55,230 @@ export const FLL_SCORE_SEASONS = ["bioglow", "unearthed", "submerged", "masterpi
 /** Temporadas das ferramentas sazonais do QuickBrick (SWOT, tabela de missões). */
 export const FLL_QUICKBRICK_SEASONS = ["bioglow", "unearthed", "submerged"] as const satisfies readonly FllSeason[];
 
-const fllSeasonal = (base: string, seasons: readonly string[]) =>
-  seasons.map((season) => `${base}/${season}`);
+/**
+ * Modos de timer por competição. Espelha `TIMERS_BY_COMPETITION`
+ * (features/timers/lib/config.ts, que tem ícones e não pode vir para o edge);
+ * o teste de rotas garante que os dois batem.
+ */
+export const TIMER_MODES: Record<Competicao, readonly string[]> = {
+  fll: ["robot-game", "judging", "custom"],
+  ftc: ["match", "pomodoro", "multi", "custom"],
+  obr: ["round", "artistica", "pomodoro", "custom"],
+};
+
+const ALL: readonly Competicao[] = COMPETITION_KEYS;
+const FLL = ["fll"] as const;
+const FTC = ["ftc"] as const;
+const OBR = ["obr"] as const;
+
+/** Valores aceitos por um parâmetro dinâmico; `"any"` = a própria página valida. */
+type ParamRule = readonly string[] | ((competition: Competicao) => readonly string[]) | "any";
+
+export type CompetitionRoute = {
+  /** Competições em que a página existe. */
+  leagues: readonly Competicao[];
+  /** Regras dos segmentos dinâmicos (`[season]`, `[mode]`…). */
+  params?: Record<string, ParamRule>;
+  /** Fica fora do sitemap (redirects e páginas com parâmetros livres). */
+  noindex?: boolean;
+  /** Só estas competições entram no sitemap (página igual nas três, com uma URL canônica). */
+  sitemapLeagues?: readonly Competicao[];
+};
 
 /**
- * Páginas de cada competição, relativas a `/{competicao}` ("" é a home).
- * Só entra aqui o que a página realmente aceita para aquela competição:
- * Future Edition e as páginas de iniciantes são só da FLL; Bastidores, só da
- * OBR; arena, estratégia e scouting, só da FTC; os timers seguem `TIMERS_BY_COMPETITION`.
+ * Todas as páginas de `app/(public)/[competicao]`, relativas a `/{competicao}`
+ * ("" é a home), escritas como no sistema de arquivos (sem route groups).
  */
-export const COMPETITION_PAGES: Record<Competicao, readonly string[]> = {
-  fll: [
-    "",
-    "docs",
-    "docs/missions-guide",
-    "begins",
-    "explore",
-    "empathy-map",
-    "rubric",
-    "cheklist",
-    "partiu-mesa",
-    "anatix",
-    "recall",
-    "future-edition",
-    "future-edition/score",
-    "future-edition/rubric",
-    "timers",
-    "timers/robot-game",
-    "timers/judging",
-    "timers/custom",
-    "score",
-    ...fllSeasonal("score", FLL_SCORE_SEASONS),
-    "quickbrick",
-    "quickbrick/estrategia",
-    "quickbrick/heatmap",
-    "quickbrick/sharks-simulator",
-    "quickbrick/matriz-de-risco",
-    "quickbrick/matriz-swot",
-    ...fllSeasonal("quickbrick/matriz-swot", FLL_QUICKBRICK_SEASONS),
-    "quickbrick/tabela-de-missoes",
-    ...fllSeasonal("quickbrick/tabela-de-missoes", FLL_QUICKBRICK_SEASONS),
-  ],
-  ftc: [
-    "",
-    "docs",
-    "arena",
-    "cycle-test",
-    "estrategia",
-    "scouting",
-    "score",
-    "timers",
-    "timers/match",
-    "timers/custom",
-  ],
-  obr: [
-    "",
-    "docs",
-    "begins",
-    "cheklist",
-    "recall",
-    "anatix",
-    "timers",
-    "timers/round",
-    "timers/artistica",
-    "timers/pomodoro",
-    "timers/custom",
-    "score",
-    "quickbrick",
-    "quickbrick/criador-de-arenas",
-    "quickbrick/design-de-palcos",
-    "quickbrick/mapa-de-palco",
-    "quickbrick/matriz-de-risco",
-    "quickbrick/matriz-swot",
-    "quickbrick/simulador-de-engrenagens",
-    "quickbrick/simulador-de-trajetorias",
-    "artistica/rubric",
-    "resgate/seguidor-de-linha",
-    "resgate/desafios",
-    "teorica",
-    "teorica/provas",
-    "teorica/testes",
-  ],
-};
+export const COMPETITION_ROUTES = {
+  "": { leagues: ALL },
+  docs: { leagues: ALL },
+  "docs/missions-guide": { leagues: FLL },
+  // Igual nas três; a URL canônica é a da FLL.
+  "docs/quickdoc": { leagues: ALL, sitemapLeagues: FLL },
+  cheklist: { leagues: ALL },
+  recall: { leagues: ALL },
+  timers: { leagues: ALL },
+  "timers/[mode]": { leagues: ALL, params: { mode: (c) => TIMER_MODES[c] } },
+  score: { leagues: ALL },
+  "score/[season]": { leagues: FLL, params: { season: FLL_SCORE_SEASONS } },
+
+  // FLL
+  anatix: { leagues: FLL },
+  begins: { leagues: FLL },
+  explore: { leagues: FLL },
+  "empathy-map": { leagues: FLL },
+  rubric: { leagues: FLL },
+  "partiu-mesa": { leagues: FLL },
+  "future-edition": { leagues: FLL },
+  "future-edition/score": { leagues: FLL },
+  "future-edition/rubric": { leagues: FLL },
+
+  // FTC
+  arena: { leagues: FTC },
+  awards: { leagues: FTC },
+  "cycle-test": { leagues: FTC },
+  // Rota antiga: redireciona para quickbrick/alliance-strategy.
+  estrategia: { leagues: FTC, noindex: true },
+  scouting: { leagues: FTC },
+  "scouting/[season]/compare": { leagues: FTC, params: { season: "any" }, noindex: true },
+  "scouting/[season]/event/[eventCode]": { leagues: FTC, params: { season: "any", eventCode: "any" }, noindex: true },
+  "scouting/[season]/team/[teamNumber]": { leagues: FTC, params: { season: "any", teamNumber: "any" }, noindex: true },
+
+  // OBR
+  "artistica/rubric": { leagues: OBR },
+  "resgate/seguidor-de-linha": { leagues: OBR },
+  "resgate/desafios": { leagues: OBR },
+  teorica: { leagues: OBR },
+  "teorica/provas": { leagues: OBR },
+  "teorica/testes": { leagues: OBR },
+
+  // QuickBrick Studio
+  quickbrick: { leagues: ALL },
+  "quickbrick/matriz-de-risco": { leagues: ALL },
+  "quickbrick/matriz-swot": { leagues: ALL },
+  "quickbrick/matriz-swot/[season]": { leagues: FLL, params: { season: FLL_QUICKBRICK_SEASONS } },
+  "quickbrick/estrategia": { leagues: FLL },
+  "quickbrick/heatmap": { leagues: FLL },
+  "quickbrick/sharks-simulator": { leagues: FLL },
+  // A raiz só redireciona para o hub do QuickBrick.
+  "quickbrick/tabela-de-missoes": { leagues: FLL, noindex: true },
+  "quickbrick/tabela-de-missoes/[season]": { leagues: FLL, params: { season: FLL_QUICKBRICK_SEASONS } },
+  "quickbrick/criador-de-arenas": { leagues: OBR },
+  "quickbrick/design-de-palcos": { leagues: OBR },
+  "quickbrick/mapa-de-palco": { leagues: OBR },
+  "quickbrick/simulador-de-engrenagens": { leagues: OBR },
+  "quickbrick/reflectlab": { leagues: OBR },
+  "quickbrick/gamepad": { leagues: FTC },
+  "quickbrick/debug-deck": { leagues: FTC },
+  "quickbrick/alliance-strategy": { leagues: FTC },
+} as const satisfies Record<string, CompetitionRoute>;
+
+export type CompetitionRoutePattern = keyof typeof COMPETITION_ROUTES;
+
+const ROUTE_ENTRIES = Object.entries(COMPETITION_ROUTES) as [CompetitionRoutePattern, CompetitionRoute][];
+
+function paramValues(rule: ParamRule, competition: Competicao): readonly string[] | "any" {
+  if (rule === "any") return "any";
+  return typeof rule === "function" ? rule(competition) : rule;
+}
+
+/** A página `pattern` existe para `competition` com estes parâmetros? */
+export function isCompetitionRouteAllowed(
+  competition: string,
+  pattern: CompetitionRoutePattern,
+  params: Record<string, string | string[] | undefined> = {},
+): boolean {
+  if (!isCompetitionKey(competition)) return false;
+  const route: CompetitionRoute = COMPETITION_ROUTES[pattern];
+  if (!route.leagues.includes(competition)) return false;
+
+  for (const [name, rule] of Object.entries(route.params ?? {})) {
+    const raw = params[name];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (value === undefined) continue; // a guarda está acima do segmento
+    const allowed = paramValues(rule, competition);
+    if (allowed !== "any" && !allowed.includes(value)) return false;
+  }
+  return true;
+}
+
+/**
+ * Casa um caminho concreto (`/fll/score/bioglow`) com o registro. Devolve
+ * `false` para caminhos de competição que não existem — útil para checar
+ * links internos.
+ */
+export function isKnownCompetitionPath(pathname: string): boolean {
+  const [competition, ...rest] = pathname.split("?")[0].split("#")[0].split("/").filter(Boolean);
+  if (!isCompetitionKey(competition)) return false;
+
+  return ROUTE_ENTRIES.some(([pattern]) => {
+    const segments = pattern ? pattern.split("/") : [];
+    if (segments.length !== rest.length) return false;
+    const params: Record<string, string> = {};
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (seg.startsWith("[") && seg.endsWith("]")) params[seg.slice(1, -1)] = decodeURIComponent(rest[i]);
+      else if (seg !== rest[i]) return false;
+    }
+    return isCompetitionRouteAllowed(competition, pattern, params);
+  });
+}
+
+/** Expande um padrão em URLs concretas (só quando os parâmetros são uma lista fechada). */
+function expandPattern(pattern: string, route: CompetitionRoute, competition: Competicao): string[] {
+  let paths = [pattern];
+  for (const seg of pattern.split("/")) {
+    if (!seg.startsWith("[")) continue;
+    const rule = route.params?.[seg.slice(1, -1)];
+    const values = rule ? paramValues(rule, competition) : "any";
+    if (values === "any") return [];
+    paths = paths.flatMap((p) => values.map((v) => p.replace(seg, v)));
+  }
+  return paths;
+}
+
+/**
+ * Páginas de cada competição, relativas a `/{competicao}` ("" é a home), já
+ * com os parâmetros expandidos. Só entra o que a página aceita para aquela
+ * competição e o que pode ser indexado.
+ */
+export const COMPETITION_PAGES: Record<Competicao, readonly string[]> = Object.fromEntries(
+  COMPETITION_KEYS.map((competition) => [
+    competition,
+    ROUTE_ENTRIES.filter(
+      ([, route]) =>
+        route.leagues.includes(competition) &&
+        !route.noindex &&
+        (route.sitemapLeagues ?? route.leagues).includes(competition),
+    ).flatMap(
+      ([pattern, route]) => expandPattern(pattern, route, competition),
+    ),
+  ]),
+) as unknown as Record<Competicao, readonly string[]>;
 
 /** Todas as URLs estáticas públicas, para o sitemap. */
 export function publicSitemapPaths(): string[] {
   return [
     ...SITE_PAGES,
     ...COMPETITION_KEYS.flatMap((competition) =>
-      COMPETITION_PAGES[competition].map((page) =>
-        page ? `/${competition}/${page}` : `/${competition}`,
-      ),
+      COMPETITION_PAGES[competition].map((page) => (page ? `/${competition}/${page}` : `/${competition}`)),
     ),
   ];
 }
 
+/* ------------------------------------------------------------------ */
+/* Login (proxy.ts)                                                    */
+/* ------------------------------------------------------------------ */
+
 /**
- * Prefixos que não exigem login (`proxy.ts`). Cada item libera o caminho
- * exato e tudo abaixo dele; `exact` libera só o caminho exato.
+ * Áreas que exigem login. O resto do site é público: antes o proxy tinha uma
+ * lista de rotas públicas e mandava QUALQUER outra URL para o /sign-in —
+ * inclusive endereços digitados errado (`/fl`, `/sobre`), que deveriam dar
+ * 404. Agora quem não existe chega na página 404 com status 404.
  */
-export const PUBLIC_PREFIXES: readonly string[] = [
-  ...SITE_PAGES.filter((page) => page !== "/"),
-  ...COMPETITION_KEYS.map((competition) => `/${competition}`),
-  "/sign-in",
-  "/sign-up",
+export const PROTECTED_PREFIXES: readonly string[] = ["/dashboard"];
+
+/** APIs abertas; as demais rotas em `/api` exigem login. */
+export const PUBLIC_API_PREFIXES: readonly string[] = [
   "/api/data",
   "/api/legal",
-  "/api/webhooks",
+  "/api/quickscout",
+  "/api/revalidate", // protegida pelo segredo NEWS_REVALIDATE_SECRET
+  "/api/webhooks", // protegida pela assinatura do Clerk
 ];
 
-export const PUBLIC_EXACT: readonly string[] = ["/", "/onboarding"];
+const matchesPrefix = (pathname: string, prefix: string) =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`);
 
+/** `true` quando a rota exige sessão (proxy manda para o login ou devolve 401). */
+export function requiresAuth(pathname: string): boolean {
+  if (matchesPrefix(pathname, "/api") || matchesPrefix(pathname, "/trpc")) {
+    return !PUBLIC_API_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
+  }
+  return PROTECTED_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
+}
+
+/** Inverso de `requiresAuth`, mantido para quem já usava o nome antigo. */
 export function isPublicPath(pathname: string): boolean {
-  if (PUBLIC_EXACT.includes(pathname)) return true;
-  return PUBLIC_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return !requiresAuth(pathname);
 }

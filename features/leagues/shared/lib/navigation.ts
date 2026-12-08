@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Compass, Theater } from "lucide-react";
+import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -118,7 +118,9 @@ export const NAVIGATION = {
       items: [
         {
           nome: "Anatix",
-          path: "anatix",
+          // A página /obr/anatix não existe (o guia de Pybricks é da FLL);
+          // o Anatix com Arduino, usado na OBR, fica em /anatix.
+          path: "/anatix",
           icon: Activity,
           description: "Monitore e analise os dados do seu robô em tempo real.",
         },
@@ -194,12 +196,6 @@ export const NAVIGATION = {
           description: "Organize sua equipe antes, durante e após a competição.",
         },
         {
-          nome: "Primeiros Passos",
-          path: "begins",
-          icon: Compass,
-          description: "Descubra a OBR e prepare sua equipe para começar.",
-        },
-        {
           nome: "Documentação",
           path: "docs",
           icon: BookOpen,
@@ -230,7 +226,6 @@ export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
       { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },
       { nome: "Equipes", href: "/equipe", icon: Users, description: "Gerencie e visualize as equipes participantes das competições" },
       { nome: "ShowLive", href: "/showlive", icon: Telescope, description: "Crie eventos de robótica do seu jeito e compartilhe com o mundo" },
-      { nome: "QuickDoc", href: "/docs/quickdoc", icon: FileText, description: "Fichas, relatórios e checklists prontos para imprimir ou exportar em PDF" },
     ],
   },
 ];

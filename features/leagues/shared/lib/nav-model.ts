@@ -62,9 +62,17 @@ export type CompetitionOption = {
   icon: NavIcon;
 };
 
-const isCompetitionKey = (key: string): key is CompetitionKey => key in NAVIGATION;
+const isCompetitionKey = (key: string): key is CompetitionKey => Object.prototype.hasOwnProperty.call(NAVIGATION, key);
 
 /** Ativo quando é a própria página ou uma subpágina dela. */
+/**
+ * `path` relativo vira `/{competicao}/{path}`; começando com "/" é um endereço
+ * do site, fora da competição (ex.: o Anatix da OBR mora em `/anatix`).
+ */
+export function competitionHref(base: string, path: string) {
+  return path.startsWith("/") ? path : `${base}/${path}`;
+}
+
 export function isActivePath(pathname: string | null | undefined, href: string) {
   if (!pathname) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -125,7 +133,7 @@ function competitionEntries(key: CompetitionKey, base: string): NavEntry[] {
       kind: "link",
       key: option.path,
       item: {
-        href: `${base}/${option.path}`,
+        href: competitionHref(base, option.path),
         label: option.nome,
         icon: option.icon,
         new: "new" in option ? option.new : undefined,
@@ -148,7 +156,7 @@ function competitionEntries(key: CompetitionKey, base: string): NavEntry[] {
         items: menu.items.map(({ path, nome, ...item }) => ({
           ...item,
           label: nome,
-          href: `${base}/${path}`,
+          href: competitionHref(base, path),
         })),
       },
     });

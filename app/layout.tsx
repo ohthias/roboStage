@@ -4,6 +4,8 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { PERF_BOOT_SCRIPT } from "@/components/stage/core/perf-script";
+import { PerfProbe } from "@/components/stage/core/Perf";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -52,8 +54,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" data-motion="full">
+    // suppressHydrationWarning: o script abaixo põe data-perf no <html> antes
+    // do React hidratar (o servidor não sabe se o aparelho é fraco).
+    <html lang="pt-BR" data-motion="full" suppressHydrationWarning>
+      <head>
+        {/* Modo leve da Stage UI: decide antes da 1ª pintura (core/perf-script.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
+      </head>
       <body className={`${roboto.variable} antialiased`}>
+        <PerfProbe />
         <AppProviders>
           <Analytics />
           <SpeedInsights />

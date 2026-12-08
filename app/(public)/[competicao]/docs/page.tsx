@@ -201,8 +201,8 @@ export default async function DocsPage({ params }: Params) {
                 </ButtonLink>
               )}
               {competicao === "obr" && (
-                <ButtonLink href="/obr/bastidores" tone="ghost" size="lg" shape="rounded" iconLeft={<BookOpen size={18} />}>
-                  Bastidores
+                <ButtonLink href="/obr/teorica" tone="ghost" size="lg" shape="rounded" iconLeft={<BookOpen size={18} />}>
+                  Prova teórica
                 </ButtonLink>
               )}
             </div>
@@ -398,8 +398,8 @@ export default async function DocsPage({ params }: Params) {
                 </ButtonLink>
               )}
               {competicao === "obr" && (
-                <ButtonLink href="/obr/bastidores" tone="ghost" size="lg" shape="rounded" iconLeft={<BookOpen size={18} />} className="text-secondary-content hover:bg-white/10">
-                  Bastidores
+                <ButtonLink href="/obr/teorica" tone="ghost" size="lg" shape="rounded" iconLeft={<BookOpen size={18} />} className="text-secondary-content hover:bg-white/10">
+                  Prova teórica
                 </ButtonLink>
               )}
             </div>

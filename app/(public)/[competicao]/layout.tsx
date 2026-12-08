@@ -1,5 +1,5 @@
 import { Navbar } from "@/components/layout/Navbar";
-import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
+import { isCompetitionKey } from "@/features/leagues/shared/lib/routes";
 import { notFound } from "next/navigation";
 
 import type { Metadata } from "next";
@@ -37,10 +37,8 @@ export async function generateMetadata({
       };
 
     default:
-      return {
-        title: "Competições",
-        description: "Competições de robótica.",
-      };
+      // Competição inexistente: a página vira 404 (o layout chama notFound()).
+      return { title: "Página não encontrada", robots: { index: false } };
   }
 }
 
@@ -53,9 +51,8 @@ export default async function Layout({
 }) {
   const { competicao } = await params;
 
-  if (!COMPETICOES[competicao as keyof typeof COMPETICOES]) {
-    notFound();
-  }
+  // hasOwnProperty: `COMPETICOES["constructor"]` também era "truthy".
+  if (!isCompetitionKey(competicao)) notFound();
 
   return (
     <div className="min-h-screen flex flex-col">

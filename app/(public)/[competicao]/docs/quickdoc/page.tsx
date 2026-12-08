@@ -6,26 +6,21 @@ import QuickDoc from "@/features/quickdoc/components/QuickDoc";
 const description =
   "Gerador gratuito de documentos para equipes de robótica: fichas de teste, relatórios de falha, atas, checklists de competição e mais, preenchidos ou em branco, em PDF.";
 
-type Props = {
-  params: Promise<{ competicao: string }>;
-};
+// O QuickDoc é o mesmo nas três competições: uma URL canônica só, para os
+// buscadores não tratarem as outras duas como conteúdo duplicado.
+const canonical = "/fll/docs/quickdoc";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { competicao } = await params;
-  const path = `/${competicao}/docs/quickdoc`;
-
-  return {
-    title: { absolute: "QuickDoc · Documentos rápidos para equipes | RoboStage" },
+export const metadata: Metadata = {
+  title: { absolute: "QuickDoc · Documentos rápidos para equipes | RoboStage" },
+  description,
+  alternates: { canonical },
+  openGraph: {
+    title: "QuickDoc | RoboStage",
     description,
-    alternates: { canonical: path },
-    openGraph: {
-      title: "QuickDoc | RoboStage",
-      description,
-      url: path,
-      type: "website",
-    },
-  };
-}
+    url: canonical,
+    type: "website",
+  },
+};
 
 export default function QuickDocPage() {
   return (

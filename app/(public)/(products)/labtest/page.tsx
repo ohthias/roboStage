@@ -421,7 +421,7 @@ export default function LabTestPage() {
           text="Teste, compare, aprenda e tome decisões com mais informação sobre o comportamento do seu robô."
           primary={{ label: "Experimentar o LabTest", href: "/dashboard" }}
           links={[
-            { label: "Anatix para a OBR", href: "/obr/anatix" },
+            { label: "Anatix para a OBR", href: "/anatix" },
             { label: "Conhecer o laboratório", href: "#como-funciona" },
           ]}
         />

@@ -83,7 +83,7 @@ export default async function DashboardLayout({
 
       <div className="drawer-content flex min-h-screen min-w-0 flex-col bg-base-100">
         {/* Navbar */}
-        <div className="navbar sticky top-0 z-20 min-h-14 flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur sm:gap-2 sm:px-4">
+        <div className="navbar sticky top-0 z-20 min-h-14 flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden">
             <label
               htmlFor="lt-drawer"

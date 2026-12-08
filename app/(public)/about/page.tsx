@@ -357,8 +357,8 @@ export default function AboutPage() {
                   pontuador, depois o QuickBrick, e o resto foi crescendo a cada temporada.
                 </p>
                 <p className="mt-3 text-base leading-7 text-base-content/70">
-                  Hoje ele mora no painel: <Code>/dashboard/showlive</Code> cria eventos com os modelos de desafio e abre o hub e o
-                  telão com a mesma conta.
+                  Hoje ele abre direto do painel, com a mesma conta: cria eventos com os modelos de desafio e abre o hub e o
+                  telão.
                 </p>
               </MediaText>
             </Reveal>

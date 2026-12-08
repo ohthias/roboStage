@@ -96,7 +96,7 @@ function DependencyGrid({ dependencies, licenseUrl }: { dependencies: Dependency
             <p className="mt-3 flex-1 text-sm leading-6 text-base-content/70">{dependency.description}</p>
 
             <div className="-ml-3 mt-4 flex flex-wrap gap-1">
-              <LinkButton href={dependency.repository}>{dependency.repository.includes("npmjs.com") ? "npm" : "Repositório"}</LinkButton>
+              <LinkButton href={dependency.repository}>{host(dependency.repository) === "npmjs.com" ? "npm" : "Repositório"}</LinkButton>
               <LinkButton href={licenseUrl}>Licença</LinkButton>
             </div>
           </Card>

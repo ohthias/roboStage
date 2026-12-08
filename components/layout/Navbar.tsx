@@ -80,7 +80,9 @@ export function Navbar() {
   const competitions = useMemo(() => competitionRows(), []);
 
   const isCompetitionRoute = Boolean(model.competition);
-  const isIndexPage = pathname === model.homeHref;
+  // Só a rota index ("/") tem a navbar fixa no topo; nas demais (incluindo
+  // o início de cada competição) ela fica no fluxo normal da página.
+  const isIndexPage = pathname === "/";
   const homeActive = pathname === model.homeHref;
 
   const closeDrawer = () => setDrawerOpenAt(null);
@@ -91,7 +93,7 @@ export function Navbar() {
       <header
         className={cn(
           "stage-paper h-16 border-b border-base-300/70 bg-base-100/85 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/75 perf-lite:bg-base-100",
-          homeActive ? "fixed inset-x-0 top-0 z-50" : "",
+          isIndexPage ? "fixed inset-x-0 top-0 z-50" : "relative",
         )}
       >
         <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">

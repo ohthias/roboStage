@@ -2,15 +2,15 @@
 
 # 🤖 RoboStage
 
-**Plataforma web gratuita para equipes de robótica da FIRST® LEGO® League (FLL) e da Olimpíada Brasileira de Robótica (OBR).**
+**Plataforma web gratuita para equipes de robótica da FIRST® LEGO® League (FLL), da FIRST® Tech Challenge (FTC) e da Olimpíada Brasileira de Robótica (OBR).**
 
 Planeje estratégias, registre testes, colete telemetria do robô, documente a temporada e organize a equipe em um só lugar.
 
-*Free, open-source web platform for FIRST® LEGO® League and OBR robotics teams: strategy, testing, live robot telemetry, documentation and team management.*
+*Free, open-source web platform for FIRST® LEGO® League, FIRST® Tech Challenge and OBR robotics teams: strategy, testing, live robot telemetry, documentation and team management.*
 
 [**🌐 Acessar a plataforma**](https://www.robostage.com.br/) · [Documentação](https://www.docs.robostage.com.br/) · [Changelog](.github/CHANGELOG.md) · [Reportar bug](https://github.com/ohthias/roboStage/issues) · [Contribuir](.github/CONTRIBUTING.md)
 
-![Version](https://img.shields.io/badge/version-v2026.9-informational)
+![Version](https://img.shields.io/badge/version-v2026.10-informational)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![GitHub stars](https://img.shields.io/github/stars/ohthias/roboStage?style=social)
 ![Last commit](https://img.shields.io/github/last-commit/ohthias/roboStage)
@@ -51,17 +51,24 @@ Equipes de robótica costumam espalhar o trabalho da temporada entre planilhas, 
 ## Competições suportadas
 
 - **FIRST® LEGO® League** — Challenge, Future Edition e Explore. Temporadas BIOGLOW™ (2026/27), UNEARTHED™, SUBMERGED℠ e MASTERPIECE℠.
-- **Olimpíada Brasileira de Robótica** — pontuador, Round OBR, OBR Resgate, ArenaBuilder e a biblioteca **Bastidores**.
+- **FIRST® Tech Challenge** — temporada BIOBUZZ™ (2026/27): arena, pontuador, QuickScout (scouting com dados da FTCScout), Estratégia da Aliança, Cycle Test e timers de partida.
+- **Olimpíada Brasileira de Robótica** — pontuador, Round OBR, OBR Resgate, ArenaBuilder, Robótica Artística e Prova Teórica.
 
 A arquitetura de ligas permite adicionar novas competições.
 
-## Novidades da v2026.8
+## Novidades
 
-- **Sessões de treino** com presença, testes vinculados e resumo comparado à sessão anterior
-- **Escala de funções** por rodada, com notificação aos escalados
-- **Anatix para LEGO** com Pybricks (SPIKE Prime, SPIKE Essential, Robot Inventor, Powered Up)
-- **Painel do LabTest** personalizável, com análise da FLL missão a missão
-- **Feed de atividade**, histórico de versões e lixeira nas páginas
+**v2026.10 (em preparação)**
+
+- **Modo leve da Stage UI**: em aparelhos com pouca memória, poucos núcleos, economia de dados ou rede 2g, a interface tira texturas, desfoques e enfeites animados e deixa de pré-carregar links. Dá para escolher em *Configurações → Preferências → Desempenho*
+- **404 de verdade**: endereços que não existem, páginas de uma competição abertas em outra e parâmetros inválidos respondem 404, em vez de ir para o login ou abrir conteúdo trocado
+- **Sitemap e links conferidos por teste** contra as páginas que existem
+
+**v2026.9**
+
+- **FTC** com arena, pontuador, scouting e timers da temporada BIOBUZZ
+- **Diário**, **Metas** com critérios e **Legado** da equipe
+- **Transferência** do espaço pessoal para a equipe
 
 [Ver o changelog completo →](.github/CHANGELOG.md)
 
@@ -72,6 +79,8 @@ A arquitetura de ligas permite adicionar novas competições.
 3. Crie sua conta e escolha o perfil: Competidor, Mentor técnico, Entusiasta ou Organizador
 
 Para o Anatix, use um navegador com Web Serial, Web Bluetooth e WebUSB (Chrome ou Edge).
+
+Em celulares e computadores mais simples, o RoboStage liga sozinho o **modo leve**, sem efeitos visuais pesados. Para escolher, vá em *Configurações → Preferências → Desempenho* (**Automático**, **Leve** ou **Completo**).
 
 ## Rodando localmente
 
@@ -88,7 +97,7 @@ npm run dev
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Ambiente de desenvolvimento |
-| `npm test` | Testes (Vitest + PGlite) |
+| `npm test` | Testes (Vitest + PGlite), incluindo rotas, sitemap e links internos |
 | `npm run db:migrate` | Migrações do banco (Drizzle) |
 | `npm run data:mission-images` | Regenera imagens das missões após editar `missions.json` |
 | `npm run perf:first-load` | Mede o JS de primeira carga (build local) |

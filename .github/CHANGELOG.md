@@ -11,6 +11,221 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ---
 
+## [2026.10] — Stage UI de ponta a ponta
+
+**Data:** 08/12/2026
+
+A décima atualização de 2026 reorganiza o RoboStage por dentro e por fora. O código ganha uma **arquitetura por funcionalidade** (`app/` só com rotas, `features/` com o resto), e a **Stage UI** passa a desenhar o site inteiro: páginas das ligas, páginas institucionais, ferramentas e o painel. A **FTC** recebe a caixa de ferramentas completa (QuickScout com a API oficial da FIRST, Award Explorer, QuickDoc, Cycle Test, MultiTimer e três ferramentas novas no QuickBrick). A **OBR** ganha a Modalidade Teórica, a preparação da Robótica Artística, as jornadas .BUG do Resgate e quatro ferramentas no QuickBrick. A Stage UI também fica leve em aparelhos com pouca potência, e o site passa a responder **404 de verdade** quando uma página não existe.
+
+### Arquitetura
+
+* Nova organização do código, descrita no `ARCHITECTURE.md`:
+  * `app/` guarda só rotas, layouts e route handlers finos;
+  * `features/<funcionalidade>/` reúne `components/`, `hooks/`, `lib/`, `actions` e `types` de cada funcionalidade (ligas, scoring, quickbrick, labtest, stagebook, thinklab, showlive, timers, flashqa, rubric, institutional, home, onboarding);
+  * `components/stage/` é a única fonte de UI genérica, e `components/layout/` e `components/providers/` ficam com a casca do site;
+  * `lib/` guarda o código transversal, e `types/` só os tipos globais (`League`, `Season`).
+* Os JSON de origem (missões por temporada, Future Edition, guias de missão, documentos por liga, checklists e tools-about) saíram de `public/` e foram para `data/`. Agora são importados no código, sem leitura por URL. O catálogo de missões fica em `lib/data/static-data.ts` (só servidor) e em `lib/data/missions-client.ts` (navegador, por `/api/data/*`).
+* `public/` foi reorganizado. O novo `asset("/images/...")` é tipado por um manifesto gerado com `npm run data:assets`.
+* A camada de banco (`db/`) foi reorganizada sem mudar a configuração do Drizzle.
+* Temporada nova da FLL agora segue um roteiro fixo: criar `seasons/<temporada>.json`, incluir em `MISSIONS_CATALOG` e em `SEASON_ORDER` e rodar `npm run data:mission-images`.
+* A **lista única de rotas** (`features/leagues/shared/lib/routes.ts`) registra todas as páginas de `/{competição}`, com as competições e os parâmetros que cada uma aceita. O sitemap, o proxy e as guardas de rota saem dela, e `tests/routes.test.ts` confere a lista contra as pastas do `app/`.
+* O menu das ligas foi centralizado em `features/leagues/shared/lib/nav-model.ts`. O desktop e o celular percorrem a mesma lista de links e grupos.
+
+### Stage UI no site inteiro
+
+* **Navegação:**
+  * A Navbar foi refeita com o `NavMenu` da Stage UI (padrão disclosure, Esc, setas e clique fora) e o `Sheet` lateral no celular.
+  * Selos "Novo" e "Atualizado" aparecem também no celular.
+  * O cabeçalho passa a grudar no topo das páginas internas.
+  * O seletor de competições ganhou os logotipos oficiais (`CompetitionLogo`), com versão para o tema escuro.
+* **Tema:** o `ThemeToggle` da Stage UI substitui o controle antigo no site e no painel.
+* **Páginas institucionais** na Stage UI: Sobre, Patrocinadores, Assets, Changelog, Notícias, Roboticar, Anatix, RoboStage Canopy, Licenças e Ajuda, com o `PageHero` refeito e o novo `PublicKit` (`PublicCta`, `LinkCard`, `IconTile`). Notícias sem foto ganham uma capa estável gerada pela Stage UI.
+* **Engrena:** a página pública do Stagebook passa a se chamar **Engrena** (`/engrena`), com animação de engrenagens. Os links antigos `/stagebook` redirecionam.
+* **Rodapé:** foi refeito, com grupos de links, redes sociais, ilustrações para o tema claro e o escuro e a WRO marcada como "em breve".
+* **FLL:**
+  * pontuador por temporada, com `ScoreBar` fixa no rodapé e cartões de missão no padrão `MissionScorer`;
+  * Future Edition e o pontuador da Future Edition;
+  * rubricas, Partiu Mesa, Guia de Missões, Mapa de Empatia, Confia mas Confira, Anatix e guias de iniciantes (Challenge e Explore).
+* **OBR:** pontuador do Resgate (hero novo, seções numeradas e resumo lateral fixo) e `RoundTimer` com o mesmo desenho do timer da FLL, também no LabTest.
+* **Documentação das ligas:** a página `/{competição}/docs` foi refeita para as três ligas.
+* **Timers:**
+  * todas as telas usam a mesma casca (`TimerShell`), com selo de estado, som e tela cheia;
+  * Timer personalizado, Sala de Avaliação e Round OBR foram redesenhados;
+  * os modais de saída e de fim usam a Stage UI.
+* **QuickBrick:**
+  * Estratégia, Mapa de calor, Sharks Simulator, Matriz de Risco, Matriz SWOT e Tabela de missões passam para o kit ferramenta (`panel-kit` refeito, sem daisyUI);
+  * o Mapa de calor agora segue a proporção do tapete e mostra as zonas das missões do Sharks Simulator;
+  * o Criador de Arenas ganhou layout em três áreas, paleta que já pinta, painel contextual, verificação clicável que aponta o problema no mapa e uma biblioteca local com vários arquivos.
+* **Painel:**
+  * A página inicial é montada por tipo de conta: competidor, mentor, organizador e entusiasta. Ela mostra cards abertos, execuções recentes, próxima competição, metas, sessão ao vivo, presença no último treino, "Precisa de você", desempenho por teste e o ShowLive do organizador.
+  * Novo `PageHeader`/`PageShell` aplicado no Stagebook, Lixeira, Kanban, Pastas, LabTest, Anatix, ThinkLab, Calendário, Ligas, Equipes, Configurações e Tags e metas.
+  * Na barra lateral, os grupos "/ Ferramentas" e "/ Organizar" ganharam fixados com kicker e troca de espaço em cartão.
+  * **Configurações:** menu lateral agrupado (Conta, Acesso, Plataforma e Seus dados) e painel de uso com cards.
+  * **Tags e metas:** guia "Tag ou meta?", formulário único com prévia, descrição nas metas, selo de prazo e filtros.
+  * **Ligas:** só as ligas implementadas (FLL, FTC e OBR), com novo perfil da FTC e um banner do NECTA com notícias das suas ligas.
+  * **Calendário:** visões Mês/Semana/Dia, agenda lateral e dia focável por teclado.
+  * **Pastas:** busca com caminho, árvore de subpastas e modo grade/lista lembrado.
+  * **Kanban:** o card e as colunas usam diálogos da Stage UI, com tons de prioridade e cor de coluna acessível.
+  * **ThinkLab:** a lista ganhou busca e ordenação, e o editor passou para o kit.
+  * **QuickBrick Studio:** o caderno e os modais (fotos, comparação de versões) foram refeitos.
+* **Novos componentes:**
+  * `NavMenu`, `NavRow`, `NavBadge`, `NavDisclosure`, `PageHeader` e `HeaderStat`;
+  * `ToolMenu` e `kit-classes` (para editores que montam controles à mão);
+  * biblioteca local do QuickBrick (`LocalLibrary`, `ShortcutsDialog`, `StatusBar`);
+  * `useUndoable().reset`.
+
+### Stage UI — modo leve e desempenho
+
+* **Detecção:** o novo **modo leve** (`<html data-perf="lite">`) é decidido antes da primeira pintura por um script no `<head>` (`core/perf-script.ts`). Ele liga sozinho com até 2 GB de RAM, até 2 núcleos, até 4 GB com até 4 núcleos, economia de dados ligada ou rede 2g.
+  * Nos navegadores que não informam a memória (Safari, Firefox), o `PerfProbe` mede a fluidez uma vez por sessão e liga o modo leve se a tela ficar abaixo de ~28 quadros por segundo.
+* **Escolha manual:** em **Configurações → Preferências → Desempenho** dá para escolher **Automático**, **Leve** ou **Completo**. A escolha vale só para aquele navegador.
+* **O que sai no modo leve:** só os efeitos que pesam:
+  * texturas de papel e grão, desfoque de fundo (`backdrop-filter`), filtros SVG dos stickers e das bordas de seção e enfeites animados em laço;
+  * a animação do `Reveal` (o conteúdo aparece direto);
+  * o movimento do `TiltCard`, do `Magnetic` e do `Parallax`;
+  * dois terços das peças do confete;
+  * a reprodução do vídeo de fundo, que fica no poster sem baixar o arquivo;
+  * o pré-carregamento dos links (`StageLink`). Na home, isso tirou 67 downloads feitos só durante a rolagem.
+
+  Conteúdo, layout e cores continuam iguais.
+* **Para todos os aparelhos:**
+  * o halo do fundo trocou `filter: blur(90px)` por um gradiente;
+  * a pausa dos enfeites fora da tela não recalcula mais a seção inteira;
+  * a animação de visão geral da home e o painel de treino ao vivo param fora da tela;
+  * o `BackgroundStars` virou um componente de servidor sem erro de hidratação;
+  * o `package.json` deixou de ir para o navegador.
+* **Medição:** com a CPU 6× mais lenta, a home passou de ~20 para ~37 quadros por segundo (~46 no modo leve). As páginas da FLL e da OBR chegam a ~60 no modo leve, com cerca de um quarto do trabalho no processador.
+* **Novos utilitários:** `useLowPower()`, `isLowPower()`, `setPerfPreference()`, `getPerfPreference()` e as variantes de CSS `perf-lite:` e `perf-full:`.
+
+### FTC — FIRST Tech Challenge
+
+* **QuickScout** (`/ftc/scouting`) substitui o scouting da v2026.9:
+  * radar mundial de eventos no mapa;
+  * central da competição (`/ftc/scouting/[temporada]/event/[código]`), perfil da equipe (`/team/[número]`) e comparador (`/compare`);
+  * favoritos, última equipe e cópia offline no navegador, sem login;
+  * os dados vêm da **FIRST FTC Events API**, só pelo servidor, com cache compartilhado e limite de requisições. A integração com a FTCScout e as anotações manuais foram removidas;
+  * os links do QuickScout continuam abrindo a estratégia com os parâmetros da partida.
+* **Award Explorer** (`/ftc/awards`): catálogo dos prêmios da temporada BIOBUZZ, a partir da seção de prêmios do Competition Manual.
+  * Cada prêmio traz critérios oficiais, evidências, checklist e perguntas de entrevista.
+  * O que é oficial e o que é sugestão do RoboStage fica separado na tela.
+  * Busca, filtro por categoria e checklist salvo por prêmio.
+* **QuickDoc** (`/fll/docs/quickdoc`, também nas outras ligas): gerador de documentos para a equipe, como fichas de teste, relatórios de falha, atas e checklists de competição.
+  * Os documentos podem ser preenchidos ou ficar em branco para imprimir.
+  * Dá para colocar logotipo, cor da equipe e assinaturas, nos formatos A4/A5, em retrato ou paisagem.
+  * Exporta em PDF com texto selecionável.
+  * Mostra os modelos da liga escolhida e os universais.
+* **Cycle Test** (`/ftc/cycle-test`): cronometra ciclos do robô.
+  * Registra sucessos e falhas por categoria e mostra indicadores e gráficos.
+  * Compara sessões sem declarar vencedor.
+  * Tem um modo bancada em tela cheia, atalhos de teclado e recuperação após recarregar.
+  * Exporta em CSV e JSON e gera uma versão para impressão.
+* **MultiTimer** (`/ftc/timers/multi`): vários cronômetros e contagens regressivas no mesmo painel. Tem grupos que iniciam juntos, avisos com som, modo bancada e tudo salvo no navegador.
+* **Pomodoro** também nos timers da FTC, e novos sons para a partida.
+* **QuickBrick Studio da FTC:**
+  * **Na Mão** (`/ftc/quickbrick/gamepad`): testa gamepads pelo navegador (Gamepad API), monta o mapa de controles por piloto e gera uma ficha em PNG. O diagnóstico aponta possíveis desvios.
+  * **Estratégia da Aliança** (`/ftc/quickbrick/alliance-strategy`): prancheta tática da arena BIOBUZZ, com robôs, trajetórias, metas por fase, modelos (Equilibrada, Ofensiva, Setorizada e Cooperativa), reprodução com detecção de conflitos e briefing. Substitui o Strategy Builder: `/ftc/estrategia` redireciona e os planos antigos são convertidos.
+  * **DebugDeck** (`/ftc/quickbrick/debug-deck`): analisa logs do robô (logcat do FTC SDK, CSV e JSON) no navegador.
+    * Agrupa os eventos e aplica regras para hubs, USB, timeouts, energia, sensores e loop.
+    * Mostra a telemetria em gráficos com zoom, correlacionada aos eventos.
+    * Gera um relatório com revisão de privacidade antes de compartilhar.
+* **Recall da FTC**, com perguntas de mecânica, programação, sensores e estratégia, e **Confia, mas confira!** com a checklist da FTC.
+
+### OBR — Olimpíada Brasileira de Robótica
+
+* **Modalidade Teórica**:
+  * `/obr/teorica`: os níveis 0 a 5 com duração, número de questões e fases, e como estudar;
+  * `/obr/teorica/provas`: acervo de provas oficiais por nível e ano;
+  * `/obr/teorica/testes`: testes de conhecimento com questões autorais (não oficiais).
+    * No modo **Treino**, cada resposta é corrigida na hora, com explicação.
+    * O **Simulado** segue o ritmo oficial, com relógio, mapa de questões e entrega automática.
+    * O resultado vem por tema, e o histórico fica no navegador.
+* **Robótica Artística**:
+  * **Rubrica de ensaio da entrevista** (`/obr/artistica/rubric`), uma simulação não oficial com base no Manual Nacional:
+    * escolha dos 4 recursos, lista do que levar e perguntas de ensaio;
+    * critérios em quatro níveis e estimativa de prontidão;
+    * cronômetro de 10 minutos e impressão.
+  * **Timer de palco** (`/obr/timers/artistica`):
+    * chamada, montagem, contagem regressiva, apresentação, desmontagem e palco limpo;
+    * faixa válida de 1:30 a 5:00 e janela de 7 minutos;
+    * reinícios com −3 pontos e resumo no fim.
+  * **Recall da Artística**: tema próprio, fora de "Todas do Resgate". O link direto `?tema=robotica-artistica` abre o tema já escolhido.
+* **Pomodoro** (`/obr/timers/pomodoro`): ritmos Clássico, Sprint e Imersão, foco por bloco e contagem que continua certa com a aba em segundo plano.
+* **.BUG — jornadas do Resgate**:
+  * **Seguidor de Linha** (`/obr/resgate/seguidor-de-linha`): capítulos e laboratórios interativos sobre sensores, calibração, PWM, tração diferencial e controle Bang-Bang, P, PD e PID.
+  * **Desafios da Arena** (`/obr/resgate/desafios`): laboratórios de gap, interseções, obstáculos, lombada, rampa e gangorra, resgate, checkpoints, chegada e pontuação da rodada, com base no manual do Resgate 2026, e um quiz. O progresso fica salvo no navegador.
+* **QuickBrick Studio da OBR**:
+  * **Design de palcos** (`/obr/quickbrick/design-de-palcos`): monta o palco da Artística em 2D e 3D, com plataformas, painéis, rampas, cenografia, iluminação, pistas (inclusive importadas do Criador de Arenas) e posições iniciais.
+  * **Criador de cenas e apresentações** (`/obr/quickbrick/mapa-de-palco`, reescrito):
+    * storyboard, coreografia de robôs e integrantes com keyframes, timeline com a música, roteiro e cues;
+    * ensaio em 2D e 3D e detecção de colisões;
+    * verificação das regras da Artística 2026.
+    * As apresentações antigas são migradas automaticamente.
+  * **Simulador de engrenagens** (`/obr/quickbrick/simulador-de-engrenagens`):
+    * engrenagens com perfil evolvente real, montagem e simulação cinemática em 3D;
+    * assistente de relação de transmissão e furo personalizável (eixo LEGO, D, hexágono e outros);
+    * exportação STL para impressão 3D.
+  * **ReflectLab** (`/obr/quickbrick/reflectlab`): sensores de refletância pelo navegador (Web Serial), com configuração por placa (Uno, Nano, Mega e ESP32), calibração guiada, leitura ao vivo, detecção de superfícies, gerador de firmware Arduino e modo demonstração.
+* A biblioteca **Bastidores** saiu do site, e a documentação da OBR passou a apontar para a Prova Teórica.
+
+### LabTest
+
+* Os testes ganham um ciclo de vida:
+  * concluir registra a data (`completed_at`);
+  * um teste concluído só pode ser **reaberto** depois de 2 dias (`reopened_at`);
+  * a lista filtra por data de criação e de conclusão.
+* Novos gráficos de análise das runs da FLL (`FllRunsCharts`).
+* Atalhos de teclado na exportação.
+* Formulários de criação e edição na Stage UI.
+
+### Rotas, 404 e soft 404
+
+* **404 de verdade:**
+  * páginas de uma competição abertas em outra (`/obr/quickbrick/heatmap`, `/fll/quickbrick/gamepad`) e parâmetros inválidos (`/fll/score/xyz`, `/obr/score/bioglow`) respondiam **200** com o conteúdo errado. Agora respondem **404**, por guardas de servidor em `layout.tsx` (`competitionRouteLayout` e `leagueOnlyLayout`);
+  * `/constructor`, `/toString` e outros nomes herdados de `Object` quebravam a página com erro 500. A checagem agora usa `hasOwnProperty`;
+  * a página da competição devolvia "Competição não encontrada" com status 200.
+* **Login:** o proxy só exige login em `/dashboard` e nas APIs privadas. Antes, qualquer endereço fora de uma lista de rotas públicas ia para o `/sign-in`, inclusive os que não existem.
+* **Página 404:** foi refeita, com atalhos para o início e para as três ligas. Dentro do painel, o 404 mantém a barra lateral.
+* **Links quebrados corrigidos:**
+  * Anatix e Iniciantes da OBR;
+  * Bastidores;
+  * QuickDoc do menu do site;
+  * ShowLive na home do organizador.
+* **Redirecionamentos permanentes:**
+  * `/docs/quickdoc` → `/fll/docs/quickdoc`;
+  * `/obr/anatix` → `/anatix`;
+  * `/universe` → `/showlive`;
+  * `/stagebook` → `/engrena`.
+* **Sitemap:** deixou de listar URLs que davam 404 e redirecionamentos. O QuickDoc tem uma só URL canônica.
+* **Teste de links internos:** todo `href` escrito no código precisa levar a uma página que existe.
+
+### ShowLive, onboarding e conta
+
+* A aba `/dashboard/showlive` saiu do painel. O ShowLive abre no próprio app pelo menu lateral, com a mesma conta, e os eventos do organizador continuam na página inicial do painel.
+* O onboarding agora confere no banco se está concluído e redireciona sem loop. A página ganhou tela de carregamento.
+
+### Infraestrutura
+
+* Novas migrações:
+  * `0014_quickscout`: cache da FTC Events API, limites de requisição e geocodificação. A versão manual fica em `drizzle/manual/quickscout.sql`;
+  * `0014_test_completion_lifecycle`: colunas `completed_at` e `reopened_at` em `tests`. Os testes já concluídos recebem a data da última atualização.
+* Novas variáveis de ambiente do QuickScout. A API só é chamada em produção com `FTC_API_PUBLIC_ENABLED=true`:
+  * `FTC_API_USERNAME` e `FTC_API_TOKEN`;
+  * `FTC_API_PUBLIC_ENABLED`;
+  * as opcionais `QUICKSCOUT_*`.
+* Novas dependências:
+  * `@react-three/fiber` e `@react-three/drei` para o Simulador de engrenagens;
+  * `maplibre-gl` para o radar do QuickScout;
+  * `zod` para validar dados importados.
+* `dompurify` atualizado para 3.5.1.
+* Ajustes de segurança apontados pelo CodeQL (histórico da Prova Teórica guardado só com os dados necessários).
+* Removido `features/thinklab/lib/utils.ts`, que importava `clsx`, que não está no `package.json`, e fazia o `next build` falhar em instalações limpas.
+* Novos testes para QuickScout, Award Explorer, QuickDoc, Cycle Test, MultiTimer, DebugDeck, Prova Teórica, Robótica Artística, timers da OBR, .BUG, ReflectLab, Simulador de engrenagens, Criador de cenas, biblioteca local do QuickBrick, menu, modo leve e rotas.
+* O `LICENSES.md` passa a listar as dependências diretas que faltavam e o algoritmo mulberry32 (domínio público).
+
+> **A v2026.10 reorganiza o RoboStage por dentro, veste o site inteiro com a Stage UI e dá à FTC e à OBR as ferramentas que faltavam, mais leve em qualquer aparelho.**
+
+---
+
 ## [2026.9.1] — Placar completo no LabTest
 
 **Data:** 03/12/2026

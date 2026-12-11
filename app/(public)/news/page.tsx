@@ -124,8 +124,7 @@ export default async function NewsPage({
         {/* ========================================================= FILTRO */}
         <nav
           aria-label="Filtrar por categoria"
-          className="sticky top-0
-           z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur"
+          className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur"
         >
           <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto [scrollbar-width:none]">
             <Kicker className="mr-2 shrink-0 text-[10px]">FILTRO</Kicker>

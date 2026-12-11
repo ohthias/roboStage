@@ -354,7 +354,7 @@ export function MultiTimer({ backHref = "/ftc/timers" }: { backHref?: string }) 
       {bench ? (
         <>
         <div className="stage-dots pointer-events-none fixed inset-0 opacity-40" aria-hidden />
-        <div className="sticky top-0 z-20 border-b border-base-300 bg-base-200/95 px-3 py-2 backdrop-blur sm:px-5">
+        <div className="sticky top-(--stage-nav-h) z-20 border-b border-base-300 bg-base-200/95 px-3 py-2 backdrop-blur sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
             <TimerStatusPill tone={tone}>{statusLabel}</TimerStatusPill>
             <span className="flex-1" />

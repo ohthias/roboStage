@@ -69,7 +69,7 @@ export function MatchesSection() {
           })}
           {!list.length && <ToolEmpty title="Nenhuma partida neste filtro" />}
         </div>
-        <div className="order-first lg:sticky lg:top-4 lg:order-none lg:self-start">
+        <div className="order-first lg:sticky lg:top-[calc(var(--stage-nav-h)+1rem)] lg:order-none lg:self-start">
           {selected ? (
             <MatchDetail
               m={selected}

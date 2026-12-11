@@ -96,7 +96,7 @@ export function BugChapterNav({ chapters, variant, title = "Jornada .BUG" }: { c
   }
 
   return (
-    <nav aria-label="Capítulos da jornada" className="sticky top-0 z-30 -mx-6 border-b border-base-300 bg-base-100/95 px-6 backdrop-blur lg:hidden">
+    <nav aria-label="Capítulos da jornada" className="sticky top-(--stage-nav-h) z-30 -mx-6 border-b border-base-300 bg-base-100/95 px-6 backdrop-blur lg:hidden">
       <button
         type="button"
         aria-expanded={open}

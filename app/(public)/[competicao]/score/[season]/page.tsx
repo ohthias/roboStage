@@ -12,6 +12,7 @@ import { useParams } from "next/navigation";
 import Image, { type StaticImageData } from "next/image";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
 import Timer from "@/features/scoring/components/Timer";
+import ScoreSummary from "@/features/scoring/components/ScoreSummary";
 import { Callout, ScoreBar, Starburst } from "@/components/stage";
 
 interface SubMission {
@@ -108,7 +109,7 @@ export default function Page() {
   const seasonName = String(seasonKey ?? "").toUpperCase();
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-10 pt-8">
+    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
       <header className="stage-paper relative isolate overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
         <Starburst size={64} tone="accent" motion="spin" className="pointer-events-none absolute right-6 top-6 hidden md:inline-grid" />
         <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10">
@@ -157,9 +158,17 @@ export default function Page() {
         </Callout>
       </section>
 
-      <FormMission missions={missions} imagesEnabled onSelect={handleSelect} responses={responses} className="px-4" />
+      {/* Mesmo arranjo do Pontuador da OBR: missões à esquerda, resumo grudado à direita. */}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <FormMission missions={missions} imagesEnabled onSelect={handleSelect} responses={responses} className="min-w-0 px-4 lg:pl-0" />
 
-      <div className="sticky bottom-4 z-20 pt-4 p">
+        <aside aria-label="Resumo da pontuação" className="hidden h-fit lg:sticky lg:top-[calc(var(--stage-nav-h)+8rem)] lg:block">
+          <ScoreSummary missions={missions} responses={responses} total={totalPoints} onReset={resetScores} />
+        </aside>
+      </div>
+
+      {/* total sempre visível no celular */}
+      <div className="sticky bottom-4 z-20 lg:hidden">
         <ScoreBar total={totalPoints} onReset={resetScores} className="mx-auto max-w-3xl" />
       </div>
     </main>

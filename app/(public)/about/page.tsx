@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 
 import { Footer } from "@/components/layout/Footer";
+import { asset } from "@/lib/assets";
 import { Navbar } from "@/components/layout/Navbar";
 import PageHero from "@/components/layout/PageHero";
 import {
@@ -102,7 +103,7 @@ const journey = ["planejar", "treinar", "testar", "documentar", "competir", "lem
 
 const leagues: { src: string; alt: string; name: string; text: string; tone: Tone; speed: number; tilt: number }[] = [
   {
-    src: "/images/home/banner_hero_fll2.webp",
+    src: asset("/images/home/banner_hero_fll2.webp"),
     alt: "Equipe da FIRST LEGO League na mesa de competição",
     name: "FIRST LEGO League",
     text: "BIOGLOW e Future Edition: pontuador, QuickBrick, Partiu Mesa!, rubricas, Recall e timers da mesa.",
@@ -111,7 +112,7 @@ const leagues: { src: string; alt: string; name: string; text: string; tone: Ton
     tilt: -2,
   },
   {
-    src: "/images/home/banner_hero_obr.webp",
+    src: asset("/images/home/banner_hero_obr.webp"),
     alt: "Robô da OBR na arena de resgate",
     name: "OBR",
     text: "Resgate no LabTest com falhas e presets, Anatix ao vivo, docs, teórica e bastidores.",
@@ -120,7 +121,7 @@ const leagues: { src: string; alt: string; name: string; text: string; tone: Ton
     tilt: 1.5,
   },
   {
-    src: "/images/home/banner_hero_ftc.webp",
+    src: asset("/images/home/banner_hero_ftc.webp"),
     alt: "Robô da FIRST Tech Challenge em campo",
     name: "FIRST Tech Challenge",
     text: "Arena BIOBUZZ, Estratégia da Aliança, Na Mão, scouting com FTCScout, pontuador e timer de partida.",
@@ -349,7 +350,7 @@ export default function AboutPage() {
             </Reveal>
 
             <Reveal delay={120} className="mt-20">
-              <MediaText image="/images/products/showLive/ShowLiveDashboard.png" alt="Painel do ShowLive com o ranking de um torneio" frame="card" ratio="16/9">
+              <MediaText image={asset("/images/products/showlive/ShowLiveDashboard.png")} alt="Painel do ShowLive com o ranking de um torneio" frame="card" ratio="16/9">
                 <ToneLabel tone="primary">PRIMEIRO PASSO</ToneLabel>
                 <h3 className="stage-display mt-2 text-3xl leading-tight sm:text-4xl">Tudo começou no telão.</h3>
                 <p className="mt-4 text-base leading-7 text-base-content/70 sm:text-lg">
@@ -501,7 +502,7 @@ export default function AboutPage() {
         <Section tone="muted" edgeTop="scallop">
           <div className="mx-auto max-w-6xl">
             <Reveal>
-              <MediaText image="/images/index/banner_stagebook.png" alt="Página do Stagebook com blocos e propriedades" frame="card" ratio="16/9" reverse>
+              <MediaText image={asset("/images/home/banner_stagebook.png")} alt="Página do Stagebook com blocos e propriedades" frame="card" ratio="16/9" reverse>
                 <ToneLabel tone="secondary">NOVO NA {VERSION.toUpperCase()}</ToneLabel>
                 <h3 className="stage-display mt-2 text-3xl leading-tight sm:text-4xl">
                   Da temporada <Highlight variant="block" tone="secondary">ao legado.</Highlight>

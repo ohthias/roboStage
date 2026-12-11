@@ -330,7 +330,7 @@ export default function FtcScore() {
         highlight="FTC"
       />
       {/* ================================================ barra de controle */}
-      <div className="sticky top-2 z-30 -mx-2 rounded-xl border border-base-300 bg-base-100/95 px-4 py-3 shadow-lg backdrop-blur sm:mx-0">
+      <div className="sticky top-[calc(var(--stage-nav-h)+0.5rem)] z-30 -mx-2 rounded-xl border border-base-300 bg-base-100/95 px-4 py-3 shadow-lg backdrop-blur sm:mx-0">
         <div className="flex flex-wrap items-center gap-3">
           <div role="radiogroup" aria-label="Modo do pontuador" className="flex flex-row gap-1">
             {(

@@ -84,7 +84,7 @@ export default function RoundTimer({ timer, falhas, onFalha, onResetScore, class
     <section
       aria-label="Cronômetro do round"
       className={cn(
-        "stage-paper sticky top-[1rem] z-30 mx-auto w-full overflow-hidden rounded-tl-[1.25rem] rounded-br-[1.25rem] border border-base-300 bg-base-100/95 backdrop-blur",
+        "stage-paper sticky top-[calc(var(--stage-nav-h)+1rem)] z-30 mx-auto w-full overflow-hidden rounded-tl-[1.25rem] rounded-br-[1.25rem] border border-base-300 bg-base-100/95 backdrop-blur",
         className,
       )}
     >

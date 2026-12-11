@@ -249,7 +249,7 @@ export default function ArtisticaInterviewRubric() {
             ))}
           </div>
 
-          <aside className="space-y-4 self-start lg:sticky lg:top-4">
+          <aside className="space-y-4 self-start lg:sticky lg:top-[calc(var(--stage-nav-h)+1rem)]">
             <ArtisticaScorePanel
               categories={categories}
               featureCount={state.features.length}

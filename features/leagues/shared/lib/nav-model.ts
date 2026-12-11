@@ -78,6 +78,19 @@ export function isActivePath(pathname: string | null | undefined, href: string) 
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Dos `hrefs` ativos para `pathname`, o mais específico (o mais longo).
+ * Num mesmo menu, `/fll/docs` e `/fll/docs/missions-guide` casam juntos por
+ * prefixo; só o segundo deve aparecer como a página atual.
+ */
+export function mostSpecificActive(pathname: string | null | undefined, hrefs: readonly string[]) {
+  let best: string | undefined;
+  for (const href of hrefs) {
+    if (isActivePath(pathname, href) && (!best || href.length > best.length)) best = href;
+  }
+  return best;
+}
+
 export function isGroupActive(pathname: string | null | undefined, group: NavGroup) {
   if (group.matchHref && isActivePath(pathname, group.matchHref)) return true;
   return group.items.some((item) => isActivePath(pathname, item.href));
@@ -151,6 +164,7 @@ function competitionEntries(key: CompetitionKey, base: string): NavEntry[] {
         key: menu.key,
         label: menu.label,
         icon: menu.icon,
+        matchHref: menu.matchPath ? competitionHref(base, menu.matchPath) : undefined,
         new: menu.new,
         update: menu.update,
         items: menu.items.map(({ path, nome, ...item }) => ({

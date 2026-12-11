@@ -298,7 +298,7 @@ export default function ArenaBuilder() {
       ) : (
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17.5rem] 2xl:grid-cols-[minmax(0,1fr)_19rem]">
           <RescueEditor project={project} commit={commit} live={live} checkpoint={checkpoint} svgRef={rescueSvg} />
-          <div className="xl:sticky xl:top-4"><StatsPanel path={pathAnalysis} rescue={rescueChecks} focused={focused?.text ?? null} onShow={showCheck} /></div>
+          <div className="xl:sticky xl:top-[calc(var(--stage-nav-h)+1rem)]"><StatsPanel path={pathAnalysis} rescue={rescueChecks} focused={focused?.text ?? null} onShow={showCheck} /></div>
         </div>
       )}
     </ToolScope>

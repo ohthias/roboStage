@@ -188,7 +188,7 @@ export function DocEditor({
 
   return (
     <div className="overflow-clip rounded-xl border border-base-300 bg-base-100">
-      <Toolbar label="Documento" className="sticky top-0 z-20 gap-2 px-2 sm:px-3">
+      <Toolbar label="Documento" className="sticky top-(--stage-nav-h) z-20 gap-2 px-2 sm:px-3">
         <ToolButton variant="ghost" icon={<ArrowLeft />} onClick={onBack} aria-label="Voltar para a biblioteca de modelos">
           <span className="hidden sm:inline">Modelos</span>
         </ToolButton>
@@ -305,7 +305,7 @@ export function DocEditor({
         </div>
 
         <div className={cn("min-w-0 bg-base-300/40", view === "edit" && "hidden lg:block")}>
-          <div className="lg:sticky lg:top-0 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto">
+          <div className="lg:sticky lg:top-[calc(var(--stage-nav-h)+2.75rem)] lg:max-h-[calc(100dvh-var(--stage-nav-h)-2.75rem)] lg:overflow-y-auto">
             <div className="flex items-center justify-between gap-2 px-3 pt-3 text-[11px] text-base-content/55 sm:px-4">
               <span className="font-semibold uppercase tracking-wider">Pré-visualização</span>
               <span className="flex items-center gap-1.5">

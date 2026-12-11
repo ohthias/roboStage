@@ -138,7 +138,7 @@ export function SeguidorDeLinhaPage() {
       {/* ============================================================== ARTIGO */}
       <div className="bug-article mx-auto max-w-6xl px-6 pb-24 pt-10 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
         <aside className="hidden lg:block">
-          <div className="sticky top-4">
+          <div className="sticky top-[calc(var(--stage-nav-h)+1rem)]">
             <BugChapterNav chapters={CHAPTERS} variant="sidebar" />
           </div>
         </aside>

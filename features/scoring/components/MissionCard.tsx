@@ -51,8 +51,9 @@ export function MissionCard({
 
   return (
     <article
+      id={`missao-${mission.id}`}
       className={cn(
-        "stage-paper relative flex h-full flex-col rounded-2xl border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300",
+        "stage-paper relative flex h-full scroll-mt-[calc(var(--stage-nav-h)+7.5rem)] flex-col rounded-2xl border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300",
         gated
           ? "border-warning/60"
           : scored

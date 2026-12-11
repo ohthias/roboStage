@@ -106,7 +106,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
       {/* Atalhos de quadrante (só celular) */}
       <nav
         aria-label="Ir para quadrante"
-        className="sticky top-16 z-30 -mx-4 mb-3 border-b border-base-300 bg-base-100/90 px-4 py-2 backdrop-blur-sm md:hidden"
+        className="sticky top-(--stage-nav-h) z-30 -mx-4 mb-3 border-b border-base-300 bg-base-100/90 px-4 py-2 backdrop-blur-sm md:hidden"
       >
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {QUADRANTS.map(({ id: catId, icon: IconComponent }) => {

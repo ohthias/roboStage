@@ -26,6 +26,7 @@ import {
   competitionOptions,
   isActivePath,
   isGroupActive,
+  mostSpecificActive,
   type NavGroup,
   type NavItem,
 } from "@/features/leagues/shared/lib/nav-model";
@@ -42,14 +43,14 @@ import {
 
 const SHOWLIVE_URL = "https://showlive.robostage.com.br/entrar";
 
-function toRow(item: NavItem, pathname: string): NavRowItem {
+function toRow(item: NavItem, pathname: string, active = isActivePath(pathname, item.href)): NavRowItem {
   const Icon = item.icon;
   return {
     href: item.href,
     label: item.label,
     description: item.description,
     icon: Icon ? <Icon size={18} /> : undefined,
-    active: isActivePath(pathname, item.href),
+    active,
     badge: navBadgeOf(item),
   };
 }
@@ -80,20 +81,33 @@ export function Navbar() {
   const competitions = useMemo(() => competitionRows(), []);
 
   const isCompetitionRoute = Boolean(model.competition);
-  // Só a rota index ("/") tem a navbar fixa no topo; nas demais (incluindo
-  // o início de cada competição) ela fica no fluxo normal da página.
+  // Posição da barra:
+  // - home ("/"): fixa e sobreposta ao hero de tela cheia (que já ocupa
+  //   100svh e centraliza o conteúdo, então nada fica por baixo);
+  // - demais páginas: sticky no fluxo, ocupando os seus 4rem.
+  // Nos dois casos a barra fica em z-40, acima do conteúdo (barras grudadas
+  // da página usam z-10..30) e abaixo de modais/sheets (z-50+). Sem z-index
+  // o backdrop-blur criava um contexto próprio e os menus suspensos (NavMenu)
+  // eram pintados por trás do conteúdo seguinte.
+  // A altura fica em --stage-nav-h (stage.css) para quem gruda abaixo dela.
   const isIndexPage = pathname === "/";
   const homeActive = pathname === model.homeHref;
 
   const closeDrawer = () => setDrawerOpenAt(null);
-  const groupRows = (group: NavGroup) => group.items.map((item) => toRow(item, pathname));
+  // Num grupo, só o item mais específico fica ativo (`/fll/docs` não acende
+  // junto com `/fll/docs/missions-guide`).
+  const groupRows = (group: NavGroup) => {
+    const current = mostSpecificActive(pathname, group.items.map((item) => item.href));
+    return group.items.map((item) => toRow(item, pathname, item.href === current));
+  };
 
   return (
     <>
       <header
+        data-site-nav=""
         className={cn(
-          "stage-paper h-16 border-b border-base-300/70 bg-base-100/85 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/75 perf-lite:bg-base-100",
-          isIndexPage ? "fixed inset-x-0 top-0 z-50" : "relative",
+          "stage-paper top-0 z-40 h-16 shrink-0 border-b border-base-300/70 bg-base-100/85 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/75 perf-lite:bg-base-100",
+          isIndexPage ? "fixed inset-x-0" : "sticky",
         )}
       >
         <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">

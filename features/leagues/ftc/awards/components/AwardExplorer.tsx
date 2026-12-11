@@ -190,7 +190,7 @@ export default function AwardExplorer({ seasonKey }: { seasonKey: string }) {
 
         {/* Painel lateral (desktop). No celular o detalhe abre em diálogo. */}
         <aside aria-labelledby={selected ? headingId : undefined} aria-label={selected ? undefined : "Detalhes do prêmio"} className="hidden lg:block">
-          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-4 [scrollbar-width:thin]">
+          <div className="sticky top-[calc(var(--stage-nav-h)+1rem)] max-h-[calc(100dvh-var(--stage-nav-h)-2rem)] overflow-y-auto rounded-lg border border-base-300 bg-base-100 p-4 [scrollbar-width:thin]">
             {selected ? (
               <>
                 <div className="mb-1 flex justify-end">

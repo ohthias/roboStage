@@ -138,6 +138,22 @@
 }
 
 /*
+  Altura da navbar do site (components/layout/Navbar.tsx).
+  A navbar gruda no topo (sticky) em todas as páginas públicas e fica fixa
+  sobre o hero na home. Tudo o que gruda abaixo dela deve somar esta altura:
+    top-[calc(var(--stage-nav-h)+1rem)]
+  Fora das páginas com a navbar (dashboard, telas cheias) a variável vale 0,
+  então o mesmo componente continua grudando em top-0 lá.
+  Âncoras (#secao) já descontam a barra com scroll-mt-20/24 nos alvos.
+*/
+:root {
+  --stage-nav-h: 0px;
+}
+html:has([data-site-nav]) {
+  --stage-nav-h: 4rem;
+}
+
+/*
   --stage-line    borda fina das superfícies (= border-base-300 do site)
   --stage-shadow  sombra dura (= shadow-[4px_4px_0_0_var(--color-base-content)])
   --stage-outline contorno dos stickers SVG

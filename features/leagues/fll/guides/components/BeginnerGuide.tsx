@@ -169,7 +169,7 @@ export default function BeginnerGuide({ data }: { data: BeginnerGuideData }) {
       </Section>
 
       {/* ======================================================== NAVEGAÇÃO */}
-      <nav aria-label="Seções do guia" className="sticky top-0 z-20 border-y border-base-300 bg-base-100/90 px-6 py-3 backdrop-blur">
+      <nav aria-label="Seções do guia" className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/90 px-6 py-3 backdrop-blur">
         <ul className="mx-auto flex max-w-6xl gap-2 overflow-x-auto">
           {jump.map(({ href, label }) => (
             <li key={href} className="shrink-0">

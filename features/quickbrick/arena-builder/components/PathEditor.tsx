@@ -382,7 +382,7 @@ export default function PathEditor(props: Props) {
       tabIndex={0}
     >
       {/* ------------------------------- paleta ------------------------------- */}
-      <aside aria-label="Paleta de peças" className="h-fit overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:sticky lg:top-4">
+      <aside aria-label="Paleta de peças" className="h-fit overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:sticky lg:top-[calc(var(--stage-nav-h)+1rem)]">
         <div className="border-b border-base-300 p-2">
           <button
             type="button"
@@ -657,7 +657,7 @@ export default function PathEditor(props: Props) {
       </div>
 
       {/* --------------------------- painel do ladrilho --------------------------- */}
-      <div className="flex flex-col gap-3 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start xl:col-span-1 xl:sticky xl:top-4 xl:flex xl:flex-col">
+      <div className="flex flex-col gap-3 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start xl:col-span-1 xl:sticky xl:top-[calc(var(--stage-nav-h)+1rem)] xl:flex xl:flex-col">
         <section aria-label="Ladrilho" className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
           {target ? (
             <>

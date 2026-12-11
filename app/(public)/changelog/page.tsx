@@ -208,7 +208,7 @@ export default async function ChangelogPage() {
             ) : (
               <div className="mt-10 grid grid-cols-1 gap-8 sm:mt-14 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
                 {/* índice */}
-                <nav aria-label="Versões" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+                <nav aria-label="Versões" className="min-w-0 lg:sticky lg:top-[calc(var(--stage-nav-h)+1rem)] lg:self-start">
                   <Kicker className="text-[10px]">VERSÕES</Kicker>
                   <ul
                     className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 [&::-webkit-scrollbar]:hidden

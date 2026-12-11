@@ -113,7 +113,7 @@ export default function Timer({
     <section
       aria-label="Cronômetro da partida"
       className={cn(
-        "stage-paper sticky top-[1rem] z-20 mx-auto w-full overflow-hidden rounded-tl-[1.25rem] rounded-br-[1.25rem] border border-base-300 bg-base-100/95 backdrop-blur",
+        "stage-paper sticky top-[calc(var(--stage-nav-h)+1rem)] z-20 mx-auto w-full overflow-hidden rounded-tl-[1.25rem] rounded-br-[1.25rem] border border-base-300 bg-base-100/95 backdrop-blur",
         className,
       )}
     >

@@ -189,7 +189,7 @@ export function RankingSection() {
       </div>
 
       {pinned && (
-        <div className={cn("sticky top-1 z-20 flex items-center gap-3 rounded-lg border-2 border-primary bg-base-100 px-3 py-2 text-sm shadow")} aria-label="Sua equipe no ranking">
+        <div className={cn("sticky top-[calc(var(--stage-nav-h)+0.25rem)] z-20 flex items-center gap-3 rounded-lg border-2 border-primary bg-base-100 px-3 py-2 text-sm shadow")} aria-label="Sua equipe no ranking">
           <Pin aria-hidden className="size-4 text-primary" />
           <span className="font-mono font-black">{pinned.rank}º</span>
           <span className="font-mono font-bold">{pinned.team}</span>

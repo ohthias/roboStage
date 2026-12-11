@@ -15,6 +15,11 @@ export type NavMenuGroup = {
   key: string;
   label: string;
   icon: LucideIcon;
+  /**
+   * Caminho (relativo à competição) que também marca o grupo como ativo,
+   * para a página-índice do grupo que não aparece como item (ex.: `teorica`).
+   */
+  matchPath?: string;
   new?: boolean;
   update?: boolean;
   items: NavMenuItem[];
@@ -155,6 +160,7 @@ export const NAVIGATION = {
       key: "teorica",
       label: "Teórica",
       icon: GraduationCap,
+      matchPath: "teorica",
       items: [
         {
           nome: "Provas e Gabaritos",

@@ -326,7 +326,7 @@ export default function Pontuador() {
         </div>
 
         {/* ================================================== RESUMO */}
-        <aside aria-label="Resumo da pontuação" className="h-fit lg:sticky lg:top-32">
+        <aside aria-label="Resumo da pontuação" className="h-fit lg:sticky lg:top-[calc(var(--stage-nav-h)+8rem)]">
           <Summary b={b} onReset={resetScore} />
         </aside>
       </div>

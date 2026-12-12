@@ -1,24 +1,28 @@
 /**
  * Constantes públicas do QuickScout (podem ir para o navegador: nada aqui é
- * segredo). A chave da FIRST vive só em `server/config.ts`.
+ * segredo). Os dados vêm do FTCScout, sem chave.
  */
 
 export const QUICKSCOUT = {
   name: "QuickScout",
   tagline: "Encontre. Analise. Conecte.",
   basePath: "/ftc/scouting",
-  /** Atribuição exigida pela FIRST para quem usa a FTC Events API. */
+  /** Fonte direta dos dados. */
+  source: "FTCScout",
+  sourceUrl: "https://ftcscout.org",
+  sourceSite: "https://ftcscout.org",
+  /** O FTCScout espelha a FTC Events API: a atribuição da FIRST continua valendo. */
   attribution: "Event Data provided by FIRST",
   apiInfoUrl: "https://ftc-events.firstinspires.org/services/API",
   officialSite: "https://ftc-events.firstinspires.org",
   disclaimer:
-    "O QuickScout é uma ferramenta independente desenvolvida pelo RoboStage, sem afiliação oficial com a FIRST. Os dados oficiais são fornecidos pela FIRST, enquanto os indicadores analíticos são calculados pelo QuickScout.",
+    "O QuickScout é uma ferramenta independente desenvolvida pelo RoboStage, sem afiliação oficial com a FIRST nem com o FTCScout. Os resultados oficiais da FIRST chegam pelo FTCScout (ftcscout.org), que reúne todos os eventos da FTC; os indicadores analíticos são calculados pelo QuickScout.",
   derivedLabel: "Calculado pelo QuickScout",
 } as const;
 
 /**
- * Temporadas oferecidas no seletor. Na FTC Events API v2.0 a temporada é o
- * ano do kickoff (BIOBUZZ 2026/2027 = 2026).
+ * Temporadas oferecidas no seletor. No FTCScout (e na FTC Events API) a
+ * temporada é o ano do kickoff (BIOBUZZ 2026/2027 = 2026).
  */
 export const SEASONS = [
   { season: 2026, name: "BIOBUZZ", period: "2026/2027" },
@@ -34,6 +38,10 @@ export const officialEventUrl = (season: number, code: string) =>
   `${QUICKSCOUT.officialSite}/${season}/${encodeURIComponent(code)}`;
 export const officialTeamUrl = (season: number, team: number) =>
   `${QUICKSCOUT.officialSite}/${season}/team/${team}`;
+
+export const ftcscoutEventUrl = (season: number, code: string) =>
+  `${QUICKSCOUT.sourceSite}/events/${season}/${encodeURIComponent(code)}`;
+export const ftcscoutTeamUrl = (season: number, team: number) => `${QUICKSCOUT.sourceSite}/teams/${team}?season=${season}`;
 
 export const eventPath = (season: number, code: string) =>
   `${QUICKSCOUT.basePath}/${season}/event/${encodeURIComponent(code.toUpperCase())}`;

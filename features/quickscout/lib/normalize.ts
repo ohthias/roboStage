@@ -1,60 +1,29 @@
 /**
- * Respostas da FIRST (já validadas pelos schemas) → formatos do QuickScout.
- * Funções puras, testadas em tests/quickscout-*.test.ts.
+ * Respostas do FTCScout (já validadas pelos schemas) → formatos do QuickScout.
+ * Funções puras, testadas em tests/quickscout-ftcscout.test.ts.
  */
 import type { SeasonAdapter } from "./adapters";
-import { eventTypeLabel } from "./event-types";
-import type { RawEvent, RawHybridMatch, RawMatchScore, RawRanking, RawTeam } from "./schemas";
-import {
-  rawAdvancementSchema,
-  rawAllianceListSchema,
-  rawAwardListSchema,
-} from "./schemas";
-import { datePart, eventWindowUtc, localToUtcIso, resolveTimeZone } from "./timezones";
-import type {
-  AllianceScore,
-  Coordinates,
-  QsAdvancement,
-  QsAlliance,
-  QsAward,
-  QsEvent,
-  QsMatch,
-  QsMatchTeam,
-  QsRanking,
-  QsTeam,
-  Station,
-} from "./types";
-import type { z } from "zod";
+import { eventTypeLabel, eventTypeName } from "./event-types";
+import type { FsAward, FsEvent, FsMatch, FsTeam, FsTep, FsTmp } from "./schemas";
+import { datePart, eventWindowUtc, resolveTimeZone } from "./timezones";
+import type { AllianceScore, QsAlliance, QsAward, QsEvent, QsMatch, QsMatchTeam, QsRanking, QsTeam, Station } from "./types";
 
 const CANCELLED_RE = /\b(cancel+ed|canceled|cancelad[oa])\b/i;
 
-/** Ponto da FIRST (NetTopologySuite): x = longitude, y = latitude. */
-export function pointToCoordinates(point: RawEvent["coordinates"]): Coordinates | undefined {
-  if (!point) return undefined;
-  const c = point.coordinate ?? point.coordinates?.[0] ?? point;
-  const lng = c?.x;
-  const lat = c?.y;
-  if (lat === undefined || lng === undefined) return undefined;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
-  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;
-  // (0, 0) é o valor padrão de ponto vazio, não um local real.
-  if (lat === 0 && lng === 0) return undefined;
-  return { lat, lng, source: "official" };
-}
-
-export function normalizeEvent(raw: RawEvent, season: number): QsEvent {
+export function normalizeEvent(raw: FsEvent, season: number): QsEvent {
   const timezone = resolveTimeZone(raw.timezone, raw.country);
-  const dateStart = datePart(raw.dateStart);
-  const dateEnd = datePart(raw.dateEnd) ?? dateStart;
+  const dateStart = datePart(raw.start);
+  const dateEnd = datePart(raw.end) ?? dateStart;
   const window = eventWindowUtc(dateStart, dateEnd, timezone);
   const name = raw.name ?? raw.code;
+  const typeName = eventTypeName(raw.type);
   return {
     season,
     code: raw.code.toUpperCase(),
     name,
     typeCode: raw.type,
-    typeName: raw.typeName,
-    typeLabel: eventTypeLabel(raw.type, raw.typeName),
+    typeName,
+    typeLabel: eventTypeLabel(raw.type, typeName),
     divisionCode: raw.divisionCode,
     regionCode: raw.regionCode,
     leagueCode: raw.leagueCode,
@@ -62,11 +31,11 @@ export function normalizeEvent(raw: RawEvent, season: number): QsEvent {
     venue: raw.venue,
     address: raw.address,
     city: raw.city,
-    stateProv: raw.stateprov,
+    stateProv: raw.state,
     country: raw.country,
     website: safeUrl(raw.website),
-    liveStreamUrl: safeUrl(raw.liveStreamUrl),
-    webcasts: (raw.webcasts ?? []).map(safeUrl).filter((u): u is string => !!u),
+    liveStreamUrl: safeUrl(raw.liveStreamURL),
+    webcasts: raw.webcasts.map(safeUrl).filter((u): u is string => !!u),
     remote: raw.remote ?? false,
     hybrid: raw.hybrid ?? false,
     published: raw.published ?? true,
@@ -78,12 +47,13 @@ export function normalizeEvent(raw: RawEvent, season: number): QsEvent {
     startUtc: window.startUtc,
     endUtc: window.endUtc,
     timezoneUnknown: window.unknownZone || undefined,
-    coordinates: pointToCoordinates(raw.coordinates),
+    // O FTCScout não traz coordenadas: vêm da geocodificação (geocode.ts).
+    coordinates: undefined,
     cancelled: CANCELLED_RE.test(name),
   };
 }
 
-/** Só http(s): links da FIRST vão para `href` na interface. */
+/** Só http(s): links externos vão para `href` na interface. */
 export function safeUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
   try {
@@ -95,38 +65,47 @@ export function safeUrl(value: string | undefined): string | undefined {
   }
 }
 
-export function normalizeTeam(raw: RawTeam): QsTeam {
+export function normalizeTeam(raw: FsTeam): QsTeam {
+  const school = raw.schoolName && raw.schoolName !== "Unknown" ? raw.schoolName : undefined;
   return {
-    number: raw.teamNumber,
-    name: raw.nameShort ?? raw.nameFull ?? `Equipe ${raw.teamNumber}`,
-    fullName: raw.nameFull,
+    number: raw.number,
+    name: raw.name ?? `Equipe ${raw.number}`,
+    fullName: raw.sponsors.length || school ? [raw.sponsors.join(" / "), school].filter(Boolean).join(" & ") : undefined,
     city: raw.city,
-    stateProv: raw.stateProv,
+    stateProv: raw.state,
     country: raw.country,
     rookieYear: raw.rookieYear,
-    school: raw.schoolName,
+    school,
     website: safeUrl(raw.website),
-    robotName: raw.robotName,
-    homeRegion: raw.homeRegion,
   };
 }
 
-export function normalizeRanking(raw: RawRanking): QsRanking {
-  const sortOrders = [raw.sortOrder1, raw.sortOrder2, raw.sortOrder3, raw.sortOrder4, raw.sortOrder5, raw.sortOrder6];
-  return {
-    rank: raw.rank,
-    team: raw.teamNumber,
-    teamName: raw.teamName,
-    sortOrders,
-    rankingScore: raw.sortOrder1,
-    wins: raw.wins ?? 0,
-    losses: raw.losses ?? 0,
-    ties: raw.ties ?? 0,
-    qualAverage: raw.qualAverage,
-    dq: raw.dq ?? 0,
-    matchesPlayed: raw.matchesPlayed ?? 0,
-    matchesCounted: raw.matchesCounted ?? 0,
-  };
+/**
+ * Ranking oficial a partir das participações (TEP) com estatísticas.
+ * sortOrders = [RP médio (Ranking Score), TB1, TB2], como na FIRST.
+ */
+export function rankingsFromTeps(teps: FsTep[], names: Map<number, string> = new Map()): QsRanking[] {
+  return teps.flatMap((t) => {
+    const s = t.stats;
+    if (!s || s.rank === undefined) return [];
+    const played = s.qualMatchesPlayed ?? 0;
+    return [
+      {
+        rank: s.rank,
+        team: t.teamNumber,
+        teamName: names.get(t.teamNumber),
+        sortOrders: [s.rp, s.tb1, s.tb2],
+        rankingScore: s.rp,
+        wins: s.wins ?? 0,
+        losses: s.losses ?? 0,
+        ties: s.ties ?? 0,
+        qualAverage: s.avg?.totalPoints,
+        dq: s.dqs ?? 0,
+        matchesPlayed: played,
+        matchesCounted: played,
+      },
+    ];
+  });
 }
 
 /** Ranking oficial em ordem; posições 0/negativas (sem partidas) vão para o fim. */
@@ -134,54 +113,69 @@ export function sortRankings(list: QsRanking[]): QsRanking[] {
   return [...list].sort((a, b) => (a.rank > 0 ? a.rank : 1e9) - (b.rank > 0 ? b.rank : 1e9) || a.team - b.team);
 }
 
-const STATIONS: Station[] = ["Red1", "Red2", "Red3", "Blue1", "Blue2", "Blue3"];
-const asStation = (s: string | undefined): Station | undefined => STATIONS.find((x) => x.toLowerCase() === s?.toLowerCase());
+/* ------------------------------------------------------- partidas */
 
-export function matchKey(level: "qual" | "playoff", series: number, number: number) {
-  return level === "qual" ? `Q${number}` : series > 0 ? `P${series}-${number}` : `P${number}`;
-}
+type Level = "Quals" | "Semis" | "Finals" | "DoubleElim";
+const asLevel = (v: string | undefined): Level => (v === "Semis" || v === "Finals" || v === "DoubleElim" ? v : "Quals");
 
-export function levelOf(raw: string | undefined, fallback: "qual" | "playoff"): "qual" | "playoff" {
-  if (!raw) return fallback;
-  if (/qual/i.test(raw)) return "qual";
-  if (/play|elim|semi|final/i.test(raw)) return "playoff";
-  return fallback;
-}
-
-type ScoreIndex = Map<string, { red?: Record<string, unknown>; blue?: Record<string, unknown> }>;
-
-/** Indexa o /scores por partida (chave = matchKey). */
-export function indexScores(scores: RawMatchScore[], level: "qual" | "playoff"): ScoreIndex {
-  const out: ScoreIndex = new Map();
-  for (const s of scores) {
-    const lv = levelOf(s.matchLevel, level);
-    const key = matchKey(lv, s.matchSeries ?? 0, s.matchNumber);
-    const entry: { red?: Record<string, unknown>; blue?: Record<string, unknown> } = {};
-    for (const a of s.alliances ?? []) {
-      const side = String(a.alliance ?? "").toLowerCase();
-      if (side.startsWith("red")) entry.red = a;
-      else if (side.startsWith("blue")) entry.blue = a;
-    }
-    out.set(key, entry);
+/** Chave estável da partida (usada em ?match= e na integração TeleOp). */
+export function matchKey(level: Level, series: number, number: number) {
+  switch (level) {
+    case "Quals":
+      return `Q${number}`;
+    case "Semis":
+      return `SF${series}-${number}`;
+    case "Finals":
+      return `F${number}`;
+    case "DoubleElim":
+      return number > 1 ? `P${series}-${number}` : `P${series}`;
   }
-  return out;
 }
 
-function allianceScore(
-  final: number | undefined,
-  auto: number | undefined,
-  foul: number | undefined,
-  detail: Record<string, unknown> | undefined,
-  adapter: SeasonAdapter,
-): AllianceScore {
-  const d = detail ? adapter.extract(detail) : {};
-  const total = final ?? d.total;
-  const foulReceived = foul;
-  const noFoul = d.noFoul ?? (total !== undefined && foulReceived !== undefined ? total - foulReceived : undefined);
+function matchDescription(level: Level, series: number, number: number) {
+  switch (level) {
+    case "Quals":
+      return `Qualificação ${number}`;
+    case "Semis":
+      return `Semifinal ${series}-${number}`;
+    case "Finals":
+      return `Final ${number}`;
+    case "DoubleElim":
+      return number > 1 ? `Playoff ${series} (jogo ${number})` : `Playoff ${series}`;
+  }
+}
+
+const STATION_ORDER: Record<string, number> = { One: 0, Two: 1, NotOnField: 2 };
+
+/** Equipes de um lado, na ordem Red1/Red2/Red3 (estação 1, 2, fora do campo). */
+function sideTeams(list: FsTmp[], side: "Red" | "Blue"): QsMatchTeam[] {
+  return list
+    .filter((t) => t.alliance === side)
+    .sort((a, b) => (STATION_ORDER[a.station ?? ""] ?? 3) - (STATION_ORDER[b.station ?? ""] ?? 3))
+    .slice(0, 3)
+    .map((t, i) => ({
+      team: t.teamNumber,
+      station: `${side}${i + 1}` as Station,
+      surrogate: t.surrogate ?? false,
+      noShow: t.noShow ?? false,
+      dq: t.dq ?? false,
+      onField: t.onField ?? (t.station !== "NotOnField" && !(t.noShow ?? false)),
+    }));
+}
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** Placar de uma aliança a partir do detalhamento do FTCScout (mesmos nomes de campo em todas as temporadas). */
+export function allianceScore(detail: Record<string, unknown> | null | undefined, adapter: SeasonAdapter): AllianceScore {
+  if (!detail) return {};
+  const d = adapter.extract(detail);
+  const total = num(detail.totalPoints) ?? d.total;
+  const foul = num(detail.penaltyPointsByOpp);
+  const noFoul = num(detail.totalPointsNp) ?? d.noFoul ?? (total !== undefined && foul !== undefined ? total - foul : undefined);
   return {
     total,
-    auto: auto ?? d.auto,
-    foul: foulReceived,
+    auto: num(detail.autoPoints) ?? d.auto,
+    foul,
     teleop: d.teleop,
     endgame: d.endgame,
     noFoul,
@@ -189,66 +183,42 @@ function allianceScore(
   };
 }
 
-/**
- * Agenda híbrida (agenda + placares) de um nível → partidas.
- * Partidas repetidas (replay) com a mesma chave: fica a última publicada.
- */
-export function normalizeHybrid(
-  list: RawHybridMatch[],
-  level: "qual" | "playoff",
-  timeZone: string | undefined,
-  scores: ScoreIndex,
-  adapter: SeasonAdapter,
-): QsMatch[] {
-  const byKey = new Map<string, { m: QsMatch; stamp: string }>();
+/** Partidas do evento (REST `events/:season/:code/matches`). Partidas remotas (Solo) ficam de fora. */
+export function normalizeMatches(list: FsMatch[], adapter: SeasonAdapter): QsMatch[] {
+  const byKey = new Map<string, QsMatch>();
   for (const raw of list) {
-    const lv = levelOf(raw.tournamentLevel, level);
+    if (raw.teams.some((t) => t.alliance === "Solo")) continue;
+    const level = asLevel(raw.tournamentLevel);
     const series = raw.series ?? 0;
-    const key = matchKey(lv, series, raw.matchNumber);
-    const teams: QsMatchTeam[] = raw.teams.flatMap((t) => {
-      const station = asStation(t.station);
-      if (!t.teamNumber || !station) return [];
-      return [
-        {
-          team: t.teamNumber,
-          station,
-          surrogate: t.surrogate ?? false,
-          noShow: t.noShow ?? false,
-          dq: t.dq ?? false,
-          onField: t.onField ?? !(t.noShow ?? false),
-        },
-      ];
-    });
-    const detail = scores.get(key);
-    const red = allianceScore(raw.scoreRedFinal, raw.scoreRedAuto, raw.scoreRedFoul, detail?.red, adapter);
-    const blue = allianceScore(raw.scoreBlueFinal, raw.scoreBlueAuto, raw.scoreBlueFoul, detail?.blue, adapter);
-    const played = red.total !== undefined && blue.total !== undefined && (!!raw.postResultTime || !!raw.actualStartTime || red.total + blue.total > 0 || raw.redWins !== undefined);
+    const number = ((raw.id % 1000) + 1000) % 1000;
+    const key = matchKey(level, series, number);
+    const red = allianceScore(raw.scores?.red, adapter);
+    const blue = allianceScore(raw.scores?.blue, adapter);
+    const played = (raw.hasBeenPlayed ?? !!raw.scores) && red.total !== undefined && blue.total !== undefined;
     let winner: QsMatch["winner"];
-    if (played) {
-      if (raw.redWins) winner = "red";
-      else if (raw.blueWins) winner = "blue";
-      else winner = red.total! > blue.total! ? "red" : red.total! < blue.total! ? "blue" : "tie";
-    }
-    const m: QsMatch = {
+    if (played) winner = red.total! > blue.total! ? "red" : red.total! < blue.total! ? "blue" : "tie";
+    byKey.set(key, {
       key,
-      level: lv,
+      level: level === "Quals" ? "qual" : "playoff",
       series,
-      number: raw.matchNumber,
-      description: raw.description ?? key,
-      field: raw.field,
-      scheduledUtc: localToUtcIso(raw.startTime, timeZone),
-      actualUtc: localToUtcIso(raw.actualStartTime, timeZone),
-      postedUtc: localToUtcIso(raw.postResultTime, timeZone),
-      red: { teams: teams.filter((t) => t.station.startsWith("Red")), score: red },
-      blue: { teams: teams.filter((t) => t.station.startsWith("Blue")), score: blue },
+      number,
+      description: matchDescription(level, series, number),
+      scheduledUtc: isoOrUndefined(raw.scheduledStartTime),
+      actualUtc: isoOrUndefined(raw.actualStartTime),
+      postedUtc: isoOrUndefined(raw.postResultTime),
+      red: { teams: sideTeams(raw.teams, "Red"), score: red },
+      blue: { teams: sideTeams(raw.teams, "Blue"), score: blue },
       played,
       winner,
-    };
-    const stamp = raw.postResultTime ?? raw.modifiedOn ?? "";
-    const prev = byKey.get(key);
-    if (!prev || stamp >= prev.stamp) byKey.set(key, { m, stamp });
+    });
   }
-  return [...byKey.values()].map((x) => x.m).sort(compareMatches);
+  return [...byKey.values()].sort(compareMatches);
+}
+
+function isoOrUndefined(v: string | undefined) {
+  if (!v) return undefined;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? undefined : new Date(t).toISOString();
 }
 
 export function compareMatches(a: QsMatch, b: QsMatch) {
@@ -262,37 +232,88 @@ export function compareMatches(a: QsMatch, b: QsMatch) {
   return a.number - b.number;
 }
 
-export function normalizeAlliances(raw: unknown): QsAlliance[] {
-  const parsed = rawAllianceListSchema.safeParse(raw ?? {});
-  if (!parsed.success) return [];
-  return parsed.data.alliances
-    .map((a) => ({
-      number: a.number,
-      name: a.name,
+/**
+ * Alianças de playoff. O FTCScout não publica a seleção de alianças, então
+ * elas são reconstruídas a partir dos papéis (Captain/FirstPick/SecondPick)
+ * nas partidas de playoff. A numeração segue a posição do capitão no ranking
+ * (a ordem da seleção na FTC).
+ */
+export function alliancesFromMatches(matches: QsMatch[], raw: FsMatch[], rankings: QsRanking[]): QsAlliance[] {
+  const playoffIds = new Set(matches.filter((m) => m.level === "playoff").map((m) => m.key));
+  if (!playoffIds.size) return [];
+  const byCaptain = new Map<number, { captain: number; first?: number; second?: number }>();
+  for (const m of raw) {
+    if (asLevel(m.tournamentLevel) === "Quals") continue;
+    for (const side of ["Red", "Blue"] as const) {
+      const ts = m.teams.filter((t) => t.alliance === side);
+      const captain = ts.find((t) => t.allianceRole === "Captain")?.teamNumber;
+      if (!captain) continue;
+      const a = byCaptain.get(captain) ?? { captain };
+      a.first ??= ts.find((t) => t.allianceRole === "FirstPick")?.teamNumber;
+      a.second ??= ts.find((t) => t.allianceRole === "SecondPick")?.teamNumber;
+      byCaptain.set(captain, a);
+    }
+  }
+  const rank = new Map(rankings.map((r) => [r.team, r.rank > 0 ? r.rank : 1e9]));
+  return [...byCaptain.values()]
+    .sort((a, b) => (rank.get(a.captain) ?? 1e9) - (rank.get(b.captain) ?? 1e9) || a.captain - b.captain)
+    .map((a, i) => ({
+      number: i + 1,
+      name: `Aliança ${i + 1}`,
       captain: a.captain,
-      picks: [a.round1, a.round2, a.round3].filter((n): n is number => !!n),
-      backup: a.backup || undefined,
-      backupReplaced: a.backupReplaced || undefined,
-    }))
-    .sort((a, b) => a.number - b.number);
+      picks: [a.first, a.second].filter((n): n is number => !!n),
+    }));
 }
 
-export function normalizeAwards(raw: unknown): QsAward[] {
-  const parsed = rawAwardListSchema.safeParse(raw ?? {});
-  if (!parsed.success) return [];
-  return parsed.data.awards.flatMap((a) =>
-    a.name
-      ? [{ awardId: a.awardId, name: a.name, series: a.series, team: a.teamNumber || undefined, teamName: a.fullTeamName ?? a.schoolName, person: a.person }]
-      : [],
-  );
+/* ------------------------------------------------------ premiações */
+
+const AWARD_NAMES: Record<string, string> = {
+  Inspire: "Inspire Award",
+  Think: "Think Award",
+  Connect: "Connect Award",
+  Innovate: "Innovate Award",
+  Control: "Control Award",
+  Motivate: "Motivate Award",
+  Design: "Design Award",
+  Promote: "Promote Award",
+  Compass: "Compass Award",
+  Reach: "Reach Award",
+  Sustain: "Sustain Award",
+  JudgesChoice: "Judges' Choice Award",
+  TopRanked: "Top Ranked Team",
+  Winner: "Winning Alliance",
+  Finalist: "Finalist Alliance",
+  DeansListWinner: "Dean's List Winner",
+  DeansListFinalist: "Dean's List Finalist",
+  DeansListSemiFinalist: "Dean's List Semi-Finalist",
+  DivisionWinner: "Division Winner",
+  DivisionFinalist: "Division Finalist",
+  ConferenceFinalist: "Conference Finalist",
+};
+
+/** Nome oficial (em inglês, como a FIRST publica) a partir do tipo do FTCScout. */
+export function awardName(type: string): string {
+  return AWARD_NAMES[type] ?? type.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
-export function normalizeAdvancement(raw: unknown): QsAdvancement | undefined {
-  const parsed = rawAdvancementSchema.safeParse(raw ?? {});
-  if (!parsed.success) return undefined;
-  const slots = parsed.data.slots.map((s) => ({ team: s.team || undefined, slot: s.slot, criteria: s.criteria, status: s.status }));
-  if (!slots.length && !parsed.data.advancesTo) return undefined;
-  return { advancesTo: parsed.data.advancesTo, slots };
+/** Ordem de exibição: prêmio principal primeiro, como na cerimônia. */
+const AWARD_ORDER = Object.keys(AWARD_NAMES);
+
+export function normalizeAwards(list: FsAward[], names: Map<number, string> = new Map()): QsAward[] {
+  return [...list]
+    .sort((a, b) => {
+      const ia = AWARD_ORDER.indexOf(a.type);
+      const ib = AWARD_ORDER.indexOf(b.type);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a.placement ?? 0) - (b.placement ?? 0);
+    })
+    .map((a) => ({
+      name: awardName(a.type),
+      series: a.placement,
+      team: a.teamNumber || undefined,
+      teamName: a.teamNumber ? names.get(a.teamNumber) : undefined,
+      person: a.personName,
+      eventCode: a.eventCode,
+    }));
 }
 
 /** Hash curto e estável dos placares (FNV-1a), para recalcular só quando mudam. */
@@ -311,5 +332,3 @@ export function resultsHash(matches: QsMatch[]): string {
   }
   return (h >>> 0).toString(36);
 }
-
-export type AllianceListOutput = z.output<typeof rawAllianceListSchema>;

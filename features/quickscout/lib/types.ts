@@ -1,6 +1,7 @@
 /**
  * Tipos do QuickScout. Tudo o que sai do servidor para a interface passa por
- * estes formatos (já normalizados a partir da FIRST FTC Events API v2.0).
+ * estes formatos (já normalizados a partir do FTCScout, que espelha a FTC
+ * Events API da FIRST).
  *
  * Regra da casa: `undefined` = dado indisponível; `0` = resultado zero de
  * verdade. A interface nunca mostra um campo ausente como zero.
@@ -158,6 +159,7 @@ export type QsAward = {
   team?: number;
   teamName?: string;
   person?: string;
+  eventCode?: string;
 };
 
 export type QsAdvancement = {
@@ -168,21 +170,19 @@ export type QsAdvancement = {
 export type ResourceKey =
   | "event"
   | "teams"
-  | "rankings"
-  | "schedule_qual"
-  | "schedule_playoff"
-  | "scores_qual"
-  | "scores_playoff"
-  | "alliances"
+  | "roster"
+  | "matches"
   | "awards"
-  | "advancement";
+  | "team"
+  | "team_events"
+  | "team_awards";
 
 export type ResourceMeta = {
-  /** Quando os dados vieram da FIRST (ISO). */
+  /** Quando os dados vieram do FTCScout (ISO). */
   fetchedAt?: string;
   /** Última vez que o servidor conferiu se mudaram (ISO). */
   checkedAt?: string;
-  /** Last-Modified informado pela FIRST. */
+  /** Validador (ETag/Last-Modified) informado pelo FTCScout. */
   lastModified?: string;
   stale: boolean;
   state: UpstreamState;

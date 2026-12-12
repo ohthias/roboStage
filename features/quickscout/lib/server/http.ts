@@ -8,7 +8,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { limits } from "./config";
-import { UpstreamError } from "./first-client";
+import { UpstreamError } from "./ftcscout-client";
 import { hit, visitorKey } from "./rate-limit";
 import { contextFor, QuickScoutError, type SyncContext } from "./sync";
 

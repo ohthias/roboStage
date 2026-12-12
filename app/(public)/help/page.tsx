@@ -33,6 +33,7 @@ import {
   X,
   Bot,
   ToyBrick,
+  Gamepad2,
   LifeBuoy,
 } from "lucide-react";
 
@@ -41,7 +42,7 @@ interface ToolDetail {
   content: string;
 }
 
-type Competition = "all" | "fll" | "obr";
+type Competition = "all" | "fll" | "ftc" | "obr";
 type ToolCategory =
   | "all"
   | "planning"
@@ -65,6 +66,7 @@ const competitions: {
 }[] = [
   { key: "all", label: "Todas", icon: Shapes },
   { key: "fll", label: "FLL", icon: ToyBrick },
+  { key: "ftc", label: "FTC", icon: Gamepad2 },
   { key: "obr", label: "OBR", icon: Bot },
 ];
 

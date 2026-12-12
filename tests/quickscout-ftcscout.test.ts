@@ -354,7 +354,18 @@ describe("pipeline completo", () => {
     expect(b.awards[0].teamName).toBe("Alpha");
     expect(b.officialUrl).toBe("https://ftcscout.org/events/2026/BRSPQ1");
     expect(b.sync.mode).toBe("live");
-    expect(calls.every((c) => c.includes("https://api.ftcscout.org/"))).toBe(true);
+    expect(
+      calls.every((c) => {
+        const [, rawUrl] = c.split(" ", 2);
+        if (!rawUrl) return false;
+        try {
+          const parsed = new URL(rawUrl);
+          return parsed.protocol === "https:" && parsed.host === "api.ftcscout.org";
+        } catch {
+          return false;
+        }
+      }),
+    ).toBe(true);
 
     // segunda leitura: vem do cache, sem novas chamadas
     const before = calls.length;

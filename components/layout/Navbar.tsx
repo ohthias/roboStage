@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { LinkPendingOverlay } from "@/components/stage/core/LinkPending";
 import Link from "@/components/stage/core/StageLink";
 import { useParams, usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, Rocket } from "lucide-react";
@@ -207,9 +208,10 @@ export function Navbar() {
                 <Link
                   href="/dashboard"
                   aria-label="Abrir seu dashboard"
-                  className="rounded-full border border-base-300 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--color-base-content)]"
+                  className="relative rounded-full border border-base-300 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--color-base-content)]"
                 >
                   <UserAvatar component="button" />
+                  <LinkPendingOverlay />
                 </Link>
               </Show>
               <Show when="signed-out">

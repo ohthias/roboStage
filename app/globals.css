@@ -13,3 +13,19 @@
 body {
   @apply bg-base-100 font-sans text-base-content antialiased;
 }
+/* Barra de navegação (components/stage/core/NavigationProgress.tsx):
+   avança rápido no começo e desacelera, sem nunca chegar ao fim sozinha. */
+@keyframes stage-nav-progress {
+  0% {
+    transform: scaleX(0.04);
+  }
+  10% {
+    transform: scaleX(0.3);
+  }
+  40% {
+    transform: scaleX(0.65);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}

@@ -1,6 +1,7 @@
 import Link from "@/components/stage/core/StageLink";
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { cn } from "../lib";
+import { LinkPendingIcon } from "./LinkPending";
 
 /* ------------------------------------------------------------------ */
 /*  Button — o CTA do robostage.com.br: canto recortado + sombra dura. */
@@ -85,10 +86,10 @@ export function buttonClasses({
   );
 }
 
-function Inner({ iconLeft, iconRight, loading, children }: Common) {
+function Inner({ iconLeft, iconRight, loading, children, link }: Common & { link?: boolean }) {
   return (
     <>
-      {loading ? <span className="loading loading-spinner loading-sm" /> : iconLeft}
+      {loading ? <span className="loading loading-spinner loading-sm" /> : link ? <LinkPendingIcon icon={iconLeft} /> : iconLeft}
       {children}
       {iconRight && <span className="transition-transform duration-200 group-hover:translate-x-1">{iconRight}</span>}
     </>
@@ -146,7 +147,8 @@ export function ButtonLink({
       className={buttonClasses({ tone, size, shape, flat, texture, className })}
       style={{ rotate: tilt ? `${tilt}deg` : undefined, ...style }}
     >
-      <Inner iconLeft={iconLeft} iconRight={iconRight}>
+      {/* No link, o ícone vira spinner enquanto a próxima página carrega. */}
+      <Inner iconLeft={iconLeft} iconRight={iconRight} link>
         {children}
       </Inner>
     </Link>

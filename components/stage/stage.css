@@ -527,6 +527,29 @@ html:has([data-site-nav]) {
   to { transform: none; opacity: 1; }
 }
 
+/* ---------- Loader de página (core/StageLoader.tsx) ----------
+   Teclas que afundam em sequência (a sombra dura some, como no stage-press),
+   fita listrada correndo na trilha e frases que trocam como um placar.
+   Todas as classes usam motion-safe:, então respeitam data-motion. */
+@keyframes stage-loader-press {
+  0%, 55%, 100% { transform: none; box-shadow: 3px 3px 0 0 var(--stage-shadow); }
+  18%, 34% { transform: translate(3px, 3px); box-shadow: 0 0 0 0 var(--stage-shadow); }
+}
+@keyframes stage-loader-sweep {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(255%); }
+}
+@keyframes stage-loader-stripes {
+  to { background-position: 24px 0; }
+}
+/* 3 frases + a 1ª repetida no fim (volta sem salto): cada uma = 25% da lista. */
+@keyframes stage-loader-ticker {
+  0%, 26% { transform: translateY(0); }
+  33%, 59% { transform: translateY(-25%); }
+  66%, 92% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+
 /* ---------- Menos movimento ----------
    Mesma regra do prefersReducedMotion() em core/Motion.tsx:
    · <html data-motion="full">  → ignora o pedido do sistema, tudo anima;

@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
       { source: "/universe/:path*", destination: "/showlive", permanent: true },
     ];
   },
+  // A base offline de cidades do QuickScout é lida com fs em tempo de execução:
+  // garante que o arquivo vá junto nas funções que montam a lista de eventos.
+  outputFileTracingIncludes: {
+    "/api/quickscout/**": ["./features/quickscout/data/**/*"],
+  },
   images: {
     remotePatterns: [
       {

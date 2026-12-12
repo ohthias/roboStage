@@ -1,7 +1,7 @@
 import { quickscoutRoute } from "@/features/quickscout/lib/server/http";
-import { upstreamState } from "@/features/quickscout/lib/server/first-client";
+import { upstreamState } from "@/features/quickscout/lib/server/ftcscout-client";
 
-// Estado da integração (sem nenhum detalhe de credencial).
+// Estado da integração com o FTCScout.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

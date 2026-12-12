@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PERF_BOOT_SCRIPT } from "@/components/stage/core/perf-script";
 import { PerfProbe } from "@/components/stage/core/Perf";
+import { NavigationProgress } from "@/components/stage/core/NavigationProgress";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -63,6 +64,7 @@ export default function RootLayout({
       </head>
       <body className={`${roboto.variable} antialiased`}>
         <PerfProbe />
+        <NavigationProgress />
         <AppProviders>
           <Analytics />
           <SpeedInsights />

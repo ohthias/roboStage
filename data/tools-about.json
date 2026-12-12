@@ -7,7 +7,7 @@
     "details": [
       {
         "title": "Quais ferramentas fazem parte do QuickBrick Studio?",
-        "content": "Estratégias: desenhe diretamente sobre a imagem do tapete e planeje cada movimento do robô.\nMatriz SWOT das Missões: organize as missões da temporada em Forças, Fraquezas, Oportunidades e Ameaças.\nMapa de Calor de Missões: visualize as regiões mais problemáticas do tapete de forma interativa.\nSharks Simulator: simule trajetórias com waypoints, controle de velocidade e configuração do robô, inclusive no celular (desenvolvido pela equipe Sharks).\nMatriz de Risco: identifique e avalie riscos que podem comprometer o desempenho do robô.\nMatriz SWOT: analise o robô como um todo, indo além das missões.\nTabela de Análise de Missões: organize e analise as missões de cada temporada de forma prática.\nCriador de Arenas (OBR): monte o percurso e a sala de resgate da modalidade prática.\nCaderno do Robô: registre as versões do robô, projetos 3D do Studio 2.0 e diagramas de estratégia no Dashboard.\nNa Mão (FTC): conecte o controle por USB ou Bluetooth, teste botões, gatilhos e analógicos em tempo real, diagnostique desvios e monte a ficha de comandos dos pilotos.\nEstratégia da Aliança (FTC): prancheta tática sobre a arena BIOBUZZ para posicionar robôs, desenhar trajetórias, planejar cada fase, reproduzir a jogada e apresentar o briefing ao parceiro."
+        "content": "Estratégias: desenhe diretamente sobre a imagem do tapete e planeje cada movimento do robô.\nMatriz SWOT das Missões: organize as missões da temporada em Forças, Fraquezas, Oportunidades e Ameaças.\nMapa de Calor de Missões: visualize as regiões mais problemáticas do tapete de forma interativa.\nSharks Simulator: simule trajetórias com waypoints, controle de velocidade e configuração do robô, inclusive no celular (desenvolvido pela equipe Sharks).\nMatriz de Risco: identifique e avalie riscos que podem comprometer o desempenho do robô.\nMatriz SWOT: analise o robô como um todo, indo além das missões.\nTabela de Análise de Missões: organize e analise as missões de cada temporada de forma prática.\nCriador de Arenas (OBR): monte o percurso e a sala de resgate da modalidade prática.\nCaderno do Robô: registre as versões do robô, projetos 3D do Studio 2.0 e diagramas de estratégia no Dashboard.\nNa Mão (FTC): conecte o controle por USB ou Bluetooth, teste botões, gatilhos e analógicos em tempo real, diagnostique desvios e monte a ficha de comandos dos pilotos.\nEstratégia da Aliança (FTC): prancheta tática sobre a arena BIOBUZZ para posicionar robôs, desenhar trajetórias, planejar cada fase, reproduzir a jogada e apresentar o briefing ao parceiro.\nDebugDeck (FTC): importe o robotControllerLog, o Logcat do Android Studio ou um CSV de telemetria, filtre eventos, agrupe erros recorrentes e monte o relatório de diagnóstico.\nDesign de Palcos (OBR): monte o palco da Robótica Artística em 2D e 3D, com plataformas, cenografia, pistas, iluminação e posições iniciais.\nCriador de Cenas e Apresentações (OBR): storyboard, coreografia de robôs e integrantes, timeline com a música, roteiro e ensaio virtual, com verificação das regras da Artística.\nSimulador de Engrenagens (OBR): crie, conecte e simule engrenagens de dentes retos e exporte em STL.\nReflectLab (OBR): conecte o robô por USB e teste os sensores de refletância sobre branco, preto e verde, com calibração guiada e código Arduino."
       },
       {
         "title": "Para que serve?",
@@ -45,9 +45,9 @@
   },
   {
     "name": "Recall",
-    "competitions": ["fll", "obr"],
+    "competitions": ["fll", "obr", "ftc"],
     "category": "training",
-    "description": "Ferramenta de perguntas e flashcards para treinar a equipe a explicar o próprio trabalho. Na FLL, simula a sala de avaliação; na OBR, prepara a equipe para falar sobre o robô, a pista e a estratégia de prova, com tempo cronometrado por pergunta.",
+    "description": "Ferramenta de perguntas e flashcards para treinar a equipe a explicar o próprio trabalho. Na FLL, simula a sala de avaliação; na OBR e na FTC, prepara a equipe para falar sobre o robô, a programação, a estratégia de prova e, na OBR, a apresentação da Robótica Artística, com tempo cronometrado por pergunta.",
     "details": [
       {
         "title": "Como funciona?",
@@ -55,11 +55,11 @@
       },
       {
         "title": "Quais áreas estão disponíveis?",
-        "content": "FLL: Core Values, Projeto de Inovação, Design do Robô e BIOGLOW (biodiversidade, pesquisa e impacto do projeto).\nOBR: Mecânica e Estrutura, Sensores, Programação, Desafios da Pista, Área de Resgate e Estratégia de Prova."
+        "content": "FLL: Core Values, Projeto de Inovação, Design do Robô e BIOGLOW (biodiversidade, pesquisa e impacto do projeto).\nOBR: Mecânica e Estrutura, Sensores, Programação, Desafios da Pista, Área de Resgate, Estratégia de Prova e Robótica Artística (treinada separada das áreas do Resgate).\nFTC: Mecânica e Estrutura, Sensores, Programação e Estratégia de Prova."
       },
       {
         "title": "Para que serve?",
-        "content": "O Recall prepara a equipe para responder com clareza e dentro do tempo, seja diante dos juízes da FLL ou ao explicar as decisões do robô na OBR."
+        "content": "O Recall prepara a equipe para responder com clareza e dentro do tempo, seja diante dos juízes da FLL ou ao explicar as decisões do robô na OBR e na FTC."
       },
       {
         "title": "Posso personalizar o treino?",
@@ -113,7 +113,7 @@
   },
   {
     "name": "Timers",
-    "competitions": ["fll", "obr"],
+    "competitions": ["fll", "obr", "ftc"],
     "category": "training",
     "description": "Conjunto de temporizadores pensados para a realidade das equipes de robótica, do treino à competição. Ajuda a controlar com precisão o tempo dos rounds, das etapas da sala de avaliação e de qualquer outra atividade cronometrada.",
     "details": [
@@ -123,7 +123,11 @@
       },
       {
         "title": "Quais timers existem na OBR?",
-        "content": "Round de Competição: 2 minutos de calibração seguidos de 5 minutos de round, com registro de desistências de checkpoint.\nTimer Ajustável: cronômetro personalizável para qualquer atividade da equipe."
+        "content": "Round de Competição: 2 minutos de calibração seguidos de 5 minutos de round, com registro de desistências de checkpoint.\nPalco da Artística: 7 minutos de palco, do chamado ao palco limpo, com a apresentação de 1:30 a 5:00, contagem 3-2-1 e registro de reinícios.\nPomodoro: blocos de foco com pausas curtas e longas para as sessões de estudo e de programação.\nTimer Ajustável: cronômetro personalizável para qualquer atividade da equipe."
+      },
+      {
+        "title": "Quais timers existem na FTC?",
+        "content": "Partida BIOBUZZ: 0:30 de AUTO, 0:08 de transição e 2:00 de TELEOP, com avisos de 1:00 (FLOWERS e NECTAR) e 0:20, contador de TIPs e modos de treino.\nPomodoro: blocos de foco com pausas curtas e longas para as sessões de estudo e de programação.\nMultiTimer: vários cronômetros e contagens regressivas ao mesmo tempo, em um painel personalizável.\nTimer Ajustável: cronômetro personalizável para qualquer atividade da equipe."
       },
       {
         "title": "Para que serve?",
@@ -164,6 +168,38 @@
     ]
   },
   {
+    "name": "Timer: Palco da Artística (OBR)",
+    "competitions": ["obr"],
+    "category": "competition",
+    "description": "Temporizador da apresentação da Robótica Artística da OBR, com a janela de 7 minutos de palco, a faixa válida da apresentação (1:30 a 5:00) e o registro de reinícios.",
+    "details": [
+      {
+        "title": "Como funciona?",
+        "content": "O timer passa pelas fases de chamada, montagem, contagem 3-2-1, apresentação, desmontagem e palco limpo. A apresentação é cronometrada em uma trilha de 0 a 5:00, enquanto o tempo total de palco conta 7:00 para baixo e mostra o excesso, se houver."
+      },
+      {
+        "title": "E os reinícios?",
+        "content": "Cada reinício é registrado com o desconto de pontos correspondente e pode ser desfeito em caso de engano. Ao final, um resumo mostra os tempos e os reinícios da apresentação."
+      }
+    ]
+  },
+  {
+    "name": "Pomodoro",
+    "competitions": ["obr", "ftc"],
+    "category": "training",
+    "description": "Timer de foco com pausas curtas e longas, para organizar as sessões de estudo e de programação da equipe.",
+    "details": [
+      {
+        "title": "Quais ritmos existem?",
+        "content": "Clássico (25 min de foco, 5 de pausa e 15 de pausa longa a cada 4 blocos), Sprint (15/3/10 a cada 4) e Imersão (50/10/20 a cada 3)."
+      },
+      {
+        "title": "O que mais ele faz?",
+        "content": "Mostra o foco do bloco atual, conta os blocos e minutos de foco, pode iniciar a próxima fase sozinho e mostra o tempo restante no título da aba. As preferências ficam salvas no navegador."
+      }
+    ]
+  },
+  {
     "name": "Timer: Sala de Avaliação",
     "competitions": ["fll"],
     "category": "competition",
@@ -181,7 +217,7 @@
   },
   {
     "name": "Timer Ajustável",
-    "competitions": ["fll", "obr"],
+    "competitions": ["fll", "obr", "ftc"],
     "category": "training",
     "description": "Cronômetro totalmente personalizável, sem tempos fixos, para ser usado em treinos, apresentações ou qualquer outra atividade da equipe que precise de controle de tempo.",
     "details": [
@@ -192,6 +228,194 @@
       {
         "title": "Para que serve?",
         "content": "É ideal para situações que não se encaixam nos formatos oficiais, como ensaios de apresentação, dinâmicas de treino, reuniões cronometradas ou qualquer atividade da equipe que exija um cronômetro flexível."
+      }
+    ]
+  },
+  {
+    "name": "Pontuador FTC (BIOBUZZ)",
+    "competitions": ["ftc"],
+    "category": "competition",
+    "description": "Pontuador de treino da FIRST Tech Challenge na temporada BIOBUZZ (2026/2027), com os valores do Competition Manual para AUTO, TELEOP, TIPs, FLOWERS, GARDEN, PARK, faltas e Ranking Points, cronômetro da partida e histórico de tentativas.",
+    "details": [
+      {
+        "title": "O que é registrado?",
+        "content": "Os pontos de cada aliança no AUTO e no TELEOP (LEAVE, TIPs da HIVE, CELLS, FLOWERS, NECTAR, GARDEN e PARK), as faltas e os Ranking Points bônus (SWARM e POLLINATOR)."
+      },
+      {
+        "title": "Quais modos existem?",
+        "content": "Modo simples: conte uma partida e veja o placar das duas alianças.\nModo treino: salve cada tentativa com um nome e anotações, acompanhe a evolução da aliança e exporte o histórico em CSV."
+      },
+      {
+        "title": "Para que serve?",
+        "content": "Ajuda a equipe a simular partidas, entender de onde vêm os pontos e comparar estratégias durante os treinos."
+      }
+    ]
+  },
+  {
+    "name": "Timer: Partida BIOBUZZ",
+    "competitions": ["ftc"],
+    "category": "competition",
+    "description": "Cronômetro da partida oficial da FTC BIOBUZZ, com AUTO, transição e TELEOP nos tempos do manual, avisos de fim de jogo e contador de TIPs.",
+    "details": [
+      {
+        "title": "Como funciona?",
+        "content": "A partida segue 0:30 de AUTO, 0:08 de transição e 2:00 de TELEOP. Avisos sonoros e visuais marcam 1:00 (FLOWERS e NECTAR) e os 0:20 finais."
+      },
+      {
+        "title": "Posso treinar só uma parte da partida?",
+        "content": "Sim. Os modos de treino permitem rodar só o AUTO ou só o TELEOP, para repetir a fase que a equipe quer melhorar."
+      }
+    ]
+  },
+  {
+    "name": "MultiTimer",
+    "competitions": ["ftc"],
+    "category": "training",
+    "description": "Painel com vários cronômetros e contagens regressivas rodando ao mesmo tempo, controlados de um só lugar. Útil para treinos com várias estações, testes paralelos ou dinâmicas da equipe.",
+    "details": [
+      {
+        "title": "Como funciona?",
+        "content": "Adicione quantos timers precisar, escolha nome, cor e tempo de cada um e inicie todos juntos ou um por vez. Avisos, repetições e o fim de cada timer têm sinais próprios."
+      },
+      {
+        "title": "Perco os timers se recarregar a página?",
+        "content": "Não. A configuração fica salva no navegador. Timers que estavam rodando voltam pausados, com o tempo já acumulado."
+      },
+      {
+        "title": "Dá para usar na bancada?",
+        "content": "Sim. O modo bancada abre o painel em tela cheia e mantém a tela do aparelho ligada enquanto os timers rodam."
+      }
+    ]
+  },
+  {
+    "name": "Arena BIOBUZZ",
+    "competitions": ["ftc"],
+    "category": "documentation",
+    "description": "Guia em português da arena da FTC BIOBUZZ (2026/2027): HIVE, CELLS, FLOWERS, GARDENS, POLLEN e NECTAR, quanto vale cada jogada, Ranking Points, faltas e as regras que mais pesam na partida.",
+    "details": [
+      {
+        "title": "O que tem no guia?",
+        "content": "Os elementos da arena, a tabela de pontos do AUTO e do TELEOP, os critérios de SWARM e POLLINATOR, os valores das faltas e dicas de estratégia para cada fase."
+      },
+      {
+        "title": "De onde vêm os números?",
+        "content": "Do Competition Manual oficial da temporada. Em caso de dúvida, o manual da FIRST é sempre a referência final."
+      }
+    ]
+  },
+  {
+    "name": "QuickScout",
+    "competitions": ["ftc"],
+    "category": "competition",
+    "description": "Radar competitivo da FTC: encontre competições no mapa, acompanhe partidas, ranking, alianças e premiações, abra o perfil de qualquer equipe e compare equipes lado a lado, tudo com dados oficiais e sem precisar registrar scouting à mão.",
+    "details": [
+      {
+        "title": "O que dá para fazer?",
+        "content": "Pesquisar eventos e equipes, ver a competição por abas (visão geral, minha equipe, partidas, ranking, equipes, análises, alianças, playoffs e premiações), acompanhar a evolução de uma equipe na temporada e comparar de 2 a 4 equipes."
+      },
+      {
+        "title": "Preciso de conta?",
+        "content": "Não. O QuickScout é público e gratuito. As preferências e a última consulta ficam salvas no navegador."
+      },
+      {
+        "title": "Para que serve?",
+        "content": "Ajuda a equipe a se preparar para cada partida, conhecer adversários e parceiros e escolher melhor na seleção de alianças."
+      }
+    ]
+  },
+  {
+    "name": "Award Explorer",
+    "competitions": ["ftc"],
+    "category": "documentation",
+    "description": "Catálogo dos prêmios da FIRST Tech Challenge na temporada BIOBUZZ, com os critérios oficiais explicados, exemplos de evidências, checklist de preparação e perguntas para ensaiar a entrevista com os juízes.",
+    "details": [
+      {
+        "title": "Quais prêmios estão no catálogo?",
+        "content": "Inspire, Innovate, Control, Design, Connect, Reach, Sustain, Think, Judges' Choice, Winning e Finalist Alliance, FIRST Leadership, Compass e Digital Animation, além das regras gerais de premiação."
+      },
+      {
+        "title": "O que é oficial e o que é sugestão?",
+        "content": "Critérios, observações e regras vêm do Competition Manual e aparecem com o selo \"Oficial\". Explicações, exemplos de evidências, checklist e perguntas são sugestões do RoboStage e aparecem com o selo \"Sugestão RoboStage\"."
+      },
+      {
+        "title": "O checklist fica salvo?",
+        "content": "Sim. O progresso de cada prêmio fica salvo no navegador e pode ser redefinido a qualquer momento."
+      }
+    ]
+  },
+  {
+    "name": "Cycle Test",
+    "competitions": ["ftc"],
+    "category": "training",
+    "description": "Bancada de testes cronometrados para a FTC: registre ciclos e falhas com um toque, compare tentativas e acompanhe velocidade, confiabilidade e consistência do robô.",
+    "details": [
+      {
+        "title": "Quais testes posso fazer?",
+        "content": "Ciclo completo, intake, outtake, deslocamento, mecanismo, piloto ou um teste personalizado, nos modos livre, por tempo ou por repetição."
+      },
+      {
+        "title": "Como registro uma falha?",
+        "content": "Sem parar o cronômetro: marque a falha e escolha a causa (coleta, entrega, elemento perdido, programação, movimentação, mecânica ou comunicação)."
+      },
+      {
+        "title": "Como vejo os resultados?",
+        "content": "A aba Resultados mostra indicadores, gráficos e observações da sessão. O Histórico guarda as sessões no navegador, compara tentativas e exporta em CSV, JSON ou para impressão."
+      }
+    ]
+  },
+  {
+    "name": "Na Mão (QuickBrick Studio)",
+    "competitions": ["ftc"],
+    "category": "training",
+    "description": "Bancada virtual de controles da FTC: conecte o gamepad por USB ou Bluetooth, veja botões, gatilhos e analógicos em tempo real, diagnostique desvios com deadzone virtual e monte a ficha de comandos dos pilotos.",
+    "details": [
+      {
+        "title": "Para que serve?",
+        "content": "Ajuda a encontrar problemas no controle antes da partida (botões falhando, analógico com desvio) e a deixar claro para a equipe qual comando faz o quê no robô."
+      },
+      {
+        "title": "Preciso instalar algo?",
+        "content": "Não. Funciona direto no navegador, sem cadastro. Basta conectar o controle ao computador ou celular."
+      }
+    ]
+  },
+  {
+    "name": "DebugDeck (QuickBrick Studio)",
+    "competitions": ["ftc"],
+    "category": "documentation",
+    "description": "Bancada virtual de logs e telemetria da FTC: importe o robotControllerLog, o Logcat do Android Studio ou um CSV de telemetria, filtre eventos, agrupe erros recorrentes, veja gráficos e monte o relatório de diagnóstico.",
+    "details": [
+      {
+        "title": "O que o DebugDeck identifica?",
+        "content": "Erros e avisos recorrentes, como hubs desconectados, timeouts, falhas de USB, inicialização de hardware, exceptions, quedas de energia, sensores e loops lentos, com possíveis causas e o que verificar."
+      },
+      {
+        "title": "Meus arquivos são enviados para algum lugar?",
+        "content": "Não. Tudo é processado no navegador e nada fica salvo. Antes de compartilhar o relatório, a revisão de privacidade ajuda a remover dados como MAC, IP, número de série e nomes de rede."
+      },
+      {
+        "title": "Posso cruzar log e telemetria?",
+        "content": "Sim, quando os horários dos dois arquivos são compatíveis: os erros e avisos do log aparecem como marcadores nos gráficos da telemetria."
+      }
+    ]
+  },
+  {
+    "name": "Estratégia da Aliança (QuickBrick Studio)",
+    "competitions": ["ftc"],
+    "category": "planning",
+    "description": "Prancheta tática da FTC BIOBUZZ: posicione os robôs da aliança na arena, desenhe trajetórias, marque objetivos, planeje cada fase da partida, reproduza a jogada e apresente o briefing ao parceiro.",
+    "details": [
+      {
+        "title": "Como funciona?",
+        "content": "Escolha um modelo ou comece do zero, posicione os robôs, desenhe as trajetórias e defina os objetivos de cada fase. Depois, reproduza a jogada para ver a partida inteira."
+      },
+      {
+        "title": "Para que serve?",
+        "content": "Ajuda a combinar a estratégia com a aliança antes da partida, de forma visual e rápida, e a mostrar o plano ao parceiro no modo briefing."
+      },
+      {
+        "title": "Onde fica salvo?",
+        "content": "No próprio aparelho, sem cadastro."
       }
     ]
   },
@@ -289,9 +513,9 @@
   },
   {
     "name": "Confia, mas confira! (Checklist)",
-    "competitions": ["fll", "obr"],
+    "competitions": ["fll", "obr", "ftc"],
     "category": "planning",
-    "description": "Checklist digital para verificação de itens antes, durante e depois das competições, com listas próprias para a FLL e para a OBR, útil tanto na preparação da equipe quanto na avaliação pós-torneio.",
+    "description": "Checklist digital para verificação de itens antes, durante e depois das competições, com listas próprias para a FLL, a OBR e a FTC, útil tanto na preparação da equipe quanto na avaliação pós-torneio.",
     "details": [
       {
         "title": "Para que serve?",
@@ -300,6 +524,10 @@
       {
         "title": "O que muda na OBR?",
         "content": "A OBR tem listas próprias, divididas em Treinos Diários (robô, arena e programação), Pré-Etapa (robô, estratégia, materiais e equipe) e Etapa (antes do round, depois do round e equipamentos)."
+      },
+      {
+        "title": "O que muda na FTC?",
+        "content": "A FTC também tem listas próprias, divididas em Treinos Diários, Pré-Etapa e Etapa, para conferir robô, controles, programação e materiais da equipe em cada momento da temporada."
       },
       {
         "title": "Como funciona?",
@@ -368,6 +596,146 @@
       {
         "title": "Funciona no celular?",
         "content": "Sim. A ferramenta tem uma interface adaptada para telas menores, mas o notebook ou desktop oferece mais espaço para editar arenas grandes."
+      }
+    ]
+  },
+  {
+    "name": "Ensaio da Entrevista (Robótica Artística)",
+    "competitions": ["obr"],
+    "category": "competition",
+    "description": "Rubrica de preparação para a entrevista técnica da Robótica Artística da OBR: escolha os quatro recursos, autoavalie a equipe e ensaie com o cronômetro de 10 minutos.",
+    "details": [
+      {
+        "title": "O que tem na rubrica?",
+        "content": "Uma aba de preparação (escolha dos recursos, o que levar e perguntas de ensaio) e abas de avaliação para os recursos escolhidos, sistemas e construção, desenvolvimento e inovação, e equipe e comunicação, cada uma com quatro níveis."
+      },
+      {
+        "title": "É a folha oficial?",
+        "content": "Não. É uma simulação baseada no Manual da OBR para a equipe se preparar. A avaliação oficial é feita pelos juízes do evento."
+      },
+      {
+        "title": "Meu progresso fica salvo?",
+        "content": "Sim. O rascunho fica salvo no navegador, e a rubrica pode ser impressa ou limpa a qualquer momento."
+      }
+    ]
+  },
+  {
+    "name": ".BUG: Seguidor de Linha",
+    "competitions": ["obr"],
+    "category": "documentation",
+    "description": "Guia interativo para construir o seguidor de linha do robô da OBR Resgate: sensores de refletância, motores, PWM, calibração e controle P, PD e PID, com laboratórios para experimentar cada conceito.",
+    "details": [
+      {
+        "title": "Como funciona?",
+        "content": "O conteúdo é dividido em capítulos com textos, exemplos de código e laboratórios interativos. O progresso da leitura fica salvo no navegador."
+      },
+      {
+        "title": "Para quem é indicado?",
+        "content": "Equipes que estão começando no Resgate ou que querem entender melhor por que o robô perde a linha e como ajustar o controle."
+      }
+    ]
+  },
+  {
+    "name": ".BUG: Desafios da Arena",
+    "competitions": ["obr"],
+    "category": "documentation",
+    "description": "Guia interativo dos desafios da arena da OBR Resgate: gap, interseções, obstáculos, lombadas, rampas, gangorra, passagens, sala de resgate, checkpoints, chegada e pontuação, com laboratórios para cada situação.",
+    "details": [
+      {
+        "title": "O que dá para fazer?",
+        "content": "Explorar um mapa da arena com cada desafio, testar as situações nos laboratórios, simular a pontuação de um round e responder a um quiz para revisar o que aprendeu."
+      },
+      {
+        "title": "De onde vêm as regras?",
+        "content": "Do manual da OBR Resgate da temporada. Em caso de dúvida, o manual oficial é sempre a referência final."
+      }
+    ]
+  },
+  {
+    "name": "Modalidade Teórica",
+    "competitions": ["obr"],
+    "category": "training",
+    "description": "Área de estudo para a Modalidade Teórica da OBR, com os níveis da prova, os conteúdos de cada um, provas anteriores com gabarito e testes de conhecimento.",
+    "details": [
+      {
+        "title": "O que encontro aqui?",
+        "content": "Os níveis 0 a 5 (público, duração, número de questões e fases), um passo a passo de como estudar, os documentos oficiais, provas anteriores com gabarito organizadas por ano e nível, e testes de conhecimento."
+      },
+      {
+        "title": "Como funcionam os testes?",
+        "content": "Escolha o nível e os temas e treine no modo treino, que mostra a resposta e a explicação na hora, ou no simulado cronometrado, no ritmo da prova. O resultado mostra o desempenho por tema e permite refazer as questões erradas."
+      },
+      {
+        "title": "As questões dos testes são oficiais?",
+        "content": "Não. São questões autorais do RoboStage no formato da prova. As provas oficiais estão na seção de provas e gabaritos."
+      }
+    ]
+  },
+  {
+    "name": "Design de Palcos (QuickBrick Studio)",
+    "competitions": ["obr"],
+    "category": "planning",
+    "description": "Monte o palco da Robótica Artística da OBR em 2D e 3D: plataformas, paredes, painéis, rampas, cenografia, pistas de seguidor de linha, marcações, áreas de entrada e saída, iluminação e posições iniciais.",
+    "details": [
+      {
+        "title": "Posso usar uma pista do Criador de Arenas?",
+        "content": "Sim. As pistas salvas no Criador de Arenas podem ser importadas para o palco."
+      },
+      {
+        "title": "Onde fica salvo?",
+        "content": "No navegador, sem conta. Pronto o palco, ele abre direto no Criador de Cenas e Apresentações."
+      }
+    ]
+  },
+  {
+    "name": "Criador de Cenas e Apresentações (QuickBrick Studio)",
+    "competitions": ["obr"],
+    "category": "planning",
+    "description": "Estação de direção artística da Robótica Artística da OBR: storyboard, coreografia de robôs e integrantes, timeline sincronizada com a música, roteiro, cues e ensaio virtual em 2D e 3D.",
+    "details": [
+      {
+        "title": "O que dá para fazer?",
+        "content": "Montar as cenas, definir o movimento de robôs e integrantes com keyframes e trajetórias, sincronizar tudo com a música e ensaiar a apresentação antes de ir para o palco."
+      },
+      {
+        "title": "Ele confere as regras?",
+        "content": "Sim. A ferramenta avisa sobre colisões e verifica as regras da Artística, como o tempo da apresentação (1:30 a 5:00), a janela de 7 minutos, os 4 recursos e os robôs começando no palco."
+      },
+      {
+        "title": "Onde fica salvo?",
+        "content": "No navegador, sem conta. O palco vem do Design de Palcos."
+      }
+    ]
+  },
+  {
+    "name": "Simulador de Engrenagens (QuickBrick Studio)",
+    "competitions": ["obr"],
+    "category": "planning",
+    "description": "Crie, dimensione, conecte e simule engrenagens de dentes retos com perfil evolvente, e exporte as peças em STL para imprimir.",
+    "details": [
+      {
+        "title": "Para que serve?",
+        "content": "Ajuda a equipe a planejar reduções e transmissões do robô, ver como as engrenagens giram juntas e gerar as peças para impressão 3D."
+      },
+      {
+        "title": "Preciso instalar algo?",
+        "content": "Não. Funciona direto no navegador, gratuito e sem cadastro."
+      }
+    ]
+  },
+  {
+    "name": "ReflectLab (QuickBrick Studio)",
+    "competitions": ["obr"],
+    "category": "training",
+    "description": "Conecte o robô por USB e teste, em tempo real, os sensores de refletância sobre branco, preto e verde, com calibração guiada, inversão lógica, gráfico e código Arduino.",
+    "details": [
+      {
+        "title": "Para que serve?",
+        "content": "Ajuda a calibrar os sensores do seguidor de linha e a reconhecer as cores da pista antes de ir para a arena."
+      },
+      {
+        "title": "Do que preciso para usar?",
+        "content": "Um robô com Arduino conectado ao computador por USB e um navegador com suporte à Web Serial API, como Chrome ou Edge."
       }
     ]
   },

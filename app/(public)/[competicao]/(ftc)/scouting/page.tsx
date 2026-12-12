@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import RadarApp from "@/features/quickscout/components/radar/RadarApp";
-import { SkeletonBlock } from "@/components/stage";
+import { PageLoading } from "@/features/quickscout/components/shared/PageLoading";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -26,7 +26,7 @@ export default async function QuickScoutPage({ params }: Params) {
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
-      <Suspense fallback={<SkeletonBlock className="h-[70vh] w-full" />}>
+      <Suspense fallback={<PageLoading label="Carregando o radar de eventos…" layout="radar" />}>
         <RadarApp />
       </Suspense>
     </main>

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import TeamProfileApp from "@/features/quickscout/components/teams/TeamProfileApp";
 import { teamParamsSchema } from "@/features/quickscout/lib/schemas";
-import { SkeletonBlock } from "@/components/stage";
+import { PageLoading } from "@/features/quickscout/components/shared/PageLoading";
 
 type Params = { params: Promise<{ competicao: string; season: string; teamNumber: string }> };
 
@@ -26,7 +26,7 @@ export default async function TeamPage({ params }: Params) {
   if (!r.success) notFound();
   return (
     <main className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
-      <Suspense fallback={<SkeletonBlock className="h-[60vh] w-full" />}>
+      <Suspense fallback={<PageLoading label="Abrindo o perfil da equipe…" layout="profile" />}>
         <TeamProfileApp season={r.data.season} team={r.data.teamNumber} />
       </Suspense>
     </main>

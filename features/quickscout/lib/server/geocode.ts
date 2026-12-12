@@ -1,13 +1,13 @@
 import "server-only";
 
 /**
- * Coordenadas dos eventos. Preferência: coordenadas oficiais da FIRST. Sem
- * elas, uma geocodificação no servidor (nível cidade, aproximada) guardada
- * para sempre em `quickscout_geocodes`. Desligada por padrão; com
- * QUICKSCOUT_GEOCODER=nominatim usa o Nominatim (OpenStreetMap), respeitando
- * a política de uso (1 req/s, User-Agent próprio, atribuição ao OSM).
- *
- * Nunca inventamos coordenadas: sem resultado, o evento fica só na lista.
+ * Coordenadas dos eventos. O FTCScout não publica coordenadas, então:
+ *   1. a cidade é procurada na base offline (gazetteer.ts): instantâneo,
+ *      sem rede, e cobre quase todos os eventos;
+ *   2. quando a base só acha o estado ou o país, o Nominatim (OpenStreetMap)
+ *      refina em segundo plano, com cache permanente em `quickscout_geocodes`
+ *      (1 req/s, User-Agent próprio; QUICKSCOUT_GEOCODER=none desliga).
+ * Toda posição vinda daqui é marcada como aproximada ("geocoded").
  */
 import { inArray } from "drizzle-orm";
 import { after } from "next/server";
@@ -15,6 +15,8 @@ import { db } from "@/db/client";
 import { quickscoutGeocodes } from "@/db/schema";
 import type { QsEvent } from "../types";
 import { geocoderConfig } from "./config";
+import { FIXTURE_COORDINATES } from "./fixtures";
+import { locateCity, type GazetteerHit } from "./gazetteer";
 import type { SyncContext } from "./sync";
 
 export const geoKey = (e: Pick<QsEvent, "city" | "stateProv" | "country">) =>
@@ -22,40 +24,73 @@ export const geoKey = (e: Pick<QsEvent, "city" | "stateProv" | "country">) =>
     .map((s) => (s ?? "").trim().toLowerCase())
     .join("|");
 
-const hasPlace = (e: QsEvent) => !!e.city && !!e.country;
-
 export async function applyGeocodes(events: QsEvent[], ctx: SyncContext): Promise<QsEvent[]> {
-  if (ctx.mode !== "live") return events;
-  const missing = events.filter((e) => !e.coordinates && hasPlace(e) && !e.remote);
-  if (!missing.length) return events;
-  const keys = [...new Set(missing.map(geoKey))];
-  let rows: { queryKey: string; lat: number | null; lng: number | null; source: string }[] = [];
-  try {
-    rows = await db.select().from(quickscoutGeocodes).where(inArray(quickscoutGeocodes.queryKey, keys.slice(0, 1000)));
-  } catch {
-    return events;
+  if (ctx.mode === "disabled") return events;
+  if (ctx.mode === "fixtures") {
+    return events.map((e) => {
+      if (e.coordinates || e.remote) return e;
+      const c = FIXTURE_COORDINATES.get(geoKey(e)) ?? locateCity(e);
+      return c ? { ...e, coordinates: { lat: c.lat, lng: c.lng, source: "geocoded" as const } } : e;
+    });
   }
-  const known = new Map(rows.map((r) => [r.queryKey, r]));
-  const todo = keys.filter((k) => !known.has(k));
-  if (todo.length && geocoderConfig().provider !== "none") {
-    // Depois da resposta: o visitante não espera a geocodificação.
+
+  // 1) Base offline de cidades: instantânea, cobre quase todos os eventos.
+  const offline = new Map<string, GazetteerHit | undefined>();
+  for (const e of events) {
+    if (e.coordinates || e.remote || !e.country) continue;
+    const key = geoKey(e);
+    if (!offline.has(key)) offline.set(key, locateCity(e));
+  }
+
+  // 2) Cidades que a base não achou (posição só do estado ou do país): o
+  //    Nominatim refina em segundo plano, com cache permanente no banco.
+  const vague = [...offline.entries()].filter(([, hit]) => !hit || hit.level !== "city").map(([key]) => key).filter((key) => key.split("|")[0]);
+  let known = new Map<string, { lat: number | null; lng: number | null; source: string }>();
+  if (vague.length) {
     try {
-      after(() => geocodeBatch(todo.slice(0, 8)));
+      const rows = await db.select().from(quickscoutGeocodes).where(inArray(quickscoutGeocodes.queryKey, vague.slice(0, 1000)));
+      known = new Map(rows.map((r) => [r.queryKey, r]));
     } catch {
-      // fora de uma requisição (ex.: testes): ignora
+      // sem banco (ou sem a tabela): fica a posição da base offline
+    }
+    const todo = vague.filter((k) => !known.has(k));
+    if (todo.length && geocoderConfig().provider !== "none") {
+      // Depois da resposta: o visitante não espera a geocodificação.
+      try {
+        after(() => geocodeBatch(todo.slice(0, geocoderConfig().batch)));
+      } catch {
+        // fora de uma requisição (ex.: testes): ignora
+      }
     }
   }
+
   return events.map((e) => {
-    if (e.coordinates) return e;
-    const g = known.get(geoKey(e));
-    if (!g || g.lat === null || g.lng === null || g.source === "not_found") return e;
-    return { ...e, coordinates: { lat: g.lat, lng: g.lng, source: "geocoded" as const } };
+    if (e.coordinates || e.remote) return e;
+    const key = geoKey(e);
+    const g = known.get(key);
+    if (g && g.lat !== null && g.lng !== null && g.source !== "not_found") {
+      return { ...e, coordinates: { lat: g.lat, lng: g.lng, source: "geocoded" as const } };
+    }
+    const hit = offline.get(key);
+    return hit ? { ...e, coordinates: { lat: hit.lat, lng: hit.lng, source: "geocoded" as const } } : e;
   });
 }
 
+/** Uma geocodificação por vez nesta instância (a política do Nominatim pede 1 req/s). */
+let running = false;
+
 async function geocodeBatch(keys: string[]) {
   const cfg = geocoderConfig();
-  if (cfg.provider !== "nominatim") return;
+  if (cfg.provider !== "nominatim" || running) return;
+  running = true;
+  try {
+    await geocodeKeys(keys, cfg);
+  } finally {
+    running = false;
+  }
+}
+
+async function geocodeKeys(keys: string[], cfg: ReturnType<typeof geocoderConfig>) {
   for (const key of keys) {
     const [city, state, country] = key.split("|");
     const url = new URL(cfg.url);

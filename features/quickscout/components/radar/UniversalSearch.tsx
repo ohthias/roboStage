@@ -5,7 +5,6 @@
  * partir da lista já carregada; equipes vêm do servidor, com debounce e
  * cancelamento da consulta anterior.
  */
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Loader2, Search, Users, X } from "lucide-react";
 import { cn } from "@/components/stage";
@@ -15,7 +14,7 @@ import { dateRange } from "@/features/quickscout/lib/format";
 import { searchEvents, type SearchHit } from "@/features/quickscout/lib/search";
 import type { EventListItem } from "@/features/quickscout/lib/types";
 import { getJson } from "@/features/quickscout/lib/client/use-quickscout";
-import { withDemo } from "@/features/quickscout/lib/client/demo";
+import { useQsNavigate } from "../shared/NavigationLoader";
 import { CalendarPill } from "../shared/Bits";
 
 type TeamHit = Extract<SearchHit, { kind: "team" }>;
@@ -31,7 +30,7 @@ export function UniversalSearch({
   onPickEvent?: (code: string) => void;
   className?: string;
 }) {
-  const router = useRouter();
+  const navigate = useQsNavigate();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [teams, setTeams] = useState<TeamHit[]>([]);
@@ -74,8 +73,8 @@ export function UniversalSearch({
     setOpen(false);
     if (hit.kind === "event") {
       if (onPickEvent) onPickEvent(hit.event.code);
-      else router.push(withDemo(eventPath(season, hit.event.code)));
-    } else router.push(withDemo(teamPath(season, hit.team.number)));
+      else navigate(eventPath(season, hit.event.code));
+    } else navigate(teamPath(season, hit.team.number));
   };
 
   return (

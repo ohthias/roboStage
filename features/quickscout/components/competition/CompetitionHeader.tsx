@@ -81,7 +81,7 @@ export function CompetitionHeader({ res, season, code }: { res: ResourceState<Ev
             <ArrowLeftRight className="size-4" />
             <span className="hidden sm:inline">Trocar</span>
           </QsLink>
-          <a href={bundle.officialUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost btn-square hidden sm:inline-flex" aria-label="Abrir página oficial do evento" title="Página oficial">
+          <a href={bundle.officialUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost btn-square hidden sm:inline-flex" aria-label="Abrir o evento no FTCScout" title="Ver no FTCScout">
             <ExternalLink className="size-4" />
           </a>
         </div>

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import CompetitionApp from "@/features/quickscout/components/competition/CompetitionApp";
 import { eventParamsSchema } from "@/features/quickscout/lib/schemas";
-import { SkeletonBlock } from "@/components/stage";
+import { PageLoading } from "@/features/quickscout/components/shared/PageLoading";
 
 type Params = { params: Promise<{ competicao: string; season: string; eventCode: string }> };
 
@@ -32,7 +32,7 @@ export default async function EventPage({ params }: Params) {
   const { season, eventCode } = await parse(params);
   return (
     <main className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
-      <Suspense fallback={<SkeletonBlock className="h-[70vh] w-full" />}>
+      <Suspense fallback={<PageLoading label="Abrindo a competição…" layout="competition" />}>
         <CompetitionApp season={season} code={eventCode} />
       </Suspense>
     </main>

@@ -10,6 +10,7 @@ import { QUICKSCOUT } from "@/features/quickscout/lib/constants";
 import type { CalendarStatus, DataStatus, Reliability } from "@/features/quickscout/lib/types";
 import { RELIABILITY_LABEL } from "@/features/quickscout/lib/calculations/analytics";
 import { useDemoHref } from "@/features/quickscout/lib/client/demo";
+import { isPlainClick, startNavigation } from "./NavigationLoader";
 
 /** Situação do calendário: texto + ponto (não depende só da cor). */
 export function CalendarPill({ status, className }: { status: CalendarStatus; className?: string }) {
@@ -126,9 +127,20 @@ export function External({ href, children, className }: { href: string; children
 }
 
 /** Link interno do QuickScout (mantém ?demo=1 quando a página está em demonstração). */
-export function QsLink({ href, children, className, ...rest }: { href: string; children: ReactNode; className?: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
+export function QsLink({ href, children, className, onClick, ...rest }: { href: string; children: ReactNode; className?: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
+  const target = useDemoHref(href);
   return (
-    <Link {...rest} href={useDemoHref(href)} prefetch={false} className={className}>
+    <Link
+      {...rest}
+      href={target}
+      prefetch={false}
+      className={className}
+      onClick={(e) => {
+        onClick?.(e);
+        // Retorno imediato: as páginas do QuickScout não são pré-carregadas.
+        if (isPlainClick(e) && !rest.target) startNavigation(target);
+      }}
+    >
       {children}
     </Link>
   );

@@ -1,8 +1,8 @@
 /**
  * Adaptador genérico: lê os campos de totais que se repetem entre temporadas
- * no /scores da FTC Events API (autoPoints, dcPoints/teleopPoints,
- * endgamePoints, penaltyPointsCommitted/foulPointsCommitted, prePenaltyTotal,
- * totalPoints). Campo ausente fica `undefined` — nunca zero.
+ * no placar por aliança do FTCScout (autoPoints, dcPoints, egPoints,
+ * penaltyPointsCommitted, penaltyPointsByOpp, totalPointsNp, totalPoints).
+ * Campo ausente fica `undefined` — nunca zero.
  */
 import type { ScoreDetail, SeasonAdapter } from "./index";
 
@@ -19,10 +19,10 @@ export const KEYS = {
   total: ["totalPoints", "total", "score"],
   auto: ["autoPoints", "autonomousPoints", "auto"],
   teleop: ["dcPoints", "teleopPoints", "driverControlledPoints", "teleOpPoints"],
-  endgame: ["endgamePoints", "endGamePoints", "teleopEndgamePoints"],
+  endgame: ["egPoints", "endgamePoints", "endGamePoints", "teleopEndgamePoints"],
   /** Faltas cometidas por esta aliança (viram pontos do adversário). */
   foulCommitted: ["penaltyPointsCommitted", "foulPointsCommitted", "penaltyPoints"],
-  noFoul: ["prePenaltyTotal", "preFoulTotal", "totalPointsNp"],
+  noFoul: ["totalPointsNp", "prePenaltyTotal", "preFoulTotal"],
 } as const;
 
 export function extractTotals(detail: ScoreDetail) {

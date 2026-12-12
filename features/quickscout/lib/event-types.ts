@@ -3,22 +3,26 @@
  * em inglês) é sempre preservada; aqui só damos o rótulo de leitura.
  */
 
-const BY_CODE: Record<string, string> = {
-  "0": "Scrimmage (amistoso)",
-  "1": "Reunião de liga",
-  "2": "Qualificatória",
-  "3": "Torneio de liga",
-  "4": "Campeonato",
-  "5": "Outro",
-  "6": "Campeonato Mundial FIRST",
-  "7": "Super qualificatória",
-  "8": "Divisão do campeonato",
-  "10": "Fora de temporada",
-  "12": "Kickoff",
-  "13": "Workshop",
-  "14": "Demonstração",
-  "15": "Voluntariado",
-  "16": "Dia de treino",
+/** Enum de tipos do FTCScout (packages/common/src/logic/EventType.ts). */
+const BY_FTCSCOUT: Record<string, { name: string; label: string }> = {
+  Scrimmage: { name: "Scrimmage", label: "Scrimmage (amistoso)" },
+  LeagueMeet: { name: "League Meet", label: "Reunião de liga" },
+  Qualifier: { name: "Qualifier", label: "Qualificatória" },
+  LeagueTournament: { name: "League Tournament", label: "Torneio de liga" },
+  Championship: { name: "Championship", label: "Campeonato" },
+  Other: { name: "Other", label: "Outro" },
+  FIRSTChampionship: { name: "FIRST Championship", label: "Campeonato Mundial FIRST" },
+  SuperQualifier: { name: "Super Qualifier", label: "Super qualificatória" },
+  InnovationChallenge: { name: "Innovation Challenge", label: "Innovation Challenge" },
+  OffSeason: { name: "Off-Season", label: "Fora de temporada" },
+  Kickoff: { name: "Kickoff", label: "Kickoff" },
+  Workshop: { name: "Workshop", label: "Workshop" },
+  DemoExhibition: { name: "Demo / Exhibition", label: "Demonstração" },
+  VolunteerSignup: { name: "Volunteer Signup", label: "Voluntariado" },
+  PracticeDay: { name: "Practice Day", label: "Dia de treino" },
+  Premier: { name: "Premier Event", label: "Evento Premier" },
+  NonAdvancement: { name: "Non-Advancement", label: "Evento sem classificação" },
+  Pilot: { name: "Pilot", label: "Evento piloto" },
 };
 
 const BY_NAME: [RegExp, string][] = [
@@ -29,16 +33,22 @@ const BY_NAME: [RegExp, string][] = [
   [/qualifier/i, "Qualificatória"],
   [/first championship/i, "Campeonato Mundial FIRST"],
   [/championship/i, "Campeonato"],
-  [/off-?season/i, "Fora de temporada"],
+  [/off-?\s?season/i, "Fora de temporada"],
   [/kickoff/i, "Kickoff"],
   [/workshop/i, "Workshop"],
   [/demo|exhibition/i, "Demonstração"],
   [/practice/i, "Dia de treino"],
 ];
 
+/** Nome oficial em inglês a partir do tipo do FTCScout. */
+export function eventTypeName(code?: string): string | undefined {
+  if (!code) return undefined;
+  return BY_FTCSCOUT[code]?.name ?? code.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
 export function eventTypeLabel(code?: string, name?: string): string {
+  if (code && BY_FTCSCOUT[code]) return BY_FTCSCOUT[code].label;
   if (name) for (const [re, label] of BY_NAME) if (re.test(name)) return label;
-  if (code && BY_CODE[code]) return BY_CODE[code];
   return name || "Evento";
 }
 
@@ -46,7 +56,7 @@ export function eventTypeLabel(code?: string, name?: string): string {
 export const TYPE_FILTERS = [
   { key: "qualificatoria", label: "Qualificatórias", match: ["Qualificatória", "Super qualificatória"] },
   { key: "liga", label: "Ligas", match: ["Reunião de liga", "Torneio de liga"] },
-  { key: "campeonato", label: "Campeonatos", match: ["Campeonato", "Campeonato Mundial FIRST", "Divisão do campeonato"] },
+  { key: "campeonato", label: "Campeonatos", match: ["Campeonato", "Campeonato Mundial FIRST", "Divisão do campeonato", "Evento Premier"] },
   { key: "outros", label: "Outros", match: [] as string[] },
 ] as const;
 

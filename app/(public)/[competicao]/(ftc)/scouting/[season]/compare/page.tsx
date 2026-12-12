@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import CompareApp from "@/features/quickscout/components/teams/CompareApp";
 import { seasonSchema } from "@/features/quickscout/lib/schemas";
-import { SkeletonBlock } from "@/components/stage";
+import { PageLoading } from "@/features/quickscout/components/shared/PageLoading";
 
 type Params = { params: Promise<{ competicao: string; season: string }> };
 
@@ -21,7 +21,7 @@ export default async function ComparePage({ params }: Params) {
   if (!r.success) notFound();
   return (
     <main className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
-      <Suspense fallback={<SkeletonBlock className="h-[60vh] w-full" />}>
+      <Suspense fallback={<PageLoading label="Abrindo o comparador…" layout="profile" />}>
         <CompareApp season={r.data} />
       </Suspense>
     </main>

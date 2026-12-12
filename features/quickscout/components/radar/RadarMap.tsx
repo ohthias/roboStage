@@ -122,7 +122,7 @@ export default function RadarMap({
       zoom: 1.1,
       minZoom: 0.6,
       maxZoom: 11,
-      attributionControl: { compact: true, customAttribution: "Natural Earth" },
+      attributionControl: { compact: true, customAttribution: "Natural Earth · Cidades: GeoNames (CC-BY 4.0)" },
       dragRotate: false,
       pitchWithRotate: false,
       renderWorldCopies: false,

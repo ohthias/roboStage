@@ -9,13 +9,14 @@ import { int, timeIn } from "@/features/quickscout/lib/format";
 import { matchEta, matchRoles, teamsOf } from "@/features/quickscout/lib/matches";
 import { teleopUrl } from "@/features/quickscout/lib/teleop-link";
 import type { QsMatch } from "@/features/quickscout/lib/types";
-import { withDemo } from "@/features/quickscout/lib/client/demo";
+import { startNavigation, useQsNavigate } from "../shared/NavigationLoader";
 import { AllianceMark, DerivedBadge } from "../shared/Bits";
 import { useHub } from "./context";
 
 /** O elemento mais importante durante a competição. */
 export function NextMatchCard({ m, team }: { m: QsMatch; team: number }) {
   const router = useRouter();
+  const navigate = useQsNavigate();
   const { bundle, analytics, openTeam, teamName, now } = useHub();
   const roles = matchRoles(m, team)!;
   const eta = matchEta(m, bundle.matches, now);
@@ -104,9 +105,12 @@ export function NextMatchCard({ m, team }: { m: QsMatch; team: number }) {
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <QuickAction icon={<Search />} label="Analisar parceiro" disabled={!roles.partners.length} onClick={() => roles.partners[0] && openTeam(roles.partners[0])} />
-        <QuickAction icon={<Swords />} label="Analisar adversários" onClick={() => router.push(withDemo(comparePath(bundle.event.season, roles.opponents, bundle.event.code)))} />
-        <QuickAction icon={<GitCompareArrows />} label="Comparar alianças" onClick={() => router.push(withDemo(comparePath(bundle.event.season, [team, ...roles.partners, ...roles.opponents], bundle.event.code)))} />
-        <QuickAction icon={<Target />} label="Preparar estratégia" primary onClick={() => router.push(strategyHref)} />
+        <QuickAction icon={<Swords />} label="Analisar adversários" onClick={() => navigate(comparePath(bundle.event.season, roles.opponents, bundle.event.code))} />
+        <QuickAction icon={<GitCompareArrows />} label="Comparar alianças" onClick={() => navigate(comparePath(bundle.event.season, [team, ...roles.partners, ...roles.opponents], bundle.event.code))} />
+        <QuickAction icon={<Target />} label="Preparar estratégia" primary onClick={() => {
+            startNavigation(strategyHref);
+            router.push(strategyHref);
+          }} />
       </div>
     </section>
   );

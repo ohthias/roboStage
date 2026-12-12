@@ -37,26 +37,23 @@ export function AwardsSection() {
         )}
       </section>
 
-      <section>
-        <SectionLabel action={<OfficialBadge />}>Classificação para eventos posteriores</SectionLabel>
-        {bundle.advancement?.slots.length ? (
-          <>
-            {bundle.advancement.advancesTo && <p className="mb-2 text-sm">Classificadas para <b className="font-mono">{bundle.advancement.advancesTo}</b>:</p>}
-            <ol className="space-y-1 text-sm">
-              {bundle.advancement.slots.map((s, i) => (
-                <li key={i} className="flex flex-wrap items-baseline gap-2">
-                  <span className="w-6 font-mono text-xs text-base-content/50">{s.slot ?? i + 1}</span>
-                  {s.team ? <TeamLink number={s.team} name={teamName(s.team)} onOpen={openTeam} /> : <span className="text-base-content/50">vaga não preenchida</span>}
-                  {s.criteria && <span className="text-xs text-base-content/60">· {s.criteria}</span>}
-                  {s.status && <span className="text-xs text-base-content/50">({s.status})</span>}
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : (
-          <p className="text-sm text-base-content/60">Sem informação oficial de classificação para este evento.</p>
-        )}
-      </section>
+      {/* O FTCScout não publica a classificação (advancement): a seção só aparece quando houver dado. */}
+      {bundle.advancement?.slots.length ? (
+        <section>
+          <SectionLabel action={<OfficialBadge />}>Classificação para eventos posteriores</SectionLabel>
+          {bundle.advancement.advancesTo && <p className="mb-2 text-sm">Classificadas para <b className="font-mono">{bundle.advancement.advancesTo}</b>:</p>}
+          <ol className="space-y-1 text-sm">
+            {bundle.advancement.slots.map((s, i) => (
+              <li key={i} className="flex flex-wrap items-baseline gap-2">
+                <span className="w-6 font-mono text-xs text-base-content/50">{s.slot ?? i + 1}</span>
+                {s.team ? <TeamLink number={s.team} name={teamName(s.team)} onOpen={openTeam} /> : <span className="text-base-content/50">vaga não preenchida</span>}
+                {s.criteria && <span className="text-xs text-base-content/60">· {s.criteria}</span>}
+                {s.status && <span className="text-xs text-base-content/50">({s.status})</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
     </div>
   );
 }

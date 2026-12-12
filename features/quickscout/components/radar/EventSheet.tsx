@@ -7,6 +7,7 @@
 import { ArrowRight, CalendarDays, MapPin, Star, Users, X } from "lucide-react";
 import { ButtonLink, ChunkyProgress, SkeletonBlock, cn } from "@/components/stage";
 import { eventPath, officialEventUrl } from "@/features/quickscout/lib/constants";
+import { isPlainClick, startNavigation } from "../shared/NavigationLoader";
 import { matchProgress } from "@/features/quickscout/lib/event-status";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
 import { dateRange } from "@/features/quickscout/lib/format";
@@ -101,7 +102,7 @@ export function EventSheet({
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        <ButtonLink href={exploreHref} tone="primary" iconRight={<ArrowRight className="size-4" />} className="flex-1 justify-center">
+        <ButtonLink href={exploreHref} onClick={(e) => isPlainClick(e) && startNavigation(exploreHref)} tone="primary" iconRight={<ArrowRight className="size-4" />} className="flex-1 justify-center">
           Explorar competição
         </ButtonLink>
         <External href={officialEventUrl(event.season, event.code)} className="text-xs">

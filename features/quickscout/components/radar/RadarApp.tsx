@@ -16,7 +16,7 @@ import { TYPE_FILTERS, countryLabel, isBrazil, typeFilterOf, type TypeFilterKey 
 import type { CalendarStatus, EventListResponse } from "@/features/quickscout/lib/types";
 import { favoriteKey, usePrefs } from "@/features/quickscout/lib/client/storage";
 import { useQuickScout } from "@/features/quickscout/lib/client/use-quickscout";
-import { withDemo } from "@/features/quickscout/lib/client/demo";
+import { useQsNavigate } from "../shared/NavigationLoader";
 import { Attribution } from "../shared/Attribution";
 import { QsLink } from "../shared/Bits";
 import { DataNotice, SimulatedBanner, UpdatedAt } from "../shared/DataNotice";
@@ -25,6 +25,7 @@ import { EventSheet } from "./EventSheet";
 import type { RadarMapHandle } from "./RadarMap";
 import { UniversalSearch } from "./UniversalSearch";
 import Header from "@/components/layout/Header";
+import { PageLoading } from "../shared/PageLoading";
 
 const RadarMap = dynamic(() => import("./RadarMap"), {
   ssr: false,
@@ -42,6 +43,7 @@ const STATUS_FILTERS: { key: StatusFilter; label: string; match: (s: CalendarSta
 
 export default function RadarApp() {
   const router = useRouter();
+  const navigate = useQsNavigate();
   const params = useSearchParams();
   const seasonParam = Number(params.get("season"));
   const season = SEASONS.some((s) => s.season === seasonParam) ? seasonParam : CURRENT_SEASON;
@@ -222,7 +224,7 @@ export default function RadarApp() {
 
       {/* --------------------------------------------- mapa / lista */}
       {res.loading && !res.data ? (
-        <SkeletonBlock className="h-[460px] w-full rounded-tl-[2rem] rounded-br-[2rem]" />
+        <PageLoading label="Carregando os eventos da temporada…" layout="radar" />
       ) : events.length === 0 && res.data ? (
         <EmptyState title="Nenhum evento nesta temporada ainda" description="Quando a FIRST publicar o calendário, os eventos aparecem aqui." />
       ) : view === "map" ? (
@@ -246,7 +248,7 @@ export default function RadarApp() {
         </div>
       ) : (
         <div className="relative">
-          <EventList events={filtered} favorites={favorites} selected={selected} onSelect={(code) => router.push(withDemo(eventPath(season, code)))} onToggleFavorite={toggleFav} limit={200} />
+          <EventList events={filtered} favorites={favorites} selected={selected} onSelect={(code) => navigate(eventPath(season, code))} onToggleFavorite={toggleFav} limit={200} />
         </div>
       )}
 
@@ -314,8 +316,8 @@ function ContinueStrip({ season, prefs }: { season: number; prefs: ReturnType<ty
 function DisabledNotice() {
   return (
     <EmptyState
-      title="QuickScout em preparação"
-      description="A integração pública com a FIRST está aguardando autorização. Enquanto isso, você pode explorar a ferramenta com dados simulados."
+      title="QuickScout temporariamente desligado"
+      description="A integração com o FTCScout está desativada neste ambiente. Enquanto isso, você pode explorar a ferramenta com dados simulados."
       action={
         <a href="?demo=1" className="btn btn-primary btn-sm">
           Ver demonstração

@@ -8,13 +8,13 @@ import type { DataMode, DataStatus, SyncMeta, UpstreamState } from "@/features/q
 import { External } from "./Bits";
 
 const UPSTREAM_TEXT: Partial<Record<UpstreamState, string>> = {
-  indisponivel: "A API da FIRST está indisponível no momento. Exibindo os últimos dados sincronizados.",
-  credenciais_invalidas: "A integração com a FIRST está temporariamente indisponível. Exibindo os últimos dados sincronizados.",
-  acesso_bloqueado: "A integração com a FIRST está temporariamente indisponível. Exibindo os últimos dados sincronizados.",
+  indisponivel: "O FTCScout está indisponível no momento. Exibindo os últimos dados sincronizados.",
+  credenciais_invalidas: "A integração com o FTCScout está temporariamente indisponível. Exibindo os últimos dados sincronizados.",
+  acesso_bloqueado: "A integração com o FTCScout está temporariamente indisponível. Exibindo os últimos dados sincronizados.",
   limite_atingido: "Muitas consultas neste momento. Exibindo os últimos dados sincronizados; a atualização volta em instantes.",
 };
 
-/** Faixa de dados simulados (desenvolvimento, preview ou ?demo=1). */
+/** Faixa de dados simulados (?demo=1 ou QUICKSCOUT_FIXTURES=true). */
 export function SimulatedBanner({ mode, className }: { mode?: DataMode; className?: string }) {
   if (mode !== "fixtures") return null;
   return (
@@ -27,7 +27,7 @@ export function SimulatedBanner({ mode, className }: { mode?: DataMode; classNam
 
 /**
  * Estado da sincronização em linguagem clara: cópia local, dados antigos,
- * FIRST fora do ar, evento sem resultados. Sempre com a hora da última atualização.
+ * FTCScout fora do ar, evento sem resultados. Sempre com a hora da última atualização.
  */
 export function DataNotice({
   sync,
@@ -80,7 +80,7 @@ export function DataNotice({
           {officialUrl && i === items.length - 1 && (
             <>
               {" "}
-              <External href={officialUrl}>Ver na página oficial do evento</External>.
+              <External href={officialUrl}>Ver o evento no FTCScout</External>.
             </>
           )}
         </InlineAlert>

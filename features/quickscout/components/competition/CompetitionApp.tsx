@@ -28,7 +28,8 @@ import { isLive } from "@/features/quickscout/lib/event-status";
 import type { EventAnalytics, EventBundle } from "@/features/quickscout/lib/types";
 import { usePrefs } from "@/features/quickscout/lib/client/storage";
 import { useQuickScout } from "@/features/quickscout/lib/client/use-quickscout";
-import { withDemo } from "@/features/quickscout/lib/client/demo";
+import { useQsNavigate } from "../shared/NavigationLoader";
+import { PageLoading } from "../shared/PageLoading";
 import { Attribution } from "../shared/Attribution";
 import { QsLink } from "../shared/Bits";
 import { DataNotice, SimulatedBanner } from "../shared/DataNotice";
@@ -61,6 +62,7 @@ const MOBILE: SectionKey[] = ["equipe", "partidas", "ranking", "aliancas"];
 
 export default function CompetitionApp({ season, code }: { season: number; code: string }) {
   const router = useRouter();
+  const navigate = useQsNavigate();
   const pathname = usePathname();
   const params = useSearchParams();
   const tabParam = params.get("tab") as SectionKey | null;
@@ -147,17 +149,7 @@ export default function CompetitionApp({ season, code }: { season: number; code:
         </div>
       );
     }
-    return (
-      <div className="space-y-4" aria-busy="true">
-        <SkeletonBlock className="h-24 w-full" />
-        <SkeletonBlock className="h-12 w-full" />
-        <div className="grid gap-4 md:grid-cols-3">
-          <SkeletonBlock className="h-40" />
-          <SkeletonBlock className="h-40" />
-          <SkeletonBlock className="h-40" />
-        </div>
-      </div>
-    );
+    return <PageLoading label={`Carregando a competição ${code}…`} />;
   }
 
   return (
@@ -205,7 +197,7 @@ export default function CompetitionApp({ season, code }: { season: number; code:
               type="button"
               disabled={compare.length < 2}
               className="btn btn-secondary btn-sm"
-              onClick={() => router.push(withDemo(comparePath(season, compare, code)))}
+              onClick={() => navigate(comparePath(season, compare, code))}
             >
               Comparar {compare.length}
             </button>

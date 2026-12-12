@@ -13,6 +13,7 @@ import { Attribution } from "../shared/Attribution";
 import { CalendarPill, DerivedBadge, OfficialBadge, QsLink, SectionLabel } from "../shared/Bits";
 import { DataNotice, SimulatedBanner } from "../shared/DataNotice";
 import { EvolutionChart } from "../analytics/LazyCharts";
+import { PageLoading } from "../shared/PageLoading";
 
 export default function TeamProfileApp({ season, team }: { season: number; team: number }) {
   const res = useQuickScout<TeamProfile>(`/api/quickscout/teams/${season}/${team}`, { offlineKey: `team:${season}:${team}`, refreshSec: 1800 });
@@ -32,7 +33,7 @@ export default function TeamProfileApp({ season, team }: { season: number; team:
           }
         />
       );
-    return <SkeletonBlock className="h-[60vh] w-full" />;
+    return <PageLoading label={`Carregando o perfil da equipe ${team}…`} layout="profile" />;
   }
 
   const t = p.team;

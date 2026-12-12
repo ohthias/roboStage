@@ -18,6 +18,7 @@ import { Attribution } from "../shared/Attribution";
 import { DerivedBadge, QsLink, ReliabilityTag } from "../shared/Bits";
 import { SimulatedBanner } from "../shared/DataNotice";
 import { CompareBars, CompareRadar } from "../analytics/LazyCharts";
+import { PageLoading } from "../shared/PageLoading";
 
 type Metric = { key: string; label: string; get: (t: TeamAnalytics) => number | undefined; fmt?: (v?: number) => string; lowerBetter?: boolean };
 
@@ -118,7 +119,7 @@ function EventCompare({ season, event, teams, view, setView }: { season: number;
   const metrics = EVENT_METRICS.filter((m) => a?.teams.some((t) => m.get(t) !== undefined));
   const rows = useMemo(() => teams.map((n) => ({ n, t: a?.teams.find((x) => x.team === n), r: bundle.data?.rankings.find((x) => x.team === n), name: bundle.data?.teams.find((x) => x.number === n)?.name })), [teams, a, bundle.data]);
 
-  if (!a) return bundle.error ? <ToolEmpty title="Não foi possível carregar o evento" description={bundle.error.message} /> : <SkeletonBlock className="h-80 w-full" />;
+  if (!a) return bundle.error ? <ToolEmpty title="Não foi possível carregar o evento" description={bundle.error.message} /> : <PageLoading label="Carregando os dados do evento…" layout="profile" />;
 
   const barData = metrics.filter((m) => !m.fmt).map((m) => ({ metric: m.label.replace(/ \(.+\)/, ""), ...Object.fromEntries(rows.map((r) => [String(r.n), r.t ? m.get(r.t) : undefined])) }));
   const radarData = metrics.map((m) => {

@@ -326,7 +326,7 @@ export function DocEditor({
       {printing &&
         createPortal(
           <div className="qd-print-root">
-            <style>{`@page { size: ${size} ${orientation}; margin: ${pageMargin(model)}mm; @bottom-left { content: "QuickDoc · RoboStage"; font: 7pt Helvetica, Arial, sans-serif; color: #706960; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7pt Helvetica, Arial, sans-serif; color: #706960; } }`}</style>
+            <style>{`@page { size: ${size} ${orientation}; margin: ${pageMargin(model)}mm; @bottom-left { content: "ROBOSTAGE / QUICKDOC"; font: 700 6.5pt "QD Roboto Mono", ui-monospace, monospace; letter-spacing: 0.15em; color: #8a8275; } @bottom-right { content: counter(page) " / " counter(pages); font: 700 6.5pt "QD Roboto Mono", ui-monospace, monospace; letter-spacing: 0.1em; color: #8a8275; } }`}</style>
             <DocumentPaper model={model} variant="print" />
           </div>,
           document.body,

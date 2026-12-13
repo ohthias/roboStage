@@ -5,6 +5,7 @@ import { RUBRIC, LevelKey } from "@/features/rubric/lib/future-edition";
 import RubricSheet from "@/features/rubric/components/RubricSheet";
 import ScorePanel from "@/features/rubric/components/ScorePanel";
 import TitleBlock from "@/features/rubric/components/TitleBlock";
+import RubricPrintReport from "@/features/rubric/components/RubricPrintReport";
 import Header from "@/components/layout/Header";
 import { ToolScope, ToolTabs, useToolConfirm } from "@/components/stage";
 
@@ -117,6 +118,19 @@ export default function Home() {
           </aside>
         </div>
       </ToolScope>
+      <RubricPrintReport
+        program="FIRST LEGO League — Future Edition"
+        title="Rubricas"
+        highlight="Projeto & Engenharia"
+        filePrefix="Rubrica-FLL-Future-Edition"
+        rubric={RUBRIC}
+        scores={scores}
+        comments={comments}
+        teamNumber={teamNumber}
+        teamName={teamName}
+        room={room}
+        gearNote="Indicadores com este símbolo contam também para a classificação de Core Values."
+      />
       {dialog}
     </main>
   );

@@ -1,0 +1,746 @@
+/* ==================================================================
+ Rubricas — relatório de impressão / PDF, na Stage UI
+ O relatório (RubricPrintReport) é montado como filho direto do <body>
+ e só aparece na impressão; o resto da página some.
+ Identidade do RoboStage: Roboto black com tracking fechado, kicker mono,
+ destaque vermelho inclinado, cantos recortados (tl + br), sombra dura,
+ superfície "night" e os mesmos tons de nível dos cards da rubrica.
+ Cores fixas do lightScheme: o PDF sai igual em tema claro ou escuro.
+ ================================================================== */
+
+.rubric-print-root {
+  display: none;
+}
+
+/* Página nomeada: margens e rodapé só valem para o relatório,
+   mesmo se este CSS continuar carregado em outra rota. */
+@page rubric {
+  size: A4 portrait;
+  margin: 11mm 11mm 14mm;
+
+  @bottom-left {
+    content: "ROBOSTAGE / RUBRICA DE AVALIAÇÃO";
+    font: 700 6.5pt ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.15em;
+    color: #8a8275;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 700 6.5pt ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.1em;
+    color: #8a8275;
+  }
+}
+
+@media print {
+  html:has(body > .rubric-print-root),
+  body:has(> .rubric-print-root) {
+    background: #fff !important;
+  }
+  body:has(> .rubric-print-root) > :not(.rubric-print-root) {
+    display: none !important;
+  }
+
+  .rubric-print-root {
+    /* lightScheme (components/stage/stage.css) */
+    --rp-paper: #fdfcf8;      /* base-100 */
+    --rp-paper-2: #f5f2ea;    /* base-200 */
+    --rp-line: #e6e1d5;       /* base-300 */
+    --rp-ink: #2b241d;        /* base-content */
+    --rp-ink-2: #5d554b;
+    --rp-muted: #8a8275;
+    --rp-night: #2b241d;      /* stage-night */
+    --rp-primary: #cf2a2a;
+    --rp-secondary: #1e459f;
+    --rp-accent: #fabd32;
+    --rp-accent-ink: #6b4710;
+    --rp-success: #4f7a2a;
+    --rp-warning: #e5a52f;
+    --rp-warning-ink: #2f2108;
+    --rp-info: #3b82b6;
+    --rp-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    display: block;
+    page: rubric;
+    color: var(--rp-ink);
+    background: #fff;
+    font-family: var(--font-roboto, "Roboto"), ui-sans-serif, system-ui, sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.38;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rubric-print-root * {
+    box-sizing: border-box;
+  }
+  .rubric-print-root i {
+    font-style: normal;
+    opacity: 0.35;
+    margin: 0 0.4em;
+  }
+
+  .rp-break {
+    break-before: page;
+  }
+
+  /* ── Átomos ── */
+  .rp-label {
+    display: block;
+    font-family: var(--rp-mono);
+    font-size: 6pt;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--rp-muted);
+  }
+  .rp-label-night {
+    color: rgb(255 255 255 / 0.6);
+  }
+  .rp-mono {
+    font-family: var(--rp-mono);
+  }
+  .rp-dot {
+    display: inline-block;
+    width: 1.6mm;
+    height: 1.6mm;
+    border-radius: 999px;
+    background: var(--rp-primary);
+    vertical-align: middle;
+    margin-right: 0.6mm;
+  }
+  .rp-code {
+    font-family: var(--rp-mono);
+    font-size: 6.5pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--rp-secondary);
+  }
+  .rp-box {
+    display: inline-grid;
+    place-items: center;
+    width: 3.2mm;
+    height: 3.2mm;
+    border: 0.9pt solid color-mix(in oklab, var(--rp-ink) 35%, transparent);
+    border-radius: 0.8mm;
+    font-size: 6.5pt;
+    font-weight: 900;
+    line-height: 1;
+    flex-shrink: 0;
+    background: #fff;
+    color: var(--rp-ink);
+  }
+  /* Selo (ToolBadge) */
+  .rp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 1mm;
+    padding: 0.7mm 2.2mm;
+    border-radius: 1.6mm 0 1.6mm 0;
+    font-family: var(--rp-mono);
+    font-size: 6.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 0.75pt solid currentColor;
+    background: #fff;
+  }
+  .rp-badge .rp-dot {
+    background: currentColor;
+    width: 1.3mm;
+    height: 1.3mm;
+    margin: 0;
+  }
+  .rp-badge-sm {
+    padding: 0.4mm 1.6mm;
+    font-size: 5.8pt;
+  }
+  /* Mesmo mapa do ScorePanel: error→primary (vermelho da marca) */
+  .rp-tone-error { color: var(--rp-primary); }
+  .rp-tone-warning { color: #9a6a12; }
+  .rp-tone-info { color: var(--rp-info); }
+  .rp-tone-success { color: var(--rp-success); }
+  .rp-tone-none { color: var(--rp-muted); }
+
+  /* ── Cabeçalho (igual ao Header das ferramentas) ── */
+  .rp-masthead {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6mm;
+    padding: 5mm 6mm 4.5mm;
+    margin: 0 2.5mm 4mm 0;
+    background-color: var(--rp-paper);
+    background-image: radial-gradient(color-mix(in oklab, var(--rp-ink) 14%, transparent) 0.5pt, transparent 0.6pt);
+    background-size: 4.2mm 4.2mm;
+    border: 0.75pt solid var(--rp-line);
+    border-radius: 7mm 0 7mm 0;
+    box-shadow: 2.5mm 2.5mm 0 0 var(--rp-secondary);
+  }
+  .rp-kicker {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 1mm 2.6mm;
+    border: 0.75pt solid color-mix(in oklab, var(--rp-ink) 15%, transparent);
+    border-radius: 2mm 0 2mm 0;
+    background: #fff;
+    font-family: var(--rp-mono);
+    font-size: 6.2pt;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rp-ink-2);
+  }
+  .rp-title {
+    margin: 3.5mm 0 0;
+    font-size: 25pt;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+  }
+  .rp-highlight {
+    display: inline-block;
+    margin-top: 1.5mm;
+    padding: 0.8mm 2.6mm 1.2mm;
+    transform: rotate(-1deg);
+    background: var(--rp-primary);
+    color: #fff;
+    font-style: italic;
+  }
+  .rp-mast-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2mm;
+    flex-shrink: 0;
+  }
+  .rp-logo {
+    width: 40mm;
+    height: auto;
+    display: block;
+  }
+
+  /* Faixa no topo das folhas de categoria */
+  .rp-runhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--rp-mono);
+    font-size: 6pt;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--rp-muted);
+    padding-bottom: 2mm;
+    margin-bottom: 4mm;
+    border-bottom: 0.75pt dashed var(--rp-line);
+  }
+
+  /* Título de seção "01 / Identificação" */
+  .rp-h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 1.6mm;
+    margin: 4mm 0 1.8mm;
+    font-size: 11pt;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    break-after: avoid;
+  }
+  .rp-h2num {
+    font-family: var(--rp-mono);
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--rp-primary);
+  }
+  .rp-h2slash {
+    color: var(--rp-line);
+    font-weight: 400;
+  }
+
+  /* ── Identificação ── */
+  .rp-idgrid {
+    display: grid;
+    grid-template-columns: 24mm 1fr 34mm 46mm;
+    border: 0.75pt solid var(--rp-line);
+    border-radius: 3mm 0 3mm 0;
+    overflow: hidden;
+    background: var(--rp-paper);
+  }
+  .rp-field {
+    padding: 2mm 3mm 2.4mm;
+  }
+  .rp-field + .rp-field {
+    border-left: 0.75pt solid var(--rp-line);
+  }
+  .rp-field strong {
+    display: block;
+    margin-top: 0.8mm;
+    font-size: 10pt;
+    font-weight: 700;
+    min-height: 4.5mm;
+  }
+  .rp-field-blank strong {
+    border-bottom: 0.75pt dashed var(--rp-muted);
+  }
+
+  /* ── Pontuação ── */
+  .rp-summary {
+    display: grid;
+    grid-template-columns: 50mm 1fr;
+    gap: 5mm;
+    align-items: stretch;
+  }
+  .rp-scorecard {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1mm;
+    padding: 4mm 4mm 4.5mm;
+    background: var(--rp-night);
+    color: #faf7f0;
+    border-radius: 4mm 0 4mm 0;
+    box-shadow: 1.6mm 1.6mm 0 0 var(--rp-primary);
+    margin-right: 1.6mm;
+  }
+  .rp-scorebig {
+    font-size: 36pt;
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+  }
+  .rp-scoremax {
+    font-family: var(--rp-mono);
+    font-size: 7.5pt;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .rp-meter {
+    width: 100%;
+    height: 2mm;
+    margin: 1.5mm 0 2mm;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.15);
+    overflow: hidden;
+  }
+  .rp-meter span {
+    display: block;
+    height: 100%;
+    background: var(--rp-accent);
+    border-radius: 999px;
+  }
+  .rp-scorecard .rp-badge {
+    background: #faf7f0;
+  }
+
+  .rp-summary-side {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4mm;
+  }
+  .rp-catrow-head,
+  .rp-catrow-foot,
+  .rp-cvrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2mm;
+  }
+  .rp-catrow-head {
+    font-size: 8.5pt;
+  }
+  .rp-catrow-head .rp-mono {
+    font-weight: 700;
+  }
+  .rp-catrow-foot {
+    font-size: 6.8pt;
+    color: var(--rp-muted);
+    margin-top: 0.8mm;
+  }
+  /* ChunkyProgress: trilho com borda forte e preenchimento azul */
+  .rp-chunky {
+    margin-top: 1mm;
+    height: 3mm;
+    border: 0.9pt solid var(--rp-ink);
+    border-radius: 1mm 0 1mm 0;
+    background: #fff;
+    overflow: hidden;
+  }
+  .rp-chunky span {
+    display: block;
+    height: 100%;
+    background: var(--rp-secondary);
+  }
+  .rp-cvrow {
+    margin-top: auto;
+    padding: 2mm 2.6mm;
+    border: 0.75pt solid color-mix(in oklab, var(--rp-secondary) 30%, transparent);
+    background: color-mix(in oklab, var(--rp-secondary) 7%, #fff);
+    border-radius: 1.6mm;
+    font-size: 8pt;
+  }
+  .rp-cvrow strong {
+    color: var(--rp-secondary);
+  }
+  .rp-cvrow .rp-mono {
+    font-weight: 700;
+  }
+  .rp-muted-inline {
+    color: var(--rp-muted);
+    font-size: 7pt;
+  }
+
+  /* InlineAlert */
+  .rp-alert {
+    margin-top: 3mm;
+    padding: 2mm 3mm;
+    border: 0.75pt solid;
+    border-left-width: 2.4pt;
+    border-radius: 1.6mm;
+    font-size: 7.8pt;
+  }
+  .rp-alert-ok {
+    border-color: var(--rp-success);
+    background: color-mix(in oklab, var(--rp-success) 9%, #fff);
+  }
+  .rp-alert-warn {
+    border-color: var(--rp-warning);
+    background: color-mix(in oklab, var(--rp-warning) 13%, #fff);
+  }
+  .rp-alert-hint {
+    display: block;
+    margin-top: 0.6mm;
+    color: var(--rp-ink-2);
+    font-size: 7pt;
+  }
+
+  /* ── Feedback (mesmas faixas de cor do FeedbackSheet) ── */
+  .rp-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 2mm;
+  }
+  .rp-fbblock {
+    border: 0.75pt solid var(--rp-line);
+    border-left: 3pt solid var(--rp-ink);
+    border-radius: 0 0 2mm 0;
+    overflow: hidden;
+    break-inside: avoid;
+  }
+  .rp-fb-core-values { border-left-color: var(--rp-primary); }
+  .rp-fb-projeto { border-left-color: var(--rp-accent); }
+  .rp-fb-robo { border-left-color: var(--rp-secondary); }
+  .rp-fbtitle {
+    margin: 0;
+    padding: 1.6mm 3mm;
+    background: var(--rp-paper-2);
+    border-bottom: 0.75pt solid var(--rp-line);
+    font-size: 7.8pt;
+    color: var(--rp-ink-2);
+  }
+  .rp-fbtitle strong {
+    color: var(--rp-ink);
+  }
+  .rp-fbcols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rp-fbcols > div {
+    padding: 1.6mm 3mm 2mm;
+    min-height: 13mm;
+  }
+  .rp-fbcols > div + div {
+    border-left: 0.75pt solid var(--rp-line);
+  }
+  .rp-label-good { color: var(--rp-success); }
+  .rp-label-reflect { color: var(--rp-secondary); }
+  .rp-fbtext {
+    margin: 1mm 0 0;
+    white-space: pre-wrap;
+    font-size: 8.5pt;
+  }
+
+  .rp-awards {
+    margin-top: 3mm;
+    break-inside: avoid;
+  }
+  .rp-awards ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm;
+    margin: 1.6mm 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rp-awards li {
+    display: flex;
+    align-items: center;
+    gap: 1.6mm;
+    padding: 1.2mm 2.6mm 1.2mm 1.6mm;
+    border: 0.75pt solid var(--rp-line);
+    border-radius: 1.6mm 0 1.6mm 0;
+    font-size: 8pt;
+    font-weight: 600;
+  }
+  .rp-awards li.rp-award-on {
+    border-color: var(--rp-primary);
+    background: color-mix(in oklab, var(--rp-primary) 7%, #fff);
+  }
+  .rp-award-on .rp-box {
+    background: var(--rp-primary);
+    border-color: var(--rp-primary);
+    color: #fff;
+  }
+  .rp-muted {
+    margin: 1.6mm 0 0;
+    font-size: 7pt;
+    color: var(--rp-muted);
+  }
+
+  .rp-signatures {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 10mm;
+    margin-top: 6mm;
+    break-inside: avoid;
+  }
+  .rp-signatures > div > span:first-child {
+    display: block;
+    height: 7mm;
+    border-bottom: 0.9pt solid var(--rp-ink);
+    margin-bottom: 1.2mm;
+  }
+
+  /* ── Folhas de categoria ── */
+  .rp-cathead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6mm;
+  }
+  .rp-cathead-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2mm;
+  }
+  /* StickerTag: fundo amarelo, borda forte, sombra dura, levemente torto */
+  .rp-sticker {
+    display: inline-block;
+    padding: 0.8mm 2.6mm;
+    background: var(--rp-accent);
+    color: var(--rp-ink);
+    border: 1.1pt solid var(--rp-ink);
+    border-radius: 1.6mm 0 1.6mm 0;
+    box-shadow: 0.8mm 0.8mm 0 0 var(--rp-ink);
+    transform: rotate(-3deg);
+    font-family: var(--rp-mono);
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+  }
+  .rp-cattitle {
+    margin: 0;
+    font-size: 21pt;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+  }
+  .rp-catscore {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6mm;
+    min-width: 34mm;
+    padding: 2.4mm 3.2mm 2.8mm;
+    background: var(--rp-night);
+    color: #faf7f0;
+    border-radius: 3mm 0 3mm 0;
+    box-shadow: 1.2mm 1.2mm 0 0 var(--rp-primary);
+    margin-right: 1.2mm;
+  }
+  .rp-catscore strong {
+    font-size: 18pt;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .rp-catscore small {
+    font-family: var(--rp-mono);
+    font-size: 8pt;
+    font-weight: 400;
+    color: rgb(255 255 255 / 0.6);
+    letter-spacing: 0;
+  }
+  .rp-catscore .rp-badge {
+    margin-top: 1mm;
+    background: #faf7f0;
+  }
+  .rp-instructions {
+    margin: 2.5mm 0 2.5mm;
+    font-size: 7.2pt;
+    color: var(--rp-ink-2);
+    max-width: 165mm;
+  }
+
+  /* Tabela critério × níveis */
+  .rp-grid {
+    border-collapse: separate;
+    border-spacing: 0.8mm;
+    margin: -0.8mm;
+    width: calc(100% + 1.6mm);
+    table-layout: fixed;
+    font-size: 7pt;
+    line-height: 1.3;
+  }
+  .rp-grid thead {
+    display: table-header-group; /* repete o cabeçalho em cada página */
+  }
+  .rp-col-crit { width: 23%; }
+  .rp-col-lvl { width: 20.5%; }
+  .rp-col-exc { width: 15.5%; }
+
+  .rp-grid th,
+  .rp-grid td {
+    text-align: left;
+    vertical-align: top;
+  }
+  .rp-th-crit {
+    background: var(--rp-night);
+    padding: 1.8mm 2.4mm;
+    border-radius: 2mm 0 0 0;
+    vertical-align: middle !important;
+  }
+  .rp-th-lvl {
+    padding: 1.4mm 2mm 1.6mm;
+    border: 1pt solid var(--rp-ink);
+    vertical-align: middle !important;
+  }
+  .rp-th-lvl.rp-lvl-4 {
+    border-radius: 0 0 2mm 0;
+  }
+  .rp-lvlnum {
+    display: block;
+    font-size: 13pt;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .rp-lvlname {
+    display: block;
+    margin-top: 0.4mm;
+    font-family: var(--rp-mono);
+    font-size: 5.6pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Mesmos tons do IndicatorRow / RubricLevelPicker */
+  .rp-lvl-1,
+  .rp-cell.rp-on.rp-lvl-1 { background: var(--rp-warning); color: var(--rp-warning-ink); }
+  .rp-lvl-2,
+  .rp-cell.rp-on.rp-lvl-2 { background: var(--rp-accent); color: var(--rp-accent-ink); }
+  .rp-lvl-3,
+  .rp-cell.rp-on.rp-lvl-3 { background: var(--rp-success); color: #f7fbf2; }
+  .rp-lvl-4,
+  .rp-cell.rp-on.rp-lvl-4 { background: var(--rp-secondary); color: #fff; }
+
+  .rp-critgroup {
+    break-inside: avoid;
+  }
+  .rp-crit {
+    padding: 1.8mm 2.2mm;
+    background: var(--rp-paper-2);
+    border-left: 2pt solid var(--rp-primary);
+    font-weight: 400;
+  }
+  .rp-critnum {
+    display: block;
+    font-family: var(--rp-mono);
+    font-size: 6pt;
+    color: var(--rp-muted);
+  }
+  .rp-critcode {
+    display: block;
+    margin: 0.3mm 0 0.8mm;
+    font-size: 8pt;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: var(--rp-secondary);
+  }
+  .rp-critq {
+    display: block;
+    font-size: 6.8pt;
+    color: var(--rp-ink-2);
+  }
+
+  /* Célula = card do nível (canto recortado, como no app) */
+  .rp-cell {
+    padding: 1.3mm 1.8mm 1.6mm;
+    background: #fff;
+    border: 0.75pt solid var(--rp-line);
+    border-radius: 2.4mm 0 2.4mm 0;
+  }
+  .rp-cellhead {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.3mm;
+  }
+  .rp-desc {
+    display: block;
+    color: var(--rp-ink-2);
+  }
+  .rp-cell.rp-on {
+    border-color: transparent;
+    box-shadow: 0.7mm 0.7mm 0 0 var(--rp-ink);
+  }
+  .rp-cell.rp-on .rp-desc {
+    color: inherit;
+    font-weight: 600;
+  }
+  .rp-cell.rp-on .rp-box {
+    border-color: transparent;
+  }
+  .rp-comment {
+    display: block;
+    font-style: italic;
+    white-space: pre-wrap;
+  }
+  .rp-missing {
+    display: block;
+    padding: 0.6mm 1.2mm;
+    background: var(--rp-primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 6.5pt;
+    border-radius: 1mm;
+  }
+  .rp-unanswered .rp-cell {
+    background: repeating-linear-gradient(135deg, #fff 0 1.4mm, var(--rp-paper-2) 1.4mm 2.8mm);
+    border-style: dashed;
+  }
+
+  .rp-footnote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4mm;
+    margin: 3mm 0 0;
+    font-family: var(--rp-mono);
+    font-size: 5.8pt;
+    letter-spacing: 0.04em;
+    color: var(--rp-muted);
+  }
+  .rp-legend {
+    display: inline-block;
+    width: 3mm;
+    height: 2.4mm;
+    margin-right: 0.8mm;
+    border-radius: 0.8mm 0 0.8mm 0;
+    vertical-align: middle;
+  }
+  .rp-legend-empty {
+    border: 0.75pt dashed var(--rp-muted);
+    background: repeating-linear-gradient(135deg, #fff 0 0.6mm, var(--rp-paper-2) 0.6mm 1.2mm);
+  }
+}

@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RUBRIC, LevelKey } from "@/features/rubric/lib/fll";
+import { RUBRIC, LevelKey, FEEDBACK_SECTIONS, AWARD_OPTIONS } from "@/features/rubric/lib/fll";
 import RubricSheet from "@/features/rubric/components/RubricSheet";
 import FeedbackSheet from "@/features/rubric/components/FeedbackSheet";
 import ScorePanel from "@/features/rubric/components/ScorePanel";
 import TitleBlock from "@/features/rubric/components/TitleBlock";
+import RubricPrintReport from "@/features/rubric/components/RubricPrintReport";
 import Header from "@/components/layout/Header";
 import { ToolScope, ToolTabs, useToolConfirm } from "@/components/stage";
 
@@ -157,6 +158,23 @@ export default function Home() {
           </aside>
         </div>
       </ToolScope>
+      <RubricPrintReport
+        program="FIRST LEGO League Challenge"
+        title="Rubricas"
+        highlight="Inovação & Robô"
+        filePrefix="Rubrica-FLL"
+        rubric={RUBRIC}
+        scores={scores}
+        comments={comments}
+        teamNumber={teamNumber}
+        teamName={teamName}
+        room={room}
+        gearNote="Indicadores com este símbolo contam em dobro para Core Values (25% do Champion's Award)."
+        feedbackSections={FEEDBACK_SECTIONS}
+        feedback={feedback}
+        awardOptions={AWARD_OPTIONS}
+        awards={awards}
+      />
       {dialog}
     </main>
   );

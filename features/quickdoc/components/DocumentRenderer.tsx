@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { DocBlock, DocModel, InlineCell } from "@/features/quickdoc/lib/model";
 import { teamLine } from "@/features/quickdoc/lib/model";
 import { pageMargin, pageSize } from "@/features/quickdoc/lib/pdf";
+import { accentInk, onAccent } from "@/features/quickdoc/lib/theme";
 import "./quickdoc.css";
 
 const MM = 96 / 25.4; // px por mm em CSS
@@ -122,6 +123,8 @@ export function DocumentPaper({ model, variant = "preview" }: { model: DocModel;
   const team = teamLine(model);
   const style = {
     "--qd-accent": model.accent,
+    "--qd-on-accent": onAccent(model.accent),
+    "--qd-accent-ink": accentInk(model.accent),
     width: variant === "preview" ? `${w}mm` : undefined,
     minHeight: variant === "preview" ? `${h}mm` : undefined,
     padding: variant === "preview" ? `${m}mm` : undefined,
@@ -132,25 +135,43 @@ export function DocumentPaper({ model, variant = "preview" }: { model: DocModel;
 
   return (
     <article className="qd-paper" data-size={model.page.size} style={style} aria-label={`Documento: ${model.title}`}>
-      <div className="qd-accent-bar" />
+      {/* Cabeçalho no padrão do Header das ferramentas: papel pontilhado, canto recortado e sombra dura na cor da equipe */}
       <header className="qd-header">
-        {model.team.logo && (
-          // data URL local, sem otimização do next/image
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="qd-logo" src={model.team.logo.dataUrl} alt={team ? `Logotipo de ${team}` : "Logotipo da equipe"} />
-        )}
-        <div style={{ minWidth: 0 }}>
-          <div className="qd-kicker">{model.subtitle}</div>
+        <div className="qd-header-main">
+          <div className="qd-kicker">
+            <span className="qd-dot" aria-hidden /> ROBOSTAGE <i>/</i> QUICKDOC <i>/</i> {model.subtitle}
+          </div>
           <h2 className="qd-title">{model.title}</h2>
-          {team && <div className="qd-team">{team}</div>}
+          {team && <span className="qd-team">{team}</span>}
         </div>
-        {model.blank && <span className="qd-blank-tag">PARA PREENCHER</span>}
+        {(model.team.logo || model.blank) && (
+          <div className="qd-header-side">
+            {model.team.logo && (
+              // data URL local, sem otimização do next/image
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="qd-logo" src={model.team.logo.dataUrl} alt={team ? `Logotipo de ${team}` : "Logotipo da equipe"} />
+            )}
+            {model.blank && <span className="qd-blank-tag">Para preencher</span>}
+          </div>
+        )}
       </header>
-      <div className="qd-meta">{metaCells.length > 0 && <div className="qd-row" style={{ marginBottom: 0 }}>{metaCells.map((c, i) => <Cell key={i} cell={c} />)}</div>}</div>
+      {metaCells.length > 0 && (
+        <div className="qd-meta">
+          {metaCells.map((c, i) => (
+            <Cell key={i} cell={c} />
+          ))}
+        </div>
+      )}
 
       {model.sections.map((s, i) => (
         <section key={i} className="qd-section">
-          <h3 className="qd-section-title">{s.title}</h3>
+          <h3 className="qd-section-title">
+            <span className="qd-section-num">{String(i + 1).padStart(2, "0")}</span>
+            <span className="qd-section-slash" aria-hidden>
+              /
+            </span>
+            {s.title}
+          </h3>
           {s.description && <p className="qd-section-desc">{s.description}</p>}
           {s.blocks.map((b, j) => (
             <Block key={j} block={b} />
@@ -165,7 +186,12 @@ export function DocumentPaper({ model, variant = "preview" }: { model: DocModel;
           ))}
         </div>
       )}
-      <footer className="qd-footer">QuickDoc · RoboStage</footer>
+      <footer className="qd-footer">
+        <span>
+          ROBOSTAGE <i>/</i> QUICKDOC
+        </span>
+        <span>{model.title}</span>
+      </footer>
     </article>
   );
 }

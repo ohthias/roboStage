@@ -2,7 +2,8 @@
 
 import { Eraser, Printer, Settings } from "lucide-react";
 import { ChunkyProgress, InlineAlert, Panel, ProgressRing, ToolBadge, ToolButton, type Tone } from "@/components/stage";
-import { RUBRIC as FLL_RUBRIC, LEVEL_THRESHOLDS, LevelKey, type RubricCategory } from "@/features/rubric/lib/fll";
+import { RUBRIC as FLL_RUBRIC, LevelKey, type RubricCategory } from "@/features/rubric/lib/fll";
+import { classifyAverage as classify } from "@/features/rubric/lib/summary";
 
 interface ScorePanelProps {
   scores: Record<string, LevelKey | undefined>;
@@ -11,14 +12,6 @@ interface ScorePanelProps {
   onPrint: () => void;
   /** Rubrica usada no cálculo. Padrão: FLL Challenge. */
   rubric?: RubricCategory[];
-}
-
-function classify(average: number) {
-  let result = LEVEL_THRESHOLDS[0];
-  for (const t of LEVEL_THRESHOLDS) {
-    if (average >= t.min) result = t;
-  }
-  return result;
 }
 
 // Tons do daisyUI → tons da Stage UI (o "error" vira o vermelho da marca).
@@ -71,7 +64,7 @@ export default function ScorePanel({ scores, comments, onReset, onPrint, rubric 
             Limpar
           </ToolButton>
           <ToolButton variant="primary" icon={<Printer />} onClick={onPrint} className="flex-1">
-            Imprimir / PDF
+            Exportar PDF
           </ToolButton>
         </div>
       }

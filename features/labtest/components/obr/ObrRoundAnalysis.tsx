@@ -5,6 +5,7 @@
 // perigo, mapa de falhas no percurso e painel da sala de resgate.
 // ---------------------------------------------------------------------------
 
+import { OBR_ELEMENT_PRESET, calibrabotHref } from "@/features/labtest/lib/calibra-libraries";
 import { useMemo } from "react";
 import Link from "next/link";
 import {
@@ -31,6 +32,7 @@ import {
   type ObrRoundResult,
 } from "@/features/labtest/lib/obr";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
+import { FAILURE_ELEMENTS } from "@/features/labtest/lib/obr";
 import {
   average,
   buildExecutionRows,
@@ -52,9 +54,12 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 export default function ObrRoundAnalysis({
   entries,
   arena,
+  testId,
 }: {
   entries: TestEntry[];
   arena: Project | null;
+  /** Para o atalho "investigar no CalibraBot" de cada elemento. */
+  testId?: string;
 }) {
   const rounds = useMemo(
     () => entries.filter((e): e is Entry => Boolean(e.obrRound)),
@@ -158,6 +163,18 @@ export default function ObrRoundAnalysis({
       ),
     [rounds, failureSeries],
   );
+  // Falhas por elemento da pista (rodadas antigas não têm o elemento).
+  const allFailures = results.flatMap((r) => r.failures);
+  const totalFailures = allFailures.length;
+  const elementMarked = allFailures.filter((f) => f.element).length;
+  const elementData = FAILURE_ELEMENTS.map((el) => ({
+    id: el.id,
+    name: el.label,
+    value: allFailures.filter((f) => f.element === el.id).length,
+  }))
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value);
+
   const checkpointData = useMemo<CategoryDatum[]>(
     () =>
       [...heat.checkpoints.entries()]
@@ -424,6 +441,44 @@ export default function ObrRoundAnalysis({
               types={["stacked", "bar", "line"]}
               height={200}
             />
+            {elementData.length > 0 && (
+              <div className="card border border-base-300/70 bg-base-100 shadow-sm">
+                <div className="card-body gap-2 p-4">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold">
+                    <TriangleAlert className="size-4 text-warning" />
+                    Onde o robô falha
+                  </h3>
+                  <p className="text-xs text-base-content/55">
+                    Elemento da pista marcado em cada falha ({elementMarked} de {totalFailures} falhas com local).
+                  </p>
+                  <ul className="text-sm">
+                    {elementData.map((row) => (
+                      <li key={row.id} className="flex items-center justify-between gap-2 border-b border-base-200 py-1.5 last:border-0">
+                        <span>{row.name}</span>
+                        <span className="flex items-center gap-3">
+                          <span className="font-mono text-xs">
+                            {row.value} falha(s) · {Math.round((row.value / Math.max(1, rounds.length)) * 100) / 100}/rodada
+                          </span>
+                          {testId && (
+                            <Link
+                              className="link link-primary text-xs"
+                              href={calibrabotHref({
+                                origem: testId,
+                                falha: row.name,
+                                biblioteca: OBR_ELEMENT_PRESET[row.id] ? "obr-resgate" : null,
+                                teste: OBR_ELEMENT_PRESET[row.id] ?? null,
+                              })}
+                            >
+                              Investigar no CalibraBot
+                            </Link>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
             {checkpointData.length > 0 && (
               <CategoryChartPanel
                 icon={TriangleAlert}

@@ -47,6 +47,7 @@ import {
   type HazardKey,
   type ObrDeposit,
   type ObrFailure,
+  FAILURE_ELEMENTS,
   type TileRef,
   type VictimKind,
 } from "@/features/labtest/lib/obr";
@@ -483,6 +484,23 @@ export default function ObrRoundExecution({
                             </option>
                           ),
                         )}
+                      </select>
+                      <select
+                        className="select select-xs w-auto"
+                        aria-label={`Elemento da pista da falha ${i + 1}`}
+                        value={f.element ?? ""}
+                        onChange={(e) =>
+                          updateFailure(i, {
+                            element: (e.target.value || null) as ObrFailure["element"],
+                          })
+                        }
+                      >
+                        <option value="">onde? (opcional)</option>
+                        {FAILURE_ELEMENTS.map((el) => (
+                          <option key={el.id} value={el.id}>
+                            {el.label}
+                          </option>
+                        ))}
                       </select>
                       {arena && (
                         <button

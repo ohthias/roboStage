@@ -232,7 +232,7 @@ const numbers = [
   { value: "+3 mil", label: "escolas representadas" },
 ];
 
-/** LabTest · modo Runs com a rodada da OBR Resgate (ver features/labtest/lib/obr.ts). */
+/** LabTest · modo Competitivo com a rodada da OBR Resgate (ver features/labtest/lib/obr.ts). */
 const runsFeatures: { icon: LucideIcon; text: string }[] = [
   { icon: Clock, text: "Mesmo cronômetro e mesma pontuação do Pontuador" },
   { icon: Mountain, text: "Tentativas por perigo (gangorra, rampa, gap…) viram taxa de sucesso" },
@@ -414,7 +414,7 @@ function NumbersSection() {
 
 /* ================================================== LABTEST · OBR RESGATE */
 
-/** Faixa azul com bordas de pixel: Runs e CalibraBot para a OBR Resgate. */
+/** Faixa azul com bordas de pixel: Competitivo e CalibraBot para a OBR Resgate. */
 function LabTestSection() {
   return (
     <Section tone="secondary" edgeTop="pixel" edgeBottom="pixel" innerClassName="stage-grid-on-color">
@@ -434,7 +434,7 @@ function LabTestSection() {
               </span>
             </h2>
             <p className="mt-6 max-w-2xl text-base leading-7 text-secondary-content/80 sm:text-lg">
-              No LabTest, a OBR Resgate tem dois caminhos: o modo <strong>Runs</strong>, para registrar a
+              No LabTest, a OBR Resgate tem dois caminhos: o modo <strong>Competitivo</strong>, para registrar a
               rodada inteira na arena, e o <strong>CalibraBot</strong>, com testes prontos para os sensores
               e o controle do robô.
             </p>
@@ -502,7 +502,7 @@ function LabTestSection() {
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-dashed border-base-300 px-6 py-4 sm:px-8">
                 <Link href="/labtest#modos" className="inline-flex items-center gap-1 text-sm font-bold text-secondary hover:underline">
-                  Ver o modo Runs <ArrowRight size={14} />
+                  Ver o modo Competitivo <ArrowRight size={14} />
                 </Link>
                 <span className="text-xs text-base-content/50">Liga a rodada a uma arena do Criador de Arenas.</span>
               </div>

@@ -52,6 +52,26 @@ export interface TileRef {
 
 export type FailureKind = "falha" | "desistencia";
 
+/**
+ * Elemento da pista onde a falha aconteceu. Os desafios da mesa entram como
+ * acontecimentos da rodada (e não como protocolos separados).
+ */
+export const FAILURE_ELEMENTS = [
+  { id: "gap", label: "Gap" },
+  { id: "intersecao", label: "Interseção / marcação verde" },
+  { id: "rampa", label: "Rampa" },
+  { id: "obstaculo", label: "Obstáculo" },
+  { id: "irregularidade", label: "Lombada / gangorra / irregularidade" },
+  { id: "perda-linha", label: "Perda de linha" },
+  { id: "deteccao-vitima", label: "Detecção de vítima" },
+  { id: "captura", label: "Captura e transporte" },
+  { id: "area-resgate", label: "Área de resgate" },
+  { id: "outro", label: "Outro" },
+] as const;
+
+export type FailureElement = (typeof FAILURE_ELEMENTS)[number]["id"];
+const FAILURE_ELEMENT_IDS = new Set<string>(FAILURE_ELEMENTS.map((e) => e.id));
+
 export interface ObrFailure {
   /** segundos corridos no round */
   t: number;
@@ -60,6 +80,8 @@ export interface ObrFailure {
   tile: TileRef | null;
   /** checkpoint em que o robô estava (1, 2, 3…), se informado */
   checkpoint: number | null;
+  /** elemento da pista que causou a falha (opcional; rodadas antigas não têm) */
+  element?: FailureElement | null;
 }
 
 export type VictimKind = "viva" | "morta";
@@ -258,6 +280,7 @@ export function normalizeObrResult(raw: unknown): ObrRoundResult | undefined {
           kind: x.kind === "desistencia" ? "desistencia" : "falha",
           tile: readTile(x.tile),
           checkpoint: typeof x.checkpoint === "number" ? int(x.checkpoint, 1, 30) : null,
+          element: typeof x.element === "string" && FAILURE_ELEMENT_IDS.has(x.element) ? (x.element as FailureElement) : null,
         };
       })
     : [];

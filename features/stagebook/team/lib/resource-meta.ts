@@ -56,7 +56,7 @@ export const RESOURCE_META: Record<
 };
 
 export const TEST_MODE_LABEL: Record<string, string> = {
-  runs: "Runs",
+  runs: "Competitivo",
   calibrabot: "Calibrabot",
   individual: "Calibrabot · Motores",
   custom: "Customizado",

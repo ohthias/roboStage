@@ -47,7 +47,7 @@ const PHASE_DOT: Record<RoundPhase, string> = {
 };
 
 /**
- * Barra fixa do cronômetro do round (Pontuador OBR e LabTest · Runs).
+ * Barra fixa do cronômetro do round (Pontuador OBR e LabTest · Competitivo).
  * Mesmo desenho do Timer do Pontuador FLL: relógio `stage-display`,
  * selo da fase em canto recortado, botões do kit ferramenta e barra de progresso.
  */

@@ -5,8 +5,8 @@ import {
   MISSIONS_URL,
 } from "@/lib/data/missions-client";
 import { FE_DEFAULT_MATCH_SECONDS } from "@/features/labtest/lib/future-edition";
-import { getKitPreset } from "@/features/labtest/lib/kit-ia";
-import { getObrPreset } from "@/features/labtest/lib/obr-presets";
+import { getLibrary, getLibraryPreset, librariesFor } from "@/features/labtest/lib/calibra-libraries";
+import { modalitiesForLeague } from "@/features/labtest/competitions/registry";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 
 /* ------------------------------------------------------------------ */
@@ -75,17 +75,28 @@ export interface Competition {
   code?: string;
   teamName?: string | null;
   season?: string | null;
+  /** "participante" ou "interessado" (Ligas e Competições). */
+  relationType?: string;
 }
 
 export interface CustomParam {
   id: string;
   name: string;
+  /** number | boolean | text | select | duration */
   type: string;
   min?: number;
   max?: number;
+  /** Unidade exibida ao lado do valor (cm, %, V…). Número e duração. */
+  unit?: string;
+  /** Valor-alvo (meta). Número e duração. */
+  target?: number;
+  /** Quanto menor, melhor (erro, tempo, desvio…). */
+  lowerIsBetter?: boolean;
+  /** Opções da lista (tipo select). */
+  options?: string[];
 }
 
-export type CalibraMode = "motores" | "giroscópio" | "pid" | "kit-ia" | "obr";
+export type CalibraMode = "motores" | "giroscópio" | "pid" | "biblioteca";
 export type CreateTestMode = "runs" | "calibrabot" | "custom";
 
 /* ------------------------------------------------------------------ */
@@ -127,9 +138,11 @@ type CompetitionRunConfig = {
 };
 
 /** OBR (Olimpíada Brasileira de Robótica), identificada pelo código/nome. */
+/** Liga da OBR com Resgate (os fluxos de rodada são do Resgate; só Artística não conta). */
 export function isObrCompetition(competition?: Competition | null) {
-  const text = `${competition?.code ?? ""} ${competition?.name ?? ""}`;
-  return /\bobr\b|olimp[ií]ada brasileira de rob[oó]tica/i.test(text);
+  return modalitiesForLeague({ code: competition?.code ?? "", name: competition?.name ?? "" }).some(
+    (m) => m.competition.id === "obr" && m.modality.id === "rescue",
+  );
 }
 
 function isFutureEditionCompetition(competition?: Competition | null) {
@@ -144,14 +157,14 @@ const FLL_CHALLENGE: CompetitionRunConfig = {
   modes: [
     {
       value: "missoes",
-      label: "Missões escolhidas",
+      label: "Saídas",
       description: "Você escolhe quais missões entram e em que ordem.",
       missionEndpoint: MISSIONS_URL,
       missionIdPrefix: "M",
     },
     {
       value: "run-completa",
-      label: "Run completa",
+      label: "Round completo",
       description:
         "Todas as missões da temporada já entram. Você só ajusta a ordem.",
       missionEndpoint: MISSIONS_URL,
@@ -276,9 +289,14 @@ export const PID_PARAM_OPTIONS = [
 
 export const CUSTOM_PARAM_TYPES = [
   { value: "number", label: "Numérico" },
+  { value: "duration", label: "Duração" },
   { value: "boolean", label: "Sim / Não" },
+  { value: "select", label: "Lista" },
   { value: "text", label: "Texto" },
 ];
+
+/** Limites do modo Personalizado (os mesmos do servidor). */
+export const CUSTOM_LIMITS = { params: 15, options: 12, optionLength: 40, unitLength: 12 } as const;
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -296,6 +314,8 @@ export function useCreateTest() {
     { id: "competition1", name: "Competição 1" },
     { id: "competition2", name: "Competição 2" },
   ]);
+  /** As ligas da conta já chegaram (com sucesso ou não): antes disso não dá para filtrar. */
+  const [competitionsLoaded, setCompetitionsLoaded] = useState(false);
   const [competition, setCompetition] = useState("");
   const [season, setSeason] = useState("");
   const [missions, setMissions] = useState<AnyMission[]>([]);
@@ -317,10 +337,10 @@ export function useCreateTest() {
   const [giroAnalysis, setGiroAnalysis] = useState<string[]>([]);
   const [pidDistance, setPidDistance] = useState(50);
   const [pidParams, setPidParams] = useState<string[]>([]);
-  const [kitPreset, setKitPresetId] = useState<string>("");
-  const [kitParams, setKitParams] = useState<string[]>([]);
-  const [obrPreset, setObrPresetId] = useState<string>("");
-  const [obrParams, setObrParams] = useState<string[]>([]);
+  /** Biblioteca da liga (FLL Challenge, OBR, FTC…), teste e medições escolhidas. */
+  const [library, setLibraryId] = useState<string>("");
+  const [libPreset, setLibPresetId] = useState<string>("");
+  const [libParams, setLibParams] = useState<string[]>([]);
   /** OBR: arena do Criador de Arenas ligada à rodada (opcional). */
   const [arena, setArena] = useState<Project | null>(null);
 
@@ -339,13 +359,15 @@ export function useCreateTest() {
     fetch("/api/competitions")
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
-        if (Array.isArray(data) && data.length) {
+        if (Array.isArray(data)) {
+          // Lista vazia é resposta válida: a conta não tem ligas ativas.
           setCompetitions(data);
         }
       })
       .catch(() => {
         /* mantém o fallback já definido no estado inicial */
-      });
+      })
+      .finally(() => setCompetitionsLoaded(true));
   }, []);
 
   /* -------------------------------------------------------------- */
@@ -357,6 +379,12 @@ export function useCreateTest() {
   const isFutureEdition = isFutureEditionCompetition(selectedCompetition);
   const isObr = isObrCompetition(selectedCompetition);
   const obrActive = competitions.some(isObrCompetition);
+  /** Bibliotecas liberadas pelas ligas do usuário (FLL Challenge, Future Edition, OBR, FTC). */
+  const libraries = librariesFor(
+    competitions.flatMap((c) =>
+      modalitiesForLeague({ code: c.code ?? "", name: c.name ?? "" }).map((m) => `${m.competition.id}/${m.modality.id}`),
+    ),
+  );
   const runModes = selectedCompetitionConfig?.modes ?? [];
   const [runModeValue, setRunModeValue] = useState("");
   const selectedRunMode =
@@ -603,29 +631,21 @@ export function useCreateTest() {
   function togglePidParam(v: string) {
     setPidParams((a) => (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]));
   }
-  function selectKitPreset(id: string) {
-    setKitPresetId(id);
-    setKitParams(
-      (getKitPreset(id)?.params ?? [])
+  function selectLibrary(id: string) {
+    setLibraryId(id);
+    setLibPresetId("");
+    setLibParams([]);
+  }
+  function selectLibPreset(id: string, libraryId: string = library) {
+    setLibPresetId(id);
+    setLibParams(
+      (getLibraryPreset(libraryId, id)?.params ?? [])
         .filter((param) => param.padrao)
         .map((param) => param.nome),
     );
   }
-  function selectObrPreset(id: string) {
-    setObrPresetId(id);
-    setObrParams(
-      (getObrPreset(id)?.params ?? [])
-        .filter((param) => param.padrao)
-        .map((param) => param.nome),
-    );
-  }
-  function toggleObrParam(name: string) {
-    setObrParams((list) =>
-      list.includes(name) ? list.filter((x) => x !== name) : [...list, name],
-    );
-  }
-  function toggleKitParam(name: string) {
-    setKitParams((list) =>
+  function toggleLibParam(name: string) {
+    setLibParams((list) =>
       list.includes(name) ? list.filter((x) => x !== name) : [...list, name],
     );
   }
@@ -655,6 +675,22 @@ export function useCreateTest() {
   }
   function removeCustomParam(id: string) {
     setCustomParams((p) => p.filter((c) => c.id !== id));
+  }
+  /** Troca todos os parâmetros (modelo pronto ou cópia de outro teste). */
+  function replaceCustomParams(list: Omit<CustomParam, "id">[]): CustomParam[] {
+    const next = list.slice(0, CUSTOM_LIMITS.params).map((p) => ({ ...p, id: uid() }));
+    setCustomParams(next);
+    return next;
+  }
+  function moveCustomParam(id: string, delta: -1 | 1) {
+    setCustomParams((p) => {
+      const i = p.findIndex((c) => c.id === id);
+      const j = i + delta;
+      if (i < 0 || j < 0 || j >= p.length) return p;
+      const next = [...p];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
   }
 
   /* -------------------------------------------------------------- */
@@ -699,9 +735,10 @@ export function useCreateTest() {
           params: pidParams,
         }),
 
-        ...(calibraMode === "kit-ia" && {
-          kitPreset,
-          params: kitParams,
+        ...(calibraMode === "biblioteca" && {
+          biblioteca: library,
+          preset: libPreset,
+          params: libParams,
         }),
       };
     } else {
@@ -732,6 +769,7 @@ export function useCreateTest() {
 
     // runs
     competitions,
+    competitionsLoaded,
     competition,
     setCompetition: handleCompetitionChange,
     season,
@@ -786,20 +824,21 @@ export function useCreateTest() {
     setPidDistance,
     pidParams,
     togglePidParam,
-    kitPreset,
-    selectKitPreset,
-    kitParams,
-    toggleKitParam,
-    obrPreset,
-    selectObrPreset,
-    obrParams,
-    toggleObrParam,
+    libraries,
+    library: getLibrary(library) ? library : "",
+    selectLibrary,
+    libPreset,
+    selectLibPreset,
+    libParams,
+    toggleLibParam,
 
     // custom
     customParams,
     addCustomParam,
     updateCustomParam,
     removeCustomParam,
+    replaceCustomParams,
+    moveCustomParam,
 
     // gerar / preview
     generated,

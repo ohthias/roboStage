@@ -22,9 +22,9 @@ export const FEATURES: {
 }[] = [
   {
     id: "runs",
-    label: "Testes de Runs",
+    label: "Testes competitivos",
     tool: "LabTest",
-    description: "Testes vinculados à competição e à temporada da liga.",
+    description: "Modo Competitivo do LabTest: protocolos da competição e da temporada da liga.",
   },
   {
     id: "calibrabot",
@@ -100,8 +100,8 @@ const PROFILES: Record<ProfileKey, Profile> = {
   },
   ftc: {
     key: "ftc",
-    access: { runs: "soon", calibrabot: "soon", custom: "full", anatix: "soon", quickbrick: "soon" },
-    note: "Temporada BIOBUZZ: arena, montador de estratégia, scouting com a FTCScout, pontuador e cronômetro na página da FTC.",
+    access: { runs: "full", calibrabot: "soon", custom: "full", anatix: "soon", quickbrick: "soon" },
+    note: "Temporada BIOBUZZ: autônomo, pilotagem, ciclos, mecanismos e simulação de partida no Competitivo; arena, estratégia, scouting, pontuador e cronômetro na página da FTC.",
   },
   "obr": {
     key: "obr",
@@ -166,8 +166,10 @@ export function getLeagueAccess(league: {
         detail:
           feature.id === "runs"
             ? profile.key.startsWith("obr") && level === "full"
-              ? "Rodadas com pontuação, falhas no percurso e sala de resgate"
-              : RUNS_DETAIL[level]
+              ? "Resgate (rodadas e experimentos por desafio) e Artística (cenas, sincronização e ensaios)"
+              : profile.key === "ftc" && level === "full"
+                ? "Autônomo, pilotagem, ciclos, mecanismos e simulação de partida"
+                : RUNS_DETAIL[level]
             : feature.description,
       };
     }),

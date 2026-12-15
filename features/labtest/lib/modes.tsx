@@ -5,7 +5,7 @@
 // existentes (Dashboard, View, Form).
 // ---------------------------------------------------------------------------
 
-import { FlaskConical, Gauge, Target, Sparkles, type LucideIcon } from "lucide-react";
+import { FlaskConical, Gauge, Trophy, Sparkles, type LucideIcon } from "lucide-react";
 import type { ModeId } from "@/features/labtest/types";
 
 export type AccentColor = "primary" | "secondary" | "accent" | "info";
@@ -19,11 +19,12 @@ export interface ModeDefinition {
 }
 
 export const LAB_TEST_MODES: Record<ModeId, ModeDefinition> = {
+  // "runs" é o identificador legado do modo Competitivo.
   runs: {
     id: "runs",
-    label: "Runs",
-    description: "Pontuação de missões por round de competição",
-    icon: Target,
+    label: "Competitivo",
+    description: "Testes orientados às competições: missões, rounds, partidas e apresentações",
+    icon: Trophy,
     accent: "primary",
   },
   calibrabot: {

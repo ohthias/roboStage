@@ -4,11 +4,11 @@ import {
   resolveStagebookScope,
 } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
-import { and, eq, lte } from "drizzle-orm";
+import { and, desc, eq, lte, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { folders } from "@/db/schema/notebook";
-import { tests, testExecutions } from "@/db/schema/labtest";
+import { tests, testExecutions, testVersions } from "@/db/schema/labtest";
 import {
   normalizeStatus,
   TEST_REOPEN_DELAY_MS,
@@ -18,6 +18,7 @@ import { ValidationError } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import type { FolderOption } from "@/features/stagebook/types/folders";
 import { buildLabTestViewData } from "@/features/labtest/lib/view-data";
+import { applyPlan, type PlanDraft } from "@/features/labtest/lib/edit-plan";
 
 export async function createTestExecution(input: {
   testId: string;
@@ -123,14 +124,87 @@ export async function getTestEditData(testId: string) {
 
   if (!test) return null;
 
+  const scopeOfTests = creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
+  const [folderOptions, [executionStats], [lastExecution], [versionStats], siblings] = await Promise.all([
+    listFolderOptions(scope),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(testExecutions)
+      .where(eq(testExecutions.testId, testId)),
+    db
+      .select({ at: testExecutions.createdAt })
+      .from(testExecutions)
+      .where(eq(testExecutions.testId, testId))
+      .orderBy(desc(testExecutions.createdAt))
+      .limit(1),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(testVersions)
+      .where(eq(testVersions.testId, testId)),
+    // Nomes dos outros testes do espaço, para avisar de nome repetido.
+    db
+      .select({ name: tests.name })
+      .from(tests)
+      .where(and(ne(tests.id, testId), scopeOfTests))
+      .limit(500),
+  ]);
+
   return {
     test: {
       ...test,
       createdAt: test.createdAt.toISOString(),
       updatedAt: test.updatedAt.toISOString(),
     },
-    folders: await listFolderOptions(scope),
+    folders: folderOptions,
+    stats: {
+      executions: Number(executionStats?.total ?? 0),
+      lastExecutionAt: lastExecution?.at ? lastExecution.at.toISOString() : null,
+      versions: Number(versionStats?.total ?? 0),
+    },
+    otherNames: siblings.map((s) => s.name),
   };
+}
+
+/**
+ * Metas, objetivo e condições. Só mudam a leitura do resultado: as execuções
+ * gravadas continuam iguais. O resto do `config` não é tocado.
+ */
+export async function updateTestPlan(testId: string, draft: PlanDraft) {
+  return runAction(async () => {
+    const scope = await resolveStagebookScope();
+    const whereScope = creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
+
+    const [existing] = await db
+      .select({ mode: tests.mode, config: tests.config, status: tests.status })
+      .from(tests)
+      .where(and(eq(tests.id, testId), whereScope))
+      .limit(1);
+    if (!existing) throw new ValidationError("Teste não encontrado ou sem permissão para editá-lo.");
+    if (normalizeStatus(existing.status) === "cancelado") {
+      throw new ValidationError("Um teste cancelado não pode ter as metas alteradas.");
+    }
+
+    let config: Record<string, unknown>;
+    try {
+      config = applyPlan(existing.mode, existing.config, draft ?? {});
+    } catch (error) {
+      throw new ValidationError(error instanceof Error ? error.message : "Metas inválidas.");
+    }
+
+    // Só grava se o config não mudou desde a leitura (duas abas abertas).
+    const [updated] = await db
+      .update(tests)
+      .set({ config, updatedAt: new Date() })
+      .where(and(eq(tests.id, testId), sql`${tests.config} = ${JSON.stringify(existing.config)}::jsonb`, whereScope))
+      .returning({ id: tests.id });
+    if (!updated) {
+      throw new ValidationError("O teste mudou enquanto você editava. Atualize a página e tente de novo.");
+    }
+
+    revalidatePath(`/dashboard/labtest/${testId}`);
+    revalidatePath(`/dashboard/labtest/${testId}/edit`);
+    return { ok: true as const };
+  });
 }
 
 export async function updateTestCompletion(

@@ -12,11 +12,23 @@ import {
 } from "@/features/labtest/lib/future-edition";
 import { KIT_IA_ID, getKitPreset, type KitPreset } from "@/features/labtest/lib/kit-ia";
 import { OBR_LEAGUE, getObrPreset } from "@/features/labtest/lib/obr-presets";
+import { getLibrary, getLibraryPreset } from "@/features/labtest/lib/calibra-libraries";
+import { getCompetition, getModality, modalitiesForLeague } from "@/features/labtest/competitions/registry";
+import { accessFromLeagues, protocolAllowed } from "@/features/labtest/competitions/access";
+import type { ProtocolDefinition } from "@/features/labtest/core/types";
 import { OBR_EDITION, getObrArena, isObrConfig, validateObrResult } from "@/features/labtest/lib/obr";
 import { calcInputs, computeCalc, isValidCalc } from "@/features/labtest/lib/calc";
 import { sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { folders } from "@/db/schema/notebook";
-import { tests, testExecutions } from "@/db/schema/labtest";
+import { tests, testExecutions, testVersions } from "@/db/schema/labtest";
+import { attachCatalogSnapshot } from "@/features/labtest/competitions/fll/catalog.server";
+import { resolveTestProtocol } from "@/features/labtest/protocols/runtime";
+import {
+  buildProtocolConfig,
+  parseProtocolRecord,
+  readProtocolConfig,
+  type ProtocolTestInput,
+} from "@/features/labtest/protocols/runtime";
 import { revalidatePath } from "next/cache";
 import {
   resolveStagebookScope,
@@ -101,7 +113,17 @@ type CalibrabotObrPayload = {
   obrParams: string[];
 };
 
+/** Teste pronto de uma biblioteca de liga (FLL, OBR, FTC…): só com a liga ativa. */
+type CalibrabotLibraryPayload = {
+  mode: "calibrabot";
+  calibraMode: "biblioteca";
+  biblioteca: string;
+  libPreset: string;
+  libParams: string[];
+};
+
 type CalibrabotPayload =
+  | CalibrabotLibraryPayload
   | CalibrabotMotoresPayload
   | CalibrabotGiroPayload
   | CalibrabotPidPayload
@@ -116,7 +138,27 @@ type CustomParamPayload = {
   description?: string;
   min?: number; // p.min (apenas type === "number")
   max?: number; // p.max (apenas type === "number")
+  unit?: string; // número e duração
+  target?: number; // meta (número e duração)
+  lowerIsBetter?: boolean;
+  options?: string[]; // tipo "select"
 };
+
+const CUSTOM_TYPES = new Set(["number", "duration", "boolean", "select", "text"]);
+const CUSTOM_MAX_PARAMS = 15;
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Opções limpas de uma lista (sem vazias nem repetidas). */
+function cleanOptions(options: unknown): string[] {
+  if (!Array.isArray(options)) return [];
+  const seen = new Set<string>();
+  return options.flatMap((o) => {
+    const v = typeof o === "string" ? o.trim().slice(0, 40) : "";
+    if (!v || seen.has(v.toLowerCase())) return [];
+    seen.add(v.toLowerCase());
+    return [v];
+  });
+}
 
 type CustomPayload = {
   mode: "custom";
@@ -169,6 +211,7 @@ function presetParams(preset: KitPreset, chosen: string[]) {
       ...(param.opcoes ? { opcoes: param.opcoes } : {}),
       ...(param.meta !== undefined ? { meta: param.meta } : {}),
       ...(param.calc ? { calc: param.calc } : {}),
+      ...(param.menorMelhor ? { menorMelhor: true } : {}),
     }));
 }
 
@@ -211,6 +254,24 @@ function buildConfig(input: CreateTestInput) {
           modo: input.motorTestType,
           motores: input.motores,
           ...(pares ? { pares } : {}),
+        };
+      }
+
+      if (input.calibraMode === "biblioteca") {
+        const library = getLibrary(input.biblioteca)!;
+        const preset = getLibraryPreset(input.biblioteca, input.libPreset)!;
+        return {
+          tipo: "biblioteca",
+          biblioteca: library.id,
+          bibliotecaNome: library.nome,
+          liga: library.modalidade,
+          preset: preset.id,
+          presetNome: preset.label,
+          componente: preset.componente,
+          ...(preset.comoMedir?.length ? { comoMedir: preset.comoMedir } : {}),
+          ...(preset.repeticoes ? { repeticoes: preset.repeticoes } : {}),
+          ...(preset.bomSinal ? { bomSinal: preset.bomSinal } : {}),
+          parametros: presetParams(preset, input.libParams),
         };
       }
 
@@ -265,15 +326,23 @@ function buildConfig(input: CreateTestInput) {
 
     case "custom": {
       return {
-        parametros: input.params.map((p) => ({
-          nome: p.name,
-          obrigatorio: p.required ?? false,
-          descricao: p.description ?? "",
-          tipo: p.type,
-          ...(p.type === "number"
-            ? { min: p.min ?? 0, max: p.max ?? 100 }
-            : {}),
-        })),
+        parametros: input.params.map((p) => {
+          const numeric = p.type === "number" || p.type === "duration";
+          const unit = typeof p.unit === "string" ? p.unit.trim().slice(0, 12) : "";
+          return {
+            nome: p.name.trim(),
+            rotulo: p.name.trim(),
+            obrigatorio: p.required ?? false,
+            descricao: (p.description ?? "").slice(0, 200),
+            tipo: p.type,
+            ...(p.type === "number" ? { min: p.min ?? 0, max: p.max ?? 100 } : {}),
+            ...(p.type === "number" && unit ? { unidade: unit } : {}),
+            ...(p.type === "duration" ? { unidade: "s" } : {}),
+            ...(numeric && finite(p.target) ? { meta: p.target } : {}),
+            ...(numeric && p.lowerIsBetter === true ? { menorMelhor: true } : {}),
+            ...(p.type === "select" ? { opcoes: cleanOptions(p.options) } : {}),
+          };
+        }),
       };
     }
   }
@@ -306,6 +375,21 @@ function validateCreateInput(input: CreateTestInput) {
       (!Array.isArray(input.motores) || input.motores.length === 0)
     ) {
       throw new ValidationError("Adicione ao menos um motor.");
+    }
+    if (input.calibraMode === "biblioteca") {
+      const library = getLibrary(input.biblioteca);
+      if (!library) throw new ValidationError("Escolha a biblioteca da liga.");
+      const preset = getLibraryPreset(input.biblioteca, input.libPreset);
+      if (!preset) throw new ValidationError("Escolha um teste da biblioteca.");
+      const valid = new Set(preset.params.map((param) => param.nome));
+      if (
+        !Array.isArray(input.libParams) ||
+        input.libParams.length === 0 ||
+        input.libParams.some((name) => typeof name !== "string" || !valid.has(name))
+      ) {
+        throw new ValidationError("Selecione ao menos uma medição válida do teste.");
+      }
+      return;
     }
     if (input.calibraMode === "obr") {
       const preset = getObrPreset(input.obrPreset);
@@ -351,11 +435,33 @@ function validateCreateInput(input: CreateTestInput) {
   if (
     !Array.isArray(input.params) ||
     input.params.length === 0 ||
-    input.params.some((param) => !param.name.trim()) ||
+    input.params.some((param) => typeof param?.name !== "string" || !param.name.trim()) ||
     new Set(input.params.map((param) => param.name.trim().toLowerCase())).size !==
       input.params.length
   ) {
     throw new ValidationError("Adicione ao menos um parâmetro com nome.");
+  }
+  if (input.params.length > CUSTOM_MAX_PARAMS) {
+    throw new ValidationError(`Use no máximo ${CUSTOM_MAX_PARAMS} parâmetros.`);
+  }
+  for (const p of input.params) {
+    const name = p.name.trim();
+    if (name.length > 50) throw new ValidationError(`O nome "${name.slice(0, 20)}…" passa de 50 caracteres.`);
+    if (!CUSTOM_TYPES.has(p.type)) throw new ValidationError(`Tipo inválido em "${name}".`);
+    if (p.type === "number") {
+      if ((p.min !== undefined && !finite(p.min)) || (p.max !== undefined && !finite(p.max))) {
+        throw new ValidationError(`Mínimo e máximo de "${name}" precisam ser números.`);
+      }
+      if ((p.min ?? 0) > (p.max ?? 100)) throw new ValidationError(`Em "${name}", o mínimo é maior que o máximo.`);
+    }
+    if (p.target !== undefined && p.target !== null && !finite(p.target)) {
+      throw new ValidationError(`A meta de "${name}" precisa ser um número.`);
+    }
+    if (p.type === "select") {
+      const options = cleanOptions(p.options);
+      if (options.length < 2) throw new ValidationError(`A lista "${name}" precisa de pelo menos 2 opções diferentes.`);
+      if (options.length > 12) throw new ValidationError(`A lista "${name}" pode ter no máximo 12 opções.`);
+    }
   }
 }
 
@@ -458,6 +564,34 @@ function validateExecutionResults(
     throw new ValidationError("Preencha ao menos um campo da execução.");
   }
 
+  // Cada valor precisa combinar com o tipo do parâmetro (lista só aceita as
+  // opções configuradas; número respeita mínimo e máximo do Personalizado).
+  if (Array.isArray(config.parametros)) {
+    for (const raw of config.parametros) {
+      if (!raw || typeof raw !== "object") continue;
+      const p = raw as { nome?: unknown; rotulo?: unknown; tipo?: unknown; opcoes?: unknown; min?: unknown; max?: unknown; calc?: unknown };
+      if (typeof p.nome !== "string" || p.calc) continue;
+      const v = results[p.nome];
+      if (isEmpty(v)) continue;
+      const label = typeof p.rotulo === "string" ? p.rotulo : p.nome;
+      if (p.tipo === "select") {
+        const options = Array.isArray(p.opcoes) ? p.opcoes : [];
+        if (typeof v !== "string" || (options.length > 0 && !options.includes(v))) {
+          throw new ValidationError(`Escolha uma opção da lista em "${label}".`);
+        }
+      } else if (p.tipo === "boolean") {
+        if (typeof v !== "boolean") throw new ValidationError(`"${label}" aceita só sim ou não.`);
+      } else if (p.tipo === "text") {
+        if (typeof v !== "string" || v.length > 1000) throw new ValidationError(`Texto inválido em "${label}".`);
+      } else if (p.tipo === "number" || p.tipo === "duration") {
+        if (!finite(v)) throw new ValidationError(`"${label}" precisa ser um número.`);
+        if (p.tipo === "duration" && v < 0) throw new ValidationError(`"${label}" não pode ser negativo.`);
+        if (finite(p.min) && v < p.min) throw new ValidationError(`"${label}" precisa ser no mínimo ${p.min}.`);
+        if (finite(p.max) && v > p.max) throw new ValidationError(`"${label}" precisa ser no máximo ${p.max}.`);
+      }
+    }
+  }
+
   // Parâmetros personalizados marcados como obrigatórios.
   if (Array.isArray(config.parametros)) {
     const missing = config.parametros
@@ -496,9 +630,12 @@ async function userHasFutureEdition(userId: string) {
 }
 
 /** A OBR está entre as ligas/competições do usuário? */
+/** OBR Resgate ativa na conta (uma liga só da Artística não conta). */
 async function userHasObr(userId: string) {
   return (await getUserLeagues(userId)).some((row) =>
-    /\bobr\b|olimp[ií]ada brasileira de rob[oó]tica/i.test(`${row.code} ${row.name}`),
+    modalitiesForLeague({ code: row.code ?? "", name: row.name ?? "" }).some(
+      (m) => m.competition.id === "obr" && m.modality.id === "rescue",
+    ),
   );
 }
 
@@ -530,6 +667,7 @@ async function insertNextExecution(values: {
   results: Record<string, unknown>;
   trainingSessionId: string | null;
   createdBy: string | null;
+  versionId: string | null;
 }) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -554,6 +692,21 @@ async function insertNextExecution(values: {
 /* =========================================================================
  * createTest — action principal, chamada pelo botão "Gerar teste"
  * ========================================================================= */
+
+async function assertFolderInScope(scope: StagebookScope, folderId: string | null | undefined) {
+  if (!folderId) return;
+  const [folder] = await db
+    .select({ id: folders.id })
+    .from(folders)
+    .where(
+      and(
+        eq(folders.id, folderId),
+        scopeWhere(scope, { userId: folders.userId, teamId: folders.teamId }),
+      ),
+    )
+    .limit(1);
+  if (!folder) throw new ValidationError("Pasta inválida ou sem permissão.");
+}
 
 async function createTestRecord(input: CreateTestInput) {
   const scope = await resolveStagebookScope();
@@ -584,23 +737,28 @@ async function createTestRecord(input: CreateTestInput) {
     throw new ValidationError("Ative a liga OBR em Ligas e Competições para criar este teste.");
   }
 
-  if (input.folderId) {
-    const [folder] = await db
-      .select({ id: folders.id })
-      .from(folders)
-      .where(
-        and(
-          eq(folders.id, input.folderId),
-          scopeWhere(scope, { userId: folders.userId, teamId: folders.teamId }),
-        ),
-      )
-      .limit(1);
-
-    if (!folder) throw new ValidationError("Pasta inválida ou sem permissão.");
+  // Bibliotecas de liga: só com a liga (modalidade) entre as do usuário.
+  if (input.mode === "calibrabot" && input.calibraMode === "biblioteca") {
+    const library = getLibrary(input.biblioteca)!;
+    const modalities = new Set(
+      (await getUserLeagues(scope.userId)).flatMap((row) =>
+        modalitiesForLeague({ code: row.code ?? "", name: row.name ?? "" }).map((m) => `${m.competition.id}/${m.modality.id}`),
+      ),
+    );
+    if (!modalities.has(library.modalidade)) {
+      throw new ValidationError(`Ative a liga ${library.nome} em Ligas e Competições para usar esta biblioteca.`);
+    }
   }
+
+  await assertFolderInScope(scope, input.folderId);
 
   const config = buildConfig(input);
   const mode = resolveTestMode(input);
+  // Rounds dos fluxos antigos (Competitivo): mesma regra de ligas dos protocolos.
+  if (mode === "runs") {
+    const protocol = resolveTestProtocol({ mode, config });
+    if (protocol) await assertCompetitiveAccess(scope.userId, protocol);
+  }
 
   // "season: se tiver a da fll registra o nome da temporada em minúsculo"
   const season =
@@ -640,6 +798,108 @@ async function createTestRecord(input: CreateTestInput) {
 
 export async function createTest(input: CreateTestInput) {
   return runAction(() => createTestRecord(input));
+}
+
+/* =========================================================================
+ * createProtocolTest — testes do modo Competitivo criados por um protocolo
+ * do registry (OBR Artística, FTC, experimentos de FLL/OBR). Gravados com o
+ * modo legado "runs" e o protocolo/configuração validados no `config`.
+ * ========================================================================= */
+
+export type CreateProtocolTestInput = ProtocolTestInput & {
+  name: string;
+  description?: string;
+  folderId?: string | null;
+};
+
+/**
+ * Competitivo: só cria teste de liga ativa na conta. Quem acompanha a liga
+ * (interessado) cria só os protocolos de entrada; quem participa, todos.
+ * Testes que já existem não são afetados.
+ */
+async function assertCompetitiveAccess(userId: string, protocol: ProtocolDefinition) {
+  const access = accessFromLeagues(await getUserLeagues(userId))[`${protocol.competition}/${protocol.modality}`];
+  const modality = getModality(protocol.competition, protocol.modality);
+  const name = modality?.name ?? getCompetition(protocol.competition)?.name ?? protocol.competition.toUpperCase();
+  if (!access) {
+    throw new ValidationError(`Ative a liga ${name} em Ligas e Competições para criar testes dela.`);
+  }
+  if (!protocolAllowed(protocol, access)) {
+    throw new ValidationError(
+      `"${protocol.name}" é para quem participa da ${name}. Em Ligas e Competições, marque que você participa da liga.`,
+    );
+  }
+}
+
+async function createProtocolTestRecord(input: CreateProtocolTestInput) {
+  const scope = await resolveStagebookScope();
+  const name = String(input.name ?? "").trim();
+  if (!name) throw new ValidationError("Informe um nome para o teste.");
+  if (name.length > 100) throw new ValidationError("O nome deve ter no máximo 100 caracteres.");
+  const description = String(input.description ?? "").trim();
+  if (description.length > 200) throw new ValidationError("A descrição deve ter no máximo 200 caracteres.");
+
+  const { protocol, config } = buildProtocolConfig(input, attachCatalogSnapshot);
+  await assertCompetitiveAccess(scope.userId, protocol);
+  await assertFolderInScope(scope, input.folderId);
+
+  // Estratégia: os testes comparados precisam estar no mesmo espaço e ser da
+  // mesma competição/modalidade (nada atravessa escopos).
+  if (config.compare) {
+    const ids = [...new Set(config.compare.groups.flatMap((g) => g.testIds))];
+    const rows = await db
+      .select({ id: tests.id, mode: tests.mode, config: tests.config })
+      .from(tests)
+      .where(and(inArray(tests.id, ids), creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId })));
+    const ok = new Set(
+      rows
+        .filter((row) => {
+          const p = resolveTestProtocol(row);
+          return p && p.competition === protocol.competition && p.modality === protocol.modality && !p.compares;
+        })
+        .map((row) => row.id),
+    );
+    if (ids.some((id) => !ok.has(id))) {
+      throw new ValidationError("Algum teste comparado não existe, é de outra competição ou está fora deste espaço.");
+    }
+  }
+
+  const [created] = await db
+    .insert(tests)
+    .values({
+      userId: scope.userId,
+      teamId: scope.type === "team" ? scope.teamId : null,
+      folderId: input.folderId ?? null,
+      name,
+      description: description || null,
+      mode: "runs",
+      // A temporada do regulamento fica em `config.ruleset`: a coluna `season`
+      // é lida como temporada da FLL em várias telas antigas.
+      season: null,
+      status: "planejamento",
+      config,
+    })
+    .returning();
+
+  if (created.teamId) {
+    await recordTeamActivity({
+      teamId: created.teamId,
+      actorId: scope.userId,
+      verb: "test.created",
+      entityType: "test",
+      entityId: created.id,
+      data: { name: created.name, protocol: protocol.name },
+    });
+  }
+
+  revalidatePath("/dashboard/labtest");
+  revalidatePath("/dashboard/labtest/competitivo");
+  revalidatePath("/dashboard/folders", "layout");
+  return created;
+}
+
+export async function createProtocolTest(input: CreateProtocolTestInput) {
+  return runAction(() => createProtocolTestRecord(input));
 }
 
 /* =========================================================================
@@ -771,7 +1031,29 @@ export async function createTestExecution(input: {
     let results = input.results ?? {};
     const ownedConfig = owned.config as Record<string, unknown>;
 
-    if (ownedConfig.edition === FE_EDITION) {
+    const protocolConfig = readProtocolConfig(ownedConfig);
+    if (protocolConfig) {
+      // Protocolo do Competitivo: só o pacote `protocol`, validado contra a
+      // configuração congelada do teste (placar recalculado no servidor).
+      const extra = Object.keys(results).filter((key) => key !== "protocol");
+      if (extra.length > 0) throw new ValidationError("Tentativa inválida: campos desconhecidos.");
+      const record = parseProtocolRecord(protocolConfig, results.protocol);
+      // Mesmo toque/envio repetido (rede lenta, duplo clique): não grava duas vezes.
+      if (record.clientKey) {
+        const [dup] = await db
+          .select({ id: testExecutions.id })
+          .from(testExecutions)
+          .where(
+            and(
+              eq(testExecutions.testId, input.testId),
+              sql`${testExecutions.results} -> 'protocol' ->> 'clientKey' = ${record.clientKey}`,
+            ),
+          )
+          .limit(1);
+        if (dup) throw new ValidationError("Esta tentativa já foi salva.");
+      }
+      results = { protocol: record };
+    } else if (ownedConfig.edition === FE_EDITION) {
       await validateFutureEditionResults(results);
     } else if (isObrConfig(ownedConfig)) {
       // Rodada OBR: só o pacote `obrRound`, coerente e com o placar recalculado.
@@ -819,12 +1101,22 @@ export async function createTestExecution(input: {
       ? await db.select().from(testExecutions).where(eq(testExecutions.testId, owned.id))
       : [];
 
+    // Versão do experimento vigente: a execução fica presa às condições em
+    // que foi feita, mesmo que o robô mude depois.
+    const [currentVersion] = await db
+      .select({ id: testVersions.id })
+      .from(testVersions)
+      .where(eq(testVersions.testId, owned.id))
+      .orderBy(desc(testVersions.number))
+      .limit(1);
+
     const created = await insertNextExecution({
       testId: input.testId,
       notes: input.notes ?? null,
       results,
       trainingSessionId,
       createdBy: operatorId,
+      versionId: currentVersion?.id ?? null,
     });
 
     if (owned.teamId) {

@@ -185,7 +185,7 @@ export function RunsSection({
         <div>
           <FieldLabel>Modo</FieldLabel>
           <Segmented
-            label="Modo da run"
+            label="Protocolo"
             value={runMode}
             options={runModes}
             onChange={(v) => {
@@ -343,7 +343,7 @@ export function RunsSection({
               {filtered.length === 0 && (
                 <li className="px-3 py-6 text-center text-xs text-base-content/45">
                   {availableMissions.length === 0
-                    ? "Todas as missões já estão na run."
+                    ? "Todas as missões já estão na saída."
                     : "Nenhuma missão encontrada."}
                 </li>
               )}
@@ -354,7 +354,7 @@ export function RunsSection({
           <section aria-labelledby="run-title" className="min-w-0">
             <div className="mb-2 flex items-baseline justify-between">
               <h3 id="run-title" className="text-sm font-medium">
-                {strategyOnly ? "Sua estratégia" : "Sua run"}
+                {strategyOnly ? "Sua estratégia" : "Sua saída"}
               </h3>
               <span className="font-mono text-xs text-base-content/45">
                 {chosenCount} na ordem

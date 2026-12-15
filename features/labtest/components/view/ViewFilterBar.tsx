@@ -10,6 +10,7 @@ import {
   DEFAULT_FILTERS,
   RANGE_LABEL,
   presetsFor,
+  type ViewPreset,
   activeFilterCount,
   type ViewFilters,
   type ViewMetric,
@@ -45,8 +46,11 @@ export function ViewFilterBar({
   onPreset,
   presetsOpenRef,
   isFll = false,
+  extraPresets = [],
 }: {
   isFll?: boolean;
+  /** Painéis prontos da competição/modo do teste (aparecem primeiro). */
+  extraPresets?: ViewPreset[];
   filters: ViewFilters;
   onChange: (f: ViewFilters) => void;
   metrics: ViewMetric[];
@@ -226,7 +230,7 @@ export function ViewFilterBar({
             <li className="px-2 pb-1.5 pt-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-base-content/45">
               Monta o painel e ajusta os filtros
             </li>
-            {presetsFor(isFll).map((p) => (
+            {[...extraPresets, ...presetsFor(isFll)].map((p) => (
               <li key={p.key}>
                 <button
                   type="button"

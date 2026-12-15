@@ -1,16 +1,17 @@
 "use client";
 
-import { Home, Radio } from "lucide-react";
+import { Home, Radio, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Segmented } from "@/components/stage/tool/Tool";
 
-type Tab = "geral" | "anatix";
+type Tab = "geral" | "competitivo" | "anatix";
 const HREF: Record<Tab, string> = {
   geral: "/dashboard/labtest",
+  competitivo: "/dashboard/labtest/competitivo",
   anatix: "/dashboard/labtest/anatix",
 };
 
-/** Abas do LabTest: testes gerais e laboratórios Anatix (telemetria ao vivo). */
+/** Abas do LabTest: testes gerais, competições (Competitivo) e laboratórios Anatix. */
 export function LabTestTabs({
   active,
   counts,
@@ -24,7 +25,7 @@ export function LabTestTabs({
       label="Modo"
       value={active}
       onChange={(v) => {
-        const tab = v === "anatix" ? "anatix" : "geral";
+        const tab: Tab = v === "anatix" || v === "competitivo" ? v : "geral";
         router.push(HREF[tab], { scroll: false });
       }}
       options={[
@@ -38,6 +39,17 @@ export function LabTestTabs({
             </span>
           ),
           title: "Geral",
+        },
+        {
+          value: "competitivo",
+          icon: (
+            <span className="inline-flex items-center gap-1">
+              <Trophy size={14} />
+              Competitivo
+              {counts?.competitivo != null ? ` (${counts.competitivo})` : ""}
+            </span>
+          ),
+          title: "Competitivo",
         },
         {
           value: "anatix",

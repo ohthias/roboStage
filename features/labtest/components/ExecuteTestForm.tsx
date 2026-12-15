@@ -24,7 +24,7 @@ import {
   ToolBadge,
   ToolButton,
 } from "@/components/stage/tool/Tool";
-import { Code, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { Highlight, Kbd } from "@/components/stage/core/Typography";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
@@ -44,7 +44,7 @@ import {
   FLL_PRECISION_ID,
 } from "@/features/labtest/lib/fll-run-score";
 import { FieldValueInput } from "./FieldValueInput";
-import { computeCalc } from "@/features/labtest/lib/calc";
+import { computeCalc, describeCalc } from "@/features/labtest/lib/calc";
 import { LabTestModels } from "./LabTestModels";
 
 import { unwrapAction } from "@/lib/action-result";
@@ -101,7 +101,7 @@ function contextLine(
   const c = config ?? {};
   if (mode === "runs") {
     const parts = [season ? season.toUpperCase() : null];
-    if (c.runMode === "run-completa") parts.push("Run completa");
+    if (c.runMode === "run-completa") parts.push("Round completo");
     parts.push(`${fieldCount} ${fieldCount === 1 ? "missão" : "missões"}`);
     return parts.filter(Boolean).join(" · ");
   }
@@ -109,6 +109,8 @@ function contextLine(
     return `Motores · ${c.modo === "duplas" ? "duplas" : "individual"}`;
   if (c.tipo === "giroscopio")
     return `Giroscópio · ângulo alvo ${c.anguloAlvo ?? "?"}°`;
+  if (c.tipo === "biblioteca")
+    return `${typeof c.bibliotecaNome === "string" ? c.bibliotecaNome : "Biblioteca"} · ${typeof c.presetNome === "string" ? c.presetNome : "teste"}`;
   if (c.tipo === "obr")
     return `OBR Resgate · ${typeof c.presetNome === "string" ? c.presetNome : "teste"}`;
   if (c.tipo === "kit-ia")
@@ -438,7 +440,7 @@ export default function ExecuteTestForm({
                 <ToolBadge tone="primary">auto</ToolBadge>
               </div>
               <span className="text-[11px] text-base-content/50">
-                Fórmula <Code>{f.calc}</Code>
+                Calculado: {describeCalc(f.calc, (k) => fields.find((x) => x.fieldKey === k)?.label ?? k)}
               </span>
               </div>
             ) : (
@@ -488,6 +490,24 @@ export default function ExecuteTestForm({
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
           <div className="flex flex-col gap-5">
+            {Array.isArray(config?.comoMedir) && config.comoMedir.length > 0 && (
+              <details className="rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/40 px-4 py-3" open={nextExecutionNumber === 1}>
+                <summary className="cursor-pointer text-sm font-semibold">
+                  Como medir{typeof config.repeticoes === "number" ? ` · ${config.repeticoes} execuções recomendadas` : ""}
+                </summary>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] text-base-content/70">
+                  {(config.comoMedir as unknown[]).filter((x): x is string => typeof x === "string").map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
+                {typeof config.bomSinal === "string" && (
+                  <p className="mt-2 text-xs text-base-content/60">
+                    <span className="font-semibold">Pronto quando:</span> {config.bomSinal}
+                  </p>
+                )}
+              </details>
+            )}
+
             {isFllRuns && catalogError && (
               <InlineAlert type="error" title="Missões não carregadas">
                 Não foi possível carregar as missões da temporada. Recarregue a página.

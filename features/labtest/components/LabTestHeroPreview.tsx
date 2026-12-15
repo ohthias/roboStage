@@ -9,7 +9,7 @@ const chartPath =
 const metrics = [
   { label: "Consistência", value: "94.2%", change: "+4.8%" },
   { label: "Precisão", value: "91.8%", change: "+3.2%" },
-  { label: "Melhor run", value: "18.4s", change: "-1.6s" },
+  { label: "Melhor saída", value: "18.4s", change: "-1.6s" },
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;

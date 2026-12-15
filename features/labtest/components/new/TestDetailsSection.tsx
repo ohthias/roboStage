@@ -24,7 +24,7 @@ export function TestDetailsSection({
           id="test-name"
           type="text"
           className="input w-full"
-          placeholder="ex: Run completa — qualificatória"
+          placeholder="ex: Round completo — qualificatória"
           value={testName}
           maxLength={100}
           required

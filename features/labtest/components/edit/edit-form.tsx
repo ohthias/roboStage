@@ -5,15 +5,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowUpRight,
   Check,
+  CircleCheck,
   Folder,
   FolderOpen,
   FolderTree,
+  GitBranch,
+  History,
   IdCard,
   Loader2,
-  RotateCcw,
+  Lock,
+  Play,
   Search,
   Tags,
+  Target,
+  Trash2,
+  TriangleAlert,
   Undo2,
 } from "lucide-react";
 import {
@@ -25,7 +33,7 @@ import {
   ToolInput,
 } from "@/components/stage/tool/Tool";
 import { kit } from "@/components/stage/tool/kit-classes";
-import { FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { Highlight, Kbd } from "@/components/stage/core/Typography";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 
 import { useToast } from "@/components/providers/ToastContext";
@@ -33,21 +41,24 @@ import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { folderColorStyles } from "@/features/stagebook/lib/folder-colors";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
-import {
-  updateTestCompletion,
-  updateTestDetails,
-} from "@/features/labtest/actions/labtest";
-import { updateTestStatus } from "@/features/labtest/actions/create";
+import { updateTestDetails, updateTestPlan } from "@/features/labtest/actions/labtest";
+import { deleteTest } from "@/features/labtest/actions/create";
 import type { FolderOption as EditFolderOption } from "@/features/stagebook/types/folders";
 import { CharCount, FieldLabel } from "../new/FormBits";
+import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import {
-  normalizeStatus,
-  TEST_REOPEN_DELAY_MS,
-} from "@/features/labtest/lib/catalog";
-import { statusBadge } from "@/features/labtest/components/shared";
+  planChanges,
+  planDraftError,
+  type ConfigFact,
+  type EditablePlan,
+  type PlanDraft,
+} from "@/features/labtest/lib/edit-plan";
+import { initialPlanDraft, PlanSection } from "./PlanSection";
+import { StatusSection } from "./StatusSection";
 
 import { unwrapAction } from "@/lib/action-result";
-type EditableTest = {
+
+export type EditableTest = {
   id: string;
   name: string;
   description: string | null;
@@ -61,35 +72,40 @@ type EditableTest = {
   configSummary: string;
 };
 
+export type EditStats = {
+  executions: number;
+  lastExecutionAt: string | null;
+  versions: number;
+};
+
 const dateFmt = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "short",
   year: "numeric",
 });
-const dateTimeFmt = new Intl.DateTimeFormat("pt-BR", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 /** Bloco numerado do formulário — Panel do kit com dica abaixo do título. */
 function Section({
+  id,
   n,
   icon,
   title,
   hint,
+  changed,
+  aside,
   children,
 }: {
+  id: string;
   n: number;
   icon: React.ReactNode;
   title: string;
-  hint?: string;
+  hint?: React.ReactNode;
+  changed?: boolean;
+  aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="motion-safe:animate-rise" style={{ animationDelay: `${(n - 1) * 60}ms` }}>
+    <div id={id} className="scroll-mt-24 motion-safe:animate-rise" style={{ animationDelay: `${(n - 1) * 60}ms` }}>
       <Panel
         icon={icon}
         title={
@@ -97,6 +113,15 @@ function Section({
             <span className="font-mono text-[11px] text-base-content/40">{String(n).padStart(2, "0")}</span>
             {title}
           </span>
+        }
+        actions={
+          changed ? (
+            <ToolBadge tone="warning" dot>
+              Alterado
+            </ToolBadge>
+          ) : (
+            aside
+          )
         }
       >
         {hint && <p className="-mt-1 mb-3 text-xs text-base-content/55">{hint}</p>}
@@ -114,10 +139,7 @@ function FolderGlyph({ icon, color }: { icon: string | null; color: string | nul
   const colored = folderColorStyles(color);
   if (icon) {
     return (
-      <span
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
-        style={colored?.tile}
-      >
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={colored?.tile}>
         <DocIcon value={icon} size={17} />
       </span>
     );
@@ -134,16 +156,26 @@ function FolderGlyph({ icon, color }: { icon: string | null; color: string | nul
   );
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 export function EditTestForm({
   test,
   folders,
   initialTags,
   initialMilestone,
+  stats = { executions: 0, lastExecutionAt: null, versions: 0 },
+  otherNames = [],
+  plan = null,
+  lockedFacts = [],
 }: {
   test: EditableTest;
   folders: EditFolderOption[];
   initialTags: TagDTO[];
   initialMilestone: MilestoneDTO | null;
+  stats?: EditStats;
+  otherNames?: string[];
+  plan?: EditablePlan;
+  lockedFacts?: ConfigFact[];
 }) {
   const router = useRouter();
   const { addToast } = useToast();
@@ -154,29 +186,66 @@ export function EditTestForm({
   const [folderQuery, setFolderQuery] = useState("");
   const [tagCount, setTagCount] = useState(initialTags.length);
   const [status, setStatus] = useState(test.status);
-  const [completedAt, setCompletedAt] = useState(test.completedAt);
-  const [reopenedAt, setReopenedAt] = useState(test.reopenedAt);
-  const [now, setNow] = useState(() => Date.now());
-  const [confirmReopen, setConfirmReopen] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [confirmationName, setConfirmationName] = useState("");
-  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
+  const [planDraft, setPlanDraft] = useState<PlanDraft>(() => initialPlanDraft(plan));
 
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
-  const [statusSaving, startStatusSaving] = useTransition();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteName, setDeleteName] = useState("");
+  const [deleting, startDeleting] = useTransition();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const modKey = useModKey();
 
-  const dirty =
-    name.trim() !== test.name ||
-    description.trim() !== (test.description ?? "") ||
-    folderId !== test.folderId;
-
-  const nameError = !name.trim() ? "Informe um nome para o teste." : null;
+  const isCancelled = normalizeStatus(status) === "cancelado";
   const currentFolder = folders.find((f) => f.id === folderId) ?? null;
+  const originalFolder = folders.find((f) => f.id === test.folderId) ?? null;
   // Pasta apagada ou de outro espaço: mostra como "sem pasta".
   const folderMissing = Boolean(folderId) && !currentFolder;
+
+  const nameChanged = name.trim() !== test.name;
+  const descriptionChanged = description.trim() !== (test.description ?? "");
+  const folderChanged = folderId !== test.folderId;
+  const planChanged = useMemo(() => planChanges(plan, planDraft), [plan, planDraft]);
+  const planProblem = planDraftError(plan, planDraft);
+
+  const changes: { key: string; label: string; detail?: string; undo: () => void }[] = [
+    ...(nameChanged
+      ? [{ key: "name", label: "Nome", detail: `${test.name} → ${name.trim() || "—"}`, undo: () => setName(test.name) }]
+      : []),
+    ...(descriptionChanged
+      ? [{ key: "description", label: "Descrição", undo: () => setDescription(test.description ?? "") }]
+      : []),
+    ...(folderChanged
+      ? [
+          {
+            key: "folder",
+            label: "Pasta",
+            detail: `${originalFolder?.label ?? "Sem pasta"} → ${currentFolder?.label ?? "Sem pasta"}`,
+            undo: () => setFolderId(test.folderId),
+          },
+        ]
+      : []),
+    ...(planChanged.length
+      ? [
+          {
+            key: "plan",
+            label: plan?.kind === "protocol" ? "Metas e plano" : "Metas",
+            detail: planChanged.join(", "),
+            undo: () => setPlanDraft(initialPlanDraft(plan)),
+          },
+        ]
+      : []),
+  ];
+  const dirty = changes.length > 0;
+
+  const nameError = !name.trim() ? "Informe um nome para o teste." : null;
+  const duplicateName = useMemo(() => {
+    const n = name.trim().toLocaleLowerCase("pt-BR");
+    return n && n !== test.name.toLocaleLowerCase("pt-BR")
+      ? otherNames.some((o) => o.trim().toLocaleLowerCase("pt-BR") === n)
+      : false;
+  }, [name, otherNames, test.name]);
 
   const filteredFolders = useMemo(() => {
     const q = folderQuery.trim().toLowerCase();
@@ -184,81 +253,6 @@ export function EditTestForm({
   }, [folders, folderQuery]);
 
   const backHref = `/dashboard/labtest/${test.id}`;
-  const isCompleted = normalizeStatus(status) === "concluido";
-  const isCancelled = normalizeStatus(status) === "cancelado";
-  const completedOn = completedAt ? new Date(completedAt) : null;
-  const reopenAvailableAt = completedOn
-    ? new Date(completedOn.getTime() + TEST_REOPEN_DELAY_MS)
-    : null;
-  const canReopen = Boolean(reopenAvailableAt && now >= reopenAvailableAt.getTime());
-
-  useEffect(() => {
-    if (!isCompleted) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [isCompleted]);
-
-  const changeLifecycle = (action: "complete" | "reopen") => {
-    setLifecycleError(null);
-    startStatusSaving(async () => {
-      try {
-        const updated = unwrapAction(
-          await updateTestCompletion(
-            test.id,
-            action,
-            action === "reopen" ? confirmationName : undefined,
-          ),
-        );
-        setStatus(updated.status);
-        setCompletedAt(updated.completedAt?.toISOString() ?? null);
-        setReopenedAt(updated.reopenedAt?.toISOString() ?? null);
-        setConfirmReopen(false);
-        setConfirmationName("");
-        addToast(
-          action === "complete" ? "Teste concluído. Novos lançamentos bloqueados." : "Teste reaberto.",
-          "success",
-        );
-        router.refresh();
-      } catch (err) {
-        setLifecycleError(
-          err instanceof Error ? err.message : "Não foi possível atualizar o estado do teste.",
-        );
-      }
-    });
-  };
-
-  const changeStatus = (nextStatus: string) => {
-    setLifecycleError(null);
-    startStatusSaving(async () => {
-      try {
-        const updated = unwrapAction(await updateTestStatus(test.id, nextStatus));
-        setStatus(updated.status);
-        setCompletedAt(updated.completedAt?.toISOString() ?? null);
-        setReopenedAt(updated.reopenedAt?.toISOString() ?? null);
-        setConfirmCancel(false);
-        addToast(
-          nextStatus === "cancelado"
-            ? "Teste cancelado. O estado foi bloqueado."
-            : `Estado atualizado: ${statusBadge(updated.status).label}.`,
-          "success",
-        );
-        router.refresh();
-      } catch (err) {
-        setLifecycleError(
-          err instanceof Error ? err.message : "Não foi possível atualizar o estado do teste.",
-        );
-      }
-    });
-  };
-
-  const selectStatus = (nextStatus: string) => {
-    if (nextStatus === "cancelado") {
-      setLifecycleError(null);
-      setConfirmCancel(true);
-      return;
-    }
-    changeStatus(nextStatus);
-  };
 
   // Sair da página com alterações pendentes pede confirmação do navegador.
   useEffect(() => {
@@ -277,23 +271,45 @@ export function EditTestForm({
       document.getElementById("test-name")?.focus();
       return;
     }
+    if (planChanged.length && planProblem) {
+      setError(planProblem);
+      document.getElementById("plano")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     startSaving(async () => {
       try {
-        unwrapAction(await updateTestDetails(test.id, {
-          name,
-          description,
-          folderId: folderMissing ? null : folderId,
-        }));
+        // Metas primeiro: é onde a validação mais pode recusar. As duas
+        // gravações são idempotentes, então tentar de novo é seguro.
+        if (planChanged.length) unwrapAction(await updateTestPlan(test.id, planDraft));
+        if (nameChanged || descriptionChanged || folderChanged) {
+          unwrapAction(
+            await updateTestDetails(test.id, {
+              name,
+              description,
+              folderId: folderMissing ? null : folderId,
+            }),
+          );
+        }
         addToast("Teste atualizado.", "success");
         router.push(backHref);
         router.refresh();
       } catch (err) {
         const raw = err instanceof Error ? err.message : "";
-        setError(
-          !raw || /failed to fetch|network/i.test(raw)
-            ? "Sem conexão com o servidor. Tente de novo."
-            : raw,
-        );
+        setError(!raw || /failed to fetch|network/i.test(raw) ? "Sem conexão com o servidor. Tente de novo." : raw);
+      }
+    });
+  };
+
+  const handleDelete = () => {
+    setDeleteError(null);
+    startDeleting(async () => {
+      try {
+        unwrapAction(await deleteTest(test.id));
+        addToast("Teste excluído.", "success");
+        router.push("/dashboard/labtest");
+        router.refresh();
+      } catch (err) {
+        setDeleteError(err instanceof Error ? err.message : "Não foi possível excluir o teste.");
       }
     });
   };
@@ -311,16 +327,17 @@ export function EditTestForm({
       icon={saving ? <Loader2 className="animate-spin" /> : <Check />}
       aria-keyshortcuts="Control+Enter Meta+Enter"
     >
-      {saving ? "Salvando…" : "Salvar alterações"}
+      {saving ? "Salvando…" : dirty ? `Salvar ${plural(changes.length, "alteração", "alterações")}` : "Salvar alterações"}
     </ToolButton>
   );
 
   const folderRow = (
     id: string | null,
     label: string,
-    opts: { color?: string | null; icon?: string | null; depth?: number } = {},
+    opts: { color?: string | null; icon?: string | null } = {},
   ) => {
     const active = folderId === id;
+    const original = test.folderId === id;
     return (
       <li key={id ?? "none"}>
         <button
@@ -340,11 +357,24 @@ export function EditTestForm({
             <FolderGlyph icon={opts.icon ?? null} color={opts.color ?? null} />
           )}
           <span className="min-w-0 flex-1 truncate">{label}</span>
+          {original && !active && <span className="text-[11px] font-normal text-base-content/40">atual</span>}
           {active && <Check className="size-4 shrink-0 text-primary motion-safe:animate-pop" />}
         </button>
       </li>
     );
   };
+
+  const sections = [
+    { id: "identificacao", label: "Identificação", changed: nameChanged || descriptionChanged },
+    { id: "pasta", label: "Pasta", changed: folderChanged },
+    ...(plan ? [{ id: "plano", label: plan.kind === "protocol" ? "Metas e plano" : "Metas", changed: planChanged.length > 0 }] : []),
+    { id: "tags", label: "Tags e marco", changed: false },
+    { id: "estado", label: "Estado", changed: false },
+    { id: "configuracao", label: "Configuração", changed: false },
+    { id: "excluir", label: "Excluir", changed: false },
+  ];
+  let n = 0;
+  const next = () => ++n;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 md:px-8 lg:pb-12">
@@ -359,7 +389,7 @@ export function EditTestForm({
           {test.season && <ToolBadge className="font-mono uppercase">{test.season}</ToolBadge>}
           {dirty ? (
             <ToolBadge tone="warning" dot>
-              Alterações não salvas
+              {plural(changes.length, "alteração não salva", "alterações não salvas")}
             </ToolBadge>
           ) : (
             <ToolBadge tone="success" dot>
@@ -373,17 +403,40 @@ export function EditTestForm({
             teste
           </Highlight>
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-base-content/60">
-          Mude os dados do teste, as tags e o estado. A{" "}
-          <Highlight variant="marker">configuração continua igual</Highlight>, para não afetar as execuções já
+        <p className="mt-2 max-w-2xl text-sm text-base-content/60">
+          Ajuste nome, pasta{plan ? ", metas" : ""}, tags e estado. A{" "}
+          <Highlight variant="marker">configuração continua igual</Highlight>, para não mudar as execuções já
           registradas.
         </p>
+        <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-base-content/60">
+          <div className="flex items-center gap-1.5">
+            <Play className="size-3.5 text-base-content/40" />
+            <dt className="sr-only">Execuções</dt>
+            <dd>{stats.executions === 0 ? "Nenhuma execução" : plural(stats.executions, "execução", "execuções")}</dd>
+          </div>
+          {stats.lastExecutionAt && (
+            <div className="flex items-center gap-1.5">
+              <History className="size-3.5 text-base-content/40" />
+              <dt>Última</dt>
+              <dd>{dateFmt.format(new Date(stats.lastExecutionAt))}</dd>
+            </div>
+          )}
+          <div className="flex items-center gap-1.5">
+            <GitBranch className="size-3.5 text-base-content/40" />
+            <dt className="sr-only">Versões</dt>
+            <dd>{stats.versions === 0 ? "Sem versões" : plural(stats.versions, "versão", "versões")}</dd>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <dt>Criado em</dt>
+            <dd>{dateFmt.format(new Date(test.createdAt))}</dd>
+          </div>
+        </dl>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex flex-col gap-6">
           {/* Identificação */}
-          <Section n={1} icon={<IdCard />} title="Identificação">
+          <Section id="identificacao" n={next()} icon={<IdCard />} title="Identificação" changed={nameChanged || descriptionChanged}>
             <div className="flex flex-col gap-5">
               <div>
                 <FieldLabel htmlFor="test-name" aside={<CharCount value={name} max={100} />}>
@@ -393,6 +446,7 @@ export function EditTestForm({
                   id="test-name"
                   type="text"
                   aria-invalid={Boolean(error && nameError)}
+                  aria-describedby={duplicateName ? "test-name-duplicate" : undefined}
                   className={`${fieldClass} h-9 ${error && nameError ? "border-error focus:border-error focus:ring-error/20" : ""}`}
                   value={name}
                   maxLength={100}
@@ -403,14 +457,16 @@ export function EditTestForm({
                     setError(null);
                   }}
                 />
+                {duplicateName && (
+                  <p id="test-name-duplicate" className="mt-1.5 flex items-center gap-1.5 text-xs text-warning">
+                    <TriangleAlert className="size-3.5" />
+                    Já existe outro teste com esse nome. Dá para salvar, mas fica difícil achar depois.
+                  </p>
+                )}
               </div>
               <div>
-                <FieldLabel
-                  htmlFor="test-description"
-                  aside={<CharCount value={description} max={200} />}
-                >
-                  Descrição{" "}
-                  <span className="font-normal text-base-content/45">(opcional)</span>
+                <FieldLabel htmlFor="test-description" aside={<CharCount value={description} max={200} />}>
+                  Descrição <span className="font-normal text-base-content/45">(opcional)</span>
                 </FieldLabel>
                 <textarea
                   id="test-description"
@@ -427,10 +483,12 @@ export function EditTestForm({
 
           {/* Pasta */}
           <Section
-            n={2}
+            id="pasta"
+            n={next()}
             icon={<FolderTree />}
             title="Pasta"
             hint="Guarde o teste junto com as páginas e quadros do mesmo assunto."
+            changed={folderChanged}
           >
             {folderMissing && (
               <InlineAlert type="warning" className="mb-3">
@@ -456,13 +514,9 @@ export function EditTestForm({
               className="max-h-72 divide-y divide-base-300 overflow-y-auto rounded-md border border-base-300"
             >
               {!folderQuery && folderRow(null, "Sem pasta")}
-              {filteredFolders.map((f) =>
-                folderRow(f.id, f.label, { color: f.color, icon: f.icon }),
-              )}
+              {filteredFolders.map((f) => folderRow(f.id, f.label, { color: f.color, icon: f.icon }))}
               {folders.length > 0 && filteredFolders.length === 0 && (
-                <li className="px-3 py-5 text-center text-xs text-base-content/45">
-                  Nenhuma pasta encontrada.
-                </li>
+                <li className="px-3 py-5 text-center text-xs text-base-content/45">Nenhuma pasta encontrada.</li>
               )}
             </ul>
 
@@ -476,12 +530,51 @@ export function EditTestForm({
             )}
           </Section>
 
+          {/* Metas e plano */}
+          {plan && (
+            <Section
+              id="plano"
+              n={next()}
+              icon={<Target />}
+              title={plan.kind === "protocol" ? "Metas e plano" : "Metas"}
+              changed={planChanged.length > 0}
+              hint={
+                plan.kind === "protocol"
+                  ? "Para que serve o teste e onde a equipe quer chegar. Mudar uma meta não altera as execuções, só a comparação no painel."
+                  : "O alvo de cada medição. Mudar uma meta não altera as execuções, só a comparação no painel."
+              }
+            >
+              {isCancelled && (
+                <InlineAlert type="warning" className="mb-3">
+                  Teste cancelado: as metas ficam como estão.
+                </InlineAlert>
+              )}
+              <PlanSection
+                plan={plan}
+                draft={planDraft}
+                onChange={(d) => {
+                  setPlanDraft(d);
+                  setError(null);
+                }}
+                disabled={isCancelled || saving}
+                changed={planChanged}
+              />
+              {planChanged.length > 0 && planProblem && (
+                <InlineAlert type="error" className="mt-3">
+                  {planProblem}
+                </InlineAlert>
+              )}
+            </Section>
+          )}
+
           {/* Tags */}
           <Section
-            n={3}
+            id="tags"
+            n={next()}
             icon={<Tags />}
             title="Tags e marco"
-            hint="As tags são as mesmas do Kanban, das páginas e do ThinkLab. Mudanças aqui salvam na hora."
+            hint="As mesmas tags do Kanban, das páginas e do ThinkLab."
+            aside={<ToolBadge tone="neutral">Salva na hora</ToolBadge>}
           >
             <ResourceLabels
               kind="labtest"
@@ -492,93 +585,100 @@ export function EditTestForm({
             />
           </Section>
 
+          {/* Estado */}
           <Section
-            n={4}
-            icon={<Check />}
+            id="estado"
+            n={next()}
+            icon={<CircleCheck />}
             title="Estado do teste"
-            hint="Escolha o estado do teste. Concluir ou cancelar bloqueia lançamentos; reabrir um teste concluído só fica disponível após 2 dias e exige confirmar o nome."
+            hint="Concluir ou cancelar bloqueia novos lançamentos."
+            aside={<ToolBadge tone="neutral">Salva na hora</ToolBadge>}
           >
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-base-content/55">Estado atual:</span>
-                <ToolBadge tone={statusBadge(status).tone} dot>
-                  {statusBadge(status).label}
-                </ToolBadge>
-              </div>
-              {reopenedAt && (
-                <InlineAlert type="info">
-                  Este teste foi reaberto após ser concluído em {dateTimeFmt.format(new Date(reopenedAt))}.
-                </InlineAlert>
-              )}
+            <StatusSection
+              testId={test.id}
+              testName={test.name}
+              createdAt={test.createdAt}
+              lastExecutionAt={stats.lastExecutionAt}
+              initial={{ status: test.status, completedAt: test.completedAt, reopenedAt: test.reopenedAt }}
+              onStatusChange={setStatus}
+            />
+          </Section>
 
-              {isCompleted ? (
-                <div className="flex flex-col gap-3">
-                  <InlineAlert type="warning">
-                    Novos lançamentos estão bloqueados.
-                    {reopenAvailableAt ? (
-                      <> A reabertura estará disponível em {dateTimeFmt.format(reopenAvailableAt)}.</>
-                    ) : (
-                      <> Não há data de conclusão registrada para calcular quando a reabertura estará disponível.</>
-                    )}
-                  </InlineAlert>
-                  <ToolButton
-                    variant="primary"
-                    size="sm"
-                    icon={<RotateCcw />}
-                    disabled={statusSaving || !canReopen}
-                    onClick={() => setConfirmReopen(true)}
-                  >
-                    {statusSaving ? "Atualizando…" : "Reabrir teste"}
-                  </ToolButton>
+          {/* Configuração travada */}
+          <Section
+            id="configuracao"
+            n={next()}
+            icon={<Lock />}
+            title="Configuração"
+            aside={<ToolBadge tone="neutral">Somente leitura</ToolBadge>}
+            hint={
+              stats.executions > 0
+                ? `Travada porque ${plural(stats.executions, "execução já usa", "execuções já usam")} esta configuração.`
+                : "Travada para que todas as execuções sejam comparáveis entre si."
+            }
+          >
+            <dl className="divide-y divide-base-300 overflow-hidden rounded-md border border-base-300">
+              {(lockedFacts.length ? lockedFacts : [{ label: "Configuração", value: test.configSummary }]).map((fact) => (
+                <div key={fact.label} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-4">
+                  <dt className="w-36 shrink-0 text-xs text-base-content/55">{fact.label}</dt>
+                  <dd className="min-w-0 break-words text-[13px]">{fact.value}</dd>
                 </div>
-              ) : isCancelled ? (
-                <div className="flex flex-col gap-3">
-                  <InlineAlert type="warning">
-                    Este teste foi cancelado. O estado não pode ser alterado e novos lançamentos estão bloqueados.
-                    Nome, descrição e pasta ainda podem ser editados.
-                  </InlineAlert>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <FieldLabel htmlFor="test-status">Estado</FieldLabel>
-                  <select
-                    id="test-status"
-                    className={`${fieldClass} h-9`}
-                    value={normalizeStatus(status) ?? status}
-                    disabled={statusSaving}
-                    onChange={(event) => selectStatus(event.target.value)}
-                  >
-                    {!normalizeStatus(status) && (
-                      <option value={status}>{statusBadge(status).label}</option>
-                    )}
-                    {normalizeStatus(status) === "reaberto" && (
-                      <option value="reaberto">Reaberto após conclusão</option>
-                    )}
-                    <option value="planejamento">Planejamento</option>
-                    <option value="em_andamento">Em andamento</option>
-                    <option value="concluido">Concluído</option>
-                    <option value="cancelado">Cancelado</option>
-                  </select>
-                </div>
-              )}
-
-              {lifecycleError && (
-                <InlineAlert type="error" onClose={() => setLifecycleError(null)}>
-                  {lifecycleError}
-                </InlineAlert>
-              )}
+              ))}
+            </dl>
+            <div className="mt-3 flex flex-col gap-2 rounded-md bg-base-200/50 px-3 py-2.5 sm:flex-row sm:items-center">
+              <GitBranch className="size-4 shrink-0 text-base-content/50" />
+              <p className="min-w-0 flex-1 text-xs text-base-content/65">
+                Mudou o robô, a garra ou a estratégia? Registre uma <strong>versão</strong> na aba Versões do teste. As
+                próximas execuções ficam ligadas a ela e as antigas não mudam.
+              </p>
+              <Link href={backHref} className={`${kit.btn} ${kit.xs} ${kit.ghost} shrink-0`}>
+                Abrir teste <ArrowUpRight />
+              </Link>
             </div>
           </Section>
+
+          {/* Zona de risco */}
+          <div id="excluir" className="scroll-mt-24 motion-safe:animate-rise">
+            <section className="rounded-lg border border-error/30 bg-error/[0.03] p-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex items-center gap-2 text-[13px] font-bold text-error">
+                    <Trash2 className="size-4" /> Excluir teste
+                  </h2>
+                  <p className="mt-0.5 text-xs text-base-content/60">
+                    Apaga o teste
+                    {stats.executions > 0 ? ` e ${plural(stats.executions, "execução", "execuções")}` : ""}, as versões e
+                    as conclusões. Não dá para desfazer.
+                  </p>
+                </div>
+                <ToolButton
+                  variant="danger"
+                  size="sm"
+                  icon={<Trash2 />}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteName("");
+                    setConfirmDelete(true);
+                  }}
+                >
+                  Excluir teste
+                </ToolButton>
+              </div>
+            </section>
+          </div>
         </div>
 
         {/* Resumo */}
-        <aside className="hidden motion-safe:animate-rise lg:sticky lg:top-24 lg:block" style={{ animationDelay: "120ms" }}>
+        <aside
+          className="hidden flex-col gap-4 motion-safe:animate-rise lg:sticky lg:top-24 lg:flex"
+          style={{ animationDelay: "120ms" }}
+        >
           <Panel
-            title="Resumo"
+            title="Alterações"
             actions={
               dirty ? (
                 <ToolBadge tone="warning" dot>
-                  Pendente
+                  {changes.length}
                 </ToolBadge>
               ) : (
                 <ToolBadge tone="success" dot>
@@ -589,8 +689,14 @@ export function EditTestForm({
             footer={
               <div className="flex w-full flex-col gap-1.5">
                 {saveButton("w-full")}
-                <ToolButton variant="ghost" size="xs" icon={dirty ? <Undo2 /> : <ArrowLeft />} className="w-full text-base-content/55" onClick={leave}>
-                  {dirty ? "Descartar" : "Voltar"}
+                <ToolButton
+                  variant="ghost"
+                  size="xs"
+                  icon={dirty ? <Undo2 /> : <ArrowLeft />}
+                  className="w-full text-base-content/55"
+                  onClick={leave}
+                >
+                  {dirty ? "Descartar tudo" : "Voltar ao teste"}
                 </ToolButton>
                 <p className="text-center text-[11px] text-base-content/45">
                   <Kbd>{modKey}</Kbd> + <Kbd>Enter</Kbd> salva
@@ -598,50 +704,83 @@ export function EditTestForm({
               </div>
             }
           >
-            <FactList
-              className="[&>div]:py-2 [&_dd]:max-w-[62%] [&_dd]:break-words [&_dd]:text-right [&_dd]:text-[13px]"
-              items={[
-                { label: "Nome", value: name.trim() || <span className="font-normal text-base-content/35">—</span> },
-                {
-                  label: "Pasta",
-                  value: (
-                    <span className="inline-flex items-center gap-1.5">
-                      {currentFolder && <FolderGlyph icon={currentFolder.icon} color={currentFolder.color} />}
-                      {currentFolder?.label ?? "Sem pasta"}
-                    </span>
-                  ),
-                },
-                { label: "Tags", value: tagCount === 0 ? "Nenhuma" : `${tagCount} ${tagCount === 1 ? "tag" : "tags"}` },
-                { label: "Config.", value: <span className="font-normal text-base-content/70">{test.configSummary}</span> },
-                {
-                  label: "Criado em",
-                  value: (
-                    <span className="font-normal text-base-content/70">
-                      {dateFmt.format(new Date(test.createdAt))}
-                      {test.season ? ` · ${test.season.toUpperCase()}` : ""}
-                    </span>
-                  ),
-                },
-              ]}
-            />
+            {dirty ? (
+              <ul className="flex flex-col gap-2" aria-live="polite">
+                {changes.map((c) => (
+                  <li key={c.key} className="flex items-start gap-2">
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold">{c.label}</p>
+                      {c.detail && <p className="line-clamp-2 break-words text-[11px] text-base-content/55">{c.detail}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={c.undo}
+                      className="shrink-0 rounded px-1 text-[11px] font-semibold text-base-content/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      Desfazer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-base-content/55" aria-live="polite">
+                Nada para salvar. Tags e estado salvam na hora.
+              </p>
+            )}
+            <dl className="mt-3 flex flex-col gap-1.5 border-t border-base-300 pt-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-base-content/55">Pasta</dt>
+                <dd className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                  {currentFolder && <FolderGlyph icon={currentFolder.icon} color={currentFolder.color} />}
+                  <span className="truncate">{currentFolder?.label ?? "Sem pasta"}</span>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-base-content/55">Tags</dt>
+                <dd>{tagCount === 0 ? "Nenhuma" : plural(tagCount, "tag", "tags")}</dd>
+              </div>
+            </dl>
             {error && (
               <InlineAlert type="error" className="mt-3" onClose={() => setError(null)}>
                 {error}
               </InlineAlert>
             )}
           </Panel>
+
+          <nav aria-label="Seções da edição" className="px-1">
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/40">Nesta página</p>
+            <ul className="flex flex-col">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    className="flex items-center gap-2 rounded px-2 py-1 text-xs text-base-content/60 hover:bg-base-content/[0.04] hover:text-base-content"
+                  >
+                    <span className="flex-1">{s.label}</span>
+                    {s.changed && <span className="size-1.5 rounded-full bg-warning" aria-label="alterado" />}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </aside>
       </div>
 
       {/* Barra fixa (celular / tablet) */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-base-300 bg-base-100/95 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <p
-            className={`min-w-0 flex-1 truncate text-sm ${error ? "text-error" : "text-base-content/60"}`}
-            aria-live="polite"
-          >
-            {error ?? (dirty ? "Alterações não salvas" : "Tudo salvo")}
-          </p>
+          <div className="min-w-0 flex-1" aria-live="polite">
+            <p className={`truncate text-sm ${error ? "text-error" : "text-base-content/70"}`}>
+              {error ?? (dirty ? plural(changes.length, "alteração não salva", "alterações não salvas") : "Tudo salvo")}
+            </p>
+            {!error && dirty && (
+              <p className="truncate text-[11px] text-base-content/45">{changes.map((c) => c.label).join(" · ")}</p>
+            )}
+          </div>
+          {dirty && (
+            <ToolButton variant="ghost" size="sm" icon={<Undo2 />} onClick={() => setConfirmDiscard(true)} aria-label="Descartar alterações" />
+          )}
           {saveButton("shrink-0")}
         </div>
       </div>
@@ -650,93 +789,53 @@ export function EditTestForm({
         open={confirmDiscard}
         onClose={() => setConfirmDiscard(false)}
         title="Descartar as alterações?"
-        description="O nome, a descrição e a pasta voltam ao que estavam. Tags e marco já foram salvos na hora."
+        description={`${changes.map((c) => c.label).join(", ")} ${changes.length === 1 ? "volta" : "voltam"} ao que estava. Tags, marco e estado já foram salvos.`}
         footer={
           <>
             <ToolButton onClick={() => setConfirmDiscard(false)}>Continuar editando</ToolButton>
             <ToolButton variant="danger" icon={<Undo2 />} onClick={() => router.push(backHref)}>
-              Descartar
+              Descartar e sair
             </ToolButton>
           </>
         }
       />
 
       <ToolDialog
-        open={confirmReopen}
-        onClose={() => {
-          setConfirmReopen(false);
-          setConfirmationName("");
-        }}
-        title="Confirmar reabertura do teste"
-        description="A reabertura libera novos lançamentos. Digite o nome exato do teste para confirmar."
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Excluir o teste?"
+        description={`Apaga “${test.name}”${stats.executions > 0 ? `, ${plural(stats.executions, "execução", "execuções")}` : ""}, as versões e as conclusões. Não dá para desfazer.`}
         footer={
           <>
+            <ToolButton onClick={() => setConfirmDelete(false)}>Manter teste</ToolButton>
             <ToolButton
-              onClick={() => {
-                setConfirmReopen(false);
-                setConfirmationName("");
-              }}
+              variant="danger"
+              icon={deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              disabled={deleting || deleteName.trim() !== test.name}
+              onClick={handleDelete}
             >
-              Cancelar
-            </ToolButton>
-            <ToolButton
-              variant="primary"
-              icon={statusSaving ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-              disabled={statusSaving || confirmationName.trim() !== test.name}
-              onClick={() => changeLifecycle("reopen")}
-            >
-              Reabrir teste
+              Excluir de vez
             </ToolButton>
           </>
         }
       >
-        <div className="pb-2">
-          {lifecycleError && (
-            <InlineAlert type="error" className="mb-3" onClose={() => setLifecycleError(null)}>
-              {lifecycleError}
-            </InlineAlert>
-          )}
-          <FieldLabel htmlFor="confirm-reopen-test-name">Nome do teste</FieldLabel>
+        <div className="flex flex-col gap-2 pb-2">
+          {deleteError && <InlineAlert type="error">{deleteError}</InlineAlert>}
+          <FieldLabel htmlFor="confirm-delete-test-name">
+            Digite <span className="font-mono">{test.name}</span> para confirmar
+          </FieldLabel>
           <input
-            id="confirm-reopen-test-name"
+            id="confirm-delete-test-name"
             type="text"
             autoComplete="off"
-            required
-            aria-invalid={Boolean(lifecycleError)}
             className={`${fieldClass} h-9`}
-            value={confirmationName}
-            onChange={(event) => {
-              setConfirmationName(event.target.value);
-              setLifecycleError(null);
+            value={deleteName}
+            onChange={(e) => {
+              setDeleteName(e.target.value);
+              setDeleteError(null);
             }}
           />
         </div>
-      </ToolDialog>
-
-      <ToolDialog
-        open={confirmCancel}
-        onClose={() => setConfirmCancel(false)}
-        title="Cancelar teste?"
-        description="Este estado é irreversível: o teste não poderá receber lançamentos nem ter o estado alterado."
-        footer={
-          <>
-            <ToolButton onClick={() => setConfirmCancel(false)}>Manter teste</ToolButton>
-            <ToolButton
-              variant="danger"
-              icon={statusSaving ? <Loader2 className="animate-spin" /> : <Check />}
-              disabled={statusSaving}
-              onClick={() => changeStatus("cancelado")}
-            >
-              Confirmar cancelamento
-            </ToolButton>
-          </>
-        }
-      >
-        {lifecycleError && (
-          <InlineAlert type="error" className="mb-3" onClose={() => setLifecycleError(null)}>
-            {lifecycleError}
-          </InlineAlert>
-        )}
       </ToolDialog>
     </div>
   );

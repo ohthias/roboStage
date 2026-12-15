@@ -7,7 +7,46 @@
 // código específico.
 // ---------------------------------------------------------------------------
 
+import { useEffect, useRef, useState } from "react";
+import { Play, Square } from "lucide-react";
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
+
+/** Cronômetro do campo de duração: iniciar e parar preenche o valor (s). */
+function Stopwatch({ label, onStop }: { label: string; onStop: (sec: number) => void }) {
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const timer = useRef<number | null>(null);
+  useEffect(() => {
+    if (startedAt === null) return;
+    timer.current = window.setInterval(() => setNow(performance.now()), 100);
+    return () => {
+      if (timer.current) window.clearInterval(timer.current);
+    };
+  }, [startedAt]);
+  const running = startedAt !== null;
+  const elapsed = running ? Math.max(0, now - startedAt) / 1000 : 0;
+  return (
+    <button
+      type="button"
+      aria-label={running ? `Parar cronômetro de ${label}` : `Cronometrar ${label}`}
+      aria-pressed={running}
+      onClick={() => {
+        if (running) {
+          onStop(Math.round(((performance.now() - startedAt) / 1000) * 10) / 10);
+          setStartedAt(null);
+        } else {
+          const t = performance.now();
+          setNow(t);
+          setStartedAt(t);
+        }
+      }}
+      className={`btn btn-sm gap-1.5 ${running ? "btn-primary" : "btn-outline border-base-300"}`}
+    >
+      {running ? <Square className="size-3.5" /> : <Play className="size-3.5" />}
+      {running ? <span className="font-mono tabular-nums">{elapsed.toFixed(1)} s</span> : "Cronometrar"}
+    </button>
+  );
+}
 
 const segBase =
   "cursor-pointer rounded-tl-lg rounded-br-lg px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -120,6 +159,7 @@ export function FieldValueInput({
               <span className="text-xs text-base-content/45">{unit}</span>
             )}
           </label>
+          {field.type === "duration" && <Stopwatch label={field.label} onStop={(sec) => onChange(sec)} />}
           {field.targetValue != null && (
             <span className="font-mono text-xs text-base-content/50">
               meta {field.targetValue}

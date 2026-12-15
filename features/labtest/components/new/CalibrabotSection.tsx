@@ -7,10 +7,10 @@ import {
 } from "@/features/labtest/hooks/useCreateTest";
 import { useToast } from "@/components/providers/ToastContext";
 import { CheckChip, FieldLabel, Note, Segmented } from "./FormBits";
-import { KitIaSection } from "./KitIaSection";
-import { OBR_PRESETS } from "@/features/labtest/lib/obr-presets";
+import { LibrarySection } from "./LibrarySection";
+import type { CalibraLibrary } from "@/features/labtest/lib/calibra-libraries";
 
-type CalibraMode = "motores" | "giroscópio" | "pid" | "kit-ia" | "obr";
+type CalibraMode = "motores" | "giroscópio" | "pid" | "biblioteca";
 
 const MOTOR_TEST_TYPES = [
   { value: "individual", label: "Individual" },
@@ -36,27 +36,21 @@ export function CalibrabotSection({
   setPidDistance,
   pidParams,
   togglePidParam,
-  futureEditionActive,
-  kitPreset,
-  selectKitPreset,
-  kitParams,
-  toggleKitParam,
-  obrActive,
-  obrPreset,
-  selectObrPreset,
-  obrParams,
-  toggleObrParam,
+  libraries,
+  library,
+  selectLibrary,
+  libPreset,
+  selectLibPreset,
+  libParams,
+  toggleLibParam,
 }: {
-  obrActive: boolean;
-  obrPreset: string;
-  selectObrPreset: (id: string) => void;
-  obrParams: string[];
-  toggleObrParam: (name: string) => void;
-  futureEditionActive: boolean;
-  kitPreset: string;
-  selectKitPreset: (id: string) => void;
-  kitParams: string[];
-  toggleKitParam: (name: string) => void;
+  libraries: CalibraLibrary[];
+  library: string;
+  selectLibrary: (id: string) => void;
+  libPreset: string;
+  selectLibPreset: (id: string) => void;
+  libParams: string[];
+  toggleLibParam: (name: string) => void;
   calibraMode: CalibraMode;
   setCalibraMode: (value: CalibraMode) => void;
   motorInput: string;
@@ -98,8 +92,7 @@ export function CalibrabotSection({
     giroAnalysis.forEach(toggleGiroAnalysis);
     setPidDistance(0);
     pidParams.forEach(togglePidParam);
-    selectKitPreset("");
-    selectObrPreset("");
+    selectLibrary(mode === "biblioteca" && libraries.length === 1 ? libraries[0].id : "");
     setCalibraMode(mode);
   };
 
@@ -112,12 +105,8 @@ export function CalibrabotSection({
         value={calibraMode}
         options={[
           ...(CALIBRA_OPTIONS as ReadonlyArray<{ value: CalibraMode; label: string }>),
-          // Kit Ciência e IA: só com a liga FLL Future Edition ativa.
-          ...(futureEditionActive
-            ? [{ value: "kit-ia" as const, label: "Kit Ciência e IA" }]
-            : []),
-          // Testes da OBR Resgate: só com a liga OBR ativa.
-          ...(obrActive ? [{ value: "obr" as const, label: "OBR Resgate" }] : []),
+          // Testes prontos das ligas ativas na conta (FLL, OBR, FTC).
+          { value: "biblioteca" as const, label: "Biblioteca da liga" },
         ]}
         onChange={handleChangeMode}
       />
@@ -224,31 +213,15 @@ export function CalibrabotSection({
         </>
       )}
 
-      {calibraMode === "kit-ia" && futureEditionActive && (
-        <KitIaSection
-          kitPreset={kitPreset}
-          selectKitPreset={selectKitPreset}
-          kitParams={kitParams}
-          toggleKitParam={toggleKitParam}
-        />
-      )}
-
-      {calibraMode === "obr" && obrActive && (
-        <KitIaSection
-          presets={OBR_PRESETS}
-          kitPreset={obrPreset}
-          selectKitPreset={selectObrPreset}
-          kitParams={obrParams}
-          toggleKitParam={toggleObrParam}
-          note={
-            <>
-              Testes típicos da <strong className="font-semibold">OBR Resgate</strong>{" "}
-              (liga ativa na sua conta). A equipe anota as medições em cada
-              execução; campos marcados <span className="font-mono text-xs">AUTO</span>{" "}
-              são calculados pelo LabTest, como a margem entre cores e as taxas
-              de acerto.
-            </>
-          }
+      {calibraMode === "biblioteca" && (
+        <LibrarySection
+          libraries={libraries}
+          library={library}
+          selectLibrary={selectLibrary}
+          preset={libPreset}
+          selectPreset={selectLibPreset}
+          params={libParams}
+          toggleParam={toggleLibParam}
         />
       )}
 

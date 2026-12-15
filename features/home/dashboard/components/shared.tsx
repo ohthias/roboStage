@@ -52,7 +52,7 @@ export const ROLE_LABEL: Record<string, string> = {
 export const MODE_META: Record<string, {
   color: string; label: string; tone: Tone 
 }> = {
-  runs: { label: "Runs", tone: "primary", color: "#F97316" },
+  runs: { label: "Competitivo", tone: "primary", color: "#F97316" },
   calibrabot: { label: "CalibraBot", tone: "info", color: "#3B82F6" },
   individual: { label: "Individual", tone: "secondary", color: "#6B7280" },
   custom: { label: "Personalizado", tone: "accent", color: "#8B5CF6" },

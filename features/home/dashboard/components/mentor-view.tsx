@@ -106,7 +106,7 @@ export function MentorDashboard({ data }: { data: DashboardData }) {
           : "Nada travado: a equipe está em dia."
       }
       stats={[
-        { label: "Runs na semana", value: weeklyExecutions },
+        { label: "Execuções na semana", value: weeklyExecutions },
         { label: "Membros", value: memberCount },
         { label: "Metas abertas", value: milestones.length },
       ]}
@@ -132,7 +132,7 @@ export function MentorDashboard({ data }: { data: DashboardData }) {
           <StatGrid
             title="Pulso da semana"
             items={[
-              { label: "Runs na semana", value: weeklyExecutions, delta },
+              { label: "Execuções na semana", value: weeklyExecutions, delta },
               { label: "Semana passada", value: lastWeekExecutions },
               { label: "Presença", value: attendance != null ? `${attendance}%` : "—" },
               { label: "Execuções", value: totalExecutions },

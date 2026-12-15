@@ -52,7 +52,7 @@ export function CompetitorDashboard({ data }: { data: DashboardData }) {
       phrase={phrase}
       stats={[
         { label: "Melhor round", value: bestRound },
-        { label: "Runs na semana", value: myWeeklyExecutions },
+        { label: "Execuções na semana", value: myWeeklyExecutions },
         { label: "Tarefas com prazo", value: pendingCards.length },
       ]}
       action={

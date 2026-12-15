@@ -811,7 +811,7 @@
     "details": [
       {
         "title": "Quais tipos de teste existem?",
-        "content": "Testes de Runs: vinculados às missões da competição e da temporada.\nCalibraBot: calibração de motores, giroscópio e PID.\nTestes personalizados: parâmetros e indicadores definidos pela equipe.\nKit LEGO Education CS & AI: predefinições para o kit usado na Future Edition.\nFuture Edition: partidas cronometradas com registro de eventos e pontuação.\nLabs Anatix: dados do robô em tempo real, recebidos por USB."
+        "content": "Competitivo: protocolos por competição (FLL Challenge, FLL Future Edition, OBR Resgate, OBR Artística e FTC), com indicadores, versões e conclusões.\nCalibraBot: calibração de motores, giroscópio e PID.\nTestes personalizados: parâmetros e indicadores definidos pela equipe.\nKit LEGO Education CS & AI: predefinições para o kit usado na Future Edition.\nFuture Edition: partidas cronometradas com registro de eventos e pontuação.\nLabs Anatix: dados do robô em tempo real, recebidos por USB."
       },
       {
         "title": "Que análises estão disponíveis?",
@@ -879,7 +879,7 @@
     "details": [
       {
         "title": "Para que servem as ligas?",
-        "content": "Cada liga representa uma competição. Ela define quais recursos aparecem para a equipe, como testes de runs, CalibraBot, testes personalizados, Labs Anatix e o Caderno do Robô do QuickBrick Studio."
+        "content": "Cada liga representa uma competição. Ela define quais recursos aparecem para a equipe, como testes competitivos, CalibraBot, testes personalizados, Labs Anatix e o Caderno do Robô do QuickBrick Studio."
       },
       {
         "title": "O que aparece em todas as ligas?",

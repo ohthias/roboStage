@@ -265,7 +265,7 @@ export const STAGES: MethodologyStage[] = [
     ],
     tools: [
       tool("anatix", "o robô transmite, o RoboStage traduz"),
-      tool("labtest", "gráficos e comparações entre runs"),
+      tool("labtest", "gráficos e comparações entre execuções"),
       tool("scout", "dados de equipes e partidas da FTC"),
     ],
     colorToken: "secondary",

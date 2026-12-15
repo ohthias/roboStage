@@ -690,7 +690,7 @@ const spotlight: {
   {
     kicker: "LABTEST",
     title: "Teste antes da competição.",
-    text: "Runs, CalibraBot e testes personalizados: execute em condições controladas, meça, compare e decida.",
+    text: "Competitivo, CalibraBot e testes personalizados: execute em condições controladas, meça, compare e decida.",
     image: asset("/images/home/banner_labtest.png"),
     href: "/labtest",
     cta: "Conhecer o LabTest",

@@ -29,6 +29,22 @@ import { getFieldValue } from "@/features/labtest/types";
 import { formatWithUnit, toNumber } from "@/features/labtest/lib/chart-data";
 import { getModeDefinition } from "@/features/labtest/lib/modes";
 import { entryTotal, maxPossibleTotal } from "@/features/labtest/lib/stats";
+import { readProtocolConfig } from "@/features/labtest/protocols/runtime";
+import { getProtocol } from "@/features/labtest/competitions/registry";
+
+/**
+ * Total de uma execução. Testes de protocolo (Competitivo) só têm total quando
+ * o protocolo tem métrica de placar: somar % com segundos não é um placar.
+ */
+function makeTotal(config: unknown, fields: FieldDefinition[]) {
+  const stored = readProtocolConfig(config);
+  if (!stored) return (entry: TestEntry) => entry.futureEdition?.scores.total ?? entryTotal(entry, fields);
+  const scoreKey = getProtocol(stored.protocol.id)?.metrics.find((m) => m.isScore)?.key ?? null;
+  return (entry: TestEntry) => {
+    const v = scoreKey ? getFieldValue(entry.values, scoreKey) : null;
+    return typeof v === "number" ? v : null;
+  };
+}
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
 import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
@@ -124,7 +140,7 @@ function SummaryChart({ fields, entries }: { fields: FieldDefinition[]; entries:
 }
 
 /** CSV das execuções (separador ";" para abrir direto no Excel em pt-BR). */
-function executionsCsv(fields: FieldDefinition[], entries: TestEntry[]) {
+function executionsCsv(fields: FieldDefinition[], entries: TestEntry[], totalOf: (e: TestEntry) => number | null) {
   const esc = (v: unknown) => {
     const text = v === null || v === undefined ? "" : String(v);
     return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -137,13 +153,23 @@ function executionsCsv(fields: FieldDefinition[], entries: TestEntry[]) {
       const v = getFieldValue(entry.values, f.fieldKey);
       return f.type === "boolean" ? (v === null || v === undefined ? "" : v ? "Sim" : "Não") : v;
     }),
-    entry.futureEdition?.scores.total ?? entryTotal(entry, fields),
+    totalOf(entry),
     entry.notes ?? "",
   ]);
   return "\ufeff" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\n");
 }
 
-function ExecutionTable({ fields, entries, withNotes = true }: { fields: FieldDefinition[]; entries: TestEntry[]; withNotes?: boolean }) {
+function ExecutionTable({
+  fields,
+  entries,
+  withNotes = true,
+  totalOf,
+}: {
+  fields: FieldDefinition[];
+  entries: TestEntry[];
+  withNotes?: boolean;
+  totalOf: (e: TestEntry) => number | null;
+}) {
   const maxTotal = maxPossibleTotal(fields);
   return (
     <section className="report-section">
@@ -164,7 +190,7 @@ function ExecutionTable({ fields, entries, withNotes = true }: { fields: FieldDe
             </thead>
             <tbody>
               {entries.map((entry) => {
-                const total = entry.futureEdition?.scores.total ?? entryTotal(entry, fields);
+                const total = totalOf(entry);
                 return (
                   <tr key={entry.id}>
                     <td>{entry.executionNumber}</td>
@@ -253,7 +279,7 @@ export default function LabTestExportPage() {
 
   const exportCsv = () => {
     if (!data) return;
-    const blob = new Blob([executionsCsv(data.fields, data.entries)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([executionsCsv(data.fields, data.entries, makeTotal(data.test.config, data.fields))], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -292,7 +318,9 @@ export default function LabTestExportPage() {
   }
 
   const modeDef = getModeDefinition(data.test.mode);
-  const best = data.entries.length ? Math.max(...data.entries.map((entry: TestEntry) => entryTotal(entry, data.fields))) : 0;
+  const totalOf = makeTotal(data.test.config, data.fields);
+  const totals = data.entries.map((entry: TestEntry) => totalOf(entry)).filter((v: number | null): v is number => v !== null);
+  const best = totals.length ? Math.max(...totals) : "—";
   const toggle = (key: keyof Sections) => (on: boolean) => setSections((prev) => ({ ...prev, [key]: on }));
   const nothing = !sections.summary && !sections.charts && !sections.table;
 
@@ -435,7 +463,7 @@ export default function LabTestExportPage() {
                 )}
               </div>
             )}
-            {sections.table && <ExecutionTable fields={data.fields} entries={data.entries} withNotes={sections.notes} />}
+            {sections.table && <ExecutionTable fields={data.fields} entries={data.entries} withNotes={sections.notes} totalOf={makeTotal(data.test.config, data.fields)} />}
           </div>
         </div>
       </div>

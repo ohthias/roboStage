@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
       { source: "/obr/anatix", destination: "/anatix", permanent: true },
       { source: "/universe", destination: "/showlive", permanent: true },
       { source: "/universe/:path*", destination: "/showlive", permanent: true },
+      // LabTest: o modo "Runs" passou a se chamar "Competitivo".
+      { source: "/dashboard/labtest/runs", destination: "/dashboard/labtest/competitivo", permanent: true },
+      { source: "/dashboard/labtest/competitive", destination: "/dashboard/labtest/competitivo", permanent: true },
     ];
   },
   // A base offline de cidades do QuickScout é lida com fs em tempo de execução:

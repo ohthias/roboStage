@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // /dashboard/labtest/[id]/edit
-// Edita os dados de organização e o estado do teste. A configuração (modo,
-// missões, parâmetros) não muda aqui, para não invalidar execuções registradas.
+// Edita os dados de organização, as metas e o estado do teste. A configuração
+// (modo, protocolo, missões, parâmetros) não muda aqui, para não invalidar
+// execuções registradas: ela aparece só para leitura.
 // ---------------------------------------------------------------------------
 
 import { notFound } from "next/navigation";
@@ -9,6 +10,7 @@ import { getResourceTags } from "@/features/stagebook/actions/tags";
 import { getResourceMilestone } from "@/features/stagebook/actions/milestones";
 import { getModeMeta, summarizeConfig } from "@/features/labtest/lib/catalog";
 import { getTestEditData } from "@/features/labtest/actions/labtest";
+import { editablePlan, lockedConfigFacts } from "@/features/labtest/lib/edit-plan";
 import { EditTestForm } from "@/features/labtest/components/edit/edit-form";
 
 export const metadata = { title: "Editar teste · LabTest" };
@@ -32,7 +34,8 @@ export default async function EditTestPage({
     getResourceMilestone("labtest", id).catch(() => null),
   ]);
 
-  const { test, folders } = data;
+  const { test, folders, stats, otherNames } = data;
+  const configSummary = summarizeConfig(test.mode, test.config);
 
   return (
     <EditTestForm
@@ -47,11 +50,15 @@ export default async function EditTestPage({
         reopenedAt: test.reopenedAt?.toISOString() ?? null,
         createdAt: test.createdAt,
         modeLabel: getModeMeta(test.mode).label,
-        configSummary: summarizeConfig(test.mode, test.config),
+        configSummary,
       }}
       folders={folders}
       initialTags={tags}
       initialMilestone={milestone}
+      stats={stats}
+      otherNames={otherNames}
+      plan={editablePlan(test.mode, test.config)}
+      lockedFacts={lockedConfigFacts(test.mode, test.config, configSummary)}
     />
   );
 }

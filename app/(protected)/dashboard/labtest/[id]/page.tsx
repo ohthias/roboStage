@@ -38,9 +38,29 @@ import {
   Clock,
   ShieldCheck,
   Disc3,
+  Star,
+  GitBranch,
 } from "lucide-react";
 
 import { getModeDefinition, ACCENT_STYLES, type AccentColor } from "@/features/labtest/lib/modes";
+import ProtocolAnalysisView from "@/features/labtest/components/protocol/ProtocolAnalysisView";
+import TestJournal, { useTestJournal } from "@/features/labtest/components/protocol/TestJournal";
+import StrategyComparisonView from "@/features/labtest/components/protocol/StrategyComparisonView";
+import { FOCUS_ICONS, FocusPanel } from "@/features/labtest/components/view/FocusPanel";
+import { HighlightsPanel } from "@/features/labtest/components/view/HighlightsPanel";
+import { PanelLibrary } from "@/features/labtest/components/view/PanelLibrary";
+import {
+  focusPresets,
+  focusWidgets,
+  mainMetric,
+  resolveFocus,
+  summarizeFocus,
+  type TestFocus,
+} from "@/features/labtest/lib/test-focus";
+import TestLinksPanel from "@/features/labtest/components/protocol/TestLinksPanel";
+import { DEPRECATED_PROTOCOL_PRESET, MODALITY_LIBRARY, calibrabotHref } from "@/features/labtest/lib/calibra-libraries";
+import { readProtocolConfig, resolveTestProtocol } from "@/features/labtest/protocols/runtime";
+import { getModality, getProtocol } from "@/features/labtest/competitions/registry";
 import { computeFieldStats, entryTotal, maxPossibleTotal } from "@/features/labtest/lib/stats";
 import { buildExecutionRows, toNumber, type ChartSeries } from "@/features/labtest/lib/chart-data";
 import { getFieldValue } from "@/features/labtest/types";
@@ -92,6 +112,7 @@ import { unwrapAction } from "@/lib/action-result";
 import { useChartTheme } from "@/features/labtest/components/charts/chart-theme";
 import { ViewFilterBar } from "@/features/labtest/components/view/ViewFilterBar";
 import { ViewDashboard } from "@/features/labtest/components/view/ViewDashboard";
+import { TestInsightsPanel } from "@/features/labtest/components/view/TestInsightsPanel";
 import { ViewWidgetBody, type ViewContext } from "@/features/labtest/components/view/ViewWidgets";
 import {
   DEFAULT_VIEW_STATE,
@@ -917,11 +938,35 @@ function readViewState(testId: string): ViewState {
   }
 }
 
-const TABS: { key: ViewTab; label: string; icon: typeof BarChart3 }[] = [
-  { key: "analysis", label: "Análise", icon: BarChart3 },
-  { key: "dashboard", label: "Meu painel", icon: LayoutDashboard },
-  { key: "history", label: "Execuções", icon: History },
-];
+/** O que cada aba responde (linha abaixo das abas). */
+const TAB_HELP: Record<ViewTab, string> = {
+  analysis: "Gráficos e indicadores padrão deste tipo de teste: evolução, distribuição, falhas e comparações.",
+  focus: "O que importa nesta competição (ou modo): os indicadores que decidem um bom resultado e um painel pronto.",
+  highlights: "Melhor execução, recordes, momentos marcantes e as execuções que a equipe marcou com estrela.",
+  dashboard: "Seu painel: escolha os indicadores e gráficos que a equipe acompanha. Fica salvo neste navegador.",
+  history: "Cada execução com valores, observações e detalhes. Use a tabela para comparar tudo de uma vez.",
+  versions: "O que mudou no robô ou na estratégia, as evidências e as conclusões da equipe.",
+};
+
+type TabDef = { key: ViewTab; label: string; icon: typeof BarChart3 };
+
+/** Abas conforme o modo e a competição: a de foco muda de nome; comparações só têm análise e versões. */
+function tabsFor(focus: TestFocus | null, compares: boolean): TabDef[] {
+  if (compares) {
+    return [
+      { key: "analysis", label: "Comparação", icon: BarChart3 },
+      { key: "versions", label: "Versões", icon: GitBranch },
+    ];
+  }
+  return [
+    { key: "analysis", label: "Análise", icon: BarChart3 },
+    ...(focus ? [{ key: "focus" as const, label: focus.tabLabel, icon: FOCUS_ICONS[focus.tabIcon] }] : []),
+    { key: "highlights", label: "Destaques", icon: Star },
+    { key: "dashboard", label: "Meu painel", icon: LayoutDashboard },
+    { key: "history", label: "Execuções", icon: History },
+    { key: "versions", label: "Versões", icon: GitBranch },
+  ];
+}
 
 export default function LabTestView() {
   const params = useParams();
@@ -993,6 +1038,15 @@ export default function LabTestView() {
 
   const modeDef = useMemo(() => (test ? getModeDefinition(test.mode) : null), [test]);
 
+  // Competitivo: protocolo do registry (testes novos) ou equivalente (antigos).
+  const protocolConfig = useMemo(() => (test ? readProtocolConfig(test.config) : null), [test]);
+  const protocolDef = useMemo(
+    () => (test ? (protocolConfig ? getProtocol(protocolConfig.protocol.id) : resolveTestProtocol(test)) : null),
+    [test, protocolConfig],
+  );
+  const protocolModality = protocolDef ? getModality(protocolDef.competition, protocolDef.modality) : null;
+  const journal = useTestJournal(testId);
+
   // FLL "runs": missões da temporada para a análise por missão (painel e tabelas).
   const fllSeason: string | null =
     test && test.mode === "runs" && test.season && !isFutureEditionConfig(test.config) && !isObrConfig(test.config)
@@ -1017,8 +1071,9 @@ export default function LabTestView() {
 
   // Métricas derivadas + execuções filtradas (valem para todas as abas).
   const derived = useMemo(
-    () => (test ? buildViewMetrics(test.mode, fields, entries, fll) : { metrics: [], rows: [] }),
-    [test, fields, entries, fll],
+    // Protocolos não somam indicadores num "placar" (% + s não é pontuação).
+    () => (test ? buildViewMetrics(protocolConfig ? "custom" : test.mode, fields, entries, fll) : { metrics: [], rows: [] }),
+    [test, fields, entries, fll, protocolConfig],
   );
   const filteredEntries = useMemo(() => applyFilters(entries, view.filters), [entries, view.filters]);
   const filteredRows = useMemo(() => {
@@ -1043,9 +1098,33 @@ export default function LabTestView() {
   const isCancelled = normalizeStatus(test?.status) === "cancelado";
   const isLocked = isCompleted || isCancelled;
   useHotkey("e", () => router.push(`/dashboard/labtest/${testId}/execute`), { enabled: ready && !isLocked });
-  useHotkey("1", () => patchView({ tab: "analysis" }), { enabled: ready });
-  useHotkey("2", () => patchView({ tab: "dashboard" }), { enabled: ready });
-  useHotkey("3", () => patchView({ tab: "history" }), { enabled: ready });
+  // Foco da competição/modo: aba própria, indicadores e painéis prontos.
+  const isFllRunsTest = Boolean(fllSeason);
+  const focus = useMemo(
+    () =>
+      test ? resolveFocus({ mode: test.mode, config: (test.config ?? {}) as Record<string, unknown>, protocol: protocolDef, isFllRuns: isFllRunsTest }) : null,
+    [test, protocolDef, isFllRunsTest],
+  );
+  const tabs = useMemo(() => tabsFor(focus, Boolean(protocolDef?.compares)), [focus, protocolDef]);
+  const activeTab: ViewTab = tabs.some((t) => t.key === view.tab) ? view.tab : "analysis";
+  const extraPresets = useMemo(() => (focus ? focusPresets(focus, protocolDef) : []), [focus, protocolDef]);
+  const focusMain = useMemo(() => mainMetric(visibleMetrics, protocolDef), [visibleMetrics, protocolDef]);
+  const focusSummary = useMemo(
+    () => (focus && test ? summarizeFocus(focus, visibleMetrics, filteredRows, protocolDef, (test.config ?? {}) as Record<string, unknown>) : null),
+    [focus, test, visibleMetrics, filteredRows, protocolDef],
+  );
+  const focusPanelWidgets = useMemo(
+    () => (focus ? focusWidgets(focus, derived.metrics, protocolDef) : []),
+    [focus, derived.metrics, protocolDef],
+  );
+
+  const goTab = (i: number) => tabs[i] && patchView({ tab: tabs[i].key });
+  useHotkey("1", () => goTab(0), { enabled: ready });
+  useHotkey("2", () => goTab(1), { enabled: ready });
+  useHotkey("3", () => goTab(2), { enabled: ready });
+  useHotkey("4", () => goTab(3), { enabled: ready });
+  useHotkey("5", () => goTab(4), { enabled: ready });
+  useHotkey("6", () => goTab(5), { enabled: ready });
 
   // Última execução × anterior (pontos, tempo e acerto), para o RunCompareCard.
   const compare = useMemo(() => {
@@ -1114,7 +1193,7 @@ export default function LabTestView() {
   const isFllRuns = test.mode === "runs" && Boolean(test.season) && !isFE && !isObr;
   const fileName = `teste-${String(test.name).replace(/\W+/g, "_").slice(0, 40)}`;
   const ctx: ViewContext = { rows: filteredRows, metrics: visibleMetrics, theme: chartTheme, fileName, fll };
-  const withAside = view.showAside && view.tab !== "dashboard";
+  const withAside = view.showAside && activeTab !== "dashboard";
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -1128,8 +1207,9 @@ export default function LabTestView() {
     }
   };
 
+  const allPresets = [...extraPresets, ...VIEW_PRESETS];
   const applyPreset = (key: string, confirmed = false) => {
-    const preset = VIEW_PRESETS.find((p) => p.key === key);
+    const preset = allPresets.find((p) => p.key === key);
     if (!preset) return;
     if (view.widgets?.length && !confirmed) {
       setPendingPreset(key);
@@ -1144,7 +1224,14 @@ export default function LabTestView() {
     }));
   };
 
-  const newExecutionLabel = isFE ? "Nova partida" : isObr ? "Nova rodada" : "Nova execução";
+  const isProtocolTest = Boolean(protocolConfig && protocolDef);
+  const newExecutionLabel = isFE
+    ? "Nova partida"
+    : isObr
+      ? "Nova rodada"
+      : isProtocolTest
+        ? (protocolDef?.view.attemptLabel ?? "Nova tentativa")
+        : "Nova execução";
 
   return (
     <div ref={chartRef} className="min-h-screen bg-base-200/40">
@@ -1166,6 +1253,11 @@ export default function LabTestView() {
                   <Icon className="size-3" />
                   {modeDef.label}
                 </ToolBadge>
+                {protocolDef && protocolModality && (
+                  <ToolBadge tone="primary">
+                    {protocolModality.name} · {protocolDef.name}
+                  </ToolBadge>
+                )}
                 {test.season && <ToolBadge className="font-mono uppercase">Temporada {test.season}</ToolBadge>}
                 <ToolBadge tone={status.tone} dot>
                   {status.label}
@@ -1215,12 +1307,12 @@ export default function LabTestView() {
         {/* Abas + exibição */}
         <nav className="flex flex-wrap items-end justify-between gap-3">
           <ToolTabs<ViewTab>
-            value={view.tab}
+            value={activeTab}
             onChange={(tab) => patchView({ tab })}
             className="min-w-0 flex-1"
-            tabs={TABS.map(({ key, label, icon: TabIcon }, i) => ({
+            tabs={tabs.map(({ key, label, icon: TabIcon }, i) => ({
               value: key,
-              count: key === "history" ? filteredEntries.length : undefined,
+              count: key === "history" ? filteredEntries.length : key === "highlights" && view.starred.length ? view.starred.length : undefined,
               label: (
                 <span className="inline-flex items-center gap-1.5" title={`Atalho: ${i + 1}`}>
                   <TabIcon className="size-4" />
@@ -1238,6 +1330,7 @@ export default function LabTestView() {
               <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Exibir</p>
               <ToolSwitch label="Cards de resumo" checked={view.showSummary} onChange={(on) => patchView({ showSummary: on })} />
               <ToolSwitch label="Coluna lateral" checked={view.showAside} onChange={(on) => patchView({ showAside: on })} />
+              <ToolSwitch label="Leitura do teste aberta" checked={view.showInsights} onChange={(on) => patchView({ showInsights: on })} />
               <ToolButton
                 variant="ghost"
                 size="xs"
@@ -1248,11 +1341,62 @@ export default function LabTestView() {
                 Restaurar visão padrão
               </ToolButton>
               <p className="mt-2 border-t border-base-300 pt-2 text-[11px] text-base-content/55">
-                Atalhos: <Kbd>E</Kbd> nova execução · <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> abas
+                Atalhos: <Kbd>E</Kbd> nova execução · <Kbd>1</Kbd>–<Kbd>{tabs.length}</Kbd> abas
               </p>
             </div>
           </div>
         </nav>
+
+        <p className="-mt-3 text-xs text-base-content/55">
+          {activeTab === "focus" && focus ? `${focus.competition}: ${TAB_HELP.focus}` : TAB_HELP[activeTab]}
+        </p>
+
+        {protocolDef?.status === "deprecated" && protocolDef.deprecated && (
+          <InlineAlert
+            type="info"
+            title={`“${protocolDef.name}” foi descontinuado`}
+            action={
+              protocolDef.deprecated.calibrabot ? (
+                <Link
+                  href={calibrabotHref({ origem: test.id, ...(DEPRECATED_PROTOCOL_PRESET[protocolDef.id] ?? {}) })}
+                  className={`${kit.btn} ${kit.xs}`}
+                >
+                  Estudar no CalibraBot
+                </Link>
+              ) : undefined
+            }
+          >
+            {protocolDef.deprecated.reason} O histórico deste teste continua aqui e na análise; novos testes usam o protocolo indicado.
+          </InlineAlert>
+        )}
+
+        {!protocolDef?.compares && (
+          <TestInsightsPanel
+            mode={test.mode}
+            config={test.config ?? {}}
+            competitionLabel={
+              protocolModality && protocolDef ? `${protocolModality.name} · ${protocolDef.name}` : null
+            }
+            entries={filteredEntries}
+            metrics={derived.metrics}
+            rows={filteredRows}
+            protocol={isProtocolTest ? protocolDef : null}
+            protocolConfig={isProtocolTest ? protocolConfig : null}
+            versions={journal.versions}
+            conclusions={journal.conclusions}
+            locked={isLocked}
+            hiddenByFilters={entries.length - filteredEntries.length}
+            open={view.showInsights}
+            onToggle={() => patchView({ showInsights: !view.showInsights })}
+            onTab={(tab) => {
+              patchView({ tab });
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            executeHref={`/dashboard/labtest/${test.id}/execute`}
+            exportHref={`/dashboard/labtest/${test.id}/export`}
+            editHref={`/dashboard/labtest/${test.id}/edit`}
+          />
+        )}
 
         <ViewFilterBar
           filters={view.filters}
@@ -1263,16 +1407,40 @@ export default function LabTestView() {
           onPreset={applyPreset}
           presetsOpenRef={presetsButtonRef}
           isFll={isFllRuns}
+          extraPresets={extraPresets}
         />
 
         {/* Resumo (FLL/OBR/FE já trazem os próprios cards na análise) */}
-        {view.showSummary && !isFllRuns && !isFE && !isObr && (
+        {view.showSummary && !isFllRuns && !isFE && !isObr && !isProtocolTest && (
           <OverviewStats mode={test.mode} fields={fields} entries={filteredEntries} />
         )}
 
         <div className={`grid grid-cols-1 items-start gap-6 ${withAside ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
-          <main key={view.tab} className="flex min-w-0 flex-col gap-6 motion-safe:animate-rise">
-            {view.tab === "analysis" && (
+          <main key={activeTab} className="flex min-w-0 flex-col gap-6 motion-safe:animate-rise">
+            {activeTab === "focus" && focus && focusSummary && (
+              <FocusPanel
+                focus={focus}
+                summary={focusSummary}
+                widgets={focusPanelWidgets}
+                ctx={ctx}
+                executeHref={isLocked ? undefined : `/dashboard/labtest/${test.id}/execute`}
+                onUseInDashboard={() => applyPreset(`focus-${focus.key}`)}
+              />
+            )}
+
+            {activeTab === "highlights" && (
+              <HighlightsPanel
+                rows={filteredRows}
+                metrics={visibleMetrics}
+                main={focusMain}
+                starred={view.starred}
+                onToggleStar={(id) =>
+                  patchView({ starred: view.starred.includes(id) ? view.starred.filter((x) => x !== id) : [...view.starred, id].slice(-50) })
+                }
+              />
+            )}
+
+            {activeTab === "analysis" && (
               <section className="space-y-4">
                 <div>
                   <h2 className="text-lg font-bold tracking-tight">Análise dos dados</h2>
@@ -1285,10 +1453,20 @@ export default function LabTestView() {
                   </p>
                 </div>
 
-                {isFE ? (
+                {isProtocolTest && protocolDef?.compares ? (
+                  <StrategyComparisonView testId={test.id} />
+                ) : isProtocolTest && protocolDef && protocolConfig ? (
+                  <ProtocolAnalysisView
+                    protocol={protocolDef}
+                    config={protocolConfig}
+                    entries={filteredEntries}
+                    versions={journal.versions}
+                    executeHref={isLocked ? undefined : `/dashboard/labtest/${test.id}/execute`}
+                  />
+                ) : isFE ? (
                   <FutureEditionAnalysis entries={filteredEntries} />
                 ) : isObr ? (
-                  <ObrRoundAnalysis entries={filteredEntries} arena={getObrArena(test.config)} />
+                  <ObrRoundAnalysis entries={filteredEntries} arena={getObrArena(test.config)} testId={test.id} />
                 ) : isFllRuns ? (
                   <FllRunsCharts
                     entries={filteredEntries}
@@ -1323,7 +1501,19 @@ export default function LabTestView() {
               </section>
             )}
 
-            {view.tab === "dashboard" && (
+            {activeTab === "dashboard" && focus && (
+              <PanelLibrary
+                widgets={widgets}
+                panels={view.panels}
+                onPanels={(panels) => patchView({ panels })}
+                onLoad={(next) => patchView({ widgets: next })}
+                templateScope={focus.key === "calibrabot" && typeof test.config?.biblioteca === "string" ? `calibrabot-${test.config.biblioteca}` : focus.key}
+                competition={focus.competition}
+                presets={extraPresets}
+                onPreset={(key) => applyPreset(key)}
+              />
+            )}
+            {activeTab === "dashboard" && (
               <ViewDashboard
                 widgets={widgets}
                 onChange={(next) => patchView({ widgets: next })}
@@ -1332,7 +1522,19 @@ export default function LabTestView() {
               />
             )}
 
-            {view.tab === "history" && (
+            {activeTab === "versions" && (
+              <section className="space-y-4">
+                <div>
+                  <h2 className="text-lg font-bold tracking-tight">Versões, evidências e conclusões</h2>
+                  <p className="mt-1 text-sm text-base-content/50">
+                    Cada execução fica ligada à versão vigente quando foi registrada. Mudar o robô não altera resultados antigos.
+                  </p>
+                </div>
+                <TestJournal testId={test.id} journal={journal} locked={isCancelled} />
+              </section>
+            )}
+
+            {activeTab === "history" && (
               <section className="space-y-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
@@ -1365,7 +1567,8 @@ export default function LabTestView() {
                     fields={fields}
                     entries={filteredEntries}
                     accent={modeDef.accent}
-                    mode={test.mode}
+                    // Protocolos não têm "total" somando indicadores: histórico por campos.
+                    mode={isProtocolTest ? "custom" : test.mode}
                     season={test.season}
                     futureEdition={isFE}
                     obr={isObr}
@@ -1412,6 +1615,10 @@ export default function LabTestView() {
                   className="[&>div]:py-2"
                   items={[
                     { label: "Modo", value: modeDef.label },
+                    ...(protocolModality ? [{ label: "Competição", value: protocolModality.name }] : []),
+                    ...(protocolDef ? [{ label: "Protocolo", value: protocolDef.name }] : []),
+                    ...(protocolConfig?.objective ? [{ label: "Objetivo", value: protocolConfig.objective }] : []),
+                    ...(protocolConfig?.conditions ? [{ label: "Condições", value: protocolConfig.conditions }] : []),
                     ...(test.season ? [{ label: "Temporada", value: String(test.season).toUpperCase() }] : []),
                     { label: "Status", value: <ToolBadge tone={status.tone} dot>{status.label}</ToolBadge> },
                     { label: "Criado em", value: test.createdAt ? fmtDate(test.createdAt) : "—" },
@@ -1439,6 +1646,15 @@ export default function LabTestView() {
                   </div>
                 )}
               </Panel>
+
+              {(test.mode === "runs" || test.mode === "individual" || test.mode === "custom") && (
+                <TestLinksPanel
+                  testId={test.id}
+                  competitive={test.mode === "runs"}
+                  locked={isCancelled}
+                  library={protocolDef ? MODALITY_LIBRARY[`${protocolDef.competition}/${protocolDef.modality}`] : undefined}
+                />
+              )}
 
               {entries.length > 0 && (
                 <Panel title="Últimas execuções" icon={<History />} padded={false}>
@@ -1499,7 +1715,7 @@ export default function LabTestView() {
         open={pendingPreset !== null}
         onClose={() => setPendingPreset(null)}
         title="Trocar o painel atual?"
-        description={`Os blocos de "Meu painel" serão trocados pelo modo "${VIEW_PRESETS.find((p) => p.key === pendingPreset)?.label ?? ""}".`}
+        description={`Os blocos de "Meu painel" serão trocados pelo modo "${allPresets.find((p) => p.key === pendingPreset)?.label ?? ""}".`}
         footer={
           <>
             <ToolButton onClick={() => setPendingPreset(null)}>Manter o atual</ToolButton>

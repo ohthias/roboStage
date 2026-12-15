@@ -80,10 +80,10 @@ const modes: {
 }[] = [
   {
     icon: Play,
-    tag: "Análise de runs",
-    title: "Runs",
-    text: "Analise suas execuções de competição, compare estratégias e descubra onde seu robô pode evoluir.",
-    features: ["Análise por competição", "Comparação de runs", "Padrões de falha", "Métricas de consistência"],
+    tag: "Para a competição",
+    title: "Competitivo",
+    text: "Teste estratégias, analise resultados e acompanhe a evolução do desempenho do seu robô na competição.",
+    features: ["FLL, OBR Resgate, OBR Artística e FTC", "Protocolos por competição", "Padrões de falha", "Comparação entre versões"],
     tone: "secondary",
     pattern: "waves",
   },
@@ -109,7 +109,7 @@ const modes: {
 
 const faqs = [
   { q: "O que posso testar no LabTest?", a: "Você pode testar desde componentes individuais do robô, como motores e sensores, até execuções completas de estratégias de competição. O modo de teste depende daquilo que sua equipe deseja analisar." },
-  { q: "O LabTest funciona para diferentes competições?", a: "Sim. O modo Runs foi pensado para ser adaptável às diferentes competições e ligas de robótica. A análise pode considerar as particularidades de cada competição." },
+  { q: "O LabTest funciona para diferentes competições?", a: "Sim. O modo Competitivo reúne FLL Challenge, FLL Future Edition, OBR Resgate, OBR Artística e FTC, cada uma com protocolos e indicadores próprios." },
   { q: "Preciso ter conhecimento de análise de dados?", a: "Não. O LabTest organiza os dados coletados em gráficos, tabelas e indicadores para que a equipe consiga interpretar os resultados sem precisar construir suas próprias análises." },
   { q: "Posso exportar meus resultados?", a: "Sim. Os resultados podem ser utilizados fora do LabTest, permitindo que sua equipe documente testes, compare experimentos e apresente dados durante avaliações e competições." },
   { q: "O LabTest substitui os testes práticos?", a: "Não. Ele potencializa os testes práticos. O robô continua sendo testado fisicamente, enquanto o LabTest registra e transforma essas execuções em informações úteis para a equipe." },
@@ -203,7 +203,7 @@ export default function LabTestPage() {
         image=""
         secondary={{ label: "Como funciona", href: "#como-funciona" }}
         badges={[
-          { label: "Runs", href: "#modos" },
+          { label: "Competitivo", href: "#modos" },
           { label: "CalibraBot", href: "#calibrabot" },
           { label: "Personalizado", href: "#modos" },
         ]}

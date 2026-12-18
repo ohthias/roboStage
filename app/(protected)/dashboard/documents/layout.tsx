@@ -120,7 +120,7 @@ export default async function NotebookLayout({
 
   return (
     <NotebookProvider tree={tree} trashCount={trashCount}>
-      <div className={`flex h-full min-h-[calc(100vh-3.5rem)] lg:flex-row ${docFontVariables}`}>
+      <div className={`flex h-full dash-fill lg:flex-row ${docFontVariables}`}>
         <NotebookTree tree={tree} trashCount={trashCount} />
 
         <div className="min-w-0 flex-1">{children}</div>

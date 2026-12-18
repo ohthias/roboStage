@@ -10,6 +10,7 @@ import { getResourcesTags } from "@/features/stagebook/actions/tags";
 import type { TagDTO } from "@/features/stagebook/types/labels";
 import { FolderExplorer } from "@/features/stagebook/folders/components/folder-explorer";
 import type { Crumb, ExplorerEntry } from "@/features/stagebook/folders/lib/explorer-types";
+import { TrackVisit } from "@/features/engrena/shared/components/track-visit";
 
 export default async function FolderPage({
   params,
@@ -176,6 +177,8 @@ export default async function FolderPage({
   );
 
   return (
+    <>
+    <TrackVisit kind="folder" id={folder.id} />
     <FolderExplorer
       folderId={folder.id}
       folderName={folder.name}
@@ -186,5 +189,6 @@ export default async function FolderPage({
       entries={entries}
       availableTags={availableTags}
     />
+    </>
   );
 }

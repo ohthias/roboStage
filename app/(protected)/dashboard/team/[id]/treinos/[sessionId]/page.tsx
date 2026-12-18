@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageShell } from "@/components/stage/platform/PageHeader";
 import { eq } from "drizzle-orm";
 import { ArrowLeft, SearchX, ShieldAlert } from "lucide-react";
 import { db } from "@/db/client";
@@ -43,7 +44,7 @@ export default async function TrainingSessionPage({
   if (!detail) return <NotFound teamId={scope.teamId} />;
 
   return (
-    <div className="mx-auto w-full p-4 sm:p-6">
+    <PageShell width="full" density="compact">
       {detail.session.status !== "encerrada" && <LiveRefresh />}
       <div className="breadcrumbs mb-3 text-sm">
         <ul>
@@ -64,7 +65,7 @@ export default async function TrainingSessionPage({
         canEditRoster={canEditRoster(scope.role, detail.session.kind)}
         canChangeKindToCompetition={roleCan(scope.role, "roster.manage")}
       />
-    </div>
+    </PageShell>
   );
 }
 

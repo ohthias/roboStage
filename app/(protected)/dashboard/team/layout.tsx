@@ -5,5 +5,5 @@ import type { ReactNode } from "react";
  * lateral do dashboard; aqui é só o conteúdo: o hub ou o workspace da equipe.
  */
 export default function TeamLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-[calc(100vh-3.5rem)] bg-base-100">{children}</div>;
+  return <div className="dash-fill bg-base-100">{children}</div>;
 }

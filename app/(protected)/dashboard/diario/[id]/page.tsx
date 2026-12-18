@@ -4,6 +4,7 @@ import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { getJournalEntry, getJournalScopeInfo, listJournalTemplates } from "@/features/stagebook/lib/journal-queries";
 import { formatJournalDate } from "@/features/stagebook/types/journal";
 import { JournalEditor } from "@/features/stagebook/journal/components/journal-editor";
+import { TrackVisit } from "@/features/engrena/shared/components/track-visit";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,5 +31,10 @@ export default async function EntradaPage({ params }: { params: Promise<{ id: st
     entry.canEdit ? listJournalTemplates(scope) : Promise.resolve([]),
   ]);
 
-  return <JournalEditor mode="edit" scope={scopeInfo} templates={templates} entry={entry} author={entry.author} />;
+  return (
+    <>
+      <TrackVisit kind="journal" id={entry.id} />
+      <JournalEditor mode="edit" scope={scopeInfo} templates={templates} entry={entry} author={entry.author} />
+    </>
+  );
 }

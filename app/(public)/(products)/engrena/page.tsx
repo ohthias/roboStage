@@ -137,7 +137,7 @@ const rooms: {
   { name: "ThinkLab", verb: "Imagine", fn: "Quadros visuais", text: "Ishikawa, 5W2H e mapa de empatia: experimentação criativa antes da solução.", icon: BrainCircuit, href: "/dashboard/thinklab", tone: "secondary" },
   { name: "Fluxo", verb: "Execute", fn: "Kanban", text: "Cartões com responsáveis, prioridades, prazos e regras por coluna.", icon: KanbanSquare, href: "/dashboard/kanban", tone: "accent" },
   { name: "Ritmo", verb: "Planeje", fn: "Calendário", text: "Treinos, reuniões e competições da temporada, com páginas anexadas.", icon: CalendarDays, href: "/dashboard/calendar", tone: "primary" },
-  { name: "Marcos", verb: "Evolua", fn: "Tags e marcos", text: "Objetivos que reúnem documentos e cartões e mostram o quanto o projeto andou.", icon: Flag, href: "/dashboard/labels", tone: "secondary" },
+  { name: "Marcos", verb: "Evolua", fn: "Tags e marcos", text: "Objetivos que reúnem documentos e cartões e mostram o quanto o projeto andou.", icon: Flag, href: "/dashboard/settings?tab=tags", tone: "secondary" },
   { name: "Trama", verb: "Conecte", fn: "Vínculos", text: "Menções de página, blocos sincronizados e cartões ligados a documentos e eventos.", icon: Network, href: "#da-ideia-ao-teste", tone: "accent" },
   { name: "Rastro", verb: "Relembre", fn: "Diário e histórico", text: "O diário da equipe e as versões das páginas: a memória do que foi feito.", icon: History, href: "/dashboard/diario", tone: "primary" },
   { name: "Sintonia", verb: "Colabore", fn: "Equipe", text: "Membros, papéis e o espaço compartilhado, todos no mesmo ritmo.", icon: Users, href: "/dashboard/team", tone: "secondary" },

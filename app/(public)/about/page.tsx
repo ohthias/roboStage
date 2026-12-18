@@ -196,7 +196,7 @@ const tools: ToolItem[] = [
   { icon: Trophy, tag: "PONTUAÇÃO", title: "Pontuador", description: "Missões e rodadas com cronômetro para FLL, OBR e FTC, temporada por temporada.", href: "/fll/score", tone: "primary" },
   { icon: Cuboid, tag: "ESTRATÉGIA", title: "QuickBrick Studio", description: "Trajetórias, mapa de palco, heatmap, SWOT, matriz de risco e o caderno do robô.", href: "/fll/quickbrick", tone: "secondary" },
   { icon: FlaskConical, tag: "TESTES", title: "LabTest", description: "Execuções, calibração e um painel com análise missão a missão.", href: "/labtest", tone: "accent" },
-  { icon: NotebookPen, tag: "DOCUMENTAÇÃO", title: "Stagebook", description: "Páginas com blocos inteligentes, menções, histórico de versões e exportação.", href: "/stagebook", tone: "primary" },
+  { icon: NotebookPen, tag: "DOCUMENTAÇÃO", title: "Engrena", description: "Projetos, documentos, tarefas e agenda conectados: páginas com blocos inteligentes, histórico e a Trama.", href: "/engrena", tone: "primary" },
   { icon: Users, tag: "EQUIPE", title: "Espaço da equipe", description: "Treinos, escala, Diário, Metas com critérios e o Legado de cada temporada.", href: "/equipe", tone: "secondary" },
   { icon: Cpu, tag: "TELEMETRIA", title: "Anatix", description: "Sensores, estados e tempos do robô ao vivo, na OBR e na FLL com Pybricks.", href: "/anatix", tone: "accent" },
   { icon: Radio, tag: "EVENTOS", title: "ShowLive", description: "Ranking no telão em tempo real, agora criado direto do painel.", href: "/showlive", tone: "primary" },
@@ -502,7 +502,7 @@ export default function AboutPage() {
         <Section tone="muted" edgeTop="scallop">
           <div className="mx-auto max-w-6xl">
             <Reveal>
-              <MediaText image={asset("/images/home/banner_stagebook.png")} alt="Página do Stagebook com blocos e propriedades" frame="card" ratio="16/9" reverse>
+              <MediaText image={asset("/images/home/banner_stagebook.png")} alt="Página do Engrena com blocos e propriedades" frame="card" ratio="16/9" reverse>
                 <ToneLabel tone="secondary">NOVO NA {VERSION.toUpperCase()}</ToneLabel>
                 <h3 className="stage-display mt-2 text-3xl leading-tight sm:text-4xl">
                   Da temporada <Highlight variant="block" tone="secondary">ao legado.</Highlight>
@@ -512,7 +512,7 @@ export default function AboutPage() {
                   viraram história.
                 </p>
                 <p className="mt-3 text-sm leading-6 text-base-content/60">
-                  No Stagebook, <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> (ou <Kbd>⌘</Kbd> + <Kbd>K</Kbd>) abre a paleta de comandos para
+                  No Engrena, <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> (ou <Kbd>⌘</Kbd> + <Kbd>K</Kbd>) abre a paleta de comandos para
                   inserir blocos, pular para um título ou buscar em todas as páginas.
                 </p>
               </MediaText>

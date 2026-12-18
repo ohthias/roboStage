@@ -1,3 +1,4 @@
+import { categoriesOf, deadlinesInRange } from "@/features/stagebook/calendar/lib/planning.server";
 import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
 import { listEventsInRange } from "@/features/stagebook/calendar/actions";
 import { CalendarView } from "@/features/stagebook/calendar/components/calendar-view";
@@ -67,6 +68,7 @@ export default async function CalendarPage({
     listMilestones(),
   ]);
   const milestoneById = new Map(milestoneList.map((m) => [m.id, m]));
+  const [deadlines, categories] = await Promise.all([deadlinesInRange(scope, gridStart, gridEnd), categoriesOf(scope)]);
   const labelsFor = (e: (typeof events)[number]) => ({
     tags: tagsByEvent[e.id] ?? [],
     milestone: e.milestoneId ? (milestoneById.get(e.milestoneId) ?? null) : null,
@@ -103,18 +105,24 @@ export default async function CalendarPage({
           teamName: e.teamId ? (teamNames.get(e.teamId) ?? "Equipe") : null,
           startAt: e.startAt.toISOString(),
           endAt: e.endAt ? e.endAt.toISOString() : null,
+          seriesStartAt: e.seriesStartAt.toISOString(),
+          seriesEndAt: e.seriesEndAt ? e.seriesEndAt.toISOString() : null,
           ...labelsFor(e),
-        }))}
+        })) }
         todayEvents={todayEvents.map((e) => ({
           ...e,
           teamName: e.teamId ? (teamNames.get(e.teamId) ?? "Equipe") : null,
           startAt: e.startAt.toISOString(),
           endAt: e.endAt ? e.endAt.toISOString() : null,
+          seriesStartAt: e.seriesStartAt.toISOString(),
+          seriesEndAt: e.seriesEndAt ? e.seriesEndAt.toISOString() : null,
           ...labelsFor(e),
-        }))}
+        })) }
         teams={teams.map(({ id, name }) => ({ id, name }))}
         selectedTeamIds={selectedTeamIds}
         activeTeamId={scope.type === "team" ? scope.teamId : null}
+        deadlines={deadlines}
+        categories={categories}
       />
     </PageShell>
   );

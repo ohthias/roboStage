@@ -686,7 +686,7 @@ export default function CreateTest() {
                     type="info"
                     title={`${modality.name} não está nas suas ligas`}
                     action={
-                      <Link href="/dashboard/leagues" className={`${kit.btn} ${kit.xs}`}>
+                      <Link href="/dashboard/settings?tab=ligas" className={`${kit.btn} ${kit.xs}`}>
                         Ligas e Competições
                       </Link>
                     }

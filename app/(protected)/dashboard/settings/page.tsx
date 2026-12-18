@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import {
@@ -10,6 +11,7 @@ import {
   Plug,
   ShieldCheck,
   SlidersHorizontal,
+  Trophy,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -21,11 +23,10 @@ import { requireAuthenticatedUser } from "@/features/stagebook/lib/scope";
 import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";
 import { getAccountDeletionBlockers } from "@/features/stagebook/actions/account";
-import { PERSONA_META, isPersonaType } from "@/features/stagebook/lib/persona";
+import { isPersonaType } from "@/features/stagebook/lib/persona";
 import { personaLockState } from "@/features/stagebook/lib/persona-lock";
 import type { CleanupCategory } from "@/features/stagebook/lib/cleanup-categories";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
-import { PersonAvatar } from "@/features/stagebook/team/components/team-avatar";
 import { ProfileSection } from "@/features/stagebook/settings/components/profile-section";
 import { PersonaSection } from "@/features/stagebook/settings/components/persona-section";
 import { EmailSection } from "@/features/stagebook/settings/components/email-section";
@@ -36,11 +37,16 @@ import { UsagePanel } from "@/features/stagebook/settings/components/usage-panel
 import { DataSection } from "@/features/stagebook/settings/components/data-section";
 import { SettingsIntro } from "@/features/stagebook/settings/components/settings-card";
 import { ReverifyProvider } from "@/features/stagebook/settings/components/reverify";
+import { LeaguesView } from "@/features/stagebook/leagues/components/leagues-view";
+import { LeagueNewsBanner } from "@/features/stagebook/leagues/components/league-news-banner";
+import { loadLeagueItems } from "@/features/stagebook/leagues/lib/load";
+
+const GROUPS = ["Conta", "Acesso", "Plataforma", "Seus dados"] as const;
 
 type TabMeta = {
   id: string;
   label: string;
-  group: "Conta" | "Acesso" | "Plataforma" | "Seus dados";
+  group: (typeof GROUPS)[number];
   icon: LucideIcon;
   /** Uma linha: o que a pessoa resolve nesta aba. */
   description: string;
@@ -53,13 +59,12 @@ const TABS = [
   { id: "seguranca", label: "Segurança", group: "Acesso", icon: ShieldCheck, description: "Sessões abertas e verificação em duas etapas." },
   { id: "preferencias", label: "Preferências", group: "Plataforma", icon: SlidersHorizontal, description: "Menu, painéis e quem pode te convidar para equipes." },
   { id: "integracoes", label: "Integrações", group: "Plataforma", icon: Plug, description: "Ferramentas do ecossistema que aparecem no seu painel." },
+  { id: "ligas", label: "Ligas e competições", group: "Plataforma", icon: Trophy, description: "Onde sua equipe compete, o que você acompanha e o que cada liga libera nas ferramentas." },
   { id: "uso", label: "Uso", group: "Seus dados", icon: BarChart3, description: "Quanto conteúdo você criou e onde ele está." },
   { id: "dados", label: "Dados", group: "Seus dados", icon: Database, description: "Limpe conteúdo do espaço pessoal ou exclua a conta." },
 ] as const satisfies readonly TabMeta[];
 
 type TabId = (typeof TABS)[number]["id"];
-
-const GROUPS = ["Conta", "Acesso", "Plataforma", "Seus dados"] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: rawTab } = await searchParams;
@@ -102,6 +107,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="min-w-0 space-y-8">
           <SettingsIntro index={tabIndex + 1} group={current.group} title={current.label} description={current.description} />
 
+          {tab === "ligas" && <LeaguesTab userId={userId} />}
+
+          {/* Ligas e Tags usam o kit ferramenta direto; as demais abas passam pela ponte de formulários. */}
+          {tab !== "ligas" && (
           <ReverifyProvider>
             <div className="stage-form-bridge space-y-8">
               {tab === "perfil" && (
@@ -121,37 +130,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {tab === "dados" && <DataTab userId={userId} />}
             </div>
           </ReverifyProvider>
+          )}
         </div>
       </div>
     </PageShell>
-  );
-}
-
-/** Quem está logado: avatar, nome, e-mail e tipo de conta, na linha de baixo do cabeçalho. */
-function AccountStrip({
-  name,
-  email,
-  imageUrl,
-  persona,
-}: {
-  name: string;
-  email: string | null;
-  imageUrl: string | null;
-  persona: string | null;
-}) {
-  return (
-    <div className="inline-flex max-w-full items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 py-2 pl-2 pr-4">
-      <PersonAvatar name={name} imageUrl={imageUrl} size="size-10" />
-      <div className="min-w-0">
-        <p className="truncate text-sm font-bold">{name}</p>
-        <p className="flex min-w-0 items-center gap-2 text-xs text-base-content/55">
-          <span className="truncate">{email}</span>
-          {persona && (
-            <span className="stage-label shrink-0 rounded-tl-md rounded-br-md bg-primary/10 px-1.5 py-0.5 text-primary">{persona}</span>
-          )}
-        </p>
-      </div>
-    </div>
   );
 }
 
@@ -213,6 +195,21 @@ function SettingsNav({ active }: { active: TabId }) {
         ))}
       </div>
     </nav>
+  );
+}
+
+/** Ligas e competições: a mesma tela de antes, agora como aba das configurações. */
+async function LeaguesTab({ userId }: { userId: string }) {
+  const { items, followed } = await loadLeagueItems(userId);
+  return (
+    <LeaguesView
+      leagues={items}
+      news={
+        <Suspense fallback={<div className="h-72 animate-pulse rounded-tl-[30px] rounded-br-[30px] bg-base-200" aria-hidden />}>
+          <LeagueNewsBanner followed={followed} />
+        </Suspense>
+      }
+    />
   );
 }
 

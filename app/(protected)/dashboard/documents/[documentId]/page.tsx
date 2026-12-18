@@ -10,6 +10,7 @@ import { NotebookEditor } from "@/features/stagebook/documents/components/docume
 import { TrashedDocumentNotice } from "@/features/stagebook/documents/components/trashed-document-notice";
 import { getResourceTags } from "@/features/stagebook/actions/tags";
 import { getResourceMilestone } from "@/features/stagebook/actions/milestones";
+import { TrackVisit } from "@/features/engrena/shared/components/track-visit";
 
 export default async function NotebookDocumentPage({
   params,
@@ -75,6 +76,8 @@ export default async function NotebookDocumentPage({
   }
 
   return (
+    <>
+    <TrackVisit kind="document" id={document.id} />
     <NotebookEditor
       key={document.id}
       documentId={document.id}
@@ -91,5 +94,6 @@ export default async function NotebookDocumentPage({
       currentFolderId={document.folderId}
       currentParentId={document.parentId}
     />
+    </>
   );
 }

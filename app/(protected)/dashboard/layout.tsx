@@ -1,22 +1,14 @@
-import type { ReactNode } from "react";
-import { UserAvatar, UserButton } from "@clerk/nextjs";
+import { Suspense, type ReactNode } from "react";
+import { UserAvatar } from "@clerk/nextjs";
 import {
   NavFooter,
   NavLinks,
 } from "@/features/stagebook/shell/components/nav-links";
 import { SidebarTooltips } from "@/features/stagebook/shell/components/sidebar-tooltips";
 import Logo from "@/components/stage/layout/Logo";
-import {
-  BookCopyIcon,
-  BookMarkedIcon,
-  CalendarDays,
-  EllipsisVertical,
-  FoldersIcon,
-  Lock,
-  Menu,
-  PanelLeft,
-  X,
-} from "lucide-react";
+import { Lock, Menu, PanelLeft, X } from "lucide-react";
+import { NavBreadcrumb } from "@/features/stagebook/shell/components/nav-breadcrumb";
+import { NavShortcuts } from "@/features/stagebook/shell/components/nav-shortcuts";
 import { ThemeController } from "@/components/providers/ThemeController";
 import { SidebarSpaceSwitcher } from "@/features/stagebook/components/sidebar-space-switcher";
 import { getPinsForScope } from "@/features/stagebook/lib/pins-core";
@@ -25,6 +17,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { NotificationsBell } from "@/features/stagebook/components/notifications-bell";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
+import { deliverDueReminders } from "@/features/stagebook/calendar/lib/planning.server";
 import {
   listMyTeams,
   canCurrentUserCreateTeam,
@@ -38,7 +31,8 @@ import {
 import Link from "next/link";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { requireOnboardingComplete } from "@/features/onboarding/lib/status";
-import { ButtonLink } from "@/components/stage";
+import { EngrenaSearch } from "@/features/engrena/shared/components/engrena-search";
+import { QuickCreateMenu } from "@/features/engrena/shared/components/quick-create";
 
 export default async function DashboardLayout({
   children,
@@ -47,6 +41,12 @@ export default async function DashboardLayout({
 }) {
   // Para antes das consultas do sidebar se o onboarding não estiver completo.
   await requireOnboardingComplete();
+
+  // Lembretes de eventos vencidos viram notificações antes de o sino carregar.
+  // Leve (só eventos com lembrete) e nunca derruba o painel.
+  await resolveStagebookScope()
+    .then((s) => deliverDueReminders(s))
+    .catch((error) => console.error("[calendar] lembretes:", error));
 
   const [scope, teams, notifications, canCreateTeam, prefs] = await Promise.all(
     [
@@ -59,6 +59,7 @@ export default async function DashboardLayout({
   );
   const activeTeamId = scope.type === "team" ? scope.teamId : null;
   const activeTeam = teams.find((t) => t.id === activeTeamId) ?? null;
+  const spaceLabel = activeTeam ? activeTeam.name : "Espaço pessoal";
   const [pins, me] = await Promise.all([
     getPinsForScope(scope).catch(() => []),
     db
@@ -71,7 +72,7 @@ export default async function DashboardLayout({
 
   return (
     <div
-      className="drawer lg:drawer-open"
+      className="dash-shell drawer lg:drawer-open"
       data-theme="labtest"
       data-layout-locked={prefs.layoutLocked || undefined}
     >
@@ -82,8 +83,8 @@ export default async function DashboardLayout({
       />
 
       <div className="drawer-content flex min-h-screen min-w-0 flex-col bg-base-100">
-        {/* Navbar */}
-        <div className="navbar sticky top-0 z-20 min-h-14 flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
+        {/* Navbar (fixa: ver dashboard-shell.css) */}
+        <div className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden">
             <label
               htmlFor="lt-drawer"
@@ -99,76 +100,25 @@ export default async function DashboardLayout({
             htmlFor="lt-drawer"
             className="min-w-0 cursor-pointer truncate px-2 text-xs font-medium text-base-content/70 lg:hidden"
           >
-            {activeTeam ? activeTeam.name : "Espaço pessoal"}
+            {spaceLabel}
           </label>
 
-          {/* Desktop: espaço / seção atual */}
-          <div className="hidden min-w-0 px-2 lg:block">
-            <span className="truncate text-xs font-medium text-base-content/70">
-              {activeTeam ? activeTeam.name : "Espaço pessoal"}
-            </span>
+          {/* Desktop: espaço › seção › página, no mesmo mapa da barra lateral. */}
+          <div className="hidden min-w-0 shrink px-2 lg:block">
+            <Suspense fallback={<span className="text-xs font-medium text-base-content/55">{spaceLabel}</span>}>
+              <NavBreadcrumb spaceLabel={spaceLabel} activeTeamId={activeTeamId} />
+            </Suspense>
           </div>
 
-          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
-            {/* Atalhos visíveis a partir de sm */}
-            <ButtonLink
-              href="/dashboard/diario"
-              size="sm" shape="square" flat tone="ghost" texture
-              className="hidden sm:inline-flex"
-              title="Abrir seu diário"
-              aria-label="Diário"
-              iconLeft={<BookCopyIcon size={18} />}
-            />
-            <ButtonLink
-              href="/dashboard/calendar"
-              size="sm" shape="square" flat tone="ghost" texture
-              className="hidden sm:inline-flex"
-              title="Abrir seu calendário"
-              aria-label="Calendário"
-              iconLeft={<CalendarDays size={18} />}
-            />
-            <ButtonLink
-              href="/dashboard/folders"
-              size="sm" shape="square" flat tone="ghost" texture
-              className="hidden sm:inline-flex"
-              title="Abrir suas pastas"
-              aria-label="Pastas"
-              iconLeft={<FoldersIcon size={18} />}
-            />
-            {/* Atalhos agrupados no mobile */}
-            <div className="dropdown dropdown-end shrink-0 sm:hidden">
-              <div
-                tabIndex={0}
-                role="button"
-                aria-label="Mais opções"
-                className="btn btn-ghost btn-sm btn-square"
-              >
-                <EllipsisVertical size={18} />
-              </div>
-              <ul
-                tabIndex={0}
-                className="menu dropdown-content z-50 mt-2 w-48 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
-              >
-                <li>
-                  <Link href="/dashboard/diario">
-                    <BookMarkedIcon size={16} />
-                    Diário
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/dashboard/calendar">
-                    <CalendarDays size={16} />
-                    Calendário
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/dashboard/folders">
-                    <FoldersIcon size={16} />
-                    Pastas
-                  </Link>
-                </li>
-              </ul>
-            </div>
+          {/* Busca unificada do Engrena (Ctrl/Cmd + K) e criação rápida. */}
+          <div className="flex min-w-0 shrink-0 items-center gap-1 lg:ml-2">
+            <EngrenaSearch />
+            <QuickCreateMenu />
+          </div>
+
+          <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
+            {/* Diário, Calendário e Pastas (no celular, agrupados em "Mais opções"). */}
+            <NavShortcuts />
             <div className="hidden shrink-0 items-center gap-1 sm:flex">
               <NotificationsBell initialNotifications={notifications} />
               <ThemeController />
@@ -185,7 +135,9 @@ export default async function DashboardLayout({
           </div>
         </div>
 
-        <main className="mx-auto w-full min-w-0 flex-1">
+        {/* Área das páginas: cada página usa PageShell (largura e respiro
+            padrão) ou, se ocupa a tela toda, dash-screen / dash-fill. */}
+        <main className="w-full min-w-0 flex-1">
           <LayoutPrefsProvider
             value={{
               locked: prefs.layoutLocked,
@@ -209,7 +161,7 @@ export default async function DashboardLayout({
           id="lt-sidebar"
           className="stage-paper flex h-full min-h-full w-72 max-w-[85vw] flex-col border-r border-base-300 bg-base-200 lg:max-w-none lg:is-drawer-close:w-14 lg:is-drawer-close:overflow-x-visible lg:is-drawer-close:overflow-y-visible lg:is-drawer-open:w-64"
         >
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-base-300 px-4 lg:is-drawer-close:justify-center lg:is-drawer-close:px-2 lg:is-drawer-open:px-5">
+          <div className="flex h-[var(--dash-nav-h)] shrink-0 items-center justify-between border-b border-base-300 px-4 lg:is-drawer-close:justify-center lg:is-drawer-close:px-2 lg:is-drawer-open:px-5">
             <div className="lg:is-drawer-close:hidden">
               <Logo logoSize="sm" />
             </div>
@@ -258,19 +210,26 @@ export default async function DashboardLayout({
             />
           </div>
 
-          {/* Rola em todos os modos: assim nada vaza por cima do rodapé quando
-              falta altura. Recolhida, a barra de rolagem fica oculta e os
-              tooltips são flutuantes (SidebarTooltips), então não são cortados. */}
+          {/* A barra tem sempre a altura da janela (fixa no desktop, ver
+              dashboard-shell.css). Só esta parte rola, então o rodapé fica
+              sempre visível e nada sobra em branco embaixo. Recolhida, a
+              barra de rolagem fica oculta e os tooltips são flutuantes
+              (SidebarTooltips), então não são cortados. */}
           <div className="w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 lg:is-drawer-close:px-2 lg:is-drawer-close:[scrollbar-width:none] lg:is-drawer-close:[&::-webkit-scrollbar]:hidden">
-            <NavLinks
-              pins={pins}
-              showliveUrl={prefs.showliveEnabled ? SHOWLIVE_URL : null}
-            />
+            <Suspense fallback={null}>
+              <NavLinks
+                pins={pins}
+                activeTeamId={activeTeamId}
+                showliveUrl={prefs.showliveEnabled ? SHOWLIVE_URL : null}
+              />
+            </Suspense>
           </div>
 
           {/* Rodapé: Configurações + Mais */}
           <div className="shrink-0 border-t border-base-300/70 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:is-drawer-close:px-2">
-            <NavFooter />
+            <Suspense fallback={null}>
+              <NavFooter activeTeamId={activeTeamId} />
+            </Suspense>
           </div>
 
           <SidebarTooltips rootId="lt-sidebar" />

@@ -90,6 +90,7 @@ import {
 } from "@/features/labtest/lib/fll";
 import { deleteTest } from "@/features/labtest/actions/create";
 import { PinToggle } from "@/features/stagebook/components/pin-toggle";
+import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 import {
   IconButton,
   InlineAlert,
@@ -1154,7 +1155,7 @@ export default function LabTestView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-base-200/40 px-4 py-8" aria-busy="true" aria-label="Carregando teste">
+      <div className="dash-fill bg-base-200/40 px-4 py-8" aria-busy="true" aria-label="Carregando teste">
         <div className="mx-auto flex max-w-5xl flex-col gap-3">
           <div className="h-4 w-40 animate-pulse rounded bg-base-300/70" />
           <div className="h-8 w-72 animate-pulse rounded bg-base-300/70" />
@@ -1166,7 +1167,7 @@ export default function LabTestView() {
 
   if (error || !test || !modeDef) {
     return (
-      <div className="min-h-screen bg-base-200/40 px-4 py-8">
+      <div className="dash-fill bg-base-200/40 px-4 py-8">
         <InlineAlert
           type="error"
           title="Não foi possível carregar o teste."
@@ -1234,7 +1235,7 @@ export default function LabTestView() {
         : "Nova execução";
 
   return (
-    <div ref={chartRef} className="min-h-screen bg-base-200/40">
+    <div ref={chartRef} className="dash-fill bg-base-200/40">
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <Link href="/dashboard/labtest" className={`${kit.btn} ${kit.xs} ${kit.ghost} w-fit text-base-content/60`}>
           <ArrowLeft /> Voltar para os testes
@@ -1303,6 +1304,9 @@ export default function LabTestView() {
             />
           </div>
         </header>
+
+        {/* Trama do Engrena: hipóteses, tarefas e decisões ligadas a este teste. */}
+        <ConnectionsPanel kind="test" id={test.id} className="rounded-xl border border-base-300 px-3 py-2.5" />
 
         {/* Abas + exibição */}
         <nav className="flex flex-wrap items-end justify-between gap-3">

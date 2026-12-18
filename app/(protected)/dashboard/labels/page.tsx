@@ -16,13 +16,13 @@ export default async function LabelsPage() {
   const unusedTags = tags.filter((t) => t.total === 0).length;
 
   return (
-    <PageShell width="lg">
+    <PageShell>
       <PageHeader
         kicker={scope.type === "personal" ? "Organizar · espaço pessoal" : "Organizar · equipe"}
         title="Tags &"
         highlight="metas"
         sticker="sparkle"
-        description="Um catálogo só para Kanban, StageBook, Calendário, ThinkLab, LabTest, QuickBrick e Diário. Tags dizem do que um item trata; metas dizem para onde ele leva."
+        description="Um catálogo só para Kanban, Documentos, Calendário, ThinkLab, LabTest, QuickBrick e Diário. Tags dizem do que um item trata; metas dizem para onde ele leva."
       >
         <div className="flex flex-wrap gap-3">
           <HeaderStat filled label={tags.length === 1 ? "tag" : "tags"} value={tags.length} />

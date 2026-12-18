@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../components/stage/stage.css";
+@import "../features/stagebook/shell/dashboard-shell.css";
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {

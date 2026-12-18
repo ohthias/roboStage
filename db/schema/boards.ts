@@ -33,6 +33,11 @@ export const boards = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     icon: text("icon"),
+    /** Definição dos campos personalizados dos cards (Engrena). */
+    customFields: jsonb("custom_fields")
+      .$type<Array<{ id: string; name: string; type: "text" | "number" | "select" | "date"; options?: string[] }>>()
+      .notNull()
+      .default([]),
     position: doublePrecision("position").notNull().default(0),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -76,6 +81,10 @@ export const boardColumns = pgTable(
       milestoneId?: string | null;
       /** Todo card que entra nesta coluna é marcado como concluído. */
       autoComplete?: boolean;
+      /** Automação (Engrena): atribui o card a quem o moveu para cá. */
+      assignOnEnter?: boolean;
+      /** Automação (Engrena): ao concluir um card daqui, move para esta coluna. */
+      moveOnComplete?: string | null;
     }>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -111,6 +120,16 @@ export const boardCards = pgTable(
     // ou automaticamente quando o card entra numa coluna com `autoComplete`.
     completedAt: timestamp("completed_at", { withTimezone: true }),
     completedBy: text("completed_by"),
+    // Engrena · planejamento (tudo opcional).
+    startAt: timestamp("start_at", { withTimezone: true }),
+    /** Estimativa de esforço em horas (opcional). */
+    estimate: doublePrecision("estimate"),
+    /** Repetição: ao concluir, nasce o próximo card (ver kanban/lib/recurrence.ts). */
+    recurrence: jsonb("recurrence").$type<{ every: "day" | "week" | "month"; interval: number; until?: string | null } | null>(),
+    /** Valores dos campos personalizados do quadro ({ [fieldId]: valor }). */
+    customFields: jsonb("custom_fields").$type<Record<string, unknown>>().notNull().default({}),
+    /** Card que originou este (repetição). */
+    recurrenceSourceId: uuid("recurrence_source_id"),
     createdBy: text("created_by").notNull(),
     updatedBy: text("updated_by"),
     createdAt: timestamp("created_at", { withTimezone: true })

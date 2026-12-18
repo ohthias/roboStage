@@ -3,6 +3,8 @@ import {
   uuid,
   text,
   boolean,
+  integer,
+  jsonb,
   timestamp,
   index,
   foreignKey,
@@ -48,6 +50,16 @@ export const calendarEvents = pgTable(
     location: text("location"),
     // Milestone universal (opcional).
     milestoneId: uuid("milestone_id"),
+    // Engrena · repetição, lembrete e categoria personalizada (opcionais).
+    recurrence: jsonb("recurrence").$type<{
+      freq: "daily" | "weekly" | "monthly";
+      interval: number;
+      until?: string | null;
+      count?: number | null;
+      byWeekday?: number[];
+    } | null>(),
+    reminderMinutes: integer("reminder_minutes"),
+    categoryId: uuid("category_id"),
     createdBy: text("created_by").notNull(),
     updatedBy: text("updated_by"),
     createdAt: timestamp("created_at", { withTimezone: true })

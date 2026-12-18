@@ -42,14 +42,15 @@ export const quickbrickNotebooks = pgTable(
     milestoneId: uuid("milestone_id").references(() => milestones.id, {
       onDelete: "set null",
     }),
-    // Competição do caderno (por enquanto só a FLL Challenge tem suporte).
+    // Competição do caderno (FLL Challenge ou OBR Resgate; o perfil da liga
+    // decide os diagramas e as temporadas, ver `PROFILE_DIAGRAMS`).
     leagueId: uuid("league_id").references(() => leagues.id, {
       onDelete: "set null",
     }),
     name: text("name").notNull(),
     robotName: text("robot_name"),
     description: text("description"),
-    // Temporada FLL usada por padrão nos diagramas (bioglow, unearthed...).
+    // Temporada padrão dos diagramas (FLL: bioglow, unearthed…; OBR: obr-2026…).
     season: text("season"),
     // Cor da capa do caderno (#rrggbb).
     coverColor: text("cover_color"),

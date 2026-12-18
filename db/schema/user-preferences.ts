@@ -1,4 +1,4 @@
-import { boolean, foreignKey, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, foreignKey, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
 /**
@@ -24,6 +24,13 @@ export const userPreferences = pgTable(
      * robostage-admin para montar o público das campanhas de "Novidades".
      */
     emailProductUpdates: boolean("email_product_updates").notNull().default(false),
+    /**
+     * Bancada do Engrena: ordem e widgets ocultos (`{ order: string[], hidden: string[] }`).
+     * Null = layout padrão. Validado em features/engrena/overview/lib/widgets.ts.
+     */
+    bancadaLayout: jsonb("bancada_layout").$type<{ order: string[]; hidden: string[] }>(),
+    /** Tipos de notificação silenciados (`{ muted: string[] }`). Null = todos ligados. */
+    notificationPrefs: jsonb("notification_prefs").$type<{ muted: string[] }>(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({

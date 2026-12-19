@@ -44,7 +44,7 @@ export function CompetitionPicker({
         <p className="mt-1 text-base-content/60">
           O Competitivo mostra só as competições das suas ligas. Ative FLL, OBR ou FTC e marque se a equipe participa ou só acompanha.
         </p>
-        <Link href="/dashboard/leagues" className="mt-2 inline-block font-semibold text-primary hover:underline">
+        <Link href="/dashboard/settings?tab=ligas" className="mt-2 inline-block font-semibold text-primary hover:underline">
           Ir para Ligas e Competições
         </Link>
       </div>
@@ -177,7 +177,7 @@ export function LockedProtocols({ protocols }: { protocols: { id: string; label:
       </p>
       <p className="mt-0.5 text-xs text-base-content/55">
         Você acompanha esta liga. Para treinar com todos os protocolos, marque em Ligas e Competições que a equipe participa.{" "}
-        <Link href="/dashboard/leagues" className="font-semibold text-primary hover:underline">
+        <Link href="/dashboard/settings?tab=ligas" className="font-semibold text-primary hover:underline">
           Atualizar minhas ligas
         </Link>
       </p>

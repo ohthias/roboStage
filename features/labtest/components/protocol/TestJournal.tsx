@@ -144,7 +144,7 @@ function VersionForm({ testId, onCreated }: { testId: string; onCreated: (v: Tes
           Adicionar link
         </ToolButton>
         <p className="text-[11px] text-base-content/50">
-          Vídeos, fotos, projetos do QuickBrick ou documentos já hospedados (Drive, YouTube, Stagebook…).
+          Vídeos, fotos, projetos do QuickBrick ou documentos já hospedados (Drive, YouTube, Engrena…).
         </p>
       </div>
       {error && <InlineAlert type="error">{error}</InlineAlert>}

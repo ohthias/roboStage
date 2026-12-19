@@ -112,7 +112,7 @@ export function LibrarySection({
       <Note tone="info">
         As bibliotecas trazem testes prontos da FLL Challenge, Future Edition, OBR Resgate, OBR Artística e FTC. Elas aparecem
         conforme as ligas da sua conta.{" "}
-        <Link href="/dashboard/leagues" className="font-semibold text-primary hover:underline">
+        <Link href="/dashboard/settings?tab=ligas" className="font-semibold text-primary hover:underline">
           Ativar ligas
         </Link>
       </Note>

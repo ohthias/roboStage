@@ -237,7 +237,7 @@ function InactiveTests({ tests }: { tests: HubTest[] }) {
       <h3 className="text-sm font-bold">Testes de ligas que não estão ativas</h3>
       <p className="mb-2 text-xs text-base-content/55">
         Continuam abertos, com histórico e análise. Para criar testes novos dessas ligas, ative-as em{" "}
-        <Link href="/dashboard/leagues" className="font-semibold text-primary hover:underline">
+        <Link href="/dashboard/settings?tab=ligas" className="font-semibold text-primary hover:underline">
           Ligas e Competições
         </Link>
         .
@@ -266,7 +266,7 @@ function NoLeagues({ tests, total }: { tests: HubTest[]; total: number }) {
           O Competitivo mostra só as competições das ligas da sua conta. Quem participa da liga treina com todos os protocolos;
           quem acompanha conhece a competição com os protocolos de entrada.
         </p>
-        <Link href="/dashboard/leagues" className={`${kit.btn} ${kit.sm} ${kit.primary}`}>
+        <Link href="/dashboard/settings?tab=ligas" className={`${kit.btn} ${kit.sm} ${kit.primary}`}>
           Ir para Ligas e Competições
         </Link>
         {total > 0 && <p className="text-xs text-base-content/50">Seus {total} testes do Competitivo continuam abertos na lista do LabTest.</p>}

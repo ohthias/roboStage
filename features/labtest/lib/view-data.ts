@@ -47,7 +47,8 @@ function normalizeScalar(value: unknown): number | boolean | string | null {
   return String(value);
 }
 
-function normalizeResults(raw: unknown): Record<string, unknown> {
+/** Valores de uma execução (objeto, lista ou `{ values }`) como `{ campo: valor }`. */
+export function normalizeResults(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== "object") return {};
 
   const obj = raw as Record<string, unknown>;

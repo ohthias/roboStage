@@ -54,7 +54,7 @@ export const LABTEST_INTEGRATIONS: IntegrationInfo[] = [
     purpose: "Importação e associação de telemetria",
     status: "contract",
   },
-  { id: "stagebook", tool: "Stagebook", purpose: "Documentação de resultados e conclusões", status: "contract" },
+  { id: "stagebook", tool: "Engrena", purpose: "Documentação de resultados e conclusões", status: "contract" },
   { id: "stage-data", tool: "Stage.data", purpose: "Consolidação de indicadores", status: "contract" },
   { id: "quickbrick", tool: "QuickBrick Studio", purpose: "Projetos, cenas e mecanismos", status: "contract" },
   { id: "kanban", tool: "Kanban", purpose: "Tarefas a partir das conclusões", status: "contract" },

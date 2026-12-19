@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Newspaper } from "lucide-react";
 import { NewsCard } from "@/components/stage/platform/MoreCards";
+import { nectaKindOf } from "@/components/stage/platform/necta";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { formatNewsDate, getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 import { competitionNewsTerms, type CompetitionKey } from "../lib/implemented";
@@ -83,7 +84,9 @@ export async function LeagueNewsBanner({ followed }: { followed: CompetitionKey[
             excerpt={items[0].news.description}
             image={items[0].news.cover}
             tag={labelFor(items[0])}
+            kind={nectaKindOf(items[0].news.category, items[0].news.tags)}
             date={formatNewsDate(items[0].news.date)}
+            dateTime={items[0].news.date}
             href={newsHref(items[0].news.slug)}
             className="min-h-[18rem]"
           />
@@ -96,7 +99,9 @@ export async function LeagueNewsBanner({ followed }: { followed: CompetitionKey[
                   title={item.news.title}
                   image={item.news.cover}
                   tag={labelFor(item)}
+                  kind={nectaKindOf(item.news.category, item.news.tags)}
                   date={formatNewsDate(item.news.date)}
+                  dateTime={item.news.date}
                   href={newsHref(item.news.slug)}
                 />
               ))}

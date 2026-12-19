@@ -1,21 +1,24 @@
-import { CalendarDays, Code2, Megaphone, Newspaper, Server, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, type LucideIcon } from "lucide-react";
 
-import { NewsCard as StageNewsCard } from "@/components/stage";
+import { NECTA, NewsCard as StageNewsCard, nectaKindOf } from "@/components/stage";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
 import { formatNewsDate, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 
 /* ------------------------------------------------------------ categorias */
 
-const CATEGORY: Record<string, { icon: LucideIcon; tone: Tone }> = {
-  atualizações: { icon: Megaphone, tone: "primary" },
-  novidades: { icon: Sparkles, tone: "accent" },
-  desenvolvimento: { icon: Code2, tone: "secondary" },
-  infraestrutura: { icon: Server, tone: "secondary" },
-  comunidade: { icon: Users, tone: "accent" },
-};
+/*
+ * A categoria do editor vira um dos 5 tipos do NECTA (Notícia, Evento,
+ * Comunidade, Tutorial, Atualização) por `nectaKindOf`; ícone e tom saem do
+ * tipo. Assim a capa, o selo e o card falam a mesma língua.
+ */
+const TONES = ["primary", "secondary", "accent"] as const;
 
-export function categoryStyle(category?: string) {
-  return CATEGORY[(category ?? "").toLowerCase()] ?? { icon: Newspaper, tone: "primary" as Tone };
+export function categoryStyle(category?: string, tags?: string[]): { icon: LucideIcon; tone: Tone } {
+  const k = NECTA[nectaKindOf(category, tags)];
+  // As peças antigas (capa avulsa, meta) só conhecem três tons: tutorial e
+  // atualização usam o secundário e o primário.
+  const tone = (TONES as readonly string[]).includes(k.tone) ? (k.tone as Tone) : k.tone === "success" ? "secondary" : "primary";
+  return { icon: k.icon, tone };
 }
 
 export function categorySlug(category: string) {
@@ -28,18 +31,6 @@ export function categorySlug(category: string) {
 }
 
 /* ----------------------------------------------------------------- capa */
-
-/**
- * Capa sem foto = cor da categoria, com as texturas da Stage UI (o NewsCard
- * aplica grão + papel e um jogo de luz e sombra). Nada de padrão ou forma.
- * `onText`: quando o texto fica por cima da cor (card em destaque), o amarelo
- * (accent) não dá contraste com branco, então cai para o primário.
- */
-export function newsColor(category?: string, onText = false) {
-  const { tone } = categoryStyle(category);
-  const t = onText && tone === "accent" ? "primary" : tone;
-  return `var(--color-${t})`;
-}
 
 const coverBg: Record<Tone, string> = {
   primary: "bg-primary text-primary-content",
@@ -70,7 +61,7 @@ export function NewsCover({
   }
 
   // Sem foto: cor da categoria + texturas da Stage UI + luz e sombra suaves.
-  const { icon: Icon, tone } = categoryStyle(news.category);
+  const { icon: Icon, tone } = categoryStyle(news.category, news.tags);
   return (
     <div aria-hidden="true" className={`stage-texture relative grid place-items-center overflow-hidden ${coverBg[tone]} ${className}`}>
       <span className={coverDepth} />
@@ -82,7 +73,7 @@ export function NewsCover({
 /* ----------------------------------------------------------------- meta */
 
 export function NewsMeta({ news, className = "" }: { news: NewsSummary; className?: string }) {
-  const { tone } = categoryStyle(news.category);
+  const { tone } = categoryStyle(news.category, news.tags);
   return (
     <div className={`flex flex-wrap items-center gap-3 font-mono text-[11px] text-base-content/50 ${className}`}>
       {news.category && (
@@ -118,9 +109,10 @@ export function NewsCard({
       title={news.title}
       excerpt={layout === "horizontal" ? undefined : news.description}
       image={news.cover}
-      color={newsColor(news.category, layout === "featured")}
+      kind={nectaKindOf(news.category, news.tags)}
       tag={news.category}
       date={news.date ? formatNewsDate(news.date) : "Sem data"}
+      dateTime={news.date}
       href={newsHref(news.slug)}
       className={className}
     />

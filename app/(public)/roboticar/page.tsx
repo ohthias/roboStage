@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BookOpenCheck,
@@ -13,6 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 
+import Link from "@/components/stage/core/StageLink";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import PageHero from "@/components/layout/PageHero";
@@ -32,6 +32,9 @@ import {
 } from "@/components/stage";
 import ObrChart from "@/features/institutional/components/roboticar/ObrChart";
 import InitiativesExplorer from "@/features/institutional/components/roboticar/InitiativesExplorer";
+import { FeaturedProjects } from "@/features/institutional/components/roboticar/FeaturedProjects";
+import { RoboticarMark } from "@/features/institutional/components/roboticar/RoboticarMark";
+import "@/features/institutional/components/roboticar/roboticar.css";
 import { PublicCta, extProps } from "@/features/institutional/components/public/PublicKit";
 import {
   brazilStats,
@@ -45,7 +48,7 @@ import {
 export const metadata: Metadata = {
   title: "Roboticar",
   description:
-    "Iniciativas de equipes do Brasil e do mundo e os números da robótica educacional brasileira: OBR, FIRST, MNR, CBR, RoboCup e mais.",
+    "Projetos de equipes do Brasil e do mundo que ajudam outras equipes, e os números da robótica educacional brasileira: OBR, FIRST, MNR, CBR, RoboCup e mais.",
 };
 
 const sourceIndex = Object.fromEntries(sources.map((s, i) => [s.id, i + 1]));
@@ -106,69 +109,175 @@ export default function RoboticarPage() {
       <main className="overflow-x-clip">
         {/* =============================================================== HERO */}
         <PageHero
-          kicker="COMUNIDADE · DADOS · INICIATIVAS"
+          kicker="COMUNIDADE · PROJETOS · DADOS"
           title="Roboticar"
           lead="Robótica se faz"
           highlight="em rede."
-          description="Um espaço para divulgar o que equipes e projetos do Brasil e do mundo estão construindo, e para mostrar, com dados, o tamanho da robótica educacional brasileira."
+          description="Projetos de equipes do Brasil e do mundo que ajudam outras equipes a aprender, treinar e competir. E os números que mostram o tamanho da robótica educacional brasileira."
           actions={
             <>
-              <ButtonLink href="#iniciativas" size="lg" iconLeft={<Lightbulb size={20} aria-hidden />}>
-                Ver iniciativas
+              <ButtonLink href="#projetos" size="lg" iconLeft={<Lightbulb size={20} aria-hidden />}>
+                Ver os projetos
               </ButtonLink>
-              <ButtonLink href="#dados" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowDown size={18} aria-hidden />}>
-                Ver os dados
+              <ButtonLink
+                href={SUGGEST_URL}
+                {...extProps(SUGGEST_URL)}
+                tone="ghost"
+                size="lg"
+                shape="rounded"
+                iconLeft={<Megaphone size={18} aria-hidden />}
+                iconRight={<ArrowUpRight size={16} aria-hidden />}
+              >
+                Divulgar meu projeto
               </ButtonLink>
             </>
           }
           footer={
             <>
+              <Chip icon={<Lightbulb size={11} aria-hidden />}>{initiatives.length} projetos</Chip>
               <Chip icon={<MapPin size={11} aria-hidden />}>{brasilCount} do Brasil</Chip>
               <Chip icon={<Globe2 size={11} aria-hidden />}>{mundoCount} do mundo</Chip>
-              <Chip soon>{sources.length} fontes citadas</Chip>
+              <Chip soon>
+                <a href="#dados" className="hover:underline">
+                  Ver os dados
+                </a>
+              </Chip>
             </>
           }
+          asideFrame={false}
           aside={
-            <>
-              <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
-                <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
-                  <MapPin size={13} className="text-primary" aria-hidden /> Brasil · em números
-                </span>
-                <a href="#fontes" className="stage-kicker text-[10px] text-base-content/40 hover:text-primary">
-                  FONTES
-                </a>
-              </div>
-              <dl className="divide-y divide-base-300">
-                {[
-                  { k: "OBR desde 2007", v: "+1 milhão", d: "de estudantes", tone: toneText.primary },
-                  { k: "FIRST no Brasil desde 2012", v: "+45 mil", d: "estudantes em torneios", tone: toneText.secondary },
-                  { k: "RoboCup 2025, Salvador", v: "45 equipes", d: "maior delegação do mundial", tone: toneText.primary },
-                ].map(({ k, v, d, tone }) => (
-                  <div key={k} className="flex items-end justify-between gap-4 px-5 py-4">
-                    <div>
-                      <dt className={cn("text-[10px] font-bold uppercase tracking-[0.15em]", tone)}>{k}</dt>
-                      <dd className="mt-1 text-sm text-base-content/60">{d}</dd>
-                    </div>
-                    <dd className="stage-display font-mono text-2xl tabular-nums sm:text-3xl">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="stage-night px-5 py-4 font-mono text-[11px] leading-6 sm:text-xs">
-                <p className="opacity-60">$ obr --inscricoes 2007..2023</p>
-                <p>
-                  6.500 → 198.297 <span className="text-success">▲ ≈30×</span>
-                </p>
-              </div>
-            </>
+            <div className="relative mx-auto grid aspect-square w-full max-w-[17rem] place-items-center sm:max-w-[26rem]">
+              <span aria-hidden className="stage-dots absolute inset-[6%] rounded-full opacity-50" />
+              <RoboticarMark animated size={360} className="relative h-auto w-[86%]" />
+              <StickerTag tone="accent" rotate={-6} className="absolute bottom-[8%] left-[2%]">
+                {initiatives.length} projetos na rede
+              </StickerTag>
+            </div>
           }
         />
 
-        {/* ============================================================== DADOS */}
-        <Section id="dados" tone="muted" edgeTop="torn">
+        {/* ===================================================== FEITO NO BRASIL */}
+        <Section tone="muted" edgeTop="torn">
           <div className="mx-auto max-w-6xl">
             <Reveal>
               <SectionTitle
-                kicker="/ ROBÓTICA NO BRASIL"
+                kicker="/ FEITO NO BRASIL"
+                title="Projetos que"
+                highlight="fazem a rede."
+                description="Equipes brasileiras que transformaram o que aprenderam em algo que outras equipes podem usar: um programa social, um guia em português e um glossário em Libras."
+              />
+            </Reveal>
+            <div className="mt-12">
+              <FeaturedProjects />
+            </div>
+          </div>
+        </Section>
+
+        {/* ======================================================== INICIATIVAS */}
+        <Section id="projetos" className="scroll-mt-20">
+          <span id="iniciativas" aria-hidden className="block scroll-mt-20" />
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <div className="flex flex-wrap items-end justify-between gap-6">
+                <SectionTitle
+                  kicker="/ TODOS OS PROJETOS"
+                  title="Quem está construindo"
+                  highlight="junto."
+                  description="Sites, ferramentas, guias e comunidades criados por equipes e organizações. Busque pelo que sua equipe precisa; todos os links abrem o site original."
+                />
+                <ButtonLink
+                  href={SUGGEST_URL}
+                  {...extProps(SUGGEST_URL)}
+                  tone="outline"
+                  iconLeft={<Megaphone size={16} aria-hidden />}
+                  iconRight={<ArrowUpRight size={15} aria-hidden />}
+                >
+                  Sugerir projeto
+                </ButtonLink>
+              </div>
+            </Reveal>
+
+            <Reveal delay={80}>
+              <div className="mt-12">
+                <InitiativesExplorer />
+              </div>
+            </Reveal>
+          </div>
+        </Section>
+
+        {/* ========================================================= DIVULGUE */}
+        <section className="px-6 pb-24">
+          <Reveal effect="pop">
+            <div className="relative mx-auto max-w-6xl">
+              <Starburst size={80} tone="accent" rotate={12} motion="wiggle" className="absolute -right-3 -top-8 z-10 text-[11px]">
+                você!
+              </Starburst>
+              <Card corner padded={false} className="grid gap-8 overflow-hidden border border-base-300 bg-base-200/60 px-8 py-12 sm:px-12 md:grid-cols-[1.3fr_1fr] md:items-center">
+                <div aria-hidden="true" className="absolute -right-16 -top-16 size-48 rounded-full border border-secondary/20" />
+                <div className="relative">
+                  <p className="stage-kicker text-base-content/45">/ SUA EQUIPE AQUI</p>
+                  <h2 className="stage-display mt-3 text-2xl sm:text-4xl">
+                    Sua equipe criou algo que{" "}
+                    <span className="stage-noise inline-block -rotate-1 bg-primary px-2 italic text-primary-content">ajuda outras?</span>
+                  </h2>
+                  <p className="mt-5 max-w-xl text-base leading-7 text-base-content/65">
+                    Um site, um simulador, um guia, um canal ou um projeto de inovação aberto. Mande o link e uma descrição curta: o projeto
+                    entra na rede do Roboticar.
+                  </p>
+                </div>
+                <ol className="relative space-y-3 text-sm">
+                  {["Abra uma sugestão no GitHub do RoboStage", "Conte o nome, o link e quem criou", "Diga para quais competições serve"].map((t, i) => (
+                    <li key={t} className="stage-paper flex items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-4 py-3">
+                      <StickerTag tone="primary" size="sm" shadow={false}>{String(i + 1).padStart(2, "0")}</StickerTag>
+                      <span className="text-base-content/75">{t}</span>
+                    </li>
+                  ))}
+                  <li>
+                    <ButtonLink href={SUGGEST_URL} {...extProps(SUGGEST_URL)} iconLeft={<Megaphone size={18} aria-hidden />} className="mt-2 w-full">
+                      Divulgar meu projeto
+                    </ButtonLink>
+                  </li>
+                </ol>
+              </Card>
+            </div>
+          </Reveal>
+        </section>
+
+        {/* ============================================================ SÍMBOLO */}
+        <section aria-labelledby="simbolo-titulo" className="px-6 pb-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 p-8 sm:p-12 md:grid-cols-[auto_1fr]">
+            <RoboticarMark size={180} className="mx-auto" />
+            <div>
+              <h2 id="simbolo-titulo" className="stage-display mt-3 text-2xl sm:text-3xl">
+                Uma engrenagem feita de rede.
+              </h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-base-content/70">
+                Da mesma família do <Link href="/every-stage-matters" className="font-semibold underline underline-offset-4 hover:text-primary">Every Stage Matters</Link> e do{" "}
+                <Link href="/faz-parte" className="font-semibold underline underline-offset-4 hover:text-primary">Faz Parte</Link>: traço fino, pontos e círculos.
+              </p>
+              <dl className="mt-6 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                {[
+                  ["A engrenagem", "é a robótica."],
+                  ["Os nós nos dentes", "são equipes e projetos, nenhum igual ao outro."],
+                  ["As cordas", "ligam cada nó a outro do lado oposto: a rede atravessa tudo."],
+                  ["O centro", "é o Roboticar, o ponto de encontro. O nó aceso é o próximo projeto."],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex gap-2">
+                    <dt className="shrink-0 font-bold">{k}</dt>
+                    <dd className="text-base-content/70">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================== DADOS */}
+        <Section id="dados" tone="muted" edgeTop="torn" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <SectionTitle
+                kicker="/ A REDE EM NÚMEROS"
                 title="Os números de um país que"
                 highlight="compete e cria."
                 description="Olimpíadas, torneios, mostras científicas e indústria: um retrato da robótica brasileira a partir de dados oficiais e reportagens."
@@ -281,77 +390,8 @@ export default function RoboticarPage() {
           </div>
         </Section>
 
-        {/* ======================================================== INICIATIVAS */}
-        <Section id="iniciativas">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <SectionTitle
-                  kicker="/ INICIATIVAS"
-                  title="Quem está construindo"
-                  highlight="junto."
-                  description="Sites, ferramentas, guias e comunidades criados por equipes e organizações. Todos os links abrem o site original."
-                />
-                <ButtonLink
-                  href={SUGGEST_URL}
-                  {...extProps(SUGGEST_URL)}
-                  tone="outline"
-                  iconLeft={<Megaphone size={16} aria-hidden />}
-                  iconRight={<ArrowUpRight size={15} aria-hidden />}
-                >
-                  Sugerir iniciativa
-                </ButtonLink>
-              </div>
-            </Reveal>
-
-            <Reveal delay={80}>
-              <div className="mt-12">
-                <InitiativesExplorer />
-              </div>
-            </Reveal>
-          </div>
-        </Section>
-
-        {/* ========================================================= DIVULGUE */}
-        <section className="px-6 pb-24">
-          <Reveal effect="pop">
-            <div className="relative mx-auto max-w-6xl">
-              <Starburst size={80} tone="accent" rotate={12} motion="wiggle" className="absolute -right-3 -top-8 z-10 text-[11px]">
-                você!
-              </Starburst>
-              <Card corner padded={false} className="grid gap-8 overflow-hidden border border-base-300 bg-base-200/60 px-8 py-12 sm:px-12 md:grid-cols-[1.3fr_1fr] md:items-center">
-                <div aria-hidden="true" className="absolute -right-16 -top-16 size-48 rounded-full border border-secondary/20" />
-                <div className="relative">
-                  <p className="stage-kicker text-base-content/45">/ SUA EQUIPE AQUI</p>
-                  <h2 className="stage-display mt-3 text-2xl sm:text-4xl">
-                    Sua equipe criou algo que{" "}
-                    <span className="stage-noise inline-block -rotate-1 bg-primary px-2 italic text-primary-content">ajuda outras?</span>
-                  </h2>
-                  <p className="mt-5 max-w-xl text-base leading-7 text-base-content/65">
-                    Um site, um simulador, um guia, um canal ou um projeto de inovação aberto. Mande o link e uma descrição curta: a página é
-                    atualizada com as sugestões da comunidade.
-                  </p>
-                </div>
-                <ol className="relative space-y-3 text-sm">
-                  {["Abra uma sugestão no GitHub do RoboStage", "Conte o nome, o link e quem criou", "Diga para quais competições serve"].map((t, i) => (
-                    <li key={t} className="stage-paper flex items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-4 py-3">
-                      <StickerTag tone="primary" size="sm" shadow={false}>{String(i + 1).padStart(2, "0")}</StickerTag>
-                      <span className="text-base-content/75">{t}</span>
-                    </li>
-                  ))}
-                  <li>
-                    <ButtonLink href={SUGGEST_URL} {...extProps(SUGGEST_URL)} iconLeft={<Megaphone size={18} aria-hidden />} className="mt-2 w-full">
-                      Divulgar minha iniciativa
-                    </ButtonLink>
-                  </li>
-                </ol>
-              </Card>
-            </div>
-          </Reveal>
-        </section>
-
         {/* ============================================================ FONTES */}
-        <Section id="fontes" tone="muted" edgeTop="scallop" innerClassName="py-20">
+        <Section id="fontes" tone="muted" innerClassName="py-20">
           <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
             <div>
               <SectionTitle kicker="/ FONTES" title="De onde vêm" highlight="os dados." />

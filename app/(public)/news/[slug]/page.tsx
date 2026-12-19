@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { compileMDX } from "next-mdx-remote/rsc";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -47,7 +47,9 @@ import {
   ShareArticle,
 } from "@/features/institutional/components/news/ArticleClient";
 import {
+  decodeNewsSlug,
   extractHeadings,
+  findPublishedSlug,
   formatNewsDate,
   getAdjacentNews,
   getNews,
@@ -64,21 +66,27 @@ export async function generateStaticParams() {
   return (await getPublishedNews()).map((n) => ({ slug: n.slug }));
 }
 
-async function load(slug: string) {
-  const article = await getNews(decodeURIComponent(slug));
-  if (!article || article.data.draft) return null;
-  return article;
+/**
+ * Busca a notícia pelo slug exato. Se não achar, procura o slug verdadeiro
+ * (diferença de maiúsculas ou link antigo normalizado) para redirecionar.
+ */
+async function load(raw: string) {
+  const slug = decodeNewsSlug(raw);
+  const article = await getNews(slug);
+  if (article && !article.data.draft) return { article, redirectTo: null };
+  const real = await findPublishedSlug(slug);
+  return { article: null, redirectTo: real && real !== slug ? real : null };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const article = await load(slug);
+  const { article } = await load(slug);
   if (!article) return { title: "Notícia não encontrada" };
   const { data } = article;
   return {
     title: data.title,
     description: data.description,
-    alternates: { canonical: newsHref(slug) },
+    alternates: { canonical: newsHref(data.slug) },
     openGraph: {
       type: "article",
       title: data.title,
@@ -217,7 +225,8 @@ async function renderBody(source: string) {
 
 export default async function Article({ params }: Params) {
   const { slug } = await params;
-  const article = await load(slug);
+  const { article, redirectTo } = await load(slug);
+  if (redirectTo) permanentRedirect(newsHref(redirectTo));
   if (!article) notFound();
 
   const { content, data } = article;
@@ -227,7 +236,7 @@ export default async function Article({ params }: Params) {
   const headings = extractHeadings(content);
   const { newer, older } = getAdjacentNews(all, data.slug);
   const related = getRelatedNews(all, data);
-  const { tone, icon: CatIcon } = categoryStyle(data.category);
+  const { tone, icon: CatIcon } = categoryStyle(data.category, data.tags);
 
   return (
     <>

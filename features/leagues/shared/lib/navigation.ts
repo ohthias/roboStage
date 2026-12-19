@@ -216,6 +216,7 @@ export const NAVIGATION = {
 /** Links simples exibidos fora das competições. */
 export const NAVIGATION_MAIN_LINKS = [
   { href: "/about", label: "Sobre", new: false },
+  { href: "/faz-parte", label: "Faz Parte", new: true },
   { href: "/roboticar", label: "Roboticar", new: false },
   { href: "/news", label: "Notícias", icon: NotepadText, new: false, update: false },
   { href: "/help", label: "Ajuda", icon: MessageSquare, new: false },

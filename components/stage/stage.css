@@ -550,6 +550,41 @@ html:has([data-site-nav]) {
   100% { transform: translateY(-75%); }
 }
 
+/* ---------- Preloader (core/Preloader.tsx) ----------
+   O estado vem do <html data-preloader>, posto pelo PRELOADER_BOOT_SCRIPT:
+   "show" (visível), "done" (some em fade) e "skip" (nem pinta).
+   Sem atributo nenhum (script não rodou), a tela some sozinha aos 8 s. */
+#stage-preloader {
+  transition:
+    opacity 450ms var(--ease-out),
+    visibility 0s linear 450ms;
+  animation: stage-preloader-failsafe 0s linear 8s forwards;
+}
+#stage-preloader [data-preloader-mark] {
+  transition: transform 450ms var(--ease-out);
+}
+html[data-preloader="skip"] #stage-preloader {
+  display: none;
+}
+html[data-preloader="done"] #stage-preloader {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+html[data-preloader="done"] #stage-preloader [data-preloader-mark] {
+  transform: translateY(-10px);
+}
+html[data-motion="off"] #stage-preloader,
+html[data-motion="off"] #stage-preloader [data-preloader-mark] {
+  transition: none;
+}
+@keyframes stage-preloader-failsafe {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media print {
+  #stage-preloader { display: none; }
+}
+
 /* ---------- Menos movimento ----------
    Mesma regra do prefersReducedMotion() em core/Motion.tsx:
    · <html data-motion="full">  → ignora o pedido do sistema, tudo anima;

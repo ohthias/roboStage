@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { NEWS_CACHE_TAG, sanitizeNewsSlug } from "@/features/institutional/lib/news";
+import { NEWS_CACHE_TAG, isNewsSlug, newsHref } from "@/features/institutional/lib/news";
 
 /**
  * Chamado pelo editor de notícias depois de salvar ou excluir uma notícia,
@@ -28,7 +28,8 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => ({}))) as { slug?: unknown };
-  const slug = sanitizeNewsSlug(body.slug);
+  // O slug como o editor salvou (antes era normalizado e revalidava um endereço que não existe).
+  const slug = typeof body.slug === "string" && isNewsSlug(body.slug.trim()) ? body.slug.trim() : "";
 
   revalidateTag(NEWS_CACHE_TAG, { expire: 0 });
   // Páginas que listam notícias
@@ -36,7 +37,10 @@ export async function POST(req: Request) {
   revalidatePath("/news");
   revalidatePath("/[competicao]", "page");
   revalidatePath("/sitemap.xml");
-  if (slug) revalidatePath(`/news/${slug}`);
+  // Todas as páginas de notícia (barato e não depende de como o slug foi escrito)…
+  revalidatePath("/news/[slug]", "page");
+  // …e a da notícia salva, pelo endereço exato.
+  if (slug) revalidatePath(newsHref(slug));
 
   return Response.json({ ok: true, slug: slug || null, revalidatedAt: new Date().toISOString() });
 }

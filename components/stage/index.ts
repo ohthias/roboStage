@@ -13,6 +13,7 @@ export * from "./core/Interactive";
 export * from "./core/Modals";
 export * from "./core/Motion";
 export * from "./core/StageLoader";
+export * from "./core/Preloader";
 export * from "./core/Perf";
 export * from "./core/perf-script";
 export * from "./core/Toasts";
@@ -43,6 +44,7 @@ export * from "./platform/PageHeader";
 export * from "./platform/InfoCards";
 export * from "./platform/Checklist";
 export * from "./platform/MoreCards";
+export * from "./platform/necta";
 export * from "./platform/MoreCardsClient";
 
 // capas

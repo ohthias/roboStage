@@ -33,6 +33,9 @@ import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { requireOnboardingComplete } from "@/features/onboarding/lib/status";
 import { EngrenaSearch } from "@/features/engrena/shared/components/engrena-search";
 import { QuickCreateMenu } from "@/features/engrena/shared/components/quick-create";
+import { isPersonaType, PERSONA_META } from "@/features/stagebook/lib/persona";
+import { loadNavCompetition } from "@/features/stagebook/shell/lib/nav-context.server";
+import type { NavContext } from "@/features/stagebook/shell/nav-model";
 
 export default async function DashboardLayout({
   children,
@@ -60,15 +63,21 @@ export default async function DashboardLayout({
   const activeTeamId = scope.type === "team" ? scope.teamId : null;
   const activeTeam = teams.find((t) => t.id === activeTeamId) ?? null;
   const spaceLabel = activeTeam ? activeTeam.name : "Espaço pessoal";
-  const [pins, me] = await Promise.all([
+  const [pins, me, competition] = await Promise.all([
     getPinsForScope(scope).catch(() => []),
     db
-      .select({ name: users.name })
+      .select({ name: users.name, personaType: users.personaType })
       .from(users)
       .where(eq(users.id, scope.userId))
       .limit(1)
       .then((rows) => rows[0] ?? null),
+    loadNavCompetition(scope),
   ]);
+
+  // Tipo de conta: decide a ordem da barra, os atalhos da navbar e o "Criar".
+  const persona = isPersonaType(me?.personaType) ? me.personaType : null;
+  const showliveUrl = prefs.showliveEnabled || persona === "organizador" ? SHOWLIVE_URL : null;
+  const navContext: NavContext = { activeTeamId, persona, competition, showliveUrl };
 
   return (
     <div
@@ -106,19 +115,19 @@ export default async function DashboardLayout({
           {/* Desktop: espaço › seção › página, no mesmo mapa da barra lateral. */}
           <div className="hidden min-w-0 shrink px-2 lg:block">
             <Suspense fallback={<span className="text-xs font-medium text-base-content/55">{spaceLabel}</span>}>
-              <NavBreadcrumb spaceLabel={spaceLabel} activeTeamId={activeTeamId} />
+              <NavBreadcrumb spaceLabel={spaceLabel} activeTeamId={activeTeamId} context={navContext} />
             </Suspense>
           </div>
 
           {/* Busca unificada do Engrena (Ctrl/Cmd + K) e criação rápida. */}
           <div className="flex min-w-0 shrink-0 items-center gap-1 lg:ml-2">
             <EngrenaSearch />
-            <QuickCreateMenu />
+            <QuickCreateMenu persona={persona} />
           </div>
 
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
             {/* Diário, Calendário e Pastas (no celular, agrupados em "Mais opções"). */}
-            <NavShortcuts />
+            <NavShortcuts context={navContext} />
             <div className="hidden shrink-0 items-center gap-1 sm:flex">
               <NotificationsBell initialNotifications={notifications} />
               <ThemeController />
@@ -126,8 +135,8 @@ export default async function DashboardLayout({
             <div className="flex shrink-0 items-center">
               <Link
                 href="/dashboard/settings"
-                title="Gerenciar conta"
-                aria-label="Gerenciar conta"
+                title={persona ? `Gerenciar conta · ${PERSONA_META[persona].label}` : "Gerenciar conta"}
+                aria-label={persona ? `Gerenciar conta (${PERSONA_META[persona].label})` : "Gerenciar conta"}
               >
                 <UserAvatar />
               </Link>
@@ -220,7 +229,8 @@ export default async function DashboardLayout({
               <NavLinks
                 pins={pins}
                 activeTeamId={activeTeamId}
-                showliveUrl={prefs.showliveEnabled ? SHOWLIVE_URL : null}
+                showliveUrl={showliveUrl}
+                context={navContext}
               />
             </Suspense>
           </div>
@@ -228,7 +238,7 @@ export default async function DashboardLayout({
           {/* Rodapé: Configurações + Mais */}
           <div className="shrink-0 border-t border-base-300/70 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:is-drawer-close:px-2">
             <Suspense fallback={null}>
-              <NavFooter activeTeamId={activeTeamId} />
+              <NavFooter activeTeamId={activeTeamId} context={navContext} />
             </Suspense>
           </div>
 

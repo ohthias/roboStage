@@ -18,6 +18,7 @@ export type LeagueBrandKey =
   | "frc"
   | "obr"
   | "obr-resgate"
+  | "obr-artistica"
   | "wro"
   | "vex"
   | "generic";
@@ -90,6 +91,11 @@ const BRANDS: Record<LeagueBrandKey, Omit<LeagueBrand, "key">> = {
   "obr-resgate": {
     color: "var(--color-secondary)",
     tagline: "Modalidade prática: robô autônomo no resgate.",
+    seasons: ["2027", "2026"],
+  },
+  "obr-artistica": {
+    color: "var(--color-secondary)",
+    tagline: "Modalidade artística: robô autônomo em performance.",
     seasons: ["2027", "2026"],
   },
   wro: {

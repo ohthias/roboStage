@@ -35,7 +35,7 @@ export function EnthusiastDashboard({ data }: { data: DashboardData }) {
   const doneSteps = steps.filter((s) => s.done).length;
 
   const tools: Tool[] = [
-    { title: "StageBook", description: "Anote ideias, pesquisas e o diário do robô.", href: "/dashboard/documents", icon: Book, tone: "secondary" },
+    { title: "Engrena", description: "Projetos, páginas, tarefas e agenda conectados.", href: "/dashboard/engrena", icon: Book, tone: "secondary" },
     { title: "QuickBrick", description: "Caderno de engenharia com diagramas.", href: "/dashboard/quickbrick", icon: Cuboid, tone: "primary" },
     { title: "ThinkLab", description: "Mapa de empatia e ideias do projeto.", href: "/dashboard/thinklab", icon: Lightbulb, tone: "accent", tag: "Beta" },
     { title: "Cronômetro", description: "Treine com o tempo oficial de round.", href: `/${league?.code ?? "fll"}/timers`, icon: Timer, tone: "ink" },
@@ -64,7 +64,7 @@ export function EnthusiastDashboard({ data }: { data: DashboardData }) {
       workEmpty={
         <QuietEmpty
           icon={<Book size={18} />}
-          text="Nada por aqui ainda. Que tal começar com uma página no StageBook?"
+          text="Nada por aqui ainda. Que tal começar com uma página no Engrena?"
           href="/dashboard/documents"
           cta="Criar página"
         />

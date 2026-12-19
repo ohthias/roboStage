@@ -86,7 +86,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
           <p className="text-xs text-base-content/55 mt-1 mb-3">
             Marque as ligas em que você participa ou tem interesse para liberar as missões delas aqui.
           </p>
-          <Link href="/dashboard/leagues" className={`${kit.btn} ${kit.sm} ${kit.primary} font-normal`}>
+          <Link href="/dashboard/settings?tab=ligas" className={`${kit.btn} ${kit.sm} ${kit.primary} font-normal`}>
             Escolher ligas
           </Link>
         </div>
@@ -240,7 +240,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
 
         <p className="px-4 pt-3 text-xs text-base-content/50">
           As missões vêm das suas ligas.{' '}
-          <Link href="/dashboard/leagues" className="link link-hover text-primary">
+          <Link href="/dashboard/settings?tab=ligas" className="link link-hover text-primary">
             Gerenciar ligas
           </Link>
         </p>

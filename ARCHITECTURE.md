@@ -32,6 +32,7 @@ features/
   stagebook/           editor, documents, folders, kanban, journal, calendar, team, settings, shell
   thinklab/ showlive/ timers/ flashqa/ empathy-map/ rubric/
   institutional/       news, roboticar, páginas de produto, licenças, changelog
+  emotions/            Faz Parte: conteúdo, relatos (moderação), reflexões privadas
   home/                home do site + dashboard/ (home logada por persona)
   onboarding/
 ```
@@ -52,107 +53,6 @@ Regras:
   UI genérica → `components/stage/`, lógica sem regra de negócio → `lib/`.
 - `stagebook/` é o espaço logado (dashboard). Ferramentas com página própria (labtest, quickbrick,
   thinklab, showlive) ficam na própria pasta, mesmo quando abertas pelo dashboard.
-
-## LabTest (`features/labtest/`)
-
-Três modos para o usuário: **Competitivo**, **CalibraBot** e **Personalizado** (`modes/`). No banco o
-Competitivo continua com o valor legado `runs` do enum `test_mode` (IDs, links e `?modo=runs` seguem
-valendo; a URL nova é `?modo=competitivo`).
-
-| Camada | Pasta | O quê |
-|---|---|---|
-| Core | `core/` | contratos (`types.ts`), estatística (`statistics.ts`), validação em runtime (`validation.ts`) |
-| Engines | `engines/` | motores reutilizáveis (mission, navigation, mechanism, cycle, performance, rubric, match) e as partes estruturadas de uma tentativa (missões, eventos, cenas, ciclos, participantes, contadores) |
-| Protocols | `protocols/` | modelos de protocolo, métricas e o runtime (config ↔ registry, validação de tentativas, achatamento para as telas genéricas) |
-| Competitions | `competitions/` | `registry.ts` (competições, modalidades, protocolos, regulamentos) e uma pasta por competição |
-| Analytics | `analytics/` | indicadores universais e do protocolo, metas, versões, gargalos, agrupamentos |
-
-- Teste de protocolo: `tests.config = { protocol: {id, version}, competition, ruleset, settings, goals, objective, conditions, catalog?, sources?, compare? }` (`tests.season` fica `null`);
-  tentativa em `test_executions.results.protocol`, validada no servidor (`parseProtocolRecord`), placar recalculado.
-- Testes antigos (FLL por missões, Future Edition, rodada OBR) não mudam: `resolveTestProtocol` dá a eles o
-  protocolo equivalente (`legacy`), e criação/execução/análise seguem nos componentes de antes.
-- Versões do experimento e conclusões: tabelas `test_versions` e `test_conclusions`; cada execução guarda
-  `version_id` (versão vigente no lançamento). Migração: `drizzle/0015_labtest_competitive.sql` (também cria `test_links`; só adições).
-- **Competição nova** (FRC, WRO…): pasta em `competitions/<id>/`, entrada em `COMPETITIONS` e, se houver
-  partida, o regulamento em `RULESETS`. Não registre competição sem protocolo funcional. Ids de protocolo
-  (`<competição>.<modalidade>.<protocolo>`) nunca mudam; mudança de regra = nova `version`.
-- Integrações ativas e contratos futuros: `integrations/index.ts` (só as "active" aparecem na interface).
-
-**Separação Competitivo × CalibraBot.** O Competitivo mede o que vale na competição (missão, saída,
-round, ensaio, partida, estratégia). Estudo técnico isolado (garra, sensor, seguidor de linha) é do
-CalibraBot. Protocolo que deixou de fazer sentido não é apagado: `status: "deprecated"` com
-`deprecated: { reason, replacement?, calibrabot? }`. Some da criação, mas testes e tentativas antigas
-continuam abrindo, executando e entrando na análise (`buildProtocolConfig(…, { allowDeprecated })` só em
-testes e migrações). O vínculo "teste → falha → estudo" fica em `test_links` (`actions/links.ts`).
-
-**Catálogos oficiais, sem cópia no código.** Protocolos com `catalog` leem as missões do mesmo arquivo
-do pontuador — FLL Challenge: `data/leagues/fll/seasons/*.json`; Future Edition:
-`data/leagues/fll/future-edition.json` (nunca um no lugar do outro). Na criação,
-`competitions/fll/catalog.server.ts` copia só as missões escolhidas para `config.catalog`
-(`{ source, season, hash, takenAt, missions }`); a tentativa é pontuada no servidor por esse snapshot
-(`scoreSnapshotMission`) e guarda `rules: { season, hash }`. Mudar o JSON depois não altera o histórico.
-Não edite os arquivos de missão para o LabTest: adapte em `competitions/fll/catalog.ts`.
-
-**Integrações por referência + snapshot.** `config.sources` guarda `{ tool, id, name, updatedAt, summary }`
-de projetos do Criador de cenas, Design de palcos e Estratégia da Aliança (lidos no navegador por
-`integrations/local-projects.ts`, que usa o storage das próprias ferramentas), e as listas importadas viram
-`settings` do teste. Sem esses projetos, tudo se cadastra à mão. O Cycle Test entra pelo relógio
-compartilhado (`features/leagues/ftc/cycle-test/lib/session.ts`) e pela importação de sessões.
-
-**Execução.** `components/protocol/ProtocolExecution.tsx` monta a tela pelo protocolo:
-missões (rápido/detalhado, reaproveitando os controles do pontuador), roteiro de cenas ao vivo,
-marcação rápida de acontecimentos (`ok | early | late | missed | wrong`), contadores do TeleOp,
-botões do treino de objetivos, cronômetro por fases do regulamento, cooperação por participante.
-Desfazer (Ctrl+Z), atalhos (S/P/F, Ctrl+Enter) e `clientKey` por tentativa: o servidor recusa salvar a
-mesma tentativa duas vezes.
-
-**Análise.** Sem dado ≠ zero; métricas de dispersão/confiabilidade só com amostra mínima
-(`minSampleOf`, padrão 3); qualitativas (`qualitative: true`) aparecem separadas e nunca como nota
-oficial. Protocolos `compares` (Comparação de estratégias) não têm tentativas: agrupam testes do mesmo
-espaço e modalidade (`actions/compare.ts`, `analytics/compare.ts`) e mostram planejado × observado com n.
-
-**Bibliotecas do CalibraBot por liga.** `lib/calibra-libraries.ts` reúne os testes prontos de componente
-de cada liga: FLL Challenge, Kit Ciência e IA (Future Edition), OBR Resgate, OBR Artística e FTC. Cada teste
-tem `grupo`, `comoMedir`, `repeticoes`, `bomSinal` e medições (`menorMelhor` para erros e desvios; `calc` para
-campos calculados — formatos em `lib/calc.ts`). Só aparecem as bibliotecas das ligas do usuário
-(`librariesFor` + `modalitiesForLeague`), e o servidor confere a liga. O teste criado guarda uma cópia
-(`config.tipo = "biblioteca"`), então mudar a biblioteca não altera testes existentes; ids de teste e de
-medição não mudam. Testes antigos `tipo: "obr"` e `"kit-ia"` continuam valendo (`obr-presets.ts` é atalho
-para a biblioteca `obr-resgate`). Link direto: `/dashboard/labtest/new?modo=calibrabot&biblioteca=<id>&teste=<id>`
-(`calibrabotHref`), usado pelas falhas da OBR Resgate e pelos protocolos técnicos descontinuados.
-
-**Modo Personalizado.** Parâmetros de 5 tipos (número, duração em segundos com cronômetro na execução,
-sim/não, lista de opções, texto), com unidade, meta e "menor é melhor" (`config.parametros[]`:
-`nome`, `rotulo`, `tipo`, `min`/`max`, `unidade`, `meta`, `menorMelhor`, `opcoes`). Até 15 parâmetros.
-Modelos prontos em `lib/custom-templates.ts`; "copiar de outro teste" usa `actions/custom.ts`
-(`draftFromConfig`, sem campos calculados). Na execução, o servidor confere o tipo de cada valor de
-`parametros` (lista só aceita as opções; número respeita mín/máx).
-
-**Página do teste (painéis).** As abas mudam conforme o modo e a competição (`tabsFor` em
-`app/(protected)/dashboard/labtest/[id]/page.tsx`): Análise, a aba de foco (Missões, Partidas, Pista,
-Apresentação, Partida, Calibração ou Parâmetros), Destaques, Meu painel, Execuções e Versões; comparações de
-estratégia só têm Comparação e Versões.
-- Foco: `lib/test-focus.ts` (`resolveFocus`, `summarizeFocus`, `focusWidgets`, `focusPresets`) +
-  `components/view/FocusPanel.tsx`.
-- Destaques: `lib/highlights.ts` (recordes, momentos, melhor execução) + `components/view/HighlightsPanel.tsx`;
-  as estrelas da equipe ficam no estado da visão (navegador).
-- Meu painel: `components/view/PanelLibrary.tsx`. Guarda vários painéis por teste (`ViewState.panels`) e
-  modelos por competição no localStorage (`labtest:panel-templates:<foco>`), além dos painéis prontos da
-  competição.
-- Os campos de protocolo (`protocolFieldDefinitions`) levam a direção do indicador, "%" nas taxas e as metas
-  da criação.
-
-**Ligas da conta no Competitivo.** `competitions/access.ts` (puro) + `access.server.ts`
-(`getCompetitiveAccess`). Só aparecem as modalidades das ligas ativas em Ligas e Competições
-(`user_league_interests`). Quem participa (`relationType = "participante"`) vê todos os protocolos; quem só
-acompanha (`"interessado"`) vê os de `FOLLOWER_PROTOCOLS`, e os demais aparecem bloqueados com o convite
-para marcar participação. O servidor confere a mesma regra ao criar teste (`assertCompetitiveAccess`,
-inclusive nos rounds dos fluxos antigos). Testes que já existem continuam abrindo e recebendo execuções.
-O reconhecimento das ligas (`modalitiesForLeague`) ignora espaços/tabulações e separa OBR Resgate de
-OBR Artística quando são ligas diferentes.
-
-**Interface.** O que o usuário vê sai de `components/competitive/presentation.ts` (categoria, chamada de
-treino, indicadores principais). Motor, adaptador e schema não aparecem na tela.
 
 ## lib/
 

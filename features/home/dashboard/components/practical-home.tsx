@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { inlineEmojiOf } from "@/features/stagebook/lib/doc-icon";
 import { DashboardBanner, ProjectCard, ToolCard, type Tool } from "@/components/stage/platform/Dashboard";
 import { GoalCard, ProgressRing } from "@/components/stage/platform/MoreCards";
 import { Target } from "lucide-react";
@@ -95,8 +96,8 @@ function itemsFrom(source: WorkSource, data: DashboardData): WorkItem[] {
     case "documents":
       return data.recentDocuments.map((d) => ({
         key: `doc-${d.id}`,
-        title: `${d.icon ? `${d.icon} ` : ""}${d.title || "Sem título"}`,
-        kind: "StageBook",
+        title: `${inlineEmojiOf(d.icon) ? `${inlineEmojiOf(d.icon)} ` : ""}${d.title || "Sem título"}`,
+        kind: "Documentos",
         href: `/dashboard/documents/${d.id}`,
         tone: "secondary" as const,
         updated: timeAgo(d.updatedAt),

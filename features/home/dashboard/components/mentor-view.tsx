@@ -42,7 +42,7 @@ export function MentorDashboard({ data }: { data: DashboardData }) {
       tone: "primary",
     },
     { title: "LabTest", description: "Desempenho por teste e por execução.", href: "/dashboard/labtest", icon: FlaskConical, tone: "secondary" },
-    { title: "Tags e metas", description: "Critérios e prazos que a equipe persegue.", href: "/dashboard/labels", icon: Target, tone: "success" },
+    { title: "Tags e metas", description: "Critérios e prazos que a equipe persegue.", href: "/dashboard/settings?tab=tags", icon: Target, tone: "success" },
     { title: "Kanban", description: "Quem está com o quê, e o que atrasou.", href: "/dashboard/kanban", icon: KanbanSquare, tone: "accent" },
   ];
 
@@ -122,7 +122,7 @@ export function MentorDashboard({ data }: { data: DashboardData }) {
         <QuietEmpty
           icon={<Target size={18} />}
           text="Sem metas, testes ou páginas ainda. Comece por uma meta da temporada."
-          href="/dashboard/labels"
+          href="/dashboard/settings?tab=tags"
           cta="Criar meta"
         />
       }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import {
   ArrowUpRight,
   BookOpen,
@@ -104,7 +105,7 @@ export function ExplorerDashboard({
         href: `/dashboard/documents/${d.id}`,
         title: d.title,
         tag: "Página",
-        icon: <span className="text-lg">{d.icon ?? "📝"}</span>,
+        icon: <DocIcon value={d.icon} size={22} />,
         tone: "bg-secondary/12",
         meta: [
           { label: "Tipo", value: "Anotação" },

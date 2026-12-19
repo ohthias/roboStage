@@ -6,6 +6,9 @@ import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { scopeWhere } from "@/features/stagebook/lib/permissions";
 import { NotebookTree } from "@/features/stagebook/documents/components/notebook-tree";
 import { NotebookProvider, type TreeNode } from "@/features/stagebook/documents/components/notebook-context";
+import { ExportPagesDialogHost } from "@/features/stagebook/documents/components/export-pages-dialog";
+import { LeagueTemplatesProvider } from "@/features/stagebook/editor/league-templates-context";
+import { loadTemplateLeagues } from "@/features/stagebook/documents/lib/template-leagues";
 import { liveDocumentWhere, trashedDocumentWhere } from "@/features/stagebook/documents/lib/history-core";
 import { docFontVariables } from "@/features/stagebook/documents/lib/doc-fonts";
 import type { FolderRow } from "@/features/stagebook/types/folders";
@@ -80,7 +83,7 @@ export default async function NotebookLayout({
     userId: folders.userId,
     teamId: folders.teamId,
   });
-  const [allFolders, rawDocuments, [trash]] = await Promise.all([
+  const [allFolders, rawDocuments, [trash], templateLeagues] = await Promise.all([
     db
       .select({
         id: folders.id,
@@ -106,6 +109,8 @@ export default async function NotebookLayout({
       .select({ value: count() })
       .from(documents)
       .where(trashedDocumentWhere(scope)),
+    // Modelos de documento das ligas ativas (e da liga da equipe).
+    loadTemplateLeagues(scope),
   ]);
 
   // Subpage cuja página-pai não está visível (ex.: dados antigos) aparece na
@@ -120,11 +125,15 @@ export default async function NotebookLayout({
 
   return (
     <NotebookProvider tree={tree} trashCount={trashCount}>
-      <div className={`flex h-full dash-fill lg:flex-row ${docFontVariables}`}>
+      <LeagueTemplatesProvider leagues={templateLeagues}>
+      <div className={`flex h-full min-h-[calc(100dvh-var(--dash-nav-h,3.5rem))] lg:flex-row ${docFontVariables}`}>
         <NotebookTree tree={tree} trashCount={trashCount} />
 
         <div className="min-w-0 flex-1">{children}</div>
       </div>
+      {/* Exportar várias páginas: abre da home, do menu "…" da árvore e da página. */}
+      <ExportPagesDialogHost />
+      </LeagueTemplatesProvider>
     </NotebookProvider>
   );
 }

@@ -895,7 +895,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
 /** Metas abertas com progresso pelos critérios. */
 export function MilestoneList({ items }: { items: DashboardData["milestones"] }) {
   if (items.length === 0)
-    return <QuietEmpty icon={<Target size={18} />} text="Nenhuma meta aberta." href="/dashboard/labels" cta="Criar meta" />;
+    return <QuietEmpty icon={<Target size={18} />} text="Nenhuma meta aberta." href="/dashboard/settings?tab=tags" cta="Criar meta" />;
   return (
     <ul className="space-y-3">
       {items.map((m) => {

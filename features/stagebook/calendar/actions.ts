@@ -4,7 +4,10 @@ import { sanitizeDocIcon } from "@/features/stagebook/lib/doc-icon";
 import { revalidatePath } from "next/cache";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { db } from "@/db/client";
-import { calendarEvents, calendarEventDocuments, documents, teamMembers } from "@/db/schema";
+import { calendarCategories, calendarEvents, calendarEventDocuments, documents, teamMembers } from "@/db/schema";
+import { isNotNull } from "drizzle-orm";
+import { cleanEventRecurrence, occurrencesBetween } from "./lib/recurrence";
+import type { StagebookScope } from "@/features/stagebook/lib/scope";
 import { resolveStagebookScope, scopeOwnership } from "@/features/stagebook/lib/scope";
 import { scopeWhere, assertSameScope } from "@/features/stagebook/lib/permissions";
 import {
@@ -30,7 +33,35 @@ type EventInput = {
   color?: string | null;
   icon?: string | null;
   location?: string | null;
+  /** Engrena: repetição, lembrete (minutos antes) e categoria personalizada. */
+  recurrence?: unknown;
+  reminderMinutes?: number | null;
+  categoryId?: string | null;
 };
+
+async function normalizeEngrenaFields(scope: StagebookScope, input: EventInput) {
+  const out: { recurrence?: ReturnType<typeof cleanEventRecurrence>; reminderMinutes?: number | null; categoryId?: string | null } = {};
+  if ("recurrence" in input) out.recurrence = input.recurrence ? cleanEventRecurrence(input.recurrence) : null;
+  if ("reminderMinutes" in input) {
+    const n = input.reminderMinutes;
+    if (n === null || n === undefined) out.reminderMinutes = null;
+    else if (!Number.isInteger(n) || n < 0 || n > 30 * 24 * 60) throw new ValidationError("Lembrete inválido.");
+    else out.reminderMinutes = n;
+  }
+  if ("categoryId" in input) {
+    if (!input.categoryId) out.categoryId = null;
+    else {
+      const [cat] = await db
+        .select({ id: calendarCategories.id })
+        .from(calendarCategories)
+        .where(and(eq(calendarCategories.id, requireUuid(input.categoryId, "categoria")), scopeWhere(scope, { userId: calendarCategories.userId, teamId: calendarCategories.teamId })))
+        .limit(1);
+      if (!cat) throw new ValidationError("Categoria inválida.");
+      out.categoryId = cat.id;
+    }
+  }
+  return out;
+}
 
 function normalizeEventInput(input: EventInput) {
   const startAt = requireDate(input.startAt, "data de início");
@@ -69,17 +100,45 @@ export async function listEventsInRange(rangeStart: Date, rangeEnd: Date, additi
       ? and(isNull(calendarEvents.userId), inArray(calendarEvents.teamId, validAdditionalTeamIds))
       : null;
 
-  return db
-    .select()
-    .from(calendarEvents)
-    .where(
-      and(
-        teamScope ? or(baseScope, teamScope) : baseScope,
-        lte(calendarEvents.startAt, rangeEnd),
-        or(isNull(calendarEvents.endAt), gte(calendarEvents.endAt, rangeStart))
+  const ownerScope = teamScope ? or(baseScope, teamScope) : baseScope;
+  const [single, series] = await Promise.all([
+    db
+      .select()
+      .from(calendarEvents)
+      .where(
+        and(
+          ownerScope,
+          isNull(calendarEvents.recurrence),
+          lte(calendarEvents.startAt, rangeEnd),
+          or(isNull(calendarEvents.endAt), gte(calendarEvents.endAt, rangeStart))
+        )
       )
-    )
-    .orderBy(calendarEvents.startAt);
+      .orderBy(calendarEvents.startAt),
+    db
+      .select()
+      .from(calendarEvents)
+      .where(and(ownerScope, isNotNull(calendarEvents.recurrence), lte(calendarEvents.startAt, rangeEnd))),
+  ]);
+
+  // Séries: uma ocorrência por data no intervalo, com a mesma duração.
+  const expanded = series.flatMap((event) => {
+    const rule = cleanEventRecurrence(event.recurrence);
+    if (!rule) return [{ ...event, seriesStartAt: event.startAt, seriesEndAt: event.endAt, occurrence: false }];
+    const duration = event.endAt ? event.endAt.getTime() - event.startAt.getTime() : 0;
+    const from = new Date(rangeStart.getTime() - duration);
+    return occurrencesBetween(event.startAt, rule, from, rangeEnd).map((start) => ({
+      ...event,
+      startAt: start,
+      endAt: event.endAt ? new Date(start.getTime() + duration) : null,
+      seriesStartAt: event.startAt,
+      seriesEndAt: event.endAt,
+      occurrence: start.getTime() !== event.startAt.getTime(),
+    }));
+  });
+
+  return [...single.map((e) => ({ ...e, seriesStartAt: e.startAt, seriesEndAt: e.endAt, occurrence: false })), ...expanded].sort(
+    (a, b) => a.startAt.getTime() - b.startAt.getTime(),
+  );
 }
 
 export async function getEventWithDocuments(id: string) {
@@ -105,7 +164,7 @@ export async function getEventWithDocuments(id: string) {
 export async function createEvent(input: EventInput) {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
-    const eventData = normalizeEventInput(input);
+    const eventData = { ...normalizeEventInput(input), ...(await normalizeEngrenaFields(scope, input)) };
 
     const [created] = await db
       .insert(calendarEvents)
@@ -129,7 +188,7 @@ export async function updateEvent(
     const scope = await resolveStagebookScope();
     const { icon, ...rest } = normalizeEventInput(input);
     // Sem `icon` no payload, o ícone salvo continua como está.
-    const eventData = "icon" in input ? { ...rest, icon } : rest;
+    const eventData = { ...("icon" in input ? { ...rest, icon } : rest), ...(await normalizeEngrenaFields(scope, input)) };
 
     await db
       .update(calendarEvents)

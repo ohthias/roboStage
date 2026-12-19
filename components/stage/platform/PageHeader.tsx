@@ -9,6 +9,7 @@ import { Flower, Gear, Sparkle, Starburst } from "../decor/Stickers";
 const WIDTH = {
   md: "max-w-4xl",
   lg: "max-w-5xl",
+  wide: "max-w-6xl",
   xl: "max-w-7xl",
   full: "max-w-[1440px]",
 } as const;
@@ -20,16 +21,26 @@ const WIDTH = {
 export function PageShell({
   children,
   width = "xl",
+  density = "default",
   className,
   as: As = "div",
 }: {
   children: ReactNode;
   width?: keyof typeof WIDTH;
+  /** `compact` para páginas de detalhe (um projeto, uma decisão), com blocos mais próximos. */
+  density?: "default" | "compact";
   className?: string;
   as?: "div" | "main" | "section";
 }) {
   return (
-    <As className={cn("mx-auto w-full space-y-8 px-4 py-6 text-base-content sm:px-6 lg:px-8 lg:py-8", WIDTH[width], className)}>
+    <As
+      className={cn(
+        "mx-auto w-full min-w-0 px-4 py-6 text-base-content sm:px-6 lg:px-8 lg:py-8",
+        density === "compact" ? "space-y-6" : "space-y-8",
+        WIDTH[width],
+        className,
+      )}
+    >
       {children}
     </As>
   );

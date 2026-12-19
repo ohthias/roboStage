@@ -790,3 +790,34 @@ html[data-perf="lite"] [data-reveal="armed"]:is([data-effect="pop"], [data-effec
   padding: 0.5rem 0.75rem;
   font-size: 13px;
 }
+
+/* ---------- Troca de tema em bolha (core/theme-transition.ts) ----------
+   Só vale durante a troca de tema (data-theme-transition no <html>): a foto
+   antiga fica parada embaixo e a nova é revelada por um círculo que cresce a
+   partir do botão (a animação do clip-path vem do JS, que sabe a origem). */
+html[data-theme-transition="bubble"]::view-transition-old(root),
+html[data-theme-transition="bubble"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-transition="bubble"]::view-transition-old(root) {
+  z-index: 1;
+}
+html[data-theme-transition="bubble"]::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Ícone do alternador: entra pequeno e girado, passa um pouco e assenta. */
+@keyframes stage-theme-pop {
+  0% {
+    transform: scale(0.35) rotate(-90deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15) rotate(8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}

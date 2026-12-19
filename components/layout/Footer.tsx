@@ -58,6 +58,7 @@ const GROUPS: FooterGroup[] = [
       { label: "Changelog", href: "/changelog" },
       { label: "Roboticar", href: "/roboticar" },
       { label: "Every Stage Matters", href: "/every-stage-matters" },
+      { label: "Faz Parte", href: "/faz-parte" },
       { label: "Assets da marca", href: "/assets", icon: <SwatchBook size={15} className={icon} aria-hidden /> },
       { label: "Apoie o projeto", href: "/sponsors", icon: <Heart size={15} className={icon} aria-hidden /> },
     ],

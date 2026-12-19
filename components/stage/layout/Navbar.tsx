@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "@/components/stage/core/StageLink";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "../lib";
 import { ButtonLink } from "../core/Button";
 import { Logo } from "./Brand";
 import { navLinkClass } from "./NavMenu";
+import { originOf, switchThemeWithBubble } from "../core/theme-transition";
 
 /* ------------------------------------------------------------------ */
 /*  Navbar — barra fixa do site: logo, links com hover vermelho        */
@@ -51,10 +52,13 @@ export function ThemeToggle({
     const saved = themeStore(storage)?.getItem(storageKey);
     if (saved === THEMES.light || saved === THEMES.dark) document.documentElement.dataset.theme = saved;
   }, [storage, storageKey]);
-  const toggle = () => {
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     const next = dark ? THEMES.light : THEMES.dark;
-    document.documentElement.dataset.theme = next;
     themeStore(storage)?.setItem(storageKey, next);
+    // O tema novo cresce em bolha a partir do botão (core/theme-transition.ts).
+    void switchThemeWithBubble(() => {
+      document.documentElement.dataset.theme = next;
+    }, originOf(event.currentTarget));
   };
   return (
     <button
@@ -64,7 +68,10 @@ export function ThemeToggle({
       aria-pressed={dark}
       className={cn("btn btn-circle btn-ghost btn-sm rounded-full! text-base-content/70 hover:text-base-content", className)}
     >
-      {dark ? <Sun size={18} /> : <Moon size={18} />}
+      {/* key: o ícone novo entra com um "pop", como a bolha estourando. */}
+      <span key={dark ? "sun" : "moon"} className="inline-flex motion-safe:animate-[stage-theme-pop_420ms_cubic-bezier(0.34,1.56,0.64,1)]">
+        {dark ? <Sun size={18} /> : <Moon size={18} />}
+      </span>
     </button>
   );
 }

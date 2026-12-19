@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PERF_BOOT_SCRIPT } from "@/components/stage/core/perf-script";
 import { PerfProbe } from "@/components/stage/core/Perf";
 import { NavigationProgress } from "@/components/stage/core/NavigationProgress";
+import { Preloader, PRELOADER_BOOT_SCRIPT } from "@/components/stage/core/Preloader";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -61,8 +62,11 @@ export default function RootLayout({
       <head>
         {/* Modo leve da Stage UI: decide antes da 1ª pintura (core/perf-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
+        {/* Preloader do 1º carregamento: decide antes da 1ª pintura (core/Preloader.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_BOOT_SCRIPT }} />
       </head>
       <body className={`${roboto.variable} antialiased`}>
+        <Preloader />
         <PerfProbe />
         <NavigationProgress />
         <AppProviders>

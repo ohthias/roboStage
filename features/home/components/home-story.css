@@ -1,0 +1,21 @@
+/* ------------------------------------------------------------------ */
+/*  Home (rota /) — keyframes dos movimentos próprios da história.      */
+/*  Usados por motion-safe:animate-[…], então respeitam data-motion e   */
+/*  o "reduzir movimento" do sistema (regra da Stage UI).               */
+/* ------------------------------------------------------------------ */
+
+/* Bit pula quando a pessoa troca de liga no lançador. */
+@keyframes stage-launcher-hop {
+  0% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-14px) rotate(-8deg); }
+  65% { transform: translateY(2px) rotate(4deg); }
+  100% { transform: none; }
+}
+
+/* "+35" que sobe e some ao lado da equipe que pontuou no telão. */
+@keyframes stage-board-delta {
+  0% { opacity: 0; transform: translate(0, -20%); }
+  15% { opacity: 1; transform: translate(0, -50%); }
+  70% { opacity: 1; transform: translate(0, -120%); }
+  100% { opacity: 0; transform: translate(0, -160%); }
+}

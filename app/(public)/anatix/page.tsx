@@ -1,8 +1,34 @@
 import { PUBLIC_DIRS } from "@/lib/assets";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Activity, ArrowRight,
-  ArrowUpRight, Braces, Cable, Cpu, Download, Flag, FolderGit2, Gauge, Layers, Package, ShieldCheck, Terminal, Timer, ToyBrick, Trophy, Workflow, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bot,
+  Braces,
+  Cable,
+  CircleDot,
+  Cpu,
+  Download,
+  FileJson,
+  FolderGit2,
+  Gamepad2,
+  GitBranch,
+  Gauge,
+  HeartPulse,
+  Layers,
+  LayoutDashboard,
+  ListTree,
+  Navigation,
+  Package,
+  Route,
+  ShieldCheck,
+  Tags,
+  Terminal,
+  Timer,
+  ToyBrick,
+  Trophy,
+  Wrench,
+} from "lucide-react";
 
 import PageHero from "@/components/layout/PageHero";
 import {
@@ -11,166 +37,254 @@ import {
   Card,
   Chip,
   Code,
-  Kbd,
   Reveal,
   Section,
   SectionTitle,
   StickerTag,
-  Tabs,
   buttonClasses,
   cn,
   toneFill,
   toneText,
 } from "@/components/stage";
 import { IconTile, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
-import { AnatixExamples } from "./AnatixExamples";
-import { CodeBlock, CopyButton, LiveMonitor } from "@/features/labtest/anatix/components/anatix-interactive";
+import { CopyButton } from "@/features/labtest/anatix/components/anatix-interactive";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { AnatixExamples } from "./AnatixExamples";
+import { AtpStream } from "./AtpStream";
+import { AtpPacketExplorer } from "./AtpPacketExplorer";
+import { DashboardTour } from "./DashboardTour";
 
 export const metadata: Metadata = {
-  title: "Anatix",
+  title: "Anatix · Telemetria para robôs",
   description:
-    "Seu robô em tempo real, em duas versões: Anatix em C para Arduino e placas com Serial (cabo USB) e Anatix em Python para robôs LEGO com Pybricks (Bluetooth ou cabo USB). Veja sensores, decisões e tempos de execução enquanto o robô roda.",
+    "Anatix v1.1: telemetria em tempo real com o Anatix Telemetry Protocol (ATP 1.0). Sessões gravadas pelo próprio robô, variáveis com nome e unidade, eventos com nível e saúde da conexão, analisados no LabTest do RoboStage. SDK em C para Arduino e em Python para Pybricks.",
 };
 
-// Dados
-const REPO_URL = "https://github.com/ohthias/Anatix_C";
+// ---------------------------------------------------------------- links
+const REPO_URL = "https://github.com/RoboStage/Anatix_C";
 const REPO_GIT = `${REPO_URL}.git`;
-const REPO_ZIP = `${REPO_URL}/archive/refs/heads/main.zip`;
+const REPO_ZIP = `${REPO_URL}/archive/refs/heads/master.zip`;
+const ATP_SPEC = `${REPO_URL}/blob/master/docs/ATP.md`;
+const PYBRICKS_REPO = "https://github.com/RoboStage/Anatix_pybricks";
 const PYBRICKS_BASE = PUBLIC_DIRS.anatixPybricks;
+const DASHBOARD = "/dashboard/labtest/anatix";
 
-const features = [
+// ------------------------------------------------------------ novidades
+const news = [
   {
-    icon: Activity,
-    tag: "MÉTRICAS",
-    title: "Valores ao vivo",
-    description:
-      "Distância, leitura dos sensores, erro do PID, velocidade dos motores. Qualquer número do seu código vira um gráfico.",
-    macro: "ANX_VALUE",
-    py: "anx.value()",
+    icon: CircleDot,
+    tag: "SESSÕES",
+    title: "O robô decide o que gravar",
+    description: "Abra e feche uma sessão no código, com resultado. Cada corrida vira uma gravação separada, sem ninguém apertar botão.",
+    api: "ANX_SESSION_START / END",
     tone: "primary",
   },
   {
-    icon: Flag,
+    icon: FileJson,
+    tag: "SCHEMA",
+    title: "Variáveis que se explicam",
+    description: "Declare nome, unidade, tipo e grupo. O dashboard monta os gráficos certos antes do primeiro valor chegar.",
+    api: "ANX_DECLARE",
+    tone: "secondary",
+  },
+  {
+    icon: ListTree,
     tag: "EVENTOS",
-    title: "Momentos que importam",
-    description:
-      "Marque na linha do tempo quando o robô perdeu a linha, achou um obstáculo ou entrou na área de resgate.",
-    macro: "ANX_EVENT",
-    py: "anx.event()",
-    tone: "secondary",
-  },
-  {
-    icon: Workflow,
-    tag: "ESTADOS",
-    title: "O que o robô está pensando",
-    description:
-      "Acompanhe a máquina de estados: seguindo linha, desviando, resgatando. Só é enviado quando muda.",
-    macro: "ANX_STATE",
-    py: "anx.state()",
+    title: "Eventos com nível",
+    description: "info, warning, error, decision, action, success e marker. A linha do tempo conta a história da execução.",
+    api: "ANX_WARNING · ANX_DECISION",
     tone: "accent",
   },
   {
-    icon: Timer,
-    tag: "TEMPOS",
-    title: "Onde o tempo vai embora",
-    description:
-      "Cronometre trechos do código e descubra qual leitura ou cálculo está deixando o robô lento.",
-    macro: "ANX_SCOPE",
-    py: "with anx.scope()",
+    icon: Layers,
+    tag: "LOTES",
+    title: "Telemetria em lote",
+    description: "Guarde o último valor com put e o Anatix envia só o que mudou, na frequência certa, sem esquecer nenhuma variável.",
+    api: "ANX_PUT + ANX_UPDATE",
     tone: "secondary",
   },
   {
-    icon: Gauge,
+    icon: HeartPulse,
     tag: "SAÚDE",
-    title: "Diagnóstico automático",
-    description:
-      "Loops por segundo, pior tempo de loop e RAM livre, sem escrever nenhuma linha a mais.",
-    macro: "automático",
-    py: "automático",
+    title: "Conexão sob observação",
+    description: "Latência, perdas, duplicados, descartes e buffer. Você sabe se o problema é o robô ou o cabo.",
+    api: "heartbeat · pong",
     tone: "accent",
   },
   {
-    icon: Zap,
-    tag: "LEVEZA",
-    title: "Sem cabo, sem custo",
-    description:
-      "Nada é enviado até o computador pedir. Se a conexão cair, a telemetria desliga sozinha e o robô segue normal.",
-    macro: "ANX_UPDATE",
-    py: "anx.update()",
+    icon: GitBranch,
+    tag: "VERSÕES",
+    title: "Cada sessão sabe de onde veio",
+    description: "Versão do código, versão do robô, competição e perfil vão junto da gravação. Comparar a pid-v3 com a pid-v4 fica fácil.",
+    api: "ANX_META",
     tone: "primary",
   },
 ] as const;
 
+// ------------------------------------------------------------- perfis
+/** Perfis de telemetria: chaves convencionais que o dashboard já reconhece. */
+const profiles = [
+  {
+    icon: Route,
+    key: "line-follower",
+    title: "Seguidor de linha",
+    question: "Por que o robô perde a linha nas curvas?",
+    keys: ["sensor.left", "sensor.right", "line.error", "pid.output", "line.found"],
+    tone: "primary",
+  },
+  {
+    icon: Navigation,
+    key: "navigation",
+    title: "Navegação",
+    question: "O giro de 90° está mesmo dando 90°?",
+    keys: ["gyro.heading", "odometry.x", "odometry.y", "motor.left.speed"],
+    tone: "secondary",
+  },
+  {
+    icon: Wrench,
+    key: "mechanics",
+    title: "Mecânica",
+    question: "A garra trava sempre na mesma posição?",
+    keys: ["arm.angle", "claw.current", "lift.position"],
+    tone: "accent",
+  },
+  {
+    icon: Bot,
+    key: "autonomous",
+    title: "Rotina autônoma",
+    question: "Qual etapa da missão consome mais tempo?",
+    keys: ["auto.state", "auto.step", "decision", "action"],
+    tone: "secondary",
+  },
+  {
+    icon: Gamepad2,
+    key: "teleop",
+    title: "Teleoperado",
+    question: "O piloto está saturando os motores?",
+    keys: ["drive.x", "drive.y", "drive.turn", "motor.*.power"],
+    tone: "primary",
+  },
+  {
+    icon: Tags,
+    key: "custom",
+    title: "Do seu jeito",
+    question: "Qualquer pergunta que caiba num número.",
+    keys: ["sua.chave", "outra.chave"],
+    tone: "accent",
+  },
+] as const;
 
-const steps = [
+/** Ideias concretas do que investigar com o ATP + dashboard. */
+const ideas = [
   {
-    number: "01",
-    icon: Download,
-    title: "Instale a biblioteca",
-    description:
-      "Na Arduino IDE ou no PlatformIO (versão em C) ou como um arquivo no Pybricks Code (versão em Python).",
-    detail: "Uma vez só",
+    title: "Teste A/B de código",
+    text: "Grave 5 corridas com codeVersion = pid-v3 e 5 com pid-v4. No Compare, veja qual tem menos eventos de linha perdida e menor erro médio.",
+    tags: ["ANX_META", "Compare"],
   },
   {
-    number: "02",
-    icon: Braces,
-    title: "Marque o seu código",
-    description:
-      "Marque os pontos que você quer observar: macros ANX_ no Arduino, chamadas anx. no Pybricks.",
-    detail: "Poucas linhas",
+    title: "Mudança mecânica sem achismo",
+    text: "Troque o chassi, mude o robotVersion e rode o mesmo programa. Se o resultado muda, foi a mecânica.",
+    tags: ["robotVersion", "Biblioteca"],
   },
   {
-    number: "03",
-    icon: Cable,
-    title: "Conecte o robô",
-    description:
-      "Pelo cabo USB ou, nos robôs LEGO, por Bluetooth. O LabTest recebe os dados e mostra o desempenho em tempo real.",
-    detail: "Analise ao vivo",
+    title: "Caçar o gargalo do loop",
+    text: "Cronometre leitura de sensores, PID e motores. O heartbeat mostra o trecho com o pior tempo e quando o loop cai.",
+    tags: ["ANX_SCOPE", "heartbeat"],
   },
-];
+  {
+    title: "Auditar decisões autônomas",
+    text: "Registre cada decisão e ação com nível. Na aba Eventos, filtre por decision e confira se o robô escolheu o que você esperava.",
+    tags: ["ANX_DECISION", "Eventos"],
+  },
+  {
+    title: "Telemetria em cada tentativa",
+    text: "No LabTest, grave Por tentativa. Cada execução registrada leva sua sessão, e o Insights separa sucesso de falha.",
+    tags: ["Por tentativa", "Insights"],
+  },
+  {
+    title: "Robô ou comunicação?",
+    text: "Uma lacuna na sequência é perda de dado, não sensor travado. O painel de saúde mostra a diferença antes de você mexer no código.",
+    tags: ["sequence", "Saúde"],
+  },
+] as const;
 
-const exemploBasico = [
+// ---------------------------------------------------------------- SDK
+const exemploAtp = [
   "#include <Anatix.h>",
   "",
   "void setup() {",
   "  Serial.begin(115200);",
-  '  ANX_BEGIN(Serial, "MeuRobo");',
+  '  ANX_BEGIN(Serial, "Seguidor-OBR");',
+  '  ANX_DECLARE("line.error", "Erro da linha", "", "Controle");',
+  '  ANX_META("codeVersion", "pid-v4");',
+  '  ANX_META("profile", "line-follower");',
   "}",
   "",
   "void loop() {",
-  "  ANX_UPDATE();  // sempre no início",
+  '  ANX_PUT("sensor.left", esq);',
+  '  ANX_PUT("sensor.right", dir);',
+  '  ANX_PUT("line.error", esq - dir);',
   "",
-  "  float dist = lerUltrassom();",
-  '  ANX_VALUE("distancia_cm", dist);',
+  '  if (perdeuLinha) ANX_WARNING("linha perdida");',
+  '  { ANX_SCOPE("pid"); calculaPID(); }',
   "",
-  "  if (dist < 10) {",
-  '    ANX_STATE("modo", "desviando");',
-  '    ANX_EVENT("obstaculo");',
+  "  ANX_UPDATE();  // 1x por loop",
+  "}",
+];
+
+const exemploSessao = [
+  "void corrida() {",
+  '  ANX_SESSION_START("Corrida");      // gravação Automática',
+  "",
+  "  while (!chegou()) {",
+  "    seguirLinha();",
+  "    ANX_UPDATE();",
+  "  }",
+  "",
+  "  if (resgatou) {",
+  '    ANX_SUCCESS("vítima resgatada");',
+  "    ANX_SESSION_END(ANX_RESULT_SUCCESS);",
   "  } else {",
-  '    ANX_STATE("modo", "seguindo_linha");',
+  "    ANX_SESSION_END(ANX_RESULT_PARTIAL);",
   "  }",
   "}",
 ];
 
-const exemploPid = [
+const exemploAutonomo = [
   "void loop() {",
-  "  ANX_UPDATE();",
-  "",
-  "  {",
-  '    ANX_SCOPE("pid");  // mede o tempo deste bloco',
-  "    float erro = lerErroLinha();",
-  "    float correcao = kp * erro + kd * (erro - erroAnterior);",
-  "    erroAnterior = erro;",
-  "    moverMotores(BASE + correcao, BASE - correcao);",
-  "",
-  '    ANX_VALUE("pid_erro", erro);',
-  '    ANX_VALUE("pid_correcao", correcao);',
+  "  switch (etapa) {",
+  "    case BUSCAR:",
+  '      ANX_STATE("auto.state", "buscar");',
+  "      if (obstaculoEsquerda()) {",
+  '        ANX_DECISION("obstáculo à esquerda");',
+  "        etapa = DESVIAR;",
+  "      }",
+  "      break;",
+  "    case DESVIAR:",
+  '      ANX_STATE("auto.state", "desviar");',
+  '      ANX_ACTION("contornar pela direita");',
+  "      // ...",
+  "      break;",
   "  }",
-  "",
-  '  ANX_VALUE_EVERY("bateria_v", lerBateria(), 1000);',
+  "  ANX_UPDATE();",
   "}",
+];
+
+const exemploPybricks = [
+  "from pybricks.hubs import PrimeHub",
+  "from anatix import anx",
+  "",
+  "hub = PrimeHub()",
+  'anx.begin("Robo-FLL", hub)  # hub.battery vai sozinha',
+  'anx.metadata("codeVersion", "missoes-v2")',
+  "",
+  'anx.start_session("Round 1")',
+  "while not terminou():",
+  '    anx.put("gyro.heading", hub.imu.heading())',
+  '    anx.put("auto.step", etapa_atual())',
+  "    anx.update()",
+  'anx.end_session("success")',
 ];
 
 const exemploCompeticao = [
@@ -178,181 +292,59 @@ const exemploCompeticao = [
   "#define ANATIX_DISABLE",
   "#include <Anatix.h>",
   "",
-  "// As macros ANX_ continuam no código,",
-  "// mas não geram nenhuma instrução na placa.",
-];
-
-const exemploPython = [
-  "from pybricks.hubs import PrimeHub",
-  "from anatix import anx",
-  "",
-  "hub = PrimeHub()",
-  'anx.begin("MeuRobo", hub)  # a bateria vai sozinha',
-  "",
-  "while True:",
-  "    anx.update()  # 1x por volta do loop",
-  "",
-  "    dist = ultrassom.distance()",
-  '    anx.value("distancia_mm", dist)',
-  "",
-  "    if dist < 100:",
-  '        anx.state("modo", "desviando")',
-  '        anx.event("obstaculo", dist)',
-  "    else:",
-  '        anx.state("modo", "seguindo_linha")',
-];
-
-const exemploMissoes = [
-  "from pybricks.tools import multitask, run_task",
-  "from anatix import anx",
-  "",
-  'anx.begin("Robo-FLL", hub)',
-  "",
-  "async def missoes():",
-  '    anx.state("missao", "m01")',
-  '    with anx.scope("m01"):  # tempo da missão',
-  "        await robo.straight(500)",
-  "        await robo.turn(90)",
-  '    anx.event("missao_concluida", 1)',
-  "",
-  "async def principal():",
-  "    # telemetria em paralelo às missões",
-  "    await multitask(missoes(), anx.keep_alive(), race=True)",
-  "",
-  "run_task(principal())",
+  "// Sem memória sobrando no Uno? Fique só com o v1:",
+  "// #define ANATIX_NO_ATP",
 ];
 
 /** [Arduino, Pybricks, o que faz] */
-const macros = [
+const api = [
   ["ANX_BEGIN(porta, nome)", "anx.begin(nome, hub)", "Inicia o Anatix"],
-  ["ANX_UPDATE()", "anx.update()", "Obrigatório, uma vez por loop"],
-  ["—", "await anx.keep_alive()", "Programas sem loop (multitask)"],
-  ["ANX_VALUE(nome, valor)", "anx.value(nome, v)", "Envia um número"],
-  ["ANX_VALUE_EVERY(nome, valor, ms)", "anx.value(nome, v, every=ms)", "Idem, com limite de frequência"],
-  ["ANX_EVENT(nome)", "anx.event(nome)", "Marca um evento na linha do tempo"],
-  ["ANX_EVENT_DATA(nome, n)", "anx.event(nome, n)", "Evento com um número junto"],
+  ["ANX_PUT(chave, valor)", "anx.put(chave, valor)", "Guarda o último valor (número, bool ou texto)"],
+  ["ANX_UPDATE()", "anx.update()", "Envia o lote; obrigatório, 1x por loop"],
+  ["ANX_DECLARE(chave, nome, un., grupo)", "anx.declare(…)", "Declara a variável no schema"],
+  ["ANX_META(chave, texto)", "anx.metadata(chave, texto)", "codeVersion, robotVersion, competition, profile"],
+  ["ANX_SESSION_START(nome)", "anx.start_session(nome)", "Abre uma sessão (gravação Automática)"],
+  ["ANX_SESSION_END(resultado)", "anx.end_session(resultado)", "success, failure, partial, not_evaluated"],
+  ["ANX_INFO / WARNING / ERROR", "anx.info / warning / error", "Evento com nível"],
+  ["ANX_DECISION / ACTION / SUCCESS", "anx.decision / action / success", "Decisões e ações na linha do tempo"],
   ["ANX_STATE(máquina, estado)", "anx.state(máquina, estado)", "Estado atual; só envia quando muda"],
   ["ANX_SCOPE(nome)", "with anx.scope(nome):", "Cronometra um bloco"],
-  ["ANX_SECTION_BEGIN / END(nome)", "anx.section_begin / end(nome)", "Cronometra um trecho manualmente"],
-  ["ANX_LOG(texto)", "anx.log(texto)", "Mensagem de texto livre"],
-  ["#define ANATIX_DISABLE", "anx.begin(..., enabled=False)", "Desliga tudo para a competição"],
-];
-
-/** As duas versões do Anatix: mesma ideia, mesmo protocolo, mesmo LabTest. */
-const versions = [
-  {
-    key: "c",
-    icon: Cpu,
-    tone: "primary",
-    badge: "C · ARDUINO",
-    title: "Anatix para Arduino",
-    forWho: "OBR e robôs com Arduino, ESP32, RP2040 e outras placas com Serial.",
-    specs: [
-      ["Dispositivos", "Uno, Nano, Mega, Leonardo, ESP32, ESP8266, RP2040, SAMD"],
-      ["Conexão", "Cabo USB (Web Serial)"],
-      ["Onde programar", "Arduino IDE ou PlatformIO"],
-    ],
-    steps: [
-      <>Instale a biblioteca: <b>Sketch → Incluir Biblioteca → Adicionar .ZIP</b> (ou <code>lib_deps</code> no PlatformIO).</>,
-      <>No sketch, <code>#include &lt;Anatix.h&gt;</code>, <code>ANX_BEGIN</code> no <code>setup()</code> e <code>ANX_UPDATE()</code> no início do <code>loop()</code>.</>,
-      <>Grave o robô, deixe o cabo USB ligado e feche o Monitor Serial da IDE.</>,
-      <>No LabTest, crie um laboratório <b>Arduino</b> e clique em <b>Conectar robô</b>.</>,
-    ],
-    code: [
-      "#include <Anatix.h>",
-      "",
-      "void setup() {",
-      "  Serial.begin(115200);",
-      '  ANX_BEGIN(Serial, "MeuRobo");',
-      "}",
-      "",
-      "void loop() {",
-      "  ANX_UPDATE();",
-      '  ANX_VALUE("distancia_cm", lerUltrassom());',
-      "}",
-    ],
-    primary: { href: "/dashboard/labtest/anatix?novo=serial", label: "Criar laboratório Arduino" },
-    secondary: { href: REPO_URL, label: "Repositório Anatix_C", external: true },
-  },
-  {
-    key: "py",
-    icon: ToyBrick,
-    tone: "secondary",
-    badge: "PYTHON · PYBRICKS",
-    title: "Anatix para Pybricks",
-    forWho: "FLL e robôs LEGO: SPIKE Prime, SPIKE Essential, Robot Inventor e hubs Powered Up.",
-    specs: [
-      ["Dispositivos", "SPIKE Prime e Essential, Robot Inventor, Technic, City e Move Hub"],
-      ["Conexão", "Bluetooth ou cabo USB (SPIKE e Robot Inventor)"],
-      ["Onde programar", "Pybricks Code (firmware Pybricks 3.3 ou mais novo)"],
-    ],
-    steps: [
-      <>Baixe o <code>anatix.py</code> e, no Pybricks Code, crie um arquivo chamado <b>anatix</b> com o conteúdo dele.</>,
-      <>No programa, <code>from anatix import anx</code>, <code>anx.begin(...)</code> e <code>anx.update()</code> no loop (ou <code>anx.keep_alive()</code> em missões sem loop).</>,
-      <>Envie o programa ao hub e desconecte o Pybricks Code (o hub aceita um aplicativo por vez).</>,
-      <>No LabTest, crie um laboratório <b>LEGO com Pybricks</b>, conecte por <b>Bluetooth</b> ou <b>Cabo USB</b> e clique em <b>Iniciar programa</b>.</>,
-    ],
-    code: [
-      "from pybricks.hubs import PrimeHub",
-      "from anatix import anx",
-      "",
-      "hub = PrimeHub()",
-      'anx.begin("MeuRobo", hub)',
-      "",
-      "while True:",
-      "    anx.update()",
-      '    anx.value("heading", hub.imu.heading())',
-    ],
-    primary: { href: "/dashboard/labtest/anatix?novo=pybricks", label: "Criar laboratório LEGO" },
-    secondary: { href: `${PYBRICKS_BASE}/anatix.py`, label: "Baixar anatix.py", download: true },
-    guide: { href: "/fll/anatix", label: "Guia completo para a FLL" },
-  },
+  ["#define ANATIX_DISABLE", "anx.begin(…, enabled=False)", "Remove tudo para a competição"],
 ] as const;
 
-/** [aspecto, Arduino, Pybricks] */
-const comparison = [
-  ["Linguagem", "C/C++ (macros ANX_)", "Python (objeto anx)"],
-  ["Competições", "OBR e projetos próprios", "FLL e robôs LEGO"],
-  ["Conexão", "Cabo USB", "Bluetooth ou cabo USB"],
-  ["Instalação", "Biblioteca da Arduino IDE / PlatformIO", "Arquivo anatix.py no projeto do Pybricks Code"],
-  ["Programas sem loop", "—", "anx.keep_alive() com multitask()"],
-  ["Diagnóstico automático", "Loops/s, tempo de loop, RAM livre", "Loops/s, tempo de loop, RAM livre e bateria do hub"],
-  ["Para não travar o robô", "Descarta o dado se a serial estiver cheia", "Limite de banda; o excesso é descartado"],
-  ["Na competição", "#define ANATIX_DISABLE", "anx.begin(..., enabled=False)"],
-  ["Análise", "LabTest · Anatix", "LabTest · Anatix (uma sessão por execução)"],
+// ----------------------------------------------------------- negociação
+const handshake = [
+  ["PC", "ATP PING 1", "a cada ~500 ms"],
+  ["ROBÔ", '{"type":"hello",…}', "fala ATP 1.0"],
+  ["ROBÔ", '{"type":"schema",…} {"type":"metadata",…}', "dashboard montado"],
+  ["PC", "sem hello em 3,5 s → ANX PING", "robô antigo? usa o v1"],
 ] as const;
 
+/** [limite, Uno/Nano, Mega, ESP32 e outras, Pybricks] */
+const limits = [
+  ["Buffer de envio", "192 B", "512 B", "1024 B", "1024 B"],
+  ["Variáveis em put", "10", "24", "32", "32"],
+  ["Variáveis declaradas", "6", "16", "24", "32"],
+  ["Metadados", "4", "8", "8", "8"],
+  ["Telemetria", "10 Hz", "20 Hz", "20 Hz", "10 Hz"],
+] as const;
+
+// --------------------------------------------------------- instalação
 const install = [
   {
     icon: Package,
     title: "Arduino IDE",
     tone: "primary",
-    steps: [
-      "Baixe o .zip do repositório",
-      "Sketch → Incluir Biblioteca → Adicionar biblioteca .ZIP",
-      "Abra Arquivo → Exemplos → Anatix",
-    ],
+    steps: ["Baixe o .zip do repositório", "Sketch → Incluir Biblioteca → Adicionar biblioteca .ZIP", "Arquivo → Exemplos → Anatix → PerfilSeguidorDeLinha"],
     command: null as string | null,
     href: REPO_ZIP,
     action: "Baixar .zip",
   },
   {
-    icon: Terminal,
-    title: "Git",
-    tone: "secondary",
-    steps: [
-      "Clone dentro da pasta de bibliotecas",
-      "Documentos/Arduino/libraries",
-    ],
-    command: `git clone ${REPO_GIT} Anatix`,
-    href: REPO_URL,
-    action: "Abrir repositório",
-  },
-  {
     icon: Cpu,
     title: "PlatformIO",
-    tone: "accent",
-    steps: ["Adicione em lib_deps no platformio.ini"],
+    tone: "secondary",
+    steps: ["Adicione o repositório em lib_deps no platformio.ini"],
     command: `lib_deps = ${REPO_GIT}`,
     href: REPO_URL,
     action: "Abrir repositório",
@@ -360,45 +352,55 @@ const install = [
   {
     icon: ToyBrick,
     title: "LEGO · Pybricks",
-    tone: "primary",
-    steps: [
-      "Baixe o anatix.py (versão em Python)",
-      "No Pybricks Code, crie o arquivo anatix",
-      "Conecte por Bluetooth ou cabo USB no LabTest",
-    ],
+    tone: "accent",
+    steps: ["Baixe o anatix.py", "No Pybricks Code, crie o arquivo anatix com o conteúdo dele", "Conecte por Bluetooth ou cabo USB no LabTest"],
     command: "from anatix import anx",
     href: "/fll/anatix",
     action: "Anatix na FLL",
+  },
+  {
+    icon: Terminal,
+    title: "Sem o RoboStage",
+    tone: "primary",
+    steps: ["Abra o Monitor Serial a 115200 baud", "Envie o comando abaixo e veja os pacotes JSON", "Os pacotes param 2 s depois do último PING"],
+    command: "ATP PING 1",
+    href: ATP_SPEC,
+    action: "Ler a especificação",
   },
 ] as const;
 
 const faq = [
   {
-    q: "Qual versão eu uso?",
-    a: "Depende da placa do robô. Arduino, ESP32 e outras placas programadas em C usam o Anatix para Arduino. Robôs LEGO (SPIKE, Robot Inventor e hubs Powered Up) com o firmware Pybricks usam o Anatix para Pybricks, em Python.",
+    q: "Meu robô usa o Anatix antigo. Preciso mudar alguma coisa?",
+    a: "Não. A biblioteca 0.2.0 fala os dois protocolos e quem escolhe é o computador. O Anatix tenta o ATP primeiro e, se o robô não responder em cerca de 3,5 s, usa o protocolo v1. Programas antigos continuam funcionando; para ganhar sessões, schema e eventos com nível, atualize a biblioteca e troque ANX_VALUE por ANX_PUT quando quiser.",
   },
   {
-    q: "O robô fica mais lento com o Anatix?",
-    a: "Sem o cabo conectado, cada macro vira só uma verificação rápida. Conectado, o Anatix nunca espera a serial: se o buffer estiver cheio, o dado é descartado e contado, em vez de travar o loop.",
+    q: "Qual a diferença entre ANX_PUT e ANX_VALUE?",
+    a: "ANX_PUT guarda o valor mais recente e o ANX_UPDATE envia as variáveis alteradas em lotes, na frequência de telemetria (20 Hz, ou 10 Hz no Uno e no Pybricks). No ATP, ANX_VALUE se comporta igual ao ANX_PUT, então os dois funcionam.",
   },
   {
-    q: "Posso deixar o Anatix no robô na competição?",
-    a: "Pode, porque sem o RoboStage conectado nada é transmitido. Se preferir zerar qualquer custo: no Arduino, #define ANATIX_DISABLE antes do #include faz as macros sumirem da compilação; no Pybricks, anx.begin(..., enabled=False) troca tudo por funções vazias.",
+    q: "O ATP cabe no Arduino Uno?",
+    a: "Cabe, mas ocupa mais: no exemplo Basico são 20,9 KB de Flash e 1251 B de RAM com o ATP, contra 9,3 KB e 580 B só com o v1. Se o seu programa não couber, use #define ANATIX_NO_ATP: o robô continua com o Anatix pelo v1. No Mega, ESP32 e demais, deixe o ATP ligado.",
   },
   {
-    q: "Quais placas funcionam?",
-    a: "Uno, Nano, Mega, Leonardo, ESP32, ESP8266, RP2040, SAMD e outras placas com Serial. No Uno e no Nano, use ANX_VALUE_EVERY nas métricas que não precisam de todas as amostras. Robôs LEGO (SPIKE, Robot Inventor e hubs Powered Up) usam a versão em Python para o Pybricks, por Bluetooth ou cabo USB: veja Anatix na FLL.",
+    q: "O robô fica mais lento?",
+    a: "Sem o computador conectado, nada é transmitido. Conectado, os pacotes vão para um buffer de tamanho fixo e a telemetria que não cabe é descartada e contada, em vez de travar o loop. No Uno, ANX_PUT leva cerca de 20 µs por variável e ANX_UPDATE cerca de 0,4 ms em média. Eventos, estados e sessões nunca são descartados.",
   },
   {
-    q: "Consigo ver os dados sem o RoboStage?",
-    a: "Sim. No Arduino, abra o Monitor Serial a 115200 baud; no Pybricks, use o terminal do Pybricks Code. Envie ANX PING e as mensagens começam a chegar. Elas param 2 segundos depois do último PING.",
+    q: "O Anatix consegue controlar o robô?",
+    a: "Não. O ATP só aceita comandos de conexão (PING, HELLO, STOP, RATE, HZ, RESET e BW no Pybricks). Nada recebido é executado como código e não existe comando de movimento: o Anatix observa, não controla.",
   },
   {
-    q: "Meu código já usa Serial.print. Vai dar conflito?",
-    a: "Não. As mensagens do Anatix têm um formato próprio e o resto aparece como console. Se você também lê comandos pela Serial, use Anatix.setLineHandler para receber as linhas que não são do Anatix.",
+    q: "Meu código usa Serial.print. Vai dar conflito?",
+    a: "As linhas que não são JSON aparecem como console. Só tome cuidado com um detalhe: no ATP, um Serial.print no meio do envio pode cortar um pacote. Prefira ANX_LOG ou ANX_INFO, ou chame Anatix.flush() antes do print.",
+  },
+  {
+    q: "E a versão Python para Pybricks?",
+    a: "A API em Python segue a mesma ideia (put, update, start_session, end_session, eventos com nível, declare e metadata), com limite por banda em vez de buffer e a bateria do hub enviada sozinha. O anatix.py publicado hoje fala o protocolo v1 e funciona normalmente no LabTest.",
   },
 ];
 
+// =====================================================================
 export default function AnatixPage() {
   return (
     <>
@@ -406,153 +408,48 @@ export default function AnatixPage() {
       <main className="overflow-x-clip">
         {/* ================================================================ HERO */}
         <PageHero
-          kicker="TELEMETRIA · ARDUINO · PYBRICKS"
+          kicker="ANATIX v1.1 · ATP 1.0 · SDK 0.2.0"
           title="Anatix"
-          lead="Seu robô,"
-          highlight="em tempo real."
-          burst="novo"
-          description="Coloque algumas linhas no código do robô, conecte e veja sensores, decisões e tempos de execução enquanto ele roda. Em C para Arduino (OBR) ou em Python para robôs LEGO com Pybricks (FLL)."
+          lead="Telemetria que"
+          highlight="vira evidência."
+          burst="v1.1"
+          description="O novo Anatix Telemetry Protocol leva sessões, variáveis com nome e unidade, eventos com nível e a saúde da conexão do robô direto para o dashboard. Você grava, compara e decide o próximo ajuste com dados."
           actions={
             <>
-              <ButtonLink href="#versoes" size="lg" iconLeft={<Layers size={20} aria-hidden />} iconRight={<ArrowRight size={18} aria-hidden />}>
-                Escolher a versão
+              <ButtonLink href={DASHBOARD} size="lg" iconLeft={<LayoutDashboard size={20} aria-hidden />} iconRight={<ArrowRight size={18} aria-hidden />}>
+                Abrir no dashboard
               </ButtonLink>
-              <ButtonLink href="#como-usar" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} aria-hidden />}>
-                Ver como usar
+              <ButtonLink href="#possibilidades" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} aria-hidden />}>
+                Ver o que dá para fazer
               </ButtonLink>
             </>
           }
           footer={
             <>
-              {["Uno", "Nano", "Mega", "ESP32", "RP2040", "SPIKE Prime", "Robot Inventor"].map((b) => (
+              {["Uno", "Mega", "ESP32", "RP2040", "SPIKE Prime", "Robot Inventor"].map((b) => (
                 <Chip key={b}>{b}</Chip>
               ))}
-              <Chip soon>e outras placas com Serial ou Pybricks</Chip>
+              <Chip soon>compatível com o protocolo v1</Chip>
             </>
           }
-          aside={<LiveMonitor />}
+          aside={<AtpStream />}
           asideFrame={false}
         />
 
-        {/* ============================================================ VERSÕES */}
-        <Section id="versoes" tone="muted" edgeTop="circuit" className="scroll-mt-24">
+        {/* ========================================================== NOVIDADES */}
+        <Section id="novidades" tone="muted" edgeTop="circuit" className="scroll-mt-24">
           <div className="mx-auto max-w-6xl">
             <Reveal>
               <SectionTitle
-                kicker="/ VERSÕES"
-                title="Um Anatix para"
-                highlight="cada robô."
-                description="As duas versões falam o mesmo protocolo e são analisadas no mesmo LabTest. Escolha pela placa do seu robô."
-              />
-            </Reveal>
-
-            <div className="mt-14 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-              {versions.map((v, i) => (
-                <Reveal key={v.key} delay={i * 80} className="h-full">
-                  <Card featured id={`versao-${v.key}`} className="group flex h-full scroll-mt-24 flex-col border border-base-300 sm:p-8">
-                    <div className="flex items-center gap-4">
-                      <IconTile icon={v.icon} tone={v.tone} />
-                      <div className="min-w-0">
-                        <ToneLabel tone={v.tone} className="font-mono">{v.badge}</ToneLabel>
-                        <h3 className="stage-display text-2xl">{v.title}</h3>
-                      </div>
-                    </div>
-                    <p className="mt-4 text-sm leading-6 text-base-content/65">{v.forWho}</p>
-
-                    <dl className="mt-5 grid gap-2 border-y border-dashed border-base-300 py-4 text-sm">
-                      {v.specs.map(([k, val]) => (
-                        <div key={k} className="grid grid-cols-[7.5rem_1fr] gap-3">
-                          <dt className="text-base-content/50">{k}</dt>
-                          <dd className="font-medium">{val}</dd>
-                        </div>
-                      ))}
-                    </dl>
-
-                    <h4 className="stage-kicker mt-6 text-base-content/50">/ COMO UTILIZAR</h4>
-                    <ol className="mt-3 space-y-2.5 text-sm leading-6 text-base-content/70">
-                      {v.steps.map((step, n) => (
-                        <li key={n} className="flex gap-3">
-                          <span className={cn("mt-0.5 font-mono text-xs font-bold", toneText[v.tone])}>{n + 1}.</span>
-                          <span>{step}</span>
-                        </li>
-                      ))}
-                    </ol>
-
-                    <div className="mt-6">
-                      <CodeBlock lines={[...v.code]} />
-                    </div>
-
-                    <div className="mt-6 flex flex-wrap items-center gap-2 pt-1">
-                      <ButtonLink href={v.primary.href} size="sm" iconRight={<ArrowRight size={15} aria-hidden />}>
-                        {v.primary.label}
-                      </ButtonLink>
-                      {"external" in v.secondary ? (
-                        <ButtonLink
-                          href={v.secondary.href}
-                          {...extProps(v.secondary.href)}
-                          tone="outline"
-                          size="sm"
-                          iconLeft={<FolderGit2 size={15} aria-hidden />}
-                          iconRight={<ArrowUpRight size={14} aria-hidden />}
-                        >
-                          {v.secondary.label}
-                        </ButtonLink>
-                      ) : (
-                        <a href={v.secondary.href} download className={buttonClasses({ tone: "outline", size: "sm" })}>
-                          <Download size={15} aria-hidden />
-                          {v.secondary.label}
-                        </a>
-                      )}
-                      {"guide" in v && (
-                        <ButtonLink href={v.guide.href} tone="ghost" size="sm" shape="rounded" iconRight={<ArrowRight size={15} aria-hidden />}>
-                          {v.guide.label}
-                        </ButtonLink>
-                      )}
-                    </div>
-                  </Card>
-                </Reveal>
-              ))}
-            </div>
-
-            <Reveal>
-              <Card corner padded={false} className="mt-10 overflow-x-auto border border-base-300">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th className="w-48" />
-                      <th className={cn("stage-kicker", toneText.primary)}>ARDUINO · C</th>
-                      <th className={cn("stage-kicker", toneText.secondary)}>PYBRICKS · PYTHON</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comparison.map(([k, cVal, pyVal]) => (
-                      <tr key={k}>
-                        <th className="text-xs font-semibold text-base-content/55">{k}</th>
-                        <td className="text-sm">{cVal}</td>
-                        <td className="text-sm">{pyVal}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Card>
-            </Reveal>
-          </div>
-        </Section>
-
-        {/* ============================================================ RECURSOS */}
-        <Section>
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ O QUE O ANATIX MOSTRA"
-                title="Entenda o que acontece"
-                highlight="dentro do robô."
-                description="Cada chamada responde a uma pergunta diferente sobre o desempenho, igual nas duas versões. Use só as que fizerem sentido para a sua estratégia."
+                kicker="/ O QUE MUDA NA v1.1"
+                title="Mais do que números"
+                highlight="na tela."
+                description="O protocolo antigo mandava valores soltos. O ATP manda contexto: quem é o robô, o que cada variável significa, quando a execução começou e terminou e se a conexão está confiável."
               />
             </Reveal>
 
             <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(({ icon, tag, title, description, macro, py, tone }, i) => (
+              {news.map(({ icon, tag, title, description, api: call, tone }, i) => (
                 <Reveal key={tag} delay={(i % 3) * 80} className="h-full">
                   <Card corner interactive className="flex h-full flex-col overflow-hidden border border-base-300">
                     <div
@@ -566,9 +463,8 @@ export default function AnatixPage() {
                     <ToneLabel tone={tone} className="relative mt-7">{tag}</ToneLabel>
                     <h3 className="relative mt-2 text-xl font-black tracking-tight">{title}</h3>
                     <p className="relative mt-3 flex-1 text-sm leading-6 text-base-content/60">{description}</p>
-                    <div className="relative mt-6 flex flex-wrap gap-1.5 text-xs">
-                      <Code>{macro}</Code>
-                      {py !== macro && <Code>{py}</Code>}
+                    <div className="relative mt-6 text-xs">
+                      <Code>{call}</Code>
                     </div>
                   </Card>
                 </Reveal>
@@ -577,33 +473,61 @@ export default function AnatixPage() {
           </div>
         </Section>
 
-        {/* ============================================================== ETAPAS */}
-        <Section tone="night" edgeTop="studs" edgeBottom="studs">
+        {/* ====================================================== POSSIBILIDADES */}
+        <Section id="possibilidades" className="scroll-mt-24">
           <div className="mx-auto max-w-6xl">
             <Reveal>
-              <p className="stage-kicker opacity-50">/ COMO FUNCIONA</p>
-              <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
-                Três passos até{" "}
-                <span className="stage-noise mt-2 inline-block -rotate-1 bg-secondary px-3 py-1 italic text-secondary-content">os primeiros dados.</span>
-              </h2>
+              <SectionTitle
+                kicker="/ POSSIBILIDADES"
+                title="Uma pergunta por"
+                highlight="perfil de robô."
+                description="Os perfis de telemetria são nomes combinados para as variáveis. Use as chaves do perfil e o dashboard já sabe onde colocar cada uma. Ou invente as suas."
+              />
             </Reveal>
 
-            <div className="relative mt-14 grid gap-10 md:grid-cols-3 md:gap-0">
-              <div aria-hidden="true" className="absolute left-[16.66%] right-[16.66%] top-6 hidden border-t-2 border-dashed border-current opacity-20 md:block" />
-              {steps.map(({ number, icon: Icon, title, description, detail }, i) => (
-                <Reveal key={number} delay={i * 100}>
-                  <article className="group relative md:px-6 first:md:pl-0 last:md:pr-0">
-                    <div className="flex items-center gap-4 md:block">
-                      <div className="stage-noise stage-shadow-sm relative z-10 flex size-12 shrink-0 items-center justify-center rounded-tl-xl rounded-br-xl bg-secondary text-secondary-content transition-transform duration-300 group-hover:-rotate-6">
-                        <Icon size={21} strokeWidth={1.8} aria-hidden />
+            <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {profiles.map(({ icon, key, title, question, keys, tone }, i) => (
+                <Reveal key={key} delay={(i % 3) * 70} className="h-full">
+                  <Card className="flex h-full flex-col border border-base-300" texture="none">
+                    <div className="flex items-center gap-3">
+                      <IconTile icon={icon} tone={tone} size="sm" />
+                      <div className="min-w-0">
+                        <h3 className="font-black tracking-tight">{title}</h3>
+                        <p className={cn("font-mono text-[11px]", toneText[tone])}>profile: {key}</p>
                       </div>
-                      <span className="stage-kicker opacity-50 md:mt-4 md:block">ETAPA {number}</span>
                     </div>
-                    <h3 className="stage-display mt-5 text-xl">{title}</h3>
-                    <p className="mt-3 max-w-sm text-sm leading-6 opacity-70">{description}</p>
-                    <StickerTag tone="accent" size="sm" shadow={false} className="mt-5">
-                      {detail}
-                    </StickerTag>
+                    <p className="mt-4 flex-1 text-[15px] font-semibold leading-6">“{question}”</p>
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {keys.map((k) => (
+                        <span key={k} className="rounded-md bg-base-200 px-2 py-0.5 font-mono text-[11px] text-base-content/70">
+                          {k}
+                        </span>
+                      ))}
+                    </div>
+                  </Card>
+                </Reveal>
+              ))}
+            </div>
+
+            <Reveal>
+              <h3 className="stage-display mt-20 text-2xl sm:text-3xl">
+                Seis investigações para{" "}
+                <span className="stage-noise inline-block -rotate-1 bg-accent px-2.5 py-0.5 italic text-accent-content">fazer esta semana.</span>
+              </h3>
+            </Reveal>
+
+            <div className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
+              {ideas.map(({ title, text, tags }, i) => (
+                <Reveal key={title} delay={(i % 3) * 70}>
+                  <article className="border-t-2 border-dashed border-base-300 pt-5">
+                    <p className="font-mono text-xs text-base-content/40">{String(i + 1).padStart(2, "0")}</p>
+                    <h4 className="mt-2 text-lg font-black tracking-tight">{title}</h4>
+                    <p className="mt-2 text-sm leading-6 text-base-content/65">{text}</p>
+                    <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+                      {tags.map((t) => (
+                        <Code key={t}>{t}</Code>
+                      ))}
+                    </div>
                   </article>
                 </Reveal>
               ))}
@@ -611,27 +535,52 @@ export default function AnatixPage() {
           </div>
         </Section>
 
-        {/* =========================================================== COMO USAR */}
-        <Section id="como-usar" className="scroll-mt-24">
+        {/* ========================================================== DASHBOARD */}
+        <Section id="dashboard" tone="muted" edgeTop="torn" className="scroll-mt-24">
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <div className="flex flex-wrap items-end justify-between gap-6">
+                <SectionTitle
+                  kicker="/ NO DASHBOARD"
+                  title="Do cabo USB à"
+                  highlight="decisão da equipe."
+                  description="Tudo acontece no LabTest, dentro da sua área. Siga as etapas na ordem da primeira vez; depois, use só as que precisar."
+                />
+                <ButtonLink href={DASHBOARD} tone="outline" iconLeft={<LayoutDashboard size={16} aria-hidden />} iconRight={<ArrowRight size={15} aria-hidden />}>
+                  LabTest · Anatix
+                </ButtonLink>
+              </div>
+            </Reveal>
+
+            <Reveal>
+              <Card featured className="mt-12 border border-base-300 sm:p-8">
+                <DashboardTour />
+              </Card>
+            </Reveal>
+          </div>
+        </Section>
+
+        {/* ================================================================ SDK */}
+        <Section id="sdk" className="scroll-mt-24">
           <div className="mx-auto max-w-6xl">
             <Reveal>
               <SectionTitle
-                kicker="/ COMO USAR"
+                kicker="/ SDK 0.2.0"
                 title="Poucas linhas,"
-                highlight="muita informação."
-                description="As linhas destacadas são as do Anatix. O resto é o código que o seu robô já tem, em C ou em Python."
+                highlight="contexto completo."
+                description="As linhas destacadas são as do Anatix. O resto é o código que o seu robô já tem."
               />
             </Reveal>
 
-            <div className="mt-12 space-y-8">
+            <div className="mt-12 grid gap-8 xl:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
               <Reveal>
                 <AnatixExamples
                   examples={[
-                    { label: "Arduino", lines: exemploBasico },
-                    { label: "Arduino · PID", lines: exemploPid },
-                    { label: "Arduino · Competição", lines: exemploCompeticao },
-                    { label: "Pybricks", lines: exemploPython },
-                    { label: "Pybricks · Missões FLL", lines: exemploMissoes },
+                    { label: "Arduino · ATP", lines: exemploAtp },
+                    { label: "Sessão", lines: exemploSessao },
+                    { label: "Autônomo", lines: exemploAutonomo },
+                    { label: "Pybricks", lines: exemploPybricks },
+                    { label: "Competição", lines: exemploCompeticao },
                   ]}
                 />
               </Reveal>
@@ -654,68 +603,147 @@ export default function AnatixPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {macros.map(([macro, py, desc]) => (
-                          <tr key={macro + py} className="hover:bg-base-200/60">
-                            <td className={cn("whitespace-nowrap font-mono text-xs", toneText.primary)}>{macro}</td>
-                            <td className={cn("whitespace-nowrap font-mono text-xs", toneText.secondary)}>{py}</td>
-                            <td className="text-xs text-base-content/65">{desc}</td>
+                        {api.map(([c, py, desc]) => (
+                          <tr key={c} className="hover:bg-base-200/60">
+                            <td className={cn("whitespace-nowrap font-mono text-[11px]", toneText.primary)}>{c}</td>
+                            <td className={cn("whitespace-nowrap font-mono text-[11px]", toneText.secondary)}>{py}</td>
+                            <td className="min-w-40 text-xs text-base-content/65">{desc}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                   <p className="border-t border-base-300 px-5 py-4 text-xs leading-5 text-base-content/55">
-                    Nomes e estados são textos fixos entre aspas e sem vírgulas. No Arduino eles ficam na memória Flash e não gastam RAM.
+                    Chaves com até 48 caracteres, sem aspas. Use pontos para agrupar (<code>motor.left.speed</code>). Textos passados a <code>ANX_PUT</code> precisam continuar existindo até o envio.
                   </p>
                 </Card>
               </Reveal>
             </div>
+          </div>
+        </Section>
 
-            {/* Anatomia de uma mensagem */}
+        {/* ========================================================== PROTOCOLO */}
+        <Section id="protocolo" tone="night" edgeTop="studs" edgeBottom="studs" className="scroll-mt-24">
+          <div className="mx-auto max-w-6xl">
             <Reveal>
-              <Card corner className="mt-10 border border-base-300 sm:p-8">
-                <p className="stage-kicker text-base-content/45">/ POR DENTRO DA CONEXÃO</p>
-                <h3 className="stage-display mt-2 text-lg">Cada dado vira uma linha de texto simples.</h3>
-                <div className="mt-6 flex flex-wrap items-stretch gap-1.5 font-mono text-sm">
-                  {[
-                    ["$ANX", "início", toneFill.ink],
-                    ["V", "tipo", toneFill.primary],
-                    ["1520", "tempo (ms)", toneFill.secondary],
-                    ["distancia_cm", "nome", toneFill.accent],
-                    ["23.400", "valor", toneFill.neutral],
-                    ["*23", "checksum", "bg-base-300 text-base-content"],
-                  ].map(([part, label, cls]) => (
-                    <div key={label} className="flex flex-col items-start gap-1">
-                      <span className={cn("stage-noise stage-corner-sm px-2.5 py-1.5 font-bold", cls)}>{part}</span>
-                      <span className="px-1 text-[10px] uppercase tracking-wider text-base-content/45">{label}</span>
-                    </div>
+              <p className="stage-kicker opacity-50">/ ANATIX TELEMETRY PROTOCOL</p>
+              <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
+                Um JSON por linha.{" "}
+                <span className="stage-noise mt-2 inline-block -rotate-1 bg-secondary px-3 py-1 italic text-secondary-content">Nada escondido.</span>
+              </h2>
+              <p className="mt-5 max-w-2xl text-sm leading-6 opacity-70">
+                Todo pacote tem o mesmo envelope: <code>protocol</code>, <code>type</code>, <code>deviceId</code>, <code>sequence</code>, <code>timestamp</code> e, durante uma sessão, <code>sessionId</code>. O mesmo protocolo vale para Arduino, Pybricks e as bibliotecas que vierem, por cabo, Bluetooth ou arquivo.
+              </p>
+            </Reveal>
+
+            <Reveal>
+              <div className="mt-10 rounded-tl-[2rem] rounded-br-[2rem] bg-base-100 p-5 text-base-content sm:p-8">
+                <AtpPacketExplorer />
+              </div>
+            </Reveal>
+
+            <div className="mt-12 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+              <Reveal>
+                <p className="stage-kicker opacity-50">/ NEGOCIAÇÃO</p>
+                <h3 className="stage-display mt-2 text-xl">Quem escolhe o protocolo é o computador.</h3>
+                <ol className="mt-5 space-y-2 font-mono text-xs">
+                  {handshake.map(([who, msg, note], i) => (
+                    <li key={i} className={cn("flex items-center gap-3", who === "ROBÔ" && "pl-6")}>
+                      <span className={cn("w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-bold", who === "PC" ? toneFill.primary : toneFill.secondary)}>
+                        {who}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">{msg}</span>
+                      <span className="hidden shrink-0 opacity-50 sm:inline">{note}</span>
+                    </li>
                   ))}
-                </div>
-                <p className="mt-5 text-sm leading-6 text-base-content/60">
-                  É o mesmo formato nas duas versões. Dá para ler até no Monitor Serial (115200 baud) ou no terminal do Pybricks Code: envie{" "}
-                  <Kbd>ANX PING</Kbd> e as mensagens começam a chegar. O checksum garante que nenhum dado corrompido entre na análise.
+                </ol>
+                <p className="mt-5 text-sm leading-6 opacity-70">
+                  O robô só aceita comandos de conexão:{" "}
+                  {["PING", "HELLO", "STOP", "RATE", "HZ", "RESET"].map((c) => (
+                    <code key={c} className="mx-0.5 rounded bg-white/10 px-1.5 py-0.5 text-xs">{c}</code>
+                  ))}
+                  . Não existe comando de movimento: o Anatix observa, não controla.
                 </p>
-              </Card>
+              </Reveal>
+
+              <Reveal delay={100}>
+                <p className="stage-kicker opacity-50">/ LIMITES POR PLACA</p>
+                <h3 className="stage-display mt-2 text-xl">Pensado para caber no Uno.</h3>
+                <div className="mt-5 overflow-x-auto rounded-tl-xl rounded-br-xl bg-base-100 text-base-content">
+                  <table className="table table-sm">
+                    <thead>
+                      <tr>
+                        <th />
+                        <th className="text-[10px]">UNO/NANO</th>
+                        <th className="text-[10px]">MEGA</th>
+                        <th className="text-[10px]">ESP32+</th>
+                        <th className="text-[10px]">PYBRICKS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {limits.map(([k, ...v]) => (
+                        <tr key={k}>
+                          <th className="text-xs font-semibold text-base-content/60">{k}</th>
+                          {v.map((x, j) => (
+                            <td key={j} className="font-mono text-xs">{x}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <StickerTag tone="accent" size="sm" shadow={false}>Sem cabo, nada é enviado</StickerTag>
+                  <StickerTag tone="secondary" size="sm" shadow={false}>Sem PING por 2 s, para sozinho</StickerTag>
+                </div>
+              </Reveal>
+            </div>
+
+            <Reveal>
+              <div className="mt-12">
+                <a
+                  href={ATP_SPEC}
+                  {...extProps(ATP_SPEC)}
+                  className="inline-flex items-center gap-2 rounded-tl-xl rounded-br-xl border border-current/30 px-4 py-2.5 text-sm font-bold transition-colors hover:bg-white/10"
+                >
+                  <FileJson size={16} aria-hidden />
+                  Especificação completa do ATP 1.0
+                  <ArrowUpRight size={15} aria-hidden />
+                </a>
+              </div>
             </Reveal>
           </div>
         </Section>
 
         {/* ========================================================= INSTALAÇÃO */}
-        <Section id="instalar" tone="muted" edgeTop="torn" className="scroll-mt-24">
+        <Section id="instalar" className="scroll-mt-24">
           <div className="mx-auto max-w-6xl">
             <Reveal>
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <SectionTitle kicker="/ ONDE PEGAR" title="Código aberto," highlight="pronto para baixar." highlightTone="accent" />
-                <ButtonLink
-                  href={REPO_URL}
-                  {...extProps(REPO_URL)}
-                  tone="outline"
-                  iconLeft={<FolderGit2 size={16} aria-hidden />}
-                  iconRight={<ArrowUpRight size={15} aria-hidden />}
-                  className="font-mono font-medium"
-                >
-                  ohthias/Anatix_C
-                </ButtonLink>
+                <div className="flex flex-wrap gap-2">
+                  <ButtonLink
+                    href={REPO_URL}
+                    {...extProps(REPO_URL)}
+                    tone="outline"
+                    iconLeft={<FolderGit2 size={16} aria-hidden />}
+                    iconRight={<ArrowUpRight size={15} aria-hidden />}
+                    className="font-mono font-medium"
+                  >
+                    Anatix_C
+                  </ButtonLink>
+                  <ButtonLink
+                    href={PYBRICKS_REPO}
+                    {...extProps(PYBRICKS_REPO)}
+                    tone="ghost"
+                    shape="rounded"
+                    iconLeft={<FolderGit2 size={16} aria-hidden />}
+                    iconRight={<ArrowUpRight size={15} aria-hidden />}
+                    className="font-mono font-medium"
+                  >
+                    Anatix_pybricks
+                  </ButtonLink>
+                </div>
               </div>
             </Reveal>
 
@@ -756,19 +784,41 @@ export default function AnatixPage() {
                 </Reveal>
               ))}
             </div>
+
+            <Reveal>
+              <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-base-content/60">
+                <a href={`${PYBRICKS_BASE}/anatix.py`} download className={buttonClasses({ tone: "outline", size: "sm" })}>
+                  <Download size={15} aria-hidden />
+                  anatix.py
+                </a>
+                <span>Exemplos prontos: Basico, PerfilSeguidorDeLinha, RotinaAutonoma e SeguidorDeLinha.</span>
+              </div>
+            </Reveal>
           </div>
         </Section>
 
         {/* ================================================================ FAQ */}
-        <Section>
+        <Section tone="muted" edgeTop="torn">
           <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
             <Reveal>
               <div className="lg:sticky lg:top-28">
-                <SectionTitle kicker="/ DÚVIDAS" title="Antes de" highlight="conectar." />
-                <div className="mt-8 flex items-center gap-3 text-sm text-base-content/60">
-                  <ShieldCheck size={18} className="text-success" aria-hidden />
-                  Código aberto, com exemplos prontos para a Arduino IDE e o Pybricks Code.
-                </div>
+                <SectionTitle kicker="/ DÚVIDAS" title="Antes de" highlight="atualizar." />
+                <ul className="mt-8 space-y-3 text-sm text-base-content/60">
+                  {[
+                    [ShieldCheck, "Programas da versão 0.1.0 continuam funcionando."],
+                    [Timer, "Telemetria descartada nunca trava o loop."],
+                    [Gauge, "Uno, Mega, ESP32, RP2040, SAMD e hubs LEGO."],
+                    [Cable, "Cabo USB, Bluetooth ou só o Monitor Serial."],
+                  ].map(([Icon, text], i) => {
+                    const I = Icon as typeof ShieldCheck;
+                    return (
+                      <li key={i} className="flex items-center gap-3">
+                        <I size={18} className="shrink-0 text-success" aria-hidden />
+                        {text as string}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             </Reveal>
 
@@ -780,14 +830,14 @@ export default function AnatixPage() {
 
         {/* ========================================================= CTA FINAL */}
         <PublicCta
-          kicker="PRONTO PARA O PRÓXIMO TESTE"
+          kicker="PRONTO PARA A PRÓXIMA CORRIDA"
           icon={Trophy}
-          title="Pare de adivinhar o que o robô está fazendo."
-          text="Escolha a versão, marque o código e leve evidências para cada ajuste. Combine com o LabTest para registrar e comparar as execuções."
+          title="Grave, compare, ajuste. Repita com dados."
+          text="Atualize a biblioteca, declare as variáveis do seu perfil e abra um laboratório no LabTest. A primeira sessão leva menos de dez minutos."
           actions={[
-            { label: "Arduino no GitHub", href: REPO_URL, variant: "accent" },
-            { label: "anatix.py", href: `${PYBRICKS_BASE}/anatix.py`, variant: "ghost", download: true },
-            { label: "Conhecer o LabTest", href: "/dashboard/labtest", variant: "ghost" },
+            { label: "Abrir o LabTest · Anatix", href: DASHBOARD, variant: "accent" },
+            { label: "Anatix_C no GitHub", href: REPO_URL, variant: "ghost" },
+            { label: "Especificação do ATP", href: ATP_SPEC, variant: "ghost" },
           ]}
         />
       </main>

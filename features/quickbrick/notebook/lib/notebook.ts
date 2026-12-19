@@ -8,6 +8,38 @@ import type { Risco } from "@/features/quickbrick/matriz-risco/types";
 import type { Column, Mission } from "@/features/scoring/types";
 import type { HeatmapConfig, HeatPoint } from "@/features/quickbrick/heatmap/types";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
+import type { QuickbrickProfile } from "@/features/stagebook/lib/league-features";
+import type { Project as ArenaProject } from "@/features/quickbrick/arena-builder/lib/types";
+import type { ResgateFailure } from "@/features/quickbrick/obr-resgate/lib/failures";
+import type { ChallengeRow } from "@/features/quickbrick/obr-resgate/lib/challenges";
+import { summarizeArena } from "@/features/quickbrick/obr-resgate/lib/arena";
+import { summarizeChallenges } from "@/features/quickbrick/obr-resgate/lib/challenges";
+import { summarizeFailures } from "@/features/quickbrick/obr-resgate/lib/failures";
+import {
+  sanitizeContributions,
+  sanitizeLinks,
+  totalContributions,
+  type ChallengeCounts,
+  type LabTestLink,
+} from "@/features/quickbrick/obr-resgate/lib/labtest-sync";
+import {
+  PROFILE_SEASONS,
+  seasonsFor,
+  type NotebookSeason,
+} from "./notebook-profiles";
+
+export type { QuickbrickProfile };
+export {
+  PROFILE_DIAGRAMS,
+  PROFILE_LABEL,
+  PROFILE_SEASONS,
+  defaultSeason,
+  diagramAllowed,
+  isExclusiveDiagram,
+  seasonForProfile,
+  seasonsFor,
+  type NotebookSeason,
+} from "./notebook-profiles";
 
 export const NOTEBOOK_MAX_PHOTOS = 10;
 export const PHOTO_MAX_BYTES = 12 * 1024 * 1024; // 12 MB
@@ -21,6 +53,10 @@ export const DIAGRAM_KINDS = [
   "swot-missoes",
   "tabela-missoes",
   "heatmap",
+  // Exclusivos da OBR Resgate
+  "arena-resgate",
+  "mapa-falhas",
+  "desafios-resgate",
 ] as const;
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
 
@@ -70,13 +106,33 @@ export const DIAGRAM_META: Record<
     color: "#d94a2f",
     needsSeason: false,
   },
+  "arena-resgate": {
+    label: "Arena do Resgate",
+    short: "Arena",
+    description: "Percurso, perigos e sala de resgate montados no Criador de Arenas, salvos no caderno.",
+    color: "#0f7b5f",
+    needsSeason: false,
+  },
+  "mapa-falhas": {
+    label: "Mapa de Falhas",
+    short: "Falhas",
+    description: "Toque no ladrilho onde o robô falhou e veja os pontos fracos do percurso.",
+    color: "#c2410c",
+    needsSeason: false,
+  },
+  "desafios-resgate": {
+    label: "Tabela de Desafios",
+    short: "Desafios",
+    description: "Gaps, interseções, rampas, obstáculos e resgate: pontos, taxa de acerto e prioridade.",
+    color: "#6d28d9",
+    needsSeason: false,
+  },
 };
 
-export const NOTEBOOK_SEASONS = [
-  { id: "bioglow", name: "Bioglow (2026/27)" },
-  { id: "unearthed", name: "Unearthed (2025/26)" },
-  { id: "submerged", name: "Submerged (2024/25)" },
-] as const;
+/** Temporadas da FLL (diagramas de missões). */
+export const NOTEBOOK_SEASONS = PROFILE_SEASONS.fll;
+
+const ALL_SEASONS: NotebookSeason[] = Object.values(PROFILE_SEASONS).flat();
 
 export const COVER_COLORS = ["#cf2a2a", "#1e459f", "#4f7a2a", "#e5a52f", "#494234", "#7c3aed"] as const;
 
@@ -98,6 +154,19 @@ export type DiagramData = {
   "swot-missoes": { swot?: Record<SwotQuadrant, SwotMission[]> };
   "tabela-missoes": { missions?: Mission[]; columns?: Column[] };
   heatmap: { points?: HeatPoint[]; config?: HeatmapConfig };
+  "arena-resgate": { arena?: ArenaProject };
+  "mapa-falhas": {
+    arena?: ArenaProject;
+    arenaSource?: string | null;
+    failures?: ResgateFailure[];
+    labtest?: LabTestLink[];
+  };
+  "desafios-resgate": {
+    rows?: ChallengeRow[];
+    arenaSource?: string | null;
+    labtest?: LabTestLink[];
+    contributions?: Record<string, ChallengeCounts>;
+  };
 };
 
 const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
@@ -132,6 +201,19 @@ export function summarizeDiagram(kind: DiagramKind, raw: unknown): string {
     case "heatmap": {
       const points = (data.points as HeatPoint[] | undefined) ?? [];
       return plural(points.length, "ponto marcado", "pontos marcados");
+    }
+    case "arena-resgate":
+      return summarizeArena(data.arena);
+    case "desafios-resgate": {
+      const links = sanitizeLinks(data.labtest);
+      const synced = totalContributions(sanitizeContributions(data.contributions, links));
+      const text = summarizeChallenges(data.rows, synced);
+      return links.length ? `${text} · ${links.length} do LabTest` : text;
+    }
+    case "mapa-falhas": {
+      const links = sanitizeLinks(data.labtest);
+      const text = summarizeFailures(data.failures);
+      return links.length ? `${text} · ${links.length} do LabTest` : text;
     }
   }
 }
@@ -172,15 +254,23 @@ export type QuickbrickLeague = {
   id: string;
   code: string;
   name: string;
-  /** Liberado por completo (hoje só FLL Challenge). */
+  /** Liberado por completo (FLL Challenge e OBR Resgate). */
   supported: boolean;
+  /** Perfil do Studio (diagramas e temporadas). `null` = sem suporte. */
+  profile: QuickbrickProfile | null;
   /** Relação do usuário com a liga (null = liga do caderno que ele não acompanha mais). */
   relation: "participante" | "interessado" | null;
   /** Temporada informada em Ligas e Competições (texto livre). */
   season: string | null;
 };
 
-export type NotebookLeagueDTO = { id: string; code: string; name: string; supported: boolean } | null;
+export type NotebookLeagueDTO = {
+  id: string;
+  code: string;
+  name: string;
+  supported: boolean;
+  profile: QuickbrickProfile | null;
+} | null;
 
 export type NotebookDTO = {
   id: string;
@@ -204,11 +294,21 @@ export type NotebookCardDTO = NotebookDTO & {
 };
 
 export function seasonName(id: string | null | undefined) {
-  return NOTEBOOK_SEASONS.find((s) => s.id === id)?.name ?? null;
+  return ALL_SEASONS.find((s) => s.id === id)?.name ?? null;
 }
 
-/** Tenta casar a temporada livre do usuário ("Unearthed 25/26") com o id usado aqui. */
-export function matchSeason(text: string | null | undefined): string | null {
+/**
+ * Tenta casar a temporada livre do usuário com o id usado aqui:
+ * "Unearthed 25/26" → `unearthed` (FLL); "2026" ou "OBR 2026" → `obr-2026` (OBR).
+ */
+export function matchSeason(text: string | null | undefined, profile: QuickbrickProfile | null = "fll"): string | null {
   const t = (text ?? "").toLowerCase();
-  return NOTEBOOK_SEASONS.find((s) => t.includes(s.id))?.id ?? null;
+  const list = seasonsFor(profile);
+  if (profile === "obr-resgate") {
+    const year = /\b(20\d\d)\b/.exec(t)?.[1];
+    return list.find((s) => year && s.id.endsWith(year))?.id ?? null;
+  }
+  return list.find((s) => t.includes(s.id))?.id ?? null;
 }
+
+/** A temporada vale para o perfil? Senão, volta a atual do perfil. */

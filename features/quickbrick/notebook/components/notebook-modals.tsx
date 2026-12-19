@@ -15,12 +15,18 @@ import {
   requestPhotoUpload,
 } from "@/features/quickbrick/shared/actions";
 import {
-  DIAGRAM_KINDS,
   DIAGRAM_META,
-  NOTEBOOK_SEASONS,
   type DiagramKind,
   type NotebookPhotoDTO,
+  type QuickbrickProfile,
 } from "@/features/quickbrick/notebook/lib/notebook";
+import {
+  PROFILE_DIAGRAMS,
+  PROFILE_LABEL,
+  isExclusiveDiagram,
+  seasonForProfile,
+  seasonsFor,
+} from "@/features/quickbrick/notebook/lib/notebook-profiles";
 import { DiagramIcon } from "./diagram-icon";
 import { fmtDelta, fmtFull, putToSignedUrl, toLocalInput } from "./upload";
 
@@ -173,18 +179,22 @@ export function PhotoUploadModal({
 export function NewDiagramModal({
   open,
   notebookId,
+  profile,
   defaultSeason,
   onClose,
 }: {
   open: boolean;
   notebookId: string;
+  /** Perfil do Studio da liga do caderno: decide as ferramentas oferecidas. */
+  profile: QuickbrickProfile | null;
   defaultSeason: string | null;
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState<DiagramKind>("estrategia");
+  const kinds = PROFILE_DIAGRAMS[profile ?? "fll"];
+  const [kind, setKind] = useState<DiagramKind>(kinds[0]);
   const [title, setTitle] = useState("");
-  const [season, setSeason] = useState(defaultSeason ?? "bioglow");
+  const [season, setSeason] = useState(() => seasonForProfile(defaultSeason, profile));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const meta = DIAGRAM_META[kind];
@@ -204,7 +214,11 @@ export function NewDiagramModal({
       onClose={onClose}
       eyebrow="QuickBrick · Diagrama"
       title="Novo diagrama"
-      description="As mesmas ferramentas do QuickBrick, salvas dentro do caderno."
+      description={
+        profile === "obr-resgate"
+          ? "Ferramentas da OBR Resgate, salvas dentro do caderno. As marcadas como exclusivas só existem aqui."
+          : "As mesmas ferramentas do QuickBrick, salvas dentro do caderno."
+      }
       size="lg"
       busy={pending}
       onSubmit={submit}
@@ -225,7 +239,7 @@ export function NewDiagramModal({
     >
       <FieldGroup legend="Ferramenta">
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de diagrama">
-          {DIAGRAM_KINDS.map((k) => {
+          {kinds.map((k) => {
             const m = DIAGRAM_META[k];
             return (
               <OptionCard
@@ -235,6 +249,7 @@ export function NewDiagramModal({
                 color={m.color}
                 icon={<DiagramIcon kind={k} className="size-4" />}
                 title={m.label}
+                badge={profile && isExclusiveDiagram(k, profile) ? `Exclusivo ${PROFILE_LABEL[profile]}` : undefined}
                 description={m.description}
               />
             );
@@ -255,7 +270,7 @@ export function NewDiagramModal({
         {meta.needsSeason && (
           <Field label="Temporada">
             <Select value={season} onChange={(e) => setSeason(e.target.value)}>
-              {NOTEBOOK_SEASONS.map((s) => (
+              {seasonsFor(profile).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>

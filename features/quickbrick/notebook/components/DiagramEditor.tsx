@@ -10,12 +10,23 @@ import { SWOTCanvasDefault } from "@/features/quickbrick/swot/components/SWOTCan
 import { SWOTCanvas } from "@/features/quickbrick/swot/components/SwotCanva";
 import { MissionTable } from "@/features/quickbrick/tabela-de-missoes/components/MissionTable";
 import HeatmapPage from "@/features/quickbrick/heatmap/components/HeatmapPage";
+import { NotebookArenaBuilder } from "@/features/quickbrick/arena-builder/components/ArenaBuilder";
+import { FailureMap } from "@/features/quickbrick/obr-resgate/components/FailureMap";
+import { ChallengeTable } from "@/features/quickbrick/obr-resgate/components/ChallengeTable";
+import { readArena } from "@/features/quickbrick/obr-resgate/lib/arena";
 import Loader from "@/components/stage/core/Loader";
 import { INITIAL_COLUMNS } from "@/features/quickbrick/tabela-de-missoes/lib/constants";
 import { missionsFromRaw, type RawMission } from "@/features/scoring/lib/mission-scoring";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import { renameDiagram, saveDiagram, type DiagramDetail } from "@/features/quickbrick/shared/actions";
-import { DIAGRAM_META, seasonName, type DiagramData, type SwotMission } from "@/features/quickbrick/notebook/lib/notebook";
+import {
+  DIAGRAM_META,
+  PROFILE_LABEL,
+  isExclusiveDiagram,
+  seasonName,
+  type DiagramData,
+  type SwotMission,
+} from "@/features/quickbrick/notebook/lib/notebook";
 import type { Column, Mission } from "@/features/scoring/types";
 import { DiagramIcon } from "./diagram-icon";
 
@@ -133,6 +144,11 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
           <p className="mt-1 text-sm text-base-content/55">
             {meta.label}
             {diagram.season ? ` · ${seasonName(diagram.season) ?? diagram.season}` : ""}
+            {diagram.profile && isExclusiveDiagram(diagram.kind, diagram.profile) && (
+              <span className="stage-label ml-2 rounded-tl-md rounded-br-md px-1.5 py-0.5 text-white" style={{ background: meta.color }}>
+                Exclusivo {PROFILE_LABEL[diagram.profile]}
+              </span>
+            )}
           </p>
         </div>
         <SaveBadge state={state} error={error} />
@@ -217,6 +233,19 @@ function DiagramBody({ diagram, onChange }: { diagram: DiagramDetail; onChange: 
         </DesktopOnly>
       );
     }
+    case "arena-resgate": {
+      const data = raw as DiagramData["arena-resgate"];
+      return (
+        <DesktopOnly>
+          <NotebookArenaBuilder initial={readArena(data.arena)} onChange={(arena) => onChange({ arena })} />
+        </DesktopOnly>
+      );
+    }
+    case "mapa-falhas":
+      // Funciona no celular: o treino na arena é onde as falhas são marcadas.
+      return <FailureMap notebookId={diagram.notebookId} initial={raw} onChange={onChange} />;
+    case "desafios-resgate":
+      return <ChallengeTable notebookId={diagram.notebookId} initial={raw} onChange={onChange} />;
   }
 }
 

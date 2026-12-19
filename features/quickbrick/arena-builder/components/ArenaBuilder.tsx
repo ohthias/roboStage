@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Download,
   Eraser,
   FileJson,
   FilePlus2,
+  FolderInput,
   FolderOpen,
   Keyboard,
   Map as MapIcon,
@@ -15,11 +16,14 @@ import {
   Upload,
 } from "lucide-react";
 import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
+import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import { analyzePath, analyzeRescue, type Check } from "@/features/quickbrick/arena-builder/lib/analysis";
 import { download, svgToPng } from "@/features/quickbrick/arena-builder/lib/export";
 import { defaultProject, sampleProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { emptyTile } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
+import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/lib/localLibrary";
+import { ARENA_LIBRARY } from "@/features/quickbrick/obr-resgate/lib/arena";
 import {
   LibraryDialog,
   ShortcutsDialog,
@@ -35,6 +39,8 @@ import {
   IconButton,
   Segmented,
   ToolButton,
+  ToolDialog,
+  ToolEmpty,
   ToolInput,
   ToolMenu,
   ToolScope,
@@ -43,6 +49,7 @@ import {
   ToolbarGroup,
   ToolbarSpacer,
   useToolConfirm,
+  type ToolMenuItem,
 } from "@/components/stage";
 import { useToast } from "@/components/providers/ToastContext";
 
@@ -81,43 +88,183 @@ const SHORTCUTS: ShortcutGroup[] = [
   },
 ];
 
+type Undoable = ReturnType<typeof useUndoable<Project>>;
+
+/**
+ * Menu Arquivo: itens próprios de quem usa o editor (biblioteca, caderno) e
+ * as ações comuns pelo nome, montadas dentro do editor.
+ */
+type FileAction = "open-file" | "save-file" | "sample" | "reset";
+type FileMenuEntry = ToolMenuItem | FileAction;
+const COMMON_FILE_ACTIONS: FileMenuEntry[] = ["divider", "open-file", "save-file", "sample", "divider", "reset"];
+
+/**
+ * Criador de Arenas na página pública: várias arenas guardadas no navegador
+ * (biblioteca local `obr-arena-builder`).
+ */
 export default function ArenaBuilder() {
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  // A ponte por ref permite que a biblioteca atualize o estado após a inicialização.
+  const resetRef = useRef<(p: Project) => void>(() => {});
+  const library = useLocalLibrary<Project>(
+    { ...ARENA_LIBRARY, withName: (p, name) => ({ ...p, name }) },
+    (p) => resetRef.current(p),
+  );
+  const undoable = useUndoable<Project>(() => library.initial);
+  const { commit } = undoable;
+  useLayoutEffect(() => {
+    resetRef.current = (p) => commit(p);
+  }, [commit]);
+  useLibraryAutosave(library, undoable.value);
+
+  return (
+    <ArenaWorkspace
+      // trocar de arena recomeça seleção, foco e aba
+      key={library.id}
+      undoable={undoable}
+      onImport={(p) => library.create(p)}
+      fileMenu={[
+        { label: "Minhas arenas…", icon: <FolderOpen />, onSelect: () => setLibraryOpen(true) },
+        { label: "Nova arena", icon: <FilePlus2 />, onSelect: () => library.create({ ...defaultProject(), name: "Nova arena" }) },
+        ...COMMON_FILE_ACTIONS,
+      ]}
+      dialogs={
+        <LibraryDialog
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          library={library}
+          noun={{ one: "arena", many: "arenas", gender: "a" }}
+          icon={<MapIcon />}
+          onNew={() => library.create({ ...defaultProject(), name: "Nova arena" })}
+        />
+      }
+    />
+  );
+}
+
+/**
+ * Criador de Arenas dentro do caderno do QuickBrick Studio (OBR Resgate).
+ * A arena vive no diagrama: cada mudança vai para `onChange` (autosave do
+ * caderno). Dá para trazer uma arena da biblioteca do navegador.
+ */
+export function NotebookArenaBuilder({
+  initial,
+  onChange,
+}: {
+  initial: Project | null;
+  onChange: (arena: Project) => void;
+}) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const undoable = useUndoable<Project>(() => initial ?? defaultProject());
+  const [session, setSession] = useState(0);
+  useChangeNotifier(undoable.value, onChange);
+
+  const replace = (p: Project) => {
+    undoable.commit(p);
+    setSession((n) => n + 1);
+  };
+
+  return (
+    <ArenaWorkspace
+      key={session}
+      undoable={undoable}
+      onImport={replace}
+      fileMenu={[
+        { label: "Trazer do Criador de Arenas…", icon: <FolderInput />, onSelect: () => setPickerOpen(true) },
+        ...COMMON_FILE_ACTIONS,
+      ]}
+      dialogs={
+        pickerOpen && (
+          <BrowserArenaPicker
+            onClose={() => setPickerOpen(false)}
+            onPick={(p) => {
+              replace(p);
+              setPickerOpen(false);
+            }}
+          />
+        )
+      }
+    />
+  );
+}
+
+/** Lista as arenas guardadas no navegador pelo Criador de Arenas (somente leitura). */
+function BrowserArenaPicker({ onClose, onPick }: { onClose: () => void; onPick: (p: Project) => void }) {
+  const [lib] = useState(() => {
+    try {
+      return typeof window !== "undefined" ? createLibrary<Project>(window.localStorage, ARENA_LIBRARY) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [items] = useState<LibraryItem[]>(() => lib?.list() ?? []);
+  const { addToast } = useToast();
+
+  return (
+    <ToolDialog
+      open
+      onClose={onClose}
+      title="Trazer do Criador de Arenas"
+      description="Arenas salvas neste navegador em /obr/quickbrick/criador-de-arenas. Uma cópia vai para o caderno; a original não muda."
+      size="md"
+    >
+      {items.length === 0 ? (
+        <ToolEmpty
+          icon={<MapIcon />}
+          title="Nenhuma arena neste navegador"
+          description="Monte uma arena no Criador de Arenas (ou abra um arquivo .json) e volte aqui."
+        />
+      ) : (
+        <ul className="space-y-1.5 pb-2">
+          {items.map((it) => (
+            <li key={it.id}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between gap-3 rounded-lg border border-base-300 px-3 py-2 text-left text-sm transition hover:border-primary/50 hover:bg-primary/5"
+                onClick={() => {
+                  const p = lib?.load(it.id);
+                  if (!p) return addToast("Não foi possível ler esta arena.", "error");
+                  onPick(p);
+                  addToast(`Arena “${p.name}” copiada para o caderno. Dá para desfazer com Ctrl+Z.`);
+                }}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <MapIcon className="size-4 shrink-0 text-primary" />
+                  <span className="truncate font-semibold">{it.name}</span>
+                </span>
+                <span className="shrink-0 text-xs text-base-content/50">
+                  {it.updatedAt ? new Date(it.updatedAt).toLocaleDateString("pt-BR") : ""}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ToolDialog>
+  );
+}
+
+function ArenaWorkspace({
+  undoable,
+  onImport,
+  fileMenu,
+  dialogs,
+}: {
+  undoable: Undoable;
+  onImport: (p: Project) => void;
+  fileMenu: FileMenuEntry[];
+  dialogs?: ReactNode;
+}) {
   const [tab, setTab] = useState<"path" | "rescue">("path");
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mode, setMode] = useState<Mode>("select");
   const [brush, setBrush] = useState<Tile>({ ...emptyTile(), shape: "straight" });
-  const [libraryOpen, setLibraryOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [focus, setFocus] = useState<Check | null>(null);
   const { addToast } = useToast();
   const { confirm, dialog } = useToolConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
-
-  /* ------------------------- arquivos no navegador ------------------------- */
-  // A ponte por ref permite que a biblioteca atualize o estado após a inicialização.
-  const resetRef = useRef<(p: Project) => void>(() => {});
-  const library = useLocalLibrary<Project>(
-    {
-      ns: "obr-arena-builder",
-      legacyKey: "obr-arena-builder:v1",
-      sanitize: sanitizeProject,
-      fallback: defaultProject,
-      nameOf: (p) => p.name,
-      withName: (p, name) => ({ ...p, name }),
-    },
-    (p) => resetRef.current(p),
-  );
-  const { value: project, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<Project>(
-    () => library.initial,
-  );
-  useLayoutEffect(() => {
-    resetRef.current = (p) => {
-      commit(p);
-      setSelection(null);
-      setFocus(null);
-    };
-  }, [commit]);
-  useLibraryAutosave(library, project);
+  const { value: project, live, commit, checkpoint, undo, redo, canUndo, canRedo } = undoable;
 
   /* ------------------------------ histórico ------------------------------ */
   useUndoShortcuts(undo, redo);
@@ -148,7 +295,7 @@ export default function ArenaBuilder() {
     try {
       const p = sanitizeProject(JSON.parse(await file.text()));
       if (!p) throw new Error("inválido");
-      library.create(p);
+      onImport(p);
       addToast(`Arena “${p.name}” aberta.`);
     } catch {
       addToast("Arquivo inválido: não parece uma arena do Criador de Arenas.");
@@ -194,17 +341,18 @@ export default function ArenaBuilder() {
     }
   }
 
+  const common: Record<FileAction, ToolMenuItem> = {
+    "open-file": { label: "Abrir arquivo .json…", icon: <Upload />, onSelect: () => fileInput.current?.click() },
+    "save-file": { label: "Salvar arquivo .json", icon: <FileJson />, onSelect: exportJson },
+    sample: { label: "Carregar exemplo", icon: <Sparkles />, onSelect: loadSample },
+    reset: { label: "Limpar a arena", icon: <Eraser />, danger: true, onSelect: () => void reset_() },
+  };
+  const menu = fileMenu.map((e) => (typeof e === "string" && e !== "divider" ? common[e] : e));
+
   return (
     <ToolScope className="mx-auto flex w-full flex-col gap-4 rounded-lg bg-transparent px-4">
       {dialog}
-      <LibraryDialog
-        open={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
-        library={library}
-        noun={{ one: "arena", many: "arenas", gender: "a" }}
-        icon={<MapIcon />}
-        onNew={() => library.create({ ...defaultProject(), name: "Nova arena" })}
-      />
+      {dialogs}
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} groups={SHORTCUTS} />
       <input
         ref={fileInput}
@@ -221,20 +369,7 @@ export default function ArenaBuilder() {
       <div className="rounded-lg border border-base-300 bg-base-100">
         <Toolbar label="Arena" className="gap-2 rounded-lg border-b-0 px-3 py-2">
           <ToolbarGroup className="gap-2">
-            <ToolMenu
-              label="Arquivo"
-              icon={<FolderOpen />}
-              items={[
-                { label: "Minhas arenas…", icon: <FolderOpen />, onSelect: () => setLibraryOpen(true) },
-                { label: "Nova arena", icon: <FilePlus2 />, onSelect: () => library.create({ ...defaultProject(), name: "Nova arena" }) },
-                "divider",
-                { label: "Abrir arquivo .json…", icon: <Upload />, onSelect: () => fileInput.current?.click() },
-                { label: "Salvar arquivo .json", icon: <FileJson />, onSelect: exportJson },
-                { label: "Carregar exemplo", icon: <Sparkles />, onSelect: loadSample },
-                "divider",
-                { label: "Limpar a arena", icon: <Eraser />, danger: true, onSelect: reset_ },
-              ]}
-            />
+            <ToolMenu label="Arquivo" icon={<FolderOpen />} items={menu} />
             <ToolInput
               aria-label="Nome da arena"
               icon={<MapIcon />}

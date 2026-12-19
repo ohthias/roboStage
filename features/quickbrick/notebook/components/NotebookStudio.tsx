@@ -123,6 +123,9 @@ const DIAGRAM_CODE: Record<DiagramKind, string> = {
   "swot-missoes": "SWOT·M",
   "tabela-missoes": "MISS",
   heatmap: "CALOR",
+  "arena-resgate": "ARENA",
+  "mapa-falhas": "FALHAS",
+  "desafios-resgate": "DESAF",
 };
 
 const FRAMES: { value: MediaFrame; label: string }[] = [
@@ -241,11 +244,12 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     enabled: view === "photo" && photos.length > 1 && !compareOpen,
   });
 
-  // Só ligas com suporte (hoje, FLL Challenge) aceitam conteúdo novo.
+  // Só ligas com suporte (FLL Challenge e OBR Resgate) aceitam conteúdo novo.
   const league = notebook.league;
+  const profile = league?.profile ?? null;
   const locked = !league?.supported;
   const lockedMessage = league
-    ? `O QuickBrick Studio ainda não tem suporte para ${league.code}. Por enquanto só a FLL.`
+    ? `O QuickBrick Studio ainda não tem suporte para ${league.code}. Por enquanto: FLL Challenge e OBR Resgate.`
     : "Defina a competição do caderno em “Editar” para continuar.";
   const openNewDiagram = () =>
     locked ? addToast(lockedMessage, "warning") : setNewDiagramOpen(true);
@@ -672,7 +676,11 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               <ToolEmpty
                 icon={<Layers3 />}
                 title="Sem diagramas"
-                description="Estratégia, riscos, SWOT, missões e mapa de calor ficam aqui."
+                description={
+                  profile === "obr-resgate"
+                    ? "Arena do resgate, mapa de falhas, tabela de desafios, riscos e SWOT ficam aqui."
+                    : "Estratégia, riscos, SWOT, missões e mapa de calor ficam aqui."
+                }
               />
             ) : (
               <ul className="-mx-1 space-y-0.5">
@@ -1271,6 +1279,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
       <NewDiagramModal
         open={newDiagramOpen}
         notebookId={notebook.id}
+        profile={profile}
         defaultSeason={notebook.season}
         onClose={() => setNewDiagramOpen(false)}
       />

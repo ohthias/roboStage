@@ -260,8 +260,9 @@ function CompetitionsStrip({ supported, soon }: { supported: QuickbrickLeague[];
             <Trophy className="size-4" />
           </span>
           <span>
-            O QuickBrick Studio está disponível para a <b>FIRST LEGO League Challenge</b>. Adicione a FLL às suas
-            competições para criar cadernos{soon.length ? ` — ${soon.map((l) => l.code).join(", ")} ainda não têm suporte.` : "."}
+            O QuickBrick Studio está disponível para a <b>FIRST LEGO League Challenge</b> e a <b>OBR Resgate</b>.
+            Adicione uma delas às suas competições para criar cadernos
+            {soon.length ? ` — ${soon.map((l) => l.code).join(", ")} ainda não têm suporte.` : "."}
           </span>
         </p>
         <Link href="/dashboard/leagues" className={buttonClasses({ tone: "primary", size: "sm", className: "shrink-0" })}>
@@ -280,6 +281,7 @@ function CompetitionsStrip({ supported, soon }: { supported: QuickbrickLeague[];
           title={l.name}
         >
           <Trophy className="size-3" /> {l.code}
+          {l.profile === "obr-resgate" && <span className="opacity-70">· arena e falhas</span>}
         </span>
       ))}
       {soon.map((l) => (

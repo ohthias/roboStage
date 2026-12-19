@@ -13,6 +13,7 @@ import {
 import { DividerNode } from "./nodes/divider-node";
 import { EmbedNode } from "./nodes/embed-node";
 import { EquationNode } from "./nodes/equation-node";
+import { ImageNode } from "./nodes/image-node";
 import { LayoutContainerNode, LayoutItemNode } from "./nodes/layout-nodes";
 import { TimelineItemNode, TimelineNode } from "./nodes/timeline-nodes";
 import { TabNode, TabsNode } from "./nodes/tabs-nodes";
@@ -33,6 +34,7 @@ export const EDITOR_NODES = [
   DividerNode,
   EmbedNode,
   EquationNode,
+  ImageNode,
   LayoutContainerNode,
   LayoutItemNode,
   LinkNode,

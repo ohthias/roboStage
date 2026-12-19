@@ -6,9 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   Archive,
   ArrowRightLeft,
+  Award,
   Book,
   CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Cuboid,
   FlaskConical,
   Folder,
@@ -21,27 +24,21 @@ import {
   Pencil,
   PenLine,
   Plus,
-  RefreshCw,
   Search,
   Sparkles,
   Target,
   Timer,
   Trash2,
   Trophy,
-  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import {
   IconButton,
-  InfoTile,
   InlineAlert,
-  ListGroup,
   ListItem,
-  Panel,
   Segmented,
   TeamAvatar,
-  ToolBadge,
   ToolButton,
   ToolDialog,
   ToolEmpty,
@@ -90,6 +87,7 @@ import {
   type LegacyStage,
 } from "@/features/stagebook/types/legacy";
 import { LegacySections } from "./legacy-sections";
+import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import type { TeamMemberSummary } from "@/features/stagebook/types/team-workspace";
 import { useClientToday } from "@/features/stagebook/journal/hooks/use-client-value";
 import { teamToolHref } from "../lib/team-links";
@@ -229,22 +227,25 @@ export function LegacyTab({
     });
   }
 
+  const newSeason = () => setChapterDialog({ mode: "create", kind: "season", parentId: null });
+  const newCompetition = (parentId: string | null) => setChapterDialog({ mode: "create", kind: "competition", parentId });
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Legado da equipe</h2>
-          <p className="max-w-2xl text-sm text-base-content/60">
-            Uma aba por temporada (FLL, OBR, FTC ou outra) e por competição: o que a equipe fez, resultados, rodadas, projeto,
-            quem participou e os arquivos das ferramentas daquele ano.
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">Legado</h2>
+          <p className="max-w-2xl text-sm text-base-content/55">
+            A memória da equipe, temporada por temporada: o que foi feito, os resultados, quem participou e os arquivos
+            daquele ano. É o que quem chegar depois vai ler primeiro.
           </p>
         </div>
-        {canEdit && (
+        {canEdit && chapters.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            <ToolButton size="md" icon={<ArrowRightLeft />} onClick={() => setTransferOpen(true)}>
+            <ToolButton size="sm" variant="ghost" icon={<ArrowRightLeft />} onClick={() => setTransferOpen(true)}>
               Trazer do pessoal
             </ToolButton>
-            <ToolButton size="md" variant="primary" icon={<Plus />} onClick={() => setChapterDialog({ mode: "create", kind: "season", parentId: null })}>
+            <ToolButton size="sm" variant="primary" icon={<Plus />} onClick={newSeason}>
               Nova temporada
             </ToolButton>
           </div>
@@ -252,98 +253,116 @@ export function LegacyTab({
       </div>
 
       {chapters.length === 0 ? (
-        <ToolEmpty
-          icon={<Archive />}
-          title="O legado ainda está vazio"
-          description="Crie uma aba para cada temporada. Dentro dela, registre as competições, o que foi feito e guarde os arquivos daquele ano."
-          className="bg-base-100 py-12"
-          action={
-            canEdit ? (
-              <div className="flex flex-wrap justify-center gap-2">
-                {quickPresets.map((p, i) => (
-                  <ToolButton key={p.key} variant={i === 0 ? "primary" : "outline"} disabled={creatingPreset} onClick={() => quickSeason(p.key)}>
-                    {p.league === "obr" ? p.title : `${LEGACY_LEAGUE_META[p.league].label} · ${p.title}`}
-                  </ToolButton>
-                ))}
-                <ToolButton variant="ghost" icon={<Plus />} onClick={() => setChapterDialog({ mode: "create", kind: "season", parentId: null })}>
-                  Outra
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center">
+          <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary">
+            <Archive size={22} />
+          </span>
+          <h3 className="mt-3 font-semibold">Comece pela temporada atual</h3>
+          <p className="mt-1 max-w-md text-sm text-base-content/55">
+            Cada temporada vira um capítulo. Dentro dele você registra as competições, escreve como foi e guarda os
+            arquivos das ferramentas daquele período.
+          </p>
+          {canEdit && (
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {quickPresets.map((p, i) => (
+                <ToolButton key={p.key} variant={i === 0 ? "primary" : "outline"} disabled={creatingPreset} onClick={() => quickSeason(p.key)}>
+                  {p.league === "obr" ? p.title : `${LEGACY_LEAGUE_META[p.league].label} · ${p.title}`}
                 </ToolButton>
-              </div>
-            ) : undefined
-          }
-        />
-      ) : (
-        <>
-          {/* ---------------------------------------------- temporadas */}
-          <nav aria-label="Temporadas" className="-mx-1 overflow-x-auto px-1 pb-1">
-            <ul className="flex gap-2">
-              {seasons.map((s) => (
-                <li key={s.id} className="shrink-0">
-                  <SeasonChip chapter={s} active={group === s.id} count={compsOf(s.id).length} onClick={() => select(s.id)} />
-                </li>
               ))}
-              {orphans.length > 0 && (
-                <li className="shrink-0">
-                  <button
-                    type="button"
-                    aria-current={group === OTHERS ? "page" : undefined}
-                    onClick={() => select(orphans[0].id)}
-                    className={cn(
-                      "flex h-14 items-center gap-2 rounded-lg border px-3 text-left transition-colors",
-                      group === OTHERS ? "border-primary bg-primary/5" : "border-base-300 bg-base-100 hover:border-base-content/25",
-                    )}
-                  >
-                    <Trophy size={18} className="text-base-content/50" />
-                    <span>
-                      <span className="block text-[13px] font-bold">Outras competições</span>
-                      <span className="block text-[11px] text-base-content/50">{orphans.length} sem temporada</span>
-                    </span>
-                  </button>
-                </li>
-              )}
-            </ul>
-          </nav>
-
-          {/* ---------------------------------------------- competições da temporada */}
-          {(groupSeason || group === OTHERS) && (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-base-300 pb-2">
-              {groupSeason && (
-                <SubTab active={selected?.id === groupSeason.id} onClick={() => select(groupSeason.id)} icon={<CalendarDays size={13} />}>
-                  Temporada inteira
-                </SubTab>
-              )}
-              {groupComps.map((c) => (
-                <SubTab key={c.id} active={selected?.id === c.id} onClick={() => select(c.id)} icon={<Trophy size={13} />} color={chapterColor(c)}>
-                  {c.title}
-                </SubTab>
-              ))}
-              {canEdit && (
-                <ToolButton
-                  size="xs"
-                  variant="ghost"
-                  icon={<Plus />}
-                  onClick={() => setChapterDialog({ mode: "create", kind: "competition", parentId: groupSeason?.id ?? null })}
-                >
-                  Competição
-                </ToolButton>
-              )}
+              <ToolButton variant="ghost" icon={<Plus />} onClick={newSeason}>
+                Outra temporada
+              </ToolButton>
             </div>
           )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setTransferOpen(true)}
+              className="mt-3 inline-flex items-center gap-1.5 text-xs text-base-content/50 hover:text-primary"
+            >
+              <ArrowRightLeft size={12} /> Ou traga arquivos do seu espaço pessoal
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          {/* ---------------------------------------------- índice (desktop): temporadas e, dentro, as competições */}
+          <nav aria-label="Capítulos do legado" className="hidden lg:block">
+            <div className="sticky top-[calc(var(--dash-nav-h,3.5rem)+3.5rem)] max-h-[calc(100dvh-var(--dash-nav-h,3.5rem)-5rem)] space-y-1 overflow-y-auto pb-4 pr-1">
+              {seasons.map((s) => (
+                <SeasonEntry
+                  key={s.id}
+                  season={s}
+                  competitions={compsOf(s.id)}
+                  open={group === s.id}
+                  selectedId={selected?.id ?? null}
+                  canEdit={canEdit}
+                  onSelect={select}
+                  onAddCompetition={() => newCompetition(s.id)}
+                />
+              ))}
+              {orphans.length > 0 && (
+                <div className="pt-2">
+                  <p className="px-2 pb-1 text-[11px] font-medium text-base-content/45">Sem temporada</p>
+                  {orphans.map((c) => (
+                    <IndexRow key={c.id} active={selected?.id === c.id} onClick={() => select(c.id)} color={chapterColor(c)} title={c.title} meta={periodLabel(c)} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* ---------------------------------------------- índice (celular): seletor de temporada + competições */}
+          <div className="min-w-0 space-y-2 lg:hidden">
+            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+              {seasons.map((s) => (
+                <SubTab key={s.id} active={group === s.id} onClick={() => select(s.id)} icon={<ChapterDot chapter={s} />}>
+                  {s.title}
+                </SubTab>
+              ))}
+              {orphans.length > 0 && (
+                <SubTab active={group === OTHERS} onClick={() => select(orphans[0].id)} icon={<Trophy size={13} />}>
+                  Outras
+                </SubTab>
+              )}
+            </div>
+            {(groupSeason || group === OTHERS) && (groupComps.length > 0 || canEdit) && (
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto border-t border-base-200 px-1 pt-2 [scrollbar-width:none]">
+                {groupSeason && (
+                  <SubTab subtle active={selected?.id === groupSeason.id} onClick={() => select(groupSeason.id)} icon={<CalendarDays size={12} />}>
+                    Visão geral
+                  </SubTab>
+                )}
+                {groupComps.map((c) => (
+                  <SubTab subtle key={c.id} active={selected?.id === c.id} onClick={() => select(c.id)} icon={<Trophy size={12} />} color={chapterColor(c)}>
+                    {c.title}
+                  </SubTab>
+                ))}
+                {canEdit && (
+                  <SubTab subtle active={false} onClick={() => newCompetition(groupSeason?.id ?? null)} icon={<Plus size={12} />}>
+                    Competição
+                  </SubTab>
+                )}
+              </div>
+            )}
+          </div>
 
           {selected && (
             <ChapterView
               key={selected.id}
               teamId={teamId}
               chapter={selected}
+              season={selected.kind === "competition" ? groupSeason : null}
               competitions={selected.kind === "season" ? compsOf(selected.id) : []}
               members={members}
               canEdit={canEdit}
               canDelete={canDeleteResource(viewerRole, selected.createdBy, viewerId)}
               onEdit={() => setChapterDialog({ mode: "edit", chapter: selected })}
               onOpen={select}
+              onAddCompetition={() => newCompetition(selected.kind === "season" ? selected.id : (groupSeason?.id ?? null))}
             />
           )}
-        </>
+        </div>
       )}
 
       <ChapterDialog
@@ -366,49 +385,141 @@ export function LegacyTab({
 // Navegação
 // ============================================================================
 
-function SeasonChip({ chapter, active, count, onClick }: { chapter: LegacyChapterDTO; active: boolean; count: number; onClick: () => void }) {
-  const color = chapterColor(chapter);
+/** Pontinho na cor do capítulo (liga, cor escolhida ou uma pelo nome). */
+function ChapterDot({ chapter }: { chapter: LegacyChapterDTO }) {
+  return <span aria-hidden className="block size-2 rounded-full" style={{ background: chapterColor(chapter) }} />;
+}
+
+/** Linha do índice lateral. */
+function IndexRow({
+  active,
+  onClick,
+  color,
+  title,
+  meta,
+  indent = false,
+}: {
+  active: boolean;
+  onClick: () => void;
+  color?: string;
+  title: string;
+  meta?: string | null;
+  indent?: boolean;
+}) {
   return (
     <button
       type="button"
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
-        "relative flex h-14 min-w-44 items-center gap-2.5 overflow-hidden rounded-lg border px-3 text-left transition-colors",
-        active ? "border-primary bg-primary/5" : "border-base-300 bg-base-100 hover:border-base-content/25",
+        "flex w-full items-center gap-2 rounded-md py-1.5 pr-2 text-left text-[13px] transition-colors",
+        indent ? "pl-7" : "pl-2",
+        active ? "bg-base-content/[0.07] font-semibold text-base-content" : "text-base-content/65 hover:bg-base-content/[0.04] hover:text-base-content",
       )}
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
-      <ChapterMark chapter={chapter} size="sm" />
-      <span className="min-w-0">
-        <span className="block truncate text-[13px] font-bold">{chapter.title}</span>
-        <span className="block truncate text-[11px] text-base-content/50">
-          {[
-            chapter.league ? LEGACY_LEAGUE_META[chapter.league].label : null,
-            chapter.startDate ? chapter.startDate.slice(0, 4) : null,
-            count ? `${count} ${count === 1 ? "competição" : "competições"}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "Sem datas"}
-        </span>
-      </span>
+      {color && <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />}
+      <span className="min-w-0 flex-1 truncate">{title}</span>
+      {meta && <span className="shrink-0 text-[11px] font-normal text-base-content/40">{meta}</span>}
     </button>
   );
 }
 
-function SubTab({ active, onClick, icon, color, children }: { active: boolean; onClick: () => void; icon: ReactNode; color?: string; children: ReactNode }) {
+/** Uma temporada no índice: a marca, o nome e, quando aberta, as competições dela. */
+function SeasonEntry({
+  season,
+  competitions,
+  open,
+  selectedId,
+  canEdit,
+  onSelect,
+  onAddCompetition,
+}: {
+  season: LegacyChapterDTO;
+  competitions: LegacyChapterDTO[];
+  open: boolean;
+  selectedId: string | null;
+  canEdit: boolean;
+  onSelect: (id: string) => void;
+  onAddCompetition: () => void;
+}) {
+  const active = selectedId === season.id;
+  return (
+    <div className={cn("rounded-lg", open && "bg-base-100 ring-1 ring-base-300/80")}>
+      <button
+        type="button"
+        aria-current={active ? "page" : undefined}
+        aria-expanded={open}
+        onClick={() => onSelect(season.id)}
+        className={cn(
+          "flex w-full items-center gap-2.5 rounded-lg p-2 text-left transition-colors",
+          !open && "hover:bg-base-content/[0.04]",
+        )}
+      >
+        <ChapterMark chapter={season} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate text-[13px]", open ? "font-bold" : "font-semibold text-base-content/80")}>{season.title}</span>
+          <span className="block truncate text-[11px] text-base-content/45">
+            {[season.league ? LEGACY_LEAGUE_META[season.league].label : null, season.startDate?.slice(0, 4)].filter(Boolean).join(" · ") ||
+              "Sem datas"}
+          </span>
+        </span>
+        {!open && competitions.length > 0 && <span className="text-[11px] tabular-nums text-base-content/35">{competitions.length}</span>}
+      </button>
+      {open && (
+        <div className="space-y-0.5 px-1 pb-1.5">
+          <IndexRow active={active} onClick={() => onSelect(season.id)} title="Visão geral" indent />
+          {competitions.map((c) => (
+            <IndexRow key={c.id} active={selectedId === c.id} onClick={() => onSelect(c.id)} color={chapterColor(c)} title={c.title} indent />
+          ))}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onAddCompetition}
+              className="flex w-full items-center gap-1.5 rounded-md py-1.5 pl-7 pr-2 text-left text-[12px] text-base-content/45 hover:bg-base-content/[0.04] hover:text-primary"
+            >
+              <Plus size={12} /> Competição
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SubTab({
+  active,
+  onClick,
+  icon,
+  color,
+  subtle = false,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  color?: string;
+  subtle?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
       aria-current={active ? "true" : undefined}
       onClick={onClick}
       className={cn(
-        "inline-flex h-7 max-w-56 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-semibold transition-colors",
-        active ? "bg-base-content text-base-100" : "text-base-content/65 hover:bg-base-content/[0.06] hover:text-base-content",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 font-semibold transition-colors",
+        subtle ? "h-7 text-[12px]" : "h-8 text-[13px]",
+        active
+          ? "bg-base-content text-base-100"
+          : subtle
+            ? "text-base-content/60 hover:bg-base-content/[0.06] hover:text-base-content"
+            : "border border-base-300 bg-base-100 text-base-content/70 hover:border-base-content/25",
       )}
     >
-      <span style={color && !active ? { color } : undefined}>{icon}</span>
-      <span className="truncate">{children}</span>
+      <span className="flex items-center" style={color && !active ? { color } : undefined}>
+        {icon}
+      </span>
+      <span className="max-w-48 truncate">{children}</span>
     </button>
   );
 }
@@ -420,21 +531,26 @@ function SubTab({ active, onClick, icon, color, children }: { active: boolean; o
 function ChapterView({
   teamId,
   chapter,
+  season,
   competitions,
   members,
   canEdit,
   canDelete,
   onEdit,
   onOpen,
+  onAddCompetition,
 }: {
   teamId: string;
   chapter: LegacyChapterDTO;
+  /** Temporada da competição aberta (para o "voltar"); null numa temporada. */
+  season: LegacyChapterDTO | null;
   competitions: LegacyChapterDTO[];
   members: TeamMemberSummary[];
   canEdit: boolean;
   canDelete: boolean;
   onEdit: () => void;
   onOpen: (id: string) => void;
+  onAddCompetition: () => void;
 }) {
   const router = useRouter();
   const { addToast } = useToast();
@@ -473,267 +589,319 @@ function ChapterView({
     router.refresh();
   }
 
+  const kicker = [
+    isSeason ? "Temporada" : "Competição",
+    chapter.league && chapter.league !== "outra" ? LEGACY_LEAGUE_META[chapter.league].label : null,
+    stage,
+  ].filter(Boolean);
+  const stats = chapter.stats
+    ? [
+        { label: "Rodadas no LabTest", value: chapter.stats.executions },
+        { label: "Melhor pontuação", value: chapter.stats.bestScore, unit: "pts" },
+        { label: "Treinos", value: chapter.stats.trainingSessions },
+        { label: "Entradas no diário", value: chapter.stats.journalEntries },
+        { label: "Metas concluídas", value: chapter.stats.milestonesCompleted },
+      ]
+    : [];
+
   return (
-    <div className="space-y-4">
-      {/* ------------------------------------------------ cabeçalho */}
-      <article className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
-        <div className="h-1.5" style={{ background: color }} aria-hidden />
-        <div className="flex flex-wrap items-start gap-4 p-4">
+    <div className="min-w-0 space-y-5">
+      {/* ------------------------------------------------ capa do capítulo */}
+      <header className="relative overflow-hidden rounded-xl border border-base-300/80 bg-base-100">
+        {/* faixa suave na cor do capítulo */}
+        <div aria-hidden className="absolute inset-x-0 top-0 h-24 opacity-[0.09]" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} />
+        <div className="relative flex flex-wrap items-start gap-x-4 gap-y-3 p-4 sm:p-5">
           <ChapterMark chapter={chapter} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[10px] tracking-[0.2em] text-base-content/45">
-              / {isSeason ? "TEMPORADA" : "COMPETIÇÃO"}
-              {chapter.league && chapter.league !== "outra" ? ` · ${LEGACY_LEAGUE_META[chapter.league].label}` : ""}
-              {stage ? ` · ${stage.toUpperCase()}` : ""}
-            </p>
-            <h3 className="text-xl font-black tracking-tight">{chapter.title}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-base-content/60">
-              {period && (
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays size={12} /> {period}
-                </span>
-              )}
-              {chapter.location && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin size={12} /> {chapter.location}
-                </span>
-              )}
-              {c.modality && <span>Modalidade: <strong className="text-base-content/80">{c.modality}</strong></span>}
-              {c.robotName && <span>Robô: <strong className="text-base-content/80">{c.robotName}</strong></span>}
-            </div>
-            {(c.result || c.awards?.length) && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {c.result && (
-                  <ToolBadge tone="primary" className="gap-1">
-                    <Trophy className="size-3" /> {c.result}
-                  </ToolBadge>
+            {season && (
+              <button
+                type="button"
+                onClick={() => onOpen(season.id)}
+                className="mb-0.5 inline-flex items-center gap-1 text-xs text-base-content/50 hover:text-primary"
+              >
+                <ChevronLeft size={12} /> {season.title}
+              </button>
+            )}
+            <p className="text-xs font-medium text-base-content/50">{kicker.join(" · ")}</p>
+            <h3 className="text-2xl font-bold leading-tight tracking-tight">{chapter.title}</h3>
+            {(period || chapter.location || c.modality || c.robotName) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-base-content/60">
+                {period && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays size={13} className="opacity-60" /> {period}
+                  </span>
                 )}
-                {c.awards?.map((a) => (
-                  <ToolBadge key={a.id} tone="accent">
-                    {a.title}
-                  </ToolBadge>
-                ))}
+                {chapter.location && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin size={13} className="opacity-60" /> {chapter.location}
+                  </span>
+                )}
+                {c.modality && <span>{c.modality}</span>}
+                {c.robotName && (
+                  <span>
+                    Robô <strong className="font-semibold text-base-content/85">{c.robotName}</strong>
+                  </span>
+                )}
               </div>
             )}
-          </div>
-          <div className="flex shrink-0 gap-1">
-            {canEdit && (
-              <>
-                <ToolButton size="sm" icon={<PenLine />} onClick={() => setContentOpen(true)}>
-                  Escrever
-                </ToolButton>
-                <IconButton label="Editar nome e datas" icon={<Pencil />} onClick={onEdit} />
-              </>
+            {c.result && (
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-3 py-1 text-[13px] font-semibold text-base-content">
+                <Trophy size={14} className="text-warning" /> {c.result}
+              </p>
             )}
-            {canDelete && <IconButton label={`Excluir ${chapter.title}`} icon={<Trash2 />} className="hover:text-error" onClick={remove} />}
           </div>
+          {(canEdit || canDelete) && (
+            <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:border-base-200 max-sm:pt-2">
+              {canEdit && (
+                <>
+                  <ToolButton size="sm" variant="outline" icon={<PenLine />} onClick={() => setContentOpen(true)}>
+                    {hasText ? "Editar história" : "Escrever"}
+                  </ToolButton>
+                  <IconButton label="Editar nome e datas" icon={<Pencil />} onClick={onEdit} />
+                </>
+              )}
+              {canDelete && <IconButton label={`Excluir ${chapter.title}`} icon={<Trash2 />} className="hover:text-error" onClick={remove} />}
+            </div>
+          )}
         </div>
-      </article>
 
-      {/* ------------------------------------------------ números do período */}
-      {chapter.stats && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <InfoTile label="Rodadas no LabTest" value={chapter.stats.executions} />
-          <InfoTile label="Melhor pontuação" value={chapter.stats.bestScore ?? "—"} unit={chapter.stats.bestScore !== null ? "pts" : undefined} />
-          <InfoTile label="Entradas no diário" value={chapter.stats.journalEntries} />
-          <InfoTile label="Treinos" value={chapter.stats.trainingSessions} />
-          <InfoTile label="Metas concluídas" value={chapter.stats.milestonesCompleted} />
-        </div>
-      )}
-      {!chapter.startDate && canEdit && (
-        <InlineAlert
-          type="info"
-          title="Sem datas"
-          action={
-            <ToolButton size="xs" onClick={onEdit}>
+        {/* números do período: uma faixa só */}
+        {stats.length > 0 && (
+          <dl className="relative grid grid-cols-2 border-t border-base-200 sm:grid-cols-3 lg:grid-cols-5">
+            {stats.map((st) => (
+              <div key={st.label} className="border-base-200 px-5 py-3 [&:not(:last-child)]:border-r max-sm:odd:border-r max-sm:[&:nth-child(n+3)]:border-t">
+                <dt className="truncate text-[11px] text-base-content/50">{st.label}</dt>
+                <dd className="mt-0.5 text-lg font-bold tabular-nums">
+                  {st.value ?? "—"}
+                  {st.value != null && st.unit && <span className="ml-1 text-xs font-medium text-base-content/45">{st.unit}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {!chapter.startDate && canEdit && (
+          <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-base-200 bg-info/5 px-5 py-2.5 text-[13px]">
+            <CalendarDays size={14} className="shrink-0 text-info" />
+            <span className="min-w-0 flex-1 text-base-content/65">
+              Defina o período para ver os números da época e receber sugestões dos arquivos criados nela.
+            </span>
+            <ToolButton size="xs" variant="ghost" onClick={onEdit}>
               Definir período
             </ToolButton>
-          }
-        >
-          Com o período definido, o legado mostra os números da época e sugere os arquivos criados nela.
-        </InlineAlert>
-      )}
+          </div>
+        )}
+      </header>
 
-      {/* ------------------------------------------------ texto + resultado */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <Panel title="O que fizemos" icon={<MessageSquareText />}>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
+        {/* ------------------------------------------------ história */}
+        <div className="min-w-0 space-y-5">
+          <section className="rounded-xl border border-base-300/80 bg-base-100 p-5">
+            <h4 className="mb-3 text-sm font-semibold">Como foi</h4>
             {hasText ? (
-              <div className="space-y-4 text-[13px] leading-relaxed">
+              <div className="max-w-prose space-y-5 text-[14px] leading-relaxed text-base-content/85">
                 {c.summary && <p className="whitespace-pre-line">{c.summary}</p>}
                 {c.highlights?.length ? (
                   <div>
-                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Momentos marcantes</p>
-                    <ol className="relative space-y-2 border-l border-base-300 pl-4">
+                    <p className="mb-2 text-xs font-medium text-base-content/50">Momentos marcantes</p>
+                    <ol className="space-y-2.5">
                       {c.highlights.map((h) => (
-                        <li key={h.id} className="relative">
-                          <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-base-100" style={{ background: color }} />
-                          {h.text}
+                        <li key={h.id} className="flex gap-3">
+                          <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full" style={{ background: color }} />
+                          <span>{h.text}</span>
                         </li>
                       ))}
                     </ol>
                   </div>
                 ) : null}
                 {c.lessons && (
-                  <div>
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">O que aprendemos</p>
+                  <blockquote className="border-l-2 pl-4" style={{ borderColor: color }}>
+                    <p className="mb-1 text-xs font-medium text-base-content/50">O que aprendemos</p>
                     <p className="whitespace-pre-line text-base-content/75">{c.lessons}</p>
-                  </div>
+                  </blockquote>
                 )}
               </div>
             ) : (
-              <div className="flex flex-col items-start gap-2 py-2">
-                <p className="text-[13px] text-base-content/55">
-                  {isSeason ? "Conte como foi a temporada: o desafio, o robô, o projeto de inovação, as viradas." : "Conte como foi a competição: rodadas, entrevistas, o que deu certo."}
+              <div className="flex flex-col items-start gap-3 rounded-lg bg-base-200/50 p-4">
+                <p className="text-[13px] text-base-content/60">
+                  {isSeason
+                    ? "Conte como foi a temporada: o desafio, o robô, o projeto de inovação, as viradas. Quem chegar depois começa por aqui."
+                    : "Conte como foi a competição: as rodadas, as entrevistas, o que deu certo e o que não deu."}
                 </p>
                 {canEdit && (
-                  <ToolButton size="xs" variant="primary" icon={<PenLine />} onClick={() => setContentOpen(true)}>
-                    Escrever o resumo
+                  <ToolButton size="sm" variant="primary" icon={<PenLine />} onClick={() => setContentOpen(true)}>
+                    Escrever a história
                   </ToolButton>
                 )}
               </div>
             )}
-          </Panel>
+          </section>
 
-          {isSeason && competitions.length > 0 && (
-            <Panel title="Competições da temporada" icon={<Trophy />} padded={false}>
-              <ul className="divide-y divide-base-300">
-                {competitions.map((comp) => (
-                  <li key={comp.id}>
-                    <button type="button" onClick={() => onOpen(comp.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-base-content/[0.04]">
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: chapterColor(comp) }} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold">{comp.title}</span>
-                        <span className="block truncate text-[11px] text-base-content/50">
-                          {[periodLabel(comp), comp.location, comp.items.length ? `${comp.items.length} ${comp.items.length === 1 ? "arquivo" : "arquivos"}` : null].filter(Boolean).join(" · ") || "Sem detalhes"}
+          {isSeason && (competitions.length > 0 || canEdit) && (
+            <section className="overflow-hidden rounded-xl border border-base-300/80 bg-base-100">
+              <div className="flex items-center justify-between px-5 pb-2 pt-4">
+                <h4 className="text-sm font-semibold">Competições{competitions.length ? ` · ${competitions.length}` : ""}</h4>
+                {canEdit && (
+                  <ToolButton size="xs" variant="ghost" icon={<Plus />} onClick={onAddCompetition}>
+                    Competição
+                  </ToolButton>
+                )}
+              </div>
+              {competitions.length === 0 ? (
+                <p className="px-5 pb-4 text-[13px] text-base-content/50">Registre cada torneio da temporada: regional, nacional, festival…</p>
+              ) : (
+                <ul className="divide-y divide-base-200">
+                  {competitions.map((comp) => (
+                    <li key={comp.id}>
+                      <button type="button" onClick={() => onOpen(comp.id)} className="group flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-base-200/50">
+                        <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: chapterColor(comp) }} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14px] font-semibold">{comp.title}</span>
+                          <span className="block truncate text-xs text-base-content/50">
+                            {[stageLabel(comp.league, comp.stage), periodLabel(comp), comp.location].filter(Boolean).join(" · ") || "Sem detalhes"}
+                          </span>
                         </span>
-                      </span>
-                      {comp.content.result && <ToolBadge tone="primary">{comp.content.result}</ToolBadge>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
+                        {comp.content.result && (
+                          <span className="hidden shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold sm:inline-flex">
+                            <Trophy size={11} className="text-warning" /> {comp.content.result}
+                          </span>
+                        )}
+                        <ChevronRight size={15} className="shrink-0 text-base-content/30 transition-transform group-hover:translate-x-0.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
         </div>
 
-        <div className="space-y-4">
-          <Panel title="Prêmios e resultado" icon={<Trophy />}>
-            {c.result || c.awards?.length ? (
-              <div className="space-y-2 text-[13px]">
-                {c.result && (
-                  <p>
-                    <span className="text-base-content/50">Resultado: </span>
-                    <strong>{c.result}</strong>
-                  </p>
-                )}
-                {c.awards?.length ? (
-                  <ul className="space-y-1.5">
-                    {c.awards.map((a) => (
-                      <li key={a.id} className="flex gap-2">
-                        <Trophy size={14} className="mt-0.5 shrink-0 text-warning" />
-                        <span>
-                          <span className="font-semibold">{a.title}</span>
-                          {a.detail && <span className="block text-[12px] text-base-content/55">{a.detail}</span>}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : (
-              <p className="text-[12px] text-base-content/50">Nenhum resultado registrado.</p>
-            )}
-          </Panel>
-
-          <Panel title={`Quem participou${chapter.members.length ? ` · ${chapter.members.length}` : ""}`} icon={<Users />}>
-            {chapter.members.length ? (
-              <ul className="flex flex-wrap gap-2">
-                {chapter.members.map((m) => (
-                  <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-base-200/70 py-0.5 pl-0.5 pr-2.5 text-[12px]" title={m.current ? undefined : "Não está mais na equipe"}>
-                    <TeamAvatar name={m.name ?? "Membro"} src={m.avatarUrl ?? undefined} size={22} />
-                    <span className={cn("font-medium", !m.current && "text-base-content/50")}>{m.name ?? "Membro"}</span>
+        {/* ------------------------------------------------ conquistas e pessoas */}
+        <aside className="space-y-5">
+          <section className="rounded-xl border border-base-300/80 bg-base-100 p-4">
+            <h4 className="mb-2.5 text-sm font-semibold">Conquistas</h4>
+            {c.awards?.length ? (
+              <ul className="space-y-2.5">
+                {c.awards.map((a) => (
+                  <li key={a.id} className="flex gap-2.5">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-warning/15 text-warning">
+                      <Award size={14} />
+                    </span>
+                    <span className="min-w-0 text-[13px]">
+                      <span className="block font-semibold leading-snug">{a.title}</span>
+                      {a.detail && <span className="block text-xs text-base-content/55">{a.detail}</span>}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[12px] text-base-content/50">Marque quem fez parte {isSeason ? "desta temporada" : "desta competição"} em “Escrever”.</p>
+              <p className="text-[13px] text-base-content/45">{c.result ? "Nenhum prêmio além do resultado." : "Nenhum prêmio registrado."}</p>
             )}
-          </Panel>
-        </div>
+          </section>
+
+          <section className="rounded-xl border border-base-300/80 bg-base-100 p-4">
+            <h4 className="mb-2.5 text-sm font-semibold">
+              Quem participou{chapter.members.length ? <span className="font-normal text-base-content/45"> · {chapter.members.length}</span> : null}
+            </h4>
+            {chapter.members.length ? (
+              <ul className="space-y-1.5">
+                {chapter.members.map((m) => (
+                  <li key={m.id} className="flex items-center gap-2 text-[13px]" title={m.current ? undefined : "Não está mais na equipe"}>
+                    <TeamAvatar name={m.name ?? "Membro"} src={m.avatarUrl ?? undefined} size={24} />
+                    <span className={cn("min-w-0 truncate", m.current ? "font-medium" : "text-base-content/50")}>{m.name ?? "Membro"}</span>
+                    {!m.current && <span className="ml-auto shrink-0 text-[11px] text-base-content/35">ex-membro</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[13px] text-base-content/45">
+                Marque quem fez parte {isSeason ? "desta temporada" : "desta competição"} em “{hasText ? "Editar história" : "Escrever"}”.
+              </p>
+            )}
+          </section>
+        </aside>
       </div>
 
       {/* ------------------------------------------------ seções de documentação */}
       <LegacySections teamId={teamId} chapter={chapter} league={chapter.league} canEdit={canEdit} />
 
       {/* ------------------------------------------------ arquivos */}
-      <Panel
-        title={`Arquivos guardados${chapter.items.length ? ` · ${chapter.items.length}` : ""}`}
-        icon={<Archive />}
-        actions={
-          canEdit ? (
-            <>
-              <ToolButton size="xs" variant="ghost" icon={<RefreshCw />} onClick={() => setSyncOpen(true)}>
-                Sincronizar
+      <section className="overflow-hidden rounded-xl border border-base-300/80 bg-base-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-2 pt-4">
+          <div>
+            <h4 className="text-sm font-semibold">
+              Arquivos guardados{chapter.items.length ? <span className="font-normal text-base-content/45"> · {chapter.items.length}</span> : null}
+            </h4>
+            <p className="text-xs text-base-content/50">Sempre na versão atual: abrir aqui é abrir na ferramenta.</p>
+          </div>
+          {canEdit && chapter.items.length > 0 && (
+            <div className="flex gap-1">
+              <ToolButton size="xs" variant="ghost" icon={<Sparkles />} onClick={() => setSyncOpen(true)}>
+                Sugestões
               </ToolButton>
               <ToolButton size="xs" variant="ghost" icon={<Plus />} onClick={() => setPickerOpen(true)}>
                 Adicionar
               </ToolButton>
-            </>
-          ) : undefined
-        }
-      >
+            </div>
+          )}
+        </div>
         {chapter.items.length === 0 ? (
-          <ToolEmpty
-            icon={<Archive />}
-            title="Nada guardado ainda"
-            description="Guarde páginas e pastas do StageBook, testes, cadernos do robô, quadros, Kanbans, treinos, metas e entradas do diário deste período. O legado mostra sempre a versão atual de cada um."
-            action={
-              canEdit ? (
-                <div className="flex flex-wrap justify-center gap-2">
-                  <ToolButton size="sm" variant="primary" icon={<Sparkles />} onClick={() => setSyncOpen(true)}>
-                    Ver sugestões
-                  </ToolButton>
-                  <ToolButton size="sm" icon={<Search />} onClick={() => setPickerOpen(true)}>
-                    Buscar
-                  </ToolButton>
-                </div>
-              ) : undefined
-            }
-          />
+          <div className="mx-5 mb-5 flex flex-col items-center gap-3 rounded-lg border border-dashed border-base-300 px-4 py-8 text-center">
+            <p className="max-w-md text-[13px] text-base-content/55">
+              Guarde aqui as páginas, testes, cadernos do robô, quadros, treinos, metas e entradas do diário deste período.
+            </p>
+            {canEdit && (
+              <div className="flex flex-wrap justify-center gap-2">
+                <ToolButton size="sm" variant="primary" icon={<Sparkles />} onClick={() => setSyncOpen(true)}>
+                  Ver sugestões do período
+                </ToolButton>
+                <ToolButton size="sm" icon={<Search />} onClick={() => setPickerOpen(true)}>
+                  Buscar
+                </ToolButton>
+              </div>
+            )}
+          </div>
         ) : (
-          <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+          <div className="grid gap-x-4 px-3 pb-3 md:grid-cols-2">
             {grouped.map(({ kind, items }) => {
               const Icon = LEGACY_ICONS[kind];
               return (
-                <ListGroup key={kind} label={`${LEGACY_ITEM_LABEL[kind].tool} · ${items.length}`}>
-                  {items.map((item) => (
-                    <div key={item.id} className="group flex items-center gap-1 rounded-md hover:bg-base-content/[0.04]">
-                      <a href={legacyItemIsTool(item.kind) ? teamToolHref(teamId, item.href) : item.href} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5">
-                        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-base-200 text-base-content/70">
-                          {item.icon ? <span className="text-[14px]">{item.icon}</span> : <Icon size={16} />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-semibold">{item.title}</span>
-                          <span className="block truncate text-[11px] text-base-content/55">
-                            {item.note ? <span className="italic text-base-content/70">“{item.note}”</span> : item.meta}
+                <div key={kind} className="min-w-0 py-1">
+                  <p className="flex items-center gap-1.5 px-2 pb-1 pt-2 text-[11px] font-medium text-base-content/45">
+                    <Icon size={12} /> {LEGACY_ITEM_LABEL[kind].tool}
+                    <span className="tabular-nums text-base-content/30">{items.length}</span>
+                  </p>
+                  <ul>
+                    {items.map((item) => (
+                      <li key={item.id} className="group flex items-center gap-1 rounded-lg hover:bg-base-200/60">
+                        <a
+                          href={legacyItemIsTool(item.kind) ? teamToolHref(teamId, item.href) : item.href}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5"
+                        >
+                          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-base-200 text-base-content/65">
+                            {item.icon ? <DocIcon value={item.icon} size={18} fallback={null} /> : <Icon size={15} />}
                           </span>
-                        </span>
-                      </a>
-                      {canEdit && (
-                        <span className="flex shrink-0 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-                          <IconButton size="xs" label={`Legenda de ${item.title}`} icon={<MessageSquareText />} onClick={() => setNoteItem(item)} />
-                          <IconButton size="xs" label={`Tirar ${item.title} desta aba`} icon={<X />} className="hover:text-error" onClick={() => removeItem(item)} />
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </ListGroup>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium">{item.title}</span>
+                            <span className="block truncate text-[11px] text-base-content/50">
+                              {item.note ? <span className="italic text-base-content/70">“{item.note}”</span> : item.meta}
+                            </span>
+                          </span>
+                        </a>
+                        {canEdit && (
+                          <span className="flex shrink-0 pr-1 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+                            <IconButton size="xs" label={`Legenda de ${item.title}`} icon={<MessageSquareText />} onClick={() => setNoteItem(item)} />
+                            <IconButton size="xs" label={`Tirar ${item.title} desta aba`} icon={<X />} className="hover:text-error" onClick={() => removeItem(item)} />
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               );
             })}
           </div>
         )}
-      </Panel>
+      </section>
 
       <ContentDialog open={contentOpen} onClose={() => setContentOpen(false)} teamId={teamId} chapter={chapter} members={members} />
       <ItemPicker open={pickerOpen} onClose={() => setPickerOpen(false)} teamId={teamId} chapter={chapter} />

@@ -588,7 +588,7 @@ export const isTransferKind = (v: unknown): v is TransferKind =>
 
 export const TRANSFER_KIND_LABEL: Record<TransferKind, { tool: string; one: string; many: string }> = {
   folder: { tool: "Pastas", one: "pasta", many: "pastas" },
-  stagebook: { tool: "StageBook", one: "página", many: "páginas" },
+  stagebook: { tool: "Documentos", one: "página", many: "páginas" },
   labtest: { tool: "LabTest", one: "teste", many: "testes" },
   quickbrick: { tool: "QuickBrick", one: "caderno", many: "cadernos" },
   thinklab: { tool: "ThinkLab", one: "quadro", many: "quadros" },

@@ -241,7 +241,7 @@ function ProfileSection({
   return (
     <section className="card card-border bg-base-100 p-5">
       <h2 className="font-semibold">Perfil da equipe</h2>
-      <p className="mt-0.5 text-xs text-base-content/50">Aparece em todo o Stagebook, no seletor de equipes e nos convites.</p>
+      <p className="mt-0.5 text-xs text-base-content/50">Aparece em todo o Engrena, no seletor de equipes e nos convites.</p>
 
       <form
         className="mt-4 space-y-3"

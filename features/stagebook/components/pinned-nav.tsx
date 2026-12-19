@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -11,6 +12,7 @@ import {
   Cuboid,
   FileText,
   FlaskConical,
+  FolderKanban,
   Lightbulb,
   Loader2,
   Pin,
@@ -30,6 +32,7 @@ export const PIN_KIND_META: Record<PinKind, { Icon: LucideIcon; tone: string }> 
   thinklab: { Icon: Lightbulb, tone: "bg-accent/30 text-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-base-content))]" },
   quickbrick: { Icon: Cuboid, tone: "bg-secondary/12 text-secondary" },
   stagebook: { Icon: FileText, tone: "bg-success/15 text-success" },
+  project: { Icon: FolderKanban, tone: "bg-[#D96936]/15 text-[#B4532A]" },
 };
 
 // Mesmas medidas das linhas de ferramentas (nav-links.tsx).
@@ -41,7 +44,8 @@ function KindTile({ kind, icon, size = "size-[22px]" }: { kind: PinKind; icon?: 
   const { Icon, tone } = PIN_KIND_META[kind];
   return (
     <span className={`flex shrink-0 items-center justify-center rounded-tl-md rounded-br-md rounded-tr-sm rounded-bl-sm ${size} ${tone}`}>
-      {kind === "stagebook" ? <Icon size={12} strokeWidth={2.2} /> : icon ? <span className="text-[12px] leading-none">{icon}</span> : <Icon size={12} strokeWidth={2.2} />}
+      {/* Emoji, "ico:…" ou nome de ícone do Lucide: o que não der para desenhar vira o ícone do tipo. */}
+      <DocIcon value={icon} size={15} fallback={null} fallbackNode={<Icon size={12} strokeWidth={2.2} />} />
     </span>
   );
 }

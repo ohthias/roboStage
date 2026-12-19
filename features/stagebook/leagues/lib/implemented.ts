@@ -15,6 +15,7 @@ const BRAND_TO_COMPETITION: Partial<Record<LeagueBrandKey, CompetitionKey>> = {
   ftc: "ftc",
   obr: "obr",
   "obr-resgate": "obr",
+  "obr-artistica": "obr",
 };
 
 /** Competição implementada a que a liga pertence, ou `null` se ainda não existe no RoboStage. */

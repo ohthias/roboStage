@@ -104,6 +104,29 @@ export function serializeDocIcon(v: DocIconValue | null): string | null {
   return parts.join(";");
 }
 
+/**
+ * Nome de ícone do Lucide (PascalCase, como os quadros guardam) → id do
+ * catálogo em kebab-case: "LayoutDashboard" → "layout-dashboard",
+ * "CheckCircle2" → "check-circle-2". Um id já em kebab-case passa igual.
+ */
+export function iconIdFromName(name: string): string {
+  return name
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Za-z])(\d)/g, "$1-$2")
+    .toLowerCase();
+}
+
+/**
+ * Emoji que pode ir dentro de um texto (ex.: antes do título). Ícones
+ * vetoriais, nomes de ícone e textos soltos devolvem null.
+ */
+export function inlineEmojiOf(raw: string | null | undefined): string | null {
+  const v = parseDocIcon(raw);
+  if (!v || v.kind !== "emoji") return null;
+  return /[^\x00-\x7F]/.test(v.value) ? v.value : null;
+}
+
 /** Usado nas server actions: devolve uma string segura ou null. */
 export function sanitizeDocIcon(raw: unknown): string | null {
   if (typeof raw !== "string") return null;

@@ -10,6 +10,8 @@ import {
   Cpu,
   Flag,
   FlaskConical,
+  FolderKanban,
+  Link2,
   KanbanSquare,
   Lightbulb,
   ListChecks,
@@ -66,7 +68,60 @@ const sessionHref = ({ teamId, item }: Ctx) =>
 const legacyHref = ({ teamId, item }: Ctx) =>
   `/dashboard/team/${teamId}?tab=legado${item.entityId ? `&aba=${item.entityId}` : ""}`;
 
+const projectHref = ({ item }: Ctx) => (item.entityId ? `/dashboard/engrena/projetos/${item.entityId}` : null);
+
 const VERBS: Record<string, { Icon: LucideIcon; tone: string; render: (c: Ctx) => ReactNode }> = {
+  "project.created": {
+    Icon: FolderKanban,
+    tone: "text-primary",
+    render: (c) => (
+      <>criou o projeto <ToolRes teamId={c.teamId} path={projectHref(c)}>{str(c.d.name)}</ToolRes></>
+    ),
+  },
+  "project.resource_added": {
+    Icon: FolderKanban,
+    tone: "text-secondary",
+    render: (c) => {
+      const total = c.item.count;
+      return (
+        <>
+          adicionou <Res>{str(c.d.title) ?? "um recurso"}</Res>
+          {total > 1 && ` e mais ${total - 1}`} ao projeto{" "}
+          <ToolRes teamId={c.teamId} path={projectHref(c)}>{str(c.d.name)}</ToolRes>
+        </>
+      );
+    },
+  },
+  "decision.recorded": {
+    Icon: ShieldCheck,
+    tone: "text-[#B4532A]",
+    render: (c) => (
+      <>registrou a decisão <ToolRes teamId={c.teamId} path={c.item.entityId ? `/dashboard/engrena/decisoes/${c.item.entityId}` : null}>{str(c.d.title)}</ToolRes></>
+    ),
+  },
+  "cycle.created": {
+    Icon: CalendarPlus,
+    tone: "text-info",
+    render: (c) => (
+      <>abriu o ciclo <ToolRes teamId={c.teamId} path={c.item.entityId ? `/dashboard/engrena/ciclos/${c.item.entityId}` : null}>{str(c.d.name)}</ToolRes></>
+    ),
+  },
+  "review.requested": {
+    Icon: UserCheck,
+    tone: "text-secondary",
+    render: ({ d }) => (
+      <>pediu revisão de <Res>{str(d.title)}</Res>{str(d.reviewer) ? <> para <Res>{str(d.reviewer)}</Res></> : null}</>
+    ),
+  },
+  "connection.created": {
+    Icon: Link2,
+    tone: "text-accent",
+    render: ({ d }) => (
+      <>
+        conectou <Res>{str(d.source)}</Res> a <Res>{str(d.target)}</Res>
+      </>
+    ),
+  },
   "resource.transferred": {
     Icon: ArrowRightLeft,
     tone: "text-secondary",

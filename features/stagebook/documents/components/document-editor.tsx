@@ -27,6 +27,8 @@ import { saveAs } from "file-saver";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import {
+  Sparkles,
+  Layers,
   Check,
   ChevronRight,
   ClipboardCopy,
@@ -53,7 +55,11 @@ import { DocIconPicker } from "@/features/stagebook/editor/doc-icon-picker";
 import { DocCover } from "@/features/stagebook/editor/doc-cover";
 import { EDITOR_NODES } from "@/features/stagebook/editor/editor-nodes";
 import { MARKDOWN_SHORTCUTS } from "@/features/stagebook/editor/markdown-transformers";
-import { documentToHtml, documentToMarkdown, exportFileName } from "@/features/stagebook/editor/export-document";
+import { openExportPages } from "./export-pages-dialog";
+import { BoraButton } from "@/features/stagebook/editor/bora/bora-button";
+import { openBora } from "@/features/stagebook/editor/bora/bora";
+import { collectImageAssetIds, documentToHtml, documentToMarkdown, exportFileName } from "@/features/stagebook/editor/export-document";
+import { resolveImagesForExport } from "@/features/stagebook/editor/images/image-export";
 import { RichBlocksPlugin } from "@/features/stagebook/editor/plugins/rich-blocks-plugin";
 import type { PaletteAction, PalettePage, PaletteSearchHit } from "@/features/stagebook/editor/plugins/command-palette";
 import { recordRecentDoc } from "@/features/stagebook/editor/recent-docs";
@@ -65,12 +71,15 @@ import "@/features/stagebook/editor/editor.css";
 
 import { AutosavePlugin, type SaveState } from "@/features/stagebook/editor/plugins/auto-save-plugin";
 import { LayoutPlugin } from "@/features/stagebook/editor/plugins/layout-plugin";
+import { ImagePlugin } from "@/features/stagebook/editor/plugins/image-plugin";
 import { TimelinePlugin } from "@/features/stagebook/editor/plugins/timeline-plugin";
 import { TabsPlugin } from "@/features/stagebook/editor/plugins/tabs-plugin";
 import { StagebookEditorProvider, STAGEBOOK_SEARCH_EVENT } from "@/features/stagebook/editor/stagebook-context";
 import { collectSyncIds } from "@/features/stagebook/lib/page-links";
 import { getSyncedBlocksForExport, searchPages } from "../actions/blocks";
 import { BacklinksPanel } from "./backlinks-panel";
+import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
+import { CollaborationPanel } from "@/features/engrena/collaboration/components/collaboration-panel";
 import { DividerPlugin } from "@/features/stagebook/editor/plugins/divider-plugin";
 import { EmbedPlugin } from "@/features/stagebook/editor/plugins/embed-plugin";
 import {
@@ -179,12 +188,14 @@ export function NotebookEditor({
   const [cover, setCover] = useState(initialCover);
   const [pageFont, setPageFont] = useState<DocFontId>(isDocFontId(initialFont) ? initialFont : "default");
   const [properties, setProperties] = useState(initialProperties);
-  const [showAdvancedOptions, setShowAdvancedOptions] = useState(
-    Boolean(initialDescription) ||
-      Object.keys(initialProperties).length > 0 ||
-      initialTags.length > 0 ||
-      Boolean(initialMilestone),
-  );
+  // Propriedades começam fechadas: a página abre só com título e conteúdo.
+  // O botão "Propriedades" mostra quantas estão preenchidas.
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const filledProperties =
+    (description.trim() ? 1 : 0) +
+    Object.values(properties).filter((v) => v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)).length +
+    initialTags.length +
+    (initialMilestone ? 1 : 0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showCoverPicker, setShowCoverPicker] = useState(false);
@@ -344,8 +355,8 @@ export function NotebookEditor({
     setTimeout(() => window.print(), 150);
   }
 
-  /** Estado atual do editor + dados da página, para exportar. */
-  async function exportSource() {
+  /** Estado atual do editor + dados da página, para exportar. `embedImages`: imagens dentro do arquivo (HTML). */
+  async function exportSource(embedImages = false) {
     const editor = editorRef.current;
     if (!editor) return null;
     const state = editor.getEditorState().toJSON();
@@ -358,8 +369,11 @@ export function NotebookEditor({
         addToast("Blocos sincronizados saíram sem conteúdo na exportação.", "warning");
       }
     }
+    const imageIds = collectImageAssetIds(state);
+    const images = imageIds.length ? await resolveImagesForExport(imageIds, embedImages) : {};
     return {
       synced,
+      images,
       state,
       meta: { title: title.trim() || "Sem título", icon, description, properties: propertiesForExport(properties) },
     };
@@ -367,7 +381,7 @@ export function NotebookEditor({
 
   async function handleExportHtml() {
     closeMenus();
-    const source = await exportSource();
+    const source = await exportSource(true);
     if (!source) return;
     try {
       const hasMath = JSON.stringify(source.state).includes('"type":"equation"');
@@ -381,6 +395,7 @@ export function NotebookEditor({
         resolveColor: (value) => rootStyle.getPropertyValue(value.slice(4, -1)).trim() || value,
         fontFamily: docFontFamily(pageFont),
         synced: source.synced,
+        images: source.images,
       });
       saveAs(new Blob([html], { type: "text/html;charset=utf-8" }), exportFileName(source.meta.title, "html"));
     } catch (error) {
@@ -393,7 +408,7 @@ export function NotebookEditor({
     closeMenus();
     const source = await exportSource();
     if (!source) return;
-    const md = documentToMarkdown(source.state, source.meta, source.synced);
+    const md = documentToMarkdown(source.state, source.meta, source.synced, source.images);
     saveAs(new Blob([md], { type: "text/markdown;charset=utf-8" }), exportFileName(source.meta.title, "md"));
   }
 
@@ -401,7 +416,7 @@ export function NotebookEditor({
     const source = await exportSource();
     if (!source) return;
     try {
-      await navigator.clipboard.writeText(documentToMarkdown(source.state, source.meta, source.synced));
+      await navigator.clipboard.writeText(documentToMarkdown(source.state, source.meta, source.synced, source.images));
       addToast("Markdown copiado.", "success");
     } catch {
       addToast("Não foi possível copiar.", "error");
@@ -524,6 +539,8 @@ export function NotebookEditor({
   const paletteActions: PaletteAction[] = [
     { id: "export-pdf", title: "Exportar como PDF", icon: <FileDown size={16} />, keywords: ["pdf", "imprimir", "exportar", "baixar"], shortcut: "Ctrl+P", run: handleExportPdf },
     { id: "export-html", title: "Exportar como HTML", icon: <FileCode2 size={16} />, keywords: ["html", "site", "exportar", "baixar", "web"], run: handleExportHtml },
+    { id: "bora", title: "Bora!", icon: <Sparkles size={16} />, keywords: ["bora", "ia", "apresentacao", "slides", "portfolio", "relatorio", "resumo", "gerar"], run: openBora },
+    { id: "export-many", title: "Exportar várias páginas", icon: <Layers size={16} />, keywords: ["exportar", "zip", "varias", "grupo", "lote", "subpaginas", "baixar"], run: () => openExportPages(documentId) },
     { id: "export-md", title: "Exportar como Markdown", icon: <FileText size={16} />, keywords: ["markdown", "md", "exportar", "baixar", "texto"], run: handleExportMarkdown },
     { id: "copy-md", title: "Copiar página como Markdown", icon: <ClipboardCopy size={16} />, keywords: ["copiar", "markdown", "md", "clipboard"], run: handleCopyMarkdown },
     { id: "history", title: "Histórico de versões", icon: <History size={16} />, keywords: ["historico", "versoes", "restaurar", "voltar"], run: () => setShowHistory(true) },
@@ -549,17 +566,18 @@ export function NotebookEditor({
   const pageFontFamily = docFontFamily(pageFont);
 
   return (
-    <div ref={printRootRef} className="doc-print-root min-h-[calc(100vh-3.5rem)]">
+    <div ref={printRootRef} className="doc-print-root min-h-[calc(100dvh-var(--dash-nav-h,3.5rem))]">
       <LexicalComposer initialConfig={initialConfig}>
        <StagebookEditorProvider value={editorContext}>
         {/* Barra superior: caminho, status do salvamento e ações */}
-        <div className="no-print sticky top-14 z-20 flex h-11 items-center gap-2 border-b border-base-300/50 bg-base-100/90 px-3 backdrop-blur sm:px-5">
+        <div className="no-print sticky top-[var(--dash-nav-h,3.5rem)] z-20 flex h-11 items-center gap-2 border-b border-base-300/50 bg-base-100/90 px-3 backdrop-blur sm:px-5">
           <nav aria-label="Caminho" className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-base-content/55">
             <IntentLink
               href="/dashboard/documents"
-              className="shrink-0 rounded px-1.5 py-0.5 hover:bg-base-200 hover:text-base-content"
+              className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 hover:bg-base-200 hover:text-base-content"
             >
-              Páginas
+              <FileText size={13} className="opacity-60" />
+              Documentos
             </IntentLink>
             {ancestors.map((node) => (
               <span key={node.id} className="flex min-w-0 items-center gap-1">
@@ -614,6 +632,13 @@ export function NotebookEditor({
               </>
             )}
           </span>
+
+          {/* Tomada do Bora! (ver editor/bora/bora.ts): hoje mostra "em breve". */}
+          <BoraButton
+            editorRef={editorRef}
+            documentId={documentId}
+            meta={() => ({ title: title.trim() || "Sem título", icon, description, properties: propertiesForExport(properties) })}
+          />
 
           <button
             type="button"
@@ -716,6 +741,19 @@ export function NotebookEditor({
                   <FileText size={14} />
                   Markdown
                   <span className="ml-auto text-[11px] text-base-content/40">.md</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus();
+                    openExportPages(documentId);
+                  }}
+                >
+                  <Layers size={14} />
+                  Várias páginas…
+                  <span className="ml-auto text-[11px] text-base-content/40">.zip</span>
                 </button>
               </li>
 
@@ -821,6 +859,9 @@ export function NotebookEditor({
               >
                 <SlidersHorizontal size={13} />
                 {showAdvancedOptions ? "Ocultar propriedades" : "Propriedades"}
+                {!showAdvancedOptions && filledProperties > 0 && (
+                  <span className="rounded-full bg-base-200 px-1.5 text-[10px] tabular-nums text-base-content/60">{filledProperties}</span>
+                )}
               </button>
             </div>
 
@@ -962,6 +1003,8 @@ export function NotebookEditor({
             </div>
           </div>
           {mounted && <BacklinksPanel documentId={documentId} title={title} />}
+          {mounted && <ConnectionsPanel kind="document" id={documentId} className="mt-6 border-t border-base-300/70 pt-5" />}
+          {mounted && <CollaborationPanel kind="document" id={documentId} className="mt-6" collapsible />}
         </div>
 
         <HistoryPlugin />
@@ -979,6 +1022,7 @@ export function NotebookEditor({
         <TimelinePlugin />
         <DividerPlugin />
         <EmbedPlugin documentId={documentId} />
+        <ImagePlugin />
         <TableToolsPlugin />
         <CodeToolsPlugin />
         <RichBlocksPlugin />

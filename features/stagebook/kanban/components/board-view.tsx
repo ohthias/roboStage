@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ChevronRight,
+  GitBranch,
+  ListChecks,
+  Repeat,
   CircleCheck,
   LayoutDashboard,
   MoreHorizontal,
@@ -90,6 +93,14 @@ function isDueToday(dueAt: string | null) {
   return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth() && due.getDate() === today.getDate();
 }
 
+/** Prazo entre ontem e os próximos 7 dias. */
+function inWeek(dueAt: string | null) {
+  if (!dueAt) return false;
+  const t = new Date(dueAt).getTime();
+  const now = Date.now();
+  return t >= now - 86_400_000 && t <= now + 7 * 86_400_000;
+}
+
 function isOverdue(dueAt: string | null) {
   if (!dueAt) return false;
   const due = new Date(dueAt);
@@ -116,6 +127,8 @@ export function BoardView({
   teamMembers,
   isTeamScope,
   canManageLabels,
+  signals = {},
+  currentUserId = null,
 }: {
   boardId: string;
   boardName: string;
@@ -131,6 +144,9 @@ export function BoardView({
   isTeamScope: boolean;
   /** Pode excluir/mesclar tags e milestones (owner/mentor em equipes). */
   canManageLabels: boolean;
+  /** Engrena: subtarefas, bloqueio por dependência e repetição de cada card. */
+  signals?: Record<string, { subtasks: [number, number]; blocked: number; recurring: boolean }>;
+  currentUserId?: string | null;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -150,6 +166,10 @@ export function BoardView({
   const [dragColumnId, setDragColumnId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
+  const [tagFilter, setTagFilter] = useState<string>("all");
+  const [dueFilter, setDueFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [hideDone, setHideDone] = useState(false);
   const { confirm, dialog: confirmDialog } = useToolConfirm();
 
@@ -269,8 +289,23 @@ export function BoardView({
   const q = query.trim().toLowerCase();
   const visible = (card: Card) =>
     (priorityFilter === "all" || card.priority === priorityFilter) &&
+    (assigneeFilter === "all" ||
+      (assigneeFilter === "none"
+        ? !(assigneesByCard.get(card.id) ?? []).length
+        : (assigneesByCard.get(card.id) ?? []).some((a) => a.userId === (assigneeFilter === "me" ? currentUserId : assigneeFilter)))) &&
+    (tagFilter === "all" || (tagsByCard.get(card.id) ?? []).some((t) => t.tagId === tagFilter)) &&
+    (dueFilter === "all" ||
+      (dueFilter === "late" && !isCompleted(card) && isOverdue(card.dueAt)) ||
+      (dueFilter === "today" && isDueToday(card.dueAt)) ||
+      (dueFilter === "week" && inWeek(card.dueAt)) ||
+      (dueFilter === "none" && !card.dueAt)) &&
+    (statusFilter === "all" ||
+      (statusFilter === "open" && !isCompleted(card)) ||
+      (statusFilter === "done" && isCompleted(card)) ||
+      (statusFilter === "blocked" && (signals[card.id]?.blocked ?? 0) > 0)) &&
     (!q || `${card.title} ${card.description ?? ""}`.toLowerCase().includes(q));
-  const filtering = priorityFilter !== "all" || Boolean(q);
+  const filtering =
+    priorityFilter !== "all" || assigneeFilter !== "all" || tagFilter !== "all" || dueFilter !== "all" || statusFilter !== "all" || Boolean(q);
 
   const totalCards = cards.length;
   const doneCount = cards.filter((c) => isCompleted(c)).length;
@@ -281,6 +316,31 @@ export function BoardView({
     for (const a of assignees) if (!seen.has(a.userId)) seen.set(a.userId, { name: a.name ?? "Sem nome", src: a.avatarUrl });
     return [...seen.values()];
   }, [assignees]);
+
+  function cardSignals(cardId: string) {
+    const sig = signals[cardId];
+    if (!sig) return [];
+    const out = [];
+    if (sig.blocked > 0)
+      out.push(
+        <span key="blocked" className="badge badge-warning badge-xs gap-0.5" title={`${sig.blocked} pré-requisito(s) aberto(s)`}>
+          <GitBranch size={9} /> bloqueado
+        </span>,
+      );
+    if (sig.subtasks[1] > 0)
+      out.push(
+        <span key="subs" className="badge badge-ghost badge-xs gap-0.5" title="Subtarefas concluídas">
+          <ListChecks size={9} /> {sig.subtasks[0]}/{sig.subtasks[1]}
+        </span>,
+      );
+    if (sig.recurring)
+      out.push(
+        <span key="rec" className="badge badge-ghost badge-xs" title="Tarefa recorrente">
+          <Repeat size={9} />
+        </span>,
+      );
+    return out;
+  }
 
   function renderCard(card: Card, column: Column, compact = false) {
     const cardAssignees = assigneesByCard.get(card.id) ?? [];
@@ -298,9 +358,10 @@ export function BoardView({
         due={card.dueAt ? (dueToday ? "Hoje" : formatDue(card.dueAt)) : undefined}
         late={overdue}
         dueTone={dueToday ? "today" : undefined}
-        tagSlot={cardTagList.map((t) => (
-          <TagChip key={t.tagId} tag={t} size="xs" />
-        ))}
+        tagSlot={[
+          ...cardTagList.map((t) => <TagChip key={t.tagId} tag={t} size="xs" />),
+          ...cardSignals(card.id),
+        ]}
         done={done}
         compact={compact}
         onToggleDone={() => handleToggleCompleted(card)}
@@ -330,7 +391,7 @@ export function BoardView({
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col">
+    <div className="flex dash-screen flex-col">
       <LiveRefresh />
 
       <header className="space-y-4 px-4 pt-6 sm:px-8 motion-safe:animate-rise">
@@ -406,6 +467,39 @@ export function BoardView({
               </Chip>
             ))}
           </div>
+          <select className="select select-xs w-36" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} aria-label="Filtrar por responsável">
+            <option value="all">Responsável: todos</option>
+            {currentUserId && <option value="me">Minhas tarefas</option>}
+            <option value="none">Sem responsável</option>
+            {teamMembers.map((m) => (
+              <option key={m.userId} value={m.userId}>
+                {m.name ?? "Sem nome"}
+              </option>
+            ))}
+          </select>
+          {allTags.length > 0 && (
+            <select className="select select-xs w-32" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="Filtrar por tag">
+              <option value="all">Tag: todas</option>
+              {allTags.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <select className="select select-xs w-32" value={dueFilter} onChange={(e) => setDueFilter(e.target.value)} aria-label="Filtrar por prazo">
+            <option value="all">Prazo: todos</option>
+            <option value="late">Atrasadas</option>
+            <option value="today">Hoje</option>
+            <option value="week">Próximos 7 dias</option>
+            <option value="none">Sem prazo</option>
+          </select>
+          <select className="select select-xs w-32" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar por status">
+            <option value="all">Status: todos</option>
+            <option value="open">Abertas</option>
+            <option value="done">Concluídas</option>
+            <option value="blocked">Bloqueadas</option>
+          </select>
           {viewMode === "kanban" && (
             <ToolSwitch label="Ocultar concluídas" checked={hideDone} onChange={setHideDone} className="ml-auto" />
           )}
@@ -580,6 +674,7 @@ export function BoardView({
           columnName={rulesColumn.name}
           initialRules={rulesColumn.rules ?? {}}
           milestones={milestones}
+          columns={columns.map((c) => ({ id: c.id, name: c.name }))}
           onClose={() => setRulesColumn(null)}
           onChanged={refresh}
         />

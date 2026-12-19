@@ -18,7 +18,9 @@ export type EmbedKind =
   | "labtest-chart"
   | "thinklab-board"
   | "quickbrick-photo"
-  | "quickbrick-diagram";
+  | "quickbrick-diagram"
+  | "engrena-block"
+  | "engrena-related";
 
 export const EMBED_KINDS: EmbedKind[] = [
   "kanban-card",
@@ -27,6 +29,8 @@ export const EMBED_KINDS: EmbedKind[] = [
   "thinklab-board",
   "quickbrick-photo",
   "quickbrick-diagram",
+  "engrena-block",
+  "engrena-related",
 ];
 
 export const EMBED_LABELS: Record<EmbedKind, string> = {
@@ -36,6 +40,8 @@ export const EMBED_LABELS: Record<EmbedKind, string> = {
   "thinklab-board": "Quadro do ThinkLab",
   "quickbrick-photo": "Foto do robô · QuickBrick",
   "quickbrick-diagram": "Diagrama do QuickBrick",
+  "engrena-block": "Recurso conectado · Engrena",
+  "engrena-related": "Relacionados · Trama",
 };
 
 export const EMBED_HREF: Record<EmbedKind, (id: string, extra?: string) => string> = {
@@ -45,6 +51,9 @@ export const EMBED_HREF: Record<EmbedKind, (id: string, extra?: string) => strin
   "thinklab-board": (id) => `/dashboard/thinklab/${id}`,
   "quickbrick-photo": (_id, notebookId) => `/dashboard/quickbrick/${notebookId ?? ""}`,
   "quickbrick-diagram": (id, notebookId) => `/dashboard/quickbrick/${notebookId ?? ""}/diagramas/${id}`,
+  // refId = "tipo:id"; o link real vem do bloco (EngrenaBlock.href).
+  "engrena-block": () => `/dashboard/engrena`,
+  "engrena-related": () => `/dashboard/engrena/trama`,
 };
 
 /** Posição do bloco na largura da página. */
@@ -110,7 +119,7 @@ export type QuickbrickEmbedOptions = {
 export type EmbedOptions = LabTestChartOptions &
   QuickbrickEmbedOptions &
   ThinkLabEmbedOptions &
-  EmbedLayoutOptions & { boardId?: string };
+  EmbedLayoutOptions & { boardId?: string; resourceKind?: string };
 
 // ---------------------------------------------------------------------------
 // Itens do seletor (listas leves)
@@ -178,6 +187,9 @@ export type PickerItemMap = {
   "thinklab-board": ThinkLabPickerItem;
   "quickbrick-photo": QuickbrickPhotoPickerItem;
   "quickbrick-diagram": QuickbrickDiagramPickerItem;
+  /** Escolhidos pelo seletor do Engrena (ResourcePicker), não por esta lista. */
+  "engrena-block": { id: string; title: string };
+  "engrena-related": { id: string; title: string };
 };
 
 // ---------------------------------------------------------------------------
@@ -253,6 +265,8 @@ export type QuickbrickDiagramEmbedData = {
 };
 
 export type EmbedDataMap = {
+  "engrena-block": import("@/features/engrena/integrations/blocks").EngrenaBlock;
+  "engrena-related": { connections: Array<{ linkId: string; label: string; direction: "out" | "in"; resource: { kind: string; id: string; title: string; href: string; context: string | null; icon: string | null } }> };
   "kanban-card": CardEmbedData;
   "calendar-event": EventEmbedData;
   "labtest-chart": LabTestEmbedData;

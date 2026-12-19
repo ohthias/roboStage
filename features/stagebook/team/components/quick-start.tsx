@@ -5,14 +5,13 @@ import { useRouter } from "next/navigation";
 import { Loader2, Play } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { createTrainingSession } from "@/features/stagebook/actions/training";
-import { CORNER } from "./team-ui";
 
 const defaultTitle = () =>
   `Treino de ${new Date().toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}`;
 
 /**
- * "Treino rápido": campo + botão, no lugar da busca da referência. Começa uma
- * sessão já em andamento e abre a página dela.
+ * "Começar um treino": nome opcional + botão. Cria a sessão já em andamento
+ * e abre a página dela (sem nome, usa "Treino de <dia da semana>").
  */
 export function QuickStart({ teamId }: { teamId: string }) {
   const router = useRouter();
@@ -45,16 +44,16 @@ export function QuickStart({ teamId }: { teamId: string }) {
       }}
     >
       <input
-        className={`input input-sm h-10 min-w-0 flex-1 border-0 bg-base-200/80 focus:bg-base-100 ${CORNER.sm}`}
+        className="input input-sm h-9 min-w-0 flex-1 rounded-lg"
         placeholder="Nome do treino (opcional)"
         maxLength={100}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         aria-label="Nome do treino"
       />
-      <button type="submit" className={`btn btn-primary h-10 min-h-0 gap-1.5 px-4 ${CORNER.sm}`} disabled={isPending}>
+      <button type="submit" className="btn btn-primary btn-sm h-9 gap-1.5 rounded-lg px-4" disabled={isPending}>
         {isPending ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-        Iniciar
+        Iniciar agora
       </button>
     </form>
   );

@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { useToast } from "@/components/providers/ToastContext";
+import { useToolConfirm } from "@/components/stage";
 import { unwrapAction } from "@/lib/action-result";
 import { TRASH_RETENTION_DAYS, trashDaysLeft } from "@/features/stagebook/lib/document-history";
 import {
@@ -43,6 +45,7 @@ function DaysLeftBadge({ deletedAt }: { deletedAt: string }) {
 export function TrashView({ items }: { items: TrashedDocument[] }) {
   const router = useRouter();
   const { addToast } = useToast();
+  const { confirm, dialog: confirmDialog } = useToolConfirm();
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -76,24 +79,28 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
     });
   }
 
-  function destroy(item: TrashedDocument) {
-    if (!window.confirm(`Excluir “${item.title || "Sem título"}” para sempre? Isso não pode ser desfeito.`)) {
-      return;
-    }
+  async function destroy(item: TrashedDocument) {
+    const ok = await confirm({
+      title: `Excluir “${item.title || "Sem título"}” para sempre?`,
+      message: "A página e o histórico de versões dela são apagados. Isso não pode ser desfeito.",
+      intent: "danger",
+      confirmLabel: "Excluir para sempre",
+    });
+    if (!ok) return;
     run(item.id, async () => {
       unwrapAction(await deleteDocumentForever(item.id));
       addToast("Página excluída para sempre.", "success");
     });
   }
 
-  function empty() {
-    if (
-      !window.confirm(
-        `Esvaziar a lixeira? ${items.length} ${items.length === 1 ? "página será excluída" : "páginas serão excluídas"} para sempre.`,
-      )
-    ) {
-      return;
-    }
+  async function empty() {
+    const ok = await confirm({
+      title: "Esvaziar a lixeira?",
+      message: `${items.length} ${items.length === 1 ? "página será excluída" : "páginas serão excluídas"} para sempre. Isso não pode ser desfeito.`,
+      intent: "danger",
+      confirmLabel: "Esvaziar",
+    });
+    if (!ok) return;
     run("__all__", async () => {
       unwrapAction(await emptyTrash());
       addToast("Lixeira esvaziada.", "success");
@@ -101,13 +108,15 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 sm:py-10">
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-8 lg:py-10">
+      {confirmDialog}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2.5 text-3xl font-black tracking-tight text-base-content">
-            <Trash2 size={26} className="text-base-content/50" /> Lixeira
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-base-content/60">
+          <Link href="/dashboard/documents" className="text-xs font-medium text-base-content/45 hover:text-primary">
+            Documentos
+          </Link>
+          <h1 className="mt-0.5 text-2xl font-bold tracking-tight">Lixeira</h1>
+          <p className="mt-1 max-w-xl text-sm text-base-content/55">
             Páginas excluídas ficam aqui por {TRASH_RETENTION_DAYS} dias. Depois disso, são apagadas
             automaticamente — junto com o histórico de versões.
           </p>
@@ -127,7 +136,7 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
       </header>
 
       {items.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-base-300 px-6 py-16 text-center">
+        <div className="mt-8 rounded-xl border border-dashed border-base-300 px-6 py-16 text-center">
           <Trash2 size={28} className="mx-auto mb-3 text-base-content/20" />
           <p className="text-sm font-medium text-base-content/70">A lixeira está vazia</p>
           <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-base-content/50">
@@ -154,13 +163,13 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
             </label>
           )}
 
-          <ul className="mt-6 divide-y divide-base-300/70 overflow-hidden rounded-2xl border border-base-300/70">
+          <ul className="mt-6 divide-y divide-base-200 overflow-hidden rounded-xl border border-base-300/80">
             {filtered.map((item) => {
               const busy = busyId === item.id;
               return (
                 <li
                   key={item.id}
-                  className={`flex flex-col gap-3 bg-base-100 px-4 py-3.5 transition-opacity sm:flex-row sm:items-center sm:gap-4 ${
+                  className={`flex flex-col gap-3 bg-base-100 px-4 py-3 transition-opacity sm:flex-row sm:items-center sm:gap-4 ${
                     busy ? "opacity-50" : ""
                   }`}
                 >

@@ -27,8 +27,8 @@ import {
 import { $createDividerNode, type DividerStyle } from "./nodes/divider-node";
 import { bgVar, textVar } from "./editor-colors";
 
-/* ---------- helpers de construção ---------- */
-const p = (text = "", style?: string) => {
+/* ---------- helpers de construção (também usados pelos modelos por liga) ---------- */
+export const p = (text = "", style?: string) => {
   const node = $createParagraphNode();
   if (text) {
     const t = $createTextNode(text);
@@ -37,17 +37,17 @@ const p = (text = "", style?: string) => {
   }
   return node;
 };
-const h = (tag: "h1" | "h2" | "h3", text: string) => {
+export const h = (tag: "h1" | "h2" | "h3", text: string) => {
   const n = $createHeadingNode(tag);
   n.append($createTextNode(text));
   return n;
 };
-const quote = (text: string) => {
+export const quote = (text: string) => {
   const q = $createQuoteNode();
   q.append($createTextNode(text));
   return q;
 };
-const list = (type: "bullet" | "number" | "check", items: string[]) => {
+export const list = (type: "bullet" | "number" | "check", items: string[]) => {
   const l = $createListNode(type);
   items.forEach((text) => {
     const li = $createListItemNode(type === "check" ? false : undefined);
@@ -56,16 +56,16 @@ const list = (type: "bullet" | "number" | "check", items: string[]) => {
   });
   return l;
 };
-const divider = (style: DividerStyle = "solid", color?: string) => $createDividerNode(style, color);
-const code = (lang: string, text: string) => {
+export const divider = (style: DividerStyle = "solid", color?: string) => $createDividerNode(style, color);
+export const code = (lang: string, text: string) => {
   const c = $createCodeNode(lang);
   c.append($createTextNode(text));
   return c;
 };
-const highlight = (text: string, hue: string) =>
+export const highlight = (text: string, hue: string) =>
   p(text, `color: ${textVar(hue)}; background-color: ${bgVar(hue)}`);
 
-const columns = (template: string, cols: LexicalNode[][]) => {
+export const columns = (template: string, cols: LexicalNode[][]) => {
   const c = $createLayoutContainerNode(template);
   cols.forEach((nodes) => {
     const item = $createLayoutItemNode();
@@ -75,7 +75,7 @@ const columns = (template: string, cols: LexicalNode[][]) => {
   return c;
 };
 
-const table = (rows: string[][]) => {
+export const table = (rows: string[][]) => {
   const t = $createTableNode();
   rows.forEach((row, ri) => {
     const r = $createTableRowNode();
@@ -97,6 +97,11 @@ export type DocTemplate = {
   emoji: string;
   accent: string; // id da paleta para o cartão
   build: () => LexicalNode[];
+  /** Título da página criada (padrão: `title`). */
+  docTitle?: string;
+  /** Rótulo do grupo (ex.: nome da liga) e palavras extras para a busca do "/". */
+  group?: string;
+  keywords?: string[];
 };
 
 export const TEMPLATES: DocTemplate[] = [

@@ -353,9 +353,10 @@ function DocPropertiesPanel({
     else if (key !== "tags") onSet(key, null);
   };
 
-  // Nada preenchido e painel fechado: convite para organizar a página.
-  if (!open && !anyFilled) {
-    if (hintDismissed) return null;
+  // Painel fechado: nada aparece (as propriedades começam ocultas; o botão
+  // "Propriedades" no topo abre). O convite só aparece com o painel aberto e vazio.
+  if (!open) return null;
+  if (!anyFilled && pending.size === 0 && !hintDismissed) {
     return (
       <div className="no-print mt-4 rounded-xl border border-dashed border-base-300 bg-base-200/25 p-3">
         <div className="flex items-start gap-2.5">
@@ -386,7 +387,10 @@ function DocPropertiesPanel({
           <button
             type="button"
             className="rounded-md px-2 py-1 text-xs text-base-content/45 hover:bg-base-200 hover:text-base-content/70"
-            onClick={dismissHint}
+            onClick={() => {
+              dismissHint();
+              onOpenChange(false);
+            }}
           >
             Agora não
           </button>
@@ -394,8 +398,6 @@ function DocPropertiesPanel({
       </div>
     );
   }
-
-  if (!open) return null;
 
   return (
     <section aria-label="Propriedades da página" className="doc-properties mt-4 rounded-xl border border-base-300/70 p-1.5 sm:p-2">

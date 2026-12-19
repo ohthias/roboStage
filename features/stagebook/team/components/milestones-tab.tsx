@@ -19,18 +19,15 @@ import {
   RotateCcw,
   Target,
   Trash2,
-  Users,
   X,
   CalendarDays,
   type LucideIcon,
 } from "lucide-react";
 import {
   IconButton,
-  InfoTile,
   InlineAlert,
   Segmented,
   TeamAvatar,
-  ToolBadge,
   ToolButton,
   ToolDialog,
   ToolEmpty,
@@ -173,13 +170,14 @@ export function MilestonesTab({ teamId, viewerRole, goals }: { teamId: string; v
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Metas da equipe</h2>
-          <p className="max-w-xl text-sm text-base-content/60">
-            Cada meta tem critérios de conclusão, os itens vinculados nas ferramentas e o que a equipe registrou no diário sobre ela.
+          <h2 className="text-lg font-semibold">Metas</h2>
+          <p className="max-w-xl text-sm text-base-content/55">
+            O que a equipe quer alcançar e como saber que chegou lá: cada meta tem critérios, o progresso dos cards
+            ligados a ela e o que foi registrado no diário.
           </p>
         </div>
         {canManage ? (
-          <ToolButton variant="primary" size="md" icon={<Plus />} onClick={() => setDraft({ ...EMPTY, criteria: [{ text: "" }] })}>
+          <ToolButton variant="primary" size="sm" icon={<Plus />} onClick={() => setDraft({ ...EMPTY, criteria: [{ text: "" }] })}>
             Nova meta
           </ToolButton>
         ) : (
@@ -190,16 +188,33 @@ export function MilestonesTab({ teamId, viewerRole, goals }: { teamId: string; v
       </div>
 
       {goals.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <InfoTile label="Em andamento" value={active.length} hint={summary.late ? `${summary.late} atrasada${summary.late > 1 ? "s" : ""}` : "nenhuma atrasada"} trend={summary.late ? "down" : undefined} />
-          <InfoTile label="Concluídas" value={done.length} hint={`de ${goals.length}`} trend={done.length ? "up" : undefined} />
-          <InfoTile
-            label="Próximo prazo"
-            value={<span className="block truncate text-base">{summary.next ? summary.next.name : "—"}</span>}
-            hint={summary.next?.dueAt ? formatJournalDate(summary.next.dueAt.slice(0, 10), "weekday") : "sem prazos"}
-          />
-          <InfoTile label="Diário · 8 semanas" value={summary.recent} unit="entradas" hint="ligadas a metas" />
-        </div>
+        <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-base-300/80 bg-base-100 lg:grid-cols-4">
+          {[
+            {
+              label: "Em andamento",
+              value: active.length,
+              hint: summary.late ? `${summary.late} atrasada${summary.late > 1 ? "s" : ""}` : "nenhuma atrasada",
+              warn: summary.late > 0,
+            },
+            { label: "Concluídas", value: done.length, hint: `de ${goals.length}` },
+            {
+              label: "Próximo prazo",
+              value: summary.next ? summary.next.name : "—",
+              hint: summary.next?.dueAt ? formatJournalDate(summary.next.dueAt.slice(0, 10), "weekday") : "sem prazos",
+              text: true,
+            },
+            { label: "No diário", value: summary.recent, hint: "entradas em 8 semanas" },
+          ].map((st, i) => (
+            <div
+              key={st.label}
+              className={cn("min-w-0 border-base-200 px-4 py-3", i % 2 === 0 && "border-r", i < 2 && "max-lg:border-b", "lg:border-r lg:last:border-r-0")}
+            >
+              <dt className="truncate text-[11px] text-base-content/50">{st.label}</dt>
+              <dd className={cn("mt-0.5 truncate font-bold", st.text ? "text-[15px] leading-7" : "text-lg tabular-nums")}>{st.value}</dd>
+              <dd className={cn("truncate text-[11px]", st.warn ? "font-medium text-error" : "text-base-content/45")}>{st.hint}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {goals.length === 0 ? (
@@ -218,7 +233,7 @@ export function MilestonesTab({ teamId, viewerRole, goals }: { teamId: string; v
               </ToolButton>
             ) : undefined
           }
-          className="bg-base-100 py-12"
+          className="rounded-xl bg-base-100 py-12"
         />
       ) : (
         <>
@@ -233,9 +248,9 @@ export function MilestonesTab({ teamId, viewerRole, goals }: { teamId: string; v
             ]}
           />
           {shown.length === 0 ? (
-            <ToolEmpty icon={<CheckCircle2 />} title={view === "done" ? "Nenhuma meta concluída ainda" : "Nenhuma meta em andamento"} className="bg-base-100" />
+            <ToolEmpty icon={<CheckCircle2 />} title={view === "done" ? "Nenhuma meta concluída ainda" : "Nenhuma meta em andamento"} className="rounded-xl bg-base-100" />
           ) : (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid items-start gap-4 xl:grid-cols-2">
               {shown.map((g) => (
                 <GoalCard
                   key={g.id}
@@ -382,155 +397,174 @@ function GoalCard({
   const maxWeek = Math.max(1, ...goal.journal.weeks);
   const completed = !!goal.completedAt;
 
+  const overdue = !completed && (daysUntil(goal.dueAt, today) ?? 1) < 0;
+
   return (
-    <article className={cn("flex flex-col overflow-hidden rounded-lg border bg-base-100", completed ? "border-success/40" : "border-base-300")}>
-      <div className="h-1" style={{ background: color }} aria-hidden />
-      <div className="flex-1 space-y-3 p-4">
+    <article
+      className={cn(
+        "group/goal flex flex-col overflow-hidden rounded-xl border bg-base-100",
+        completed ? "border-success/40" : overdue ? "border-error/30" : "border-base-300/80",
+      )}
+    >
+      <div className="flex-1 space-y-4 p-4 sm:p-5">
+        {/* cabeçalho: bandeira, nome, prazo e ações */}
         <header className="flex items-start gap-3">
           <GoalFlag milestone={goal} size={36} />
           <div className="min-w-0 flex-1">
-            <h3 className={cn("text-[15px] font-bold leading-snug", completed && "text-base-content/60")}>{goal.name}</h3>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <h3 className={cn("text-[15px] font-bold leading-snug", completed && "text-base-content/55 line-through decoration-base-content/25")}>
+              {goal.name}
+            </h3>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <DueBadge milestone={goal} today={today} />
-              {goal.dueAt && <span className="font-mono text-[11px] text-base-content/45">{formatJournalDate(goal.dueAt.slice(0, 10), "short")}</span>}
+              {goal.dueAt && !completed && (
+                <span className="text-[11px] text-base-content/45">{formatJournalDate(goal.dueAt.slice(0, 10), "short")}</span>
+              )}
             </div>
           </div>
           {canManage && (
-            <div className="-mr-1 -mt-1 flex">
+            <div className="-mr-1 -mt-1 flex transition-opacity md:opacity-0 md:group-hover/goal:opacity-100 md:group-focus-within/goal:opacity-100">
               <IconButton label={`Editar ${goal.name}`} icon={<Pencil />} size="xs" onClick={onEdit} />
               <IconButton label={`Excluir ${goal.name}`} icon={<Trash2 />} size="xs" className="hover:text-error" onClick={onDelete} />
             </div>
           )}
         </header>
 
-        {goal.description && <p className="line-clamp-2 text-[13px] text-base-content/65">{goal.description}</p>}
+        {goal.description && <p className="line-clamp-2 text-[13px] leading-relaxed text-base-content/65">{goal.description}</p>}
 
+        {/* progresso */}
         <GoalProgressBar progress={progress} color={completed ? "var(--color-success)" : color} />
 
         {criteria.length > 0 && (
-          <div>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Critérios</p>
-            <GoalCriteria
-              criteria={goal.criteria}
-              disabled={completed}
-              onToggle={(cid, d) => toggleTeamMilestoneCriterion(teamId, goal.id, cid, d)}
-              onError={(m) => addToast(m, "error")}
-              onChange={(m) => {
-                setCriteria(m.criteria);
-                onCriteriaChanged();
-              }}
-            />
-          </div>
-        )}
-
-        {canManage && !completed && allCriteria && (
-          <InlineAlert
-            type="success"
-            title="Todos os critérios foram cumpridos"
-            action={
-              <ToolButton size="xs" variant="primary" icon={<CheckCircle2 />} onClick={() => onComplete(true)}>
-                Concluir meta
-              </ToolButton>
-            }
+          <GoalCriteria
+            criteria={goal.criteria}
+            disabled={completed}
+            onToggle={(cid, d) => toggleTeamMilestoneCriterion(teamId, goal.id, cid, d)}
+            onError={(m) => addToast(m, "error")}
+            onChange={(m) => {
+              setCriteria(m.criteria);
+              onCriteriaChanged();
+            }}
           />
         )}
 
-        {tools.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {tools.map(({ kind, one, many, Icon }) => (
-              <ToolBadge key={kind} className="gap-1">
-                <Icon className="size-3" /> {goal.usage[kind]} {goal.usage[kind] === 1 ? one : many}
-              </ToolBadge>
-            ))}
-            {goal.cards.total > 0 && (
-              <ToolBadge tone={goal.cards.done === goal.cards.total ? "success" : "ink"}>
-                {goal.cards.done}/{goal.cards.total} cards concluídos
-              </ToolBadge>
-            )}
+        {canManage && !completed && allCriteria && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-success/10 px-3 py-2 text-[13px]">
+            <CheckCircle2 size={15} className="shrink-0 text-success" />
+            <span className="min-w-0 flex-1 font-medium">Todos os critérios foram cumpridos.</span>
+            <ToolButton size="xs" variant="primary" onClick={() => onComplete(true)}>
+              Concluir meta
+            </ToolButton>
           </div>
         )}
 
-        {/* ---------------------------------------------- Diário da meta */}
-        <div className="rounded-md border border-base-300 bg-base-200/40 p-3">
+        {/* vinculados nas ferramentas */}
+        {(tools.length > 0 || goal.cards.total > 0) && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/55">
+            {goal.cards.total > 0 && (
+              <span className={cn("inline-flex items-center gap-1", goal.cards.done === goal.cards.total && "text-success")}>
+                <KanbanSquare size={12} /> {goal.cards.done}/{goal.cards.total} cards
+              </span>
+            )}
+            {tools
+              .filter((t) => t.kind !== "kanban-card")
+              .map(({ kind, one, many, Icon }) => (
+                <span key={kind} className="inline-flex items-center gap-1">
+                  <Icon size={12} /> {goal.usage[kind]} {goal.usage[kind] === 1 ? one : many}
+                </span>
+              ))}
+          </p>
+        )}
+
+        {/* diário da meta */}
+        <div className="border-t border-base-200 pt-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[12px] font-bold">
-              <NotebookPen size={14} className="text-primary" /> No diário
+            <p className="flex items-center gap-1.5 text-xs font-semibold">
+              <NotebookPen size={13} className="text-base-content/50" /> No diário
+              {goal.journal.count > 0 && (
+                <span className="font-normal text-base-content/45">
+                  · {goal.journal.count} {goal.journal.count === 1 ? "entrada" : "entradas"} de {goal.journal.contributors}{" "}
+                  {goal.journal.contributors === 1 ? "pessoa" : "pessoas"}
+                </span>
+              )}
             </p>
-            <div className="flex items-end gap-0.5" aria-label={`Entradas por semana nas últimas 8 semanas: ${goal.journal.weeks.join(", ")}`} role="img">
+            <div
+              className="flex items-end gap-0.5"
+              aria-label={`Entradas por semana nas últimas 8 semanas: ${goal.journal.weeks.join(", ")}`}
+              role="img"
+            >
               {goal.journal.weeks.map((n, i) => (
                 <span
                   key={i}
                   className="w-1.5 rounded-sm"
-                  style={{ height: `${4 + (n / maxWeek) * 16}px`, background: n ? color : "var(--color-base-300)", opacity: i === 7 ? 1 : 0.75 }}
+                  style={{ height: `${3 + (n / maxWeek) * 13}px`, background: n ? color : "var(--color-base-300)", opacity: i === 7 ? 1 : 0.7 }}
                   title={`${n} ${n === 1 ? "entrada" : "entradas"}`}
                 />
               ))}
             </div>
           </div>
           {goal.journal.count === 0 ? (
-            <p className="mt-1.5 text-[12px] text-base-content/55">Ninguém registrou nada sobre esta meta ainda.</p>
+            <p className="mt-1 text-xs text-base-content/45">Ninguém registrou nada sobre esta meta ainda.</p>
           ) : (
-            <>
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[11px] text-base-content/55">
-                <span>
-                  {goal.journal.count} {goal.journal.count === 1 ? "entrada" : "entradas"}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Users size={11} /> {goal.journal.contributors} {goal.journal.contributors === 1 ? "pessoa" : "pessoas"}
-                </span>
-                {goal.journal.lastDate && <span>última: {formatJournalDate(goal.journal.lastDate, "weekday")}</span>}
-              </p>
-              <ul className="mt-2 space-y-0.5">
-                {goal.journal.recent.map((r) => (
-                  <li key={r.id}>
-                    <a href={teamToolHref(teamId, `/dashboard/diario/${r.id}`)} className="flex items-center gap-2 rounded px-1 py-0.5 text-[12px] hover:bg-base-content/[0.05]">
-                      <TeamAvatar name={r.author.name ?? "Membro"} src={r.author.avatarUrl ?? undefined} size={18} className="ring-1" />
-                      <span className="min-w-0 flex-1 truncate font-medium">{r.title || `Diário de ${formatJournalDate(r.entryDate, "weekday")}`}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-base-content/45">{formatJournalDate(r.entryDate, "weekday")}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <ul className="-mx-1 mt-1.5">
+              {goal.journal.recent.map((r) => (
+                <li key={r.id}>
+                  <a
+                    href={teamToolHref(teamId, `/dashboard/diario/${r.id}`)}
+                    className="flex items-center gap-2 rounded-md px-1 py-1 text-[12px] hover:bg-base-200/60"
+                  >
+                    <TeamAvatar name={r.author.name ?? "Membro"} src={r.author.avatarUrl ?? undefined} size={18} className="ring-1" />
+                    <span className="min-w-0 flex-1 truncate">{r.title || `Diário de ${formatJournalDate(r.entryDate, "weekday")}`}</span>
+                    <span className="shrink-0 text-[11px] text-base-content/40">{formatJournalDate(r.entryDate, "weekday")}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {!completed && (
-              <a
-                href={teamToolHref(teamId, `/dashboard/diario/novo?marco=${goal.id}`)}
-                className="inline-flex h-7 items-center gap-1.5 rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm bg-primary px-2.5 text-[12px] font-semibold text-primary-content hover:bg-primary/90"
-              >
-                <PenLine size={13} /> Registrar no diário
-              </a>
-            )}
-            {goal.journal.count > 0 && (
-              <a
-                href={teamToolHref(teamId, `/dashboard/diario?marco=${goal.id}`)}
-                className="inline-flex h-7 items-center rounded-md border border-base-300 bg-base-100 px-2.5 text-[12px] font-semibold hover:bg-base-200/60"
-              >
-                Ver tudo no diário
-              </a>
-            )}
-          </div>
         </div>
       </div>
 
-      {canManage && completed && (
-        <footer className="flex items-center justify-between gap-2 border-t border-base-300 bg-success/[0.06] px-4 py-2 text-[12px] text-success">
-          <span className="inline-flex items-center gap-1.5 font-semibold">
-            <CheckCircle2 size={14} /> Concluída em {formatJournalDate(goal.completedAt!.slice(0, 10), "short")}
-          </span>
-          <ToolButton size="xs" variant="ghost" icon={<RotateCcw />} onClick={() => onComplete(false)}>
-            Reabrir
-          </ToolButton>
-        </footer>
-      )}
-      {canManage && !completed && !allCriteria && (
-        <footer className="flex justify-end border-t border-base-300 px-4 py-2">
-          <ToolButton size="xs" variant="ghost" icon={<CheckCircle2 />} onClick={() => onComplete(true)}>
-            Marcar como concluída
-          </ToolButton>
-        </footer>
-      )}
+      {/* rodapé: o que dá para fazer agora */}
+      <footer
+        className={cn(
+          "flex flex-wrap items-center gap-2 border-t px-4 py-2.5 sm:px-5",
+          completed ? "border-success/20 bg-success/[0.06]" : "border-base-200 bg-base-200/30",
+        )}
+      >
+        {completed ? (
+          <>
+            <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-semibold text-success">
+              <CheckCircle2 size={14} /> Concluída em {formatJournalDate(goal.completedAt!.slice(0, 10), "short")}
+            </span>
+            {canManage && (
+              <ToolButton size="xs" variant="ghost" icon={<RotateCcw />} onClick={() => onComplete(false)}>
+                Reabrir
+              </ToolButton>
+            )}
+          </>
+        ) : (
+          <>
+            <a
+              href={teamToolHref(teamId, `/dashboard/diario/novo?marco=${goal.id}`)}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-base-300 bg-base-100 px-2.5 text-[12px] font-semibold hover:bg-base-200/60"
+            >
+              <PenLine size={13} /> Registrar no diário
+            </a>
+            {goal.journal.count > 0 && (
+              <a
+                href={teamToolHref(teamId, `/dashboard/diario?marco=${goal.id}`)}
+                className="inline-flex h-7 items-center px-1.5 text-[12px] text-base-content/55 hover:text-primary"
+              >
+                Ver no diário
+              </a>
+            )}
+            {canManage && !allCriteria && (
+              <ToolButton size="xs" variant="ghost" icon={<CheckCircle2 />} className="ml-auto" onClick={() => onComplete(true)}>
+                Marcar como concluída
+              </ToolButton>
+            )}
+          </>
+        )}
+      </footer>
     </article>
   );
 }

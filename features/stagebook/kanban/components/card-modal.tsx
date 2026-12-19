@@ -21,6 +21,7 @@ import { Chip } from "@/components/stage/core/Tag";
 import type { Tone } from "@/components/stage/lib";
 import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@/components/stage/tool/Tool";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
+import { CardWorkPanel } from "./card-work-panel";
 
 import { unwrapAction } from "@/lib/action-result";
 type Card = {
@@ -390,6 +391,8 @@ export function CardModal({
               />
             </div>
           </div>
+
+          <CardWorkPanel boardId={boardId} cardId={card.id} onChanged={onChanged} />
 
           {error && <InlineAlert type="error">{error}</InlineAlert>}
         </div>

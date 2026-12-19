@@ -116,8 +116,8 @@ export function FoldersView({ folders: serverFolders, headerAction }: { folders:
       title: `Excluir a pasta “${folder.name}”?`,
       message:
         folder.documentCount > 0
-          ? `As ${folder.documentCount} páginas dela voltam para a raiz do StageBook. Nada é apagado além da pasta.`
-          : "As páginas que estiverem nela voltam para a raiz do StageBook.",
+          ? `As ${folder.documentCount} páginas dela voltam para a raiz dos Documentos. Nada é apagado além da pasta.`
+          : "As páginas que estiverem nela voltam para a raiz dos Documentos.",
       intent: "danger",
       confirmLabel: "Excluir pasta",
     });
@@ -144,7 +144,7 @@ export function FoldersView({ folders: serverFolders, headerAction }: { folders:
         kicker="Organizar"
         title="Pastas"
         sticker="gear"
-        description="Junte páginas do StageBook, testes do LabTest e diagramas do ThinkLab do mesmo assunto. Crie subpastas para cada etapa ou subsistema do robô."
+        description="Junte páginas, testes do LabTest e diagramas do ThinkLab do mesmo assunto. Crie subpastas para cada etapa ou subsistema do robô."
         actions={
           <>
             {headerAction}

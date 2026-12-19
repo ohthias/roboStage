@@ -26,6 +26,10 @@ function notificationHref(n: NotificationRow): string | null {
   if (typeof data.teamId === "string" && typeof data.sessionId === "string") {
     return `/dashboard/team/${data.teamId}/treinos/${data.sessionId}`;
   }
+  // Caminho interno pronto (ex.: Faz Parte → Meus relatos).
+  if (typeof data.href === "string" && data.href.startsWith("/") && !data.href.startsWith("//")) {
+    return data.href;
+  }
   return null;
 }
 

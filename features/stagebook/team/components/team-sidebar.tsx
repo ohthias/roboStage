@@ -48,7 +48,7 @@ export function TeamSidebar({
   const base = `/dashboard/team/${team.id}`;
 
   return (
-    <aside className="border-b border-base-300 lg:border-b-0 lg:border-r max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
+    <aside className="border-b border-base-300 lg:border-b-0 lg:border-r lg:max-h-[calc(100dvh-var(--dash-nav-h))] lg:overflow-y-auto">
       <div className="flex flex-col gap-5 p-4 lg:p-5">
         {/* Identidade */}
         <div className="flex items-center gap-3">

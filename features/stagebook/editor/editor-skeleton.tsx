@@ -27,7 +27,7 @@ export function EditorBodySkeleton({ lines = 7 }: { lines?: number }) {
 
 export function DocumentSkeleton() {
   return (
-    <div className="min-h-[calc(100vh-3.5rem)]" aria-busy="true">
+    <div className="min-h-[calc(100dvh-var(--dash-nav-h,3.5rem))]" aria-busy="true">
       {/* barra superior: caminho + ações */}
       <div className="flex h-11 items-center gap-2 border-b border-base-300/50 px-3 sm:px-5">
         <div className={`${bar} h-3 w-14`} />

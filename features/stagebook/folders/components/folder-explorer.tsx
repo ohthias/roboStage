@@ -297,7 +297,7 @@ export function FolderExplorer({
               label="Novo"
               items={[
                 { label: "Subpasta", icon: <FolderPlus />, onSelect: addSubfolder, disabled: isPending },
-                { label: "Página do StageBook", icon: <FileText />, onSelect: addDocument, disabled: isPending },
+                { label: "Página", icon: <FileText />, onSelect: addDocument, disabled: isPending },
                 "divider",
                 { label: "Teste do LabTest", icon: <FlaskConical />, onSelect: () => router.push(`/dashboard/labtest/new?folderId=${folderId}`) },
                 { label: "Diagrama do ThinkLab", icon: <Network />, onSelect: () => router.push(`/dashboard/thinklab?folderId=${folderId}`) },
@@ -665,7 +665,7 @@ function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; 
       </div>
       <h2 className="text-lg font-black tracking-tight">Nada por aqui ainda</h2>
       <p className="mt-1 max-w-sm text-sm leading-relaxed text-base-content/55">
-        Uma pasta junta páginas do StageBook, testes do LabTest e diagramas do ThinkLab sobre o mesmo assunto.
+        Uma pasta junta páginas, testes do LabTest e diagramas do ThinkLab sobre o mesmo assunto.
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <ToolButton variant="primary" icon={<FileText />} onClick={onDocument}>

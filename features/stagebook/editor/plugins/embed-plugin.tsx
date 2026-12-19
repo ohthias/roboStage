@@ -49,10 +49,16 @@ import {
   type QuickbrickPhotoPickerItem,
 } from "../embeds/embed-types";
 import { DIAGRAM_META } from "@/features/quickbrick/notebook/lib/notebook";
+import { Network, Puzzle } from "lucide-react";
+import { ResourcePicker } from "@/features/engrena/connections/components/resource-picker";
+import { isResourceKind } from "@/features/engrena/shared/resources";
 import { DiagramIcon } from "@/features/quickbrick/notebook/components/diagram-icon";
 
 export type OpenEmbedPickerPayload = {
   kind: EmbedKind;
+  /** Blocos do Engrena: tipos de recurso aceitos no seletor (e título dele). */
+  resourceKinds?: string[];
+  pickerTitle?: string;
   /** Bloco (chave do nó) onde o menu "/" foi aberto — o embed entra ali. */
   anchorKey: string | null;
 };
@@ -231,6 +237,29 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
       </span>
     ),
   },
+  // Escolhidos pelo seletor do Engrena (ResourcePicker), não por esta lista.
+  "engrena-block": {
+    icon: Puzzle,
+    title: "Inserir recurso conectado",
+    placeholder: "",
+    empty: "",
+    load: async () => [],
+    id: (i) => i.id,
+    label: (i) => i.title,
+    searchText: (i) => i.title,
+    row: (i) => <span>{i.title}</span>,
+  },
+  "engrena-related": {
+    icon: Network,
+    title: "Relacionados",
+    placeholder: "",
+    empty: "",
+    load: async () => [],
+    id: (i) => i.id,
+    label: (i) => i.title,
+    searchText: (i) => i.title,
+    row: (i) => <span>{i.title}</span>,
+  },
 };
 
 function EmbedPickerDialog({
@@ -370,29 +399,8 @@ export function EmbedPlugin({ documentId }: { documentId: string }) {
   const { addToast } = useToast();
   const [open, setOpen] = useState<OpenEmbedPickerPayload | null>(null);
 
-  useEffect(
-    () =>
-      editor.registerCommand(
-        OPEN_EMBED_PICKER_COMMAND,
-        (payload) => {
-          setOpen(payload);
-          return true;
-        },
-        COMMAND_PRIORITY_LOW,
-      ),
-    [editor],
-  );
-
-  const close = useCallback(() => {
-    setOpen(null);
-    editor.focus();
-  }, [editor]);
-
-  const handlePick = useCallback(
-    (kind: EmbedKind, refId: string, label: string, options: EmbedOptions) => {
-      const anchorKey = open?.anchorKey ?? null;
-      setOpen(null);
-
+  const insertAt = useCallback(
+    (anchorKey: string | null, kind: EmbedKind, refId: string, label: string, options: EmbedOptions) => {
       editor.update(() => {
         const node = $createEmbedNode(kind, refId, label, options);
         const anchor = anchorKey ? $getNodeByKey(anchorKey) : null;
@@ -429,9 +437,50 @@ export function EmbedPlugin({ documentId }: { documentId: string }) {
           .catch((err) => console.warn("Não foi possível vincular a página ao item", err));
       }
     },
-    [addToast, documentId, editor, open],
+    [addToast, documentId, editor],
   );
 
-  if (!open) return null;
+  useEffect(
+    () =>
+      editor.registerCommand(
+        OPEN_EMBED_PICKER_COMMAND,
+        (payload) => {
+          // "Relacionados" não tem seletor: o bloco aponta para esta própria página.
+          if (payload.kind === "engrena-related") insertAt(payload.anchorKey, "engrena-related", documentId, "Relacionados", {});
+          else setOpen(payload);
+          return true;
+        },
+        COMMAND_PRIORITY_LOW,
+      ),
+    [editor, insertAt, documentId],
+  );
+
+  const close = useCallback(() => {
+    setOpen(null);
+    editor.focus();
+  }, [editor]);
+
+  const handlePick = useCallback(
+    (kind: EmbedKind, refId: string, label: string, options: EmbedOptions) => {
+      const anchorKey = open?.anchorKey ?? null;
+      setOpen(null);
+      insertAt(anchorKey, kind, refId, label, options);
+    },
+    [insertAt, open],
+  );
+
+  if (!open || open.kind === "engrena-related") return null;
+  if (open.kind === "engrena-block") {
+    return (
+      <ResourcePicker
+        open
+        onClose={close}
+        title={open.pickerTitle ?? "Inserir recurso conectado"}
+        description="O bloco mostra sempre os dados atuais do recurso, com as permissões de quem lê a página."
+        kinds={(open.resourceKinds ?? []).filter(isResourceKind)}
+        onPick={({ resource }) => handlePick("engrena-block", `${resource.kind}:${resource.id}`, resource.title, { resourceKind: resource.kind })}
+      />
+    );
+  }
   return <EmbedPickerDialog kind={open.kind} onPick={handlePick} onClose={close} />;
 }

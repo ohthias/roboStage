@@ -17,6 +17,10 @@ export type ColumnRules = {
   milestoneId?: string | null;
   /** Todo card colocado nesta coluna é concluído automaticamente. */
   autoComplete?: boolean;
+  /** Automação: atribui o card a quem o moveu para cá. */
+  assignOnEnter?: boolean;
+  /** Automação: ao concluir um card desta coluna, ele vai para esta outra coluna. */
+  moveOnComplete?: string | null;
 };
 
 type Milestone = { id: string; name: string; dueAt: string | Date | null };
@@ -34,6 +38,7 @@ export function ColumnRulesModal({
   columnName,
   initialRules,
   milestones,
+  columns = [],
   onClose,
   onChanged,
 }: {
@@ -42,6 +47,8 @@ export function ColumnRulesModal({
   columnName: string;
   initialRules: ColumnRules;
   milestones: Milestone[];
+  /** Outras colunas do quadro (para "ao concluir, mover para"). */
+  columns?: Array<{ id: string; name: string }>;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -109,6 +116,32 @@ export function ColumnRulesModal({
             checked={Boolean(rules.dueDateRequired)}
             onChange={(v) => setRules((prev) => ({ ...prev, dueDateRequired: v }))}
           />
+        </Panel>
+
+        <Panel title="Automações" icon={<Settings2 />}>
+          <SwitchRow
+            label="Atribuir a quem mover"
+            description="Quem arrasta um card para esta coluna vira responsável por ele."
+            checked={Boolean(rules.assignOnEnter)}
+            onChange={(v) => setRules((prev) => ({ ...prev, assignOnEnter: v }))}
+          />
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            <span className="font-semibold text-base-content/80">Ao concluir um card daqui, mover para</span>
+            <select
+              className="select select-sm w-full"
+              value={rules.moveOnComplete ?? ""}
+              onChange={(e) => setRules((prev) => ({ ...prev, moveOnComplete: e.target.value || null }))}
+            >
+              <option value="">Não mover</option>
+              {columns
+                .filter((c) => c.id !== columnId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+          </label>
         </Panel>
 
         <Panel title="Limites" icon={<CalendarClock />}>

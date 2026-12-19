@@ -48,7 +48,7 @@ export const FEATURES: {
     id: "quickbrick",
     label: "Caderno do robô",
     tool: "QuickBrick Studio",
-    description: "Versões do robô, projeto 3D do Studio 2.0 e diagramas de estratégia e missões.",
+    description: "Versões do robô, projeto 3D do Studio 2.0 e diagramas próprios da competição (missões na FLL; arena, falhas e desafios na OBR Resgate).",
   },
 ];
 
@@ -110,8 +110,8 @@ const PROFILES: Record<ProfileKey, Profile> = {
   },
   "obr-resgate": {
     key: "obr-resgate",
-    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "soon" },
-    note: "Rodadas de resgate com a pontuação do Pontuador, mapa de falhas e testes de CalibraBot próprios.",
+    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "full" },
+    note: "Rodadas de resgate com a pontuação do Pontuador, mapa de falhas, testes de CalibraBot próprios e caderno do robô com arena, mapa de falhas e tabela de desafios.",
   },
   generic: {
     key: "generic",
@@ -181,9 +181,24 @@ export function featureLevel(league: { code: string; name: string }, feature: Fe
   return PROFILES[resolveProfileKey(league)].access[feature];
 }
 
-/** O QuickBrick Studio (caderno do robô) só está liberado por completo na FLL Challenge. */
+/**
+ * Perfil do QuickBrick Studio (caderno do robô) de uma liga. Cada perfil tem
+ * os seus diagramas e temporadas (ver `features/quickbrick/notebook/lib/notebook.ts`).
+ * `null` = o Studio ainda não tem suporte para a liga.
+ */
+export type QuickbrickProfile = "fll" | "obr-resgate";
+
+export function quickbrickProfile(league: { code: string; name: string }): QuickbrickProfile | null {
+  if (featureLevel(league, "quickbrick") !== "full") return null;
+  const key = resolveProfileKey(league);
+  if (key === "fll") return "fll";
+  if (key === "obr-resgate") return "obr-resgate";
+  return null;
+}
+
+/** O QuickBrick Studio está liberado por completo na FLL Challenge e na OBR Resgate. */
 export function supportsQuickbrick(league: { code: string; name: string }) {
-  return featureLevel(league, "quickbrick") === "full";
+  return quickbrickProfile(league) !== null;
 }
 
 // ---------------------------------------------------------------------------

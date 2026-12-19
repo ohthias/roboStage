@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowUpRight, KanbanSquare, LayoutDashboard, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { createBoard, deleteBoard, renameBoard } from "../actions/boards";
+import { BoardTemplateButton } from "./board-template-button";
 import { BOARD_ICON_MAP, BOARD_ICON_PRESET } from "../lib/board-icons";
 import { BoardIconPicker } from "./board-icon-picker";
 import { unwrapAction } from "@/lib/action-result";
@@ -95,7 +96,12 @@ export function BoardList({ boards }: { boards: Board[] }) {
         kicker="Tarefas"
         title="Kanban"
         description="Separe suas tarefas em colunas e acompanhe o progresso dos seus projetos com os boards."
-        actions={newButton()}
+        actions={
+          <>
+            <BoardTemplateButton />
+            {newButton()}
+          </>
+        }
       />
 
       {boards.length === 0 ? (

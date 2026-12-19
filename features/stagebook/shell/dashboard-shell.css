@@ -1,0 +1,93 @@
+/*
+  Shell do /dashboard (app/(protected)/dashboard/layout.tsx).
+
+  Por que a barra lateral (e a navbar) são `fixed` no desktop
+  --------------------------------------------
+  O drawer do daisyUI deixa a barra `sticky` dentro de um grid. Um elemento
+  sticky só gruda enquanto o pai (o grid) existe: quando uma página tem algo
+  mais alto do que o próprio conteúdo (altura fixa com overflow visível,
+  popover, quadro do Kanban etc.), o documento fica maior que o grid e a barra
+  sobe junto com a rolagem, deixando um vão em branco embaixo. Fixa, ela ocupa
+  sempre a altura da janela e o conteúdo só recebe um recuo da largura dela.
+
+  No celular nada muda: continua o drawer sobreposto do daisyUI.
+
+  Variáveis para as páginas
+  -------------------------
+    --dash-nav-h   altura da navbar do dashboard (min-h-14)
+    --dash-side-w  largura ocupada pela barra (0 no celular) — use em barras
+                   `fixed` de rodapé: left-[var(--dash-side-w)]
+
+  Utilitários
+  -----------
+    dash-screen   altura exata da área útil (janela − navbar): quadros,
+                  canvas, editores com rolagem interna
+    dash-fill     altura mínima da área útil: páginas que devem cobrir a tela
+    dash-sticky   gruda logo abaixo da navbar (top = --dash-nav-h)
+*/
+
+:root {
+  --dash-nav-h: 3.5rem;
+  --dash-side-w: 0px;
+}
+
+@utility dash-screen {
+  height: calc(100dvh - var(--dash-nav-h));
+}
+
+@utility dash-fill {
+  min-height: calc(100dvh - var(--dash-nav-h));
+}
+
+@utility dash-sticky {
+  position: sticky;
+  top: var(--dash-nav-h);
+}
+
+/*
+  Navbar fixa pelo mesmo motivo da barra: sticky dependeria da altura do
+  conteúdo. Começa onde a barra termina (--dash-side-w) e o conteúdo desce a
+  altura dela.
+*/
+.dash-shell > .drawer-content {
+  padding-top: var(--dash-nav-h);
+}
+.dash-shell > .drawer-content > .dash-topbar {
+  position: fixed;
+  top: 0;
+  inset-inline: var(--dash-side-w) 0;
+  width: auto;
+}
+
+@media (min-width: 64rem) {
+  .dash-shell {
+    --dash-side-w: 3.5rem; /* recolhida: lg:is-drawer-close:w-14 */
+  }
+  .dash-shell:has(> .drawer-toggle:checked) {
+    --dash-side-w: 16rem; /* expandida: lg:is-drawer-open:w-64 */
+  }
+
+  .dash-shell > .drawer-side {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .dash-shell > .drawer-content {
+    padding-inline-start: var(--dash-side-w);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dash-shell > .drawer-content {
+      transition: padding-inline-start 0.2s ease-out;
+    }
+    .dash-shell > .drawer-content > .dash-topbar {
+      transition: inset-inline-start 0.2s ease-out;
+    }
+    .dash-shell #lt-sidebar {
+      transition: width 0.2s ease-out;
+    }
+  }
+}

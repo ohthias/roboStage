@@ -31,6 +31,8 @@ import {
   Route,
   FlaskConical,
   Heading1,
+  Sparkles,
+  ImageIcon,
   Heading2,
   Heading3,
   Heading4,
@@ -52,12 +54,20 @@ import {
   SquareCheckBig,
   SquareFunction,
   Table2,
+  Activity,
+  Flag,
+  FolderKanban,
+  Network,
+  Paperclip,
+  Puzzle,
 } from "lucide-react";
 import { $insertLayout } from "./nodes/layout-nodes";
 import { OPEN_EMBED_PICKER_COMMAND } from "./plugins/embed-plugin";
 import { OPEN_EMOJI_PICKER_COMMAND } from "./plugins/emoji-plugin";
+import { OPEN_IMAGE_PICKER_COMMAND } from "./nodes/image-node";
+import { openBora } from "./bora/bora";
 import type { EmbedKind } from "./embeds/embed-types";
-import { $insertTemplateAt, TEMPLATES } from "./templates";
+import { $insertTemplateAt, TEMPLATES, type DocTemplate } from "./templates";
 import { DocIcon } from "./doc-icon";
 import { $getTopLevelBlock, $transformBlock, type BlockType } from "./block-utils";
 import { $insertCollapsible, type ToggleLevel } from "./nodes/collapsible-nodes";
@@ -106,12 +116,12 @@ function $placeBlock(node: LexicalNode) {
  * Todos os blocos que podem ser inseridos/convertidos. Usado pelo menu "/"
  * e pela paleta de comandos.
  */
-export function buildBlockCommands(editor: LexicalEditor): BlockCommand[] {
-  return createBlockCommandCatalog(editor);
+export function buildBlockCommands(editor: LexicalEditor, leagueTemplates: readonly DocTemplate[] = []): BlockCommand[] {
+  return createBlockCommandCatalog(editor, leagueTemplates);
 }
 
 /** Monta os grupos de comandos; a função pública acima mantém uma API estreita. */
-function createBlockCommandCatalog(editor: LexicalEditor): BlockCommand[] {
+function createBlockCommandCatalog(editor: LexicalEditor, leagueTemplates: readonly DocTemplate[]): BlockCommand[] {
   const transform = (type: BlockType) => () =>
     editor.update(() => {
       const top = $currentBlock();
@@ -141,11 +151,12 @@ function createBlockCommandCatalog(editor: LexicalEditor): BlockCommand[] {
 
   // Abre o seletor de itens (card, evento, gráfico, quadro). Guarda o bloco
   // atual: o foco sai do editor enquanto o diálogo está aberto.
-  const openEmbedPicker = (kind: EmbedKind) => () =>
+  const openEmbedPicker = (kind: EmbedKind, resourceKinds?: string[], pickerTitle?: string) => () =>
     editor.update(() => {
       const top = $currentBlock();
-      editor.dispatchCommand(OPEN_EMBED_PICKER_COMMAND, { kind, anchorKey: top?.getKey() ?? null });
+      editor.dispatchCommand(OPEN_EMBED_PICKER_COMMAND, { kind, anchorKey: top?.getKey() ?? null, resourceKinds, pickerTitle });
     });
+  const engrena = (kinds: string[], title: string) => openEmbedPicker("engrena-block", kinds, title);
 
   const basics: BlockCommand[] = [
     { id: "paragraph", title: "Texto", description: "Parágrafo de texto simples", icon: <Pilcrow size={18} />, keywords: ["paragrafo", "texto", "text", "p"], group: "Blocos básicos", run: transform("paragraph") },
@@ -161,6 +172,7 @@ function createBlockCommandCatalog(editor: LexicalEditor): BlockCommand[] {
     { id: "toggle", title: "Bloco recolhível", description: "Esconda conteúdo dentro de uma seta", icon: <ChevronRightSquare size={18} />, keywords: ["toggle", "recolhivel", "colapsar", "expandir", "sanfona", "details", "alternar"], group: "Blocos básicos", hint: ">", run: insertToggle("p") },
     { id: "quote", title: "Citação", description: "Destaque uma citação", icon: <Quote size={18} />, keywords: ["quote", "citacao", "blockquote"], group: "Blocos básicos", hint: '"', run: transform("quote") },
     { id: "code", title: "Código", description: "Bloco de código", icon: <Code2 size={18} />, keywords: ["code", "codigo", "snippet", "pre"], group: "Blocos básicos", hint: "```", run: transform("code") },
+    { id: "image", title: "Imagem", description: "Envie do computador ou cole um link", icon: <ImageIcon size={18} />, keywords: ["imagem", "image", "foto", "figura", "picture", "img", "upload", "print"], group: "Blocos básicos", run: () => editor.dispatchCommand(OPEN_IMAGE_PICKER_COMMAND, undefined) },
     { id: "columns-2", title: "2 colunas", description: "Seção com duas colunas lado a lado", icon: <Columns2 size={18} />, keywords: ["colunas", "coluna", "columns", "duas", "2", "layout", "secao"], group: "Blocos básicos", run: insertColumns(2) },
     { id: "columns-3", title: "3 colunas", description: "Seção com três colunas lado a lado", icon: <Columns3 size={18} />, keywords: ["colunas", "coluna", "columns", "tres", "3", "layout", "secao"], group: "Blocos básicos", run: insertColumns(3) },
     { id: "columns-4", title: "4 colunas", description: "Seção com quatro colunas lado a lado", icon: <Columns4 size={18} />, keywords: ["colunas", "coluna", "columns", "quatro", "4", "layout", "secao", "grade"], group: "Blocos básicos", run: insertColumns(4) },
@@ -188,6 +200,7 @@ function createBlockCommandCatalog(editor: LexicalEditor): BlockCommand[] {
   ];
 
   const advanced: BlockCommand[] = [
+    { id: "bora", title: "Bora!", description: "Apresentação, portfólio ou relatório a partir desta página (em breve)", icon: <Sparkles size={18} />, keywords: ["bora", "ia", "apresentacao", "slides", "portfolio", "relatorio", "resumo", "gerar", "ai"], group: "Avançado", run: () => openBora() },
     { id: "toc", title: "Sumário", description: "Índice com os títulos da página", icon: <ListTree size={18} />, keywords: ["sumario", "indice", "toc", "table of contents", "conteudo", "navegacao"], group: "Avançado", run: () => editor.update(() => $placeBlock($createTocNode())) },
     { id: "equation", title: "Equação", description: "Fórmula em bloco (LaTeX)", icon: <SquareFunction size={18} />, keywords: ["equacao", "formula", "math", "matematica", "latex", "katex", "tex"], group: "Avançado", hint: "$$", run: () => editor.update(() => $placeBlock($createEquationNode("", false))) },
     {
@@ -241,16 +254,26 @@ function createBlockCommandCatalog(editor: LexicalEditor): BlockCommand[] {
     { id: "embed-labtest", title: "Gráfico do LabTest", description: "Gráfico dos resultados de um teste do LabTest", icon: <FlaskConical size={18} />, keywords: ["grafico", "labtest", "teste", "resultado", "chart", "competitivo", "runs", "calibrabot"], group: "Integrações", run: openEmbedPicker("labtest-chart") },
     { id: "embed-thinklab", title: "Quadro do ThinkLab", description: "Miniatura de um quadro do ThinkLab", icon: <Shapes size={18} />, keywords: ["thinklab", "quadro", "miniatura", "diagrama", "whiteboard", "board", "ideia"], group: "Integrações", run: openEmbedPicker("thinklab-board") },
     { id: "embed-photo", title: "Foto do robô", description: "Imagem de uma versão do robô do caderno QuickBrick", icon: <Camera size={18} />, keywords: ["foto", "imagem", "robo", "robot", "quickbrick", "versao", "caderno", "image"], group: "Integrações", run: openEmbedPicker("quickbrick-photo") },
+    { id: "engrena-test", title: "Resultados do LabTest", description: "Execuções, última rodada e conclusões de um teste", icon: <FlaskConical size={18} />, keywords: ["labtest", "teste", "resultado", "conclusao", "execucoes"], group: "Engrena", run: engrena(["test"], "Resultados de um teste") },
+    { id: "engrena-goal", title: "Meta", description: "Meta com critérios e progresso, sempre atualizada", icon: <Flag size={18} />, keywords: ["meta", "marco", "milestone", "objetivo", "progresso"], group: "Engrena", run: engrena(["milestone"], "Inserir meta") },
+    { id: "engrena-project", title: "Projeto", description: "Resumo do projeto: status, objetivos e recursos", icon: <FolderKanban size={18} />, keywords: ["projeto", "project", "objetivos"], group: "Engrena", run: engrena(["project"], "Inserir projeto") },
+    { id: "engrena-cycle", title: "Ciclo", description: "Período, objetivo e progresso das tarefas do ciclo", icon: <RefreshCcw size={18} />, keywords: ["ciclo", "sprint", "periodo", "semana"], group: "Engrena", run: engrena(["cycle"], "Inserir ciclo") },
+    { id: "engrena-decision", title: "Registro de decisão", description: "Decisão, justificativa e alternativas", icon: <Gavel size={18} />, keywords: ["decisao", "decision", "registro", "justificativa", "adr"], group: "Engrena", run: engrena(["decision"], "Inserir decisão") },
+    { id: "engrena-asset", title: "Arquivo do Acervo", description: "Imagem, PDF, código, CAD ou dados com prévia", icon: <Paperclip size={18} />, keywords: ["arquivo", "acervo", "evidencia", "pdf", "imagem", "anexo", "file"], group: "Engrena", run: engrena(["asset"], "Inserir arquivo") },
+    { id: "engrena-anatix", title: "Sessão do Anatix", description: "Telemetria: robô, quadros e duração da sessão", icon: <Activity size={18} />, keywords: ["anatix", "telemetria", "sensor", "sessao", "dados"], group: "Engrena", run: engrena(["anatix"], "Inserir sessão do Anatix") },
+    { id: "engrena-any", title: "Qualquer recurso", description: "Página, tarefa, evento, diário, quadro… como bloco vivo", icon: <Puzzle size={18} />, keywords: ["recurso", "bloco", "conectado", "vivo", "engrena"], group: "Engrena", run: engrena(["document", "journal", "card", "board", "event", "thinklab", "quickbrick", "folder"], "Inserir recurso conectado") },
+    { id: "engrena-related", title: "Documentos relacionados", description: "Lista viva das conexões da Trama desta página", icon: <Network size={18} />, keywords: ["relacionados", "trama", "conexoes", "links", "backlinks", "related"], group: "Engrena", run: openEmbedPicker("engrena-related") },
     { id: "embed-diagram", title: "Diagrama do QuickBrick", description: "Estratégia, SWOT, riscos, missões ou mapa de calor como imagem", icon: <MapIcon size={18} />, keywords: ["diagrama", "quickbrick", "estrategia", "swot", "risco", "missoes", "heatmap", "calor", "imagem", "mesa"], group: "Integrações", run: openEmbedPicker("quickbrick-diagram") },
   ];
 
-  const layouts: BlockCommand[] = TEMPLATES.map((tpl) => ({
+  // Modelos das ligas ativas (um grupo por liga) antes dos layouts gerais.
+  const layouts: BlockCommand[] = [...leagueTemplates, ...TEMPLATES].map((tpl) => ({
     id: `template-${tpl.id}`,
     title: tpl.title,
     description: tpl.description,
     icon: <DocIcon value={tpl.emoji} size={20} fallback={null} />,
-    keywords: ["layout", "modelo", "template", "pronto", tpl.id],
-    group: "Layouts prontos",
+    keywords: ["layout", "modelo", "template", "pronto", tpl.id, ...(tpl.group ? ["competição", "liga"] : []), ...(tpl.keywords ?? [])],
+    group: tpl.group ? `Modelos · ${tpl.group}` : "Layouts prontos",
     run: () =>
       editor.update(() => {
         const selection = $getSelection();

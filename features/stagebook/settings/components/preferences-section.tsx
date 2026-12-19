@@ -2,12 +2,32 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, Feather, Gauge, Lock, PanelLeftClose, PanelLeftOpen, Radio, Sparkles } from "lucide-react";
+import {
+  ChartNoAxesCombined,
+  ExternalLink,
+  Feather,
+  Gauge,
+  GraduationCap,
+  LayoutDashboard,
+  Lock,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Puzzle,
+  Radio,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
 import type { UserPreferences } from "@/features/stagebook/types/preferences";
 import { Segmented } from "@/components/stage/tool/Tool";
-import { getPerfPreference, isLowPower, setPerfPreference, type PerfPreference } from "@/components/stage/core/Perf";
+import {
+  getPerfPreference,
+  isLowPower,
+  setPerfPreference,
+  type PerfPreference,
+} from "@/components/stage/core/Perf";
 import { FieldRow, SettingsGroup, ToggleField } from "./settings-card";
 
 /** Salva na hora (otimista, desfaz se o servidor recusar). */
@@ -40,25 +60,50 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
 
   return (
     <div className="space-y-8">
-      <SettingsGroup title="Interface" description="Posição e comportamento dos menus e painéis no computador.">
-        <FieldRow title="Menu lateral" description="Como o menu aparece ao abrir o RoboStage.">
+      <SettingsGroup
+        title="Interface"
+        description="Posição e comportamento dos menus e painéis no computador."
+      >
+        <FieldRow
+          title="Menu lateral"
+          description="Como o menu aparece ao abrir o RoboStage."
+        >
           <Segmented<"expanded" | "icons">
             label="Posição do menu lateral"
             value={prefs.sidebarExpanded ? "expanded" : "icons"}
             onChange={(v) =>
               !isPending &&
-              change({ sidebarExpanded: v === "expanded" }, v === "expanded" ? "Menu lateral expandido." : "Menu lateral recolhido.")
+              change(
+                { sidebarExpanded: v === "expanded" },
+                v === "expanded"
+                  ? "Menu lateral expandido."
+                  : "Menu lateral recolhido.",
+              )
             }
             options={[
-              { value: "expanded", label: "Expandido", icon: <PanelLeftOpen />, disabled: isPending },
-              { value: "icons", label: "Só ícones", icon: <PanelLeftClose />, disabled: isPending },
+              {
+                value: "expanded",
+                label: "Expandido",
+                icon: <PanelLeftOpen />,
+                disabled: isPending,
+              },
+              {
+                value: "icons",
+                label: "Só ícones",
+                icon: <PanelLeftClose />,
+                disabled: isPending,
+              },
             ]}
           />
         </FieldRow>
 
         <FieldRow
           title="Travar painéis e menus"
-          badge={prefs.layoutLocked && <Lock size={12} className="text-base-content/50" />}
+          badge={
+            prefs.layoutLocked && (
+              <Lock size={12} className="text-base-content/50" />
+            )
+          }
           description="O menu deixa de expandir/recolher e painéis não podem ser movidos por engano."
         >
           <ToggleField
@@ -66,13 +111,23 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
             hint="Útil em telas compartilhadas no box da equipe."
             checked={prefs.layoutLocked}
             disabled={isPending}
-            onChange={(v) => change({ layoutLocked: v }, v ? "Painéis e menus travados." : "Painéis e menus destravados.")}
+            onChange={(v) =>
+              change(
+                { layoutLocked: v },
+                v
+                  ? "Painéis e menus travados."
+                  : "Painéis e menus destravados.",
+              )
+            }
           />
         </FieldRow>
         <PerformanceField />
       </SettingsGroup>
 
-      <SettingsGroup title="Equipes e privacidade" description="Quem pode te adicionar a equipes.">
+      <SettingsGroup
+        title="Equipes e privacidade"
+        description="Quem pode te adicionar a equipes."
+      >
         <FieldRow
           title="Convites de equipe"
           description="Desativado, ninguém te convida — nem pelo e-mail. Equipes de que você já faz parte não mudam."
@@ -82,7 +137,12 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
             checked={prefs.allowTeamInvites}
             disabled={isPending}
             onChange={(v) =>
-              change({ allowTeamInvites: v }, v ? "Você pode receber convites de equipe." : "Convites de equipe bloqueados.")
+              change(
+                { allowTeamInvites: v },
+                v
+                  ? "Você pode receber convites de equipe."
+                  : "Convites de equipe bloqueados.",
+              )
             }
           />
         </FieldRow>
@@ -142,16 +202,89 @@ function PerformanceField() {
   );
 }
 
-/** Integrações: por enquanto o ShowLive (eventos e placares ao vivo). */
-export function IntegrationsSection({ initial, showliveUrl }: { initial: UserPreferences; showliveUrl: string }) {
+/** Integrações e extensões do ecossistema RoboStage. */
+
+const upcomingIntegrations = [
+  {
+    id: "bora",
+    title: "Bora!",
+    icon: LayoutDashboard,
+    description:
+      "Espaço de criação, organização e produtividade colaborativa integrado ao Engrena.",
+    detail:
+      "Crie apresentações, documentos e páginas interativas, acompanhe metas, visualize kanbans e conecte informações das ferramentas do RoboStage.",
+  },
+  {
+    id: "encaixa",
+    title: "Encaixa!",
+    icon: Puzzle,
+    description:
+      "Central de plugins e extensões criados pela comunidade para expandir o ecossistema RoboStage.",
+    detail:
+      "Desenvolva, publique, descubra e instale novas funcionalidades, personalize suas ferramentas e compartilhe suas criações com a comunidade.",
+  },
+  {
+    id: "gaveta",
+    title: "Gaveta",
+    icon: Package,
+    description:
+      "Gerenciamento de peças, componentes, ferramentas e equipamentos de robótica da sua equipe.",
+    detail:
+      "Organize seu inventário, acompanhe empréstimos, manutenção e reposição de componentes.",
+  },
+    {
+    id: "openlab",
+    title: "OpenLab",
+    icon: GraduationCap,
+    description:
+      "Ambiente de ensino e aprendizagem voltado à robótica, programação e desenvolvimento de equipes.",
+    detail:
+      "Crie trilhas de aprendizagem, atividades, desafios e acompanhe o desenvolvimento dos integrantes.",
+  },
+  {
+    id: "stage-dev",
+    title: "Stage.dev",
+    icon: Terminal,
+    description:
+      "Ambiente para desenvolvedores criarem extensões, automações e aplicações integradas ao ecossistema RoboStage.",
+    detail: "Acesse APIs, SDKs, webhooks e ferramentas de desenvolvimento.",
+  },
+  {
+    id: "stage-data",
+    title: "Stage.data",
+    icon: ChartNoAxesCombined,
+    description:
+      "Central de dados e inteligência de desempenho integrada às ferramentas do RoboStage.",
+    detail:
+      "Explore indicadores, compare resultados e transforme dados de testes e competições em análises.",
+  },
+];
+
+export function IntegrationsSection({
+  initial,
+  showliveUrl,
+}: {
+  initial: UserPreferences;
+  showliveUrl: string;
+}) {
   const { prefs, change, isPending } = usePreferences(initial);
   const on = prefs.showliveEnabled;
 
   return (
-    <SettingsGroup title="Integrações" description="Ferramentas do ecossistema RoboStage que você pode ligar na sua conta.">
+    <SettingsGroup
+      title="Integrações"
+      description="Conecte ferramentas e amplie as possibilidades da sua conta com o ecossistema RoboStage."
+    >
+      {/* ShowLive */}
       <FieldRow
         title="ShowLive"
-        badge={on && <span className="badge badge-success badge-soft badge-sm">Ativo</span>}
+        badge={
+          on && (
+            <span className="badge badge-success badge-soft badge-sm">
+              Ativo
+            </span>
+          )
+        }
         description="Placar ao vivo, telão, mesas de arbitragem e avaliação por rubricas para os seus eventos. Usa a mesma conta do RoboStage."
       >
         <div
@@ -161,25 +294,38 @@ export function IntegrationsSection({ initial, showliveUrl }: { initial: UserPre
         >
           <span
             className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-              on ? "bg-primary text-primary-content" : "bg-base-200 text-base-content/50"
+              on
+                ? "bg-primary text-primary-content"
+                : "bg-base-200 text-base-content/50"
             }`}
           >
             <Radio size={20} />
           </span>
+
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{on ? "ShowLive ativado" : "Ativar o ShowLive"}</p>
+            <p className="text-sm font-semibold">
+              {on ? "ShowLive ativado" : "Ativar o ShowLive"}
+            </p>
+
             <p className="mt-0.5 text-xs leading-5 text-base-content/55">
               {on
                 ? "O ShowLive aparece no menu do painel. Desligar não apaga seus eventos."
                 : "Adiciona o ShowLive ao menu do painel para criar e acompanhar eventos."}
             </p>
           </div>
+
           <div className="flex shrink-0 items-center gap-3">
             {on && (
-              <a href={showliveUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm gap-2">
+              <a
+                href={showliveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline btn-sm gap-2"
+              >
                 Abrir <ExternalLink size={13} />
               </a>
             )}
+
             <input
               type="checkbox"
               className="toggle toggle-primary"
@@ -187,12 +333,61 @@ export function IntegrationsSection({ initial, showliveUrl }: { initial: UserPre
               disabled={isPending}
               aria-label="Ativar ShowLive"
               onChange={(e) =>
-                change({ showliveEnabled: e.target.checked }, e.target.checked ? "ShowLive ativado." : "ShowLive desativado.")
+                change(
+                  { showliveEnabled: e.target.checked },
+                  e.target.checked
+                    ? "ShowLive ativado."
+                    : "ShowLive desativado.",
+                )
               }
             />
           </div>
         </div>
       </FieldRow>
+
+      {/* Próximas integrações */}
+      {upcomingIntegrations.map((integration) => {
+        const Icon = integration.icon;
+
+        return (
+          <FieldRow
+            key={integration.id}
+            title={integration.title}
+            badge={
+              <span className="badge badge-warning badge-soft badge-sm">
+                Em breve
+              </span>
+            }
+            description={integration.description}
+          >
+            <div className="flex flex-col gap-4 rounded-box border border-dashed border-base-300 bg-base-200/30 p-4 sm:flex-row sm:items-center">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-base-200 text-base-content/50">
+                <Icon size={20} />
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-base-content/70">
+                  Ainda não disponível
+                </p>
+
+                <p className="mt-0.5 text-xs leading-5 text-base-content/55">
+                  {integration.detail}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-primary"
+                  checked={false}
+                  disabled
+                  aria-label={`${integration.title} ainda não disponível`}
+                />
+              </div>
+            </div>
+          </FieldRow>
+        );
+      })}
     </SettingsGroup>
   );
 }

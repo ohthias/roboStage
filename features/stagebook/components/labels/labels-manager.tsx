@@ -359,7 +359,7 @@ function LabelForm({
 /**
  * Gestão central das tags e metas do espaço atual, com a Stage UI. É a mesma
  * lista usada por todas as ferramentas, inclusive o Diário. O cabeçalho da
- * página fica em `/dashboard/labels`; aqui ficam o guia, o formulário e as listas.
+ * página fica na aba “Tags e metas” das configurações (`/dashboard/settings?tab=tags`); aqui ficam o guia, o formulário e as listas.
  */
 export function LabelsManager({
   initialTags,

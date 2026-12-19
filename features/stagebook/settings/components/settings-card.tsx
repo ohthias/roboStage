@@ -197,3 +197,34 @@ export function SettingsIntro({
     </div>
   );
 }
+
+/** Número de resumo no padrão do HeaderStat da Stage UI (o primeiro vai cheio). */
+export function SettingsStat({
+  icon,
+  label,
+  value,
+  hint,
+  filled,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  hint: string;
+  filled?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-tl-2xl rounded-br-2xl border px-5 py-4",
+        filled ? "stage-noise stage-shadow border-transparent bg-primary text-primary-content" : "border-base-300 bg-base-100",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="stage-label opacity-70">{label}</p>
+        <span className={filled ? "opacity-80" : "text-primary"}>{icon}</span>
+      </div>
+      <p className="mt-2 text-3xl font-black leading-none tracking-tight">{value}</p>
+      <p className={cn("mt-1.5 text-xs", filled ? "opacity-75" : "text-base-content/55")}>{hint}</p>
+    </div>
+  );
+}

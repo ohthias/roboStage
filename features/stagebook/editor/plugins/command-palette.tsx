@@ -65,6 +65,15 @@ export function CommandPalette({
   /** Busca no texto de todas as páginas do espaço. */
   onSearch?: (query: string) => Promise<PaletteSearchHit[]>;
 }) {
+  // Enquanto o editor está aberto, Ctrl/Cmd + K é dele: a busca global do
+  // Engrena (features/engrena/shared/components/engrena-search.tsx) cede a vez.
+  useEffect(() => {
+    document.body.dataset.localPalette = "1";
+    return () => {
+      delete document.body.dataset.localPalette;
+    };
+  }, []);
+
   // Atalhos globais.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

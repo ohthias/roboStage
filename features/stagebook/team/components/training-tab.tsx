@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, ChevronRight, Loader2, MapPin, Play, Plus, Timer, Users } from "lucide-react";
+import { CalendarClock, ChevronRight, ListChecks, Loader2, Play, Plus, Timer } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { createTrainingSession } from "@/features/stagebook/actions/training";
 import type { TeamRole } from "@/features/stagebook/lib/team-permissions";
@@ -15,38 +15,92 @@ import {
   type TrainingSessionListItem,
 } from "@/features/stagebook/types/training";
 import { Modal } from "@/features/stagebook/components/modal";
+import { useClientToday } from "@/features/stagebook/journal/hooks/use-client-value";
 
-const KIND_BADGE: Record<string, string> = {
-  treino: "badge-ghost",
-  simulado: "badge-info badge-soft",
-  competicao: "badge-secondary badge-soft",
+/** Cor do tipo de sessão (pontinho e rótulo). */
+const KIND_TONE: Record<string, string> = {
+  treino: "bg-base-content/40",
+  simulado: "bg-info",
+  competicao: "bg-secondary",
 };
 
-const fmtWhen = (iso: string) =>
-  new Date(iso)
-    .toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
-    .replace(/\./g, "");
-
+const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const fmtNum = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const monthKey = (iso: string) => iso.slice(0, 7);
+const monthLabel = (iso: string) => {
+  const label = new Date(iso).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+const DAY = 86_400_000;
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** "hoje", "amanhã", "sábado", "24 dez"… */
+function relDay(iso: string): string {
+  const n = Math.round((startOfDay(new Date(iso)) - startOfDay(new Date())) / DAY);
+  if (n === 0) return "hoje";
+  if (n === 1) return "amanhã";
+  if (n === -1) return "ontem";
+  if (n > 1 && n < 7) return new Date(iso).toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "");
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(/\./g, "");
+}
+
+const fmtDuration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${min} min`);
+const plural = (n: number, one: string, many: string) => `${fmtNum(n)} ${n === 1 ? one : many}`;
 
 /** Resumo de uma linha de uma sessão encerrada. */
 function summaryLine(s: TrainingSessionListItem): string {
   const sum = s.summary;
   const parts: string[] = [];
-  if (typeof sum.durationMin === "number") parts.push(`${sum.durationMin} min`);
-  parts.push(`${sum.attendees ?? s.attendeeCount} ${(sum.attendees ?? s.attendeeCount) === 1 ? "presente" : "presentes"}`);
-  parts.push(`${sum.executions ?? s.executionCount} ${(sum.executions ?? s.executionCount) === 1 ? "execução" : "execuções"}`);
+  if (typeof sum.durationMin === "number") parts.push(fmtDuration(sum.durationMin));
+  parts.push(plural(sum.attendees ?? s.attendeeCount, "presente", "presentes"));
+  parts.push(plural(sum.executions ?? s.executionCount, "execução", "execuções"));
   const top = sum.tests?.find((t) => t.best !== null);
   if (top && top.best !== null) parts.push(`${top.name}: melhor ${fmtNum(top.best)}`);
   return parts.join(" · ");
+}
+
+/** Bloquinho de data: dia do mês + mês abreviado (ou um ícone, sem data). */
+function DateChip({ iso, tone = "neutral" }: { iso: string | null; tone?: "neutral" | "live" }) {
+  if (!iso) {
+    return (
+      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-base-200 text-base-content/40">
+        <CalendarClock size={16} />
+      </span>
+    );
+  }
+  const d = new Date(iso);
+  return (
+    <span
+      suppressHydrationWarning
+      className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-lg leading-none ${
+        tone === "live" ? "bg-success/15 text-success" : "bg-base-200 text-base-content/55"
+      }`}
+    >
+      <span className="text-[15px] font-bold text-base-content">{d.getDate()}</span>
+      <span className="mt-0.5 text-[9px] uppercase tracking-wide">
+        {d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}
+      </span>
+    </span>
+  );
+}
+
+/** Tipo da sessão: pontinho colorido + rótulo. */
+function KindTag({ kind }: { kind: string }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-base-content/55">
+      <span className={`size-1.5 rounded-full ${KIND_TONE[kind] ?? KIND_TONE.treino}`} />
+      {sessionKindLabel(kind as SessionKind)}
+    </span>
+  );
 }
 
 type Draft = { title: string; kind: SessionKind; scheduledFor: string; location: string; notes: string };
 const EMPTY: Draft = { title: "", kind: "treino", scheduledFor: "", location: "", notes: "" };
 
 /**
- * Aba "Treinos": sessões em andamento no topo, depois as planejadas e as
- * encerradas (com o resumo em uma linha). Qualquer membro cria e conduz.
+ * Aba "Treinos", numa linha do tempo: a sessão em andamento em destaque, o
+ * ritmo dos últimos 30 dias, as próximas (por data) e o histórico por mês.
+ * Qualquer membro cria e conduz.
  */
 export function TrainingTab({
   teamId,
@@ -60,6 +114,7 @@ export function TrainingTab({
   const router = useRouter();
   const { addToast } = useToast();
   const [isPending, startTransition] = useTransition();
+  const today = useClientToday();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,83 +152,68 @@ export function TrainingTab({
     });
   }
 
+  // Últimos 30 dias (sessões encerradas): o ritmo da equipe numa faixa.
+  // `today` só existe no navegador (no servidor a faixa sai vazia e se completa ao hidratar).
+  const since = today ? new Date(`${today}T00:00:00`).getTime() - 29 * DAY : Infinity;
+  const recent = ended.filter((s) => new Date(s.endedAt ?? s.startedAt ?? 0).getTime() >= since);
+  const minutes = recent.reduce((n, s) => n + (s.summary.durationMin ?? 0), 0);
+  const execs = recent.reduce((n, s) => n + (s.summary.executions ?? s.executionCount), 0);
+  const avgPresent = recent.length ? recent.reduce((n, s) => n + (s.summary.attendees ?? s.attendeeCount), 0) / recent.length : 0;
+  const stats = [
+    { label: "Sessões", value: fmtNum(recent.length) },
+    { label: "Tempo treinado", value: minutes ? fmtDuration(minutes) : "—" },
+    { label: "Execuções", value: fmtNum(execs) },
+    { label: "Presentes por sessão", value: recent.length ? fmtNum(Math.round(avgPresent * 10) / 10) : "—" },
+  ];
+
+  // Próximas por data (as sem data por último); histórico por mês, mais recente primeiro.
+  const upcoming = [...planned].sort((a, b) => (a.scheduledFor ?? "9999").localeCompare(b.scheduledFor ?? "9999"));
+  const history = [...ended].sort((a, b) => (b.startedAt ?? b.endedAt ?? "").localeCompare(a.startedAt ?? a.endedAt ?? ""));
+  const months: { key: string; label: string; items: TrainingSessionListItem[] }[] = [];
+  for (const s of history) {
+    const when = s.startedAt ?? s.endedAt;
+    const key = when ? monthKey(when) : "sem-data";
+    let m = months.find((x) => x.key === key);
+    if (!m) months.push((m = { key, label: when ? monthLabel(when) : "Sem data", items: [] }));
+    m.items.push(s);
+  }
+
   function row(s: TrainingSessionListItem) {
-    const when = s.status === "planejada" ? s.scheduledFor : (s.startedAt ?? s.scheduledFor);
+    const when = s.status === "planejada" ? s.scheduledFor : (s.startedAt ?? s.endedAt ?? s.scheduledFor);
     return (
       <li key={s.id}>
-        <Link href={`${base}/${s.id}`} className="flex items-center gap-3 px-1 py-3 hover:text-primary">
-          <span
-            className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
-              s.status === "em_andamento" ? "bg-success/15 text-success" : "bg-base-200 text-base-content/55"
-            }`}
-          >
-            {s.status === "em_andamento" ? <Play size={15} /> : <Timer size={15} />}
-          </span>
+        <Link href={`${base}/${s.id}`} className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-base-200/50">
+          <DateChip iso={when} />
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-              <span className="truncate">{s.title}</span>
-              <span className={`badge badge-xs ${KIND_BADGE[s.kind] ?? "badge-ghost"}`}>{sessionKindLabel(s.kind)}</span>
-              {s.status === "planejada" && s.rosterPublishedAt && (
-                <span className="badge badge-xs badge-success badge-soft">Escala publicada</span>
-              )}
+            <p className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-semibold">{s.title}</span>
+              <KindTag kind={s.kind} />
             </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-base-content/50" suppressHydrationWarning>
-              {s.status === "encerrada" ? (
-                <span>{summaryLine(s)}</span>
-              ) : (
-                <>
-                  {when && (
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarClock size={11} /> {fmtWhen(when)}
-                    </span>
-                  )}
-                  {s.location && (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={11} /> {s.location}
-                    </span>
-                  )}
-                  {s.status === "em_andamento" && (
-                    <span className="inline-flex items-center gap-1">
-                      <Users size={11} /> {s.attendeeCount} · {s.executionCount}{" "}
-                      {s.executionCount === 1 ? "execução" : "execuções"}
-                    </span>
-                  )}
-                </>
-              )}
-              {s.status === "encerrada" && s.endedAt && <span>{fmtWhen(s.startedAt ?? s.endedAt)}</span>}
+            <p className="mt-0.5 truncate text-xs text-base-content/50" suppressHydrationWarning>
+              {s.status === "encerrada"
+                ? summaryLine(s)
+                : [when ? `${relDay(when)} às ${fmtTime(when)}` : "Sem data marcada", s.location].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <ChevronRight size={16} className="shrink-0 text-base-content/30" />
+          {s.status === "planejada" && s.rosterPublishedAt && (
+            <span className="hidden shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success sm:inline-flex">
+              <ListChecks size={11} /> Escala publicada
+            </span>
+          )}
+          <ChevronRight size={15} className="shrink-0 text-base-content/30 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </li>
     );
   }
 
-  function group(title: string, items: TrainingSessionListItem[], empty: string) {
-    return (
-      <div className="card border border-base-300 bg-base-100">
-        <div className="card-body gap-0 p-4">
-          <h3 className="text-sm font-semibold">
-            {title} <span className="badge badge-ghost badge-sm ml-1">{items.length}</span>
-          </h3>
-          {items.length === 0 ? (
-            <p className="py-4 text-sm text-base-content/50">{empty}</p>
-          ) : (
-            <ul className="divide-y divide-base-200">{items.map(row)}</ul>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <section>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Treinos e competições</h2>
-          <p className="max-w-xl text-sm text-base-content/60">
-            Com uma sessão em andamento, as execuções do LabTest e as conexões do Anatix da equipe são registradas
-            nela automaticamente.
+          <h2 className="text-lg font-semibold">Treinos</h2>
+          <p className="max-w-xl text-sm text-base-content/55">
+            Enquanto uma sessão está aberta, a presença, as execuções do LabTest e as conexões do Anatix da equipe ficam
+            registradas nela.
           </p>
         </div>
         <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
@@ -182,33 +222,100 @@ export function TrainingTab({
       </div>
 
       {sessions.length === 0 ? (
-        <div className="card border border-dashed border-base-300 bg-base-100">
-          <div className="card-body items-center py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Timer size={22} />
-            </span>
-            <h3 className="font-semibold">Nenhuma sessão ainda</h3>
-            <p className="max-w-sm text-sm text-base-content/55">
-              Inicie um treino para registrar presença, execuções e o desempenho de cada piloto — ou planeje uma
-              competição e monte a escala antes do dia.
-            </p>
-          </div>
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center">
+          <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary">
+            <Timer size={22} />
+          </span>
+          <h3 className="mt-3 font-semibold">Nenhuma sessão ainda</h3>
+          <p className="mt-1 max-w-sm text-sm text-base-content/55">
+            Inicie um treino agora para registrar presença e execuções, ou planeje um simulado ou competição e monte a
+            escala antes do dia.
+          </p>
+          <button type="button" className="btn btn-primary btn-sm mt-5 gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
+            <Plus size={15} /> Criar a primeira sessão
+          </button>
         </div>
       ) : (
-        <div className="space-y-4">
-          {active.length > 0 && (
-            <div className="card border border-success/40 bg-base-100">
-              <div className="card-body gap-0 p-4">
-                <h3 className="text-sm font-semibold text-success">Em andamento</h3>
-                <ul className="divide-y divide-base-200">{active.map(row)}</ul>
+        <>
+          {/* Em andamento */}
+          {active.map((s) => (
+            <Link
+              key={s.id}
+              href={`${base}/${s.id}`}
+              className="group flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-success/30 bg-success/5 p-4 transition-colors hover:bg-success/10"
+            >
+              <span className="relative flex size-2.5 shrink-0">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-success" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium text-success">{sessionKindLabel(s.kind)} em andamento</p>
+                <p className="truncate font-semibold">{s.title}</p>
+                <p className="text-xs text-base-content/55" suppressHydrationWarning>
+                  {[
+                    s.startedAt ? `desde ${fmtTime(s.startedAt)}` : null,
+                    plural(s.attendeeCount, "presente", "presentes"),
+                    plural(s.executionCount, "execução", "execuções"),
+                    s.location,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
               </div>
-            </div>
+              <span className="btn btn-success btn-sm gap-1.5">
+                <Play size={13} /> Entrar na sessão
+              </span>
+            </Link>
+          ))}
+
+          {/* Ritmo dos últimos 30 dias */}
+          {ended.length > 0 && (
+            <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-base-300/80 bg-base-100 sm:grid-cols-4">
+              {stats.map((st, i) => (
+                <div
+                  key={st.label}
+                  className={`border-base-200 px-4 py-3 ${i % 2 === 0 ? "border-r" : ""} ${i < 2 ? "max-sm:border-b" : ""} sm:border-r sm:last:border-r-0`}
+                >
+                  <dt className="truncate text-[11px] text-base-content/50">{st.label}</dt>
+                  <dd className="mt-0.5 text-lg font-bold tabular-nums">{st.value}</dd>
+                </div>
+              ))}
+              <p className="col-span-full border-t border-base-200 px-4 py-1.5 text-[11px] text-base-content/40">Últimos 30 dias</p>
+            </dl>
           )}
-          <div className="grid gap-4 lg:grid-cols-2">
-            {group("Planejadas", planned, "Nada planejado.")}
-            {group("Encerradas", ended, "Nenhuma sessão encerrada ainda.")}
-          </div>
-        </div>
+
+          {/* Próximas */}
+          <section className="overflow-hidden rounded-xl border border-base-300/80 bg-base-100">
+            <h3 className="px-4 pb-1.5 pt-3.5 text-sm font-semibold">
+              Próximas{upcoming.length ? <span className="font-normal text-base-content/45"> · {upcoming.length}</span> : null}
+            </h3>
+            {upcoming.length === 0 ? (
+              <p className="px-4 pb-4 text-sm text-base-content/50">
+                Nada planejado. Use “Nova sessão” para marcar um treino, simulado ou competição e montar a escala com antecedência.
+              </p>
+            ) : (
+              <ul className="divide-y divide-base-200 pb-1">{upcoming.map(row)}</ul>
+            )}
+          </section>
+
+          {/* Histórico por mês */}
+          {months.length > 0 && (
+            <section className="overflow-hidden rounded-xl border border-base-300/80 bg-base-100">
+              <h3 className="px-4 pb-1 pt-3.5 text-sm font-semibold">
+                Histórico<span className="font-normal text-base-content/45"> · {ended.length}</span>
+              </h3>
+              {months.map((m) => (
+                <div key={m.key}>
+                  <p className="px-4 pb-1 pt-3 text-[11px] font-medium text-base-content/45">
+                    {m.label} · {m.items.length}
+                  </p>
+                  <ul className="divide-y divide-base-200">{m.items.map(row)}</ul>
+                </div>
+              ))}
+              <div className="h-1" />
+            </section>
+          )}
+        </>
       )}
 
       <Modal open={draft !== null} onClose={close} title="Nova sessão" description="Visível para toda a equipe.">

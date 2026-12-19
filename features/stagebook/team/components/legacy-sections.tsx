@@ -142,7 +142,7 @@ export function LegacySections({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {sections.map((section, i) => {
         const Icon = SECTION_ICONS[section.kind];
         return (
@@ -150,14 +150,15 @@ export function LegacySections({
             key={section.id}
             title={section.title}
             icon={<Icon />}
+            className="group/section rounded-xl border-base-300/80"
             actions={
               canEdit ? (
-                <>
+                <span className="flex items-center gap-0.5 transition-opacity md:opacity-0 md:group-focus-within/section:opacity-100 md:group-hover/section:opacity-100">
                   <IconButton size="xs" label="Subir seção" icon={<ArrowUp />} disabled={i === 0} onClick={() => move(i, -1)} />
                   <IconButton size="xs" label="Descer seção" icon={<ArrowDown />} disabled={i === sections.length - 1} onClick={() => move(i, 1)} />
                   <IconButton size="xs" label={`Editar ${section.title}`} icon={<Pencil />} onClick={() => setEditing({ section, isNew: false })} />
                   <IconButton size="xs" label={`Excluir ${section.title}`} icon={<Trash2 />} className="hover:text-error" onClick={() => remove(section)} />
-                </>
+                </span>
               ) : undefined
             }
           >
@@ -170,7 +171,7 @@ export function LegacySections({
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-base-300 px-4 py-3 text-[13px] font-semibold text-base-content/60 transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-base-300 px-4 py-3 text-[13px] font-semibold text-base-content/60 transition-colors hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
         >
           <Plus size={15} />
           {sections.length ? "Adicionar seção" : "Documentar mais: placar, ficha técnica, projeto, links, avaliação…"}

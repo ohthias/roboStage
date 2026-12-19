@@ -101,38 +101,67 @@
   will-change: transform;
 }
 
-/* ---------- Código ---------- */
+/* ---------- Código ----------
+   Minimalista: fundo neutro que acompanha o tema, borda fina, numeração
+   discreta. Cores de sintaxe no estilo GitHub (claro e escuro). */
 .editor-code {
-  border: 1px solid rgb(255 255 255 / 0.08);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  --code-bg: color-mix(in oklab, var(--color-base-content) 4%, var(--color-base-100));
+  --code-border: color-mix(in oklab, var(--color-base-content) 9%, transparent);
+  --code-gutter: color-mix(in oklab, var(--color-base-content) 28%, transparent);
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  color: var(--color-base-content);
 }
 .editor-code::before {
   content: attr(data-gutter);
   position: absolute;
   left: 0;
-  top: 1rem;
-  width: 2.5rem;
-  padding-right: 0.75rem;
+  top: 0.75rem;
+  width: 2rem;
+  padding-right: 0.6rem;
   text-align: right;
   white-space: pre;
-  color: #6e7681;
+  font-size: 11.5px;
+  color: var(--code-gutter);
   user-select: none;
   pointer-events: none;
 }
 .editor-code::selection,
 .editor-code *::selection {
-  background: rgb(56 139 253 / 0.4);
+  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
 }
 
-::highlight(code-comment) { color: #8b949e; }
-::highlight(code-string) { color: #a5d6ff; }
-::highlight(code-number) { color: #79c0ff; }
-::highlight(code-keyword) { color: #ff7b72; }
-::highlight(code-function) { color: #d2a8ff; }
-::highlight(code-type) { color: #ffa657; }
-::highlight(code-property) { color: #7ee787; }
-::highlight(code-tag) { color: #7ee787; }
-::highlight(code-operator) { color: #ff9bce; }
+:root {
+  --tok-comment: #6e7781;
+  --tok-string: #0a3069;
+  --tok-number: #0550ae;
+  --tok-keyword: #cf222e;
+  --tok-function: #8250df;
+  --tok-type: #953800;
+  --tok-property: #116329;
+  --tok-operator: #cf222e;
+}
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    --tok-comment: light-dark(#6e7781, #8b949e);
+    --tok-string: light-dark(#0a3069, #a5d6ff);
+    --tok-number: light-dark(#0550ae, #79c0ff);
+    --tok-keyword: light-dark(#cf222e, #ff7b72);
+    --tok-function: light-dark(#8250df, #d2a8ff);
+    --tok-type: light-dark(#953800, #ffa657);
+    --tok-property: light-dark(#116329, #7ee787);
+    --tok-operator: light-dark(#cf222e, #ff9bce);
+  }
+}
+::highlight(code-comment) { color: var(--tok-comment, #6e7781); font-style: italic; }
+::highlight(code-string) { color: var(--tok-string, #0a3069); }
+::highlight(code-number) { color: var(--tok-number, #0550ae); }
+::highlight(code-keyword) { color: var(--tok-keyword, #cf222e); }
+::highlight(code-function) { color: var(--tok-function, #8250df); }
+::highlight(code-type) { color: var(--tok-type, #953800); }
+::highlight(code-property) { color: var(--tok-property, #116329); }
+::highlight(code-tag) { color: var(--tok-property, #116329); }
+::highlight(code-operator) { color: var(--tok-operator, #cf222e); }
 
 /* Cursor de redimensionar colunas */
 .col-resize-hover,

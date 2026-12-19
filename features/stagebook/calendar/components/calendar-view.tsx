@@ -17,6 +17,10 @@ import {
   Plus,
   Users,
   X,
+  List as ListIcon,
+  Repeat,
+  Bell,
+  Flag,
 } from "lucide-react";
 import { EventModal } from "./event-modal";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
@@ -44,9 +48,19 @@ export type CalendarEventClient = {
   /** Tags e milestone universais (mesmo catálogo de todas as ferramentas). */
   tags?: TagDTO[];
   milestone?: MilestoneDTO | null;
+  /** Engrena: série recorrente (início/fim da série), lembrete e categoria. */
+  recurrence?: unknown;
+  reminderMinutes?: number | null;
+  categoryId?: string | null;
+  seriesStartAt?: string;
+  seriesEndAt?: string | null;
+  occurrence?: boolean;
 };
 
-type View = "month" | "week" | "day";
+/** Prazo de outra ferramenta (tarefa, meta, ciclo): só aparece, não se edita aqui. */
+export type CalendarDeadline = { id: string; kind: "card" | "milestone" | "cycle"; title: string; at: string; href: string; context: string | null };
+
+type View = "month" | "week" | "day" | "agenda";
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -85,6 +99,8 @@ export function CalendarView({
   teams,
   selectedTeamIds,
   activeTeamId,
+  deadlines = [],
+  categories = [],
 }: {
   monthStart: string;
   gridStart: string;
@@ -93,6 +109,8 @@ export function CalendarView({
   teams: { id: string; name: string }[];
   selectedTeamIds: string[];
   activeTeamId: string | null;
+  deadlines?: CalendarDeadline[];
+  categories?: Array<{ id: string; name: string; color: string }>;
 }) {
   const router = useRouter();
   const month = dateFromKey(monthStart);
@@ -115,6 +133,31 @@ export function CalendarView({
     return () => document.removeEventListener("pointerdown", closeTeamsDropdown);
   }, []);
 
+  // Filtros por tipo/categoria e prazos de outras ferramentas (só na tela).
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [showDeadlines, setShowDeadlines] = useState(true);
+  const catColor = useMemo(() => new Map(categories.map((c) => [c.id, c.color])), [categories]);
+  const colorFor = (event: CalendarEventClient) =>
+    event.color || (event.categoryId ? catColor.get(event.categoryId) : undefined) || TYPE_COLOR[event.type] || TYPE_COLOR.outro;
+  const shows = (event: CalendarEventClient) => !hidden.includes(`type:${event.type}`) && !(event.categoryId && hidden.includes(`cat:${event.categoryId}`));
+  const shownEvents = useMemo(
+    () => events.filter((e) => !hidden.includes(`type:${e.type}`) && !(e.categoryId && hidden.includes(`cat:${e.categoryId}`))),
+    [events, hidden],
+  );
+  const deadlinesByDay = useMemo(() => {
+    const map = new Map<string, CalendarDeadline[]>();
+    if (!showDeadlines) return map;
+    for (const d of deadlines) {
+      const key = toDateKey(d.at);
+      map.set(key, [...(map.get(key) ?? []), d]);
+    }
+    return map;
+  }, [deadlines, showDeadlines]);
+  const toggleHidden = (key: string) => setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]));
+  /** Editar uma ocorrência edita a série: o modal recebe o início/fim da série. */
+  const seriesOf = (event: CalendarEventClient): CalendarEventClient =>
+    event.seriesStartAt ? { ...event, startAt: event.seriesStartAt, endAt: event.seriesEndAt ?? null } : event;
+
   const days = useMemo(() => {
     const start = dateFromKey(gridStart);
     return Array.from({ length: 42 }, (_, i) => {
@@ -126,7 +169,7 @@ export function CalendarView({
 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEventClient[]>();
-    for (const event of events) {
+    for (const event of shownEvents) {
       const startKey = toDateKey(event.startAt);
       const endKey = event.endAt ? toDateKey(event.endAt) : startKey;
       for (const day of days) {
@@ -137,10 +180,10 @@ export function CalendarView({
       }
     }
     return map;
-  }, [days, events]);
+  }, [days, shownEvents]);
 
   const agendaDateKey = selectedDate ?? todayKey;
-  const agendaEvents = selectedDate ? (eventsByDay.get(selectedDate) ?? []) : todayEvents;
+  const agendaEvents = selectedDate ? (eventsByDay.get(selectedDate) ?? []) : todayEvents.filter(shows);
   const viewAnchor = new Date(`${selectedDate ?? dateKey(month)}T12:00:00Z`);
   const weekStart = new Date(viewAnchor);
   weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
@@ -154,7 +197,7 @@ export function CalendarView({
   const canEdit = (event: CalendarEventClient) => !event.teamId || event.teamId === activeTeamId;
 
   function openEvent(event: CalendarEventClient) {
-    if (canEdit(event)) setModalState({ mode: "edit", event });
+    if (canEdit(event)) setModalState({ mode: "edit", event: seriesOf(event) });
   }
 
   function selectDay(key: string) {
@@ -181,6 +224,9 @@ export function CalendarView({
       next.setUTCMonth(next.getUTCMonth() + offset);
     } else if (calendarView === "week") {
       next.setUTCDate(next.getUTCDate() + offset * 7);
+    } else if (calendarView === "agenda") {
+      next.setUTCDate(1);
+      next.setUTCMonth(next.getUTCMonth() + offset);
     } else {
       next.setUTCDate(next.getUTCDate() + offset);
     }
@@ -199,7 +245,7 @@ export function CalendarView({
   }
 
   const periodLabel =
-    calendarView === "month"
+    calendarView === "month" || calendarView === "agenda"
       ? formatMonthLabel(month)
       : calendarView === "week"
         ? `${weekDays[0].getUTCDate()} – ${weekDays[6].getUTCDate()} de ${new Intl.DateTimeFormat("pt-BR", {
@@ -238,6 +284,7 @@ export function CalendarView({
             { value: "month", label: "Mês", icon: <CalendarDays /> },
             { value: "week", label: "Semana", icon: <CalendarRange /> },
             { value: "day", label: "Dia", icon: <CalendarClock /> },
+            { value: "agenda", label: "Agenda", icon: <ListIcon /> },
           ]}
         />
 
@@ -300,7 +347,15 @@ export function CalendarView({
 
       <div className={cn("flex items-start gap-5", isAgendaOpen && "flex-col xl:flex-row")}>
         <div className="min-w-0 flex-1">
-          {calendarView === "month" ? (
+          {calendarView === "agenda" ? (
+            <AgendaList
+              events={shownEvents}
+              deadlines={showDeadlines ? deadlines : []}
+              colorFor={colorFor}
+              canEdit={canEdit}
+              onOpen={openEvent}
+            />
+          ) : calendarView === "month" ? (
             <div className="overflow-hidden rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border border-base-300 bg-base-100">
               <div className="grid grid-cols-7">
                 {WEEKDAYS.map((day) => (
@@ -378,7 +433,7 @@ export function CalendarView({
 
                           return (
                             <button
-                              key={event.id}
+                              key={`${event.id}:${event.startAt}`}
                               type="button"
                               title={`${event.title} · ${timeLabel(event)}${canEdit(event) ? "" : " · só leitura"}`}
                               className={cn(
@@ -387,7 +442,7 @@ export function CalendarView({
                                 isLastSegment ? "rounded-r-[4px]" : "rounded-r-none",
                                 !canEdit(event) && "cursor-default opacity-80",
                               )}
-                              style={{ backgroundColor: colorOf(event) }}
+                              style={{ backgroundColor: colorFor(event) }}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openEvent(event);
@@ -403,6 +458,20 @@ export function CalendarView({
                         })}
                         {dayEvents.length > 3 && (
                           <span className="px-1 font-mono text-[10px] text-base-content/50">+{dayEvents.length - 3} mais</span>
+                        )}
+                        {(deadlinesByDay.get(key) ?? []).slice(0, 2).map((d) => (
+                          <a
+                            key={`${d.kind}:${d.id}`}
+                            href={d.href}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`${d.context ?? "Prazo"}: ${d.title}`}
+                            className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-1 truncate rounded-[4px] border border-dashed border-base-content/30 px-1.5 py-0.5 text-[10px] font-medium text-base-content/70 hover:border-primary hover:text-primary"
+                          >
+                            <Flag size={9} className="shrink-0" /> {d.title}
+                          </a>
+                        ))}
+                        {(deadlinesByDay.get(key)?.length ?? 0) > 2 && (
+                          <span className="px-1 font-mono text-[10px] text-base-content/45">+{(deadlinesByDay.get(key)?.length ?? 0) - 2} prazos</span>
                         )}
                       </div>
                     </div>
@@ -455,18 +524,18 @@ export function CalendarView({
                         />
                       </div>
                       <div className="flex flex-col gap-2">
-                        {dayEvents.length === 0 ? (
+                        {dayEvents.length === 0 && !(deadlinesByDay.get(key)?.length) ? (
                           <p className="py-8 text-center text-xs text-base-content/40">Nenhum evento</p>
                         ) : (
-                          dayEvents.map((event) => (
+                          [...dayEvents.map((event) => (
                             <button
-                              key={event.id}
+                              key={`${event.id}:${event.startAt}`}
                               type="button"
                               className={cn(
                                 "rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm p-2 text-left text-xs font-semibold text-white",
                                 !canEdit(event) && "cursor-default opacity-85",
                               )}
-                              style={{ backgroundColor: colorOf(event) }}
+                              style={{ backgroundColor: colorFor(event) }}
                               onClick={(clickEvent) => {
                                 clickEvent.stopPropagation();
                                 openEvent(event);
@@ -475,10 +544,26 @@ export function CalendarView({
                               <span className="flex items-center gap-1 truncate">
                                 {event.icon && <DocIcon value={event.icon} size={13} fallback={null} />}
                                 <span className="truncate">{event.title}</span>
+                                {Boolean(event.recurrence) && <Repeat size={10} className="shrink-0 opacity-80" aria-label="repete" />}
+                                {event.reminderMinutes != null && <Bell size={10} className="shrink-0 opacity-80" aria-label="com lembrete" />}
                               </span>
                               <span className="mt-1 block text-[10px] font-medium opacity-85">{timeLabel(event)}</span>
                             </button>
-                          ))
+                          )),
+                          ...(deadlinesByDay.get(key) ?? []).map((d) => (
+                            <a
+                              key={`${d.kind}:${d.id}`}
+                              href={d.href}
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-1.5 rounded-lg border border-dashed border-base-content/30 p-2 text-xs font-medium text-base-content/75 hover:border-primary hover:text-primary"
+                            >
+                              <Flag size={12} className="shrink-0" />
+                              <span className="min-w-0">
+                                <span className="block truncate">{d.title}</span>
+                                <span className="block text-[10px] opacity-70">{d.context}</span>
+                              </span>
+                            </a>
+                          ))]
                         )}
                       </div>
                     </div>
@@ -488,15 +573,43 @@ export function CalendarView({
             </div>
           )}
 
-          {/* Legenda dos tipos */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="stage-kicker text-base-content/40">/ Tipos</span>
-            {EVENT_TYPES.map((t) => (
-              <span key={t.value} className="flex items-center gap-1.5 text-xs text-base-content/60">
-                <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: TYPE_COLOR[t.value] }} />
-                {t.label}
-              </span>
-            ))}
+          {/* Legenda e filtros: clique num tipo ou categoria para esconder/mostrar. */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2" role="group" aria-label="Filtrar por tipo e categoria">
+            <span className="stage-kicker mr-1 text-base-content/40">/ Filtros</span>
+            {EVENT_TYPES.map((t) => {
+              const off = hidden.includes(`type:${t.value}`);
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  aria-pressed={!off}
+                  onClick={() => toggleHidden(`type:${t.value}`)}
+                  className={cn("flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs transition-opacity hover:bg-base-200", off ? "text-base-content/35 line-through" : "text-base-content/65")}
+                >
+                  <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: TYPE_COLOR[t.value] }} />
+                  {t.label}
+                </button>
+              );
+            })}
+            {categories.map((c) => {
+              const off = hidden.includes(`cat:${c.id}`);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={!off}
+                  onClick={() => toggleHidden(`cat:${c.id}`)}
+                  className={cn("flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs hover:bg-base-200", off ? "text-base-content/35 line-through" : "text-base-content/65")}
+                >
+                  <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color }} />
+                  {c.name}
+                </button>
+              );
+            })}
+            <label className="ml-2 flex cursor-pointer items-center gap-1.5 text-xs text-base-content/65">
+              <input type="checkbox" className="checkbox checkbox-xs" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
+              Prazos de tarefas, metas e ciclos
+            </label>
             <span className="text-[11px] text-base-content/45">· Dois cliques num dia criam um evento.</span>
           </div>
         </div>
@@ -540,7 +653,7 @@ export function CalendarView({
                   const editable = canEdit(event);
                   return (
                     <button
-                      key={event.id}
+                      key={`${event.id}:${event.startAt}`}
                       type="button"
                       className={cn(
                         "relative overflow-hidden rounded-tl-xl rounded-br-xl border border-base-300 p-3 pl-4 text-left transition-colors",
@@ -549,11 +662,11 @@ export function CalendarView({
                       onClick={() => {
                         if (editable) {
                           setIsAgendaOpen(false);
-                          setModalState({ mode: "edit", event });
+                          setModalState({ mode: "edit", event: seriesOf(event) });
                         }
                       }}
                     >
-                      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: colorOf(event) }} />
+                      <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: colorFor(event) }} />
                       <div className="flex items-start gap-3">
                         {event.icon && <DocIcon value={event.icon} size={20} fallback={null} className="shrink-0" />}
                         <span className="min-w-0 flex-1">
@@ -610,6 +723,75 @@ export function CalendarView({
           }}
         />
       )}
+    </div>
+  );
+}
+
+
+/** Visão "Agenda": lista contínua por dia, eventos e prazos juntos. */
+function AgendaList({
+  events,
+  deadlines,
+  colorFor,
+  canEdit,
+  onOpen,
+}: {
+  events: CalendarEventClient[];
+  deadlines: CalendarDeadline[];
+  colorFor: (e: CalendarEventClient) => string;
+  canEdit: (e: CalendarEventClient) => boolean;
+  onOpen: (e: CalendarEventClient) => void;
+}) {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  type Item = { key: string; at: string; event?: CalendarEventClient; deadline?: CalendarDeadline };
+  const items: Item[] = [
+    ...events.map((e) => ({ key: `e:${e.id}:${e.startAt}`, at: e.startAt, event: e })),
+    ...deadlines.map((d) => ({ key: `d:${d.kind}:${d.id}`, at: d.at, deadline: d })),
+  ]
+    .filter((i) => i.at.slice(0, 10) >= todayKey)
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const groups = new Map<string, Item[]>();
+  for (const i of items) groups.set(i.at.slice(0, 10), [...(groups.get(i.at.slice(0, 10)) ?? []), i]);
+  if (!items.length) {
+    return <ToolEmpty icon={<CalendarClock />} title="Nada daqui para a frente neste período" description="Avance o mês ou crie um evento." />;
+  }
+  return (
+    <div className="space-y-4 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border border-base-300 bg-base-100 p-4">
+      {[...groups.entries()].map(([day, list]) => (
+        <section key={day} aria-label={day}>
+          <h3 className={cn("mb-1.5 text-xs font-bold uppercase tracking-[0.1em]", day === todayKey ? "text-primary" : "text-base-content/50")}>
+            {new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${day}T12:00:00`))}
+          </h3>
+          <ul className="space-y-1">
+            {list.map((i) =>
+              i.event ? (
+                <li key={i.key}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(i.event!)}
+                    className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-base-200", !canEdit(i.event) && "cursor-default")}
+                  >
+                    <span className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: colorFor(i.event) }} />
+                    <span className="w-24 shrink-0 text-xs text-base-content/55">{timeLabel(i.event)}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{i.event.title}</span>
+                    {Boolean(i.event.recurrence) && <Repeat size={12} className="text-base-content/40" aria-label="repete" />}
+                    {i.event.location && <span className="hidden truncate text-xs text-base-content/50 sm:inline">{i.event.location}</span>}
+                  </button>
+                </li>
+              ) : (
+                <li key={i.key}>
+                  <a href={i.deadline!.href} className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-base-200">
+                    <span className="h-8 w-1 shrink-0 rounded-full border border-dashed border-base-content/40" />
+                    <span className="w-24 shrink-0 text-xs text-base-content/55">Prazo</span>
+                    <span className="min-w-0 flex-1 truncate">{i.deadline!.title}</span>
+                    <span className="text-xs text-base-content/45">{i.deadline!.context}</span>
+                  </a>
+                </li>
+              ),
+            )}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -37,6 +37,10 @@ export type JsonNode = {
   kind?: string;
   data?: Record<string, unknown>;
   active?: number;
+  src?: string | null;
+  assetId?: string | null;
+  alt?: string;
+  caption?: string;
   $?: Record<string, unknown>;
 };
 
@@ -64,6 +68,8 @@ const STEP_LABEL: Record<string, string> = { done: "Concluída", active: "Em and
 const CALLOUT_GFM: Record<string, string> = { info: "NOTE", alerta: "WARNING", fazer: "TIP" };
 
 const EMBED_LABEL: Record<string, string> = {
+  "engrena-block": "Recurso conectado",
+  "engrena-related": "Relacionados (Trama)",
   "kanban-card": "Card do Kanban",
   "calendar-event": "Evento do calendário",
   "labtest-chart": "Gráfico do LabTest",
@@ -73,6 +79,30 @@ const EMBED_LABEL: Record<string, string> = {
 };
 
 export type SyncedResolved = Record<string, { title: string; content: Record<string, unknown> | null }>;
+
+/**
+ * Endereço de cada imagem do Acervo para a exportação em andamento (id do
+ * arquivo → URL ou caminho). Sem entrada, a imagem sai como uma nota.
+ */
+export type ImagesResolved = Record<string, string>;
+let imagesForExport: ImagesResolved = {};
+
+/** Ids dos arquivos do Acervo usados em blocos de imagem da página. */
+export function collectImageAssetIds(state: unknown): string[] {
+  const out = new Set<string>();
+  const walk = (n: JsonNode) => {
+    if (n.type === "stagebook-image" && n.assetId) out.add(n.assetId);
+    n.children?.forEach(walk);
+  };
+  rootChildren(state).forEach(walk);
+  return [...out];
+}
+
+/** URL de uma imagem na exportação (externa, ou a resolvida do Acervo). */
+function imageUrl(node: JsonNode): string | null {
+  if (node.assetId) return imagesForExport[node.assetId] ?? null;
+  return node.src && /^https?:\/\//i.test(node.src) ? node.src : null;
+}
 
 /** Blocos sincronizados resolvidos para a exportação em andamento. */
 let syncedForExport: SyncedResolved = {};
@@ -153,7 +183,7 @@ function smartSummary(node: JsonNode): { heading: string; lines: Line[]; lists: 
       return { heading: S(d.title) || "Checklist de competição", lines, lists };
     }
     default:
-      return { heading: "Histórico de decisões", lines: [{ label: "Obs.", value: "lista viva — veja no Stagebook" }], lists };
+      return { heading: "Histórico de decisões", lines: [{ label: "Obs.", value: "lista viva — veja no Engrena" }], lists };
   }
 }
 
@@ -374,7 +404,7 @@ function mdBlock(node: JsonNode, headings: Heading[]): string | null {
         .join("\n\n");
     case "synced-block": {
       const kids = syncedChildren(node.syncId);
-      return kids ? mdBlocks(kids, headings) : "> 🔁 *Bloco sincronizado (abra no Stagebook)*";
+      return kids ? mdBlocks(kids, headings) : "> 🔁 *Bloco sincronizado (abra no Engrena)*";
     }
     case "smart-block": {
       const sum = smartSummary(node);
@@ -394,6 +424,12 @@ function mdBlock(node: JsonNode, headings: Heading[]): string | null {
       }
     case "stagebook-embed":
       return `> 📎 **${EMBED_LABEL[node.embedKind ?? ""] ?? "Item incorporado"}:** ${escapeMd(node.label || "sem título")}`;
+    case "stagebook-image": {
+      const url = imageUrl(node);
+      const alt = (node.alt || node.caption || "imagem").replace(/[[\]]/g, "");
+      const img = url ? `![${alt}](${url.replace(/ /g, "%20")})` : `> 🖼️ **Imagem do Acervo**${node.caption ? `: ${escapeMd(node.caption)}` : ""}`;
+      return url && node.caption ? `${img}\n*${escapeMd(node.caption)}*` : img;
+    }
     default:
       return node.children ? mdBlocks(node.children, headings) : null;
   }
@@ -412,8 +448,14 @@ function renderMarkdownDocument(state: unknown, meta: ExportMeta): string {
   return `${head.join("\n\n")}\n\n${body}\n`;
 }
 
-export function documentToMarkdown(state: unknown, meta: ExportMeta, synced: SyncedResolved = {}): string {
+export function documentToMarkdown(
+  state: unknown,
+  meta: ExportMeta,
+  synced: SyncedResolved = {},
+  images: ImagesResolved = {},
+): string {
   syncedForExport = synced;
+  imagesForExport = images;
   return renderMarkdownDocument(state, meta);
 }
 
@@ -424,6 +466,8 @@ export function documentToMarkdown(state: unknown, meta: ExportMeta, synced: Syn
 export type HtmlOptions = {
   /** Conteúdo dos blocos sincronizados usados na página. */
   synced?: SyncedResolved;
+  /** Endereço (URL ou data URL) das imagens do Acervo usadas na página. */
+  images?: ImagesResolved;
   /** Converte LaTeX em HTML (KaTeX.renderToString). */
   renderMath?: (latex: string, displayMode: boolean) => string;
   /** Troca var(--ed-…) pelos valores reais (o arquivo não tem o CSS do app). */
@@ -618,7 +662,7 @@ function htmlBlock(node: JsonNode, opts: HtmlOptions, ctx: HtmlCtx): string {
         .join("")}</div>`;
     case "synced-block": {
       const kids = syncedChildren(node.syncId);
-      return kids ? `<div class="sb-synced">${htmlBlocks(kids, opts, ctx)}</div>` : `<div class="sb-embed">🔁 Bloco sincronizado (abra no Stagebook)</div>`;
+      return kids ? `<div class="sb-synced">${htmlBlocks(kids, opts, ctx)}</div>` : `<div class="sb-embed">🔁 Bloco sincronizado (abra no Engrena)</div>`;
     }
     case "smart-block": {
       const sum = smartSummary(node);
@@ -637,6 +681,14 @@ function htmlBlock(node: JsonNode, opts: HtmlOptions, ctx: HtmlCtx): string {
       return `<nav class="sb-toc" aria-label="Sumário"><strong>Sumário</strong><ol>${ctx.headings
         .map((h) => `<li style="padding-left:${(h.level - min) * 1.1}rem"><a href="#${h.id}">${esc(h.text || "Sem título")}</a></li>`)
         .join("")}</ol></nav>`;
+    }
+    case "stagebook-image": {
+      const url = imageUrl(node);
+      const lay = node.options?.width != null && node.options.width < 100 ? embedLayoutStyle(node.options) : null;
+      const style = lay ? ` style="width:${lay.width};margin-left:${lay.marginLeft};margin-right:${lay.marginRight}"` : "";
+      const caption = node.caption ? `<figcaption>${esc(node.caption)}</figcaption>` : "";
+      if (!url) return `<div class="sb-embed"${style}>🖼️ <strong>Imagem do Acervo</strong>${node.caption ? `: ${esc(node.caption)}` : ""}</div>`;
+      return `<figure class="sb-figure"${style}><img src="${esc(url)}" alt="${esc(node.alt || node.caption || "")}" loading="lazy">${caption}</figure>`;
     }
     case "stagebook-embed": {
       // Tamanho e posição escolhidos no editor (ThinkLab / LabTest).
@@ -667,7 +719,11 @@ p{margin:.3em 0}p.empty{margin:0}
 a{color:#0969da}
 blockquote{margin:1em 0;padding-left:1em;border-left:4px solid var(--line);color:var(--muted);font-style:italic}
 code{background:var(--soft);border-radius:4px;padding:.1em .35em;font-size:.88em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#cf222e}
-pre{background:#0d1117;color:#e6edf3;border-radius:12px;padding:1rem 1.25rem;overflow-x:auto;font-size:13px;line-height:1.6}
+pre{background:#f6f8fa;color:#1f2328;border:1px solid #d1d9e0b3;border-radius:8px;padding:.85rem 1rem;overflow-x:auto;font-size:13px;line-height:1.6}
+.sb-figure{margin:1.25rem 0}.sb-figure img{display:block;max-width:100%;height:auto;border-radius:8px;margin:0 auto}.sb-figure figcaption{margin-top:.4rem;text-align:center;font-size:.85em;color:var(--muted)}
+.sb-book-toc{margin:2rem 0 3rem;padding:1rem 1.25rem;border:1px solid var(--line);border-radius:12px}.sb-book-toc ol{margin:.5rem 0 0;padding-left:1.25rem}
+.sb-page{break-before:page;padding-top:2rem;margin-top:3rem;border-top:1px solid var(--line)}.sb-page:first-of-type{break-before:auto}
+@media print{.sb-page{border-top:0;margin-top:0;padding-top:0}}
 pre code{background:none;color:inherit;padding:0}
 hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
 ul,ol{padding-left:1.6rem;margin:.3em 0}li.nested{list-style:none}
@@ -712,14 +768,25 @@ export function documentToHtml(state: unknown, meta: ExportMeta, opts: HtmlOptio
   return renderHtmlDocument(state, meta, opts);
 }
 
-function renderHtmlDocument(state: unknown, meta: ExportMeta, opts: HtmlOptions): string {
+/** Título, descrição, propriedades e blocos de uma página (sem o <html>). */
+function renderPageBody(state: unknown, meta: ExportMeta, opts: HtmlOptions, idPrefix = ""): string {
   syncedForExport = opts.synced ?? {};
+  imagesForExport = opts.images ?? {};
   const nodes = rootChildren(state);
-  const ctx: HtmlCtx = { headings: collectHeadings(nodes), next: 0 };
+  const headings = collectHeadings(nodes).map((h) => (idPrefix ? { ...h, id: `${idPrefix}${h.id}` } : h));
+  const ctx: HtmlCtx = { headings, next: 0 };
   const body = htmlBlocks(nodes, opts, ctx);
   const title = meta.title || "Sem título";
   const icon = meta.icon && !meta.icon.includes(":") ? `${esc(meta.icon)} ` : "";
-  const hasMath = JSON.stringify(state).includes('"type":"equation"');
+  return `<h1 class="sb-title">${icon}${esc(title)}</h1>
+${meta.description ? `<p class="sb-desc">${esc(meta.description)}</p>\n` : ""}${
+    meta.properties?.length
+      ? `<dl class="sb-props">${meta.properties.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(p.value)}</dd>`).join("")}</dl>\n`
+      : ""
+  }${body}`;
+}
+
+function htmlShell(title: string, main: string, opts: HtmlOptions, hasMath: boolean): string {
   const font = opts.fontFamily ? `body{font-family:${opts.fontFamily.replace(/[<>{}]/g, "")}}` : "";
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -727,21 +794,46 @@ function renderHtmlDocument(state: unknown, meta: ExportMeta, opts: HtmlOptions)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="generator" content="RoboStage · StageBook">
+<meta name="generator" content="RoboStage · Engrena">
 ${hasMath ? `<link rel="stylesheet" href="${KATEX_CSS}">\n` : ""}<style>${HTML_CSS}${font}</style>
 </head>
 <body>
 <main>
-<h1 class="sb-title">${icon}${esc(title)}</h1>
-${meta.description ? `<p class="sb-desc">${esc(meta.description)}</p>\n` : ""}${
-    meta.properties?.length
-      ? `<dl class="sb-props">${meta.properties.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(p.value)}</dd>`).join("")}</dl>\n`
-      : ""
-  }${body}
+${main}
 </main>
 </body>
 </html>
 `;
+}
+
+function renderHtmlDocument(state: unknown, meta: ExportMeta, opts: HtmlOptions): string {
+  const hasMath = JSON.stringify(state).includes('"type":"equation"');
+  return htmlShell(meta.title || "Sem título", renderPageBody(state, meta, opts), opts, hasMath);
+}
+
+export type ExportPage = {
+  state: unknown;
+  meta: ExportMeta;
+  /** Profundidade na árvore (0 = raiz), para o sumário. */
+  depth?: number;
+};
+
+/**
+ * Várias páginas num único HTML: sumário no início e cada página como uma
+ * seção que começa em folha nova ao imprimir (Salvar como PDF).
+ */
+export function documentsToHtmlBook(pages: ExportPage[], bookTitle: string, opts: HtmlOptions = {}): string {
+  const hasMath = pages.some((p) => JSON.stringify(p.state).includes('"type":"equation"'));
+  const toc = `<nav class="sb-book-toc" aria-label="Páginas"><strong>${pages.length} ${pages.length === 1 ? "página" : "páginas"}</strong><ol>${pages
+    .map(
+      (p, i) =>
+        `<li style="margin-left:${(p.depth ?? 0) * 1.1}rem"><a href="#pagina-${i + 1}">${esc(p.meta.title || "Sem título")}</a></li>`,
+    )
+    .join("")}</ol></nav>`;
+  const sections = pages
+    .map((p, i) => `<section class="sb-page" id="pagina-${i + 1}">\n${renderPageBody(p.state, p.meta, opts, `p${i + 1}-`)}\n</section>`)
+    .join("\n");
+  return htmlShell(bookTitle, `<h1 class="sb-title">${esc(bookTitle)}</h1>\n${toc}\n${sections}`, opts, hasMath);
 }
 
 /** Nome de arquivo seguro a partir do título. */

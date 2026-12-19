@@ -19,12 +19,12 @@ export function ActivateTeamButton({ teamId }: { teamId: string }) {
   return (
     <button
       type="button"
-      className="btn btn-primary btn-sm shrink-0 gap-1.5"
+      className="btn btn-ghost btn-sm shrink-0 gap-1.5 text-info"
       onClick={activate}
       disabled={isPending}
     >
       <ArrowRightLeft size={14} />
-      Tornar espaço ativo
+      Usar esta equipe
     </button>
   );
 }

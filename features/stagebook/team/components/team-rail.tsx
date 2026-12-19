@@ -73,7 +73,7 @@ export function TeamRail({
       {/* Desktop: coluna fina de ladrilhos (o nome aparece no tooltip). */}
       <aside
         aria-label="Suas equipes"
-        className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[4.5rem] shrink-0 flex-col items-center gap-2 border-r border-base-300 bg-base-100 py-3 md:flex"
+        className="dash-sticky dash-screen hidden w-[4.5rem] shrink-0 flex-col items-center gap-2 border-r border-base-300 bg-base-100 py-3 md:flex"
       >
         <Link
           href="/dashboard/team?view=all"

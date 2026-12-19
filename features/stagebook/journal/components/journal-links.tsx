@@ -285,7 +285,7 @@ function LinkPicker({
   };
 
   return (
-    <ToolDialog open={open} onClose={onClose} size="md" title="Vincular à entrada" description="Itens deste espaço no StageBook, LabTest, QuickBrick e ThinkLab.">
+    <ToolDialog open={open} onClose={onClose} size="md" title="Vincular à entrada" description="Itens deste espaço nos Documentos, LabTest, QuickBrick e ThinkLab.">
       <div className="space-y-3 pb-2">
         <ToolInput autoFocus icon={<Search />} placeholder="Buscar pelo nome" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar itens" />
         <Segmented<KindFilter>

@@ -3,7 +3,7 @@ const COLUMN_CARD_COUNTS = [3, 2, 2, 1];
 
 export function BoardSkeleton() {
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col bg-base-200/40" aria-busy="true" aria-live="polite">
+    <div className="flex dash-screen flex-col bg-base-200/40" aria-busy="true" aria-live="polite">
       <span className="sr-only">Carregando board…</span>
 
       <header className="px-8 pt-6">

@@ -360,7 +360,7 @@ export function JournalEditor(props: Props) {
   const placeholderTitle = date ? `Diário de ${formatJournalDate(date, "long")}` : "Diário do dia";
 
   return (
-    <ToolScope className="min-h-[calc(100dvh-3.5rem)]">
+    <ToolScope className="dash-fill">
       <Toolbar label="Diário" className="sticky top-14 z-10 gap-y-1.5 px-3">
         <ToolbarGroup>
           <Link

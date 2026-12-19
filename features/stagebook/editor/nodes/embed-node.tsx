@@ -16,6 +16,7 @@ import {
   type Spread,
 } from "lexical";
 import { KanbanCardEmbed } from "../embeds/kanban-card-embed";
+import { EngrenaBlockEmbed, EngrenaRelatedEmbed } from "@/features/engrena/integrations/components/engrena-embeds";
 import { CalendarEventEmbed } from "../embeds/calendar-event-embed";
 import dynamic from "next/dynamic";
 import { EmbedSkeleton } from "../embeds/embed-shell";
@@ -147,6 +148,10 @@ function EmbedComponent({
           onRemove={onRemove}
         />
       );
+    case "engrena-block":
+      return <EngrenaBlockEmbed refId={refId} label={label} onRemove={onRemove} />;
+    case "engrena-related":
+      return <EngrenaRelatedEmbed refId={refId} label={label} onRemove={onRemove} />;
     default:
       return null;
   }

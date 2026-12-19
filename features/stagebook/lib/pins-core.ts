@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { documents, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
+import { documents, engrenaProjects, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
 import { creatorScopeWhere, isOwnedByScope } from "./permissions";
 import type { StagebookScope } from "./scope";
 import { pinHref, type PinCandidate, type PinDTO, type PinKind } from "@/features/stagebook/types/pins";
@@ -33,6 +33,27 @@ const like = (column: AnyColumn, q: string): SQL | undefined =>
   q ? sql`${column} ilike ${`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}` : undefined;
 
 const SOURCES: Record<PinKind, Source> = {
+  project: {
+    byIds: (ids) =>
+      db
+        .select({ id: engrenaProjects.id, title: engrenaProjects.name, icon: engrenaProjects.icon, userId: engrenaProjects.userId, teamId: engrenaProjects.teamId, updatedAt: engrenaProjects.updatedAt })
+        .from(engrenaProjects)
+        .where(inArray(engrenaProjects.id, ids)),
+    search: (scope, q, limit) =>
+      db
+        .select({ id: engrenaProjects.id, title: engrenaProjects.name, icon: engrenaProjects.icon, userId: engrenaProjects.userId, teamId: engrenaProjects.teamId, updatedAt: engrenaProjects.updatedAt })
+        .from(engrenaProjects)
+        .where(
+          and(
+            scope.type === "personal"
+              ? and(eq(engrenaProjects.userId, scope.userId), isNull(engrenaProjects.teamId))
+              : eq(engrenaProjects.teamId, scope.teamId),
+            like(engrenaProjects.name, q),
+          ),
+        )
+        .orderBy(desc(engrenaProjects.updatedAt))
+        .limit(limit),
+  },
   labtest: {
     byIds: (ids) =>
       db
@@ -198,8 +219,8 @@ export async function searchPinCandidates(
 // Itens do espaço (genérico): também usado pelos vínculos do Diário.
 // ---------------------------------------------------------------------------
 
-export type WorkspaceItem = {
-  kind: PinKind;
+export type WorkspaceItem<K extends PinKind = PinKind> = {
+  kind: K;
   id: string;
   title: string;
   icon: string | null;
@@ -224,13 +245,15 @@ export async function workspaceItemsByIds(scope: StagebookScope, kind: PinKind, 
 }
 
 /** Busca por título nas ferramentas escolhidas, mais recentes primeiro. */
-export async function searchWorkspaceItems(
+export async function searchWorkspaceItems<K extends PinKind>(
   scope: StagebookScope,
-  { q = "", kinds, perKind = 6 }: { q?: string; kinds: PinKind[]; perKind?: number },
-): Promise<WorkspaceItem[]> {
+  { q = "", kinds, perKind = 6 }: { q?: string; kinds: K[]; perKind?: number },
+): Promise<WorkspaceItem<K>[]> {
   const query = q.trim().slice(0, 80);
   const lists = await Promise.all(
-    kinds.map(async (kind) => (await SOURCES[kind].search(scope, query, perKind)).map((row) => toItem(kind, row))),
+    kinds.map(async (kind) =>
+      (await SOURCES[kind].search(scope, query, perKind)).map((row) => ({ ...toItem(kind, row), kind })),
+    ),
   );
   return lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

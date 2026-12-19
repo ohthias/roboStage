@@ -41,6 +41,9 @@ import { setResourceMilestone } from "@/features/stagebook/actions/milestones";
 import { sessionFromCalendarEvent } from "@/features/stagebook/actions/training";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { unwrapAction } from "@/lib/action-result";
+import { cleanEventRecurrence, REMINDER_OPTIONS } from "../lib/recurrence";
+import { createCalendarCategory, listCalendarCategories } from "../engrena-actions";
+import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 
 const TYPE_ICON: Record<string, LucideIcon> = {
   treino: Dumbbell,
@@ -95,6 +98,16 @@ function EventModalContent({
   const [allDay, setAllDay] = useState(event?.allDay ?? false);
   const [startAt, setStartAt] = useState(toLocalInput(event?.startAt ?? initialDate ?? new Date().toISOString()));
   const [endAt, setEndAt] = useState(event?.endAt ? toLocalInput(event.endAt) : "");
+  // Engrena: repetição, lembrete e categoria.
+  const initialRec = cleanEventRecurrence(event?.recurrence);
+  const [recFreq, setRecFreq] = useState<string>(initialRec?.freq ?? "");
+  const [recInterval, setRecInterval] = useState(initialRec?.interval ?? 1);
+  const [recDays, setRecDays] = useState<number[]>(initialRec?.byWeekday ?? []);
+  const [recUntil, setRecUntil] = useState(initialRec?.until ?? "");
+  const [reminder, setReminder] = useState<string>(event?.reminderMinutes != null ? String(event.reminderMinutes) : "");
+  const [categoryId, setCategoryId] = useState<string>(event?.categoryId ?? "");
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; color: string }>>([]);
+  const [newCategory, setNewCategory] = useState("");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -134,6 +147,28 @@ function EventModalContent({
     }
   }, [mode, event]);
 
+  useEffect(() => {
+    let alive = true;
+    listCalendarCategories().then((r) => alive && r.ok && setCategories(r.data));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  function addCategory() {
+    const name = newCategory.trim();
+    if (!name) return;
+    const palette = ["#D96936", "#82927D", "#2563eb", "#7c3aed", "#0891b2", "#be123c"];
+    startTransition(async () => {
+      const r = await createCalendarCategory(name, palette[categories.length % palette.length]);
+      if (!r.ok) return setError(r.error);
+      const list = await listCalendarCategories();
+      if (list.ok) setCategories(list.data);
+      setCategoryId(r.data.id);
+      setNewCategory("");
+    });
+  }
+
   function submit() {
     if (!title.trim() || endBeforeStart) return;
     setError(null);
@@ -148,6 +183,9 @@ function EventModalContent({
           type,
           icon,
           location,
+          recurrence: recFreq ? { freq: recFreq, interval: recInterval, byWeekday: recDays, until: recUntil || null } : null,
+          reminderMinutes: reminder === "" ? null : Number(reminder),
+          categoryId: categoryId || null,
         };
         if (mode === "edit" && event) {
           unwrapAction(await updateEvent(event.id, payload));
@@ -361,6 +399,69 @@ function EventModalContent({
           </div>
         </FieldGroup>
 
+        <FieldGroup legend="Repetição, lembrete e categoria" hint={mode === "edit" && event?.recurrence ? "Alterar um evento recorrente altera toda a série." : undefined}>
+          <div className="grid gap-3 rounded-tl-xl rounded-br-xl border border-base-300 p-3 sm:grid-cols-3">
+            <Field label="Repete">
+              <select className="select select-bordered w-full" value={recFreq} onChange={(e) => setRecFreq(e.target.value)}>
+                <option value="">Não repete</option>
+                <option value="daily">Diariamente</option>
+                <option value="weekly">Semanalmente</option>
+                <option value="monthly">Mensalmente</option>
+              </select>
+            </Field>
+            <Field label="Lembrete" optional>
+              <select className="select select-bordered w-full" value={reminder} onChange={(e) => setReminder(e.target.value)}>
+                <option value="">Sem lembrete</option>
+                {REMINDER_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Categoria" optional>
+              <select className="select select-bordered w-full" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                <option value="">Sem categoria</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {recFreq && (
+              <div className="flex flex-wrap items-center gap-2 text-sm sm:col-span-3">
+                <span>A cada</span>
+                <input type="number" min={1} max={30} className="input input-bordered input-sm w-16" value={recInterval} onChange={(e) => setRecInterval(Math.max(1, Number(e.target.value) || 1))} aria-label="Intervalo" />
+                <span>{recFreq === "daily" ? "dia(s)" : recFreq === "weekly" ? "semana(s)" : "mês(es)"}</span>
+                {recFreq === "weekly" &&
+                  ["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-pressed={recDays.includes(i)}
+                      aria-label={["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][i]}
+                      onClick={() => setRecDays((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]))}
+                      className={`btn btn-xs btn-circle ${recDays.includes(i) ? "btn-neutral" : "btn-ghost border border-base-300"}`}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                <label className="ml-auto flex items-center gap-1.5">
+                  até
+                  <input type="date" className="input input-bordered input-sm" value={recUntil} onChange={(e) => setRecUntil(e.target.value)} aria-label="Repetir até" />
+                </label>
+              </div>
+            )}
+            <div className="flex gap-2 sm:col-span-3">
+              <input className="input input-bordered input-sm flex-1" value={newCategory} maxLength={40} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nova categoria (ex.: Mentoria)" aria-label="Nova categoria" />
+              <button type="button" className="btn btn-sm btn-ghost border border-base-300" disabled={!newCategory.trim() || isPending} onClick={addCategory}>
+                Criar categoria
+              </button>
+            </div>
+          </div>
+        </FieldGroup>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Local" optional>
             <span className="input input-bordered flex w-full items-center gap-2">
@@ -405,6 +506,10 @@ function EventModalContent({
             </div>
           )}
         </FieldGroup>
+
+        {mode === "edit" && event && (
+          <ConnectionsPanel kind="event" id={event.id} className="rounded-tl-xl rounded-br-xl border border-base-300 px-3 py-2.5" />
+        )}
 
         {mode === "edit" && (
           <FieldGroup

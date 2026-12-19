@@ -38,7 +38,7 @@ export async function LeagueNewsBanner({ followed }: { followed: CompetitionKey[
   const items = rankNews(all, followed, 3);
 
   return (
-    <section aria-labelledby="necta-banner-title" className="space-y-4 mt-16">
+    <section aria-labelledby="necta-banner-title" className="space-y-4 pt-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="necta-banner-title" className="mt-1 text-2xl font-black leading-tight tracking-tight">

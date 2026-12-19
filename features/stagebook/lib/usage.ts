@@ -134,7 +134,7 @@ export async function getUserUsage(userId: string): Promise<UserUsage> {
   });
 
   const categories = [
-    row("documents", "Páginas (StageBook)", docsP, docsT),
+    row("documents", "Páginas (Documentos)", docsP, docsT),
     row("boards", "Kanbans", boardsP, boardsT),
     row("cards", "Cards", cardsP, cardsT),
     row("thinklab", "Quadros do ThinkLab", thinkP, thinkT),

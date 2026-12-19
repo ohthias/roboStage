@@ -1,13 +1,19 @@
 import {
   $createParagraphNode,
   $getRoot,
+  $isElementNode,
   ElementNode,
+  type DOMConversionMap,
+  type DOMConversionOutput,
+  type DOMExportOutput,
   type EditorConfig,
+  type LexicalEditor,
   type LexicalNode,
   type NodeKey,
   type SerializedElementNode,
   type Spread,
 } from "lexical";
+import { mergeRegister } from "@lexical/utils";
 
 /* ------------------------------------------------------------------ */
 /* Container (grid) + colunas, no estilo "seção de colunas" do Notion  */
@@ -52,6 +58,30 @@ export class LayoutContainerNode extends ElementNode {
 
   static importJSON(json: SerializedLayoutContainerNode): LayoutContainerNode {
     return $createLayoutContainerNode(json.templateColumns);
+  }
+
+  // Copiar e colar (HTML): a seção de colunas sobrevive ao clipboard.
+  static importDOM(): DOMConversionMap | null {
+    return {
+      div: (dom: HTMLElement) =>
+        dom.hasAttribute("data-lexical-layout-container")
+          ? {
+              conversion: (el: HTMLElement): DOMConversionOutput => ({
+                node: $createLayoutContainerNode(el.style.gridTemplateColumns || "1fr 1fr"),
+              }),
+              priority: 2,
+            }
+          : null,
+    };
+  }
+
+  exportDOM(): DOMExportOutput {
+    const el = document.createElement("div");
+    el.setAttribute("data-lexical-layout-container", "true");
+    el.style.display = "grid";
+    el.style.gridTemplateColumns = this.__templateColumns;
+    el.style.gap = "1rem";
+    return { element: el };
   }
 
   exportJSON(): SerializedLayoutContainerNode {
@@ -111,6 +141,21 @@ export class LayoutItemNode extends ElementNode {
     return $createLayoutItemNode();
   }
 
+  static importDOM(): DOMConversionMap | null {
+    return {
+      div: (dom: HTMLElement) =>
+        dom.hasAttribute("data-lexical-layout-item")
+          ? { conversion: (): DOMConversionOutput => ({ node: $createLayoutItemNode() }), priority: 2 }
+          : null,
+    };
+  }
+
+  exportDOM(): DOMExportOutput {
+    const el = document.createElement("div");
+    el.setAttribute("data-lexical-layout-item", "true");
+    return { element: el };
+  }
+
   exportJSON(): SerializedElementNode {
     return { ...super.exportJSON(), type: "layout-item", version: 1 };
   }
@@ -119,8 +164,11 @@ export class LayoutItemNode extends ElementNode {
     return true;
   }
 
+  // Coluna vazia continua existindo (a normalização põe um parágrafo nela).
+  // Com `false`, apagar todo o conteúdo de uma coluna fazia a coluna sumir
+  // e a seção perdia colunas ou se desfazia sozinha.
   canBeEmpty(): boolean {
-    return false;
+    return true;
   }
 
   canIndent(): boolean {
@@ -275,4 +323,68 @@ export function $removeLayoutColumn(container: LayoutContainerNode, item: Layout
   item.remove();
   container.setTemplateColumns(equalColumns(items.length - 1));
   neighbor?.selectEnd();
+}
+
+/**
+ * Normalização das seções de colunas (registrada pelo LayoutPlugin e usada
+ * nos testes). Corrige estrutura quebrada por colar, desfazer ou apagar:
+ *  - coluna fora de uma seção vira blocos normais;
+ *  - conteúdo solto dentro da seção vai para a coluna vizinha (não some);
+ *  - coluna vazia ganha um parágrafo (o cursor sempre tem onde ficar);
+ *  - seção com uma coluna só vira blocos normais;
+ *  - a proporção acompanha o número de colunas;
+ *  - sempre há um parágrafo depois da seção, para sair dela.
+ */
+export function registerLayoutTransforms(editor: LexicalEditor): () => void {
+  return mergeRegister(
+    editor.registerNodeTransform(LayoutItemNode, (node) => {
+      if (!$isLayoutContainerNode(node.getParent())) {
+        node.getChildren().forEach((c) => node.insertBefore(c));
+        node.remove();
+        return;
+      }
+      if (node.getChildrenSize() === 0) node.append($createParagraphNode());
+    }),
+    editor.registerNodeTransform(LayoutContainerNode, (node) => {
+      // Nada além de colunas dentro da seção: o que estiver solto entra na coluna
+      // anterior (ou na próxima, se for o primeiro).
+      for (const child of node.getChildren()) {
+        if ($isLayoutItemNode(child)) continue;
+        let block: LexicalNode = child;
+        // Texto/inline solto precisa de um parágrafo em volta.
+        if (!$isElementNode(child) && child.isInline()) {
+          const p = $createParagraphNode();
+          child.replace(p);
+          p.append(child);
+          block = p;
+        }
+        const prev = block.getPreviousSibling();
+        const next = block.getNextSibling();
+        if ($isLayoutItemNode(prev)) {
+          prev.append(block);
+        } else if ($isLayoutItemNode(next)) {
+          const first = next.getFirstChild();
+          if (first) first.insertBefore(block);
+          else next.append(block);
+        } else {
+          const item = $createLayoutItemNode();
+          block.replace(item);
+          item.append(block);
+        }
+      }
+      const items = node.getChildren().filter($isLayoutItemNode);
+      if (items.length === 0) {
+        node.remove();
+        return;
+      }
+      if (items.length === 1) {
+        $unwrapLayout(node);
+        return;
+      }
+      if (node.getTemplateColumns().split(" ").length !== items.length) {
+        node.setTemplateColumns(equalColumns(items.length));
+      }
+      if (!node.getNextSibling()) node.insertAfter($createParagraphNode());
+    }),
+  );
 }

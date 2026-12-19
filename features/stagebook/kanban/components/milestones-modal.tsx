@@ -53,7 +53,7 @@ export function MilestonesModal({
       size="lg"
       icon={<MilestoneIcon />}
       title="Milestones"
-      description="Compartilhadas com StageBook, Calendário, ThinkLab e LabTest. Veja o andamento dos cards deste board em cada uma."
+      description="Compartilhadas com Documentos, Calendário, ThinkLab e LabTest. Veja o andamento dos cards deste board em cada uma."
       bodyClassName="max-h-[72vh]"
       footer={<ToolButton onClick={onClose}>Fechar</ToolButton>}
     >

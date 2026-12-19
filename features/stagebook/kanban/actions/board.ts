@@ -28,7 +28,7 @@ import {
   optionalDate,
   requireUuid,
 } from "@/features/stagebook/lib/validation";
-import { notifyUser } from "@/features/stagebook/actions/notifications";
+import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import {
   milestoneColumns,
   milestoneScope,
@@ -36,6 +36,89 @@ import {
   tagScope,
 } from "@/features/stagebook/lib/labels-core";
 import { runAction } from "@/lib/action-result";
+import { boardCardDependencies, boardCardSubtasks } from "@/db/schema";
+import { logCardChange } from "@/features/stagebook/kanban/lib/card-history";
+import { cleanRecurrence, nextOccurrence } from "@/features/stagebook/kanban/lib/recurrence";
+import { asc, ne } from "drizzle-orm";
+
+/** Dependências ainda abertas de um card (bloqueiam a conclusão). */
+async function openDependencies(cardId: string) {
+  return db
+    .select({ id: boardCards.id, title: boardCards.title })
+    .from(boardCardDependencies)
+    .innerJoin(boardCards, eq(boardCards.id, boardCardDependencies.dependsOnId))
+    .where(and(eq(boardCardDependencies.cardId, cardId), isNull(boardCards.completedAt)));
+}
+
+async function assertDependenciesDone(cardId: string) {
+  const open = await openDependencies(cardId);
+  if (open.length) {
+    throw new ValidationError(`Conclua antes: ${open.map((c) => `“${c.title}”`).join(", ")}.`);
+  }
+}
+
+/**
+ * Card concluído com repetição: nasce o próximo, na primeira coluna, com o
+ * prazo avançado, os mesmos responsáveis e as subtarefas desmarcadas.
+ */
+async function spawnRecurrence(cardId: string, actorId: string) {
+  const [card] = await db.select().from(boardCards).where(eq(boardCards.id, cardId)).limit(1);
+  const rule = cleanRecurrence(card?.recurrence);
+  if (!card || !rule) return;
+  const [already] = await db.select({ id: boardCards.id }).from(boardCards).where(eq(boardCards.recurrenceSourceId, cardId)).limit(1);
+  if (already) return;
+  const base = card.dueAt ?? new Date();
+  const due = nextOccurrence(base, rule);
+  if (!due) return;
+  const shift = due.getTime() - base.getTime();
+  const [first] = await db.select({ id: boardColumns.id }).from(boardColumns).where(eq(boardColumns.boardId, card.boardId)).orderBy(asc(boardColumns.position)).limit(1);
+  if (!first) return;
+  const siblings = await db.select({ position: boardCards.position }).from(boardCards).where(eq(boardCards.columnId, first.id));
+  const [next] = await db
+    .insert(boardCards)
+    .values({
+      boardId: card.boardId,
+      columnId: first.id,
+      title: card.title,
+      description: card.description,
+      priority: card.priority,
+      milestoneId: card.milestoneId,
+      dueAt: due,
+      startAt: card.startAt ? new Date(card.startAt.getTime() + shift) : null,
+      estimate: card.estimate,
+      recurrence: rule,
+      customFields: card.customFields,
+      recurrenceSourceId: card.id,
+      position: nextPosition(siblings.map((c) => c.position)),
+      createdBy: actorId,
+    })
+    .returning({ id: boardCards.id });
+  const people = await db.select({ userId: boardCardAssignees.userId }).from(boardCardAssignees).where(eq(boardCardAssignees.cardId, cardId));
+  if (people.length) await db.insert(boardCardAssignees).values(people.map((p) => ({ cardId: next.id, userId: p.userId })));
+  const subtasks = await db.select().from(boardCardSubtasks).where(eq(boardCardSubtasks.cardId, cardId));
+  if (subtasks.length) {
+    await db.insert(boardCardSubtasks).values(subtasks.map((st) => ({ cardId: next.id, title: st.title, position: st.position, createdBy: actorId })));
+  }
+  await logCardChange({ cardId: card.id, boardId: card.boardId, actorId, action: "recurred", data: { due: due.toISOString() } });
+}
+
+/** Automação "ao concluir, mover para…" da coluna atual do card. */
+async function applyCompletionMove(boardId: string, cardId: string, actorId: string) {
+  const [row] = await db
+    .select({ columnId: boardCards.columnId, rules: boardColumns.rules })
+    .from(boardCards)
+    .innerJoin(boardColumns, eq(boardColumns.id, boardCards.columnId))
+    .where(eq(boardCards.id, cardId))
+    .limit(1);
+  const target = row?.rules?.moveOnComplete;
+  if (!row || !target || target === row.columnId) return;
+  const [column] = await db.select({ id: boardColumns.id, name: boardColumns.name }).from(boardColumns).where(and(eq(boardColumns.id, target), eq(boardColumns.boardId, boardId))).limit(1);
+  if (!column) return;
+  const siblings = await db.select({ position: boardCards.position }).from(boardCards).where(and(eq(boardCards.columnId, column.id), ne(boardCards.id, cardId)));
+  await db.update(boardCards).set({ columnId: column.id, position: nextPosition(siblings.map((c) => c.position)), updatedAt: new Date() }).where(eq(boardCards.id, cardId));
+  await logCardChange({ cardId, boardId, actorId, action: "automation", data: { text: `movido para ${column.name} ao concluir` } });
+}
+
 
 type ColumnRules = {
   maxCards?: number | null;
@@ -44,6 +127,10 @@ type ColumnRules = {
   maxDueDays?: number | null;
   milestoneId?: string | null;
   autoComplete?: boolean;
+  /** Automação: ao entrar na coluna, o card é atribuído a quem o moveu. */
+  assignOnEnter?: boolean;
+  /** Automação: ao concluir um card desta coluna, ele vai para esta coluna. */
+  moveOnComplete?: string | null;
 };
 
 function boardPath(boardId: string) {
@@ -172,7 +259,13 @@ export async function updateColumnRules(boardId: string, columnId: string, rules
       maxDueDays: rules.maxDueDays && rules.maxDueDays > 0 ? Math.floor(rules.maxDueDays) : null,
       milestoneId: rules.milestoneId || null,
       autoComplete: Boolean(rules.autoComplete),
+      assignOnEnter: Boolean(rules.assignOnEnter),
+      moveOnComplete: rules.moveOnComplete && rules.moveOnComplete !== columnId ? rules.moveOnComplete : null,
     };
+    if (cleanRules.moveOnComplete) {
+      requireUuid(cleanRules.moveOnComplete, "coluna");
+      await requireColumnInBoard(boardId, cleanRules.moveOnComplete);
+    }
     if (cleanRules.milestoneId) {
       requireUuid(cleanRules.milestoneId, "milestone");
       await requireMilestoneInScope(scope, cleanRules.milestoneId);
@@ -269,6 +362,7 @@ export async function createCard(boardId: string, columnId: string, title: strin
       })
       .returning({ id: boardCards.id });
 
+    await logCardChange({ cardId: card.id, boardId, actorId: scope.userId, action: "created" });
     revalidatePath(boardPath(boardId), "layout");
     return card;
   });
@@ -305,6 +399,14 @@ export async function updateCard(
         updatedAt: new Date(),
       })
       .where(and(eq(boardCards.id, cardId), eq(boardCards.boardId, boardId)));
+    const changed = [
+      cleanText(input.title, { fallback: "Novo card", maxLength: 200 }) !== current.title && "título",
+      (optionalText(input.description, 2000) ?? null) !== (current.description ?? null) && "descrição",
+      (dueAt?.getTime() ?? null) !== (current.dueAt?.getTime() ?? null) && "prazo",
+      priority !== current.priority && "prioridade",
+      milestoneId !== current.milestoneId && "meta",
+    ].filter(Boolean);
+    if (changed.length) await logCardChange({ cardId, boardId, actorId: scope.userId, action: "updated", data: { fields: changed } });
     revalidatePath(boardPath(boardId), "layout");
   });
 }
@@ -349,6 +451,7 @@ export async function setCardCompleted(boardId: string, cardId: string, complete
     if (completed && !card.title.trim()) {
       throw new ValidationError("Dê um título ao card antes de concluí-lo.");
     }
+    if (completed) await assertDependenciesDone(cardId);
     if (!completed) {
       const [column] = await db.select({ rules: boardColumns.rules, name: boardColumns.name }).from(boardColumns).where(eq(boardColumns.id, card.columnId)).limit(1);
       if (column?.rules?.autoComplete) {
@@ -364,6 +467,11 @@ export async function setCardCompleted(boardId: string, cardId: string, complete
         updatedAt: new Date(),
       })
       .where(and(eq(boardCards.id, cardId), eq(boardCards.boardId, boardId)));
+    await logCardChange({ cardId, boardId, actorId: scope.userId, action: completed ? "completed" : "reopened" });
+    if (completed) {
+      await spawnRecurrence(cardId, scope.userId);
+      await applyCompletionMove(boardId, cardId, scope.userId);
+    }
     revalidatePath(boardPath(boardId), "layout");
   });
 }
@@ -392,10 +500,22 @@ export async function moveCard(
     );
     const position = positionBetween(beforePosition, afterPosition);
     const completion = await completionForMove(card, column?.rules, scope.userId);
+    if (completion.completedAt) await assertDependenciesDone(cardId);
     await db
       .update(boardCards)
       .set({ columnId: targetColumnId, position, updatedAt: new Date(), ...completion })
       .where(and(eq(boardCards.id, cardId), eq(boardCards.boardId, boardId)));
+    if (!movingWithinSameColumn) {
+      await logCardChange({ cardId, boardId, actorId: scope.userId, action: "moved", data: { column: column?.name ?? null } });
+      if (column?.rules?.assignOnEnter) {
+        await db.insert(boardCardAssignees).values({ cardId, userId: scope.userId }).onConflictDoNothing();
+        await logCardChange({ cardId, boardId, actorId: scope.userId, action: "automation", data: { text: "atribuído a quem moveu" } });
+      }
+    }
+    if (completion.completedAt) {
+      await logCardChange({ cardId, boardId, actorId: scope.userId, action: "completed" });
+      await spawnRecurrence(cardId, scope.userId);
+    }
     revalidatePath(boardPath(boardId), "layout");
   });
 }
@@ -426,20 +546,24 @@ export async function toggleCardAssignee(boardId: string, cardId: string, userId
       .where(and(eq(boardCardAssignees.cardId, cardId), eq(boardCardAssignees.userId, userId)))
       .limit(1);
 
+    const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1);
     if (existing.length > 0) {
       await db
         .delete(boardCardAssignees)
         .where(and(eq(boardCardAssignees.cardId, cardId), eq(boardCardAssignees.userId, userId)));
+      await logCardChange({ cardId, boardId, actorId: scope.userId, action: "unassigned", data: { name: person?.name ?? null } });
     } else {
       await db.insert(boardCardAssignees).values({ cardId, userId });
+      await logCardChange({ cardId, boardId, actorId: scope.userId, action: "assigned", data: { name: person?.name ?? null } });
       if (userId !== scope.userId) {
         const [card] = await db.select({ title: boardCards.title }).from(boardCards).where(eq(boardCards.id, cardId)).limit(1);
-        await notifyUser({
-          userId,
+        // `notifyUser` só notifica o próprio usuário; para outra pessoa
+        // (já conferida como membro acima) usa o envio interno.
+        await notifyUsers([userId], {
           type: "board_card_assigned",
           title: "Você foi atribuído a um card",
           message: card?.title ?? undefined,
-          data: { boardId, cardId },
+          data: { boardId, cardId, href: `/dashboard/kanban/${boardId}` },
         });
       }
     }

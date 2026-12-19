@@ -1,23 +1,19 @@
+import Link from "@/components/stage/core/StageLink";
 import { ArrowRight } from "lucide-react";
-import { ButtonLink, Reveal, Starburst } from "@/components/stage";
-import { CLOSING_TEXT, INSTITUTIONAL_SIGNATURE } from "@/features/institutional/lib/every-stage-matters";
-import { SectionMark } from "./SectionMark";
-import { TrajectoryField } from "./TrajectoryField";
+import { ButtonLink, Reveal, Section } from "@/components/stage";
+import { CLOSING_TEXT } from "@/features/institutional/lib/every-stage-matters";
+import { EmotionsMark } from "@/features/emotions/components/Glyphs";
+import { RoboticarMark } from "@/features/institutional/components/roboticar/RoboticarMark";
+import { EsmMark } from "./EsmMark";
 
-/** Seção 06 — o próximo palco é seu. */
+/** O fim da história: o próximo palco é seu, e a família de movimentos. */
 export function ManifestoClosing() {
   return (
-    <section
+    <Section
       id="proximo-palco"
-      aria-labelledby="proximo-palco-title"
-      className="stage-grid-on-color stage-noise relative isolate scroll-mt-20 overflow-hidden bg-primary px-6 py-24 text-primary-content sm:py-32"
+      aria-labelledby="proximo-palco-title" edgeTop="gear" texture="paper" tone="night"
     >
-      <TrajectoryField className="absolute -bottom-40 -left-40 -z-10 hidden h-[520px] w-[520px] text-primary-content opacity-30 sm:block" />
-      <Starburst size={84} tone="accent" rotate={12} className="absolute right-[8%] top-16 hidden md:inline-grid" />
-
       <div className="mx-auto max-w-6xl">
-        <SectionMark number="06" label="O próximo palco" className="text-primary-content [&>span:first-child]:text-accent" />
-
         <Reveal effect="fade-up">
           <h2 id="proximo-palco-title" className="stage-display mt-8 max-w-4xl text-[clamp(1.5rem,3.6vw,5rem)] leading-[0.88]">
             O próximo palco é{" "}
@@ -36,17 +32,32 @@ export function ManifestoClosing() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <p className="stage-display text-3xl sm:text-5xl">
-            Every Stage Matters.
-            <br />
-            <span className="text-accent">Every Team Matters.</span>
-          </p>
-          <div className="flex items-center gap-3 sm:text-right">
-            <p className="stage-kicker opacity-80">{INSTITUTIONAL_SIGNATURE}</p>
-          </div>
+        {/* A família de movimentos do RoboStage */}
+        <div className="mt-16 border-t border-primary-content/25 pt-8">
+          <p className="font-mono text-xs tracking-[0.2em] opacity-75">/ A FAMÍLIA</p>
+          <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+            {[
+              { href: "/every-stage-matters", name: "Every Stage Matters", text: "Cada etapa importa.", mark: <EsmMark size={56} surface="var(--color-primary)" className="text-primary-content" />, current: true },
+              { href: "/faz-parte", name: "Faz Parte", text: "Sentir também faz parte da jornada.", mark: <EmotionsMark size={56} className="text-primary-content" /> },
+              { href: "/roboticar", name: "Roboticar", text: "Robótica se faz em rede.", mark: <RoboticarMark size={56} surface="var(--color-primary)" className="text-primary-content" /> },
+            ].map((f) => (
+              <li key={f.href}>
+                <Link
+                  href={f.href}
+                  aria-current={f.current ? "page" : undefined}
+                  className="group flex items-center gap-4 rounded-tl-2xl rounded-br-2xl border border-primary-content/25 p-4 transition-colors hover:bg-primary-content/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-content aria-[current=page]:bg-primary-content/10"
+                >
+                  {f.mark}
+                  <span className="min-w-0">
+                    <span className="block font-black">{f.name}</span>
+                    <span className="block text-sm opacity-80">{f.text}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

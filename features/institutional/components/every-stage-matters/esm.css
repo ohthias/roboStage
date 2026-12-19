@@ -102,3 +102,89 @@ html[data-perf="lite"] .esm-page :is(.esm-pulse, .esm-flow) {
 html[data-perf="lite"] .esm-page .esm-pulse {
   opacity: 0;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Cartões das etapas para imprimir (PrintCardsButton).                */
+/*  O botão copia os cartões para #esm-print-root e marca o <html> com   */
+/*  data-print-cards: na impressão sai só esse contêiner, dois cartões   */
+/*  por linha. Sem o atributo (Ctrl+P), a página inteira sai normal.     */
+/* ------------------------------------------------------------------ */
+#esm-print-root {
+  display: none;
+}
+@media print {
+  html[data-print-cards] body > *:not(#esm-print-root) {
+    display: none !important;
+  }
+  html[data-print-cards] #esm-print-root {
+    display: block;
+  }
+  #esm-print-root [data-print-cards-area] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8mm;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  #esm-print-root .esm-card {
+    break-inside: avoid;
+    min-height: 118mm;
+    color: #111;
+    background: #fff !important;
+    border-color: #111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Símbolo (EsmMark animated): as etapas acendem em ordem (01 → 08) e  */
+/*  um cometa faz o retorno Share → Discover. Mesma regra de movimento  */
+/*  da Stage UI: para com reduce (salvo data-motion="full"), com        */
+/*  data-motion="off", no modo leve e fora da tela.                     */
+/* ------------------------------------------------------------------ */
+[data-esm-mark="animated"] .esm-mark-step {
+  opacity: 0;
+  animation: esm-mark-step 3.6s ease-in-out infinite;
+}
+[data-esm-mark="animated"] .esm-mark-comet {
+  stroke-dasharray: 16 100;
+  stroke-dashoffset: 116;
+  animation: esm-mark-comet 3.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation-delay: 3.2s;
+}
+[data-esm-mark="animated"] .esm-mark-ping {
+  animation: esm-mark-ping 3.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation-delay: 3.6s;
+}
+@keyframes esm-mark-step {
+  0%, 100% { opacity: 0; transform: scale(1); }
+  8% { opacity: 0.95; transform: scale(1.18); }
+  22% { opacity: 0; transform: scale(1); }
+}
+@keyframes esm-mark-comet {
+  0% { stroke-dashoffset: 116; opacity: 0; }
+  10%, 75% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes esm-mark-ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  30%, 100% { transform: scale(2.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) [data-esm-mark] :is(.esm-mark-step, .esm-mark-comet, .esm-mark-ping) {
+    animation: none;
+    opacity: 0;
+  }
+}
+html:is([data-motion="off"], [data-perf="lite"]) [data-esm-mark] :is(.esm-mark-step, .esm-mark-comet, .esm-mark-ping) {
+  animation: none;
+  opacity: 0;
+}
+[data-paused] [data-esm-mark] :is(.esm-mark-step, .esm-mark-comet, .esm-mark-ping) {
+  animation-play-state: paused;
+}

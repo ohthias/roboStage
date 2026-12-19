@@ -11,7 +11,13 @@
  */
 import {
   BookOpen,
+  CalendarCheck,
+  ClipboardPen,
   Compass,
+  GraduationCap,
+  Megaphone,
+  MessageCircleQuestion,
+  NotebookPen,
   FlaskConical,
   HeartHandshake,
   Lightbulb,
@@ -45,6 +51,293 @@ export const MANIFESTO: string[] = [
 ];
 
 export const MANIFESTO_SIGNATURE = "Cada etapa importa.";
+
+/* ================================================ MANIFESTO, POR EXTENSO */
+
+/**
+ * Leitura do manifesto, frase por frase (mesma ordem de `MANIFESTO`).
+ * `meaning`: o que a frase quer dizer. `practice`: o que muda no dia a dia
+ * de uma equipe, com ou sem o RoboStage.
+ */
+export type ManifestoReading = { line: string; meaning: string; practice: string };
+
+export const MANIFESTO_READING: ManifestoReading[] = [
+  {
+    line: "A robótica não começa na arena e não termina na premiação.",
+    meaning:
+      "O dia do torneio é a parte mais visível da temporada, mas é a menor. A maior parte do que uma equipe vive acontece antes, em reuniões, testes e conversas, e continua depois, no que ela leva para a próxima temporada.",
+    practice:
+      "Dê nome e data às etapas que ninguém vê: a primeira reunião, o primeiro protótipo, o dia em que o robô fez a missão pela primeira vez. O que tem data pode ser lembrado e celebrado.",
+  },
+  {
+    line: "Ela acontece quando alguém faz uma pergunta, quando uma ideia ganha forma, quando um teste dá errado…",
+    meaning:
+      "Perguntar, formular, construir, errar, compartilhar e tentar de novo são o próprio trabalho, não interrupções dele. A metodologia nasceu dessa frase: cada verbo virou uma etapa.",
+    practice:
+      "Quando um teste falhar, antes de consertar, pergunte “o que esse erro nos ensinou?” e anote a resposta em uma linha. Erro sem registro se repete; erro registrado vira dado.",
+  },
+  {
+    line: "Acreditamos na tecnologia que aproxima, no conhecimento que circula e na inovação que nasce da colaboração.",
+    meaning:
+      "Ferramenta boa é a que junta pessoas, e não a que só impressiona. Conhecimento guardado em uma pessoa só vai embora quando ela sai da equipe.",
+    practice:
+      "Toda decisão importante fica escrita em um lugar que a equipe inteira acessa. Quem entrou ontem deve conseguir entender por que o robô é do jeito que é.",
+  },
+  {
+    line: "Criamos o RoboStage para que todas essas etapas tenham seu próprio espaço, independentemente da modalidade, da experiência ou dos recursos.",
+    meaning:
+      "As etapas valem para FLL, OBR, FTC ou qualquer outra competição, para a equipe estreante e para a veterana, com kit novo ou emprestado. A plataforma é um apoio, não um pré-requisito.",
+    practice:
+      "Comece pelo que a equipe já tem: um caderno, um quadro, um cronômetro de celular. Se e quando fizer sentido, as ferramentas do RoboStage ocupam o lugar do papel.",
+  },
+  {
+    line: "Nenhuma conquista acontece sozinha.",
+    meaning:
+      "Por trás de cada robô há estudantes, técnicos, famílias, voluntários, juízes e outras equipes que compartilharam o que sabiam. Reconhecer isso é parte do resultado.",
+    practice:
+      "No fim de cada ciclo, escolha um aprendizado para passar adiante: para quem entra na equipe, para outra equipe ou para a comunidade.",
+  },
+];
+
+/** O que o manifesto não é (para não virar regra, nem cobrança). */
+export const MANIFESTO_IS_NOT: { title: string; text: string }[] = [
+  {
+    title: "Não é um checklist.",
+    text: "Ninguém precisa “cumprir” as oito etapas. Elas descrevem o que já acontece; dar nome ajuda a enxergar.",
+  },
+  {
+    title: "Não é uma ordem fixa.",
+    text: "Dá para voltar, pular e repetir. Experimentar antes de formular é comum, e tudo bem.",
+  },
+  {
+    title: "Não exige a plataforma.",
+    text: "Papel, quadro e conversa bastam. O RoboStage existe para facilitar, nunca para condicionar.",
+  },
+  {
+    title: "Não mede quem é melhor.",
+    text: "Não existe nota de “quão Every Stage Matters” uma equipe é. O manifesto é para a equipe se olhar, não para ser comparada.",
+  },
+];
+
+/* ============================================================ COMO USAR */
+
+/**
+ * Rituais curtos que levam o manifesto para a rotina. Cada um tem duas
+ * versões equivalentes: no papel e no RoboStage. Links só para páginas
+ * públicas que existem.
+ */
+export type Ritual = {
+  id: string;
+  title: string;
+  /** Quando fazer e quanto tempo leva. */
+  when: string;
+  why: string;
+  icon: LucideIcon;
+  colorToken: Tone;
+  stages: StageId[];
+  offline: { steps: string[]; materials: string };
+  platform: { steps: string[]; tools: { name: string; href: string }[] };
+};
+
+export const RITUALS: Ritual[] = [
+  {
+    id: "pergunta",
+    title: "A pergunta da etapa",
+    when: "No começo de cada encontro · 2 min",
+    why: "Diz para todo mundo em que momento a equipe está, e o que importa hoje.",
+    icon: MessageCircleQuestion,
+    colorToken: "primary",
+    stages: ["discover", "frame", "build", "experiment", "understand", "prepare", "shine", "share"],
+    offline: {
+      steps: [
+        "Escolham juntos em qual etapa a equipe está.",
+        "Leiam em voz alta a pergunta-guia dela (está no cartão da etapa).",
+        "Cada pessoa responde em uma frase. Anotem as respostas no quadro.",
+      ],
+      materials: "Os cartões das etapas (para imprimir no fim desta página) e um quadro.",
+    },
+    platform: {
+      steps: [
+        "Abram a etapa no ciclo desta página e leiam a pergunta-guia.",
+        "Registrem as respostas como uma nota ou ideia no Engrena.",
+      ],
+      tools: [{ name: "Engrena", href: "/engrena" }],
+    },
+  },
+  {
+    id: "registro",
+    title: "O registro de três linhas",
+    when: "Depois de cada teste · 1 min",
+    why: "Transforma tentativa em dado. Em uma temporada, viram centenas de pistas sobre o robô.",
+    icon: NotebookPen,
+    colorToken: "secondary",
+    stages: ["experiment", "understand"],
+    offline: {
+      steps: [
+        "Linha 1: o que tentamos (uma mudança só).",
+        "Linha 2: o que aconteceu (número, tempo, missão feita ou não).",
+        "Linha 3: o que muda no próximo teste.",
+      ],
+      materials: "Caderno de engenharia ou uma folha por saída, e o cronômetro do celular.",
+    },
+    platform: {
+      steps: [
+        "Registrem cada execução no LabTest, com o resultado e a observação.",
+        "Usem o pontuador e o timer da liga para medir do mesmo jeito sempre.",
+        "Comparem execuções no LabTest antes de mudar o código de novo.",
+      ],
+      tools: [
+        { name: "LabTest", href: "/labtest" },
+        { name: "Pontuadores", href: "/fll/score" },
+        { name: "Timers", href: "/fll/timers" },
+      ],
+    },
+  },
+  {
+    id: "decisao",
+    title: "A decisão escrita",
+    when: "Sempre que a equipe escolher um caminho · 5 min",
+    why: "Daqui a dois meses ninguém lembra por que escolheu a garra A e não a B. Escrito, ninguém precisa lembrar.",
+    icon: ClipboardPen,
+    colorToken: "accent",
+    stages: ["frame", "build", "prepare"],
+    offline: {
+      steps: [
+        "Escrevam o problema em uma frase.",
+        "Listem as opções que consideraram, com um prós e um contra de cada.",
+        "Anotem a escolha, o motivo e a data.",
+      ],
+      materials: "Uma página do caderno com o título “Decisões”.",
+    },
+    platform: {
+      steps: [
+        "Usem a matriz SWOT ou a de risco para comparar as opções.",
+        "Guardem a escolha como registro de decisão no Engrena, ligado ao projeto.",
+      ],
+      tools: [
+        { name: "Matriz SWOT", href: "/fll/quickbrick/matriz-swot" },
+        { name: "Matriz de risco", href: "/fll/quickbrick/matriz-de-risco" },
+        { name: "Engrena", href: "/engrena" },
+      ],
+    },
+  },
+  {
+    id: "retro",
+    title: "A retrospectiva Evolve. Repeat.",
+    when: "No fim de cada ciclo (2 a 4 semanas) · 15 min",
+    why: "Fecha um ciclo e abre o próximo. É onde Share vira Discover.",
+    icon: CalendarCheck,
+    colorToken: "primary",
+    stages: ["share", "discover"],
+    offline: {
+      steps: [
+        "Em qual etapa passamos mais tempo? Qual pulamos?",
+        "O que funcionou e queremos manter?",
+        "O que aprendemos que vale contar para alguém?",
+        "Qual é a primeira pergunta do próximo ciclo?",
+      ],
+      materials: "As oito colunas das etapas desenhadas no quadro e post-its.",
+    },
+    platform: {
+      steps: [
+        "Criem um ciclo no Engrena com período e objetivo.",
+        "No fim, preencham a retrospectiva do ciclo e abram o próximo a partir dela.",
+      ],
+      tools: [{ name: "Engrena", href: "/engrena" }],
+    },
+  },
+  {
+    id: "passe-adiante",
+    title: "O passe adiante",
+    when: "Uma vez por mês · 30 min",
+    why: "Conhecimento que circula fortalece a comunidade, e ensinar é o melhor jeito de aprender.",
+    icon: Megaphone,
+    colorToken: "secondary",
+    stages: ["shine", "share"],
+    offline: {
+      steps: [
+        "Escolham um aprendizado do mês.",
+        "Expliquem para quem entrou na equipe, para outra equipe ou na escola.",
+        "Guardem um resumo de uma página no arquivo da equipe.",
+      ],
+      materials: "Uma página de resumo e um convite para outra equipe.",
+    },
+    platform: {
+      steps: [
+        "Publiquem o aprendizado na comunidade pelo NECTA.",
+        "Divulguem projetos que ajudam outras equipes no Roboticar.",
+        "Organizem um amistoso ou microevento com o ShowLive.",
+      ],
+      tools: [
+        { name: "NECTA", href: "https://necta.robostage.com.br" },
+        { name: "Roboticar", href: "/roboticar" },
+        { name: "ShowLive", href: "/showlive" },
+      ],
+    },
+  },
+];
+
+/** Para começar hoje, em uma reunião. */
+export const QUICK_START: { title: string; text: string }[] = [
+  {
+    title: "Desenhem as oito etapas",
+    text: "Oito colunas no quadro ou os cartões desta página na parede. Leiam os nomes em voz alta.",
+  },
+  {
+    title: "Marquem onde vocês estão",
+    text: "Um post-it na etapa de hoje. Respondam juntos a pergunta-guia dela.",
+  },
+  {
+    title: "Escolham um ritual",
+    text: "Só um, pelas próximas duas semanas. O registro de três linhas costuma ser o mais fácil de pegar.",
+  },
+];
+
+/** O manifesto para cada papel na comunidade. */
+export type Role = { id: string; title: string; icon: LucideIcon; colorToken: Tone; points: string[] };
+
+export const ROLES: Role[] = [
+  {
+    id: "estudantes",
+    title: "Estudantes",
+    icon: Users,
+    colorToken: "primary",
+    points: [
+      "Contem a história da temporada pelas etapas, não só pelo resultado. Na avaliação, isso aparece.",
+      "Revezem quem conduz cada ritual: todo mundo aprende a facilitar.",
+    ],
+  },
+  {
+    id: "tecnicos",
+    title: "Técnicos e mentores",
+    icon: GraduationCap,
+    colorToken: "secondary",
+    points: [
+      "Usem a pergunta-guia no lugar da resposta pronta. A etapa mostra que tipo de ajuda cabe agora.",
+      "Valorizem o registro do erro tanto quanto o acerto.",
+    ],
+  },
+  {
+    id: "organizadores",
+    title: "Organizadores de eventos",
+    icon: CalendarCheck,
+    colorToken: "accent",
+    points: [
+      "Criem espaço para Shine e Share além do placar: troca entre equipes, apresentações e reconhecimento do processo.",
+      "Microeventos e amistosos dão palco a quem ainda não chegou aos grandes torneios.",
+    ],
+  },
+  {
+    id: "voluntarios",
+    title: "Voluntários, juízes e famílias",
+    icon: HeartHandshake,
+    colorToken: "primary",
+    points: [
+      "Perguntem como a equipe chegou até ali. A resposta diz mais do que a pontuação.",
+      "Celebrem tentativas e recomeços, não só o pódio.",
+    ],
+  },
+];
 
 /* =========================================================== PRINCÍPIOS */
 
@@ -433,11 +726,71 @@ export const CLOSING_TEXT =
 
 export const INSTITUTIONAL_SIGNATURE = "O palco onde a robótica acontece.";
 
-/** Âncoras da página (navegação interna). */
-export const ESM_ANCHORS = [
-  { id: "manifesto", label: "Manifesto" },
-  { id: "acreditamos", label: "No que acreditamos" },
-  { id: "metodologia", label: "Metodologia" },
-  { id: "ecossistema", label: "Ecossistema" },
-  { id: "proximo-palco", label: "Próximo palco" },
-] as const;
+/* ============================================================ CAPÍTULOS */
+
+/**
+ * A página conta uma história em quatro capítulos, cada um respondendo a
+ * uma pergunta. A barra presa no topo, o roteiro do hero e o "próximo
+ * capítulo" no fim de cada um saem daqui.
+ *
+ * As âncoras antigas (#manifesto, #metodologia, #como-usar, #cartoes,
+ * #ecossistema, #proximo-palco) continuam existindo dentro dos capítulos,
+ * para links já compartilhados.
+ */
+export type EsmChapter = {
+  id: "por-que" | "caminho" | "na-pratica" | "juntos";
+  number: string;
+  /** Rótulo curto (barra de capítulos). */
+  label: string;
+  /** A pergunta que o capítulo responde. */
+  question: string;
+  title: string;
+  highlight: string;
+  lead: string;
+  tone: Tone;
+};
+
+export const ESM_CHAPTERS: readonly EsmChapter[] = [
+  {
+    id: "por-que",
+    number: "01",
+    label: "Por quê",
+    question: "Por que cada etapa importa?",
+    title: "A robótica não começa",
+    highlight: "na arena.",
+    lead: "O manifesto em cinco frases. Abra cada uma para ver o que ela quer dizer e o que muda na rotina da equipe.",
+    tone: "primary",
+  },
+  {
+    id: "caminho",
+    number: "02",
+    label: "O caminho",
+    question: "Que caminho é esse?",
+    title: "Oito etapas,",
+    highlight: "nenhuma ordem obrigatória.",
+    lead: "A metodologia dá nome ao que já acontece numa temporada. Escolha uma etapa para ver a pergunta-guia, exemplos e o que ajuda.",
+    tone: "secondary",
+  },
+  {
+    id: "na-pratica",
+    number: "03",
+    label: "Na prática",
+    question: "Como começamos?",
+    title: "Com a plataforma",
+    highlight: "ou sem ela.",
+    lead: "Rituais curtos que levam o manifesto para a rotina. Cada um funciona no papel; o RoboStage só facilita guardar, comparar e compartilhar.",
+    tone: "accent",
+  },
+  {
+    id: "juntos",
+    number: "04",
+    label: "Juntos",
+    question: "Com quem fazemos isso?",
+    title: "Um ecossistema,",
+    highlight: "muitas jornadas.",
+    lead: "Cada vertente do RoboStage apoia um momento da jornada. Use as que fizerem sentido para a sua equipe.",
+    tone: "primary",
+  },
+];
+
+export const ESM_CHAPTER_BY_ID = Object.fromEntries(ESM_CHAPTERS.map((c) => [c.id, c])) as Record<EsmChapter["id"], EsmChapter>;

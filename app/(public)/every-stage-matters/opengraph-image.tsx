@@ -4,15 +4,40 @@ export const alt = "Every Stage Matters — a filosofia do RoboStage";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/* Imagem de compartilhamento gerada no build (sem serviço externo). */
+/*
+  Imagem de compartilhamento gerada no build (sem serviço externo), com o
+  símbolo do ciclo (mesma geometria do EsmMark, em hex: o next/og não lê
+  variáveis de CSS).
+*/
+const NIGHT = "#2b2723";
+const PAPER = "#f7f4ef";
+const RED = "#CF2A2A";
+const BLUE = "#1E459F";
+const GOLD = "#FABD32";
+
+const S = 2.1; // escala do viewBox 200 → ~420 px
+const OX = 740; // posição do símbolo
+const OY = 120;
+const N = 8;
+const R = 62;
+const GAP = (70 * Math.PI) / 180;
+const START = -Math.PI / 2 + GAP / 2;
+const STEP = (Math.PI * 2 - GAP) / (N - 1);
+const TONES = [RED, BLUE, GOLD, RED, BLUE, GOLD, RED, BLUE];
+const X = (v: number) => OX + v * S;
+const Y = (v: number) => OY + v * S;
+const nodes = Array.from({ length: N }, (_, i) => {
+  const a = START + i * STEP;
+  return { x: 100 + Math.cos(a) * R, y: 100 + Math.sin(a) * R, a, r: i === 0 ? 12 : 8 + (i % 3) * 1.6, c: TONES[i] };
+});
+const first = nodes[0];
+const last = nodes[N - 1];
+const mid = (last.a + first.a + Math.PI * 2) / 2;
+const ring = `M${X(first.x)} ${Y(first.y)} A${R * S} ${R * S} 0 1 1 ${X(last.x)} ${Y(last.y)}`;
+const ret = `M${X(last.x)} ${Y(last.y)} Q${X(100 + Math.cos(mid) * (R + 34))} ${Y(100 + Math.sin(mid) * (R + 34))} ${X(first.x)} ${Y(first.y)}`;
+const leap = `M${X(nodes[2].x)} ${Y(nodes[2].y)} Q${X(100)} ${Y(56)} ${X(nodes[5].x)} ${Y(nodes[5].y)}`;
+
 export default function OpenGraphImage() {
-  const dots = [
-    { x: 860, y: 470, r: 16, c: "#CF2A2A" },
-    { x: 960, y: 330, r: 10, c: "#FABD32" },
-    { x: 1080, y: 400, r: 14, c: "#1E459F" },
-    { x: 1010, y: 170, r: 18, c: "#CF2A2A" },
-    { x: 1120, y: 240, r: 9, c: "#FABD32" },
-  ];
   return new ImageResponse(
     (
       <div
@@ -23,31 +48,36 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          background: "#2b2723",
-          color: "#f7f4ef",
+          background: NIGHT,
+          color: PAPER,
           fontFamily: "sans-serif",
           position: "relative",
         }}
       >
         <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: "absolute", left: 0, top: 0 }}>
-          <path d="M860 470 C900 400 930 350 960 330 S1080 250 1010 170" stroke="#CF2A2A" strokeWidth="5" fill="none" />
-          <path d="M1010 170 C1160 180 1180 380 1080 400 C1000 420 960 500 860 470" stroke="#FABD32" strokeWidth="3" fill="none" strokeDasharray="4 10" />
-          <path d="M960 330 L1080 400" stroke="#1E459F" strokeWidth="4" fill="none" />
-          {dots.map((d) => (
-            <circle key={`${d.x}-${d.y}`} cx={d.x} cy={d.y} r={d.r} fill={d.c} />
+          <path d={ring} stroke={PAPER} strokeOpacity="0.6" strokeWidth="2.4" fill="none" />
+          <path d={leap} stroke={PAPER} strokeOpacity="0.5" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" fill="none" />
+          <path d={ret} stroke={GOLD} strokeWidth="4.5" strokeDasharray="10 10" strokeLinecap="round" fill="none" />
+          {nodes.map((n, i) => (
+            <g key={i}>
+              <circle cx={X(n.x)} cy={Y(n.y)} r={n.r * S} fill={NIGHT} />
+              <circle cx={X(n.x)} cy={Y(n.y)} r={n.r * S} fill={n.c} fillOpacity={i === 0 ? 1 : 0.3} />
+              <circle cx={X(n.x)} cy={Y(n.y)} r={n.r * S} fill="none" stroke={PAPER} strokeOpacity="0.8" strokeWidth="2.2" />
+            </g>
           ))}
+          <circle cx={X(100)} cy={Y(100)} r={7 * S} fill={PAPER} />
         </svg>
         <div style={{ display: "flex", fontSize: 22, letterSpacing: 6, opacity: 0.6 }}>/ MANIFESTO ROBOSTAGE</div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 120, fontWeight: 900, lineHeight: 0.9, letterSpacing: -4 }}>
           <span>EVERY</span>
           <span style={{ display: "flex" }}>
-            <span style={{ background: "#CF2A2A", padding: "0 20px", fontStyle: "italic", transform: "rotate(-1deg)" }}>STAGE</span>
+            <span style={{ background: RED, padding: "0 20px", fontStyle: "italic", transform: "rotate(-1deg)" }}>STAGE</span>
           </span>
           <span>
-            MATTERS<span style={{ color: "#FABD32" }}>.</span>
+            MATTERS<span style={{ color: GOLD }}>.</span>
           </span>
         </div>
-        <div style={{ display: "flex", fontSize: 26, opacity: 0.75 }}>O palco onde a robótica acontece.</div>
+        <div style={{ display: "flex", fontSize: 26, opacity: 0.75 }}>Cada etapa importa. Evolve. Repeat.</div>
       </div>
     ),
     size,

@@ -31,6 +31,12 @@ export const userPreferences = pgTable(
     bancadaLayout: jsonb("bancada_layout").$type<{ order: string[]; hidden: string[] }>(),
     /** Tipos de notificação silenciados (`{ muted: string[] }`). Null = todos ligados. */
     notificationPrefs: jsonb("notification_prefs").$type<{ muted: string[] }>(),
+    /**
+     * Última versão do tour do painel que o usuário viu (concluiu ou fechou).
+     * Null = nunca viu. Comparado com DASHBOARD_TOUR_VERSION em
+     * features/stagebook/shell/tour/tour-model.ts: versão diferente mostra o tour de novo.
+     */
+    dashboardTourVersion: text("dashboard_tour_version"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({

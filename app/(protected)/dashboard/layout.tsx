@@ -36,6 +36,9 @@ import { QuickCreateMenu } from "@/features/engrena/shared/components/quick-crea
 import { isPersonaType, PERSONA_META } from "@/features/stagebook/lib/persona";
 import { loadNavCompetition } from "@/features/stagebook/shell/lib/nav-context.server";
 import type { NavContext } from "@/features/stagebook/shell/nav-model";
+import { DashboardTour } from "@/features/stagebook/shell/tour/dashboard-tour";
+import { resolveTourMode } from "@/features/stagebook/shell/tour/tour-model";
+import { getDashboardTourSeenVersion } from "@/features/stagebook/shell/tour/tour-state.server";
 
 export default async function DashboardLayout({
   children,
@@ -63,21 +66,32 @@ export default async function DashboardLayout({
   const activeTeamId = scope.type === "team" ? scope.teamId : null;
   const activeTeam = teams.find((t) => t.id === activeTeamId) ?? null;
   const spaceLabel = activeTeam ? activeTeam.name : "Espaço pessoal";
-  const [pins, me, competition] = await Promise.all([
+  const [pins, me, competition, tourSeenVersion] = await Promise.all([
     getPinsForScope(scope).catch(() => []),
     db
-      .select({ name: users.name, personaType: users.personaType })
+      .select({
+        name: users.name,
+        personaType: users.personaType,
+        onboardingCompletedAt: users.onboardingCompletedAt,
+      })
       .from(users)
       .where(eq(users.id, scope.userId))
       .limit(1)
       .then((rows) => rows[0] ?? null),
     loadNavCompetition(scope),
+    getDashboardTourSeenVersion(scope.userId),
   ]);
 
   // Tipo de conta: decide a ordem da barra, os atalhos da navbar e o "Criar".
   const persona = isPersonaType(me?.personaType) ? me.personaType : null;
   const showliveUrl = prefs.showliveEnabled || persona === "organizador" ? SHOWLIVE_URL : null;
   const navContext: NavContext = { activeTeamId, persona, competition, showliveUrl };
+
+  // Tour do painel: conta nova → boas-vindas; quem já usava → o que mudou.
+  const tourMode = resolveTourMode({
+    seenVersion: tourSeenVersion,
+    onboardingCompletedAt: me?.onboardingCompletedAt,
+  });
 
   return (
     <div
@@ -94,7 +108,7 @@ export default async function DashboardLayout({
       <div className="drawer-content flex min-h-screen min-w-0 flex-col bg-base-100">
         {/* Navbar (fixa: ver dashboard-shell.css) */}
         <div className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
-          <div className="flex-none lg:hidden">
+          <div className="flex-none lg:hidden" data-tour="menu-button">
             <label
               htmlFor="lt-drawer"
               aria-label="Abrir menu"
@@ -113,26 +127,28 @@ export default async function DashboardLayout({
           </label>
 
           {/* Desktop: espaço › seção › página, no mesmo mapa da barra lateral. */}
-          <div className="hidden min-w-0 shrink px-2 lg:block">
+          <div className="hidden min-w-0 shrink px-2 lg:block" data-tour="breadcrumb">
             <Suspense fallback={<span className="text-xs font-medium text-base-content/55">{spaceLabel}</span>}>
               <NavBreadcrumb spaceLabel={spaceLabel} activeTeamId={activeTeamId} context={navContext} />
             </Suspense>
           </div>
 
           {/* Busca unificada do Engrena (Ctrl/Cmd + K) e criação rápida. */}
-          <div className="flex min-w-0 shrink-0 items-center gap-1 lg:ml-2">
+          <div className="flex min-w-0 shrink-0 items-center gap-1 lg:ml-2" data-tour="search">
             <EngrenaSearch />
             <QuickCreateMenu persona={persona} />
           </div>
 
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
             {/* Diário, Calendário e Pastas (no celular, agrupados em "Mais opções"). */}
-            <NavShortcuts context={navContext} />
-            <div className="hidden shrink-0 items-center gap-1 sm:flex">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2" data-tour="shortcuts">
+              <NavShortcuts context={navContext} />
+            </div>
+            <div className="hidden shrink-0 items-center gap-1 sm:flex" data-tour="alerts">
               <NotificationsBell initialNotifications={notifications} />
               <ThemeController />
             </div>
-            <div className="flex shrink-0 items-center">
+            <div className="flex shrink-0 items-center" data-tour="account">
               <Link
                 href="/dashboard/settings"
                 title={persona ? `Gerenciar conta · ${PERSONA_META[persona].label}` : "Gerenciar conta"}
@@ -205,7 +221,7 @@ export default async function DashboardLayout({
           </div>
 
           {/* Troca de espaço (pessoal ↔ equipes) */}
-          <div className="shrink-0 px-3 pt-3 lg:is-drawer-close:px-2">
+          <div className="shrink-0 px-3 pt-3 lg:is-drawer-close:px-2" data-tour="space">
             <SidebarSpaceSwitcher
               teams={teams.map((t) => ({
                 id: t.id,
@@ -224,7 +240,7 @@ export default async function DashboardLayout({
               sempre visível e nada sobra em branco embaixo. Recolhida, a
               barra de rolagem fica oculta e os tooltips são flutuantes
               (SidebarTooltips), então não são cortados. */}
-          <div className="w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 lg:is-drawer-close:px-2 lg:is-drawer-close:[scrollbar-width:none] lg:is-drawer-close:[&::-webkit-scrollbar]:hidden">
+          <div data-tour="nav" className="w-full min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 lg:is-drawer-close:px-2 lg:is-drawer-close:[scrollbar-width:none] lg:is-drawer-close:[&::-webkit-scrollbar]:hidden">
             <Suspense fallback={null}>
               <NavLinks
                 pins={pins}
@@ -236,7 +252,7 @@ export default async function DashboardLayout({
           </div>
 
           {/* Rodapé: Configurações + Mais */}
-          <div className="shrink-0 border-t border-base-300/70 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:is-drawer-close:px-2">
+          <div data-tour="footer" className="shrink-0 border-t border-base-300/70 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:is-drawer-close:px-2">
             <Suspense fallback={null}>
               <NavFooter activeTeamId={activeTeamId} context={navContext} />
             </Suspense>
@@ -245,6 +261,8 @@ export default async function DashboardLayout({
           <SidebarTooltips rootId="lt-sidebar" />
         </aside>
       </div>
+
+      <DashboardTour initialMode={tourMode} context={navContext} userName={me?.name ?? null} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Ellipsis, LogOut, Radio } from "lucide-react";
+import { ChevronDown, Compass, Ellipsis, LogOut, Radio } from "lucide-react";
 import Link from "next/link";
 import { useClerk } from "@clerk/nextjs";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import type { PinDTO } from "@/features/stagebook/types/pins";
 import { PinnedSection } from "@/features/stagebook/components/pinned-nav";
 import { PERSONA_META } from "@/features/stagebook/lib/persona";
+import { openDashboardTour } from "../tour/tour-events";
 import {
   HOME_LINK,
   MORE_LINKS,
@@ -128,7 +129,7 @@ function NavGroupBlock({
   const hasActive = group.items.some((item) => item.href === activeHref);
   const listId = `nav-group-${group.id}`;
   return (
-    <div>
+    <div data-tour-group={group.id}>
       <button
         type="button"
         onClick={onToggle}
@@ -330,6 +331,21 @@ export function NavFooter({ activeTeamId = null, context }: { activeTeamId?: str
                 </Link>
               </li>
             ))}
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenus();
+                  closeDrawerOnMobile();
+                  // Espera o drawer do celular fechar antes de medir os alvos.
+                  window.setTimeout(openDashboardTour, 250);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
+              >
+                <Compass className="size-4 shrink-0 opacity-70" />
+                Rever tour do painel
+              </button>
+            </li>
             <li>
               <button
                 type="button"

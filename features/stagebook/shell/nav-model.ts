@@ -39,6 +39,7 @@ import {
   Radio,
   RefreshCcw,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   Timer,
@@ -61,6 +62,8 @@ export type NavItem = {
   exact?: boolean;
   /** Abre fora do painel, em nova aba (ShowLive). */
   external?: boolean;
+  /** Exige permissão para moderar relatos. */
+  moderatorOnly?: boolean;
 };
 
 export type NavGroup = {
@@ -82,6 +85,7 @@ export type NavContext = {
   persona?: PersonaType | null;
   competition?: NavCompetition | null;
   showliveUrl?: string | null;
+  canModerate?: boolean;
 };
 
 /** Aceita o formato antigo (só o id da equipe ativa) e o contexto completo. */
@@ -98,8 +102,14 @@ export const SETTINGS_LINK: NavItem = { href: "/dashboard/settings", label: "Con
 export const MORE_LINKS: NavItem[] = [
   { href: "/dashboard/leagues", label: "Ligas e competições", Icon: Trophy },
   { href: "/news", label: "Notícias", Icon: Newspaper },
+  { href: "/dashboard/moderacao", label: "Moderação", Icon: ShieldCheck, moderatorOnly: true },
   { href: "/", label: "Voltar ao site", Icon: Earth, exact: true },
 ];
+
+export function visibleMoreLinks(input: NavContext | string | null): NavItem[] {
+  const ctx = toNavContext(input);
+  return MORE_LINKS.filter((item) => !item.moderatorOnly || ctx.canModerate);
+}
 
 /* ------------------------------------------------------------------ */
 /*  Catálogo de itens                                                  */
@@ -339,13 +349,16 @@ export function findActiveNav(
   query: Query,
   context: NavContext | string | null,
 ): ActiveNav {
+  const ctx = toNavContext(context);
   const candidates: { group: NavGroup | null; item: NavItem }[] = [
     { group: null, item: HOME_LINK },
-    ...navGroups(context)
+    ...navGroups(ctx)
       .flatMap((group) => group.items.map((item) => ({ group, item })))
       .filter(({ item }) => !item.external),
     { group: null, item: SETTINGS_LINK },
-    ...MORE_LINKS.filter((l) => l.href.startsWith("/dashboard")).map((item) => ({ group: null, item })),
+    ...visibleMoreLinks(ctx)
+      .filter((l) => l.href.startsWith("/dashboard"))
+      .map((item) => ({ group: null, item })),
   ];
   let best: ActiveNav = null;
   let bestScore = 0;

@@ -28,8 +28,27 @@ export const PRELOADER_STORAGE_KEY = "stage:preloaded";
 const MIN_MS = 600;
 const MAX_MS = 4000;
 
-export const PRELOADER_BOOT_SCRIPT = `(function(){var d=document.documentElement,a="data-preloader";function set(v){d.setAttribute(a,v)}try{if(/bot|crawl|spider|slurp|lighthouse|pagespeed/i.test(navigator.userAgent)){set("skip");return}var k=${JSON.stringify(
-  PRELOADER_STORAGE_KEY,
+const UNSAFE_SCRIPT_CHAR_MAP: Record<string, string> = {
+  "<": "\\u003C",
+  ">": "\\u003E",
+  "/": "\\u002F",
+  "\\": "\\\\",
+  "\b": "\\b",
+  "\f": "\\f",
+  "\n": "\\n",
+  "\r": "\\r",
+  "\t": "\\t",
+  "\0": "\\0",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+function escapeUnsafeScriptChars(value: string) {
+  return value.replace(/[<>\/\\\b\f\n\r\t\0\u2028\u2029]/g, (char) => UNSAFE_SCRIPT_CHAR_MAP[char] ?? char);
+}
+
+export const PRELOADER_BOOT_SCRIPT = `(function(){var d=document.documentElement,a="data-preloader";function set(v){d.setAttribute(a,v)}try{if(/bot|crawl|spider|slurp|lighthouse|pagespeed/i.test(navigator.userAgent)){set("skip");return}var k=${escapeUnsafeScriptChars(
+  JSON.stringify(PRELOADER_STORAGE_KEY),
 )},s=null;try{s=sessionStorage.getItem(k)}catch(e){}if(s){set("skip");return}try{sessionStorage.setItem(k,"1")}catch(e){}set("show");var t=Date.now(),f=false;function end(){if(f)return;f=true;setTimeout(function(){set("done")},Math.max(0,${MIN_MS}-(Date.now()-t)))}if(document.readyState==="complete")end();else window.addEventListener("load",end,{once:true});setTimeout(end,${MAX_MS})}catch(e){set("done")}})();`;
 
 export function Preloader({ label = "Carregando o RoboStage" }: { label?: string }) {

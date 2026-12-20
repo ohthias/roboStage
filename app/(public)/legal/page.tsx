@@ -8,17 +8,27 @@ import { Navbar } from "@/components/layout/Navbar";
 export const metadata = {
   title: "Documentos Legais",
   description:
-    "Acesse os documentos legais da plataforma RoboStage, incluindo Termos de Uso e Política de Privacidade.",
+    "Acesse os documentos legais da plataforma RoboStage, incluindo Termos de Uso, Política de Privacidade e Política de Cookies.",
 };
 
 const TITLES: Record<string, string> = {
   terms: "Termos de Uso",
   privacy: "Política de Privacidade",
+  cookies: "Política de Cookies",
+  seguranca: "Central de Segurança e Integridade",
+  diretrizes: "Diretrizes da Comunidade",
+  acessibilidade: "Política de Acessibilidade",
+  "protecao-infantojuvenil": "Política de Proteção Infantojuvenil",
 };
 
 const DESCRIPTIONS: Record<string, string> = {
   terms: "Conheça as regras de utilização da plataforma RoboStage.",
   privacy: "Entenda como coletamos, utilizamos e protegemos seus dados.",
+  cookies: "Veja quais cookies e dados do navegador usamos e como controlá-los.",
+  seguranca: "Saiba como manter sua conta segura e como reportar problemas de segurança.",
+  diretrizes: "Conheça as regras de conduta e comportamento na comunidade RoboStage.",
+  acessibilidade: "Saiba como a plataforma RoboStage garante acessibilidade para todos os usuários.",
+  "protecao-infantojuvenil": "Entenda como protegemos a privacidade e segurança de crianças e adolescentes na plataforma.",
 };
 
 function formatTitle(slug: string) {

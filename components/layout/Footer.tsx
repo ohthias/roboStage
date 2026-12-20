@@ -6,11 +6,6 @@ import Logo from "../stage/layout/Logo";
 import { communities } from "@/features/institutional/lib/community";
 import { ArrowUpRight, Bug, Heart, LayoutDashboard, LogIn, Mail, SwatchBook, UserPlus } from "lucide-react";
 
-const ASSETS = {
-  illustrationFooterLight: asset("/images/illustrations/illustration_footer_light.png"),
-  illustrationFooterDark: asset("/images/illustrations/illustration_footer_dark.png"),
-};
-
 /* ------------------------------------------------------------------ */
 /*  Conteúdo do rodapé — edite aqui, o layout se monta sozinho.        */
 /* ------------------------------------------------------------------ */
@@ -81,6 +76,7 @@ const GROUPS: FooterGroup[] = [
 const LEGAL: FooterLink[] = [
   { label: "Termos", href: "/legal/terms" },
   { label: "Privacidade", href: "/legal/privacy" },
+  { label: "Cookies", href: "/legal/cookies" },
   { label: "Licenças", href: "/licences" },
 ];
 
@@ -221,26 +217,6 @@ export function Footer() {
             ))}
           </nav>
         </div>
-      </div>
-
-      {/* Ilustração: a clara por padrão, a escura no tema escuro. */}
-      <div aria-hidden="true" className="pointer-events-none -mb-3 select-none leading-[0] opacity-5">
-        <Image
-          src={ASSETS.illustrationFooterLight}
-          alt=""
-          width={1920}
-          height={480}
-          sizes="100vw"
-          className="block h-auto w-full object-cover [[data-theme=darkScheme]_&]:hidden"
-        />
-        <Image
-          src={ASSETS.illustrationFooterDark}
-          alt=""
-          width={1920}
-          height={480}
-          sizes="100vw"
-          className="hidden h-auto w-full object-cover [[data-theme=darkScheme]_&]:block"
-        />
       </div>
 
       {/* ================================================== BARRA FINAL */}

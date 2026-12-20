@@ -25,5 +25,14 @@ export async function getAllLegalDocuments() {
     .filter((file) => file.endsWith(".md"))
     .map((file) => ({
       slug: file.replace(".md", ""),
-    }));
+    }))
+    .sort((a, b) => legalRank(a.slug) - legalRank(b.slug) || a.slug.localeCompare(b.slug));
+}
+
+/** Termos, depois Privacidade, depois Cookies; outros documentos no fim, em ordem alfabética. */
+const LEGAL_ORDER = ["terms", "privacy", "cookies", "seguranca", "diretrizes", "acessibilidade", "protecao-infantojuvenil"];
+
+function legalRank(slug: string) {
+  const i = LEGAL_ORDER.indexOf(slug);
+  return i === -1 ? LEGAL_ORDER.length : i;
 }

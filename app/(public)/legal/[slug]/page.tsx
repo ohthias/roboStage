@@ -14,6 +14,7 @@ interface Props {
 const titles: Record<string, string> = {
   terms: "Termos de Uso",
   privacy: "Política de Privacidade",
+  cookies: "Política de Cookies",
 };
 
 export async function generateMetadata({

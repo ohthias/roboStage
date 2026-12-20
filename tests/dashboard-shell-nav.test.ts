@@ -8,6 +8,7 @@ import {
   NAVBAR_SHORTCUTS,
   navbarShortcuts,
   navGroups,
+  visibleMoreLinks,
   type NavContext,
 } from "@/features/stagebook/shell/nav-model";
 import { PERSONA_TYPES } from "@/features/stagebook/lib/persona";
@@ -42,6 +43,10 @@ describe("nav-model: página ativa", () => {
   it("rodapé e Mais também contam", () => {
     expect(findActiveNav("/dashboard/settings", q(), null)?.item.label).toBe("Configurações");
     expect(findActiveNav("/dashboard/leagues", q(), null)?.item.label).toBe("Ligas e competições");
+    expect(visibleMoreLinks(null).map((item) => item.label)).not.toContain("Moderação");
+    expect(visibleMoreLinks({ activeTeamId: null, canModerate: true }).map((item) => item.label)).toContain("Moderação");
+    expect(findActiveNav("/dashboard/moderacao", q(), { activeTeamId: null })?.item.label).not.toBe("Moderação");
+    expect(findActiveNav("/dashboard/moderacao", q(), { activeTeamId: null, canModerate: true })?.item.label).toBe("Moderação");
   });
 
   it("query exigida precisa bater", () => {

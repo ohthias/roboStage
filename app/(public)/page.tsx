@@ -28,7 +28,6 @@ export default async function Page() {
       <Navbar />
       <HomeHero scrollTarget="#treinar" />
       <SeasonStrip />
-      <ChapterNav />
       <main id="conteudo" tabIndex={-1} className="overflow-x-clip bg-base-100 outline-none">
         <TrainChapter />
         <CompeteChapter />

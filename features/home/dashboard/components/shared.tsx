@@ -182,7 +182,7 @@ export function HomeHeader({
     timeZone: TZ,
   });
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header data-tour="home" className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <p className="stage-kicker flex items-center gap-2 text-base-content/45">
           <CalendarDays size={13} /> / {today}

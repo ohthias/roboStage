@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Loader2, RotateCcw, Slid
 import { Modal } from "@/features/stagebook/components/modal";
 import { useToast } from "@/components/providers/ToastContext";
 import { updateBancadaLayout } from "../actions";
-import { BANCADA_WIDGETS, DEFAULT_LAYOUT, type BancadaLayout, type WidgetId } from "../lib/widgets";
+import { BANCADA_WIDGETS, DEFAULT_LAYOUT, ZONE_LABEL, type BancadaLayout, type WidgetId } from "../lib/widgets";
 
 const META = new Map(BANCADA_WIDGETS.map((w) => [w.id as WidgetId, w]));
 
@@ -70,7 +70,7 @@ export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
         open={open}
         onClose={() => setOpen(false)}
         title="Personalizar a Bancada"
-        description="Escolha o que aparece e em que ordem. Widgets ocultos não são carregados."
+        description="Escolha o que aparece e em que ordem. A ordem vale dentro de cada parte da bancada (largura toda, coluna principal e lateral). Widgets ocultos não são carregados."
         footer={
           <div className="flex w-full items-center gap-2">
             <button type="button" className="btn btn-ghost btn-sm gap-1" onClick={() => setDraft(DEFAULT_LAYOUT)} disabled={pending}>
@@ -105,7 +105,10 @@ export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
               >
                 <GripVertical size={16} className="shrink-0 cursor-grab text-base-content/35" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{meta.label}</p>
+                  <p className="flex items-center gap-2 truncate font-medium">
+                    {meta.label}
+                    <span className="stage-label shrink-0 text-[9px] text-base-content/40">{ZONE_LABEL[meta.zone]}</span>
+                  </p>
                   <p className="truncate text-xs text-base-content/50">{meta.description}</p>
                 </div>
                 <button

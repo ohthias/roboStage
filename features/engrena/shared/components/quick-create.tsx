@@ -152,12 +152,53 @@ export function QuickCreateMenu({ persona = null }: { persona?: PersonaType | nu
   );
 }
 
-/** Grade de atalhos de criação (widget da Bancada). */
-export function QuickCreateGrid() {
+/** "Novo quadro Kanban" → "Quadro Kanban" (no painel o "+" já diz que é criar). */
+const shortLabel = (label: string) => {
+  const rest = label.replace(/^Nov[oa] /, "");
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
+
+/**
+ * Grade de atalhos de criação (Bancada). `pegboard` desenha cada atalho como
+ * uma ferramenta pendurada no painel perfurado da Bancada (ver bancada.css).
+ */
+export function QuickCreateGrid({
+  persona = null,
+  variant = "default",
+}: {
+  persona?: PersonaType | null;
+  variant?: "default" | "pegboard";
+}) {
   const { create, busy } = useQuickCreate();
+  const items = quickCreateFor(persona);
+  if (variant === "pegboard") {
+    return (
+      <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4 pt-1.5 sm:grid-cols-4 lg:grid-cols-8">
+        {items.map((item) => (
+          <li key={item.id} className="bench-tool">
+            <span aria-hidden="true" className="bench-hook" />
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => void create(item)}
+              aria-label={item.label}
+              title={item.label}
+              className="group flex h-full w-full flex-col items-center gap-1.5 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-2 pb-2.5 pt-3.5 text-center transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#D96936]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 motion-reduce:hover:translate-y-0"
+            >
+              <span className="grid size-9 place-items-center rounded-tl-lg rounded-br-lg bg-base-200 text-base-content/70 group-hover:bg-[#D96936]/12 group-hover:text-[#D96936]">
+                {busy === item.id ? <Loader2 size={17} className="animate-spin" /> : <item.Icon size={17} strokeWidth={2.1} />}
+              </span>
+              <span className="text-xs font-bold leading-tight">{shortLabel(item.label)}</span>
+              <span className="stage-label text-[9px] text-base-content/40">{item.hint}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {QUICK_CREATE.map((item) => (
+      {items.map((item) => (
         <button
           key={item.id}
           type="button"

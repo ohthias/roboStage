@@ -4,27 +4,31 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   BookOpen,
   BrainCircuit,
   CalendarCheck,
   Clock,
   Code2,
+  Compass,
   Cpu,
   Cuboid,
   FlaskConical,
   Flag,
   Github,
+  Globe2,
   HeartHandshake,
   History,
-  LayoutDashboard,
   LifeBuoy,
   Lightbulb,
+  MousePointerClick,
   Linkedin,
   MessageSquare,
   NotebookPen,
   Quote,
   Radar,
   Radio,
+  Search,
   Rocket,
   Route,
   Sparkles,
@@ -34,7 +38,6 @@ import {
   UsersRound,
   Wrench,
   type LucideIcon,
-  Palette,
   LayoutTemplateIcon,
 } from "lucide-react";
 
@@ -60,6 +63,7 @@ import {
   Section,
   SectionTitle,
   SplitText,
+  StatCard,
   Squiggle,
   StageImage,
   Starburst,
@@ -69,6 +73,8 @@ import {
   type Tone,
 } from "@/components/stage";
 import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
+import { NEXT_VERSION } from "@/features/institutional/lib/roadmap-2027";
+import { audience, referrers, search, snapshot, topPages } from "@/features/institutional/lib/platform-stats";
 
 export const metadata: Metadata = {
   title: "Sobre",
@@ -80,17 +86,18 @@ const REPO = "https://github.com/ohthias/roboStage";
 const VERSION = `v${packageJson.version}`;
 
 /**
- * Próxima atualização (contagem regressiva).
- * Ajuste a data quando a v2026.10 tiver dia marcado. Depois de lançada, troque
- * versão, data e itens para a atualização seguinte.
+ * Próxima atualização (contagem regressiva). Vem do roadmap
+ * (`features/institutional/lib/roadmap-2027.ts`): a v2026.11 saiu do
+ * planejamento e o novo ciclo começa na v2027.1.
  */
-const NEXT_RELEASE = {
-  version: "v2026.11",
-  title: "v2026.11 · Dados e Passos",
-  date: "2026-12-22T19:00:00-03:00",
-};
+const NEXT_RELEASE = NEXT_VERSION;
 
 /* ================================================================ DADOS */
+
+const nf = new Intl.NumberFormat("pt-BR");
+const maxPage = Math.max(...topPages.map((p) => p.visitors));
+const maxMonth = Math.max(...search.monthly.map((m) => m.clicks));
+const maxRef = Math.max(...referrers.map((r) => r.visitors));
 
 const facts: { label: string; value: string }[] = [
   { label: "versão", value: VERSION },
@@ -177,9 +184,9 @@ const timeline: { icon: LucideIcon; tag: string; title: string; text: string; to
 ];
 
 const nextUp = [
-  { icon: <Cpu aria-hidden />, title: "Anatix melhorado", text: "Telemetria mais estável e leitura mais clara de sensores, estados e tempos do robô durante a execução.", tone: "primary" as Tone },
-  { icon: <LayoutDashboard aria-hidden />, title: "FTC no painel", text: "As ferramentas da FTC entram no dashboard, ao lado das da FLL e da OBR, no espaço pessoal e no da equipe.", tone: "secondary" as Tone },
-  { icon: <Palette aria-hidden />, title: "OBR Artística", text: "Novos recursos para criação de cenários e artes.", tone: "accent" as Tone },
+  { icon: <FlaskConical aria-hidden />, title: "LabTest Competitivo", text: "O antigo Runs vira Competitivo, com protocolos por liga, CalibraBot, modo Personalizado e painéis de análise.", tone: "primary" as Tone },
+  { icon: <Wrench aria-hidden />, title: "Engrena e Bancada", text: "O Engrena ganha a Bancada, uma visão de oficina com estações e ferramentas, e o painel ganha um tour guiado.", tone: "secondary" as Tone },
+  { icon: <Compass aria-hidden />, title: "Nova página inicial", text: "A história do RoboStage contada em capítulos, com as ferramentas de cada etapa da temporada.", tone: "accent" as Tone },
 ];
 
 type ToolItem = {
@@ -196,7 +203,7 @@ const tools: ToolItem[] = [
   { icon: Trophy, tag: "PONTUAÇÃO", title: "Pontuador", description: "Missões e rodadas com cronômetro para FLL, OBR e FTC, temporada por temporada.", href: "/fll/score", tone: "primary" },
   { icon: Cuboid, tag: "ESTRATÉGIA", title: "QuickBrick Studio", description: "Trajetórias, mapa de palco, heatmap, SWOT, matriz de risco e o caderno do robô.", href: "/fll/quickbrick", tone: "secondary" },
   { icon: FlaskConical, tag: "TESTES", title: "LabTest", description: "Execuções, calibração e um painel com análise missão a missão.", href: "/labtest", tone: "accent" },
-  { icon: NotebookPen, tag: "DOCUMENTAÇÃO", title: "Stagebook", description: "Páginas com blocos inteligentes, menções, histórico de versões e exportação.", href: "/stagebook", tone: "primary" },
+  { icon: NotebookPen, tag: "DOCUMENTAÇÃO", title: "Engrena", description: "Projetos, documentos, tarefas e agenda conectados: páginas com blocos inteligentes, histórico e a Trama.", href: "/engrena", tone: "primary" },
   { icon: Users, tag: "EQUIPE", title: "Espaço da equipe", description: "Treinos, escala, Diário, Metas com critérios e o Legado de cada temporada.", href: "/equipe", tone: "secondary" },
   { icon: Cpu, tag: "TELEMETRIA", title: "Anatix", description: "Sensores, estados e tempos do robô ao vivo, na OBR e na FLL com Pybricks.", href: "/anatix", tone: "accent" },
   { icon: Radio, tag: "EVENTOS", title: "ShowLive", description: "Ranking no telão em tempo real, agora criado direto do painel.", href: "/showlive", tone: "primary" },
@@ -245,7 +252,7 @@ const faq = [
   },
   {
     q: "Quais competições são atendidas?",
-    a: "FIRST LEGO League (incluindo a Future Edition), OBR e, desde a v2026.9, a FIRST Tech Challenge com a temporada BIOBUZZ.",
+    a: "FIRST LEGO League (incluindo a Future Edition), OBR e, desde a v2026.9, a FIRST Tech Challenge com a temporada BIOBUZZ. A BIOGLOW é a última temporada da FLL: em 2027 o roadmap traz FRC, WRO, LEGO League, o novo programa K-8 da FIRST e o TBR.",
   },
   {
     q: "Comecei sozinho. Dá para levar meu trabalho para a equipe?",
@@ -402,7 +409,7 @@ export default function AboutPage() {
                 kicker="/ NOSSA EVOLUÇÃO"
                 title="Uma ideia que"
                 highlight="continuou crescendo."
-                description="Cada nova ferramenta surgiu de uma necessidade diferente da comunidade. Só em 2026 foram nove atualizações."
+                description="Cada nova ferramenta surgiu de uma necessidade diferente da comunidade. Só em 2026 foram dez atualizações."
               />
             </Reveal>
             <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -446,10 +453,16 @@ export default function AboutPage() {
               <Reveal delay={100}>
                 <p className="stage-kicker text-base-content/50">/ O QUE VEM POR AÍ</p>
                 <h3 className="stage-display mt-2 text-2xl sm:text-3xl">
-                  Mais telemetria <Highlight tone="accent">mais ligas no painel.</Highlight>
+                  Um novo ciclo <Highlight tone="accent">começa em 2027.</Highlight>
                 </h3>
                 <IconList items={nextUp} columns={1} className="mt-8" />
-                <LinkCard href="/changelog" dashed className="mt-8" cardClassName="flex-row items-center justify-between gap-4 bg-transparent px-6 py-4 hover:text-primary">
+                <LinkCard href="/roadmap" featured className="mt-8" cardClassName="flex-row items-center justify-between gap-4 px-6 py-4 hover:text-primary">
+                  <span className="font-semibold">Veja o roadmap de 2027, ciclo por ciclo.</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs">
+                    roadmap <ArrowRight size={14} aria-hidden />
+                  </span>
+                </LinkCard>
+                <LinkCard href="/changelog" dashed className="mt-4" cardClassName="flex-row items-center justify-between gap-4 bg-transparent px-6 py-4 hover:text-primary">
                   <span className="font-semibold">Veja tudo o que já mudou, versão por versão.</span>
                   <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs">
                     changelog <ArrowRight size={14} aria-hidden />
@@ -498,11 +511,177 @@ export default function AboutPage() {
           </div>
         </Section>
 
-        {/* ================================================ DA TEMPORADA AO LEGADO */}
-        <Section tone="muted" edgeTop="scallop">
+        {/* ====================================================== EM NÚMEROS */}
+        <Section id="numeros" tone="muted" edgeTop="wave">
           <div className="mx-auto max-w-6xl">
             <Reveal>
-              <MediaText image={asset("/images/home/banner_stagebook.png")} alt="Página do Stagebook com blocos e propriedades" frame="card" ratio="16/9" reverse>
+              <SectionTitle
+                kicker="/ EM NÚMEROS"
+                title="Quem usa,"
+                highlight="e como chega."
+                highlightTone="secondary"
+                description="O desempenho da plataforma no site e na busca do Google. A maior parte vem do Brasil, durante a temporada BIOGLOW."
+              />
+            </Reveal>
+
+            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <li>
+                <Reveal className="h-full">
+                  <StatCard
+                    label="Visitantes únicos"
+                    value={nf.format(audience.visitors.value)}
+                    delta={audience.visitors.delta}
+                    deltaLabel="vs. período anterior"
+                    icon={<Users aria-hidden />}
+                    tone="primary"
+                    className="h-full"
+                  />
+                </Reveal>
+              </li>
+              <li>
+                <Reveal delay={60} className="h-full">
+                  <StatCard
+                    label="Visualizações de página"
+                    value={nf.format(audience.pageViews.value)}
+                    delta={audience.pageViews.delta}
+                    deltaLabel="vs. período anterior"
+                    icon={<BarChart3 aria-hidden />}
+                    tone="secondary"
+                    className="h-full"
+                  />
+                </Reveal>
+              </li>
+              <li>
+                <Reveal delay={120} className="h-full">
+                  <StatCard
+                    label="Cliques vindos do Google"
+                    value={nf.format(search.clicks)}
+                    icon={<Search aria-hidden />}
+                    tone="accent"
+                    className="h-full"
+                  />
+                </Reveal>
+              </li>
+              <li>
+                <Reveal delay={180} className="h-full">
+                  <StatCard
+                    label="Visitantes no Brasil"
+                    value={`${audience.brazilShare}%`}
+                    icon={<Globe2 aria-hidden />}
+                    tone="primary"
+                    className="h-full"
+                  />
+                </Reveal>
+              </li>
+            </ul>
+
+            <div className="mt-6 grid gap-6 lg:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">
+              <Reveal>
+                <Card corner className="h-full border border-base-300">
+                  <p className="stage-kicker text-base-content/50">/ PÁGINAS MAIS VISITADAS</p>
+                  <p className="mt-1 text-sm text-base-content/60">Visitantes únicos por página.</p>
+                  <ol className="mt-6 space-y-3">
+                    {topPages.map(({ path, label, visitors }: { path: string; label: string; visitors: number }) => (
+                      <li key={path}>
+                        <a
+                          href={path}
+                          title={`${label}: ${nf.format(visitors)} visitantes`}
+                          className="group grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[minmax(0,13rem)_1fr_auto]"
+                        >
+                          <span className="truncate font-semibold group-hover:text-primary">{label}</span>
+                          <span className="h-3 rounded-r-[4px] bg-base-200" aria-hidden>
+                            <span
+                              className="block h-full rounded-r-[4px] bg-primary transition-opacity group-hover:opacity-80"
+                              style={{ width: `${(visitors / maxPage) * 100}%` }}
+                            />
+                          </span>
+                          <span className="w-10 text-right font-mono text-xs tabular-nums text-base-content/70">{nf.format(visitors)}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
+              </Reveal>
+
+              <Reveal delay={100}>
+                <Card corner className="flex h-full flex-col border border-base-300">
+                  <p className="stage-kicker text-base-content/50">/ CLIQUES NO GOOGLE POR MÊS</p>
+                  <p className="mt-1 text-sm text-base-content/60">De {search.range}, com {nf.format(search.impressions)} aparições na busca.</p>
+                  <ol className="mt-6 flex h-40 items-end gap-4" aria-label="Cliques vindos do Google por mês">
+                    {search.monthly.map(({ month, clicks, partial }) => (
+                      <li key={month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${month}: ${nf.format(clicks)} cliques${partial ? ` (${partial})` : ""}`}>
+                        <span className="font-mono text-xs tabular-nums text-base-content/70">{nf.format(clicks)}</span>
+                        <span
+                          aria-hidden
+                          className={`w-full max-w-12 rounded-t-[4px] bg-secondary ${partial ? "opacity-45" : ""}`}
+                          style={{ height: `${Math.max(3, (clicks / maxMonth) * 100)}%` }}
+                        />
+                        <span className="font-mono text-xs text-base-content/55">
+                          {month}
+                          {partial ? "*" : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-3 font-mono text-[11px] text-base-content/45">* mês incompleto</p>
+                  <p className="mt-6 text-sm leading-6 text-base-content/65">
+                    Fora o nome do site, as buscas que mais trazem gente são{" "}
+                    {search.topQueries.map((q, i) => (
+                      <span key={q}>
+                        <Code>{q}</Code>
+                        {i < search.topQueries.length - 2 ? ", " : i === search.topQueries.length - 2 ? " e " : "."}
+                      </span>
+                    ))}
+                  </p>
+                </Card>
+              </Reveal>
+            </div>
+
+            <Reveal delay={100}>
+              <div className="mt-6 grid gap-6 md:grid-cols-2">
+                <div>
+                  <p className="stage-kicker flex items-center gap-2 text-base-content/50">
+                    <MousePointerClick size={13} aria-hidden /> DE ONDE CHEGAM
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {referrers.map(({ label, visitors }) => (
+                      <li key={label} className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 text-sm" title={`${label}: ${nf.format(visitors)} visitantes`}>
+                        <span className="font-semibold">{label}</span>
+                        <span className="h-2 rounded-r-[4px] bg-base-300/60" aria-hidden>
+                          <span className="block h-full rounded-r-[4px] bg-secondary" style={{ width: `${Math.max(1, (visitors / maxRef) * 100)}%` }} />
+                        </span>
+                        <span className="w-10 text-right font-mono text-xs tabular-nums text-base-content/70">{nf.format(visitors)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="stage-kicker text-base-content/50">APARELHOS</p>
+                  <ul className="mt-3 space-y-2">
+                    {audience.devices.map(({ label, share }) => (
+                      <li key={label} className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 text-sm" title={`${label}: ${share}% dos visitantes`}>
+                        <span className="font-semibold">{label}</span>
+                        <span className="h-2 rounded-r-[4px] bg-base-300/60" aria-hidden>
+                          <span className="block h-full rounded-r-[4px] bg-primary" style={{ width: `${Math.max(1, share)}%` }} />
+                        </span>
+                        <span className="w-10 text-right font-mono text-xs tabular-nums text-base-content/70">{share}%</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <p className="mt-8 font-mono text-[11px] text-base-content/45">
+                Audiência do painel de analytics do site (taxa de rejeição de {audience.bounceRate}%) e busca do Google Search Console. Números de {snapshot.date}.
+              </p>
+            </Reveal>
+          </div>
+        </Section>
+
+        {/* ================================================ DA TEMPORADA AO LEGADO */}
+        <Section>
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <MediaText image={asset("/images/home/banner_stagebook.png")} alt="Página do Engrena com blocos e propriedades" frame="card" ratio="16/9" reverse>
                 <ToneLabel tone="secondary">NOVO NA {VERSION.toUpperCase()}</ToneLabel>
                 <h3 className="stage-display mt-2 text-3xl leading-tight sm:text-4xl">
                   Da temporada <Highlight variant="block" tone="secondary">ao legado.</Highlight>
@@ -512,7 +691,7 @@ export default function AboutPage() {
                   viraram história.
                 </p>
                 <p className="mt-3 text-sm leading-6 text-base-content/60">
-                  No Stagebook, <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> (ou <Kbd>⌘</Kbd> + <Kbd>K</Kbd>) abre a paleta de comandos para
+                  No Engrena, <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> (ou <Kbd>⌘</Kbd> + <Kbd>K</Kbd>) abre a paleta de comandos para
                   inserir blocos, pular para um título ou buscar em todas as páginas.
                 </p>
               </MediaText>

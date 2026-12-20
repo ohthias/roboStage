@@ -6,11 +6,6 @@ import Logo from "../stage/layout/Logo";
 import { communities } from "@/features/institutional/lib/community";
 import { ArrowUpRight, Bug, Heart, LayoutDashboard, LogIn, Mail, SwatchBook, UserPlus } from "lucide-react";
 
-const ASSETS = {
-  illustrationFooterLight: asset("/images/illustrations/illustration_footer_light.png"),
-  illustrationFooterDark: asset("/images/illustrations/illustration_footer_dark.png"),
-};
-
 /* ------------------------------------------------------------------ */
 /*  Conteúdo do rodapé — edite aqui, o layout se monta sozinho.        */
 /* ------------------------------------------------------------------ */
@@ -56,8 +51,10 @@ const GROUPS: FooterGroup[] = [
       { label: "Sobre o RoboStage", href: "/about" },
       { label: "Notícias", href: "/news" },
       { label: "Changelog", href: "/changelog" },
+      { label: "Roadmap 2027", href: "/roadmap" },
       { label: "Roboticar", href: "/roboticar" },
       { label: "Every Stage Matters", href: "/every-stage-matters" },
+      { label: "Faz Parte", href: "/", badge: "Em breve!" },
       { label: "Assets da marca", href: "/assets", icon: <SwatchBook size={15} className={icon} aria-hidden /> },
       { label: "Apoie o projeto", href: "/sponsors", icon: <Heart size={15} className={icon} aria-hidden /> },
     ],
@@ -80,6 +77,7 @@ const GROUPS: FooterGroup[] = [
 const LEGAL: FooterLink[] = [
   { label: "Termos", href: "/legal/terms" },
   { label: "Privacidade", href: "/legal/privacy" },
+  { label: "Cookies", href: "/legal/cookies" },
   { label: "Licenças", href: "/licences" },
 ];
 
@@ -220,26 +218,6 @@ export function Footer() {
             ))}
           </nav>
         </div>
-      </div>
-
-      {/* Ilustração: a clara por padrão, a escura no tema escuro. */}
-      <div aria-hidden="true" className="pointer-events-none -mb-3 select-none leading-[0] opacity-5">
-        <Image
-          src={ASSETS.illustrationFooterLight}
-          alt=""
-          width={1920}
-          height={480}
-          sizes="100vw"
-          className="block h-auto w-full object-cover [[data-theme=darkScheme]_&]:hidden"
-        />
-        <Image
-          src={ASSETS.illustrationFooterDark}
-          alt=""
-          width={1920}
-          height={480}
-          sizes="100vw"
-          className="hidden h-auto w-full object-cover [[data-theme=darkScheme]_&]:block"
-        />
       </div>
 
       {/* ================================================== BARRA FINAL */}

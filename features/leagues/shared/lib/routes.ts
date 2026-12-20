@@ -36,12 +36,21 @@ export const SITE_PAGES = [
   "/changelog",
   "/engrena",
   "/equipe",
+  "/faz-parte",
+  "/faz-parte/emocoes",
+  "/faz-parte/relatos",
+  "/faz-parte/relatos/enviar",
+  "/faz-parte/pausa",
+  "/faz-parte/alem-do-trofeu",
+  "/faz-parte/conversa",
+  "/faz-parte/sobre",
   "/every-stage-matters",
   "/help",
   "/labtest",
   "/legal",
   "/licences",
   "/news",
+  "/roadmap",
   "/robostage-canopy",
   "/roboticar",
   "/showlive",
@@ -261,6 +270,8 @@ export const PROTECTED_PREFIXES: readonly string[] = ["/dashboard"];
 /** APIs abertas; as demais rotas em `/api` exigem login. */
 export const PUBLIC_API_PREFIXES: readonly string[] = [
   "/api/data",
+  // Capa dos relatos: a rota confere se o relato está publicado (ou se é de quem pede).
+  "/api/faz-parte/cover",
   "/api/legal",
   "/api/quickscout",
   "/api/revalidate", // protegida pelo segredo NEWS_REVALIDATE_SECRET

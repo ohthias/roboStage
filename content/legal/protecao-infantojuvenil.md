@@ -1,0 +1,107 @@
+# Política de Proteção de Crianças e Adolescentes
+
+**Última atualização: 20 de dezembro de 2026**
+
+O **RoboStage** é usado em escolas, equipes e competições de robótica com muitas crianças e adolescentes. Proteger essas pessoas é prioridade em tudo o que construímos.
+
+Esta Política explica o que já fazemos, o que esperamos dos adultos, o que é proibido e como denunciar. Ela complementa os **[Termos de Uso](/legal/terms)**, a **[Política de Privacidade](/legal/privacy)** e as **[Diretrizes da Comunidade](/legal/diretrizes)**.
+
+## 1. Nosso compromisso
+
+* Agir sempre no **melhor interesse** da criança e do adolescente.
+* Coletar o **mínimo de dados** necessário e nunca usar dados de menores para publicidade.
+* Deixar configurações protetoras como padrão, sem exigir que a família descubra como ligá-las.
+* Responder com prioridade a qualquer denúncia que envolva menores.
+
+Esta Política segue o Estatuto da Criança e do Adolescente (Lei nº 8.069/1990), o Estatuto Digital da Criança e do Adolescente, conhecido como ECA Digital (Lei nº 15.211/2025), e a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018, art. 14).
+
+Nesta Política, **criança** é quem tem até 12 anos incompletos e **adolescente** é quem tem de 12 a 18 anos incompletos, como define o ECA.
+
+## 2. Proteções que já existem
+
+* **Sem mensagens privadas.** O RoboStage não tem mensagens diretas entre usuários. A conversa acontece em comentários dentro de espaços de equipe e de projetos, visíveis aos membros.
+* **Sem perfis públicos.** Não há página pública com os dados de uma pessoa. E-mail e nome da conta nunca aparecem em páginas públicas.
+* **Sem publicidade.** O RoboStage não exibe anúncios e não usa cookies de publicidade ou de rastreamento entre sites.
+* **E-mails de novidades desligados por padrão.** Só são enviados se a pessoa ativar.
+* **Relatos do Faz Parte protegidos:**
+    * todo relato passa por moderação antes de ser publicado;
+    * relatos de menores de 18 anos exigem o nome e a autorização do responsável, dados de novo a cada envio;
+    * é possível publicar como anônimo, e a moderação nunca revela um anonimato;
+    * o pedido de retirada tira o relato do site na hora;
+    * reflexões privadas nunca são publicadas e, sem login, não ficam salvas no aparelho.
+* **Equipes com responsáveis.** Cada equipe tem técnicos e mentores com poderes de administração. Qualquer pessoa pode impedir que a adicionem a equipes.
+* **Eventos com acesso controlado.** No ShowLive, códigos de mesas e salas só valem enquanto o evento está no ar e mudam a cada ativação.
+
+## 3. Idade e cadastro
+
+Hoje o cadastro **não pergunta a idade**. Até que isso mude:
+
+* crianças com menos de 12 anos devem usar o RoboStage **acompanhadas por um adulto responsável**, de preferência pelo espaço da equipe ou pela conta do mentor;
+* adolescentes devem usar a plataforma com o conhecimento dos pais, responsáveis ou mentores.
+
+Estamos preparando a identificação da **faixa de idade** no cadastro, de forma proporcional e sem pedir documentos de todos. Contas de menores terão configurações mais restritivas por padrão. Esse trabalho segue o Guia da ANPD sobre aferição de idade, cujo prazo de adaptação termina em 17 de março de 2027.
+
+## 4. O que esperamos dos adultos
+
+Mentores, técnicos, organizadores, juízes e voluntários têm responsabilidade especial.
+
+* **Dados:** peça e registre só o necessário. Nome e número da equipe costumam bastar. Não registre endereço, telefone, escola ou documentos de menores nas ferramentas.
+* **Imagens:** só publique fotos ou vídeos em que um menor possa ser identificado com autorização dos responsáveis. Prefira imagens do robô, da mesa ou da equipe de longe. Evite uniformes com nome e escola em destaque.
+* **Comunicação:** fale com menores pelos canais da equipe, com outros adultos cientes. Nunca peça segredo a um menor nem o incentive a esconder algo dos responsáveis.
+* **Eventos:** no telão e nas páginas públicas do ShowLive, mostre o nome da equipe, não dados pessoais dos participantes. Informe os participantes antes do evento.
+* **Relatos e pesquisas:** em entrevistas do Projeto de Inovação e em relatos, tenha autorização para usar o que um menor disse.
+* **Contas:** cada pessoa deve ter a própria conta. Não use a conta de um menor nem compartilhe a sua com ele.
+
+## 5. Tolerância zero
+
+São proibidos e levam à remoção imediata, ao encerramento da conta e à comunicação às autoridades:
+
+* qualquer conteúdo sexual envolvendo crianças ou adolescentes, inclusive desenhado, editado ou gerado por computador;
+* aliciamento: tentar ganhar a confiança de um menor para fins sexuais ou para afastá-lo dos responsáveis;
+* pedir fotos, dados pessoais ou encontros a menores fora das atividades da equipe;
+* ameaçar, chantagear ou expor um menor.
+
+Nesses casos, o RoboStage preserva as informações necessárias para a investigação, como a lei exige, e não avisa a pessoa denunciada antes de agir.
+
+## 6. Como denunciar
+
+### No RoboStage
+
+Escreva para **[robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)** com o endereço da página, o que aconteceu e, se possível, uma captura de tela. Denúncias envolvendo menores têm prioridade máxima. Não compartilhe imagens de abuso, nem mesmo para denunciar: envie só o endereço.
+
+### Canais oficiais
+
+* **Disque 100:** denúncias de violações de direitos de crianças e adolescentes. Ligação gratuita, 24 horas, com sigilo.
+* **SaferNet Brasil ([denuncie.org.br](https://denuncie.org.br)):** denúncia anônima de crimes na internet, como abuso e exploração sexual infantil.
+* **Canal de Ajuda da SaferNet ([canaldeajuda.org.br](https://canaldeajuda.org.br)):** orientação para vítimas de violência on-line e suas famílias.
+* **Conselho Tutelar** da sua cidade.
+* **Emergência:** polícia, 190.
+
+Se você é criança ou adolescente e algo deixou você com medo ou desconfortável, conte para um adulto de confiança. A culpa nunca é sua.
+
+## 7. Como tratamos uma denúncia
+
+1. A denúncia é analisada com prioridade por uma pessoa da equipe do RoboStage.
+2. Em risco grave, o conteúdo é retirado do ar e o acesso da conta é suspenso enquanto o caso é analisado.
+3. Quando há indício de crime, o caso é comunicado às autoridades competentes.
+4. A decisão fica registrada, e a pessoa que denunciou recebe um retorno, sem detalhes que prejudiquem a investigação ou a privacidade de outros.
+
+## 8. Próximos passos
+
+Para atender ao ECA Digital, estamos trabalhando em:
+
+* identificação da faixa de idade no cadastro;
+* configurações de privacidade mais restritivas por padrão para contas de menores;
+* avisos antes de compartilhar conteúdo com dados pessoais;
+* uma central de denúncias dentro da plataforma;
+* uma avaliação de riscos de cada produto do ecossistema.
+
+Veja o andamento na **[Central de Segurança e Transparência](/legal/seguranca)**.
+
+## 9. Contato
+
+Dúvidas sobre esta Política, pedidos de responsáveis sobre dados de um menor ou pedidos de remoção:
+
+* **E-mail:** [robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)
+
+[ Voltar ](/legal)

@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização: 1º de setembro de 2026**
+**Última atualização: 19 de dezembro de 2026**
 
 A privacidade dos usuários é importante para o **RoboStage**.
 
@@ -168,19 +168,17 @@ O usuário deve consultar as políticas dos respectivos fornecedores quando util
 
 ## 8. Cookies e tecnologias semelhantes
 
-O RoboStage poderá utilizar cookies, armazenamento local e tecnologias semelhantes para:
+O RoboStage usa cookies e o armazenamento do navegador para:
 
-* manter sessões de usuário;
-* realizar autenticação;
-* armazenar preferências;
-* garantir o funcionamento de determinadas funcionalidades;
-* melhorar a experiência de navegação;
-* compreender estatísticas de utilização;
-* auxiliar na segurança da plataforma.
+* manter você conectado e proteger a sua sessão;
+* lembrar escolhas que você fez, como o espaço ativo no painel e o progresso do Confere Aí;
+* guardar preferências de interface e o trabalho de ferramentas que funcionam sem login.
 
-Alguns cookies podem ser essenciais para o funcionamento do site, enquanto outros podem depender das configurações adotadas pela plataforma e das permissões aplicáveis.
+O RoboStage **não usa cookies de publicidade** nem cookies que acompanham você em outros sites. As estatísticas de visita e de desempenho do site são medidas sem cookies.
 
-O usuário pode controlar ou bloquear cookies por meio das configurações do navegador. Entretanto, o bloqueio de determinados cookies pode impedir o funcionamento correto de algumas funcionalidades.
+A lista completa, com nomes, finalidades e durações, está na **[Política de Cookies](/legal/cookies)**.
+
+O usuário pode controlar ou bloquear cookies por meio das configurações do navegador. Entretanto, o bloqueio dos cookies essenciais impede o login, e apagar os dados do site remove o trabalho guardado apenas no navegador.
 
 ## 9. Segurança dos dados
 

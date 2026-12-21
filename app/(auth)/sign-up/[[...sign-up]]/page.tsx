@@ -1,13 +1,21 @@
-import { BackgroundStars } from "@/components/stage/decor/BackgroundStars";
+import type { Metadata } from "next";
 import { SignUp } from "@clerk/nextjs";
+import { AuthShell } from "@/features/auth/components/AuthShell";
+import { stageAuthAppearance } from "@/features/auth/clerk-appearance";
+
+export const metadata: Metadata = {
+  title: "Criar conta",
+  robots: { index: false, follow: true },
+};
 
 export default function SignUpPage() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-base-200 p-4">
-      <BackgroundStars />
-      <div className="relative z-10">
-        <SignUp signInUrl="/sign-in" fallbackRedirectUrl="/dashboard" />
-      </div>
-    </div>
+    <AuthShell mode="sign-up">
+      <SignUp
+        signInUrl="/sign-in"
+        fallbackRedirectUrl="/dashboard"
+        appearance={stageAuthAppearance}
+      />
+    </AuthShell>
   );
 }

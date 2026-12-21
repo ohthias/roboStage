@@ -58,7 +58,7 @@ export const NAVIGATION = {
         label: "Recursos",
         icon: BookOpen,
         items: [
-          { nome: "Documentações", path: "docs", icon: BookOpen, description: "Documentação das temporadas da liga", update: true },
+          { nome: "Documentações", path: "docs", icon: BookOpen, description: "Documentação das temporadas da liga", update: false },
           { nome: "Guia de Missões", path: "docs/missions-guide", icon: BookCopy, description: "Guia de missões da FLL Challenge", new: false },
           { nome: "Iniciantes da Challenge", path: "begins", icon: School, description: "FLL para equipes iniciantes" },
           { nome: "Iniciantes da Explore", path: "explore", icon: Telescope, description: "FLL Explore para equipes iniciantes" },
@@ -76,8 +76,8 @@ export const NAVIGATION = {
     label: "FTC",
     scorePath: "score",
     options: [
-      { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: true, update: false },
-      { nome: "QuickScout", path: "scouting", icon: Radar, new: true },
+      { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false, update: false },
+      { nome: "QuickScout", path: "scouting", icon: Radar, new: false },
     ],
     menus: [
       {
@@ -85,10 +85,10 @@ export const NAVIGATION = {
         label: "Ferramentas",
         icon: ToolCase,
         items: [
-          { nome: "Timers", path: "timers", icon: Clock, description: "Controle o tempo de cada etapa da partida e treine no ritmo da competição.", update: true },
-          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Revise conceitos, memorize regras e desafie seus conhecimentos com flashcards interativos.", new: true },
-          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Da oficina à arena: confira os preparativos e não deixe nenhum detalhe para trás.", new: true },
-          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cada segundo conta: cronometre ciclos, registre falhas, compare tentativas e aprimore a eficiência do seu robô.", new: true },
+          { nome: "Timers", path: "timers", icon: Clock, description: "Controle o tempo de cada etapa da partida e treine no ritmo da competição.", update: false },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Revise conceitos, memorize regras e desafie seus conhecimentos com flashcards interativos.", new: false },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Da oficina à arena: confira os preparativos e não deixe nenhum detalhe para trás.", new: false },
+          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cada segundo conta: cronometre ciclos, registre falhas, compare tentativas e aprimore a eficiência do seu robô.", new: false },
         ],
       },
       {
@@ -98,8 +98,8 @@ export const NAVIGATION = {
         items: [
           { nome: "Arena BIOBUZZ", path: "arena", icon: Flower2, description: "Elementos da arena desta temporada e como pontuar em cada um",},
           { nome: "Documentações", path: "docs", icon: BookCopy, description: "Consulte manuais, regras, especificações da arena e atualizações oficiais da temporada." },
-          { nome: "Award Explorer", path: "awards", icon: Trophy, description: "Conheça os prêmios, compreenda seus critérios e descubra como destacar o trabalho da sua equipe.", new: true },
-          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Crie fichas, relatórios e documentos personalizados para sua equipe em poucos cliques.", new: true },
+          { nome: "Award Explorer", path: "awards", icon: Trophy, description: "Conheça os prêmios, compreenda seus critérios e descubra como destacar o trabalho da sua equipe.", new: false },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Crie fichas, relatórios e documentos personalizados para sua equipe em poucos cliques.", new: false },
         ],
       },
     ] satisfies NavMenuGroup[],
@@ -112,7 +112,7 @@ export const NAVIGATION = {
       nome: "QuickBrick Studio",
       path: "quickbrick",
       icon: Cuboid,
-      update: true,
+      update: false,
     },
   ],
   menus: [
@@ -186,14 +186,14 @@ export const NAVIGATION = {
           path: "recall",
           icon: MessageSquare,
           description: "Revise conceitos com flashcards interativos.",
-          update: true,
+          update: false,
         },
         {
           nome: "Timers",
           path: "timers",
           icon: Clock,
           description: "Cronometre treinos, testes e desafios.",
-          update: true,
+          update: false,
         },
         {
           nome: "Confia, mas confira!",

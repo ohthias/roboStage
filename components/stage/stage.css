@@ -856,3 +856,49 @@ html[data-theme-transition="bubble"]::view-transition-new(root) {
     transform: scale(1) rotate(0deg);
   }
 }
+
+/* ---------- Scrollbar ---------- */
+:root,
+[data-theme="lightScheme"] {
+  --scrollbar-thumb: color-mix(in oklab, var(--color-primary) 55%, transparent);
+  --scrollbar-thumb-hover: var(--color-primary);
+}
+[data-theme="darkScheme"] {
+  --scrollbar-thumb: color-mix(in oklab, var(--color-primary) 60%, transparent);
+  --scrollbar-thumb-hover: var(--color-primary);
+}
+
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+/* Chrome, Edge, Safari: tira o scrollbar-color herdado do daisyUI,
+   senão o Chrome ignora o ::-webkit-scrollbar */
+@supports selector(::-webkit-scrollbar) {
+  :root, :root * {
+    scrollbar-color: auto !important;
+  }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+
+@utility no-scrollbar {
+  scrollbar-width: none !important;
+  &::-webkit-scrollbar { display: none; }
+}
+
+.scroll-fino::-webkit-scrollbar { width: 6px; }
+.scroll-fino::-webkit-scrollbar-thumb { border: 0; }

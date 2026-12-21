@@ -1,6 +1,8 @@
+/* Ordem das camadas: o CSS do Clerk (cssLayerName "clerk") fica abaixo dos
+   utilitários, para as classes de appearance.elements valerem. */
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "../components/stage/stage.css";
-@import "../features/stagebook/shell/dashboard-shell.css";
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {

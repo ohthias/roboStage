@@ -175,7 +175,7 @@ export default async function DashboardLayout({
       </div>
 
       {/* Sidebar */}
-      <div className="drawer-side z-30 lg:is-drawer-close:overflow-x-visible lg:is-drawer-close:overflow-y-visible">
+      <div className="drawer-side z-30 lg:is-drawer-close:overflow-x-visible no-scrollbar lg:is-drawer-close:overflow-y-visible ">
         <label
           htmlFor="lt-drawer"
           aria-label="Fechar menu"

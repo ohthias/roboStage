@@ -487,7 +487,8 @@ function Editor({ initial, library }: { initial: AlliancePlan; library: LocalLib
       </header>
 
       {/* ------------------------------------------------ cenários */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-base-300 bg-base-100 px-3" role="tablist" aria-label="Cenários">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-base-300 bg-base-100 px-3">
+        <div role="tablist" aria-label="Cenários" className="contents">
         {plan.scenarios.map((s) => {
           const on = s.id === scenario.id;
           return (
@@ -510,8 +511,10 @@ function Editor({ initial, library }: { initial: AlliancePlan; library: LocalLib
             </button>
           );
         })}
+        </div>
         <ToolMenu
           label=""
+          title="Adicionar cenário"
           icon={<Plus />}
           items={[
             { label: "Duplicar este cenário", icon: <Copy />, onSelect: () => setScenarioDialog("duplicate") },

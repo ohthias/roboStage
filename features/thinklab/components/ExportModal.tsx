@@ -401,7 +401,7 @@ export function ExportModal({
                     <label className="text-[11px] text-base-content/70 block mb-1">
                       Papel
                     </label>
-                    <select
+                    <select aria-label="Papel"
                       value={pdfFormat}
                       onChange={(e) => setPdfFormat(e.target.value as 'a4' | 'a3' | 'letter')}
                       className={`${kit.field} w-full h-8`}
@@ -416,7 +416,7 @@ export function ExportModal({
                     <label className="text-[11px] text-base-content/70 block mb-1">
                       Orientação
                     </label>
-                    <select
+                    <select aria-label="Orientação"
                       value={pdfOrientation}
                       onChange={(e) => setPdfOrientation(e.target.value as 'auto' | 'portrait' | 'landscape')}
                       className={`${kit.field} w-full h-8`}
@@ -441,7 +441,7 @@ export function ExportModal({
                   </label>
 
                   {pdfIncludeHeader && (
-                    <input
+                    <input aria-label="Título do Diagrama no PDF"
                       type="text"
                       value={pdfTitle}
                       onChange={(e) => setPdfTitle(e.target.value)}

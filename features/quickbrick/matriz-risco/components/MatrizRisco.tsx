@@ -31,10 +31,8 @@ const MatrizRisco = React.forwardRef<HTMLDivElement, MatrizRiscoProps>(
     return (
       <div ref={ref} className="mx-auto w-full bg-base-100 p-4">
         <div 
-          role="grid" 
+          role="group" 
           aria-label="Matriz de Risco"
-          aria-rowcount={impactoLevels.length}
-          aria-colcount={probabilidadeLevels.length}
           className="grid" 
           style={{ gridTemplateColumns: 'auto repeat(5, 1fr)', gridTemplateRows: 'auto auto repeat(5, 1fr)' }}
         >
@@ -54,14 +52,14 @@ const MatrizRisco = React.forwardRef<HTMLDivElement, MatrizRiscoProps>(
 
             {/* Cabeçalhos da Probabilidade */}
             {probabilidadeLevels.map((prob, index) => (
-                <div key={prob} role="columnheader" className="p-2 text-center text-[13px] font-bold text-base-content/80" style={{ gridColumn: `${index + 2}`, gridRow: '2' }}>
+                <div key={prob} aria-hidden="true" className="p-2 text-center text-[13px] font-bold text-base-content/80" style={{ gridColumn: `${index + 2}`, gridRow: '2' }}>
                     {PROBABILIDADE_LABELS[prob]}
                 </div>
             ))}
 
             {/* Cabeçalhos do Impacto */}
             {impactoLevels.map((impacto, index) => (
-                <div key={impacto} role="rowheader" className="flex items-center justify-end p-2 text-right text-[13px] font-bold text-base-content/80" style={{ gridColumn: '1', gridRow: `${index + 3}` }}>
+                <div key={impacto} aria-hidden="true" className="flex items-center justify-end p-2 text-right text-[13px] font-bold text-base-content/80" style={{ gridColumn: '1', gridRow: `${index + 3}` }}>
                     {IMPACTO_LABELS[impacto]}
                 </div>
             ))}
@@ -73,7 +71,7 @@ const MatrizRisco = React.forwardRef<HTMLDivElement, MatrizRiscoProps>(
                     return (
                         <div
                             key={`${impacto}-${prob}`}
-                            role="gridcell"
+                            role="group"
                             aria-label={`Impacto ${IMPACTO_LABELS[impacto]}, Probabilidade ${PROBABILIDADE_LABELS[prob]}`}
                             onDragOver={handleDragOver}
                             onDrop={(e) => handleDrop(e, impacto, prob)}

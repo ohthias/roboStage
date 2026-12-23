@@ -446,8 +446,8 @@ export default function FtcScore() {
             <div className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
               <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-primary">SALVAR TENTATIVA</p>
               <div className="mt-3 grid gap-2">
-                <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={`Tentativa ${runs.length + 1}`} className="input input-bordered input-sm w-full" />
-                <textarea
+                <input aria-label="Nome da tentativa" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={`Tentativa ${runs.length + 1}`} className="input input-bordered input-sm w-full" />
+                <textarea aria-label="O que mudou nesta tentativa? (rota, piloto, mecanismo)"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}

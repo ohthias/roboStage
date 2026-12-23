@@ -44,7 +44,7 @@ export default async function ProvasPage({ params, searchParams }: Props) {
   const antigo = ACERVO.at(-1)!.ano;
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <TeoricaHero
         crumb={[{ label: "Teórica", href: "/obr/teorica" }, { label: "Provas" }]}
         title="Provas & gabaritos"

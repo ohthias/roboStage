@@ -158,7 +158,7 @@ export default function FLLHighlightSeason() {
           </Reveal>
         </div>
 
-        <p className="absolute bottom-3 right-4 text-[10px] text-white/40 sm:right-6">Imagem de fundo: Freepik</p>
+        <p className="absolute bottom-3 right-4 text-[10px] text-white/60 sm:right-6">Imagem de fundo: Freepik</p>
       </div>
 
       {/* Borda de onda descendo sobre a seção seguinte */}

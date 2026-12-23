@@ -221,7 +221,7 @@ export function ShiftBar({ data }: { data: BancadaData }) {
         <a
           key={g.key}
           href={g.href}
-          className={`group rounded-tl-xl rounded-br-xl border px-4 py-3 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:hover:translate-y-0 ${
+          className={`group rounded-tl-xl rounded-br-xl border px-4 py-3 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:hover:translate-y-0 ${
             g.filled ? "stage-noise stage-shadow border-transparent bg-error text-error-content" : "border-base-300 bg-base-100"
           }`}
         >

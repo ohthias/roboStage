@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $createParagraphNode, $getRoot } from "lexical";
 import { History, Loader2, RotateCcw, Save, X } from "lucide-react";
@@ -16,6 +16,7 @@ import {
   saveDocumentVersion,
   type DocumentVersionSummary,
 } from "../actions/history";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -75,12 +76,8 @@ export function HistoryPanel({
     if (open) startTransition(() => void load());
   }, [open, load]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const panelRef = useRef<HTMLElement>(null);
+  useDialogBehavior(open, onClose, panelRef);
 
   async function saveNow() {
     setBusy("save");
@@ -142,11 +139,14 @@ export function HistoryPanel({
     <>
       <button
         type="button"
-        aria-label="Fechar histórico"
+        tabIndex={-1}
+        aria-hidden="true"
         className="no-print fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
         onClick={onClose}
       />
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"

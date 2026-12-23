@@ -348,7 +348,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     if (scoring.kind === "options") {
       return (
-        <select
+        <select aria-label={`Resultado de ${mission.name}`}
           className={cn(kitField, "h-7 w-full max-w-[160px] pr-6")}
           value={typeof mission.value === "string" ? mission.value : ""}
           onChange={(e) =>
@@ -369,7 +369,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
     const val = typeof mission.value === "number" ? mission.value : 0;
     return (
       <div className="flex items-center gap-1">
-        <input
+        <input aria-label={`Quantidade em ${mission.name}`}
           type="number"
           min={scoring.min}
           max={scoring.max}
@@ -396,10 +396,12 @@ export const MissionTable: React.FC<MissionTableProps> = ({
         )
       : true;
     const value = mission.subValues?.[subId];
+    const sub = mission.definition?.subMissions.find((s) => s.id === subId);
+    const subLabel = `${mission.name}: ${sub?.label ?? subId}`;
 
     if (scoring.kind === "boolean") {
       return (
-        <input
+        <input aria-label={subLabel}
           type="checkbox"
           className="toggle toggle-xs toggle-success"
           disabled={!unlocked}
@@ -413,7 +415,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     if (scoring.kind === "options") {
       return (
-        <select
+        <select aria-label={subLabel}
           className={cn(kitField, "h-7 w-full max-w-[160px] pr-6")}
           disabled={!unlocked}
           value={typeof value === "string" ? value : ""}
@@ -433,7 +435,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     const val = typeof value === "number" ? value : 0;
     return (
-      <input
+      <input aria-label={subLabel}
         type="number"
         min={scoring.min}
         max={scoring.max}
@@ -611,7 +613,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       {editingColId === col.id ? (
                         <div className="flex items-center gap-1 flex-1">
-                          <input
+                          <input aria-label="Nome da coluna"
                             className={cn(kitField, "h-7 w-full")}
                             value={editLabel}
                             onChange={(e) => setEditLabel(e.target.value)}
@@ -632,6 +634,9 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                       {!col.isSystem && (
                         <div className="relative">
                           <button
+                            type="button"
+                            aria-label={`Opções da coluna ${col.label}`}
+                            aria-expanded={activeMenuColId === col.id}
                             onClick={() =>
                               setActiveMenuColId(
                                 activeMenuColId === col.id ? null : col.id,
@@ -761,7 +766,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                               {mission[col.id] ?? 0}
                             </span>
                           ) : col.type === "select" ? (
-                            <select
+                            <select aria-label={`${col.label} de ${mission.name}`}
                               value={mission[col.id] || ""}
                               onChange={(e) =>
                                 handleCellChange(
@@ -782,7 +787,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                               ))}
                             </select>
                           ) : col.type === "number" ? (
-                            <input
+                            <input aria-label={`${col.label} de ${mission.name}`}
                               type="number"
                               value={mission[col.id] ?? ""}
                               onChange={(e) => {
@@ -797,7 +802,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                               placeholder="-"
                             />
                           ) : (
-                            <input
+                            <input aria-label={`${col.label} de ${mission.name}`}
                               type="text"
                               value={mission[col.id] || ""}
                               onChange={(e) =>

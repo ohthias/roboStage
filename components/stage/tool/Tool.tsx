@@ -16,7 +16,8 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ChevronDown, Info, TriangleAlert, X } from "lucide-react";
 import { cn, type Tone } from "../lib";
-import { useDialogBehavior } from "../core/Interactive";
+import { useDialogBehavior } from "../core/dialog-behavior";
+import { rovingTabIndex } from "../core/keyboard";
 import { BodyPortal } from "../core/Portal";
 
 /* ------------------------------------------------------------------ */
@@ -258,7 +259,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-md border border-base-300 bg-base-200/60 p-0.5", className)}>
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = o.value === value;
         return (
           <button
@@ -266,6 +267,7 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={on}
+            tabIndex={rovingTabIndex(i, options.map((x) => ({ active: x.value === value, disabled: x.disabled })))}
             title={o.title}
             aria-label={!o.label ? o.title : undefined}
             disabled={o.disabled}
@@ -315,15 +317,18 @@ export function ToolTabs<T extends string>({
   value,
   onChange,
   className,
+  label,
 }: {
   tabs: { value: T; label: ReactNode; count?: number }[];
   value: T;
   onChange: (v: T) => void;
   className?: string;
+  /** Nome do grupo para leitores de tela. */
+  label?: string;
 }) {
   return (
-    <div role="tablist" className={cn("flex gap-4 border-b border-base-300", className)}>
-      {tabs.map((t) => {
+    <div role="tablist" aria-label={label} className={cn("flex gap-4 border-b border-base-300", className)}>
+      {tabs.map((t, i) => {
         const on = t.value === value;
         return (
           <button
@@ -331,6 +336,7 @@ export function ToolTabs<T extends string>({
             role="tab"
             type="button"
             aria-selected={on}
+            tabIndex={rovingTabIndex(i, tabs.map((x) => ({ active: x.value === value })))}
             onClick={() => onChange(t.value)}
             className={cn(
               "-mb-px inline-flex h-9 items-center gap-1.5 border-b-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
@@ -650,7 +656,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 <tr
                   key={k}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  onKeyDown={onRowClick ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onRowClick(row)) : undefined}
+                  onKeyDown={onRowClick ? (e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onRowClick(row)) : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
                   aria-selected={onRowClick ? sel : undefined}
                   className={cn(
@@ -870,12 +876,15 @@ export type ToolMenuItem =
  */
 export function ToolMenu({
   label,
+  title,
   icon,
   items,
   align = "start",
   className,
 }: {
   label: ReactNode;
+  /** Nome do botão quando ele só tem ícone (vira dica e aria-label). */
+  title?: string;
   icon?: ReactNode;
   items: ToolMenuItem[];
   align?: "start" | "end";
@@ -896,6 +905,7 @@ export function ToolMenu({
     return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
 
+  const focusTrigger = () => root.current?.querySelector<HTMLButtonElement>("button")?.focus();
   const move = (dir: 1 | -1) => {
     const btns = [...(list.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
     const i = btns.indexOf(document.activeElement as HTMLButtonElement);
@@ -907,6 +917,8 @@ export function ToolMenu({
       <ToolButton
         icon={icon}
         iconRight={<ChevronDown className="size-3.5! opacity-60" />}
+        title={title}
+        aria-label={title}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -923,7 +935,9 @@ export function ToolMenu({
             if (e.key === "Escape") {
               e.stopPropagation();
               setOpen(false);
-              root.current?.querySelector<HTMLButtonElement>("button")?.focus();
+              focusTrigger();
+            } else if (e.key === "Tab") {
+              setOpen(false);
             } else if (e.key === "ArrowDown") {
               e.preventDefault();
               move(1);
@@ -948,6 +962,8 @@ export function ToolMenu({
                 disabled={it.disabled}
                 onClick={() => {
                   setOpen(false);
+                  // Antes da ação: se ela abrir um modal, é para cá que o foco volta.
+                  focusTrigger();
                   it.onSelect();
                 }}
                 className={cn(

@@ -620,7 +620,7 @@ export function AnatixLabView({
         </InlineAlert>
       )}
 
-      <main key={currentView} className="mt-4 motion-safe:animate-rise">
+      <div key={currentView} className="mt-4 motion-safe:animate-rise">
         {enabledViews.length === 0 ? (
           <InlineAlert type="warning">Ative o painel, gráficos, mapas ou tabelas em Configurar.</InlineAlert>
         ) : currentView === "custom" ? (
@@ -649,7 +649,7 @@ export function AnatixLabView({
         ) : (
           <AnatixTables store={store} version={shownVersion} fileName={fileName} />
         )}
-      </main>
+      </div>
 
       {/* Histórico */}
       <section className="mt-8">
@@ -668,7 +668,7 @@ export function AnatixLabView({
                     <th className="text-right">Duração</th>
                     <th className="text-right">Frames</th>
                     <th className="text-right">Métricas</th>
-                    <th />
+                    <th><span className="sr-only">Ações</span></th>
                   </tr>
                 </thead>
                 <tbody>

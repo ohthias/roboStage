@@ -1,6 +1,7 @@
 "use client";
-import React from "react";
+import React, { useRef } from "react";
 import { X } from "lucide-react";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 interface BottomSheetMobileProps {
   open: boolean;
@@ -18,10 +19,14 @@ const BottomSheetMobile: React.FC<BottomSheetMobileProps> = ({
   children,
   headerRight,
 }) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(open, onClose, panelRef);
+
   return (
     <>
-      {/* Backdrop */}
+      {/* Backdrop: só para o mouse e o toque; no teclado, Esc fecha. */}
       <div
+        aria-hidden="true"
         onClick={onClose}
         className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-200 ${
           open
@@ -31,14 +36,18 @@ const BottomSheetMobile: React.FC<BottomSheetMobileProps> = ({
       />
       {/* Sheet */}
       <div
-        aria-hidden={!open}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
         className={`fixed bottom-0 left-0 right-0 z-50 flex max-h-[80vh] flex-col rounded-t-2xl border-t border-base-content/10 bg-base-100 shadow-2xl transition-transform duration-250 ease-out ${
           open
             ? "translate-y-0 pointer-events-auto"
             : "translate-y-full pointer-events-none"
         }`}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        inert={!open ? false : undefined}
+        inert={!open}
       >
         <div className="flex items-center justify-center pt-2">
           <div className="w-10 h-1.5 rounded-full bg-base-content/20" />

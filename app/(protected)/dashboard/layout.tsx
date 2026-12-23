@@ -4,6 +4,9 @@ import {
   NavFooter,
   NavLinks,
 } from "@/features/stagebook/shell/components/nav-links";
+import { MobileDrawerKeyboard, SidebarToggle } from "@/features/stagebook/shell/components/sidebar-toggle";
+import { DashboardShortcuts } from "@/features/stagebook/shell/components/dashboard-shortcuts";
+import { SkipLink } from "@/components/stage/core/SkipLink";
 import { SidebarTooltips } from "@/features/stagebook/shell/components/sidebar-tooltips";
 import Logo from "@/components/stage/layout/Logo";
 import { Lock, Menu, PanelLeft, X } from "lucide-react";
@@ -99,7 +102,10 @@ export default async function DashboardLayout({
       data-theme="labtest"
       data-layout-locked={prefs.layoutLocked || undefined}
     >
-      <input id="lt-drawer" type="checkbox" className="drawer-toggle" />
+      <SkipLink targetId="lt-sidebar" label="Ir para o menu do painel" className="max-lg:hidden" />
+      {/* Só guarda o estado do drawer; quem recebe foco são os SidebarToggle. */}
+      <input id="lt-drawer" type="checkbox" className="drawer-toggle" tabIndex={-1} aria-hidden="true" />
+      <MobileDrawerKeyboard />
       <SidebarPosition
         expanded={prefs.sidebarExpanded}
         locked={prefs.layoutLocked}
@@ -109,13 +115,9 @@ export default async function DashboardLayout({
         {/* Navbar (fixa: ver dashboard-shell.css) */}
         <div className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden" data-tour="menu-button">
-            <label
-              htmlFor="lt-drawer"
-              aria-label="Abrir menu"
-              className="btn btn-square btn-ghost btn-sm sm:btn-md"
-            >
+            <SidebarToggle label="Menu do painel" className="btn btn-square btn-ghost btn-sm sm:btn-md">
               <Menu size={20} />
-            </label>
+            </SidebarToggle>
           </div>
 
           {/* Espaço ativo (no celular a troca fica no menu lateral). */}
@@ -162,7 +164,7 @@ export default async function DashboardLayout({
 
         {/* Área das páginas: cada página usa PageShell (largura e respiro
             padrão) ou, se ocupa a tela toda, dash-screen / dash-fill. */}
-        <main className="w-full min-w-0 flex-1">
+        <main id="conteudo" className="w-full min-w-0 flex-1">
           <LayoutPrefsProvider
             value={{
               locked: prefs.layoutLocked,
@@ -178,12 +180,14 @@ export default async function DashboardLayout({
       <div className="drawer-side z-30 lg:is-drawer-close:overflow-x-visible no-scrollbar lg:is-drawer-close:overflow-y-visible ">
         <label
           htmlFor="lt-drawer"
-          aria-label="Fechar menu"
+          aria-hidden="true"
           className="drawer-overlay"
         />
 
         <aside
           id="lt-sidebar"
+          aria-label="Menu do painel"
+          tabIndex={-1}
           className="stage-paper flex h-full min-h-full w-72 max-w-[85vw] flex-col border-r border-base-300 bg-base-200 lg:max-w-none lg:is-drawer-close:w-14 lg:is-drawer-close:overflow-x-visible lg:is-drawer-close:overflow-y-visible lg:is-drawer-open:w-64"
         >
           <div className="flex h-[var(--dash-nav-h)] shrink-0 items-center justify-between border-b border-base-300 px-4 lg:is-drawer-close:justify-center lg:is-drawer-close:px-2 lg:is-drawer-open:px-5">
@@ -192,13 +196,9 @@ export default async function DashboardLayout({
             </div>
 
             {/* Fechar (mobile) */}
-            <label
-              htmlFor="lt-drawer"
-              aria-label="Fechar menu"
-              className="btn btn-square btn-ghost btn-sm lg:hidden"
-            >
+            <SidebarToggle label="Fechar menu" className="btn btn-square btn-ghost btn-sm lg:hidden">
               <X className="size-4" />
-            </label>
+            </SidebarToggle>
 
             {/* Recolher/expandir (desktop) */}
             {prefs.layoutLocked ? (
@@ -209,14 +209,13 @@ export default async function DashboardLayout({
                 <Lock className="size-3.5" aria-label="Menu travado" />
               </span>
             ) : (
-              <label
-                htmlFor="lt-drawer"
-                aria-label="Recolher ou expandir menu"
+              <SidebarToggle
+                label="Menu expandido"
                 data-tip="Expandir menu"
-                className="btn btn-square btn-ghost hidden transition-all duration-150 hover:bg-base-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:inline-flex"
+                className="btn btn-square btn-ghost hidden transition-all duration-150 hover:bg-base-300/60 lg:inline-flex"
               >
                 <PanelLeft className="size-4" />
-              </label>
+              </SidebarToggle>
             )}
           </div>
 
@@ -262,6 +261,7 @@ export default async function DashboardLayout({
         </aside>
       </div>
 
+      <DashboardShortcuts />
       <DashboardTour initialMode={tourMode} context={navContext} userName={me?.name ?? null} />
     </div>
   );

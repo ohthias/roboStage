@@ -55,8 +55,8 @@ import {
 } from "@/features/quickbrick/sharks-simulator/types";
 
 /** Campo numérico compacto do kit (dentro de PropertyRow). */
-const NumberField: React.FC<{ value: number; onChange: (v: number) => void }> = ({ value, onChange }) => (
-  <ToolInput
+const NumberField: React.FC<{ label: string; value: number; onChange: (v: number) => void }> = ({ label, value, onChange }) => (
+  <ToolInput aria-label={label}
     type="number"
     className="w-full font-mono text-xs"
     value={value}
@@ -651,13 +651,13 @@ const ViewSection: React.FC = () => {
               </p>
               <PanelCard className="p-2">
                 <PropertyRow label="X (cm)">
-                  <NumberField value={startConfig.x} onChange={(v) => setStartConfig((p) => ({ ...p, x: v }))} />
+                  <NumberField label="Posição inicial X" value={startConfig.x} onChange={(v) => setStartConfig((p) => ({ ...p, x: v }))} />
                 </PropertyRow>
                 <PropertyRow label="Y (cm)">
-                  <NumberField value={startConfig.y} onChange={(v) => setStartConfig((p) => ({ ...p, y: v }))} />
+                  <NumberField label="Posição inicial Y" value={startConfig.y} onChange={(v) => setStartConfig((p) => ({ ...p, y: v }))} />
                 </PropertyRow>
                 <PropertyRow label="Ângulo (°)">
-                  <NumberField value={startConfig.angle} onChange={(v) => setStartConfig((p) => ({ ...p, angle: v }))} />
+                  <NumberField label="Ângulo inicial" value={startConfig.angle} onChange={(v) => setStartConfig((p) => ({ ...p, angle: v }))} />
                 </PropertyRow>
               </PanelCard>
             </Section>
@@ -668,10 +668,10 @@ const ViewSection: React.FC = () => {
               <Section title="Dimensões">
                 <PanelCard className="p-2">
                   <PropertyRow label="Largura (cm)">
-                    <NumberField value={robotConfig.widthCm} onChange={(v) => setRobotConfig((p) => ({ ...p, widthCm: v }))} />
+                    <NumberField label="Largura do robô em cm" value={robotConfig.widthCm} onChange={(v) => setRobotConfig((p) => ({ ...p, widthCm: v }))} />
                   </PropertyRow>
                   <PropertyRow label="Comprim. (cm)" hint="Comprimento (cm)">
-                    <NumberField value={robotConfig.lengthCm} onChange={(v) => setRobotConfig((p) => ({ ...p, lengthCm: v }))} />
+                    <NumberField label="Comprimento do robô em cm" value={robotConfig.lengthCm} onChange={(v) => setRobotConfig((p) => ({ ...p, lengthCm: v }))} />
                   </PropertyRow>
                 </PanelCard>
               </Section>

@@ -37,7 +37,7 @@ export const PIN_KIND_META: Record<PinKind, { Icon: LucideIcon; tone: string }> 
 
 // Mesmas medidas das linhas de ferramentas (nav-links.tsx).
 const ROW =
-  "group relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:is-drawer-close:justify-center lg:is-drawer-close:px-0";
+  "group relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:is-drawer-close:justify-center lg:is-drawer-close:px-0";
 
 /** Ladrilho colorido por tipo: é o que separa fixados de ferramentas, em especial com a barra recolhida. */
 function KindTile({ kind, icon, size = "size-[22px]" }: { kind: PinKind; icon?: string | null; size?: string }) {

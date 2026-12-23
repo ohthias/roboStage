@@ -52,6 +52,7 @@ import { verifyStage } from "@/features/quickbrick/shared/lib/stage-core/verify"
 import { ChecksPanel, LayersPanel, LibraryPanel, PropertiesPanel } from "@/features/quickbrick/stage-design/components/DesignPanels";
 import { exportPlanPdf, exportPlanPng, exportStageJson } from "@/features/quickbrick/stage-design/lib/exports";
 import PlanEditor2D, { translateSel, type DesignTool, type Sel } from "@/features/quickbrick/stage-design/components/PlanEditor2D";
+import { InlineDialog } from "@/features/quickbrick/shared/components/stage/InlineDialog";
 
 const TOOLS: { id: DesignTool; label: string; icon: React.ReactNode; hint: string }[] = [
   { id: "select", label: "Selecionar", icon: <MousePointer2 size={15} />, hint: "Clique para selecionar, arraste para mover, Shift soma à seleção, arraste no vazio para selecionar em área." },
@@ -548,12 +549,12 @@ function Designer({ initial }: { initial: StageSpec }) {
                   )}
                 </div>
               </aside>
-              <ResizeHandle dir="x" label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
+              <ResizeHandle dir="x" value={leftW} label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
             </>
           )}
 
           {/* área central */}
-          <main className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-300 px-2 py-1">
               <button className="btn btn-ghost btn-xs" onClick={() => setLeftOpen(!leftOpen)} title="Mostrar/ocultar painel esquerdo">
                 ⟨⟩
@@ -649,12 +650,12 @@ function Designer({ initial }: { initial: StageSpec }) {
                 </div>
               )}
             </div>
-          </main>
+          </div>
 
           {/* painel direito */}
           {rightOpen && (
             <>
-              <ResizeHandle dir="x" label="Redimensionar painel de propriedades" onDelta={(d) => setRightW(rightW - d)} />
+              <ResizeHandle dir="x" value={rightW} label="Redimensionar painel de propriedades" onDelta={(d) => setRightW(rightW - d)} />
               <aside className="shrink-0 overflow-auto border-l border-base-300" style={{ width: mobile ? 260 : rightW }}>
                 <PropertiesPanel spec={spec} commit={commit} live={live} checkpoint={checkpoint} selection={valid} setSelection={setSelection} onDuplicate={duplicateSel} onDelete={deleteSel} />
               </aside>
@@ -679,7 +680,7 @@ function Designer({ initial }: { initial: StageSpec }) {
         />
       )}
       {modal === "model" && pendingModel && (
-        <dialog open className="modal modal-open">
+        <InlineDialog label="Importar modelo 3D" onClose={() => { setPendingModel(null); setModal(null); }}>
           <div className="modal-box max-w-md">
             <h3 className="text-lg font-bold">Importar {pendingModel.file.name}</h3>
             <p className="mt-1 text-sm opacity-70">
@@ -712,7 +713,7 @@ function Designer({ initial }: { initial: StageSpec }) {
               </button>
             </div>
           </div>
-        </dialog>
+        </InlineDialog>
       )}
       <ToolDialog open={!!arenaPick} onClose={() => setArenaPick(null)} title="Importar percurso" description="Escolha uma arena salva no Criador de Arenas deste navegador. A sala de resgate fica de fora.">
         {arenaPick && arenaPick.length ? (
@@ -737,7 +738,7 @@ function ProjectsModal({ current, onClose }: { current: StageSpec; onClose: () =
   }, []);
   const open = (id: string) => hardNavigate(`?stage=${encodeURIComponent(id)}`);
   return (
-    <dialog open className="modal modal-open">
+    <InlineDialog label="Palcos neste navegador" onClose={onClose}>
       <div className="modal-box max-w-2xl">
         <h3 className="text-lg font-bold">Palcos neste navegador</h3>
         <p className="text-sm opacity-70">Tudo fica salvo localmente (sem conta). Exporte o .palco.json para compartilhar com a equipe.</p>
@@ -803,7 +804,6 @@ function ProjectsModal({ current, onClose }: { current: StageSpec; onClose: () =
         </div>
       </div>
       {dialog}
-      <div className="modal-backdrop" onClick={onClose} />
-    </dialog>
+    </InlineDialog>
   );
 }

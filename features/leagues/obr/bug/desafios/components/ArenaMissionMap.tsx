@@ -175,7 +175,7 @@ export function ArenaMissionMap({ variant = "explorer" }: { variant?: "hero" | "
   };
 
   const svg = (
-    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} role="img" aria-labelledby={`map-t-${variant} map-d-${variant}`} className="h-auto w-full">
+    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} role={variant === "explorer" ? "group" : "img"} aria-labelledby={`map-t-${variant} map-d-${variant}`} className="h-auto w-full">
       <title id={`map-t-${variant}`}>Mapa ilustrativo de uma arena de Resgate</title>
       <desc id={`map-d-${variant}`}>
         Percurso inicial com partida, passagem, gap, interseção com marcação verde, obstáculo, checkpoint e rampa; sala de resgate com áreas verde e

@@ -296,11 +296,11 @@ export function MilestonesTab({ teamId, viewerRole, goals }: { teamId: string; v
           >
             {error && <InlineAlert type="error">{error}</InlineAlert>}
             <ToolSection title="Nome">
-              <ToolInput autoFocus maxLength={100} placeholder="Ex.: Torneio regional" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+              <ToolInput aria-label="Nome" autoFocus maxLength={100} placeholder="Ex.: Torneio regional" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </ToolSection>
             <div className="grid gap-3 sm:grid-cols-2">
               <ToolSection title="Prazo (opcional)">
-                <ToolInput type="date" value={draft.dueAt} onChange={(e) => setDraft({ ...draft, dueAt: e.target.value })} icon={<CalendarDays />} />
+                <ToolInput aria-label="Prazo (opcional)" type="date" value={draft.dueAt} onChange={(e) => setDraft({ ...draft, dueAt: e.target.value })} icon={<CalendarDays />} />
               </ToolSection>
               <ToolSection title="Cor">
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Cor da meta">
@@ -320,7 +320,7 @@ export function MilestonesTab({ teamId, viewerRole, goals }: { teamId: string; v
               </ToolSection>
             </div>
             <ToolSection title="Descrição (opcional)">
-              <textarea
+              <textarea aria-label="Descrição (opcional)"
                 className="min-h-16 w-full rounded-md border border-base-300 bg-base-100 px-2.5 py-1.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 maxLength={1000}
                 value={draft.description}

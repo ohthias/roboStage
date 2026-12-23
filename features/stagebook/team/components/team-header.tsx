@@ -133,7 +133,7 @@ export function TeamHeader({
                   href={`${base}?tab=${id}`}
                   title={hint}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                  className={`relative flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active ? "font-semibold text-base-content" : "text-base-content/55 hover:text-base-content"
                   }`}
                 >

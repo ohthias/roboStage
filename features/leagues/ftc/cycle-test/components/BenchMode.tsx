@@ -10,6 +10,7 @@ import type { LiveSession } from "../types";
 import type { CycleFeedback } from "../hooks/useCycleTest";
 import type { WakeLockState } from "../hooks/useWakeLock";
 import { Stopwatch, type StopwatchActions } from "./Stopwatch";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 /**
  * Modo bancada: tela cheia para treinar ao lado da arena. Só o cronômetro,
@@ -39,9 +40,10 @@ export function BenchMode({
     exitRef.current = onExit;
   });
 
+  // Esc é do useCycleShortcuts, que também sabe quando o cronômetro está correndo.
+  useDialogBehavior(true, onExit, ref, { closeOnEscape: false });
+
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     let entered = false;
     const root = document.documentElement;
     if (root.requestFullscreen && !document.fullscreenElement) {
@@ -61,7 +63,6 @@ export function BenchMode({
     document.addEventListener("fullscreenchange", onFs);
     ref.current?.focus();
     return () => {
-      document.body.style.overflow = prevOverflow;
       document.removeEventListener("fullscreenchange", onFs);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     };

@@ -262,7 +262,7 @@ export default async function OBRHome() {
   const news = await getLatestNews(3, "OBR");
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <Hero />
       <AboutSection />
       <ModalityStrip />
@@ -743,12 +743,12 @@ function ArtisticaSection() {
           <StickerTag tone="primary" rotate={-3}>
             Novo no RoboStage
           </StickerTag>
-          <p className="stage-kicker mt-5 text-accent-content/70">/ 02 · MODALIDADE PRÁTICA · ARTÍSTICA</p>
+          <p className="stage-kicker mt-5 text-accent-content">/ 02 · MODALIDADE PRÁTICA · ARTÍSTICA</p>
           <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
             Robôs que{" "}
             <span className="mt-2 inline-block -rotate-1 bg-primary px-3 py-1 italic text-primary-content">sobem ao palco.</span>
           </h2>
-          <p className="mt-6 max-w-lg text-base leading-7 text-accent-content/85">
+          <p className="mt-6 max-w-lg text-base leading-7 text-accent-content">
             Teatro, dança, mágica ou show: a equipe cria uma apresentação em que robôs autônomos contracenam com
             ela. Planeje cada cena no palco, ensaie com o relógio e avalie a apresentação pelos critérios da
             rubrica.
@@ -758,11 +758,11 @@ function ArtisticaSection() {
               <div key={label} className="bg-accent px-3 py-3">
                 <dt className="sr-only">{label}</dt>
                 <dd className="stage-display text-xl tabular-nums">{value}</dd>
-                <dd className="mt-0.5 text-[11px] leading-4 text-accent-content/70">{label}</dd>
+                <dd className="mt-0.5 text-[11px] leading-4 text-accent-content">{label}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[11px] text-accent-content/55">Regras de 2026 usadas pelo Mapa de palco.</p>
+          <p className="mt-2 text-[11px] text-accent-content">Regras de 2026 usadas pelo Mapa de palco.</p>
 
           <ul className="mt-8 grid gap-3">
             {[
@@ -990,9 +990,9 @@ function FinalCta() {
 
       <Reveal>
         <div className="relative mx-auto max-w-6xl">
-          <Kicker className="text-accent-content/70">RESGATE · ARTÍSTICA · TEÓRICA</Kicker>
+          <Kicker className="text-accent-content">RESGATE · ARTÍSTICA · TEÓRICA</Kicker>
           <h2 className="stage-display mt-4 max-w-3xl text-3xl sm:text-5xl">Na arena, no palco ou na prova.</h2>
-          <p className="mt-5 max-w-xl text-accent-content/85">
+          <p className="mt-5 max-w-xl text-accent-content">
             Resgate, Artística e Teórica: planeje, ensaie, estude e transforme cada treino em aprendizado na OBR.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">

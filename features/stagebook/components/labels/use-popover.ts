@@ -13,7 +13,13 @@ export function usePopover() {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      // Os modais escutam na window: o Esc do popover não fecha o modal em volta.
+      e.stopPropagation();
+      setOpen(false);
+      if (ref.current?.contains(document.activeElement)) {
+        ref.current.querySelector<HTMLElement>("button,[tabindex]")?.focus();
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);

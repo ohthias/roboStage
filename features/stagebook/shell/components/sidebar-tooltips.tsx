@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { DESKTOP_QUERY, DRAWER_ID } from "../lib/drawer";
 
-const DRAWER_ID = "lt-drawer";
-const DESKTOP_QUERY = "(min-width: 1024px)"; // breakpoint lg
 
 /** No desktop, o checkbox marcado = barra expandida; desmarcado = recolhida. */
 function isCollapsed() {

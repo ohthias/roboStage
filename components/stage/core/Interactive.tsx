@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, MotionLazy, motion } from "./lazy-motion";
 import { Plus, X } from "lucide-react";
 import { cn, toneFill, type Tone } from "../lib";
 import { Flower } from "../decor/Stickers";
+import { useDialogBehavior } from "./dialog-behavior";
+import { rovingTabIndex } from "./keyboard";
 import { BodyPortal } from "./Portal";
+
+export { useDialogBehavior } from "./dialog-behavior";
 
 /* ================================================================ TABS */
 
@@ -16,18 +20,21 @@ export function Tabs<T extends string>({
   onChange,
   tone = "paper",
   className,
+  label,
 }: {
   tabs: { value: T; label: ReactNode; icon?: ReactNode }[];
   value: T;
   onChange: (v: T) => void;
   tone?: Tone;
   className?: string;
+  /** Nome do grupo para leitores de tela. */
+  label?: string;
 }) {
   const layoutId = useId();
   return (
     <MotionLazy>
-    <div role="tablist" className={cn("stage-paper inline-flex max-w-full gap-1 overflow-x-auto rounded-tl-2xl rounded-br-2xl bg-base-200/60 p-1.5 [scrollbar-width:none]", className)}>
-      {tabs.map((t) => {
+    <div role="tablist" aria-label={label} className={cn("stage-paper inline-flex max-w-full gap-1 overflow-x-auto rounded-tl-2xl rounded-br-2xl bg-base-200/60 p-1.5 [scrollbar-width:none]", className)}>
+      {tabs.map((t, i) => {
         const active = t.value === value;
         return (
           <button
@@ -35,6 +42,7 @@ export function Tabs<T extends string>({
             role="tab"
             type="button"
             aria-selected={active}
+            tabIndex={rovingTabIndex(i, tabs.map((x) => ({ active: x.value === value })))}
             onClick={() => onChange(t.value)}
             className={cn(
               "relative isolate flex shrink-0 items-center gap-1.5 rounded-tl-xl rounded-br-xl px-4 py-2 text-sm font-semibold transition-colors",
@@ -124,46 +132,6 @@ export function Accordion({
 /* =============================================================== MODAL */
 
 const modalSize = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" };
-
-const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-
-/** Trava a rolagem da página, prende o Tab no painel e devolve o foco ao fechar. */
-export function useDialogBehavior(open: boolean, onClose: () => void, panelRef: React.RefObject<HTMLElement | null>) {
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const t = setTimeout(() => {
-      const panel = panelRef.current;
-      const first = panel?.querySelector<HTMLElement>("[data-autofocus]") ?? panel?.querySelector<HTMLElement>(FOCUSABLE);
-      (first ?? panel)?.focus();
-    }, 30);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-      if (e.key !== "Tab" || !panelRef.current) return;
-      const els = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (!els.length) return;
-      const [first, last] = [els[0], els[els.length - 1]];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-      previous?.focus?.();
-    };
-  }, [open, panelRef]);
-}
 
 export type ModalProps = {
   open: boolean;

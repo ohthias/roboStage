@@ -6,7 +6,7 @@ export default function CardMobileNotUse({ competitionName = " FIRST LEGO League
   const router = useRouter();
   return (
     <div className="flex flex-col min-h-screen ">
-      <main className="flex-1 flex items-center justify-center p-4 my-8">
+      <div className="flex-1 flex items-center justify-center p-4 my-8">
         <div className="relative w-full max-w-md overflow-hidden rounded-3xl bg-gradient-to-br from-base-200 to-base-300 shadow-lg">
           {/* Background grid */}
           <div className="absolute inset-0 opacity-[0.04] bg-[linear-gradient(to_right,theme(colors.base-content)_1px,transparent_1px),linear-gradient(to_bottom,theme(colors.base-content)_1px,transparent_1px)] bg-[size:32px_32px]" />
@@ -42,7 +42,7 @@ export default function CardMobileNotUse({ competitionName = " FIRST LEGO League
             </button>
           </div>
         </div>
-      </main>
+      </div>
 
       <Footer />
     </div>

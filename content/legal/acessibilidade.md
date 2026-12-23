@@ -1,6 +1,6 @@
 # Política de Acessibilidade
 
-**Última atualização: 20 de dezembro de 2026**
+**Última atualização: 21 de dezembro de 2026**
 
 O **RoboStage** quer que qualquer pessoa possa treinar, competir e aprender robótica, com ou sem deficiência, em qualquer aparelho.
 
@@ -17,8 +17,12 @@ O RoboStage **ainda não passou por uma auditoria completa** dessas diretrizes. 
 * **Idioma marcado.** As páginas declaram o português do Brasil, para que leitores de tela usem a pronúncia certa.
 * **Nomes para leitores de tela.** Botões, ícones e controles têm nomes acessíveis. Símbolos e animações decorativas ficam escondidos dos leitores de tela, e o nome de cada coisa sempre aparece em texto.
 * **Avisos falados.** Contagens e resultados que mudam na tela, como filtros e totais, são anunciados aos leitores de tela.
-* **Teclado.** Abas e seletores principais funcionam com as setas, Home e End. Filtros indicam se estão ligados ou desligados.
-* **Pular para o conteúdo.** A página inicial tem um link para ir direto ao conteúdo.
+* **Teclado.** Abas, seletores e menus funcionam com as setas, Home e End. Janelas prendem o foco enquanto estão abertas, fecham com Esc e devolvem o foco para onde você estava. O item com foco aparece com um contorno.
+* **Pular para o conteúdo.** Em todas as páginas, o primeiro Tab mostra um link para ir direto ao conteúdo.
+* **Atalhos no painel.** A tecla **?** abre a lista de atalhos, e **G** seguido de uma letra vai para uma página. Dá para desligar em Configurações.
+* **Mover sem arrastar.** No Kanban, use Alt e as setas ou a opção de mover dentro da tarefa. As matrizes SWOT têm um menu "Mover".
+* **Menos movimento.** O site segue a opção "reduzir movimento" do seu sistema. Em Configurações você também pode reduzir as animações ou mantê-las sempre ligadas.
+* **Contraste.** Textos de apoio foram escurecidos, e Configurações tem uma opção de contraste reforçado.
 * **Tema claro e escuro.** Você escolhe o que for mais confortável.
 * **Modo leve.** Em Configurações, o modo leve reduz animações e efeitos. Ele também liga sozinho em aparelhos mais lentos ou com economia de dados.
 * **Conteúdo sem depender de animação.** Quando uma animação não roda, o conteúdo aparece no estado final. Nada some da tela.
@@ -30,7 +34,7 @@ Sabemos que estas partes ainda não atendem bem a todas as pessoas:
 
 | Onde | Problema | Enquanto não resolvemos |
 |---|---|---|
-| **Animações no site** | A maior parte do site não segue a opção "reduzir movimento" do sistema operacional. | Ligue o **modo leve** em Configurações. |
+| **Contraste em alguns pontos** | Alguns selos, códigos de exemplo e textos sobre fundo colorido ainda ficam abaixo do contraste recomendado. | Ligue o **contraste reforçado** em Configurações. Ele melhora os textos de apoio e as bordas, mas não todos os selos. |
 | **Ferramentas visuais** | Simuladores 3D, construtores de arena, mapas e alguns gráficos dependem da visão e do mouse ou toque. | Os resultados principais também aparecem em texto ou tabela quando a ferramenta oferece essa opção. Fale conosco se precisar de outra forma. |
 | **Telão do ShowLive** | Tem animações e foi feito para ser visto de longe. | A classificação também pode ser consultada na página pública do evento. |
 | **Arquivos exportados** | PDFs e imagens exportados podem não ser lidos corretamente por leitores de tela. | Use o conteúdo direto na plataforma. |
@@ -40,10 +44,9 @@ Sabemos que estas partes ainda não atendem bem a todas as pessoas:
 
 ## 4. O que vem a seguir
 
-* Respeitar a opção "reduzir movimento" do sistema em todo o site.
 * Fazer uma avaliação completa das WCAG 2.2 nível AA, começando pelo cadastro, pelo painel, pelo LabTest e pelo ShowLive.
 * Oferecer alternativas em texto para gráficos e ferramentas visuais.
-* Revisar contraste de cores, tamanho de alvos de toque e ordem de foco.
+* Terminar a revisão de contraste, tamanho de alvos de toque e ordem de foco.
 * Incluir pessoas com deficiência nos testes de novos recursos.
 
 ## 5. Navegadores e aparelhos

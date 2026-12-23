@@ -252,7 +252,7 @@ function CodeForm({
     >
       <p className="text-sm font-medium">Digite o código enviado para {address.emailAddress}</p>
       <div className="mt-3 flex gap-2">
-        <input
+        <input aria-label="Código de 6 dígitos"
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus

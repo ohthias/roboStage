@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function EventPage({ params }: Params) {
   const { season, eventCode } = await parse(params);
   return (
-    <main className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+    <main id="conteudo" className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
       <Suspense fallback={<PageLoading label="Abrindo a competição…" layout="competition" />}>
         <CompetitionApp season={season} code={eventCode} />
       </Suspense>

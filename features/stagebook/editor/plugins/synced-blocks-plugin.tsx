@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
@@ -23,6 +23,7 @@ import {
 import { unwrapAction } from "@/lib/action-result";
 import { $createSyncedBlockNode, $isSyncedBlockNode } from "../nodes/synced-block-node";
 import { foldText } from "@/features/stagebook/lib/page-links";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 /** Abre a biblioteca de blocos sincronizados; insere perto de `anchorKey`. */
 export const OPEN_SYNCED_PICKER_COMMAND = createCommand<{ anchorKey: string | null }>("OPEN_SYNCED_PICKER_COMMAND");
@@ -178,12 +179,15 @@ export function SyncedBlocksPlugin({ onError }: { onError?: (message: string) =>
     }
   };
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(!!picker, close, panelRef);
+
   if (!picker) return null;
   const q = foldText(query.trim());
   const shown = (items ?? []).filter((i) => !q || foldText(`${i.title} ${i.preview}`).includes(q));
 
   return createPortal(
-    <div className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-label="Blocos sincronizados">
+    <div ref={panelRef} tabIndex={-1} className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-label="Blocos sincronizados">
       <div className="modal-box max-w-lg p-0">
         <div className="flex items-center gap-2 border-b border-base-300 px-4 py-3">
           <RefreshCcw size={16} className="text-error/80" />
@@ -201,9 +205,9 @@ export function SyncedBlocksPlugin({ onError }: { onError?: (message: string) =>
             autoFocus
             className="w-full bg-transparent text-sm outline-none"
             placeholder="Buscar ou dar nome a um bloco novo…"
+            aria-label="Buscar ou dar nome a um bloco novo"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && close()}
           />
         </label>
         <div className="max-h-80 overflow-y-auto p-2">

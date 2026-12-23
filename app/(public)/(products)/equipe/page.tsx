@@ -206,7 +206,7 @@ export default function EquipePage() {
         aside={<HeroPreview />}
       />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <div className="relative z-10 -my-2 overflow-hidden py-2">
           <Marquee
             items={["Piloto", "Estrategista", "Apresentação", "Mecânica", "Programação", "Documentação", "Peças e pit"]}

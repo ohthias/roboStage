@@ -73,7 +73,7 @@ export default async function ArenaPage({ params }: Params) {
   const timelineTotal = timeline.reduce((s, t) => s + t.width, 0);
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================ HERO */}
       <section className="relative isolate overflow-hidden px-6 pb-16 pt-14 sm:pt-20">
         <AnimatedBackground />

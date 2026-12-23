@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersReducedMotion } from "@/components/stage/core/Motion";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Gear, Sparkle } from "@/components/stage";
@@ -27,10 +28,7 @@ function useLiveDemo() {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) return;
+    if (prefersReducedMotion()) return;
     const id = setInterval(() => setTick((n) => n + 1), 700);
     return () => clearInterval(id);
   }, []);
@@ -182,7 +180,7 @@ export function CopyButton({ text }: { text: string }) {
 
 export function CodeBlock({ lines }: { lines: string[] }) {
   return (
-    <div className="mockup-code w-full overflow-x-auto rounded-tl-2xl rounded-br-2xl rounded-tr-none rounded-bl-none text-sm">
+    <div role="region" aria-label="Exemplo de código" tabIndex={0} className="mockup-code w-full overflow-x-auto rounded-tl-2xl rounded-br-2xl rounded-tr-none rounded-bl-none text-sm">
       {lines.map((line, i) => {
         // Destaca as linhas do Anatix em C (ANX_…) e em Python (anx.…, import).
         const anx =

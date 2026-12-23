@@ -7,7 +7,7 @@
  * compartilhar exatamente o que se está vendo.
  */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
   BarChart3,
@@ -45,6 +45,7 @@ import { AnalyticsSection } from "../analytics/AnalyticsSection";
 import { AlliancesSection } from "../alliances/AlliancesSection";
 import { PlayoffsSection } from "../alliances/PlayoffsSection";
 import { AwardsSection } from "../alliances/AwardsSection";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 export const SECTIONS: { key: SectionKey; label: string; short?: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: "visao", label: "Visão geral", short: "Visão", icon: LayoutDashboard },
@@ -82,6 +83,8 @@ export default function CompetitionApp({ season, code }: { season: number; code:
   const [panelTeam, setPanelTeam] = useState<number | null>(null);
   const [compare, setCompare] = useState<number[]>([]);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(moreOpen, () => setMoreOpen(false), moreRef);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -222,8 +225,8 @@ export default function CompetitionApp({ season, code }: { season: number; code:
           </button>
         </nav>
         {moreOpen && (
-          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Mais seções">
-            <button type="button" aria-label="Fechar" className="absolute inset-0 bg-black/40" onClick={() => setMoreOpen(false)} />
+          <div ref={moreRef} tabIndex={-1} className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Mais seções">
+            <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 bg-black/40" onClick={() => setMoreOpen(false)} />
             <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-base-100 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300" aria-hidden />
               <ul className="grid grid-cols-2 gap-2">

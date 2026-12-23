@@ -1420,7 +1420,7 @@ export default function LabTestView() {
         )}
 
         <div className={`grid grid-cols-1 items-start gap-6 ${withAside ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
-          <main key={activeTab} className="flex min-w-0 flex-col gap-6 motion-safe:animate-rise">
+          <div key={activeTab} className="flex min-w-0 flex-col gap-6 motion-safe:animate-rise">
             {activeTab === "focus" && focus && focusSummary && (
               <FocusPanel
                 focus={focus}
@@ -1580,7 +1580,7 @@ export default function LabTestView() {
                 )}
               </section>
             )}
-          </main>
+          </div>
 
           {withAside && (
             <aside className="flex flex-col gap-4 motion-safe:animate-rise xl:sticky xl:top-20" style={{ animationDelay: "80ms" }}>

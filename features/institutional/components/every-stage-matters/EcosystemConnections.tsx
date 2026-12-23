@@ -106,7 +106,7 @@ export function EcosystemConnections() {
                 on ? cn(toneFill[s.colorToken], "border-transparent") : "border-base-300 bg-base-100 text-base-content/70 hover:border-base-content/40",
               )}
             >
-              <span className="font-mono opacity-70">{s.number}</span>
+              <span className="font-mono opacity-90">{s.number}</span>
               {s.name}
             </button>
           );

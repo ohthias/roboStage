@@ -42,7 +42,11 @@ export function BoraButton({
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => !rootRef.current?.contains(e.target as Node) && setOpen(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      rootRef.current?.querySelector<HTMLElement>("button")?.focus();
+    };
     document.addEventListener("mousedown", down);
     document.addEventListener("keydown", key);
     return () => {
@@ -136,7 +140,7 @@ export function BoraButton({
                 if (prompt.trim()) send("livre");
               }}
             >
-              <input
+              <input aria-label="Ou descreva o que você quer"
                 className="input input-sm w-full"
                 placeholder="Ou descreva o que você quer…"
                 value={prompt}

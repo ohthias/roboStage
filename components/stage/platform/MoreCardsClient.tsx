@@ -34,7 +34,6 @@ export function FlipCard({
       type="button"
       onClick={() => setFlipped((f) => !f)}
       aria-pressed={flipped}
-      aria-label={flipped ? "Mostrar pergunta" : "Mostrar resposta"}
       className={cn("group block aspect-[4/3] w-full text-left sm:aspect-[5/6] [perspective:1000px] focus-visible:outline-none", className)}
     >
       <span

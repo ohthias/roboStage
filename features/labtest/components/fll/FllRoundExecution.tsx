@@ -520,7 +520,7 @@ export default function FllRoundExecution({
               </p>
             )}
 
-            <textarea
+            <textarea aria-label="Observações do round (opcional)"
               rows={2}
               placeholder="Observações do round (opcional)"
               value={notes}

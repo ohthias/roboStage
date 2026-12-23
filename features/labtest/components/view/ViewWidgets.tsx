@@ -661,7 +661,7 @@ function CorrelationTable({ ctx, metrics }: Props) {
         <table className="table table-xs">
           <thead>
             <tr>
-              <th />
+              <th><span className="sr-only">Métrica</span></th>
               {metrics.map((m) => (
                 <th key={m.key} className="max-w-24 truncate text-center" title={m.label}>{m.label}</th>
               ))}

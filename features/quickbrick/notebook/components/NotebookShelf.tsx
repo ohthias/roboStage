@@ -179,7 +179,7 @@ function NotebookCover({ notebook: n }: { notebook: NotebookCardDTO }) {
     <article className="group">
       <Link
         href={`/dashboard/quickbrick/${n.id}`}
-        className="qb-spiral stage-noise relative block aspect-[4/5] overflow-hidden rounded-tr-lg rounded-br-lg border border-black/20 shadow-[4px_4px_0_0_var(--stage-shadow)] transition duration-200 group-hover:-translate-y-1 group-hover:shadow-[8px_8px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+        className="qb-spiral stage-noise relative block aspect-[4/5] overflow-hidden rounded-tr-lg rounded-br-lg border border-black/20 shadow-[4px_4px_0_0_var(--stage-shadow)] transition duration-200 group-hover:-translate-y-1 group-hover:shadow-[8px_8px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         style={{
           background: `linear-gradient(135deg, ${color}, color-mix(in oklab, ${color} 70%, black))`,
         }}

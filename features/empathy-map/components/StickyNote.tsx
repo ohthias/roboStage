@@ -94,7 +94,7 @@ export const StickyNote: React.FC<StickyNoteProps> = ({
       {/* Texto / edição */}
       <div className="pr-8 sm:pr-5">
         {isEditing ? (
-          <textarea
+          <textarea aria-label="Texto da nota"
             ref={textareaRef}
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
@@ -105,19 +105,20 @@ export const StickyNote: React.FC<StickyNoteProps> = ({
             className="w-full resize-none rounded-md border border-black/15 bg-white/90 px-2 py-1 text-base leading-relaxed text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
           />
         ) : (
-          <p
+          <button
+            type="button"
             onClick={() => setIsEditing(true)}
-            className="text-sm sm:text-xs font-medium leading-relaxed cursor-text select-text break-words"
+            className="w-full text-left text-sm sm:text-xs font-medium leading-relaxed cursor-text select-text break-words"
             title="Toque para editar"
           >
             {note.text}
-          </p>
+          </button>
         )}
       </div>
 
       <div className="mt-2.5 pt-1.5 border-t border-black/5 flex items-center justify-between gap-1 text-[11px]">
         {/* Cores: alvo de toque maior no celular */}
-        <div className="flex items-center gap-0.5 sm:gap-1 opacity-80 sm:opacity-60 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center -ml-1.5 sm:gap-0 opacity-80 sm:opacity-60 group-hover:opacity-100 transition-opacity">
           {COLOR_OPTIONS.map((c) => (
             <button
               key={c}
@@ -126,7 +127,7 @@ export const StickyNote: React.FC<StickyNoteProps> = ({
                 e.stopPropagation();
                 onChangeColor(note.id, c);
               }}
-              className="p-1.5 sm:p-0 rounded-full"
+              className="p-1.5 rounded-full"
               title={NOTE_COLORS[c].name}
               aria-label={`Cor ${NOTE_COLORS[c].name}`}
               aria-pressed={note.color === c}

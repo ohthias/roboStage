@@ -167,7 +167,7 @@ export default async function DocsPage({ params }: Params) {
   };
 
   return (
-    <main className="flex-1 overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="flex-1 overflow-x-clip bg-base-100 text-base-content">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <Section tone="glow" innerClassName="pb-20 pt-14 sm:pt-20">

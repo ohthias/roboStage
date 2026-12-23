@@ -185,7 +185,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart, initialCategor
             title={`${count} cards`}
             hint="Quantos cards você vai enfrentar."
           />
-          <input
+          <input aria-label="Quantidade de cards"
             type="range"
             min={1}
             max={20}

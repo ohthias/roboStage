@@ -46,7 +46,7 @@ export function NavBreadcrumb({
             ) : (
               <Link
                 href={item.href}
-                className="flex min-w-0 items-center gap-1.5 rounded font-medium text-base-content/75 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="flex min-w-0 items-center gap-1.5 rounded font-medium text-base-content/75 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <item.Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 <span className="truncate">{item.label}</span>

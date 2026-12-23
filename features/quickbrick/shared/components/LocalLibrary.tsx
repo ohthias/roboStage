@@ -287,58 +287,7 @@ export function LibraryDialog<T>({
 
 /* ------------------------------------------------------------ atalhos */
 
-export type ShortcutGroup = { title: string; items: { keys: string[]; label: string }[] };
-
-export function ShortcutsDialog({ open, onClose, groups }: { open: boolean; onClose: () => void; groups: ShortcutGroup[] }) {
-  return (
-    <ToolDialog open={open} onClose={onClose} size="lg" title="Atalhos de teclado" description="Pressione ? a qualquer momento para abrir esta lista.">
-      <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-        {groups.map((g) => (
-          <section key={g.title}>
-            <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">{g.title}</h3>
-            <dl className="divide-y divide-base-300/70">
-              {g.items.map((it) => (
-                <div key={it.label} className="flex items-center justify-between gap-3 py-1.5">
-                  <dt className="text-[13px] text-base-content/80">{it.label}</dt>
-                  <dd className="flex shrink-0 items-center gap-1">
-                    {it.keys.map((k, i) => (
-                      <kbd
-                        key={i}
-                        className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-b-2 border-base-300 bg-base-200/70 px-1.5 font-mono text-[11px] font-semibold"
-                      >
-                        {k}
-                      </kbd>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-      </div>
-    </ToolDialog>
-  );
-}
-
-/** Abre os atalhos com "?" (fora de campos de texto). */
-export function useShortcutKey(onOpen: () => void) {
-  const ref = useRef(onOpen);
-  useEffect(() => {
-    ref.current = onOpen;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
-      if (e.key === "?") {
-        e.preventDefault();
-        ref.current();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-}
+export { ShortcutsDialog, useShortcutKey, type ShortcutGroup } from "@/components/stage/tool/Shortcuts";
 
 /* -------------------------------------------------------- barra de status */
 

@@ -325,7 +325,7 @@ export default function LabTestExportPage() {
   const nothing = !sections.summary && !sections.charts && !sections.table;
 
   return (
-    <main className="export-page">
+    <main id="conteudo" className="export-page">
       <div className="export-layout">
         {/* Painel de opções (não entra no PDF nem na impressão) */}
         <aside className="export-aside motion-safe:animate-rise" data-export-ignore="true">

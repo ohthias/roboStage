@@ -81,7 +81,7 @@ export default async function TeoricaPage({ params }: Params) {
   const anos = ACERVO.map((a) => a.ano);
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <TeoricaHero
         crumb={[{ label: "Teórica" }]}
         title="Modalidade Teórica"

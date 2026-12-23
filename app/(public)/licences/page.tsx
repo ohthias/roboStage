@@ -120,7 +120,7 @@ export default function LicensesPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen overflow-x-clip bg-base-100">
+      <main id="conteudo" className="min-h-screen overflow-x-clip bg-base-100">
         <PageHero
           kicker="OPEN SOURCE"
           title="Licenças"

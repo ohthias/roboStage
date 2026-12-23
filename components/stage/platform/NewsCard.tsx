@@ -149,7 +149,7 @@ function NectaStrip({ kind, onDark = false, className }: { kind: NectaKind; onDa
             k === kind
               ? cn(KIND[k].chip, "motion-safe:group-hover:-translate-y-0.5")
               : onDark
-                ? "text-white/40 ring-1 ring-white/20"
+                ? "text-white/60 ring-1 ring-white/20"
                 : "text-base-content/35 ring-1 ring-base-content/15",
           )}
         >

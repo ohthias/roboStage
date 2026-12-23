@@ -106,7 +106,7 @@ export default function RoboticarPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip">
+      <main id="conteudo" className="overflow-x-clip">
         {/* =============================================================== HERO */}
         <PageHero
           kicker="COMUNIDADE · PROJETOS · DADOS"

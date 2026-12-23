@@ -370,7 +370,7 @@ function ViewWidgetEditor({
                 </span>
                 {spec!.metrics.labels ? (
                   spec!.metrics.labels.map((label, i) => (
-                    <select
+                    <select aria-label={label}
                       key={label}
                       className="select select-bordered select-sm w-full"
                       value={draft.metrics[i] ?? ""}

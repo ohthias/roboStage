@@ -236,6 +236,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                     value={layer.name}
                     onChange={(e) => renameLayer(layer.id, e.target.value)}
                     onClick={(e) => e.stopPropagation()}
+                    onFocus={() => setActiveLayerId(layer.id)}
                     className={cn(
                       "h-7 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 text-[13px] hover:border-base-300 focus:border-primary focus:bg-base-100 focus:outline-none",
                       isActive && "font-semibold text-primary",

@@ -271,7 +271,7 @@ export default function AboutPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="SOBRE O ROBOSTAGE"
           title="Sobre"

@@ -91,7 +91,7 @@ function highlight(json: string) {
     if (!part) return null;
     if (/^".*":$/.test(part.trim())) return <span key={i} className="text-neutral-content/55">{part}</span>;
     if (part.startsWith('"')) return <span key={i} className="text-secondary">{part}</span>;
-    if (/^-?\d/.test(part) || /^(true|false|null)$/.test(part)) return <span key={i} className="text-warning">{part}</span>;
+    if (/^-?\d/.test(part) || /^(true|false|null)$/.test(part)) return <span key={i} className="text-[color-mix(in_oklab,var(--color-warning)_30%,var(--color-base-content))]">{part}</span>;
     return <span key={i}>{part}</span>;
   });
 }

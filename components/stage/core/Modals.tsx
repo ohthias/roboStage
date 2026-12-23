@@ -6,7 +6,8 @@ import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Info, Trash2, Triangl
 import { cn, type Tone } from "../lib";
 import { Button } from "./Button";
 import { Field, Input } from "./Form";
-import { Modal, useDialogBehavior } from "./Interactive";
+import { Modal } from "./Interactive";
+import { useDialogBehavior } from "./dialog-behavior";
 import { Starburst } from "../decor/Stickers";
 import { BodyPortal } from "./Portal";
 

@@ -242,7 +242,7 @@ export default async function Article({ params }: Params) {
     <>
       <ReadingProgress targetId="artigo" />
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* ======================================================== TOPO */}
         <header className="relative isolate overflow-hidden px-6 pb-14 pt-10 sm:pt-14">
           <AnimatedBackground />

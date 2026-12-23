@@ -53,6 +53,7 @@ Além dos cookies, o RoboStage usa o armazenamento do navegador para que as ferr
 
 * **Tema claro ou escuro** (`theme`, no armazenamento de sessão).
 * **Modo leve**, que reduz animações em aparelhos mais lentos (`stage:perf` e `stage:perf:probe`).
+* **Acessibilidade**: suas escolhas de movimento, contraste e atalhos de teclado (`stage:motion`, `stage:contrast` e `stage:shortcuts`).
 * **Abertura do site**, para não repetir a animação inicial na mesma aba (`stage:preloaded`).
 * **Liga escolhida na página inicial** (`home:league`).
 * Posição e estado de painéis em ferramentas como o QuickBrick Studio.

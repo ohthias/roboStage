@@ -8,6 +8,7 @@ import {
   Feather,
   Gauge,
   GraduationCap,
+  Keyboard,
   LayoutDashboard,
   Lock,
   Package,
@@ -28,6 +29,17 @@ import {
   setPerfPreference,
   type PerfPreference,
 } from "@/components/stage/core/Perf";
+import {
+  areShortcutsEnabled,
+  getContrastPreference,
+  getMotionPreference,
+  setContrastPreference,
+  setMotionPreference,
+  setShortcutsEnabled,
+  type ContrastPreference,
+  type MotionPreference,
+} from "@/components/stage/core/a11y-prefs";
+import { openShortcuts } from "@/features/stagebook/shell/lib/shortcuts";
 import { FieldRow, SettingsGroup, ToggleField } from "./settings-card";
 
 /** Salva na hora (otimista, desfaz se o servidor recusar). */
@@ -124,6 +136,8 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
         <PerformanceField />
       </SettingsGroup>
 
+      <AccessibilityGroup />
+
       <SettingsGroup
         title="Equipes e privacidade"
         description="Quem pode te adicionar a equipes."
@@ -148,6 +162,85 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
         </FieldRow>
       </SettingsGroup>
     </div>
+  );
+}
+
+/**
+ * Acessibilidade. Como o modo leve, fica salvo neste navegador: a necessidade
+ * muda com o aparelho e vale também nas páginas públicas, sem login.
+ */
+function AccessibilityGroup() {
+  const { addToast } = useToast();
+  const [motion, setMotion] = useState<MotionPreference>("auto");
+  const [contrast, setContrast] = useState<ContrastPreference>("auto");
+  const [shortcuts, setShortcuts] = useState(true);
+
+  useEffect(() => {
+    // Só existe no navegador: ler depois de hidratar.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setMotion(getMotionPreference());
+    setContrast(getContrastPreference());
+    setShortcuts(areShortcutsEnabled());
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  return (
+    <SettingsGroup
+      title="Acessibilidade"
+      description="Valem em todo o RoboStage, só neste navegador."
+      action={
+        <button type="button" className="btn btn-outline btn-sm gap-2" onClick={openShortcuts}>
+          <Keyboard size={14} aria-hidden="true" /> Ver atalhos de teclado
+        </button>
+      }
+    >
+      <FieldRow title="Movimento" description="“Do sistema” segue a opção de reduzir movimento do seu aparelho.">
+        <Segmented<MotionPreference>
+          label="Movimento e animações"
+          value={motion}
+          onChange={(v) => {
+            setMotionPreference(v);
+            setMotion(v);
+            addToast(
+              { auto: "Movimento seguindo o sistema.", off: "Animações reduzidas.", full: "Animações sempre ligadas." }[v],
+              "success",
+            );
+          }}
+          options={[
+            { value: "auto", label: "Do sistema" },
+            { value: "off", label: "Reduzir" },
+            { value: "full", label: "Sempre animar" },
+          ]}
+        />
+      </FieldRow>
+      <FieldRow title="Contraste" description="Escurece textos de apoio e reforça as bordas.">
+        <Segmented<ContrastPreference>
+          label="Contraste"
+          value={contrast}
+          onChange={(v) => {
+            setContrastPreference(v);
+            setContrast(v);
+            addToast(v === "more" ? "Contraste reforçado." : "Contraste seguindo o sistema.", "success");
+          }}
+          options={[
+            { value: "auto", label: "Do sistema" },
+            { value: "more", label: "Reforçado" },
+          ]}
+        />
+      </FieldRow>
+      <FieldRow title="Atalhos de teclado" description="“?” abre a lista; “G” e depois uma letra vai para uma página.">
+        <ToggleField
+          label="Usar atalhos de uma tecla"
+          hint="Desligue se você usa comando de voz ou aperta teclas sem querer."
+          checked={shortcuts}
+          onChange={(v) => {
+            setShortcutsEnabled(v);
+            setShortcuts(v);
+            addToast(v ? "Atalhos de uma tecla ligados." : "Atalhos de uma tecla desligados.", "success");
+          }}
+        />
+      </FieldRow>
+    </SettingsGroup>
   );
 }
 

@@ -183,7 +183,7 @@ export function QuickCreateGrid({
               onClick={() => void create(item)}
               aria-label={item.label}
               title={item.label}
-              className="group flex h-full w-full flex-col items-center gap-1.5 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-2 pb-2.5 pt-3.5 text-center transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#D96936]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 motion-reduce:hover:translate-y-0"
+              className="group flex h-full w-full flex-col items-center gap-1.5 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-2 pb-2.5 pt-3.5 text-center transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#D96936]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 motion-reduce:hover:translate-y-0"
             >
               <span className="grid size-9 place-items-center rounded-tl-lg rounded-br-lg bg-base-200 text-base-content/70 group-hover:bg-[#D96936]/12 group-hover:text-[#D96936]">
                 {busy === item.id ? <Loader2 size={17} className="animate-spin" /> : <item.Icon size={17} strokeWidth={2.1} />}

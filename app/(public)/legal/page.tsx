@@ -47,7 +47,7 @@ export default async function LegalPage() {
   return (
     <>
       <Navbar />
-      <main className="max-w-6xl mx-auto py-12 px-4 md:px-8">
+      <main id="conteudo" className="max-w-6xl mx-auto py-12 px-4 md:px-8">
         <Header
           description=""
           name="Documentos Legais"

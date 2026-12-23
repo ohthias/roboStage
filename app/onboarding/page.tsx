@@ -66,7 +66,7 @@ export default async function OnboardingPage() {
   };
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden">
+    <main id="conteudo" className="relative isolate min-h-screen overflow-hidden">
       <AnimatedBackground />
       <OnboardingForm
         leagues={leagueCatalog}

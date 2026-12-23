@@ -1158,7 +1158,7 @@ function ChapterDialogBody({ teamId, state, seasons, onClose, onSaved }: Chapter
         )}
 
         <ToolSection title="Nome">
-          <ToolInput
+          <ToolInput aria-label="Nome"
             autoFocus
             maxLength={LEGACY_LIMITS.title}
             placeholder={isSeason ? (league === "obr" ? "Ex.: OBR 2026" : "Ex.: Unearthed 2025/26") : league === "obr" ? "Ex.: Etapa estadual SP" : "Ex.: Regional São Paulo"}
@@ -1168,15 +1168,15 @@ function ChapterDialogBody({ teamId, state, seasons, onClose, onSaved }: Chapter
         </ToolSection>
         <div className="grid gap-3 sm:grid-cols-2">
           <ToolSection title={isSeason ? "Início" : "Data"}>
-            <ToolInput type="date" value={draft.startDate} onChange={(e) => setDraft({ ...draft, startDate: e.target.value })} icon={<CalendarDays />} />
+            <ToolInput aria-label={isSeason ? "Início" : "Data"} type="date" value={draft.startDate} onChange={(e) => setDraft({ ...draft, startDate: e.target.value })} icon={<CalendarDays />} />
           </ToolSection>
           <ToolSection title={isSeason ? "Fim (opcional)" : "Último dia (se durou mais de um)"}>
-            <ToolInput type="date" value={draft.endDate} min={draft.startDate || undefined} onChange={(e) => setDraft({ ...draft, endDate: e.target.value })} icon={<CalendarDays />} />
+            <ToolInput aria-label={isSeason ? "Fim (opcional)" : "Último dia (se durou mais de um)"} type="date" value={draft.endDate} min={draft.startDate || undefined} onChange={(e) => setDraft({ ...draft, endDate: e.target.value })} icon={<CalendarDays />} />
           </ToolSection>
         </div>
         {!isSeason && (
           <ToolSection title="Local (opcional)">
-            <ToolInput maxLength={LEGACY_LIMITS.location} placeholder="Ex.: São Paulo, SP" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} icon={<MapPin />} />
+            <ToolInput aria-label="Local (opcional)" maxLength={LEGACY_LIMITS.location} placeholder="Ex.: São Paulo, SP" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} icon={<MapPin />} />
           </ToolSection>
         )}
         <ToolSection title="Cor">
@@ -1278,7 +1278,7 @@ function ContentDialogBody({ onClose, teamId, chapter, members }: ContentDialogP
       >
         {error && <InlineAlert type="error">{error}</InlineAlert>}
         <ToolSection title="Resumo">
-          <textarea
+          <textarea aria-label="Resumo"
             autoFocus
             className={cn(textareaCls, "min-h-28")}
             maxLength={LEGACY_LIMITS.summary}
@@ -1290,7 +1290,7 @@ function ContentDialogBody({ onClose, teamId, chapter, members }: ContentDialogP
 
         <div className="grid gap-3 sm:grid-cols-3">
           <ToolSection title="Modalidade / categoria">
-            <ToolInput
+            <ToolInput aria-label="Modalidade / categoria"
               list={`modalities-${chapter.id}`}
               maxLength={80}
               placeholder={chapter.league === "obr" ? "Ex.: Prática · Resgate" : "Opcional"}
@@ -1304,10 +1304,10 @@ function ContentDialogBody({ onClose, teamId, chapter, members }: ContentDialogP
             </datalist>
           </ToolSection>
           <ToolSection title="Resultado">
-            <ToolInput maxLength={LEGACY_LIMITS.result} placeholder="Ex.: 2º lugar geral" value={draft.result} onChange={(e) => setDraft({ ...draft, result: e.target.value })} icon={<Trophy />} />
+            <ToolInput aria-label="Resultado" maxLength={LEGACY_LIMITS.result} placeholder="Ex.: 2º lugar geral" value={draft.result} onChange={(e) => setDraft({ ...draft, result: e.target.value })} icon={<Trophy />} />
           </ToolSection>
           <ToolSection title="Robô">
-            <ToolInput maxLength={LEGACY_LIMITS.robotName} placeholder="Nome do robô" value={draft.robotName} onChange={(e) => setDraft({ ...draft, robotName: e.target.value })} icon={<Cuboid />} />
+            <ToolInput aria-label="Robô" maxLength={LEGACY_LIMITS.robotName} placeholder="Nome do robô" value={draft.robotName} onChange={(e) => setDraft({ ...draft, robotName: e.target.value })} icon={<Cuboid />} />
           </ToolSection>
         </div>
 
@@ -1357,7 +1357,7 @@ function ContentDialogBody({ onClose, teamId, chapter, members }: ContentDialogP
         </ToolSection>
 
         <ToolSection title="O que aprendemos">
-          <textarea
+          <textarea aria-label="O que aprendemos"
             className={cn(textareaCls, "min-h-20")}
             maxLength={LEGACY_LIMITS.lessons}
             placeholder="O que faríamos de novo, o que faríamos diferente, dicas para a próxima equipe."
@@ -1728,7 +1728,7 @@ function NoteDialogBody({ item, onClose, teamId, chapterId }: NoteDialogProps & 
           save();
         }}
       >
-        <ToolInput autoFocus maxLength={LEGACY_LIMITS.note} placeholder="Ex.: caderno do robô campeão do regional" value={note} onChange={(e) => setNote(e.target.value)} />
+        <ToolInput aria-label="Legenda" autoFocus maxLength={LEGACY_LIMITS.note} placeholder="Ex.: caderno do robô campeão do regional" value={note} onChange={(e) => setNote(e.target.value)} />
       </form>
     </ToolDialog>
   );

@@ -720,7 +720,7 @@ export default function ThinkLabCanvas() {
   }
 
   return (
-    <main className="w-full h-dvh overflow-hidden bg-base-200 flex flex-col font-sans select-none">
+    <main id="conteudo" className="w-full h-dvh overflow-hidden bg-base-200 flex flex-col font-sans select-none">
       <Navbar
         title={title}
         saveStatus={saveStatus}

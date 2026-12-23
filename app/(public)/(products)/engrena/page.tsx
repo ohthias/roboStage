@@ -183,7 +183,7 @@ export default function EngrenaPage() {
     <>
       <Navbar />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* =========================================================== HERO */}
         <section className="relative isolate overflow-hidden px-6 pb-20 pt-14 sm:pt-20">
           <div aria-hidden className="stage-dots absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
@@ -361,7 +361,7 @@ export default function EngrenaPage() {
                       className="group relative flex h-full flex-col p-7 outline-none transition-colors duration-300 hover:bg-white/[0.04] focus-visible:bg-white/[0.06]"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-[11px] tracking-[0.16em] text-white/45">
+                        <span className="font-mono text-[11px] tracking-[0.16em] text-white/60">
                           {String(i + 1).padStart(2, "0")} · {verb.toUpperCase()}
                         </span>
                         <span className={cn("grid size-10 place-items-center rounded-tl-xl rounded-br-xl transition-colors duration-300", toneSoft[tone])}>

@@ -550,7 +550,7 @@ function GridView({ items, onAppearance }: { items: ExplorerEntry[]; onAppearanc
               href={entry.href}
               style={colored?.card}
               className={cn(
-                "group relative flex h-full min-h-[96px] min-w-0 items-center gap-3 overflow-hidden border border-base-300 bg-base-100 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-base-content/30 hover:shadow-[5px_5px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                "group relative flex h-full min-h-[96px] min-w-0 items-center gap-3 overflow-hidden border border-base-300 bg-base-100 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-base-content/30 hover:shadow-[5px_5px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 isFolder ? "rounded-tr-xl rounded-br-xl rounded-bl-xl" : "rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm",
               )}
             >
@@ -626,7 +626,7 @@ function ListView({
               <td className="w-full max-w-0 px-4 py-2 md:w-auto md:max-w-none">
                 <Link
                   href={entry.href}
-                  className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <EntryIcon entry={entry} size={entry.icon ? 16 : 17} box="size-8 rounded-tl-md rounded-br-md rounded-tr-sm rounded-bl-sm" />
                   <span className="min-w-0">

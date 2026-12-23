@@ -134,18 +134,7 @@ type ToggleRowProps = {
 export const ToggleRow: React.FC<ToggleRowProps> = ({ label, checked, onChange }) => (
   <label className="flex items-center justify-between py-1 cursor-pointer">
     <span className="text-xs opacity-80">{label}</span>
-    <div
-      className={`relative h-4 w-8 rounded-full cursor-pointer transition-colors ${
-        checked ? "bg-primary" : "bg-base-300"
-      }`}
-      onClick={() => onChange(!checked)}
-    >
-      <div
-        className={`absolute top-[2px] h-3 w-3 rounded-full bg-white transition-all ${
-          checked ? "right-[2px]" : "left-[2px]"
-        }`}
-      />
-    </div>
+    <input type="checkbox" className="toggle toggle-primary toggle-xs" checked={checked} onChange={(e) => onChange(e.target.checked)} />
   </label>
 );
 
@@ -175,7 +164,7 @@ export const SliderRow: React.FC<SliderRowProps> = ({
       <span>{label}</span>
       <span className="text-primary">{display ?? value}</span>
     </div>
-    <input
+    <input aria-label={label}
       type="range"
       min={min}
       max={max}

@@ -240,7 +240,7 @@ export function DatabaseJsonbModal({
                   <label className="label py-1 text-[11px] font-semibold text-base-content/80">
                     Título do Diagrama:
                   </label>
-                  <input
+                  <input aria-label="Título do diagrama"
                     type="text"
                     value={diagramTitle}
                     onChange={(e) => setDiagramTitle(e.target.value)}
@@ -252,7 +252,7 @@ export function DatabaseJsonbModal({
                   <label className="label py-1 text-[11px] font-semibold text-base-content/80">
                     Descrição / Metadados:
                   </label>
-                  <input
+                  <input aria-label="Descrição"
                     type="text"
                     value={diagramDesc}
                     onChange={(e) => setDiagramDesc(e.target.value)}
@@ -302,7 +302,7 @@ export function DatabaseJsonbModal({
               {/* Config table name */}
               <div className="p-3 bg-base-200/50 rounded-xl border border-base-300 flex items-center gap-3">
                 <span className="text-xs font-semibold whitespace-nowrap">Nome da Tabela:</span>
-                <input
+                <input aria-label="Nome da tabela"
                   type="text"
                   value={tableName}
                   onChange={(e) => setTableName(e.target.value)}
@@ -401,7 +401,7 @@ VALUES (
                 </label>
               </div>
 
-              <textarea
+              <textarea aria-label="JSON do diagrama"
                 value={importJsonText}
                 onChange={(e) => {
                   setImportJsonText(e.target.value);

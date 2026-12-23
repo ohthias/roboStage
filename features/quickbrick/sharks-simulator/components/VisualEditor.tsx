@@ -77,6 +77,8 @@ const VisualEditor: React.FC<VisualEditorProps> = ({ code, onChange }) => {
                   </div>
                 </div>
                 <button 
+                  type="button"
+                  aria-label={`Remover comando ${idx + 1}`}
                   onClick={() => removeCommand(idx)}
                   className="inline-flex items-center justify-center gap-1.5 rounded-md border font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 border-transparent text-error hover:bg-error/10 size-8 px-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 >
@@ -87,11 +89,11 @@ const VisualEditor: React.FC<VisualEditorProps> = ({ code, onChange }) => {
               {/* Controls Grid */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="form-control gap-1">
-                  <label className="label p-0">
+                  <span className="label p-0">
                     <span className="label-text text-xs font-semibold opacity-70">{cmd.type === 'reto' ? 'Distância' : 'Ângulo'}</span>
-                  </label>
+                  </span>
                   <div className="inline-flex items-center gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5 flex w-full">
-                    <input 
+                    <input aria-label={cmd.type === 'reto' ? 'Distância em cm' : 'Ângulo em graus'} 
                       type="number" 
                       value={cmd.val}
                       onChange={(e) => updateCommand(idx, 'val', parseFloat(e.target.value) || 0)}
@@ -101,11 +103,11 @@ const VisualEditor: React.FC<VisualEditorProps> = ({ code, onChange }) => {
                   </div>
                 </div>
                 <div className="form-control gap-1">
-                  <label className="label p-0">
+                  <span className="label p-0">
                     <span className="label-text text-xs font-semibold opacity-70">Velocidade</span>
-                  </label>
+                  </span>
                   <div className="inline-flex items-center gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5 flex w-full">
-                    <input 
+                    <input aria-label="Velocidade em %" 
                       type="number" 
                       value={cmd.speed}
                       onChange={(e) => updateCommand(idx, 'speed', parseFloat(e.target.value) || 0)}

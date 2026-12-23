@@ -52,6 +52,7 @@ import Stage3DView from "@/features/quickbrick/stage-map/components/Stage3DView"
 import Storyboard, { SceneThumb } from "@/features/quickbrick/stage-map/components/Storyboard";
 import { StoreProvider, useClock, useStore, type WorkMode } from "@/features/quickbrick/stage-map/hooks/store";
 import Timeline from "@/features/quickbrick/stage-map/components/Timeline";
+import { InlineDialog } from "@/features/quickbrick/shared/components/stage/InlineDialog";
 
 /* ------------------------------------------------------------------ */
 /*                             inicialização                          */
@@ -678,11 +679,11 @@ function Workstation({ notice }: { notice: string | null }) {
                   <Clapperboard size={12} /> Dados da apresentação
                 </button>
               </aside>
-              <ResizeHandle dir="x" label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
+              <ResizeHandle dir="x" value={leftW} label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
             </>
           )}
           {/* centro */}
-          <main className={`relative min-w-0 flex-1 ${mobile ? "h-[55vh]" : ""}`}>
+          <div className={`relative min-w-0 flex-1 ${mobile ? "h-[55vh]" : ""}`}>
             <div className="absolute bottom-1 right-1 z-10 flex gap-1">
               {!mobile && (
                 <>
@@ -699,11 +700,11 @@ function Workstation({ notice }: { notice: string | null }) {
               </button>
             </div>
             {center}
-          </main>
+          </div>
           {/* direito */}
           {rightOpen && (
             <>
-              {!mobile && <ResizeHandle dir="x" label="Redimensionar painel direito" onDelta={(d) => setRightW(rightW - d)} />}
+              {!mobile && <ResizeHandle dir="x" value={rightW} label="Redimensionar painel direito" onDelta={(d) => setRightW(rightW - d)} />}
               <aside className={`flex shrink-0 flex-col overflow-hidden ${mobile ? "max-h-[50vh] border-t" : "border-l"} border-base-300`} style={{ width: mobile ? "100%" : rightW }}>
                 <div role="tablist" className="tabs tabs-border tabs-xs shrink-0 px-1 pt-1">
                   {(
@@ -732,7 +733,7 @@ function Workstation({ notice }: { notice: string | null }) {
           )}
         </div>
         {/* timeline */}
-        {!mobile && <ResizeHandle dir="y" label="Redimensionar timeline" onDelta={(d) => setBottomH(bottomH - d)} />}
+        {!mobile && <ResizeHandle dir="y" value={bottomH} label="Redimensionar timeline" onDelta={(d) => setBottomH(bottomH - d)} />}
         <div className="shrink-0 border-t border-base-300" style={{ height: mobile ? 260 : mode === "sync" ? Math.max(bottomH, 380) : mode === "direction" || mode === "script" ? Math.min(bottomH, 200) : bottomH }}>
           <Timeline expanded={mode === "sync"} />
         </div>
@@ -857,7 +858,7 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
     { label: "Exemplo comentado", description: "O exemplo do Mapa de palco migrado: seguidor de linha, dançarino e colisão proposital.", build: () => migrateV1(sampleDoc()) },
   ];
   return (
-    <dialog open className="modal modal-open">
+    <InlineDialog label="Apresentações neste navegador" onClose={onClose}>
       <div className="modal-box max-w-3xl">
         <h3 className="text-lg font-bold">Apresentações neste navegador</h3>
         <p className="text-sm opacity-70">Gratuito e sem conta: tudo fica salvo localmente. Exporte o JSON para levar a outro computador.</p>
@@ -949,8 +950,7 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
           </button>
         </div>
       </div>
-      <div className="modal-backdrop" onClick={onClose} />
-    </dialog>
+    </InlineDialog>
   );
 }
 
@@ -960,7 +960,7 @@ function StagePickerModal({ onClose, onPick }: { onClose: () => void; onPick: (s
     listStages().then(setList);
   }, []);
   return (
-    <dialog open className="modal modal-open">
+    <InlineDialog label="Escolher palco" onClose={onClose}>
       <div className="modal-box max-w-2xl">
         <h3 className="text-lg font-bold">Escolher palco</h3>
         <p className="text-sm opacity-70">Palcos do Design de Palcos salvos neste navegador, ou um palco predefinido. Você revisa o impacto antes de confirmar.</p>
@@ -994,8 +994,7 @@ function StagePickerModal({ onClose, onPick }: { onClose: () => void; onPick: (s
           </button>
         </div>
       </div>
-      <div className="modal-backdrop" onClick={onClose} />
-    </dialog>
+    </InlineDialog>
   );
 }
 
@@ -1009,7 +1008,7 @@ function StageUpdateModal({ impact, next, onClose, onConfirm }: { impact: StageI
     return [...m.entries()];
   }, [impact]);
   return (
-    <dialog open className="modal modal-open">
+    <InlineDialog label="Atualizar palco" onClose={onClose}>
       <div className="modal-box max-w-2xl">
         <h3 className="text-lg font-bold">Atualizar palco: {next.name}</h3>
         <p className="text-sm opacity-70">Nada da coreografia é alterado automaticamente. Revise o que mudou e o que pode ser afetado.</p>
@@ -1054,7 +1053,6 @@ function StageUpdateModal({ impact, next, onClose, onConfirm }: { impact: StageI
           </button>
         </div>
       </div>
-      <div className="modal-backdrop" onClick={onClose} />
-    </dialog>
+    </InlineDialog>
   );
 }

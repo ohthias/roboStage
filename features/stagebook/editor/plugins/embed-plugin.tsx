@@ -53,6 +53,7 @@ import { Network, Puzzle } from "lucide-react";
 import { ResourcePicker } from "@/features/engrena/connections/components/resource-picker";
 import { isResourceKind } from "@/features/engrena/shared/resources";
 import { DiagramIcon } from "@/features/quickbrick/notebook/components/diagram-icon";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 export type OpenEmbedPickerPayload = {
   kind: EmbedKind;
@@ -311,16 +312,21 @@ function EmbedPickerDialog({
   };
 
   const Icon = config.icon;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(true, onClose, panelRef);
 
   return createPortal(
     <div
+      ref={panelRef}
+      tabIndex={-1}
       className="no-print modal modal-open modal-bottom z-[100] sm:modal-middle"
       role="dialog"
       aria-modal="true"
       aria-label={config.title}
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-        else if (e.key === "ArrowDown") {
+        // Só a busca comanda a lista: nos botões, Enter e setas são deles.
+        if (!(e.target instanceof HTMLInputElement)) return;
+        if (e.key === "ArrowDown") {
           e.preventDefault();
           setActive((i) => Math.min(i + 1, Math.max(filtered.length - 1, 0)));
         } else if (e.key === "ArrowUp") {
@@ -348,11 +354,12 @@ function EmbedPickerDialog({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={config.placeholder}
+            aria-label={config.placeholder || config.title}
             className="w-full bg-transparent text-sm outline-none placeholder:text-base-content/35"
           />
         </label>
 
-        <div ref={listRef} className="min-h-40 flex-1 overflow-y-auto p-1.5" role="listbox">
+        <div ref={listRef} className="min-h-40 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label={config.title}>
           {error ? (
             <p className="px-3 py-8 text-center text-sm text-error">{error}</p>
           ) : !items ? (

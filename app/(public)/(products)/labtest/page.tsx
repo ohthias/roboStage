@@ -211,7 +211,7 @@ export default function LabTestPage() {
         scrollTarget="#como-funciona"
       />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <div className="relative z-10 -my-2 overflow-hidden py-2">
           <Marquee
             items={["Teste", "Meça", "Compare", "Decida", "Repita", "Evolua"]}
@@ -367,7 +367,7 @@ export default function LabTestPage() {
                   <StatCard label="Evolução" value={<CountUp value={18} prefix="+" suffix="%" />} delta={18} deltaLabel="entre versões" trend={[0, 4, 6, 9, 12, 15, 18]} tone="success" icon={<Trophy size={16} />} className="text-base-content" />
                 </Reveal>
               </div>
-              <p className="mt-3 text-right font-mono text-[10px] tracking-wide text-white/40">valores ilustrativos</p>
+              <p className="mt-3 text-right font-mono text-[10px] tracking-wide text-white/60">valores ilustrativos</p>
             </div>
           </div>
         </Section>

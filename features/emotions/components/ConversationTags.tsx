@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/stage/core/StageLink";
 import { ArrowUpRight, Check, Scissors } from "lucide-react";
-import { cn, useReducedMotion } from "@/components/stage";
+import { cn, prefersReducedMotion, useReducedMotion } from "@/components/stage";
 import { CONVERSATIONS, eetHref, type Conversation } from "../lib/content";
 import { toneVarOf } from "./Glyphs";
 import "./faz-parte.css";
@@ -37,12 +37,8 @@ const zigTop = `polygon(${Array.from({ length: TEETH + 1 }, (_, k) => `${(k / TE
 
 type Stage = "idle" | "cutting" | "torn";
 
-/**
- * A Stage UI anima tudo com `data-motion="full"`, mas aqui o pedido do
- * sistema vale (como no Every Stage Matters): o recorte atrasa a navegação.
- */
-const wantsLessMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+/** O recorte atrasa a navegação: some para quem pede menos movimento. */
+const wantsLessMotion = prefersReducedMotion;
 
 function TagCard({ c, index, total }: { c: Conversation; index: number; total: string }) {
   const router = useRouter();

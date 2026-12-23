@@ -62,7 +62,7 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 space-y-8 pb-8 pt-4">
+    <main id="conteudo" className="mx-auto min-h-screen max-w-6xl px-4 space-y-8 pb-8 pt-4">
       <Header
         type="Avaliação"
         name="Rubricas"

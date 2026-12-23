@@ -122,7 +122,7 @@ const MissionsPanel: React.FC<MissionsPanelProps> = ({
         </div>
       </div>
 
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-200" role="progressbar" aria-valuenow={doneCount} aria-valuemax={total}>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-base-200" role="progressbar" aria-label="Missões concluídas" aria-valuemin={0} aria-valuenow={doneCount} aria-valuemax={total}>
         <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${(doneCount / Math.max(total, 1)) * 100}%` }} />
       </div>
       <p className="text-[11px] leading-relaxed text-base-content/55 -mt-1">

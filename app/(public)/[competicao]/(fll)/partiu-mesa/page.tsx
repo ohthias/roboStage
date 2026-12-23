@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PartiuMesaPage() {
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-10 px-4 pb-24 pt-8">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-10 px-4 pb-24 pt-8">
       <Header
         type="Simulação"
         name=""

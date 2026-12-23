@@ -82,6 +82,18 @@ Temporada nova: crie `seasons/<temporada>.json`, inclua em `MISSIONS_CATALOG`
 (`lib/data/static-data.ts`) e em `SEASON_ORDER` (`scripts/generate-mission-images.mjs`),
 depois rode `npm run data:mission-images`.
 
+## Acessibilidade e teclado
+
+- **Uma `<main id="conteudo">` por página.** É o alvo do "Pular para o conteúdo" do layout raiz. O
+  dashboard e o QuickBrick já têm a delas no layout: a página usa `<div>`.
+- **Abas, rádios e menus** com `role` certo ganham as setas de graça (`KeyboardNav`). As setas movem o
+  foco; Enter ou Espaço escolhem, porque em várias telas a escolha salva no servidor.
+- **Modais:** `Modal`, `Sheet`, `FormDialog` e `ToolDialog`, ou `useDialogBehavior` num painel próprio.
+  Nunca `<dialog open>`: ele não prende o foco.
+- **Preferências do navegador** (movimento, contraste, atalhos): `components/stage/core/a11y-prefs.ts`.
+  Não ponha `data-motion` fixo no `<html>`.
+- **Atalhos do painel:** `features/stagebook/shell/lib/shortcuts.ts`.
+
 ## Rotas
 
 Fonte única: `features/leagues/shared/lib/routes.ts`. Dela saem o `app/sitemap.ts`, o `proxy.ts`

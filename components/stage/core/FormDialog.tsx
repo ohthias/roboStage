@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useDialogBehavior } from "./dialog-behavior";
+import { rovingTabIndex } from "./keyboard";
 import { BodyPortal } from "./Portal";
 
 /**
@@ -54,14 +56,8 @@ export function FormDialog({
 }) {
   const titleId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy && closeOnEscape) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, busy, closeOnEscape, onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(open, onClose, panelRef, { closeOnEscape: closeOnEscape && !busy });
 
   if (!open) return null;
 
@@ -84,7 +80,9 @@ export function FormDialog({
     <BodyPortal>
     <div className="modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div
-        className={`modal-box flex max-h-[90vh] w-full flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl rounded-tr-none rounded-bl-none p-0 ${WIDTH[size]}`}
+        ref={panelRef}
+        tabIndex={-1}
+        className={`modal-box outline-none flex max-h-[90vh] w-full flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl rounded-tr-none rounded-bl-none p-0 ${WIDTH[size]}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-base-300 px-6 py-4">
           <div className="min-w-0 flex-1">
@@ -122,7 +120,7 @@ export function FormDialog({
           body
         )}
       </div>
-      <button type="button" className="modal-backdrop" aria-label="Fechar" onClick={close} />
+      <button type="button" tabIndex={-1} aria-hidden="true" className="modal-backdrop" onClick={close} />
     </div>
     </BodyPortal>
   );
@@ -277,7 +275,7 @@ export function ChipGroup<T extends string>({
 }) {
   return (
     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={ariaLabel}>
-      {options.map((o) => {
+      {options.map((o, i) => {
         const active = o.value === value;
         return (
           <button
@@ -285,6 +283,7 @@ export function ChipGroup<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={rovingTabIndex(i, options.map((x) => ({ active: x.value === value, disabled: disabled || x.disabled })))}
             disabled={disabled || o.disabled}
             onClick={() => onChange(o.value)}
             className={`btn btn-sm gap-1.5 rounded-lg ${active ? "btn-neutral" : "btn-ghost border-base-300"}`}

@@ -24,7 +24,7 @@ export function navLinkClass(active?: boolean, className?: string) {
   return cn(
     "relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ease-out",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-    active ? "bg-primary/10 text-primary" : "text-base-content/70 hover:bg-primary/10 hover:text-primary",
+    active ? "bg-primary/[0.06] text-primary" : "text-base-content/70 hover:bg-primary/10 hover:text-primary",
     className,
   );
 }

@@ -591,9 +591,10 @@ html[data-motion="off"] #stage-preloader [data-preloader-mark] {
    · <html data-motion="off">   → tudo para, até o marquee;
    · sem atributo + sistema pede reduce → enfeites param e o marquee
      continua, 3× mais lento (é conteúdo; pausa no hover e no foco).
-   Antes a media query desligava tudo mesmo com data-motion="full" (o que o
-   app/layout.tsx usa), e quem tem "Efeitos de animação" desligado no
-   Windows via o marquee, os stickers e o fundo parados. */
+   O atributo só existe quando a pessoa escolhe em Configurações ›
+   Preferências (core/a11y-prefs.ts); por padrão vale o pedido do sistema.
+   Quem tem "Efeitos de animação" desligado no Windows e quer ver tudo
+   animando escolhe "Sempre animar" ali. */
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="full"]) :is(
     .animate-spin-slow,
@@ -628,6 +629,19 @@ html[data-motion="off"] :is(
   .rs-grid
 ) {
   animation: none !important;
+}
+/* Animações próprias das páginas (fora da lista acima) também param. Só os
+   indicadores de carregamento continuam. Sem ::before/::after de propósito:
+   incluir os pseudo-elementos de tudo pesa na rolagem. */
+html[data-motion="off"] {
+  scroll-behavior: auto;
+}
+html[data-motion="off"] :not(.animate-spin, .loading) {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
 }
 html[data-motion="off"] [data-reveal] {
   opacity: 1;
@@ -902,3 +916,135 @@ html[data-theme-transition="bubble"]::view-transition-new(root) {
 
 .scroll-fino::-webkit-scrollbar { width: 6px; }
 .scroll-fino::-webkit-scrollbar-thumb { border: 0; }
+
+/* ==================================================================
+   Acessibilidade
+   ================================================================== */
+
+/* ---------- Pular para o conteúdo (core/SkipLink.tsx) ---------- */
+.stage-skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 0.75rem;
+  z-index: 200;
+  transform: translateY(-200%);
+  border-radius: 0.5rem 0 0.5rem 0;
+  background: var(--color-base-content);
+  color: var(--color-base-100);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.stage-skip-link:focus {
+  transform: none;
+}
+
+/* ---------- Foco visível ----------
+   Padrão para tudo que recebe foco pelo teclado. Fica na camada base: um
+   componente com foco próprio (focus-visible:…) continua mandando. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--stage-focus, var(--color-primary));
+    outline-offset: 2px;
+  }
+  /* Alvos do "pular para" e painéis de modal: recebem foco, mas não são controles. */
+  :is(main, [role="dialog"], #lt-sidebar):focus-visible {
+    outline: none;
+  }
+  /* O alvo das âncoras e do Tab não pode parar embaixo da barra fixa. */
+  :is(main, section, article, h2, h3)[id] {
+    scroll-margin-top: calc(var(--stage-nav-h, 0px) + 1rem);
+  }
+}
+/* Dentro de blocos na cor da marca ou escuros o vermelho some: o anel usa a
+   cor do texto. Só nos filhos: o anel do próprio botão vermelho cai fora dele. */
+:is(.bg-primary, .stage-night) > * {
+  --stage-focus: currentColor;
+}
+.stage-on-dark > * {
+  --stage-focus: #fff;
+}
+
+/* ---------- Ações que só aparecem no hover ----------
+   No teclado não há hover: o botão (ou o grupo dele) aparece ao receber foco. */
+@layer utilities {
+  :is(.opacity-0, .sm\:opacity-0, .md\:opacity-0, .lg\:opacity-0):is(button, a, select, [role="button"]):focus-visible,
+  :is(.opacity-0, .sm\:opacity-0, .md\:opacity-0, .lg\:opacity-0):has(:is(button, a, select, [role="button"]):focus-visible) {
+    opacity: 1;
+  }
+}
+
+/* ---------- Contraste do texto secundário ----------
+   `text-base-content/20…/55` ficava entre 1,9:1 e 4:1 no tema claro; a WCAG
+   AA pede 4,5:1. Em vez de mexer em milhares de classes, o piso fica aqui:
+   muda numa linha e continua abaixo de hover:, focus: e group-hover:.
+   · --stage-text-soft   textos de apoio (/50 a /60)
+   · --stage-text-faint  rótulos e detalhes (/20 a /45)
+   "Aumentar contraste" (sistema ou Configurações) escurece os dois. */
+:root,
+[data-theme="lightScheme"] {
+  --stage-text-soft: 68%;
+  --stage-text-faint: 64%;
+}
+[data-theme="darkScheme"] {
+  --stage-text-soft: 62%;
+  --stage-text-faint: 56%;
+}
+@layer utilities {
+  :is(.text-base-content\/50, .text-base-content\/55, .text-base-content\/60) {
+    color: color-mix(in oklab, var(--color-base-content) var(--stage-text-soft), transparent);
+  }
+  :is(
+    .text-base-content\/20,
+    .text-base-content\/25,
+    .text-base-content\/30,
+    .text-base-content\/35,
+    .text-base-content\/40,
+    .text-base-content\/45
+  ) {
+    color: color-mix(in oklab, var(--color-base-content) var(--stage-text-faint), transparent);
+  }
+  :is(
+    .placeholder\:text-base-content\/25,
+    .placeholder\:text-base-content\/30,
+    .placeholder\:text-base-content\/35,
+    .placeholder\:text-base-content\/40,
+    .placeholder\:text-base-content\/45
+  )::placeholder {
+    color: color-mix(in oklab, var(--color-base-content) var(--stage-text-faint), transparent);
+  }
+}
+
+html[data-contrast="more"],
+html[data-contrast="more"] [data-theme] {
+  --stage-text-soft: 92%;
+  --stage-text-faint: 85%;
+  --border: 1.5px;
+}
+html[data-contrast="more"] [class*="border-base-300"] {
+  border-color: color-mix(in oklab, var(--color-base-content) 60%, var(--color-base-100));
+}
+@media (prefers-contrast: more) {
+  html,
+  html [data-theme] {
+    --stage-text-soft: 92%;
+    --stage-text-faint: 85%;
+    --border: 1.5px;
+  }
+  html [class*="border-base-300"] {
+    border-color: color-mix(in oklab, var(--color-base-content) 60%, var(--color-base-100));
+  }
+}
+
+/* ---------- Alto contraste do Windows (forced-colors) ----------
+   O sistema troca as cores e apaga sombras e fundos: o que só se percebia
+   por eles (item marcado, foco) ganha contorno. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+  :is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"])) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

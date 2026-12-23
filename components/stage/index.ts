@@ -21,6 +21,10 @@ export * from "./core/Typography";
 export * from "./core/Media";
 export * from "./core/MediaClient";
 export * from "./core/Portal";
+export * from "./core/SkipLink";
+export * from "./core/KeyboardNav";
+export * from "./core/keyboard";
+export * from "./core/a11y-prefs";
 export * from "./core/AmbientVideo";
 
 // decoração
@@ -53,4 +57,6 @@ export * from "./covers/CoverPicker";
 
 // kit ferramenta (QuickBrick, StageBook, LabTest)
 export * from "./tool/Tool";
+export * from "./tool/Shortcuts";
+export * from "./tool/MoveSelect";
 export * from "./tool/kit-classes";

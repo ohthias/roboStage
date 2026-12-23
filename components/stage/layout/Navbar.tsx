@@ -65,7 +65,6 @@ export function ThemeToggle({
       type="button"
       onClick={toggle}
       aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
-      aria-pressed={dark}
       className={cn("btn btn-circle btn-ghost btn-sm rounded-full! text-base-content/70 hover:text-base-content", className)}
     >
       {/* key: o ícone novo entra com um "pop", como a bolha estourando. */}

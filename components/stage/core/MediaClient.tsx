@@ -20,6 +20,7 @@ import { cn, toneFill, type Tone } from "../lib";
 import { StatusBadge, StickerTag } from "./Tag";
 import { AmbientVideo } from "./AmbientVideo";
 import { MediaEffectLayer, StageImage, Tape, type MediaEffect, type MediaItem, type MediaRatio } from "./Media";
+import { useDialogBehavior } from "./dialog-behavior";
 import { BodyPortal } from "./Portal";
 
 /* ------------------------------------------------------------------ */
@@ -342,7 +343,6 @@ export function ImageGallery({
   useEffect(() => {
     if (open == null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(null);
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
@@ -351,6 +351,9 @@ export function ImageGallery({
   }, [open, go]);
 
   const current = open != null ? items[open] : null;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(null), []);
+  useDialogBehavior(open != null, close, panelRef);
 
   return (
     <>
@@ -372,7 +375,9 @@ export function ImageGallery({
       <AnimatePresence>
         {current && open != null && (
           <motion.div
-            className="fixed inset-0 z-50 flex flex-col bg-black/85 p-4 backdrop-blur-sm sm:p-8"
+            ref={panelRef}
+            tabIndex={-1}
+            className="stage-on-dark fixed inset-0 z-50 flex flex-col bg-black/85 p-4 outline-none backdrop-blur-sm sm:p-8"
             role="dialog"
             aria-modal="true"
             aria-label={current.alt}

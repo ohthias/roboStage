@@ -289,6 +289,7 @@ As intensidades ficam em variáveis CSS (`--stage-noise-opacity`, `--stage-paper
 - `rs-glow` usa gradiente, não `filter: blur(90px)` (o `features/home/components/home.css` não redefine mais o desfoque).
 - A pausa fora da tela usa `[data-paused]:is(…)` e `[data-paused] :is(…)`: só os elementos animados recalculam o estilo, não a seção inteira.
 - `Reveal`: transição nos dois estados, não esconde o que já está na tela ao carregar, `threshold: 0`, blur de 6px, visível na impressão. `Stagger` limita o atraso a 5 passos.
+- Teclado: `<KeyboardNav />` (layout raiz) dá setas/Home/End a `tablist`, `radiogroup`, `menu` e `.dropdown`. Modal novo usa `useDialogBehavior` (foco preso, Esc, foco de volta). Lista que se arrasta precisa de alternativa: `MoveSelect` ou setas.
 - Menos movimento: o pedido do sistema para os enfeites e deixa o marquee 3× mais lento. `<html data-motion="full">` anima tudo; `data-motion="off"` desliga tudo.
 - `BackgroundStars` é de servidor: 3 camadas de `box-shadow` com posições fixas (antes eram 100 `<div>` com `Math.random()` e erro de hidratação).
 - Nunca defina um componente dentro do render de outro (`const Row = () => …` e depois `<Row />`): ele é desmontado e montado de novo a cada render. Chame como função (`{Row({ … })}`) ou mova para fora.

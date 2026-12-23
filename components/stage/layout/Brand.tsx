@@ -34,7 +34,7 @@ export function Logo({
   );
   if (!redirectIndex) return mark;
   return (
-    <Link href="/" aria-label="Página inicial RoboStage" className="opacity-80 transition-opacity duration-300 hover:opacity-100">
+    <Link href="/" aria-label="Página inicial RoboStage" className="transition-opacity duration-300 hover:opacity-75">
       {mark}
     </Link>
   );

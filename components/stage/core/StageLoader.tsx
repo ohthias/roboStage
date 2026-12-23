@@ -50,7 +50,7 @@ export function StageLoader({
   const ticker = [...three, three[0]];
 
   return (
-    <main
+    <main id="conteudo"
       role="status"
       aria-live="polite"
       aria-busy="true"

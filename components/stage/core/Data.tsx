@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn, toneFill, type Tone } from "../lib";
 import { Mascot } from "../decor/Stickers";
 
@@ -69,7 +69,7 @@ export function AvatarStack({
   const rest = all.length - shown.length;
   const overlap = size < 28 ? "-ml-1.5" : "-ml-2.5";
   return (
-    <div className={cn("flex items-center", className)} aria-label={all.map((p) => p.name).join(", ")}>
+    <div role="group" className={cn("flex items-center", className)} aria-label={all.map((p) => p.name).join(", ")}>
       {shown.map((p, i) => (
         <TeamAvatar key={`${p.name}-${i}`} name={p.name} src={p.src ?? undefined} size={size} className={i > 0 ? overlap : ""} />
       ))}
@@ -101,18 +101,21 @@ export function ChunkyProgress({
   showValue?: boolean;
   className?: string;
 }) {
+  const labelId = useId();
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div className={cn("w-full", className)}>
       {(label || showValue) && (
         <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs font-semibold">
-          <span className="opacity-75">{label}</span>
+          <span id={labelId} className="opacity-75">{label}</span>
           {showValue && <span className="font-mono font-bold">{Math.round(pct)}%</span>}
         </div>
       )}
       <div
         className="h-2.5 overflow-hidden rounded-full bg-base-300"
         role="progressbar"
+        aria-label={label ? undefined : "Progresso"}
+        aria-labelledby={label ? labelId : undefined}
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={value}

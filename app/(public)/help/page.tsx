@@ -161,7 +161,7 @@ export default function HelpDesk() {
   return (
     <>
       <Navbar />
-      <main className="relative min-h-screen overflow-x-clip bg-base-100">
+      <main id="conteudo" className="relative min-h-screen overflow-x-clip bg-base-100">
         {/* ============================================================ TOPO */}
         <section className="relative isolate overflow-hidden">
           <AnimatedBackground />

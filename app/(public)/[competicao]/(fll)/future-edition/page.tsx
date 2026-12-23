@@ -135,7 +135,7 @@ export default async function FutureEditionPage({ params }: Params) {
   if (competicao !== "fll") notFound();
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================== HERO */}
       <Section tone="night" edgeBottom="circuit" innerClassName="pb-24 pt-14 sm:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">

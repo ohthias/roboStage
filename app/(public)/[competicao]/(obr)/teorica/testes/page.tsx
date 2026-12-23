@@ -36,7 +36,7 @@ export default async function TestesPage({ params, searchParams }: Props) {
   const { nivel } = await searchParams;
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <Section tone="glow" innerClassName="pb-10 pt-14 sm:pt-16">
         <div className="mx-auto max-w-6xl">
           <TeoricaCrumb items={[{ label: "Teórica", href: "/obr/teorica" }, { label: "Testes" }]} />

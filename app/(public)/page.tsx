@@ -19,12 +19,6 @@ export default async function Page() {
 
   return (
     <>
-      <a
-        href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-tl-lg focus:rounded-br-lg focus:bg-base-content focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-base-100"
-      >
-        Pular para o conteúdo
-      </a>
       <Navbar />
       <HomeHero scrollTarget="#treinar" />
       <SeasonStrip />

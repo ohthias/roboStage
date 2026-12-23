@@ -49,7 +49,7 @@ export default async function LegalPage({ params }: Props) {
   }
 
   return (
-    <main className="prose prose-invert mx-auto max-w-4xl px-6 py-16">
+    <main id="conteudo" className="prose prose-invert mx-auto max-w-4xl px-6 py-16">
       <ReactMarkdown remarkPlugins={[remarkGfm]}>
         {doc.content}
       </ReactMarkdown>

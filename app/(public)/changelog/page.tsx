@@ -122,7 +122,7 @@ export default async function ChangelogPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="ATUALIZAÇÕES"
           title="Changelog"
@@ -226,7 +226,7 @@ export default async function ChangelogPage() {
                           )}
                         >
                           {e.version}
-                          {e.date && <span className="hidden opacity-60 lg:inline">{e.date.slice(0, 7)}</span>}
+                          {e.date && <span className="hidden opacity-85 lg:inline">{e.date.slice(0, 7)}</span>}
                         </a>
                       </li>
                     ))}

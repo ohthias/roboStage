@@ -88,9 +88,9 @@ export default async function ScorePage({
 
   if (competicao === "ftc") {
     return (
-      <div className="min-h-screen bg-base-100">
+      <main id="conteudo" className="min-h-screen bg-base-100">
         <FtcScore />
-      </div>
+      </main>
     );
   }
 
@@ -103,7 +103,7 @@ export default async function ScorePage({
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-12 px-4 pb-24 pt-8">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-12 px-4 pb-24 pt-8">
       <Header
         type="Pontuador"
         name="Pontuadores da"
@@ -160,7 +160,7 @@ function SeasonScoreCard({ season, current }: { season: (typeof seasons)[number]
         <h2 className="text-xl font-black tracking-tight">
           <Link
             href={`/fll/score/${season.slug}`}
-            className="outline-none after:absolute after:inset-0 after:content-['']"
+            className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
           >
             {season.title}
           </Link>

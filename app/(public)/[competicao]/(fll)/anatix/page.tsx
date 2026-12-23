@@ -191,7 +191,7 @@ export default async function FllAnatixPage({
   if (competicao !== "fll") notFound();
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ================================================================ HERO */}
       <Section tone="glow" innerClassName="pb-20 pt-16 sm:pt-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">

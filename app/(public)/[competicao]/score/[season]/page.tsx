@@ -109,7 +109,7 @@ export default function Page() {
   const seasonName = String(seasonKey ?? "").toUpperCase();
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
+    <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
       <header className="stage-paper relative isolate overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
         <Starburst size={64} tone="accent" motion="spin" className="pointer-events-none absolute right-6 top-6 hidden md:inline-grid" />
         <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10">

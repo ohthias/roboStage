@@ -262,7 +262,7 @@ export default function Page() {
           href={IMAGE_CREDIT}
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute bottom-2 right-3 z-10 text-[11px] text-white/40 underline hover:text-white"
+          className="absolute bottom-2 right-3 z-10 text-[11px] text-white/60 underline hover:text-white"
         >
           Imagem de magnific
         </a>
@@ -331,7 +331,7 @@ export default function Page() {
         </div>
       </section>
 
-      <main className="relative overflow-x-clip">
+      <main id="conteudo" className="relative overflow-x-clip">
         {/* ======================================================= PROGRAMAS */}
         <Section id="programas" innerClassName="pt-32">
           <div className="mx-auto max-w-7xl">

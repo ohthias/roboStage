@@ -235,7 +235,7 @@ export default function EmpathyMapPage() {
   };
 
   return (
-    <main className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col space-y-8 px-4 pb-24 pt-8 text-base-content">
+    <main id="conteudo" className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col space-y-8 px-4 pb-24 pt-8 text-base-content">
       <Header
         type="Diagramas"
         name="Mapa de"

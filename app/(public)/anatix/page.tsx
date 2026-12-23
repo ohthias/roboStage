@@ -405,7 +405,7 @@ export default function AnatixPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip">
+      <main id="conteudo" className="overflow-x-clip">
         {/* ================================================================ HERO */}
         <PageHero
           kicker="ANATIX v1.1 · ATP 1.0 · SDK 0.2.0"
@@ -593,13 +593,13 @@ export default function AnatixPage() {
                     </span>
                     <h3 className="font-black tracking-tight">Referência rápida</h3>
                   </div>
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto" role="region" aria-label="Tabela de referência rápida" tabIndex={0}>
                     <table className="table table-sm">
                       <thead>
                         <tr>
                           <th className="stage-kicker text-[10px]">ARDUINO</th>
                           <th className="stage-kicker text-[10px]">PYBRICKS</th>
-                          <th />
+                          <th><span className="sr-only">Mostra</span></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -626,7 +626,7 @@ export default function AnatixPage() {
         <Section id="protocolo" tone="night" edgeTop="studs" edgeBottom="studs" className="scroll-mt-24">
           <div className="mx-auto max-w-6xl">
             <Reveal>
-              <p className="stage-kicker opacity-50">/ ANATIX TELEMETRY PROTOCOL</p>
+              <p className="stage-kicker opacity-85">/ ANATIX TELEMETRY PROTOCOL</p>
               <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
                 Um JSON por linha.{" "}
                 <span className="stage-noise mt-2 inline-block -rotate-1 bg-secondary px-3 py-1 italic text-secondary-content">Nada escondido.</span>
@@ -644,7 +644,7 @@ export default function AnatixPage() {
 
             <div className="mt-12 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
               <Reveal>
-                <p className="stage-kicker opacity-50">/ NEGOCIAÇÃO</p>
+                <p className="stage-kicker opacity-85">/ NEGOCIAÇÃO</p>
                 <h3 className="stage-display mt-2 text-xl">Quem escolhe o protocolo é o computador.</h3>
                 <ol className="mt-5 space-y-2 font-mono text-xs">
                   {handshake.map(([who, msg, note], i) => (
@@ -653,7 +653,7 @@ export default function AnatixPage() {
                         {who}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{msg}</span>
-                      <span className="hidden shrink-0 opacity-50 sm:inline">{note}</span>
+                      <span className="hidden shrink-0 opacity-85 sm:inline">{note}</span>
                     </li>
                   ))}
                 </ol>
@@ -667,13 +667,13 @@ export default function AnatixPage() {
               </Reveal>
 
               <Reveal delay={100}>
-                <p className="stage-kicker opacity-50">/ LIMITES POR PLACA</p>
+                <p className="stage-kicker opacity-85">/ LIMITES POR PLACA</p>
                 <h3 className="stage-display mt-2 text-xl">Pensado para caber no Uno.</h3>
                 <div className="mt-5 overflow-x-auto rounded-tl-xl rounded-br-xl bg-base-100 text-base-content">
                   <table className="table table-sm">
                     <thead>
                       <tr>
-                        <th />
+                        <th><span className="sr-only">Limite</span></th>
                         <th className="text-[10px]">UNO/NANO</th>
                         <th className="text-[10px]">MEGA</th>
                         <th className="text-[10px]">ESP32+</th>

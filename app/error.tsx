@@ -14,7 +14,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-base-200 px-4 py-10">
+    <main id="conteudo" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-base-200 px-4 py-10">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.035]"

@@ -20,7 +20,7 @@ export default async function ComparePage({ params }: Params) {
   const r = seasonSchema.safeParse(p.season);
   if (!r.success) notFound();
   return (
-    <main className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
+    <main id="conteudo" className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
       <Suspense fallback={<PageLoading label="Abrindo o comparador…" layout="profile" />}>
         <CompareApp season={r.data} />
       </Suspense>

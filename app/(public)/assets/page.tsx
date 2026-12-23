@@ -98,7 +98,7 @@ export default function BrandPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="IDENTIDADE VISUAL"
           burst="kit"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Gear, Sparkle, cn } from "@/components/stage";
+import { Gear, Sparkle, cn, prefersReducedMotion } from "@/components/stage";
 
 /*
  * Monitor ATP simulado do topo da página: pacotes JSON chegando, variáveis em
@@ -16,7 +16,7 @@ type Packet = { seq: number; type: string; body: string };
 
 const TYPE_TONE: Record<string, string> = {
   telemetry: "text-secondary",
-  event: "text-warning",
+  event: "text-[color-mix(in_oklab,var(--color-warning)_30%,var(--color-base-content))]",
   heartbeat: "text-info",
   pong: "text-success",
   session_start: "text-primary",
@@ -43,7 +43,7 @@ function packetAt(k: number): Packet {
 function useTick(ms: number) {
   const [tick, setTick] = useState(30);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
     const id = setInterval(() => setTick((n) => n + 1), ms);
     return () => clearInterval(id);
   }, [ms]);
@@ -87,7 +87,7 @@ export function AtpStream() {
         <div className="grid grid-cols-3 divide-x divide-base-300 border-b border-base-300">
           {[
             ["LATÊNCIA", `${latency}`, "ms", "text-success"],
-            ["PERDAS", `${lost}`, "pacotes", lost ? "text-warning" : "text-secondary"],
+            ["PERDAS", `${lost}`, "pacotes", lost ? "text-[color-mix(in_oklab,var(--color-warning)_30%,var(--color-base-content))]" : "text-secondary"],
             ["ERRO PID", `${last > 0 ? "+" : ""}${last}`, "", "text-primary"],
           ].map(([label, value, unit, cls]) => (
             <div key={label} className="px-4 py-3">
@@ -129,7 +129,7 @@ export function AtpStream() {
         <div className="mt-3 bg-neutral px-5 py-4 font-mono text-[11px] leading-6 text-neutral-content sm:text-xs">
           {packets.map((p, i) => (
             <div key={p.seq} className={cn("truncate", i === packets.length - 1 ? "opacity-100" : "opacity-55")}>
-              <span className="opacity-50">{`{"seq":${p.seq},`}</span>
+              <span className="opacity-85">{`{"seq":${p.seq},`}</span>
               <span className={TYPE_TONE[p.type] ?? ""}>{`"type":"${p.type}"`}</span>
               <span>{`,${p.body}}`}</span>
             </div>

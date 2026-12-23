@@ -312,7 +312,7 @@ export default function ShowLivePage() {
     <>
       <Navbar />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* =========================================================== HERO */}
         <section className="relative isolate overflow-hidden px-6 pb-20 pt-14 sm:pt-20">
           <AnimatedBackground />

@@ -127,14 +127,13 @@ export default async function ProjectPage({
         </div>
       </header>
 
-      <nav role="tablist" aria-label="Seções do projeto" className="-mx-1 flex gap-1 overflow-x-auto px-1">
+      <nav aria-label="Seções do projeto" className="-mx-1 flex gap-1 overflow-x-auto px-1">
         {PROJECT_TABS.map((t) => {
           const count = t.kinds.length ? project.resources.filter((r) => (t.kinds as readonly string[]).includes(r.kind)).length : null;
           return (
             <Link
               key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
+              aria-current={tab === t.id ? "page" : undefined}
               href={t.id === "visao-geral" ? base : `${base}?aba=${t.id}`}
               className={`btn btn-sm shrink-0 gap-1.5 ${tab === t.id ? "btn-neutral" : "btn-ghost text-base-content/65"}`}
             >

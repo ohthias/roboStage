@@ -572,7 +572,7 @@ export function ContextualToolsPlugin() {
     >
       {linkInput !== null ? (
         <div className="flex items-center gap-1 px-1">
-          <input
+          <input aria-label="Cole ou digite um link"
             autoFocus
             className="input input-sm input-bordered w-64"
             placeholder="Cole ou digite um link"

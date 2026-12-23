@@ -211,7 +211,7 @@ export function AnatixWidgetEditor({
                   </span>
                   {spec!.metrics.labels ? (
                     spec!.metrics.labels.map((label, i) => (
-                      <select
+                      <select aria-label={label}
                         key={label}
                         className={`${kit.field} h-8 w-full`}
                         value={draft.metrics[i] ?? ""}
@@ -255,7 +255,7 @@ export function AnatixWidgetEditor({
                     <p className="text-xs text-base-content/50">Nenhuma métrica recebida ainda — digite o nome abaixo.</p>
                   )}
                   <div className="flex w-full gap-1">
-                    <input
+                    <input aria-label="Outra métrica pelo nome (ex.: erro)"
                       className={`${kit.field} h-7 w-full text-xs`}
                       placeholder="Outra métrica pelo nome (ex.: erro)"
                       value={customMetric}
@@ -368,7 +368,7 @@ function WidgetOptionsForm({
       {has("transform") && (
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-base-content/60">Mostrar</span>
-          <select
+          <select aria-label="Mostrar"
             className={`${kit.field} h-7 w-full text-xs`}
             value={o.transform ?? "raw"}
             onChange={(e) => onChange({ transform: e.target.value as AnatixWidgetOptions["transform"] })}

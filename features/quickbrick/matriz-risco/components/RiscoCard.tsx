@@ -16,30 +16,24 @@ const RiscoCard: React.FC<RiscoCardProps> = ({ risco, onEdit, onRemove, onView }
     e.dataTransfer.setData("riskId", risco.id.toString());
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onView(risco);
-    }
-  };
-
   return (
     <div
       draggable
-      onClick={() => onView(risco)}
-      onKeyDown={handleKeyDown}
       onDragStart={handleDragStart}
       className={cn(
-        "group relative my-1 flex cursor-grab items-center gap-1 rounded-md border bg-base-100 py-1.5 pl-1 pr-1 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing",
+        "group relative my-1 flex cursor-grab items-center gap-1 rounded-md border bg-base-100 py-1.5 pl-1 pr-1 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
         getRiskTextColor(risco.impacto, risco.probabilidade),
       )}
-      role="button"
-      tabIndex={0}
-      aria-label={`Ver detalhes de ${risco.titulo}`}
     >
       <GripVertical className="size-3.5 shrink-0 opacity-40" aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-[13px] font-semibold leading-tight">{risco.titulo}</p>
+      <button
+        type="button"
+        title="Ver detalhes"
+        onClick={() => onView(risco)}
+        className="min-w-0 flex-1 cursor-pointer text-left text-[13px] font-semibold leading-tight"
+      >
+        {risco.titulo}
+      </button>
       <div className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
         <IconButton
           label={`Editar risco: ${risco.titulo}`}

@@ -176,7 +176,7 @@ export function ColumnRulesModal({
 
         <Panel title="Milestone exigida" icon={<MilestoneIcon />}>
           <div className="space-y-3">
-            <Select value={rules.milestoneId ?? ""} onChange={(e) => setRules((prev) => ({ ...prev, milestoneId: e.target.value || null }))} className="select-sm">
+            <Select aria-label="Milestone exigida" value={rules.milestoneId ?? ""} onChange={(e) => setRules((prev) => ({ ...prev, milestoneId: e.target.value || null }))} className="select-sm">
               <option value="">Nenhuma milestone específica</option>
               {milestones.map((milestone) => (
                 <option key={milestone.id} value={milestone.id}>
@@ -186,7 +186,7 @@ export function ColumnRulesModal({
               ))}
             </Select>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input className="input-sm flex-1" placeholder="Nome da nova milestone" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input aria-label="Nome da nova milestone" className="input-sm flex-1" placeholder="Nome da nova milestone" value={name} onChange={(e) => setName(e.target.value)} />
               <Input className="input-sm sm:w-40" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Prazo da nova milestone" />
               <ToolButton icon={<Plus />} onClick={addMilestone} disabled={!name.trim()}>
                 Criar

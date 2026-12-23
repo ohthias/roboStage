@@ -83,7 +83,7 @@ export function TimerShell({
       <div className="stage-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-base-100/70 to-transparent" aria-hidden />
 
-      <header className="relative z-10">
+      <div className="relative z-10">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2">
             <TimerTopButton label="Voltar" onClick={onBack}>
@@ -108,9 +108,11 @@ export function TimerShell({
           </div>
         </div>
         {below}
-      </header>
+      </div>
 
-      <main className="relative z-10 flex flex-1 flex-col">{children}</main>
+      <main id="conteudo" className="relative z-10 flex flex-1 flex-col">
+        <h1 className="sr-only">{kicker}</h1>
+        {children}</main>
     </div>
   );
 }

@@ -83,7 +83,7 @@ export default function IndicatorRow({
       </div>
 
       {selected === 4 && (
-        <textarea
+        <textarea aria-label="Justificativa do nível 4"
           value={comment}
           onChange={(e) => onCommentChange(e.target.value)}
           rows={2}

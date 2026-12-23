@@ -28,7 +28,7 @@ export function EveryStageMattersPage() {
   return (
     <>
       <Navbar />
-      <main className="esm-page overflow-x-clip bg-base-100">
+      <main id="conteudo" className="esm-page overflow-x-clip bg-base-100">
         <ManifestoHero />
         <ChapterNav chapters={NAV} label="Capítulos do manifesto" />
         <ManifestoChapter />

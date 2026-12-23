@@ -138,7 +138,7 @@ export default function ArtisticaInterviewRubric() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-8 px-4 pb-24 pt-8">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-8 px-4 pb-24 pt-8">
       <Header
         type="OBR · Robótica Artística"
         name="Ensaio da"

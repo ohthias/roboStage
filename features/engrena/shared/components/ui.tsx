@@ -89,7 +89,7 @@ export function ItemRow({
     <li>
       <Link
         href={href}
-        className="group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-base-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="group flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-base-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {leading}
         <span className="min-w-0 flex-1">

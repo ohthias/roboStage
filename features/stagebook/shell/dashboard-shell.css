@@ -52,6 +52,10 @@
 .dash-shell > .drawer-content {
   padding-top: var(--dash-nav-h);
 }
+/* "Pular para o conteúdo" não pode parar embaixo da navbar fixa. */
+.dash-shell > .drawer-content > main {
+  scroll-margin-top: var(--dash-nav-h);
+}
 .dash-shell > .drawer-content > .dash-topbar {
   position: fixed;
   top: 0;

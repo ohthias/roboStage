@@ -19,7 +19,7 @@ export default function RecallApp({
     useFlashQA(mode);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
       {gameState.status === "setup" && (
         <SetupScreen
           mode={mode}

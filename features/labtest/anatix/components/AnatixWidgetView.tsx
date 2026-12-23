@@ -860,7 +860,7 @@ function CorrelationTable({ widget, ctx, metrics }: WidgetProps) {
         <table className="table table-xs">
           <thead>
             <tr>
-              <th />
+              <th><span className="sr-only">Métrica</span></th>
               {metrics.map((m) => (
                 <th key={m} className="max-w-24 truncate text-center" title={m}>{m}</th>
               ))}

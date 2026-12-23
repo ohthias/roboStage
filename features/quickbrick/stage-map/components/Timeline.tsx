@@ -451,7 +451,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
                 laneKey={k}
                 color="#8b5cf6"
                 extra={
-                  <button className="opacity-50 hover:opacity-100" onClick={() => toggleLane(k, "muted")} title={lane(k).muted ? "Ativar som" : "Silenciar"} aria-label="Silenciar faixa">
+                  <button className="grid size-6 place-items-center opacity-70 hover:opacity-100" onClick={() => toggleLane(k, "muted")} title={lane(k).muted ? "Ativar som" : "Silenciar"} aria-label="Silenciar faixa">
                     {lane(k).muted ? <VolumeX size={11} /> : <Volume2 size={11} />}
                   </button>
                 }
@@ -655,10 +655,10 @@ function Row({
         {extra}
         {laneKey && (
           <>
-            <button className="opacity-50 hover:opacity-100" onClick={() => toggleLane(laneKey, "hidden")} title={ls.hidden ? "Mostrar" : "Ocultar"} aria-label="Ocultar faixa">
+            <button className="grid size-6 place-items-center opacity-70 hover:opacity-100" onClick={() => toggleLane(laneKey, "hidden")} title={ls.hidden ? "Mostrar" : "Ocultar"} aria-label="Ocultar faixa">
               {ls.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
             </button>
-            <button className="opacity-50 hover:opacity-100" onClick={() => toggleLane(laneKey, "locked")} title={ls.locked ? "Desbloquear" : "Bloquear"} aria-label="Bloquear faixa">
+            <button className="grid size-6 place-items-center opacity-70 hover:opacity-100" onClick={() => toggleLane(laneKey, "locked")} title={ls.locked ? "Desbloquear" : "Bloquear"} aria-label="Bloquear faixa">
               {ls.locked ? <Lock size={11} /> : <LockOpen size={11} />}
             </button>
           </>

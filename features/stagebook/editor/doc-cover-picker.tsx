@@ -56,7 +56,11 @@ export function DocCoverPicker({
       const t = e.target as HTMLElement;
       if (!rootRef.current?.contains(t) && !t.closest("[data-cover-trigger]")) onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      onClose();
+      document.querySelector<HTMLElement>("[data-cover-trigger]")?.focus();
+    };
     document.addEventListener("mousedown", down);
     document.addEventListener("keydown", key);
     return () => {

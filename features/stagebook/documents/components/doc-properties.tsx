@@ -524,7 +524,7 @@ function DocPropertiesPanel({
                 setCustomOpen(false);
               }}
             >
-              <input
+              <input aria-label="Nome (ex.: Versão do robô)"
                 autoFocus
                 className="input input-xs input-bordered"
                 placeholder="Nome (ex.: Versão do robô)"
@@ -532,7 +532,7 @@ function DocPropertiesPanel({
                 maxLength={60}
                 onChange={(e) => setCustomKey(e.target.value)}
               />
-              <input
+              <input aria-label="Valor (ex.: v3.2)"
                 className="input input-xs input-bordered"
                 placeholder="Valor (ex.: v3.2)"
                 value={customValue}

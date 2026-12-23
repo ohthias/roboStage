@@ -36,7 +36,8 @@ export function BugCallout({
   const m = META[type];
   const Icon = m.icon;
   return (
-    <aside
+    <div
+      role="note"
       aria-label={m.label}
       className={cn(
         "not-prose stage-paper my-8 rounded-tl-2xl rounded-br-2xl border border-l-4 border-base-300 bg-base-100 p-5 sm:p-6",
@@ -51,6 +52,6 @@ export function BugCallout({
         {title && <span className="font-black tracking-tight">{title}</span>}
       </p>
       <div className="mt-3 space-y-3 text-[15px] leading-7 text-base-content/80">{children}</div>
-    </aside>
+    </div>
   );
 }

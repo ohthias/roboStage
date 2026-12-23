@@ -130,7 +130,9 @@ export const PersonaModal: React.FC<PersonaModalProps> = ({
     >
       <form id="em-persona-form" onSubmit={handleSubmit} className="space-y-3 pb-2">
         <div className="flex items-center gap-4 rounded-lg border border-base-300 bg-base-200/40 p-3">
-          <div
+          <button
+            type="button"
+            aria-label="Escolher foto da persona"
             onClick={() => fileInputRef.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
@@ -145,7 +147,7 @@ export const PersonaModal: React.FC<PersonaModalProps> = ({
             <div className="absolute inset-0 grid place-items-center bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100">
               <Camera className="size-5" />
             </div>
-          </div>
+          </button>
 
           <div className="flex-1 space-y-1.5">
             <p className="text-[13px] font-bold">Foto da persona</p>

@@ -54,7 +54,11 @@ export function DocIconPicker({
       const t = e.target as HTMLElement;
       if (!rootRef.current?.contains(t) && !t.closest("[data-icon-trigger]")) onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      onClose();
+      document.querySelector<HTMLElement>("[data-icon-trigger]")?.focus();
+    };
     document.addEventListener("mousedown", down);
     document.addEventListener("keydown", key);
     return () => {
@@ -144,7 +148,7 @@ export function DocIconPicker({
       {tab === "emoji" ? (
         <div className="max-h-52 overflow-y-auto pr-1">
           <div className="mb-2 flex gap-1">
-            <input
+            <input aria-label="Colar outro emoji"
               className="input input-xs input-bordered min-w-0 flex-1"
               placeholder="Colar outro emoji…"
               value={custom}

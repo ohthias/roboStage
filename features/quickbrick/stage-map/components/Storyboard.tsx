@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { Copy, GripVertical, Layers, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, GripVertical, Layers, Plus, Trash2 } from "lucide-react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import { pathD, PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt";
 import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
@@ -131,7 +131,9 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
           <div className="flex items-center gap-1">
             <GripVertical size={12} className="shrink-0 cursor-grab opacity-40" />
             <span className="text-xs font-bold opacity-60">{i + 1}</span>
-            <span className="flex-1 truncate text-sm font-semibold">{s.title}</span>
+            <button type="button" aria-current={i === sceneIndex ? "true" : undefined} className="min-w-0 flex-1 truncate text-left text-sm font-semibold">
+              {s.title}
+            </button>
             <span className="font-mono text-xs opacity-70">{fmtClock(s.duration)}</span>
           </div>
           {act && !compact && <span className="text-[10px] uppercase tracking-wide opacity-50">{act.title}</span>}
@@ -152,7 +154,31 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
                 ))}
               </div>
               <progress className="progress progress-primary h-1" value={prog * 100} max={100} title={`Progresso estimado ${Math.round(prog * 100)}%`} />
-              <div className="flex gap-1 opacity-0 transition group-hover:opacity-100">
+              <div className="flex gap-1 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-xs"
+                  disabled={i === 0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    move(i, i - 1);
+                  }}
+                  aria-label={`Mover ${s.title} para antes`}
+                >
+                  <ChevronLeft size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-xs"
+                  disabled={i === doc.scenes.length - 1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    move(i, i + 1);
+                  }}
+                  aria-label={`Mover ${s.title} para depois`}
+                >
+                  <ChevronRight size={12} />
+                </button>
                 <button
                   className="btn btn-ghost btn-xs"
                   onClick={(e) => {

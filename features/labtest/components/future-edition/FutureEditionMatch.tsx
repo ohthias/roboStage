@@ -141,7 +141,7 @@ function ObjectiveRow({
       )}
 
       {objective.type === "select" && (
-        <select
+        <select aria-label={objective.label}
           className="select select-bordered select-sm"
           disabled={disabled}
           value={typeof value === "string" ? value : ""}

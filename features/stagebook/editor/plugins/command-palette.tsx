@@ -8,6 +8,7 @@ import { CornerDownLeft, FileText, Hash, Search } from "lucide-react";
 import { buildBlockCommands, filterCommands } from "../block-catalog";
 import { $collectHeadings, scrollToHeading } from "../nodes/toc-node";
 import { DocIcon } from "../doc-icon";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 /** Ação de página oferecida na paleta (exportar, histórico, mover…). */
 export type PaletteAction = {
@@ -242,6 +243,9 @@ function PaletteDialog({
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(true, close, panelRef);
+
   const runItem = (item: Item | undefined) => {
     if (!item) return;
     close();
@@ -252,6 +256,8 @@ function PaletteDialog({
   return createPortal(
     <div className="no-print fixed inset-0 z-[90] flex items-start justify-center bg-black/30 px-3 pt-[12vh] backdrop-blur-[1px]" onMouseDown={close}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Paleta de comandos"

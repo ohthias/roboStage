@@ -10,7 +10,7 @@ import Timer from "@/features/scoring/components/Timer";
 /** Pontuador da Future Edition; os dados chegam prontos do servidor. */
 export default function FutureEditionScoreClient({ data }: { data: MissionsData }) {
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-10 pt-8">
+    <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-10 pt-8">
       <header className="stage-night stage-texture relative isolate overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] shadow-[8px_8px_0_0_#C8F77A]">
         <Sparkle size={34} color="#C8F77A" motion="float" className="pointer-events-none absolute right-8 top-6 hidden md:inline-grid" />
         <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10">

@@ -339,7 +339,7 @@ function DangerZone({ teamId, teamName }: { teamId: string; teamName: string }) 
           <label className="text-xs text-base-content/60">
             Pra confirmar, digite <strong>{teamName}</strong> abaixo:
           </label>
-          <input
+          <input aria-label="Digite o nome da equipe para confirmar"
             className="input input-bordered input-sm"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}

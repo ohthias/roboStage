@@ -31,8 +31,8 @@ export function SettingsShell({
         </ul>
       </div>
       <h1 className="text-xl font-bold">Gerenciar equipe</h1>
-      <nav role="tablist" className="tabs tabs-border mb-6 mt-3">
-        <Link role="tab" href={base} className={`tab ${active === "geral" ? "tab-active font-semibold" : ""}`}>
+      <nav aria-label="Seções da equipe" className="tabs tabs-border mb-6 mt-3">
+        <Link href={base} aria-current={active === "geral" ? "page" : undefined} className={`tab ${active === "geral" ? "tab-active font-semibold" : ""}`}>
           Geral
         </Link>
       </nav>

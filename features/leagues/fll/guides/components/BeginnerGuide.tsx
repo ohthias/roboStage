@@ -114,7 +114,7 @@ const asFeatureTone = (t: string): FeatureTone => ((featureTones as readonly str
 
 export default function BeginnerGuide({ data }: { data: BeginnerGuideData }) {
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================== HERO */}
       <Section tone="glow" innerClassName="pb-16 pt-14 sm:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] [&>*]:min-w-0">

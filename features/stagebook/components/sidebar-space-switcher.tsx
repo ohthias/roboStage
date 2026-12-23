@@ -115,7 +115,7 @@ export function SidebarSpaceSwitcher({
         role="button"
         aria-label={`Espaço atual: ${active ? active.name : "Espaço pessoal"}. Trocar de espaço`}
         data-tip={active ? active.name : "Espaço pessoal"}
-        className="group flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors hover:bg-base-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:is-drawer-close:tooltip lg:is-drawer-close:tooltip-right lg:is-drawer-close:justify-center lg:is-drawer-close:px-0"
+        className="group flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors hover:bg-base-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:is-drawer-close:tooltip lg:is-drawer-close:tooltip-right lg:is-drawer-close:justify-center lg:is-drawer-close:px-0"
       >
         <span className="relative">
           {tile(active)}

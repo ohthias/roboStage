@@ -657,7 +657,7 @@ function TreeItem({
         )}
 
         {editing ? (
-          <input
+          <input aria-label="Novo nome"
             autoFocus
             className="input input-xs input-bordered h-6 min-h-0 flex-1 px-1.5 text-xs"
             value={draftName}

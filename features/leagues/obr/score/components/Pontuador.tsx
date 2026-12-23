@@ -60,7 +60,7 @@ export default function Pontuador() {
   const victims = r.vivasVerde + r.mortasVermelha + r.invertidas;
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
+    <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
       <ScoreHero />
 
       <RoundTimer
@@ -590,15 +590,13 @@ function Summary({ b, onReset }: { b: ReturnType<typeof breakdown>; onReset: () 
           <dt className="font-black">Base</dt>
           <dd className="font-mono font-black tabular-nums">{b.base}</dd>
         </div>
-        <div className="py-2.5 text-sm">
-          <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 py-2.5 text-sm">
             <dt className="text-base-content/70">Multiplicador</dt>
             <dd className={cn("font-mono font-bold tabular-nums", b.multiplier > 1 ? "text-secondary" : "text-base-content/35")}>
               ×{fmtMult(b.multiplier)}
             </dd>
-          </div>
           {b.multiplierParts.length > 0 && (
-            <dd className="mt-2 flex flex-wrap gap-1.5">
+            <dd className="mt-2 flex w-full flex-wrap gap-1.5">
               {b.multiplierParts.map((p) => (
                 <span key={p} className="rounded-tl-md rounded-br-md bg-secondary/10 px-2 py-0.5 text-[11px] font-semibold text-secondary">
                   {p}

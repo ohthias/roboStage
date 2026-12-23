@@ -14,6 +14,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibregl, { type GeoJSONSource, type Map as MlMap, type MapLayerMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point } from "geojson";
 import { useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/components/stage/core/Motion";
 import { isLive } from "@/features/quickscout/lib/event-status";
 import type { EventListItem } from "@/features/quickscout/lib/types";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
@@ -115,7 +116,7 @@ export default function RadarMap({
   useEffect(() => {
     if (!box.current) return;
     const p = palette();
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     const m = new maplibregl.Map({
       container: box.current,
       center: [-35, 12],

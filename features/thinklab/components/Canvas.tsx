@@ -1371,7 +1371,7 @@ export function Canvas({
 
       {/* Inline Text Editor Textarea Overlay */}
       {editingElementId && editingTextareaStyle && (
-        <textarea
+        <textarea aria-label="Texto do elemento"
           ref={textareaRef}
           autoFocus
           value={editingText}

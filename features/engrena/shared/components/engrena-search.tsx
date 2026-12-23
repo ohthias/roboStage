@@ -8,6 +8,7 @@ import { searchEngrena, type SearchGroup } from "../actions";
 import { RESOURCE_LABEL, RESOURCE_PLURAL, RESOURCE_TOOL, type ResourceKind } from "../resources";
 import { ResourceIcon } from "./resource-icon";
 import { QUICK_CREATE, useQuickCreate } from "./quick-create";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 
 type Row =
   | { type: "result"; key: string; kind: ResourceKind; title: string; icon: string | null; context: string | null; href: string }
@@ -73,14 +74,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const listId = useId();
   const reqId = useRef(0);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(true, onClose, panelRef);
 
   // Busca com atraso curto; respostas fora de ordem são descartadas.
   useEffect(() => {
@@ -147,9 +142,6 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     } else if (e.key === "Enter") {
       e.preventDefault();
       choose(rows[active]);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
     }
   };
 
@@ -163,6 +155,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-start justify-center bg-base-content/30 px-3 pt-[10vh] backdrop-blur-[2px] perf-lite:backdrop-blur-none" onMouseDown={onClose}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Buscar no Engrena"
@@ -173,6 +167,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           {searching && loading ? <Loader2 size={18} className="animate-spin text-base-content/40" /> : <Search size={18} className="text-base-content/40" />}
           <input
             ref={inputRef}
+            data-autofocus
+            aria-label="Buscar projetos, páginas, tarefas e testes, ou criar algo"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
@@ -188,13 +184,12 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             <X size={16} />
           </button>
         </div>
-        <div className="flex gap-1 overflow-x-auto border-b border-base-300 px-3 py-2" role="tablist" aria-label="Filtrar por tipo">
+        <div className="flex gap-1 overflow-x-auto border-b border-base-300 px-3 py-2" role="group" aria-label="Filtrar por tipo">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
-              role="tab"
-              aria-selected={filter === f.id}
+              aria-pressed={filter === f.id}
               onClick={() => {
                 setFilter(f.id);
                 inputRef.current?.focus();
@@ -206,7 +201,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        <ul id={listId} role="listbox" className="min-h-0 flex-1 overflow-y-auto p-2">
+        <ul id={listId} role="listbox" aria-label="Resultados" className="min-h-0 flex-1 overflow-y-auto p-2">
           {searching && error && <li className="px-3 py-6 text-center text-sm text-error">{error}</li>}
           {searching && !error && !loading && groups.length === 0 && (
             <li className="px-3 py-6 text-center text-sm text-base-content/50">

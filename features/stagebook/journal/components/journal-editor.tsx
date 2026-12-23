@@ -432,7 +432,7 @@ export function JournalEditor(props: Props) {
       </Toolbar>
 
       <div className="mx-auto grid w-full max-w-6xl gap-5 px-3 py-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <main className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3">
           {readOnly && (
             <InlineAlert type="info" title={`Diário de ${author.name ?? "outro membro"}`}>
               Você está lendo. Só quem escreveu pode editar esta entrada.
@@ -503,7 +503,7 @@ export function JournalEditor(props: Props) {
               </ToolButton>
             </div>
           )}
-        </main>
+        </div>
 
         <aside className="space-y-3 lg:sticky lg:top-[7.5rem] lg:self-start">
           <div className="grid grid-cols-2 gap-2">
@@ -993,10 +993,10 @@ function SaveTemplateDialog({
       >
         {error && <InlineAlert type="error">{error}</InlineAlert>}
         <ToolSection title="Nome">
-          <ToolInput autoFocus value={name} maxLength={JOURNAL_LIMITS.templateName} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Treino de sábado" />
+          <ToolInput aria-label="Nome" autoFocus value={name} maxLength={JOURNAL_LIMITS.templateName} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Treino de sábado" />
         </ToolSection>
         <ToolSection title="Descrição (opcional)">
-          <ToolInput value={description} maxLength={JOURNAL_LIMITS.templateDescription} onChange={(e) => setDescription(e.target.value)} placeholder="Quando usar este template" />
+          <ToolInput aria-label="Descrição (opcional)" value={description} maxLength={JOURNAL_LIMITS.templateDescription} onChange={(e) => setDescription(e.target.value)} placeholder="Quando usar este template" />
         </ToolSection>
         <ToolSection title="Ícone">
           <div role="radiogroup" aria-label="Ícone" className="flex flex-wrap gap-1">

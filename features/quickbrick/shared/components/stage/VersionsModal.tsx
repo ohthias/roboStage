@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { listVersions, type VersionEntry } from "@/features/quickbrick/shared/lib/stage-core/storage";
+import { InlineDialog } from "@/features/quickbrick/shared/components/stage/InlineDialog";
 
 export default function VersionsModal({ id, onClose, onRestore, onSaveNow }: { id: string; onClose: () => void; onRestore: (v: VersionEntry) => void; onSaveNow: () => Promise<void> | void }) {
   const [list, setList] = useState<VersionEntry[] | null>(null);
@@ -9,7 +10,7 @@ export default function VersionsModal({ id, onClose, onRestore, onSaveNow }: { i
     listVersions(id).then(setList);
   }, [id]);
   return (
-    <dialog open className="modal modal-open">
+    <InlineDialog label="Versões locais" onClose={onClose}>
       <div className="modal-box max-w-lg">
         <h3 className="text-lg font-bold">Versões locais</h3>
         <p className="text-sm opacity-70">Cópias automáticas a cada 5 minutos e versões salvas manualmente, guardadas neste navegador.</p>
@@ -42,7 +43,6 @@ export default function VersionsModal({ id, onClose, onRestore, onSaveNow }: { i
           </button>
         </div>
       </div>
-      <div className="modal-backdrop" onClick={onClose} />
-    </dialog>
+    </InlineDialog>
   );
 }

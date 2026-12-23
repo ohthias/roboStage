@@ -63,9 +63,8 @@
 }
 
 /*
-  Menos movimento. O <html> do site vem com data-motion="full", que faz a
-  Stage UI ignorar o pedido do sistema. Nesta página o pedido vale para os
-  enfeites e para as entradas na rolagem: tudo aparece no estado final.
+  Menos movimento: os enfeites e as entradas na rolagem aparecem no estado
+  final. (A escolha feita em Configurações é tratada em stage.css.)
 */
 @media (prefers-reduced-motion: reduce) {
   .esm-page :is(.esm-draw, .esm-pulse, .esm-flow) {

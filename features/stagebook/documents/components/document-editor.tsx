@@ -115,6 +115,7 @@ import { DocProperties, propertiesForExport } from "./doc-properties";
 import { DOC_FONTS, docFontFamily, isDocFontId, type DocFontId } from "@/features/stagebook/lib/doc-fonts";
 
 import { unwrapAction } from "@/lib/action-result";
+import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
 const FULL_WIDTH_KEY = "notebook:full-width";
 const fullWidthListeners = new Set<() => void>();
 
@@ -200,6 +201,8 @@ export function NotebookEditor({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showCoverPicker, setShowCoverPicker] = useState(false);
   const [showMoveDialog, setShowMoveDialog] = useState(false);
+  const moveDialogRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(showMoveDialog, () => setShowMoveDialog(false), moveDialogRef);
   const [showHistory, setShowHistory] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
@@ -909,11 +912,13 @@ export function NotebookEditor({
           </header>
 
           {showMoveDialog && (
-            <div className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true">
+            <div ref={moveDialogRef} tabIndex={-1} className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-labelledby="move-page-title">
               <div className="modal-box max-w-sm">
-                <h2 className="text-lg font-semibold">Mover página</h2>
+                <h2 id="move-page-title" className="text-lg font-semibold">Mover página</h2>
                 <select
                   className="select select-bordered mt-4 w-full"
+                  aria-label="Destino da página"
+                  data-autofocus
                   value={moveTarget}
                   onChange={(event) => setMoveTarget(event.target.value)}
                 >

@@ -768,7 +768,7 @@ export default function ObrRoundExecution({
                 )}
               </div>
             </div>
-            <textarea
+            <textarea aria-label="Observações da rodada (opcional)"
               rows={2}
               placeholder="Observações da rodada (opcional)"
               value={notes}

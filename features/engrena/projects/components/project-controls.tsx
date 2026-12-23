@@ -81,7 +81,7 @@ export function ObjectivesEditor({ projectId, objectives }: { projectId: string;
         }}
       >
         <input className="input input-sm flex-1" value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} placeholder="Novo objetivo" aria-label="Novo objetivo" />
-        <button type="submit" className="btn btn-sm btn-ghost border border-base-300" disabled={pending || !draft.trim()}>
+        <button type="submit" aria-label="Adicionar objetivo" className="btn btn-sm btn-ghost border border-base-300" disabled={pending || !draft.trim()}>
           {pending ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
         </button>
       </form>

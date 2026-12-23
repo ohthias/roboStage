@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Compass, Ellipsis, LogOut, Radio } from "lucide-react";
+import { ChevronDown, Compass, Ellipsis, Keyboard, LogOut, Radio } from "lucide-react";
 import Link from "next/link";
 import { useClerk } from "@clerk/nextjs";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import type { PinDTO } from "@/features/stagebook/types/pins";
 import { PinnedSection } from "@/features/stagebook/components/pinned-nav";
 import { PERSONA_META } from "@/features/stagebook/lib/persona";
+import { DESKTOP_QUERY, setDrawer } from "../lib/drawer";
+import { openShortcuts } from "../lib/shortcuts";
 import { openDashboardTour } from "../tour/tour-events";
 import {
   HOME_LINK,
@@ -21,9 +23,6 @@ import {
   type NavItem,
 } from "../nav-model";
 
-const DRAWER_ID = "lt-drawer";
-const DESKTOP_QUERY = "(min-width: 1024px)"; // breakpoint lg
-
 /**
  * Fecha o drawer apenas no mobile. No desktop o checkbox controla
  * recolher/expandir a sidebar, então não mexemos nele.
@@ -31,8 +30,7 @@ const DESKTOP_QUERY = "(min-width: 1024px)"; // breakpoint lg
 export function closeDrawerOnMobile() {
   if (typeof window === "undefined") return;
   if (window.matchMedia(DESKTOP_QUERY).matches) return;
-  const toggle = document.getElementById(DRAWER_ID) as HTMLInputElement | null;
-  if (toggle?.checked) toggle.checked = false;
+  setDrawer(false);
 }
 
 /** O href do item que representa a página atual (um só, o mais específico). */
@@ -48,7 +46,7 @@ function useActiveHref(context: NavContext) {
  * <SidebarTooltips /> (tooltip flutuante, não cortado pela rolagem).
  */
 export const ROW =
-  "group relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:is-drawer-close:justify-center lg:is-drawer-close:px-0";
+  "group relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:is-drawer-close:justify-center lg:is-drawer-close:px-0";
 
 function NavRow({
   item,
@@ -135,7 +133,7 @@ function NavGroupBlock({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={listId}
-        className="group mb-1 flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-base-content/45 transition-colors hover:text-base-content/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:is-drawer-close:hidden"
+        className="group mb-1 flex h-7 w-full items-center gap-2 rounded-md px-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-base-content/45 transition-colors hover:text-base-content/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:is-drawer-close:hidden"
       >
         <group.Icon
           className={`size-3.5 shrink-0 ${group.accent ? "text-[#D96936] motion-safe:transition-transform motion-safe:duration-500 group-hover:rotate-90" : ""}`}
@@ -147,7 +145,11 @@ function NavGroupBlock({
             {group.items.length}
           </span>
         )}
-        {!open && hasActive && <span className="size-1.5 rounded-full bg-primary" aria-label="contém a página atual" />}
+        {!open && hasActive && (
+          <span className="size-1.5 rounded-full bg-primary">
+            <span className="sr-only">contém a página atual</span>
+          </span>
+        )}
         <ChevronDown className={`size-3.5 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
       </button>
       <div aria-hidden="true" className="mx-auto mb-1 hidden h-px w-6 bg-base-300 lg:is-drawer-close:block" />
@@ -262,7 +264,7 @@ export function NavLinks({
           href="/dashboard/settings?tab=perfil"
           onClick={closeDrawerOnMobile}
           title="O menu segue o tipo da sua conta. Troque em Configurações › Meus dados."
-          className="mx-2.5 -mt-1 rounded text-[11px] leading-4 text-base-content/40 transition-colors hover:text-base-content/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:is-drawer-close:hidden"
+          className="mx-2.5 -mt-1 rounded text-[11px] leading-4 text-base-content/40 transition-colors hover:text-base-content/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:is-drawer-close:hidden"
         >
           Menu organizado para{" "}
           <span className="font-medium text-base-content/55">{PERSONA_META[ctx.persona].label}</span>
@@ -344,6 +346,20 @@ export function NavFooter({ activeTeamId = null, context }: { activeTeamId?: str
               >
                 <Compass className="size-4 shrink-0 opacity-70" />
                 Rever tour do painel
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenus();
+                  closeDrawerOnMobile();
+                  openShortcuts();
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
+              >
+                <Keyboard className="size-4 shrink-0 opacity-70" />
+                Atalhos de teclado
               </button>
             </li>
             <li>

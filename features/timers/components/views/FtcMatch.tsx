@@ -371,7 +371,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
       />
 
       {/* ------------------------------------------------ barra superior */}
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-6">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-6">
         <button
           onClick={handleBack}
           className="btn btn-circle btn-ghost btn-sm text-white hover:bg-white/10"
@@ -411,9 +411,10 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
             <Maximize size={17} />
           </button>
         </div>
-      </header>
+      </div>
 
-      <main className="relative z-10 flex flex-1 flex-col gap-8 px-4 pb-8 sm:px-8 lg:flex-row lg:items-stretch">
+      <main id="conteudo" className="relative z-10 flex flex-1 flex-col gap-8 px-4 pb-8 sm:px-8 lg:flex-row lg:items-stretch">
+        <h1 className="sr-only">Cronômetro da partida FTC</h1>
         {/* ------------------------------------------------ cronômetro */}
         <section className="flex flex-1 flex-col items-center justify-center">
           {(phase === "idle" || phase === "finished") && (
@@ -502,7 +503,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                   style={{ width: `${progress * 100}%` }}
                 />
               </div>
-              <div className="relative mt-2 h-5 font-mono text-[10px] text-white/45">
+              <div className="relative mt-2 h-5 font-mono text-[10px] text-white/60">
                 <span className="absolute left-0">AUTO 0:30</span>
                 {MARKERS.map((m) => (
                   <span
@@ -554,7 +555,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-white/50">
               Contador de TIPs
             </p>
-            <p className="mt-1 text-xs leading-5 text-white/45">
+            <p className="mt-1 text-xs leading-5 text-white/60">
               Cada TIP da HIVE libera 1 NECTAR da ALLIANCE AREA. Com 1:00
               restante, entra todo o NECTAR.
             </p>
@@ -627,7 +628,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
               </div>
             </dl>
 
-            <p className="mt-5 text-[11px] leading-relaxed text-white/40">
+            <p className="mt-5 text-[11px] leading-relaxed text-white/60">
               Atalhos: <kbd className="kbd kbd-xs">Espaço</kbd> iniciar/pausar ·{" "}
               <kbd className="kbd kbd-xs">S</kbd> pular fase ·{" "}
               <kbd className="kbd kbd-xs">R</kbd> zerar ·{" "}

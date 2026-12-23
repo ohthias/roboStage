@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useReducedMotion as useBugReducedMotion } from "@/components/stage/core/Motion";
 
 /**
  * Laço de animação com requestAnimationFrame que:
@@ -54,29 +55,11 @@ export function useLoop<T extends Element>(running: boolean, tick: (dt: number) 
 }
 
 /**
- * Pedido de menos movimento para as animações didáticas da .BUG.
- * Diferente do `useReducedMotion` da Stage UI, o `data-motion="full"` global do
- * site não anula aqui a preferência do sistema: os laboratórios começam parados
- * e só animam se a pessoa apertar "Reproduzir". `data-motion="off"` também pausa.
+ * Pedido de menos movimento para as animações didáticas da .BUG: os
+ * laboratórios começam parados e só animam com "Reproduzir". Mesma regra do
+ * resto do site (sistema ou Configurações › Preferências).
  */
-function readReduce() {
-  if (typeof window === "undefined") return false;
-  if (document.documentElement.dataset.motion === "off") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-function subscribeReduce(cb: () => void) {
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", cb);
-  const mo = new MutationObserver(cb);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
-  return () => {
-    mq.removeEventListener("change", cb);
-    mo.disconnect();
-  };
-}
-export function useBugReducedMotion() {
-  return useSyncExternalStore(subscribeReduce, readReduce, () => false);
-}
+export { useBugReducedMotion };
 
 /** Começa pausado quando o usuário pede menos movimento. */
 export function useAutoplay(defaultOn = true) {

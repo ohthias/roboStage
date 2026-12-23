@@ -1,6 +1,7 @@
 "use client";
 
-import { createElement, useMemo, useState, useTransition } from "react";
+import { MoveSelect } from "@/components/stage/tool/MoveSelect";
+import { createElement, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -164,6 +165,9 @@ export function BoardView({
   const [notice, setNotice] = useState<string | null>(null);
   const [editingColumn, setEditingColumn] = useState<Column | null>(null);
   const [dragColumnId, setDragColumnId] = useState<string | null>(null);
+  // Movimento pelo teclado: o card muda de lugar no DOM e perderia o foco.
+  const refocusCardId = useRef<string | null>(null);
+  const [moveMessage, setMoveMessage] = useState("");
   const [query, setQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
@@ -256,6 +260,47 @@ export function BoardView({
       unwrapAction(await deleteColumn(boardId, column.id));
       refresh();
     });
+  }
+
+  useEffect(() => {
+    if (!refocusCardId.current) return;
+    document.querySelector<HTMLElement>(`[data-card-id="${refocusCardId.current}"]`)?.focus();
+    refocusCardId.current = null;
+  }, [cards]);
+
+  /** Move um card sem arrastar (Alt + setas ou "Mover para" na tarefa). */
+  function moveTo(card: Card, column: Column, prev: Card | undefined, next: Card | undefined, message: string) {
+    startTransition(async () => {
+      const result = await moveCard(boardId, card.id, column.id, prev?.position ?? null, next?.position ?? null);
+      if (!result.ok) {
+        setNotice(result.error);
+        return;
+      }
+      refocusCardId.current = card.id;
+      setMoveMessage(message);
+      refresh();
+    });
+  }
+
+  function moveToColumn(card: Card, column: Column) {
+    if (column.id === card.columnId) return;
+    moveTo(card, column, (cardsByColumn.get(column.id) ?? []).at(-1), undefined, `“${card.title}” foi para ${column.name}.`);
+  }
+
+  function moveWithKeyboard(card: Card, key: string) {
+    const ci = columns.findIndex((c) => c.id === card.columnId);
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      const target = columns[ci + (key === "ArrowRight" ? 1 : -1)];
+      if (target) moveToColumn(card, target);
+      return;
+    }
+    const list = cardsByColumn.get(card.columnId) ?? [];
+    const i = list.findIndex((c) => c.id === card.id);
+    if (key === "ArrowUp" && i > 0) {
+      moveTo(card, columns[ci], list[i - 2], list[i - 1], `“${card.title}” subiu para a posição ${i}.`);
+    } else if (key === "ArrowDown" && i < list.length - 1) {
+      moveTo(card, columns[ci], list[i + 1], list[i + 2], `“${card.title}” desceu para a posição ${i + 2}.`);
+    }
   }
 
   function dropOnColumnEnd(columnId: string) {
@@ -369,9 +414,19 @@ export function BoardView({
         draggable
         tabIndex={0}
         role="button"
+        data-card-id={card.id}
         aria-label={`Abrir tarefa ${card.title}`}
+        aria-describedby="kanban-teclado"
+        aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && e.target === e.currentTarget) setSelectedCardId(card.id);
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setSelectedCardId(card.id);
+          } else if (e.altKey && e.key.startsWith("Arrow")) {
+            e.preventDefault(); // Alt + ← é "voltar" no navegador
+            moveWithKeyboard(card, e.key);
+          }
         }}
         onDragStart={() => setDraggedCardId(card.id)}
         onDragEnd={() => setDraggedCardId(null)}
@@ -393,6 +448,12 @@ export function BoardView({
   return (
     <div className="flex dash-screen flex-col">
       <LiveRefresh />
+      <p id="kanban-teclado" className="sr-only">
+        Enter abre. Alt + setas move a tarefa entre colunas e posições.
+      </p>
+      <p role="status" className="sr-only">
+        {moveMessage}
+      </p>
 
       <header className="space-y-4 px-4 pt-6 sm:px-8 motion-safe:animate-rise">
         <nav className="stage-kicker flex items-center gap-1 text-base-content/45" aria-label="Navegação">
@@ -619,7 +680,7 @@ export function BoardView({
             <div className="w-[min(18.5rem,calc(100vw-3rem))] shrink-0">
               {addingColumn ? (
                 <div className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-3 motion-safe:animate-pop">
-                  <ToolInput
+                  <ToolInput aria-label="Nome da coluna"
                     autoFocus
                     placeholder="Nome da coluna"
                     value={newColumnName}
@@ -687,6 +748,17 @@ export function BoardView({
           columnName={columns.find((c) => c.id === selectedCard.columnId)?.name}
           assignees={assigneesByCard.get(selectedCard.id) ?? []}
           tags={tagsByCard.get(selectedCard.id) ?? []}
+          movePicker={
+            <MoveSelect
+              label={`Mover “${selectedCard.title}” para outra coluna`}
+              options={columns.filter((c) => c.id !== selectedCard.columnId).map((c) => ({ value: c.id, label: c.name }))}
+              onMove={(id) => {
+                const target = columns.find((c) => c.id === id);
+                if (target) moveToColumn(selectedCard, target);
+              }}
+              className="h-8 px-2 text-xs"
+            />
+          }
           completed={isCompleted(selectedCard)}
           completionLocked={Boolean(columns.find((c) => c.id === selectedCard.columnId)?.rules?.autoComplete)}
           onToggleCompleted={() => handleToggleCompleted(selectedCard)}

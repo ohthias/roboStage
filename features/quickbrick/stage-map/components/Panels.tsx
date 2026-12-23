@@ -80,15 +80,16 @@ export function ParticipantsPanel() {
           const present = (doc.scenes[sceneIndex].tracks[p.id]?.keyframes.length ?? 0) > 0;
           return (
             <li key={p.id}>
-              <button className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-base-200 ${selId === p.id ? "bg-primary/10 font-semibold" : ""}`} onClick={() => select({ kind: "participant", id: p.id })}>
+              <div className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-base-200 ${selId === p.id ? "bg-primary/10 font-semibold" : ""}`}>
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => select({ kind: "participant", id: p.id })}>
                 <span className="h-3 w-3 shrink-0 rounded-full border border-black/20" style={{ background: p.color }} />
                 <span className="w-7 shrink-0 font-mono opacity-60">{p.code}</span>
                 <span className="flex-1 truncate">{p.name}</span>
                 <span className="text-[10px] opacity-50">{PARTICIPANT_KIND_LABEL[p.kind]}</span>
+                </button>
                 {!present && (
-                  <span
-                    role="button"
-                    tabIndex={0}
+                  <button
+                    type="button"
                     className="badge badge-ghost badge-xs"
                     title="Não está nesta cena: clique para colocar no centro"
                     onClick={(e) => {
@@ -98,9 +99,9 @@ export function ParticipantsPanel() {
                     }}
                   >
                     + cena
-                  </span>
+                  </button>
                 )}
-              </button>
+              </div>
             </li>
           );
         })}
@@ -200,7 +201,9 @@ export function ScriptEditor() {
                     st.seekLocal(si, x.t);
                   }}
                 >
-                  <span className="w-12 shrink-0 font-mono text-[11px] opacity-60">{fmtTime(x.t, 1)}</span>
+                  <button type="button" className="h-6 w-12 shrink-0 text-left font-mono text-[11px] opacity-70" aria-label={`Ir para ${fmtTime(x.t, 1)}`}>
+                    {fmtTime(x.t, 1)}
+                  </button>
                   <div className="min-w-0 flex-1">
                     <div className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: p?.color }}>
                       {p ? p.name : ""} {p ? "· " : ""}
@@ -725,11 +728,11 @@ export function RehearsalLog() {
                       <tr key={s.id}>
                         <td className="max-w-24 truncate">{s.title}</td>
                         <td>
-                          <input type="checkbox" className="checkbox checkbox-xs" checked={r.sceneIds.includes(s.id)} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, sceneIds: e.target.checked ? [...x.sceneIds, s.id] : x.sceneIds.filter((y) => y !== s.id) } : x)) })} />
+                          <input aria-label={`Ensaiar ${s.title}`} type="checkbox" className="checkbox checkbox-xs" checked={r.sceneIds.includes(s.id)} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, sceneIds: e.target.checked ? [...x.sceneIds, s.id] : x.sceneIds.filter((y) => y !== s.id) } : x)) })} />
                         </td>
                         <td className="font-mono">{s.duration.toFixed(1)}</td>
                         <td>
-                          <input type="number" className="input input-xs w-16" value={r.sceneTimes[s.id] ?? ""} placeholder="—" onFocus={checkpoint} onChange={(e) => patch(r.id, { sceneTimes: { ...r.sceneTimes, [s.id]: Number(e.target.value) || 0 } })} />
+                          <input aria-label={`Tempo medido em ${s.title}, em segundos`} type="number" className="input input-xs w-16" value={r.sceneTimes[s.id] ?? ""} placeholder="—" onFocus={checkpoint} onChange={(e) => patch(r.id, { sceneTimes: { ...r.sceneTimes, [s.id]: Number(e.target.value) || 0 } })} />
                         </td>
                       </tr>
                     ))}

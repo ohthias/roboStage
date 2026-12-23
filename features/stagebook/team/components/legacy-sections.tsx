@@ -607,12 +607,12 @@ function SectionEditor({
       >
         {error && <InlineAlert type="error">{error}</InlineAlert>}
         <ToolSection title="Título da seção">
-          <ToolInput autoFocus maxLength={L.title} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <ToolInput aria-label="Título da seção" autoFocus maxLength={L.title} value={title} onChange={(e) => setTitle(e.target.value)} />
         </ToolSection>
 
         {kind === "text" ? (
           <ToolSection title="Texto">
-            <textarea className={cn(textareaCls, "min-h-40")} maxLength={L.text} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea aria-label="Texto" className={cn(textareaCls, "min-h-40")} maxLength={L.text} value={text} onChange={(e) => setText(e.target.value)} />
           </ToolSection>
         ) : (
           <ToolSection title="Itens">

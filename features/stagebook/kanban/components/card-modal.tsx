@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { BookOpen, CalendarClock, Check, CircleCheck, Trash2 } from "lucide-react";
 import {
   deleteCard,
@@ -157,6 +157,7 @@ export function CardModal({
   boardId,
   card,
   columnName,
+  movePicker,
   assignees,
   tags,
   completed,
@@ -172,6 +173,8 @@ export function CardModal({
   card: Card;
   /** Nome da coluna atual, exibido no cabeçalho. */
   columnName?: string;
+  /** "Mover para outra coluna" sem arrastar (teclado e toque). */
+  movePicker?: ReactNode;
   assignees: Assignee[];
   tags: CardTag[];
   /** Validação de tarefa concluída. */
@@ -239,6 +242,7 @@ export function CardModal({
                 {prio.label}
               </ToolBadge>
             )}
+            {movePicker}
             {assignees.length > 0 && (
               <AvatarStack people={assignees.map((a) => ({ name: a.name ?? "Sem nome", src: a.avatarUrl }))} size={22} max={4} className="ml-auto" />
             )}

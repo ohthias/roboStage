@@ -67,7 +67,7 @@ export function StatCard({
 }) {
   const tone = TONES[accent];
   const className = `flex flex-col gap-3 rounded-tl-2xl rounded-br-2xl border p-4 sm:p-5 ${tone.card} ${
-    href ? "transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50" : ""
+    href ? "transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" : ""
   } ${active ? "border-base-content shadow-[4px_4px_0_0_var(--stage-shadow)]" : ""}`;
   const body = (
     <>

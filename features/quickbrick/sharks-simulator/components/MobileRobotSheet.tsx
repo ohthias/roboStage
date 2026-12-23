@@ -92,7 +92,7 @@ const MobileRobotSheet: React.FC<MobileRobotSheetProps> = ({ open, onClose, robo
                 aria-label={c}
               />
             ))}
-            <input
+            <input aria-label="Outra cor"
               type="color"
               value={robotConfig.color}
               onChange={(e) => onChange({ ...robotConfig, color: e.target.value })}

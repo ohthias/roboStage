@@ -52,7 +52,7 @@ export function AuthShell({ mode, children }: { mode: Mode; children: ReactNode 
   const copy = COPY[mode];
 
   return (
-    <main className="relative isolate min-h-dvh bg-base-200 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <main id="conteudo" className="relative isolate min-h-dvh bg-base-200 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* ---------- Vitrine (desktop) ---------- */}
       <aside
         className="stage-texture relative hidden min-h-dvh flex-col overflow-hidden border-r-2 border-[color:var(--stage-outline)] bg-neutral text-neutral-content lg:flex"
@@ -180,6 +180,7 @@ function AuthCardSkeleton() {
   return (
     <div
       className="w-full max-w-[27rem] overflow-hidden stage-corner-lg border-2 border-base-content bg-base-100 stage-shadow-lg"
+      role="status"
       aria-busy="true"
       aria-label="Carregando formulário"
     >

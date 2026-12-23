@@ -29,7 +29,7 @@ export function LegacyMissionControls({
             {mission.mission}
           </p>
           <div className="flex justify-end">
-            <TypeControl type={mission.type} value={value} onChange={onChange} />
+            <TypeControl label={mission.mission} type={mission.type} value={value} onChange={onChange} />
           </div>
         </div>
       </div>
@@ -88,6 +88,7 @@ export function LegacyMissionControls({
                   <div className="self-end rounded-lg p-1 sm:shrink-0 sm:self-auto">
                     <div className="flex justify-end">
                       <TypeControl
+                        label={s.submission ?? s.id ?? subId}
                         type={s.type}
                         value={subAnswers[subId] ?? 0}
                         onChange={(v) => onSubChange(subId, v)}
@@ -118,10 +119,13 @@ export function LegacyMissionControls({
 }
 
 function TypeControl({
+  label,
   type,
   value,
   onChange,
 }: {
+  /** Nome da missão: o controle não tem rótulo visível próprio. */
+  label: string;
   type: LegacyType;
   value: number;
   onChange: (v: number) => void;
@@ -129,7 +133,7 @@ function TypeControl({
   if (type[0] === "range") {
     const [, min, max] = type;
     return (
-      <input
+      <input aria-label={label}
         type="number"
         min={min}
         max={max}
@@ -146,7 +150,7 @@ function TypeControl({
 
   if (labels.length === 0) {
     return (
-      <input
+      <input aria-label={label}
         type="checkbox"
         className="toggle toggle-sm toggle-primary"
         checked={value === 1}
@@ -156,7 +160,7 @@ function TypeControl({
   }
 
   return (
-    <select
+    <select aria-label={label}
       className="select select-bordered select-xs"
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
@@ -194,14 +198,14 @@ export function MissionBody({
             <span className="text-xs font-medium">{o.label}</span>
 
             {o.type === "toggle" ? (
-              <input
+              <input aria-label={o.label}
                 type="checkbox"
                 className="toggle toggle-primary toggle-sm"
                 checked={Boolean(value)}
                 onChange={(e) => onChange(e.target.checked ? 1 : 0)}
               />
             ) : (
-              <input
+              <input aria-label={o.label}
                 type="number"
                 min={o.min ?? 0}
                 max={o.max}

@@ -26,7 +26,7 @@ export default function RobotGame() {
   const [introStep, setIntroStep] = useState('3');
   const [themeKey, setThemeKey] = useState<ThemeKey>('bioglow');
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
   const modalRef = useRef<HTMLDialogElement>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const introTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -120,8 +120,18 @@ export default function RobotGame() {
   const progressRatio = status === 'idle' ? 0 : elapsed / TOTAL_SECONDS;
   const theme = THEMES[themeKey];
 
+  const actionLabel = {
+    idle: 'Iniciar round',
+    intro: 'Contagem de largada',
+    running: 'Pausar',
+    paused: 'Continuar',
+    finished: 'Recomeçar round',
+  }[status];
+
   return (
-    <div
+    // O clique na tela inteira é um atalho do mouse e do toque. Quem usa
+    // teclado ou leitor de tela tem o botão central, com a mesma ação.
+    <main id="conteudo"
       ref={containerRef}
       onClick={handleScreenClick}
       className="relative flex h-screen w-full select-none flex-col items-center justify-center overflow-hidden cursor-pointer"
@@ -132,6 +142,8 @@ export default function RobotGame() {
         backgroundSize: 'cover',
       }}
     >
+      <h1 className="sr-only">Round do Robô: cronômetro de 2min30s</h1>
+
       {/* Menu superior direito */}
       <div
         className="dropdown dropdown-end absolute right-4 top-4 z-50"
@@ -140,12 +152,12 @@ export default function RobotGame() {
         <div
           tabIndex={0}
           role="button"
+          aria-label="Opções do cronômetro"
           className="btn btn-circle btn-ghost text-[#F4F1EA] hover:bg-white/10"
         >
           <MoreVertical className="h-6 w-6" />
         </div>
         <ul
-          tabIndex={0}
           className="menu dropdown-content z-[1] mt-2 w-56 rounded-box bg-base-100 p-2 text-base-content shadow-xl"
         >
           <li>
@@ -156,7 +168,9 @@ export default function RobotGame() {
               <ul className="mt-2">
                 {Object.entries(THEMES).map(([key, value]) => (
                   <li key={key}>
-                    <a
+                    <button
+                      type="button"
+                      aria-pressed={themeKey === key}
                       onClick={(e) => {
                         e.stopPropagation();
                         setThemeKey(key as ThemeKey);
@@ -164,40 +178,48 @@ export default function RobotGame() {
                       className={themeKey === key ? 'bg-base-300' : 'hover:bg-base-200'}
                     >
                       {value.name}
-                    </a>
+                    </button>
                   </li>
                 ))}
               </ul>
             </details>
           </li>
           <li>
-            <a onClick={handleFullscreen} className="hover:bg-base-200">
+            <button type="button" onClick={handleFullscreen} className="hover:bg-base-200">
               <Maximize className="h-4 w-4" /> Tela cheia
-            </a>
+            </button>
           </li>
           <li>
-            <a onClick={handleReset} className="hover:bg-base-200">
+            <button type="button" onClick={handleReset} className="hover:bg-base-200">
               <RotateCcw className="h-4 w-4" /> Resetar
-            </a>
+            </button>
           </li>
           <li>
-            <a onClick={openWordModal} className="hover:bg-base-200">
+            <button type="button" onClick={openWordModal} className="hover:bg-base-200">
               <Type className="h-4 w-4" /> Escolher palavra
-            </a>
+            </button>
           </li>
         </ul>
       </div>
 
       <div className="relative flex items-center justify-center">
-        <div className="absolute flex flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleScreenClick();
+          }}
+          className="absolute flex w-max cursor-pointer flex-col items-center gap-3 rounded-2xl p-6 outline-offset-4 outline-[#F5B942]"
+        >
+          <span className="sr-only">{actionLabel}.</span>
           {status === 'idle' && (
             <>
               <span className="font-mono text-6xl font-bold tabular-nums text-[#F4F1EA]/80">
                 {formatTime(TOTAL_SECONDS)}
               </span>
-              <p className="text-sm uppercase tracking-widest text-[#F4F1EA]/50">
+              <span className="text-sm uppercase tracking-widest text-[#F4F1EA]/75">
                 toque para iniciar
-              </p>
+              </span>
             </>
           )}
 
@@ -228,16 +250,19 @@ export default function RobotGame() {
               <span className="text-2xl font-black uppercase tracking-tight text-[#F5B942]">
                 tempo!
               </span>
-              <p className="text-xs uppercase tracking-widest text-[#F4F1EA]/50">
+              <span className="text-xs uppercase tracking-widest text-[#F4F1EA]/75">
                 toque para reiniciar
-              </p>
+              </span>
             </>
           )}
-        </div>
+        </button>
       </div>
+      <p className="sr-only" role="status">
+        {{ idle: '', intro: 'Preparar', running: 'Valendo', paused: 'Pausado', finished: 'Tempo encerrado' }[status]}
+      </p>
 
       {/* Modal escolher palavra */}
-      <dialog ref={modalRef} className="modal" onClick={(e) => e.stopPropagation()}>
+      <dialog ref={modalRef} aria-label="Escolher palavra" className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-box bg-base-100 text-base-content">
           <h3 className="mb-4 text-lg font-bold">Escolher palavra</h3>
           <input
@@ -245,6 +270,7 @@ export default function RobotGame() {
             value={wordInput}
             onChange={(e) => setWordInput(e.target.value)}
             placeholder="Digite a palavra"
+            aria-label="Palavra da largada"
             maxLength={20}
             className="input input-bordered w-full bg-base-200"
           />
@@ -264,6 +290,6 @@ export default function RobotGame() {
           <button>fechar</button>
         </form>
       </dialog>
-    </div>
+    </main>
   );
 }

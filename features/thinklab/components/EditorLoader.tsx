@@ -7,7 +7,7 @@
  */
 export function EditorLoader({ message = 'Carregando ThinkLab…' }: { message?: string }) {
   return (
-    <main
+    <main id="conteudo"
       role="status"
       aria-busy="true"
       aria-live="polite"

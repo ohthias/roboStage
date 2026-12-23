@@ -611,7 +611,7 @@ function NotesCard({ initial, onSave, pending }: { initial: string; onSave: (not
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <NotebookPen size={15} className="text-primary" /> Notas
         </h3>
-        <textarea
+        <textarea aria-label="O que funcionou, o que ajustar no próximo treino"
           className="textarea h-28 w-full text-sm"
           maxLength={4000}
           placeholder="O que funcionou, o que ajustar no próximo treino..."

@@ -102,7 +102,7 @@ const STATES = [
 /** Jornada completa (Server Component). A rota em app/ só valida a liga e renderiza. */
 export function DesafiosArenaPage() {
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <ScrollProgress tone="bg-accent" />
 
       {/* ================================================================ HERO */}

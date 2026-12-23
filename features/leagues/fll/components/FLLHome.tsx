@@ -212,7 +212,7 @@ export default async function FLLHome() {
   const news = await getLatestNews(3, "FLL");
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <Hero />
       <AboutSection />
       <JudgedAreasSection />

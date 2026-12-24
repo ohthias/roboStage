@@ -1,10 +1,23 @@
 import { Webhook } from "svix";
 import { headers } from "next/headers";
+import { clerkClient } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "./client";
 import { users, teams, teamMembers } from "./schema";
 import { mapClerkOrgRole, reconcileClerkOrgRole } from "@/features/stagebook/lib/clerk-roles";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
+import { ensureTeamHasOwner, eraseTeam, eraseUser } from "@/features/stagebook/lib/account-erasure";
+
+/** Organizações que ficaram sem ninguém. Falhar aqui não refaz a exclusão: o banco já está limpo. */
+async function removeEmptyOrganizations(ids: string[]) {
+  if (!ids.length) return;
+  const client = await clerkClient();
+  for (const organizationId of ids) {
+    await client.organizations.deleteOrganization(organizationId).catch((error: unknown) => {
+      console.error("[clerk] Organização vazia não foi removida:", error instanceof Error ? error.message : typeof error);
+    });
+  }
+}
 
 async function ensureMembershipUser(userData: {
   user_id?: string;
@@ -101,7 +114,10 @@ export async function handleClerkWebhook(req: Request) {
     case "user.deleted": {
       const { id } = event.data;
       if (id) {
-        await db.delete(users).where(eq(users.id, id));
+        // Mesma regra da tela de Configurações: equipes passam adiante, autoria
+        // vira "Desconhecido". Se falhar, o 500 faz o Clerk reenviar o evento.
+        const { deletedTeamOrgs } = await eraseUser(id);
+        await removeEmptyOrganizations(deletedTeamOrgs);
       }
       break;
     }
@@ -118,10 +134,10 @@ export async function handleClerkWebhook(req: Request) {
     }
     case "organization.deleted": {
       const { id } = event.data;
-      // onDelete cascade nas FKs de teamId cuida de folders/documents/boards/
-      // calendar_events/tests dessa equipe automaticamente.
+      // `eraseTeam` também apaga os arquivos no R2; o resto cai em cascata.
       if (id) {
-        await db.delete(teams).where(eq(teams.clerkOrgId, id));
+        const team = await db.query.teams.findFirst({ where: eq(teams.clerkOrgId, id), columns: { id: true } });
+        if (team) await eraseTeam(team.id);
       }
       break;
     }
@@ -200,6 +216,8 @@ export async function handleClerkWebhook(req: Request) {
           .where(
             and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, public_user_data.user_id))
           );
+        // Saiu pelo Clerk sendo o único técnico: a equipe não pode ficar sem responsável.
+        await ensureTeamHasOwner(team.id);
       }
       break;
     }

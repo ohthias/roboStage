@@ -39,7 +39,7 @@ const FIELD_ORDER: (keyof StoryErrors)[] = [
   "roleOther",
   "coverAlt",
   "guardianName",
-  "guardianConsent",
+  "guardianEmail",
   "thirdPartyAck",
   "consent",
 ];
@@ -95,13 +95,19 @@ function Check2({
 
 export function StoryForm({
   initial,
+  accountMinor = false,
 }: {
+  /** A conta é de menor de 18: a chave fica ligada. */
+  accountMinor?: boolean;
   initial: { id: string | null; status: StoryStatus; input: StoryInput; coverUrl: string | null; rejectionReason: string | null } | null;
 }) {
   const { addToast } = useToast();
   const [id, setId] = useState<string | null>(initial?.id ?? null);
   const [status, setStatus] = useState<StoryStatus>(initial?.status ?? "draft");
-  const [input, setInput] = useState<StoryInput>(initial?.input ?? EMPTY_STORY);
+  const [input, setInput] = useState<StoryInput>(() => {
+    const base = initial?.input ?? EMPTY_STORY;
+    return accountMinor ? { ...base, isMinor: true } : base;
+  });
   const [coverUrl, setCoverUrl] = useState<string | null>(initial?.coverUrl ?? null);
   const [errors, setErrors] = useState<StoryErrors>({});
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
@@ -249,7 +255,11 @@ export function StoryForm({
         </span>
         <h2 className="stage-display mt-6 text-4xl sm:text-5xl">Recebemos sua história.</h2>
         <p className="mt-5 text-lg leading-8 text-base-content/75">
-          Obrigado por confiar o que você viveu a este espaço. Agora alguém da equipe RoboStage vai ler com calma. Se for preciso algum ajuste
+          Obrigado por confiar o que você viveu a este espaço.{" "}
+          {input.isMinor && (
+            <strong>Enviamos um e-mail para o seu responsável. O relato só pode ser publicado depois que ele ler e autorizar. </strong>
+          )}
+          Agora alguém da equipe RoboStage vai ler com calma. Se for preciso algum ajuste
           para proteger você ou outras pessoas, a gente avisa antes de publicar.
         </p>
         <ol className="mt-8 grid gap-3 text-sm sm:grid-cols-3">
@@ -466,13 +476,14 @@ export function StoryForm({
             label="Tenho menos de 18 anos"
             description="Nesse caso, um responsável precisa ler e autorizar a publicação."
             checked={input.isMinor}
-            onChange={(v) => set("isMinor", v)}
+            onChange={(v) => !accountMinor && set("isMinor", v)}
           />
         </div>
         {input.isMinor && (
           <div className="space-y-4 rounded-tl-2xl rounded-br-2xl border-l-4 border-warning bg-warning/10 p-5">
             <p className="text-sm leading-6">
-              Peça para sua mãe, pai ou responsável ler a história antes de enviar. Recomendamos publicar com pseudônimo ou como anônimo.
+              Vamos mandar um e-mail para sua mãe, pai ou responsável com um link para ler e autorizar. Sem essa resposta, nada é publicado.
+              Converse antes de enviar. Recomendamos publicar com pseudônimo ou como anônimo.
             </p>
             <div data-field="guardianName">
               <Field label="Nome do responsável" error={errors.guardianName} hint="Fica guardado só para a moderação. Nunca aparece no site.">
@@ -483,10 +494,16 @@ export function StoryForm({
                 />
               </Field>
             </div>
-            <div data-field="guardianConsent">
-              <Check2 id="guardian-consent" checked={input.guardianConsent} onChange={(v) => set("guardianConsent", v)} error={errors.guardianConsent}>
-                Meu responsável leu o relato e autorizou a publicação.
-              </Check2>
+            <div data-field="guardianEmail">
+              <Field label="E-mail do responsável" error={errors.guardianEmail} hint="Usado só para pedir a autorização. Não pode ser o seu.">
+                <Input
+                  type="email"
+                  autoComplete="off"
+                  value={input.guardianEmail}
+                  onChange={(e) => set("guardianEmail", e.target.value.slice(0, STORY_LIMITS.guardianEmail))}
+                  aria-invalid={Boolean(errors.guardianEmail)}
+                />
+              </Field>
             </div>
           </div>
         )}
@@ -497,7 +514,7 @@ export function StoryForm({
         </div>
         <div data-field="consent">
           <Check2 id="consent" checked={input.consent} onChange={(v) => set("consent", v)} error={errors.consent}>
-            Autorizo o RoboStage a publicar este relato no Faz Parte e a fazer ajustes editoriais (revisão de texto, retirada de
+            Autorizo o RoboStage a publicar este relato no Faz Parte, inclusive o que conto sobre minhas emoções e minha saúde, e a fazer ajustes editoriais (revisão de texto, retirada de
             dados pessoais) antes da publicação. Sei que posso pedir correção ou remoção a qualquer momento.{" "}
             <Link href={`${eetHref.about}#privacidade`} className="font-semibold underline underline-offset-2" target="_blank">
               Como cuidamos dos relatos

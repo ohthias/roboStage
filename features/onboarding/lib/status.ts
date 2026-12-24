@@ -22,6 +22,8 @@ export const getOnboardingMissing = cache(async function getOnboardingMissing(
         name: users.name,
         personaType: users.personaType,
         onboardingCompletedAt: users.onboardingCompletedAt,
+        ageBand: users.ageBand,
+        legalVersion: users.legalVersion,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -48,6 +50,8 @@ export const getOnboardingMissing = cache(async function getOnboardingMissing(
     onboardingCompletedAt: user?.onboardingCompletedAt,
     leagues,
     hasPreferences: prefs.length > 0,
+    ageBand: user?.ageBand,
+    legalVersion: user?.legalVersion,
   });
 });
 

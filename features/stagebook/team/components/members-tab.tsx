@@ -31,7 +31,7 @@ import { ToolSelectBox, ToolTable } from "@/components/kit";
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
-type EmailCheck = { forEmail: string; registered: boolean; name: string | null };
+type EmailCheck = { forEmail: string; registered: boolean };
 
 /**
  * Membros da equipe. Todos veem a lista; técnico e mentor convidam, trocam
@@ -76,7 +76,7 @@ export function MembersTab({
     const timeout = setTimeout(async () => {
       const result = await checkEmailRegisteredInClerk(teamId, trimmed);
       if (result.ok && result.data.valid) {
-        setEmailCheck({ forEmail: trimmed, registered: result.data.registered, name: result.data.name });
+        setEmailCheck({ forEmail: trimmed, registered: result.data.registered });
       }
     }, 500);
     return () => clearTimeout(timeout);
@@ -156,7 +156,7 @@ export function MembersTab({
               )}
               {!checking && emailCheck?.forEmail === trimmed && emailCheck.registered && (
                 <span className="flex items-center gap-1.5 text-success">
-                  <CheckCircle2 size={12} /> Já tem conta{emailCheck.name ? ` — ${emailCheck.name}` : ""}.
+                  <CheckCircle2 size={12} /> Já tem conta no RoboStage.
                 </span>
               )}
               {!checking && emailCheck?.forEmail === trimmed && !emailCheck.registered && (

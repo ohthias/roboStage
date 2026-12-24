@@ -49,6 +49,9 @@ const fmt = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : "—"
 const EVENT_LABEL: Record<string, string> = {
   created: "Rascunho criado",
   submitted: "Enviado para análise",
+  guardian_approved: "Autorizado pelo responsável",
+  guardian_declined: "Não autorizado pelo responsável",
+  guardian_revoked: "Autorização retirada pelo responsável",
   resubmitted: "Reenviado depois de ajustes",
   withdrawn: "Retirado pela pessoa autora",
   start_review: "Revisão iniciada",
@@ -145,7 +148,7 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
           {
             ok: Boolean(story.guardianConsentAt && i.guardianName),
             label: "Menor de idade: autorização do responsável",
-            detail: i.guardianName ? `Responsável: ${i.guardianName} · ${fmt(story.guardianConsentAt)}` : "Sem nome do responsável",
+            detail: story.guardianConsentAt ? `${i.guardianName} · ${fmt(story.guardianConsentAt)}` : "Aguardando a resposta do responsável ao e-mail",
           },
         ]
       : []),

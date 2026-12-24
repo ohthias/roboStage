@@ -129,6 +129,12 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
                     </div>
 
                     <p className="mt-4 text-sm leading-6 text-base-content/70">{STATUS_META[s.status].author}</p>
+                    {s.waitingGuardian && (
+                      <p className="mt-2 text-sm font-semibold leading-6">
+                        Aguardando a autorização do seu responsável, por e-mail. O link vale por 14 dias. Se ele não recebeu, volte o relato para rascunho e
+                        envie de novo.
+                      </p>
+                    )}
                     {s.rejectionReason && (
                       <div className="mt-3 rounded-tl-xl rounded-br-xl border-l-4 border-primary bg-primary/5 p-4 text-sm leading-6">
                         <span className="font-bold">Motivo: </span>

@@ -10,6 +10,7 @@ import {
 import { teamRoleEnum } from "./enums";
 import { users } from "./users";
 import { leagues } from "./leagues";
+import { DELETED_USER_ID } from "../../features/stagebook/lib/deleted-user";
 
 /**
  * Equipe de robótica. Hoje o dono de tudo (cadernos, testes) é o usuário,
@@ -31,7 +32,9 @@ export const teams = pgTable(
     // (ver lib/stagebook/actions/teams.ts). Nullable só por segurança de
     // schema — na prática, toda linha nova sempre tem isso preenchido.
     clerkOrgId: text("clerk_org_id"),
-    createdBy: text("created_by").notNull(),
+    // Quem criou. Se a linha de `users` sair por fora de `eraseUser` (SQL manual,
+    // outro serviço), o banco troca por "Desconhecido" em vez de apagar a equipe.
+    createdBy: text("created_by").notNull().default(DELETED_USER_ID),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -49,7 +52,7 @@ export const teams = pgTable(
       columns: [table.createdBy],
       foreignColumns: [users.id],
       name: "teams_created_by_fkey",
-    }).onDelete("cascade"),
+    }).onDelete("set default"),
   })
 );
 

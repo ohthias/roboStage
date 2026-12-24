@@ -26,6 +26,7 @@ import {
   NAME_MIN,
   type OnboardingMissing,
 } from "@/features/onboarding/lib/completeness";
+import { AGE_BANDS, AGE_BAND_META, isMinorBand, type AgeBand } from "@/features/account/lib/age";
 import {
   completeOnboarding,
   type LeagueSelectionInput,
@@ -95,6 +96,7 @@ export type OnboardingInitial = {
   email: string;
   avatarUrl: string | null;
   personaType: PersonaValue | null;
+  ageBand: AgeBand | null;
   allowTeamInvites: boolean;
   emailProductUpdates: boolean;
   selections: Record<string, LeagueState>;
@@ -121,11 +123,24 @@ export function OnboardingForm({
   const [showLeagueErrors, setShowLeagueErrors] = useState(pendingFields.some((f) => f.startsWith("league")));
   const [name, setName] = useState(initial.name);
   const [persona, setPersona] = useState<PersonaValue | null>(initial.personaType);
+  const [ageBand, setAgeBand] = useState<AgeBand | null>(initial.ageBand);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [selections, setSelections] = useState<Record<string, LeagueState>>(initial.selections);
   const [allowTeamInvites, setAllowTeamInvites] = useState(initial.allowTeamInvites);
   const [emailProductUpdates, setEmailProductUpdates] = useState(initial.emailProductUpdates);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  /** Menor de 18: começa com o mais protegido (sem convites e sem e-mails de novidades). */
+  function chooseAge(band: AgeBand) {
+    setAgeBand(band);
+    setError(null);
+    if (isMinorBand(band)) {
+      setAllowTeamInvites(false);
+      setEmailProductUpdates(false);
+    }
+  }
+  const minor = ageBand !== null && isMinorBand(ageBand);
 
   const personaMeta = PERSONAS.find((p) => p.value === persona) ?? null;
 
@@ -164,6 +179,7 @@ export function OnboardingForm({
     if (target >= 1) {
       if (name.trim().length < NAME_MIN) return { message: "Conte como podemos te chamar.", step: 0 };
       if (!persona) return { message: "Escolha o perfil que mais combina com você.", step: 0 };
+      if (!ageBand) return { message: "Escolha a sua faixa de idade.", step: 0 };
     }
     if (target >= 2) {
       if (chosen.length === 0) {
@@ -206,7 +222,12 @@ export function OnboardingForm({
 
   function handleSubmit() {
     const problem = validate(2);
-    if (problem || !persona) {
+    if (!problem && !acceptedLegal) {
+      setError("Aceite os Termos e a Política de Privacidade para entrar.");
+      document.getElementById("onboarding-legal")?.focus();
+      return;
+    }
+    if (problem || !persona || !ageBand) {
       setError(problem?.message ?? "Escolha um perfil.");
       // Volta para a etapa com o campo faltando.
       if (problem && problem.step !== step) {
@@ -225,6 +246,8 @@ export function OnboardingForm({
         const result = await completeOnboarding({
           name,
           personaType: persona,
+          ageBand,
+          acceptedLegal,
           leagues: chosen.map(({ league, state }) => ({
             leagueId: league.id,
             relationType: state.relationType!,
@@ -332,6 +355,42 @@ export function OnboardingForm({
                 </div>
               </section>
 
+              <fieldset className="mt-12">
+                <legend>
+                  <FieldLabel kicker="IDADE" title="Quantos anos você tem?" />
+                </legend>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/60">
+                  Guardamos só a faixa, não a sua data de nascimento. Ela serve para ligar as proteções de menores de idade.
+                </p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  {AGE_BANDS.map((band) => (
+                    <label
+                      key={band}
+                      className={`${cardShell} flex cursor-pointer items-start gap-3 p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${
+                        ageBand === band ? "border-base-content bg-base-200" : "hover:border-base-content/40"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="age-band"
+                        className="radio radio-primary mt-0.5"
+                        checked={ageBand === band}
+                        onChange={() => chooseAge(band)}
+                      />
+                      <span>
+                        <span className="block font-bold">{AGE_BAND_META[band].label}</span>
+                        <span className="mt-0.5 block text-xs leading-5 text-base-content/60">{AGE_BAND_META[band].hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {ageBand === "under_12" && (
+                  <p role="status" className="mt-4 rounded-tl-xl rounded-br-xl border border-warning bg-warning/10 p-4 text-sm leading-6">
+                    Chame um adulto responsável para terminar o cadastro com você. O ideal é usar o espaço da equipe ou a conta do mentor.
+                  </p>
+                )}
+              </fieldset>
+
               <div className="mt-12">
                 <FieldLabel kicker="PERFIL" title="Como você participa?" />
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -431,13 +490,41 @@ export function OnboardingForm({
                     checked={allowTeamInvites}
                     onChange={setAllowTeamInvites}
                   />
-                  <ToggleRow
+                  {minor && (
+                    <p className="text-sm leading-6 text-base-content/65">
+                      Os convites começam desligados para menores de 18 anos. Ligue se a sua equipe for te adicionar.
+                    </p>
+                  )}
+                  {!minor && <ToggleRow
                     icon={<Mail className="size-5" />}
                     title="Receber novidades do RoboStage"
                     description="No máximo um e-mail por semana com ferramentas novas e temporadas. Descadastro em um clique. Avisos importantes sobre a sua conta chegam de qualquer jeito."
                     checked={emailProductUpdates}
                     onChange={setEmailProductUpdates}
-                  />
+                  />}
+                  <label className={`${cardShell} flex cursor-pointer items-start gap-3 p-4`}>
+                    <input
+                      id="onboarding-legal"
+                      type="checkbox"
+                      className="checkbox checkbox-primary mt-0.5"
+                      checked={acceptedLegal}
+                      onChange={(e) => {
+                        setAcceptedLegal(e.target.checked);
+                        setError(null);
+                      }}
+                    />
+                    <span className="text-sm leading-6">
+                      Li e aceito os{" "}
+                      <a href="/legal/terms" target="_blank" rel="noopener" className="font-bold underline underline-offset-2">
+                        Termos de Uso
+                      </a>{" "}
+                      e a{" "}
+                      <a href="/legal/privacy" target="_blank" rel="noopener" className="font-bold underline underline-offset-2">
+                        Política de Privacidade
+                      </a>
+                      {minor ? ", e meu responsável sabe que vou usar o RoboStage." : "."}
+                    </span>
+                  </label>
                 </section>
 
                 <section className={`${cardShell} overflow-hidden shadow-[8px_8px_0_0_var(--color-primary)]`}>

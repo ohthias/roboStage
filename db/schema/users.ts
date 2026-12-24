@@ -30,6 +30,12 @@ export const users = pgTable(
       withTimezone: true,
     }),
 
+    /** Faixa declarada: "under_12" | "12_17" | "18_plus" (features/account/lib/age.ts). Nunca a data. */
+    ageBand: text("age_band"),
+    /** Versão dos Termos e da Privacidade aceita, e quando (LGPD, art. 8º, § 2º). */
+    legalVersion: text("legal_version"),
+    legalAcceptedAt: timestamp("legal_accepted_at", { withTimezone: true }),
+
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

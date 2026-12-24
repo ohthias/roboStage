@@ -22,7 +22,7 @@ import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { requireAuthenticatedUser } from "@/features/stagebook/lib/scope";
 import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";
-import { getAccountDeletionBlockers } from "@/features/stagebook/actions/account";
+import { getAccountDeletionPreview } from "@/features/stagebook/actions/account";
 import { isPersonaType } from "@/features/stagebook/lib/persona";
 import { personaLockState } from "@/features/stagebook/lib/persona-lock";
 import type { CleanupCategory } from "@/features/stagebook/lib/cleanup-categories";
@@ -35,6 +35,8 @@ import { IntegrationsSection, PreferencesSection } from "@/features/stagebook/se
 import { SecuritySection } from "@/features/stagebook/settings/components/security-section";
 import { UsagePanel } from "@/features/stagebook/settings/components/usage-panel";
 import { DataSection } from "@/features/stagebook/settings/components/data-section";
+import { AgeSection } from "@/features/account/components/age-section";
+import { isAgeBand } from "@/features/account/lib/age";
 import { SettingsIntro } from "@/features/stagebook/settings/components/settings-card";
 import { ReverifyProvider } from "@/features/stagebook/settings/components/reverify";
 import { LeaguesView } from "@/features/stagebook/leagues/components/leagues-view";
@@ -61,7 +63,7 @@ const TABS = [
   { id: "integracoes", label: "Integrações", group: "Plataforma", icon: Plug, description: "Ferramentas do ecossistema que aparecem no seu painel." },
   { id: "ligas", label: "Ligas e competições", group: "Plataforma", icon: Trophy, description: "Onde sua equipe compete, o que você acompanha e o que cada liga libera nas ferramentas." },
   { id: "uso", label: "Uso", group: "Seus dados", icon: BarChart3, description: "Quanto conteúdo você criou e onde ele está." },
-  { id: "dados", label: "Dados", group: "Seus dados", icon: Database, description: "Limpe conteúdo do espaço pessoal ou exclua a conta." },
+  { id: "dados", label: "Dados", group: "Seus dados", icon: Database, description: "Baixe uma cópia, limpe o espaço pessoal ou exclua a conta." },
 ] as const satisfies readonly TabMeta[];
 
 type TabId = (typeof TABS)[number]["id"];
@@ -75,7 +77,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const userId = await requireAuthenticatedUser();
   const [clerkUser, row] = await Promise.all([
     currentUser(),
-    db.query.users.findFirst({ where: eq(users.id, userId), columns: { personaType: true, createdAt: true } }),
+    db.query.users.findFirst({ where: eq(users.id, userId), columns: { personaType: true, createdAt: true, ageBand: true } }),
   ]);
   const persona = isPersonaType(row?.personaType) ? row.personaType : null;
   const displayName = [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ") || "Sua conta";
@@ -117,6 +119,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <>
                   <ProfileSection />
                   <PersonaSection current={persona} locked={lock.locked} msLeft={lock.msLeft} />
+                  <AgeSection current={isAgeBand(row?.ageBand) ? row.ageBand : null} />
                 </>
               )}
               {tab === "email" && <EmailSection />}
@@ -214,7 +217,7 @@ async function LeaguesTab({ userId }: { userId: string }) {
 }
 
 async function DataTab({ userId }: { userId: string }) {
-  const [usage, blockers] = await Promise.all([getUserUsage(userId), getAccountDeletionBlockers()]);
+  const [usage, teams] = await Promise.all([getUserUsage(userId), getAccountDeletionPreview()]);
   const personal = (key: string) => usage.categories.find((c) => c.key === key)?.personalCount ?? 0;
 
   const counts: Record<CleanupCategory, number> = {
@@ -227,5 +230,5 @@ async function DataTab({ userId }: { userId: string }) {
     notifications: personal("notifications"),
   };
 
-  return <DataSection counts={counts} blockers={blockers} />;
+  return <DataSection counts={counts} teams={teams} />;
 }

@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { eetReflections, eetStories, notifications } from "@/db/schema";
+import { eetReflections, eetStories, notifications, users } from "@/db/schema";
 import {
   deleteStory,
   requestStoryChange,
@@ -15,6 +15,8 @@ import {
   moderateStory,
   resolveCorrectionRequest,
 } from "@/features/emotions/actions/moderation";
+import { answerGuardianRequest } from "@/features/emotions/actions/guardian";
+import { getGuardianView } from "@/features/emotions/lib/guardian.server";
 import { deleteAllReflections, deleteReflection, saveReflection } from "@/features/emotions/actions/reflections";
 import {
   getModerationStory,
@@ -38,6 +40,15 @@ import { EMOTION_THEMES, STORY_THEMES, CONVERSATIONS, REFLECTION_PROMPTS } from 
 import { call } from "./helpers/actions";
 import { actAs } from "./helpers/context";
 import { applySchema, createUser } from "./helpers/db";
+
+const { mail, mails } = vi.hoisted(() => ({
+  mail: { configured: true },
+  mails: [] as { to: string; subject: string; text: string }[],
+}));
+vi.mock("@/lib/email", () => ({
+  isEmailConfigured: () => mail.configured,
+  sendEmail: async (m: { to: string; subject: string; text: string }) => void mails.push(m),
+}));
 
 const ANA = "eet_ana"; // competidora, escreve relatos
 const LEO = "eet_leo"; // outra pessoa da comunidade
@@ -101,7 +112,7 @@ describe("regras dos relatos", () => {
   it("exige consentimento, tema, nome ou anonimato e autorização do responsável", () => {
     const e = validateSubmission({ ...EMPTY_STORY, isMinor: true, title: "Oi", body: "curto" }, { hasCover: true });
     expect(Object.keys(e).sort()).toEqual(
-      ["body", "consent", "coverAlt", "displayName", "guardianConsent", "guardianName", "theme", "thirdPartyAck", "title"].sort(),
+      ["body", "consent", "coverAlt", "displayName", "guardianEmail", "guardianName", "theme", "thirdPartyAck", "title"].sort(),
     );
     expect(validateSubmission(story(), { hasCover: false })).toEqual({});
     expect(validateSubmission(story({ anonymous: true, displayName: "" }), { hasCover: false })).toEqual({});
@@ -165,12 +176,75 @@ describe("fluxo da pessoa autora", () => {
     expect((await listMyStories()).map((s) => s.id)).not.toContain(id);
   });
 
-  it("menor de idade só envia com autorização do responsável", async () => {
+  it("relato de menor só anda com a resposta do responsável, pelo link do e-mail", async () => {
+    const minor = (over: Partial<StoryInput> = {}) => story({ isMinor: true, guardianName: "Marta R.", guardianEmail: "marta@example.com", ...over });
+    const token = () => mails.at(-1)!.text.match(/autorizar\/([\w-]{43})/)![1];
+
     actAs(ANA);
     const r = await call(submitStory(null, story({ isMinor: true })));
-    expect("fieldErrors" in r && r.fieldErrors.guardianConsent).toBeTruthy();
-    const ok = await call(submitStory(null, story({ isMinor: true, guardianName: "Marta R.", guardianConsent: true })));
-    expect("status" in ok && ok.status).toBe("pending");
+    expect("fieldErrors" in r && r.fieldErrors.guardianEmail).toBeTruthy();
+
+    // Sem e-mail configurado, falha fechado: o relato fica no rascunho.
+    mail.configured = false;
+    await expect(call(submitStory(null, minor({ title: "Sem e-mail" })))).rejects.toThrow("pausado");
+    expect((await listMyStories()).find((s) => s.title === "Sem e-mail")?.status).toBe("draft");
+    mail.configured = true;
+    await expect(call(submitStory(null, minor({ guardianEmail: `${ANA}@example.com` })))).rejects.toThrow("não o da sua conta");
+
+    const sent = await call(submitStory(null, minor()));
+    if (!("id" in sent)) throw new Error("envio falhou");
+    expect(mails.at(-1)!.to).toBe("marta@example.com");
+    expect(mails.at(-1)!.text).not.toContain("Marta");
+    expect((await listMyStories()).find((s) => s.id === sent.id)?.waitingGuardian).toBe(true);
+
+    // A moderação não aprova antes da resposta.
+    actAs(MOD);
+    await call(moderateStory(sent.id, "start_review"));
+    await expect(call(moderateStory(sent.id, "approve"))).rejects.toThrow("ainda não autorizou");
+
+    // O responsável não tem conta.
+    actAs(null);
+    expect(await getGuardianView("x".repeat(43))).toBeNull();
+    const link = token();
+    expect(await getGuardianView(link)).toMatchObject({ state: "waiting", body: BODY });
+    await call(answerGuardianRequest(link, "approve"));
+    await expect(call(answerGuardianRequest(link, "approve"))).rejects.toThrow("não vale mais");
+
+    actAs(MOD);
+    await call(moderateStory(sent.id, "approve"));
+    const { slug } = await call(moderateStory(sent.id, "publish"));
+    expect(await getPublishedStory(slug!)).not.toBeNull();
+
+    // Volta atrás pelo mesmo link: sai do site na hora.
+    actAs(null);
+    await call(answerGuardianRequest(link, "revoke"));
+    expect(await getPublishedStory(slug!)).toBeNull();
+    expect(await getGuardianView(link)).toBeNull();
+  });
+
+  it("recusa devolve para rascunho, e reenvio invalida o link antigo", async () => {
+    const minor = story({ title: "Outra história", isMinor: true, guardianName: "Marta R.", guardianEmail: "marta@example.com" });
+    const token = () => mails.at(-1)!.text.match(/autorizar\/([\w-]{43})/)![1];
+    actAs(LEO);
+    const sent = await call(submitStory(null, minor));
+    if (!("id" in sent)) throw new Error("envio falhou");
+    const first = token();
+    await call(withdrawStory(sent.id));
+    await call(submitStory(sent.id, minor));
+    actAs(null);
+    expect(await getGuardianView(first)).toBeNull();
+    await expect(call(answerGuardianRequest(first, "approve"))).rejects.toThrow("não vale mais");
+    await call(answerGuardianRequest(token(), "decline"));
+    actAs(LEO);
+    expect((await getMyStoryForEdit(sent.id))?.status).toBe("draft");
+  });
+
+  it("conta de menor não envia como adulto", async () => {
+    await createUser("eet_menor");
+    await db.update(users).set({ ageBand: "12_17" }).where(eq(users.id, "eet_menor"));
+    actAs("eet_menor");
+    const r = await call(submitStory(null, story({ isMinor: false })));
+    expect("fieldErrors" in r && r.fieldErrors.guardianEmail).toBeTruthy();
   });
 
   it("retira da fila antes da leitura e exclui", async () => {

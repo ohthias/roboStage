@@ -4,6 +4,8 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
+import { isAgeBand, isMinorBand, type AgeBand } from "@/features/account/lib/age";
+import { LEGAL_VERSION } from "@/features/account/lib/legal-version";
 import { leagues, userLeagueInterests, userPreferences, users } from "@/db/schema";
 import {
   describeMissing,
@@ -38,6 +40,10 @@ export type OnboardingInput = {
   name: string;
   /** users.persona_type */
   personaType: PersonaValue;
+  /** users.age_band */
+  ageBand: AgeBand;
+  /** Marcou "li e aceito" para a versão atual dos textos legais. */
+  acceptedLegal: boolean;
   /** user_league_interests */
   leagues: LeagueSelectionInput[];
   /** user_preferences.allow_team_invites */
@@ -67,6 +73,13 @@ export async function completeOnboarding(
 
   if (!PERSONA_VALUES.includes(input.personaType)) {
     return { ok: false, error: "Escolha um perfil válido." };
+  }
+
+  if (!isAgeBand(input.ageBand)) {
+    return { ok: false, error: "Escolha a sua faixa de idade." };
+  }
+  if (input.acceptedLegal !== true) {
+    return { ok: false, error: "Para continuar, aceite os Termos de Uso e a Política de Privacidade." };
   }
 
   if (typeof input.allowTeamInvites !== "boolean" || typeof input.emailProductUpdates !== "boolean") {
@@ -115,6 +128,8 @@ export async function completeOnboarding(
     onboardingCompletedAt: new Date(),
     leagues: cleanLeagues,
     hasPreferences: true,
+    ageBand: input.ageBand,
+    legalVersion: LEGAL_VERSION,
   });
   if (missing.length > 0) {
     return { ok: false, error: `Falta preencher ${describeMissing(missing)}.` };
@@ -136,8 +151,10 @@ export async function completeOnboarding(
 
   const preferences = {
     allowTeamInvites: input.allowTeamInvites,
-    emailProductUpdates: input.emailProductUpdates,
+    // Menores não recebem divulgação, mesmo que o navegador mande "sim".
+    emailProductUpdates: input.emailProductUpdates && !isMinorBand(input.ageBand),
   };
+  const consent = { ageBand: input.ageBand, legalVersion: LEGAL_VERSION, legalAcceptedAt: now };
 
   // neon-http: batch roda tudo numa única transação.
   await db.batch([
@@ -150,10 +167,11 @@ export async function completeOnboarding(
         avatarUrl,
         personaType: input.personaType,
         onboardingCompletedAt: now,
+        ...consent,
       })
       .onConflictDoUpdate({
         target: users.id,
-        set: { name, personaType: input.personaType, onboardingCompletedAt: now, updatedAt: now },
+        set: { name, personaType: input.personaType, onboardingCompletedAt: now, updatedAt: now, ...consent },
       }),
     // Substitui as escolhas anteriores (idempotente ao reabrir o formulário).
     db.delete(userLeagueInterests).where(eq(userLeagueInterests.userId, userId)),

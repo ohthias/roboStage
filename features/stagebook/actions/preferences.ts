@@ -6,6 +6,7 @@ import { userPreferences } from "@/db/schema";
 import { requireAuthenticatedUser } from "../lib/scope";
 import { getPreferencesFor } from "../lib/preferences-core";
 import { runAction, type ActionResult } from "@/lib/action-result";
+import { isMinorAccount } from "@/features/account/lib/age.server";
 import { ValidationError } from "../lib/validation";
 import { PREFERENCE_KEYS, type UserPreferences } from "@/features/stagebook/types/preferences";
 
@@ -32,6 +33,10 @@ export async function updatePreferences(
         throw new ValidationError("Preferências inválidas.");
       }
       clean[key as keyof UserPreferences] = value;
+    }
+
+    if (clean.emailProductUpdates && (await isMinorAccount(userId))) {
+      throw new ValidationError("E-mails de novidades são só para maiores de 18 anos.");
     }
 
     const current = await getPreferencesFor(userId);

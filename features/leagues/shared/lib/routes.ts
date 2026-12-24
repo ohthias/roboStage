@@ -271,6 +271,7 @@ export const PROTECTED_PREFIXES: readonly string[] = ["/dashboard"];
 
 /** APIs abertas; as demais rotas em `/api` exigem login. */
 export const PUBLIC_API_PREFIXES: readonly string[] = [
+  "/api/cron", // protegida pelo segredo CRON_SECRET
   "/api/data",
   // Capa dos relatos: a rota confere se o relato está publicado (ou se é de quem pede).
   "/api/faz-parte/cover",

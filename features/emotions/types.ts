@@ -40,6 +40,8 @@ export type AuthorStoryDTO = {
   rejectionReason: string | null;
   editedByModeration: boolean;
   removalRequested: boolean;
+  /** Relato de menor enviado, ainda sem a resposta do responsável. */
+  waitingGuardian: boolean;
   submittedAt: string | null;
   publishedAt: string | null;
   updatedAt: string;

@@ -98,3 +98,11 @@ export async function deleteObject(key: string) {
 export async function deleteObjects(keys: string[]) {
   await Promise.allSettled(keys.map((k) => deleteObject(k)));
 }
+
+/** Como `deleteObjects`, mas falha se algum arquivo não saiu (exclusão de conta e de equipe). */
+export async function deleteObjectsStrict(keys: string[]) {
+  // Em lotes: uma conta grande não abre centenas de conexões de uma vez.
+  for (let i = 0; i < keys.length; i += 20) {
+    await Promise.all(keys.slice(i, i + 20).map((k) => deleteObject(k)));
+  }
+}

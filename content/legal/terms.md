@@ -1,6 +1,6 @@
 # Termos de Uso
 
-**Última atualização: 19 de dezembro de 2026**
+**Última atualização: 24 de dezembro de 2026**
 
 Bem-vindo ao **RoboStage**.
 
@@ -80,11 +80,12 @@ Para manter o serviço gratuito e estável, alguns recursos têm **limites de us
 
 O RoboStage é usado em contextos educacionais e de competições que envolvem crianças e adolescentes.
 
+* O cadastro pergunta a sua faixa de idade. Informe a verdadeira: ela liga as proteções para menores.
 * Se você tem menos de 18 anos, use a plataforma com o conhecimento dos seus pais, responsáveis legais ou mentores.
 * Mentores, técnicos e organizadores devem orientar os participantes sobre o uso adequado da plataforma e sobre quais informações podem ser inseridas.
 * Não insira dados de crianças e adolescentes além do necessário para a atividade.
 
-Alguns recursos pedem cuidados adicionais. No **Faz Parte**, relatos de menores de 18 anos só podem ser enviados com o nome de um responsável e a autorização dele (seção 21).
+Alguns recursos pedem cuidados adicionais. No **Faz Parte**, relatos de menores de 18 anos só são publicados depois que um responsável lê e autoriza por um link enviado ao e-mail dele (seção 21).
 
 ## 6. Conta de usuário
 
@@ -102,11 +103,12 @@ Informe a sua situação real. Declarar que participa de uma liga apenas para li
 
 ### 6.2. Exclusão da conta
 
-Ao excluir a sua conta, os dados pessoais e o conteúdo vinculados a ela são apagados da plataforma, observadas as exceções descritas na Política de Privacidade.
+Você pode excluir a conta em **Configurações → Dados**. Os seus dados pessoais e o seu espaço pessoal são apagados.
 
-Isso pode incluir conteúdo que você criou dentro do espaço de uma equipe, como testes do LabTest. Em registros compartilhados que continuam com a equipe, como execuções lançadas por você em um teste de outro membro, a autoria passa a aparecer como desconhecida.
+O que você criou dentro de uma equipe continua com ela, e a autoria passa a aparecer como **"Desconhecido"**.
 
-Antes de excluir a conta, combine com a sua equipe o que deve ser mantido. Se você for o único técnico de uma equipe, passe o cargo a outra pessoa.
+* Se você for o único técnico da equipe, o cargo passa automaticamente para o **membro mais antigo**. Para escolher outra pessoa, troque o cargo antes de excluir a conta.
+* Se só você estiver na equipe, ela é apagada.
 
 A exclusão da conta encerra também o acesso ao ShowLive. Se você organiza eventos lá, encerre-os ou combine com os demais organizadores antes de excluir a conta.
 
@@ -379,7 +381,7 @@ O **Faz Parte** é o espaço de relatos e reflexões sobre a experiência na rob
 * Relatos passam por moderação antes de serem publicados e podem ser recusados ou devolvidos para ajustes. Quando um relato é recusado, você vê o motivo e pode enviá-lo de novo.
 * Ao enviar um relato, você autoriza a sua exibição pública no RoboStage, com o nome de exibição que escolher, um pseudônimo ou como anônimo. O site nunca mostra o nome da conta nem o e-mail. Relatos anônimos também escondem a equipe.
 * A moderação pode tornar um relato anônimo para proteger alguém, mas nunca revela um relato que você publicou como anônimo.
-* Relatos de **menores de 18 anos** exigem o nome do responsável e a autorização dele. A autorização é dada de novo a cada envio.
+* Relatos de **menores de 18 anos** exigem o nome e o e-mail do responsável. Ele recebe um link para ler o relato e autorizar ou recusar, de novo a cada envio. Informar o e-mail de outra pessoa como se fosse do responsável contraria estes Termos.
 * Você pode pedir a **correção** ou a **retirada** de um relato. O pedido de retirada tira o relato do site na hora; depois disso, a moderação confirma a exclusão definitiva.
 * Não escreva sobre outras pessoas de forma que elas possam ser identificadas sem autorização.
 

@@ -15,7 +15,7 @@ const GUIDANCE = [
 ];
 
 /** D. Envie seu relato. */
-export function SubmitStoryView({ signedIn, story }: { signedIn: boolean; story: StoryEditDTO | null }) {
+export function SubmitStoryView({ signedIn, story, accountMinor = false }: { signedIn: boolean; story: StoryEditDTO | null; accountMinor?: boolean }) {
   const locked = story && !AUTHOR_CAN.edit(story.status);
 
   return (

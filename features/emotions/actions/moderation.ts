@@ -71,7 +71,7 @@ export async function moderateStory(
     if (action === "approve" || action === "publish") {
       if (!story.consentAt) throw new ValidationError("Falta o consentimento de publicação.");
       if (story.isMinor && (!story.guardianConsentAt || !story.guardianName)) {
-        throw new ValidationError("Relato de menor de idade sem autorização do responsável.");
+        throw new ValidationError("O responsável ainda não autorizou este relato. A aprovação fica liberada quando ele responder ao e-mail.");
       }
       if (!isStoryTheme(story.theme)) throw new ValidationError("Escolha um tema válido antes de aprovar.");
     }

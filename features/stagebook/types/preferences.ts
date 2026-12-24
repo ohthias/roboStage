@@ -5,6 +5,8 @@ export type UserPreferences = {
   allowTeamInvites: boolean;
   /** ShowLive ativado: aparece no menu do painel. */
   showliveEnabled: boolean;
+  /** E-mails de novidades (opt-in). Sempre desligado para menores de 18 anos. */
+  emailProductUpdates: boolean;
 };
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
@@ -12,6 +14,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   sidebarExpanded: false,
   allowTeamInvites: true,
   showliveEnabled: false,
+  emailProductUpdates: false,
 };
 
 export const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES) as (keyof UserPreferences)[];

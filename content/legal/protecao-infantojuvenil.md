@@ -1,6 +1,6 @@
 # Política de Proteção de Crianças e Adolescentes
 
-**Última atualização: 20 de dezembro de 2026**
+**Última atualização: 24 de dezembro de 2026**
 
 O **RoboStage** é usado em escolas, equipes e competições de robótica com muitas crianças e adolescentes. Proteger essas pessoas é prioridade em tudo o que construímos.
 
@@ -25,7 +25,7 @@ Nesta Política, **criança** é quem tem até 12 anos incompletos e **adolescen
 * **E-mails de novidades desligados por padrão.** Só são enviados se a pessoa ativar.
 * **Relatos do Faz Parte protegidos:**
     * todo relato passa por moderação antes de ser publicado;
-    * relatos de menores de 18 anos exigem o nome e a autorização do responsável, dados de novo a cada envio;
+    * relatos de menores de 18 anos só são publicados depois que o responsável lê e autoriza por um link enviado ao e-mail dele, de novo a cada envio;
     * é possível publicar como anônimo, e a moderação nunca revela um anonimato;
     * o pedido de retirada tira o relato do site na hora;
     * reflexões privadas nunca são publicadas e, sem login, não ficam salvas no aparelho.
@@ -34,12 +34,17 @@ Nesta Política, **criança** é quem tem até 12 anos incompletos e **adolescen
 
 ## 3. Idade e cadastro
 
-Hoje o cadastro **não pergunta a idade**. Até que isso mude:
+O cadastro pergunta a **faixa de idade**: menos de 12, de 12 a 17, ou 18 anos ou mais. Não pedimos data de nascimento nem documentos.
 
-* crianças com menos de 12 anos devem usar o RoboStage **acompanhadas por um adulto responsável**, de preferência pelo espaço da equipe ou pela conta do mentor;
-* adolescentes devem usar a plataforma com o conhecimento dos pais, responsáveis ou mentores.
+Para menores de 18 anos:
 
-Estamos preparando a identificação da **faixa de idade** no cadastro, de forma proporcional e sem pedir documentos de todos. Contas de menores terão configurações mais restritivas por padrão. Esse trabalho segue o Guia da ANPD sobre aferição de idade, cujo prazo de adaptação termina em 17 de março de 2027.
+* os convites de equipe começam **desligados**;
+* os e-mails de novidades **não podem ser ligados**;
+* relatos no Faz Parte sempre passam pelo responsável.
+
+Crianças com menos de 12 anos devem usar o RoboStage **acompanhadas por um adulto responsável**, de preferência pelo espaço da equipe ou pela conta do mentor.
+
+A faixa é declarada pela própria pessoa. Estamos estudando formas proporcionais de conferir essa informação, seguindo o Guia da ANPD sobre aferição de idade, cujo prazo de adaptação termina em 17 de março de 2027.
 
 ## 4. O que esperamos dos adultos
 
@@ -90,8 +95,8 @@ Se você é criança ou adolescente e algo deixou você com medo ou desconfortá
 
 Para atender ao ECA Digital, estamos trabalhando em:
 
-* identificação da faixa de idade no cadastro;
-* configurações de privacidade mais restritivas por padrão para contas de menores;
+* formas proporcionais de conferir a idade declarada;
+* autorização do responsável para contas de menores de 12 anos;
 * avisos antes de compartilhar conteúdo com dados pessoais;
 * uma central de denúncias dentro da plataforma;
 * uma avaliação de riscos de cada produto do ecossistema.

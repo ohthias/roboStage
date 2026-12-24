@@ -161,7 +161,8 @@ function rowToInput(row: EetStoryRow): StoryInput {
     coverAlt: row.coverAlt ?? "",
     isMinor: row.isMinor,
     guardianName: row.guardianName ?? "",
-    guardianConsent: Boolean(row.guardianConsentAt),
+    // Só vive em `eet_guardian_requests`; é pedido de novo a cada envio.
+    guardianEmail: "",
     // O consentimento é dado de novo a cada envio.
     consent: false,
     thirdPartyAck: row.thirdPartyAck,
@@ -195,6 +196,7 @@ export async function listMyStories(): Promise<AuthorStoryDTO[]> {
     rejectionReason: r.status === "rejected" ? r.rejectionReason : null,
     editedByModeration: r.editedByModeration,
     removalRequested: Boolean(r.removalRequestedAt),
+    waitingGuardian: r.isMinor && !r.guardianConsentAt && (r.status === "pending" || r.status === "in_review"),
     submittedAt: iso(r.submittedAt),
     publishedAt: iso(r.publishedAt),
     updatedAt: r.updatedAt.toISOString(),

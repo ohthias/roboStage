@@ -2,23 +2,30 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eraser, Loader2, Trash2 } from "lucide-react";
+import { Download, Eraser, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { Modal } from "@/features/stagebook/components/modal";
 import { clearPersonalData, deleteMyAccount } from "@/features/stagebook/actions/account";
 import { CLEANUP_CATEGORIES, CLEANUP_META, type CleanupCategory } from "@/features/stagebook/lib/cleanup-categories";
+import type { TeamFate } from "@/features/stagebook/lib/account-erasure";
 import { SettingRow, SettingsCard } from "./settings-card";
 import { ToolActions, ToolCheckbox } from "@/components/kit";
 import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
+function fateText(team: TeamFate) {
+  if (team.fate === "delete") return "será apagada, porque só você está nela.";
+  if (team.fate === "transfer") return `passa para ${team.heirName ?? "o membro mais antigo"}, o membro mais antigo.`;
+  return "continua com os técnicos atuais.";
+}
+
 export function DataSection({
   counts,
-  blockers,
+  teams,
 }: {
   /** Quantos itens pessoais existem em cada categoria (para mostrar o que será apagado). */
   counts: Record<CleanupCategory, number>;
-  /** Equipes que impedem a exclusão da conta. */
-  blockers: { id: string; name: string; members: number }[];
+  /** O que acontece com cada equipe se a conta for excluída. */
+  teams: TeamFate[];
 }) {
   const router = useRouter();
   const { addToast } = useToast();
@@ -74,6 +81,21 @@ export function DataSection({
   return (
     <div className="space-y-6">
       <SettingsCard
+        icon={Download}
+        title="Baixar meus dados"
+        description="Uma cópia do que o RoboStage guarda sobre você, em um arquivo JSON."
+      >
+        <SettingRow
+          title="Cópia completa"
+          description="Perfil, preferências, espaço pessoal, relatos, reflexões e o que você criou nas equipes. Os links dos arquivos valem por 1 hora."
+        >
+          <a href="/api/conta/dados" download className="btn btn-outline btn-sm gap-2">
+            <Download size={14} /> Baixar
+          </a>
+        </SettingRow>
+      </SettingsCard>
+
+      <SettingsCard
         icon={Eraser}
         title="Limpar dados da conta"
         description="Apaga conteúdo do seu espaço pessoal sem excluir a conta. Conteúdo de equipes nunca é apagado aqui."
@@ -126,7 +148,7 @@ export function DataSection({
       <SettingsCard icon={Trash2} title="Zona de risco" description="Ação permanente que afeta toda a sua conta." tone="danger">
         <SettingRow
           title="Excluir conta"
-          description="Remove sua conta e todos os dados pessoais. Equipes em que você é o único membro são excluídas junto. Não pode ser desfeito."
+          description="Apaga sua conta e seus dados pessoais. O que você criou em equipes continua com elas, assinado como “Desconhecido”. Não pode ser desfeito."
         >
           <ToolButton type="button" variant="danger" className="gap-2" onClick={() => setDeleteOpen(true)}>
             <Trash2 size={14} /> Excluir conta
@@ -173,26 +195,20 @@ export function DataSection({
       </Modal>
 
       <Modal open={deleteOpen} onClose={isPending ? () => {} : () => setDeleteOpen(false)} title="Excluir sua conta" size="sm">
-        {blockers.length > 0 ? (
-          <InlineAlert type="warning">
-            
-            <div>
-              <p className="font-medium">Você ainda é técnico de equipes com outros membros:</p>
-              <ul className="mt-1 list-inside list-disc">
-                {blockers.map((t) => (
-                  <li key={t.id}>
-                    {t.name} ({t.members} pessoas)
+        <>
+            <p className="text-sm text-base-content/70">
+              Sua conta, seu espaço pessoal, seus relatos e suas reflexões serão apagados. Nas equipes, o que você criou fica, e o seu nome vira
+              “Desconhecido”.
+            </p>
+            {teams.length > 0 && (
+              <ul className="mt-3 list-inside list-disc space-y-1 text-sm">
+                {teams.map((team) => (
+                  <li key={team.id}>
+                    <strong>{team.name}</strong> {fateText(team)}
                   </li>
                 ))}
               </ul>
-              <p className="mt-1">Passe o cargo de técnico para outra pessoa ou exclua a equipe antes.</p>
-            </div>
-          </InlineAlert>
-        ) : (
-          <>
-            <p className="text-sm text-base-content/70">
-              Sua conta e todos os dados pessoais serão removidos permanentemente.
-            </p>
+            )}
             <label className="flex min-w-0 flex-col mt-4">
               <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
                 Digite <span className="font-mono text-error">excluir</span> para confirmar
@@ -205,8 +221,7 @@ export function DataSection({
                 autoComplete="off"
               />
             </label>
-          </>
-        )}
+        </>
         {deleteError && (
           <InlineAlert type="error" className="mt-3">
             {deleteError}
@@ -219,7 +234,7 @@ export function DataSection({
           <ToolButton
             type="button"
             variant="danger"
-            disabled={isPending || blockers.length > 0 || deleteConfirm.trim().toLowerCase() !== "excluir"}
+            disabled={isPending || deleteConfirm.trim().toLowerCase() !== "excluir"}
             onClick={runDelete}
           >
             {isPending && <Loader2 size={14} className="animate-spin" />}

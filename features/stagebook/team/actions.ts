@@ -30,12 +30,23 @@ import {
   requireUuid,
   cleanText,
 } from "@/features/stagebook/lib/validation";
+import { eraseTeam } from "@/features/stagebook/lib/account-erasure";
+import { hit } from "@/features/quickscout/lib/server/rate-limit";
+import { sha256 } from "@/lib/security/secrets";
 import { switchStagebookScope } from "@/features/stagebook/actions/teams";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { clerkRoleKeyFor, forgetClerkRoleKeys } from "@/features/stagebook/lib/clerk-org-roles";
 import { emailOptedOutOfTeamInvites } from "@/features/stagebook/lib/preferences-core";
 
 const PATH = "/dashboard/team";
+
+/** Consultas "este e-mail tem conta?" por pessoa e por hora. */
+const EMAIL_LOOKUPS_PER_HOUR = 30;
+
+async function limitEmailLookups(userId: string) {
+  const { ok } = await hit(`email-check:${sha256(userId)}`, EMAIL_LOOKUPS_PER_HOUR, 60 * 60);
+  if (!ok) throw new ValidationError("Muitas consultas de e-mail seguidas. Você ainda pode enviar o convite.");
+}
 
 /** Cargo atribuível pela tela de membros (o "Técnico" é o `owner` do banco). */
 export type AssignableRole = TeamRole;
@@ -127,31 +138,28 @@ async function countOwners(teamId: string): Promise<number> {
 /**
  * Informativo: diz se o e-mail já tem conta antes de enviar o convite. Nunca
  * bloqueia o convite (o Clerk cobre os dois casos) — só mostra o que vai
- * acontecer. Restrito à equipe técnica para não virar um oráculo de contas.
+ * acontecer. Não devolve o nome: qualquer pessoa pode criar uma equipe e virar
+ * técnica, e isto revelaria quem é o dono de um e-mail (inclusive menores).
+ * O limite por pessoa impede testar listas de e-mails.
  */
 export async function checkEmailRegisteredInClerk(
   teamId: string,
   email: string,
-): Promise<ActionResult<{ valid: boolean; registered: boolean; name: string | null }>> {
+): Promise<ActionResult<{ valid: boolean; registered: boolean }>> {
   return runAction(async () => {
-    await requireTeamCapability(teamId, "team.members.manage");
+    const { scope } = await requireTeamCapability(teamId, "team.members.manage");
 
     let cleanEmail: string;
     try {
       cleanEmail = requireEmail(email);
     } catch {
-      return { valid: false, registered: false, name: null };
+      return { valid: false, registered: false };
     }
+    await limitEmailLookups(scope.userId);
 
     const client = await clerkClient();
-    const { data } = await client.users.getUserList({ emailAddress: [cleanEmail] });
-    const match = data[0];
-
-    return {
-      valid: true,
-      registered: data.length > 0,
-      name: match ? [match.firstName, match.lastName].filter(Boolean).join(" ") || null : null,
-    };
+    const { data } = await client.users.getUserList({ emailAddress: [cleanEmail], limit: 1 });
+    return { valid: true, registered: data.length > 0 };
   });
 }
 
@@ -528,8 +536,15 @@ export async function deleteTeamOrganization(
 
     const active = await resolveStagebookScope();
     const client = await clerkClient();
-    await client.organizations.deleteOrganization(team.clerkOrgId);
-    await db.delete(teams).where(eq(teams.id, team.id));
+    // Arquivos e banco primeiro: se falhar, o técnico ainda tem acesso para tentar de novo.
+    await eraseTeam(team.id);
+    try {
+      await client.organizations.deleteOrganization(team.clerkOrgId);
+    } catch (error) {
+      if (!(isClerkAPIResponseError(error) && error.status === 404)) {
+        console.error("[equipe] Organização não foi removida do Clerk:", error instanceof Error ? error.message : typeof error);
+      }
+    }
 
     if (active.type === "team" && active.teamId === team.id) {
       await switchStagebookScope(null);

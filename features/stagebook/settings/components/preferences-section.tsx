@@ -141,7 +141,7 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
 
       <SettingsGroup
         title="Equipes e privacidade"
-        description="Quem pode te adicionar a equipes."
+        description="Quem pode te adicionar a equipes e o que chega no seu e-mail."
       >
         <FieldRow
           title="Convites de equipe"
@@ -158,6 +158,20 @@ export function PreferencesSection({ initial }: { initial: UserPreferences }) {
                   ? "Você pode receber convites de equipe."
                   : "Convites de equipe bloqueados.",
               )
+            }
+          />
+        </FieldRow>
+        <FieldRow
+          title="E-mails de novidades"
+          description="Desligar vale na hora. Avisos importantes sobre a sua conta continuam chegando."
+        >
+          <ToggleField
+            label="Receber novidades do RoboStage"
+            hint="Só para maiores de 18 anos."
+            checked={prefs.emailProductUpdates}
+            disabled={isPending}
+            onChange={(v) =>
+              change({ emailProductUpdates: v }, v ? "Você vai receber as novidades." : "E-mails de novidades desligados.")
             }
           />
         </FieldRow>

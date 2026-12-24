@@ -29,6 +29,7 @@ export const eetHref = {
   conversations: `${EET_BASE}/conversa`,
   conversation: (slug: string) => `${EET_BASE}/conversa/${slug}`,
   about: `${EET_BASE}/sobre`,
+  guardian: (token: string) => `${EET_BASE}/autorizar/${token}`,
   moderation: "/dashboard/moderacao",
   moderationStory: (id: string) => `/dashboard/moderacao/${id}`,
 } as const;
@@ -740,7 +741,7 @@ export const ABOUT_SECTIONS = [
     title: "Privacidade",
     paragraphs: [
       "E-mails e dados de contato nunca aparecem no site. Você escolhe o nome público, pode usar um pseudônimo ou publicar como anônimo.",
-      "Menores de 18 anos precisam de autorização de um responsável para publicar. Você pode pedir correção ou remoção do seu relato a qualquer momento em \"Meus relatos\"; ao pedir remoção, o relato sai do site na hora.",
+      "Menores de 18 anos só publicam com a autorização de um responsável, que recebe o relato por e-mail, lê e responde. Você pode pedir correção ou remoção do seu relato a qualquer momento em \"Meus relatos\"; ao pedir remoção, o relato sai do site na hora.",
       "As reflexões da Pausa para sentir ficam guardadas na sua conta, visíveis só para você. Elas não são publicadas, não vão para mentores nem para sua equipe, e você pode apagá-las quando quiser.",
     ],
   },

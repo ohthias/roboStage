@@ -102,6 +102,32 @@ export const eetStories = pgTable(
   ],
 );
 
+/**
+ * Pedido de autorização enviado por e-mail ao responsável por um menor. O link
+ * leva um código de uso pessoal; aqui fica só o hash dele. A resposta do
+ * responsável é o que preenche `eet_stories.guardian_consent_at`.
+ */
+export const eetGuardianRequests = pgTable(
+  "eet_guardian_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storyId: uuid("story_id").notNull(),
+    guardianName: text("guardian_name").notNull(),
+    guardianEmail: text("guardian_email").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Null = aguardando. */
+    decision: text("decision").$type<"approved" | "declined" | "revoked">(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("eet_guardian_requests_token_unique").on(table.tokenHash),
+    index("eet_guardian_requests_story_idx").on(table.storyId),
+    foreignKey({ columns: [table.storyId], foreignColumns: [eetStories.id], name: "eet_guardian_requests_story_id_fkey" }).onDelete("cascade"),
+  ],
+);
+
 /** Histórico de um relato (envio, análise, edição, publicação…), para a moderação. */
 export const eetStoryEvents = pgTable(
   "eet_story_events",

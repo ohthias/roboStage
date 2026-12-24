@@ -597,7 +597,16 @@ export async function listEventsForCard() {
     .orderBy(calendarEvents.startAt);
 }
 
-export async function getCardLinks(cardId: string) {
+export async function getCardLinks(boardId: string, cardId: string) {
+  await requireBoardInScope(requireUuid(boardId, "quadro"));
+  requireUuid(cardId, "card");
+  // O card precisa ser deste quadro: só o id dele não prova que a pessoa pode vê-lo.
+  const [card] = await db
+    .select({ id: boardCards.id })
+    .from(boardCards)
+    .where(and(eq(boardCards.id, cardId), eq(boardCards.boardId, boardId)))
+    .limit(1);
+  if (!card) throw new ValidationError("Card não encontrado.");
   const [linkedDocuments, linkedEvents] = await Promise.all([
     db
       .select({ id: documents.id, title: documents.title, icon: documents.icon })

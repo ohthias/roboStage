@@ -8,6 +8,8 @@ import { runAction, type ActionResult } from "@/lib/action-result";
 import { deleteObject, headObject, isR2Configured, presignUpload } from "@/lib/r2";
 import { ValidationError } from "@/features/stagebook/lib/validation";
 import { requireUser, EetAccessError } from "../lib/access";
+import { requestGuardianConsent } from "../lib/guardian.server";
+import { isDeclaredMinor } from "@/features/account/lib/age.server";
 import { coverUrl } from "../lib/queries";
 import { EET_BASE, eetHref } from "../lib/content";
 import {
@@ -117,6 +119,8 @@ export async function submitStory(id: string | null, raw: unknown): Promise<Acti
   return runAction(async () => {
     const userId = await requireUser();
     const input = normalizeStoryInput(raw);
+    // Conta de menor é de menor, mesmo com a chave desligada no formulário.
+    if (await isDeclaredMinor(userId)) input.isMinor = true;
 
     let hasCover = false;
     if (id) hasCover = Boolean((await loadOwn(userId, id)).coverKey);
@@ -124,6 +128,8 @@ export async function submitStory(id: string | null, raw: unknown): Promise<Acti
     if (hasErrors(errors)) return { fieldErrors: errors };
 
     const saved = await upsertDraft(userId, id, input);
+    // Antes de sair do rascunho: se o e-mail não puder ser enviado, nada é enviado.
+    if (input.isMinor) await requestGuardianConsent(userId, saved.id, input);
     const now = new Date();
     const [row] = await db
       .update(eetStories)
@@ -131,7 +137,8 @@ export async function submitStory(id: string | null, raw: unknown): Promise<Acti
         status: "pending",
         submittedAt: now,
         consentAt: now,
-        guardianConsentAt: input.isMinor ? now : null,
+        // Quem preenche é o responsável, pelo link (lib/guardian.server.ts).
+        guardianConsentAt: null,
         rejectionReason: null,
         updatedAt: now,
       })
@@ -159,7 +166,7 @@ export async function withdrawStory(id: string): Promise<ActionResult> {
     if (!AUTHOR_CAN.withdraw(row.status)) throw new ValidationError("A moderação já começou a ler este relato. Peça uma correção, se precisar.");
     await db
       .update(eetStories)
-      .set({ status: "draft", submittedAt: null, consentAt: null, updatedAt: new Date() })
+      .set({ status: "draft", submittedAt: null, consentAt: null, guardianConsentAt: null, updatedAt: new Date() })
       .where(and(eq(eetStories.id, row.id), eq(eetStories.status, "pending")));
     await db.insert(eetStoryEvents).values({ storyId: row.id, actorId: userId, action: "withdrawn", fromStatus: "pending", toStatus: "draft" });
     revalidateAuthorViews();

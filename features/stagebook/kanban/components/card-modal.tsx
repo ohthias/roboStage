@@ -81,11 +81,11 @@ function useCardModalController({
   useEffect(() => {
     listPagesForCard().then(setAvailablePages);
     listEventsForCard().then(setAvailableEvents);
-    getCardLinks(card.id).then((links) => {
+    getCardLinks(boardId, card.id).then((links) => {
       setLinkedPageIds(links.documents.map((d) => d.id));
       setLinkedEventIds(links.events.map((e) => e.id));
     });
-  }, [card.id]);
+  }, [boardId, card.id]);
 
   function run(fn: () => Promise<void>) {
     setError(null);

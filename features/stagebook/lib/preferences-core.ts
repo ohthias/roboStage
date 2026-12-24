@@ -19,6 +19,7 @@ export async function getPreferencesFor(userId: string): Promise<UserPreferences
       sidebarExpanded: userPreferences.sidebarExpanded,
       allowTeamInvites: userPreferences.allowTeamInvites,
       showliveEnabled: userPreferences.showliveEnabled,
+      emailProductUpdates: userPreferences.emailProductUpdates,
     })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId))

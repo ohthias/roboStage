@@ -1,7 +1,23 @@
 import type { NextConfig } from "next";
 import pkg from "./package.json";
+import { securityHeaders } from "./lib/security/headers";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // `tests/security-headers.test.ts` confere que esta ligação continua aqui.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders({
+          publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+          ldrawLibraryUrl: process.env.NEXT_PUBLIC_LDRAW_LIBRARY_URL,
+          dev: process.env.NODE_ENV === "development",
+          preview: process.env.VERCEL_ENV === "preview",
+        }),
+      },
+    ];
+  },
   // Versão para o rodapé sem importar o package.json num componente: quando o
   // Footer entra num bundle de cliente, o arquivo inteiro (lista de
   // dependências) ia junto para o navegador.

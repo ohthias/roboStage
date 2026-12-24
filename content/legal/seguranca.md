@@ -1,6 +1,6 @@
 # Central de Segurança e Transparência
 
-**Última atualização: 20 de dezembro de 2026**
+**Última atualização: 24 de dezembro de 2026**
 
 A Central de Segurança e Transparência será o lugar em que você vê e controla a segurança, a privacidade, o histórico e as autorizações da sua conta no **RoboStage**.
 
@@ -25,11 +25,11 @@ Estas proteções já estão na plataforma:
 * **Autoria registrada.** Execuções de testes, versões e conclusões guardam quem as registrou. As equipes têm histórico de atividades.
 * **Resultados que não são reescritos.** Cada execução do LabTest guarda a versão do experimento em uso. Mudar o robô não altera resultados antigos.
 * **Placar calculado pela plataforma.** No modo Competitivo do LabTest, a pontuação é recalculada no servidor a partir das regras da temporada.
-* **Proteção nos relatos do Faz Parte.** Todo relato passa por moderação. Relatos de menores de 18 anos exigem o nome e a autorização do responsável a cada envio. Você pode publicar como anônimo e pedir a retirada a qualquer momento.
+* **Proteção nos relatos do Faz Parte.** Todo relato passa por moderação. Relatos de menores de 18 anos só são publicados depois que o responsável lê e autoriza por um link enviado ao e-mail dele. Você pode publicar como anônimo e pedir a retirada a qualquer momento.
 * **Controle sobre convites e e-mails.** Nas configurações, você pode impedir que outras pessoas o adicionem a equipes, escolher se quer receber e-mails de novidades e silenciar notificações.
 * **Arquivos protegidos.** Arquivos enviados são acessados por links temporários.
 * **Limites contra abuso.** Consultas públicas e códigos de acesso de eventos têm limite de tentativas.
-* **Pedidos sobre seus dados.** Você pode pedir cópia, correção ou exclusão dos seus dados pessoais pelo contato oficial.
+* **Pedidos sobre seus dados.** Em Configurações → Dados, você baixa uma cópia dos seus dados, limpa o espaço pessoal ou exclui a conta. O que ficar nas equipes aparece como "Desconhecido".
 
 ## 3. O que está em construção
 
@@ -66,7 +66,7 @@ Verificações automáticas vão identificar registros fora do padrão, como uma
 
 ### 3.5. Configurações protetivas para menores
 
-O cadastro vai identificar a faixa de idade de forma proporcional, sem pedir documentos de todos. Contas de menores terão configurações de privacidade mais restritivas por padrão e orientações adequadas à idade.
+O cadastro já pergunta a faixa de idade, e contas de menores começam com convites desligados e sem e-mails de novidades. Falta conferir a idade de forma proporcional e ampliar as configurações protetivas.
 
 ## 4. Nossos compromissos
 

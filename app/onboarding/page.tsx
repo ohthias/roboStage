@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { leagues, userLeagueInterests, userPreferences, users } from "@/db/schema";
 import { AnimatedBackground } from "@/features/home/components/shared";
 import { OnboardingForm, type OnboardingInitial } from "@/features/onboarding/components/onboarding-form";
+import { isAgeBand } from "@/features/account/lib/age";
 import { missingOnboardingFields } from "@/features/onboarding/lib/completeness";
 import "@/features/home/components/home.css";
 
@@ -37,6 +38,8 @@ export default async function OnboardingPage() {
     onboardingCompletedAt: dbUser?.onboardingCompletedAt,
     leagues: interests,
     hasPreferences: Boolean(prefs),
+    ageBand: dbUser?.ageBand,
+    legalVersion: dbUser?.legalVersion,
   });
   if (missing.length === 0) redirect("/dashboard");
 
@@ -55,6 +58,7 @@ export default async function OnboardingPage() {
     email: dbUser?.email ?? clerkUser?.emailAddresses[0]?.emailAddress ?? "",
     avatarUrl: dbUser?.avatarUrl ?? clerkUser?.imageUrl ?? null,
     personaType: dbUser?.personaType ?? null,
+    ageBand: isAgeBand(dbUser?.ageBand) ? dbUser.ageBand : null,
     allowTeamInvites: prefs?.allowTeamInvites ?? true,
     emailProductUpdates: prefs?.emailProductUpdates ?? false,
     selections: Object.fromEntries(

@@ -17,6 +17,7 @@ export const STORY_LIMITS = {
   season: 40,
   coverAlt: 200,
   guardianName: 120,
+  guardianEmail: 200,
   rejectionReason: 1000,
   moderatorNote: 2000,
   requestMessage: 1500,
@@ -103,7 +104,8 @@ export type StoryInput = {
   coverAlt: string;
   isMinor: boolean;
   guardianName: string;
-  guardianConsent: boolean;
+  /** Para onde vai o pedido de autorização. Não fica no relato. */
+  guardianEmail: string;
   consent: boolean;
   thirdPartyAck: boolean;
 };
@@ -122,7 +124,7 @@ export const EMPTY_STORY: StoryInput = {
   coverAlt: "",
   isMinor: false,
   guardianName: "",
-  guardianConsent: false,
+  guardianEmail: "",
   consent: false,
   thirdPartyAck: false,
 };
@@ -151,7 +153,7 @@ export function normalizeStoryInput(raw: unknown): StoryInput {
     coverAlt: line(r.coverAlt, STORY_LIMITS.coverAlt),
     isMinor: r.isMinor === true,
     guardianName: line(r.guardianName, STORY_LIMITS.guardianName),
-    guardianConsent: r.guardianConsent === true,
+    guardianEmail: line(r.guardianEmail, STORY_LIMITS.guardianEmail).toLowerCase(),
     consent: r.consent === true,
     thirdPartyAck: r.thirdPartyAck === true,
   };
@@ -176,8 +178,8 @@ export function validateSubmission(input: StoryInput, opts: { hasCover: boolean 
   if (!input.theme) e.theme = "Escolha o tema principal da história.";
   if (opts.hasCover && !input.coverAlt) e.coverAlt = "Descreva a imagem em poucas palavras (para quem usa leitor de tela).";
   if (input.isMinor) {
-    if (!input.guardianName) e.guardianName = "Informe o nome do responsável que autorizou.";
-    if (!input.guardianConsent) e.guardianConsent = "Para menores de 18 anos, a autorização do responsável é obrigatória.";
+    if (!input.guardianName) e.guardianName = "Informe o nome do responsável.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.guardianEmail)) e.guardianEmail = "Informe o e-mail do responsável. É para lá que vai o pedido de autorização.";
   }
   if (!input.thirdPartyAck) e.thirdPartyAck = "Confirme que o relato não identifica outras pessoas sem autorização.";
   if (!input.consent) e.consent = "Para publicar, precisamos da sua autorização.";

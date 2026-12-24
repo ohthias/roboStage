@@ -7,7 +7,8 @@ import { creatorScopeWhere, requireCapability, scopeWhere } from "@/features/sta
 import { StagebookAuthError, scopeKey, scopeOwnership, type StagebookScope } from "@/features/stagebook/lib/scope";
 import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
 import { ValidationError, optionalText, requireOneOf } from "@/features/stagebook/lib/validation";
-import { deleteObject, headObject, isR2Configured, presignDownload, presignUpload } from "@/lib/r2";
+import { deleteObject, headObject, isR2Configured, presignUpload } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import { refKey, resourceHref } from "../../shared/resources";
 import { resolveRefs } from "../../shared/lib/resources.server";
 import { createLink, linkScopeWhere, projectMemberIds } from "../../connections/lib/links.server";
@@ -163,7 +164,7 @@ export async function assetUrl(scope: StagebookScope, source: AssetSource, id: s
   requireStorage();
   if (source === "acervo") {
     const row = await requireAsset(scope, id);
-    return { url: await presignDownload(row.objectKey, { fileName: row.fileName }), fileName: row.fileName, contentType: row.contentType };
+    return { url: await createFileLink(row.objectKey, { fileName: row.fileName }), fileName: row.fileName, contentType: row.contentType };
   }
   if (source === "quickbrick-photo") {
     const [row] = await db
@@ -173,7 +174,7 @@ export async function assetUrl(scope: StagebookScope, source: AssetSource, id: s
       .where(and(eq(quickbrickPhotos.id, id), creatorScopeWhere(scope, { userId: quickbrickNotebooks.userId, teamId: quickbrickNotebooks.teamId })))
       .limit(1);
     if (!row) throw new StagebookAuthError("Arquivo não encontrado neste espaço.");
-    return { url: await presignDownload(row.key, { fileName: row.fileName }), fileName: row.fileName, contentType: row.contentType };
+    return { url: await createFileLink(row.key, { fileName: row.fileName }), fileName: row.fileName, contentType: row.contentType };
   }
   const [nb] = await db
     .select({ key: quickbrickNotebooks.studioKey, fileName: quickbrickNotebooks.studioFileName })
@@ -181,7 +182,7 @@ export async function assetUrl(scope: StagebookScope, source: AssetSource, id: s
     .where(and(eq(quickbrickNotebooks.id, id), creatorScopeWhere(scope, { userId: quickbrickNotebooks.userId, teamId: quickbrickNotebooks.teamId })))
     .limit(1);
   if (!nb?.key || !nb.fileName) throw new StagebookAuthError("Arquivo não encontrado neste espaço.");
-  return { url: await presignDownload(nb.key, { fileName: nb.fileName }), fileName: nb.fileName, contentType: "application/octet-stream" };
+  return { url: await createFileLink(nb.key, { fileName: nb.fileName }), fileName: nb.fileName, contentType: "application/octet-stream" };
 }
 
 export type AcervoFilters = { q?: string; category?: AssetCategory; season?: string; project?: string; source?: AssetSource };

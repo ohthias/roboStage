@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -90,7 +91,7 @@ export async function listRecentStories(limit = 3): Promise<PublicStoryCard[]> {
   try {
     return (await listPublishedStories({ pageSize: limit })).items;
   } catch (error) {
-    console.error("[eet] relatos recentes indisponíveis:", error);
+    console.error("[eet] relatos recentes indisponíveis:", describeError(error));
     return [];
   }
 }
@@ -108,7 +109,7 @@ export async function listStoriesByThemes(themes: readonly string[], limit = 3):
       .limit(limit);
     return rows.map(toCard);
   } catch (error) {
-    console.error("[eet] relatos por tema indisponíveis:", error);
+    console.error("[eet] relatos por tema indisponíveis:", describeError(error));
     return [];
   }
 }

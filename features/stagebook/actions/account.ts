@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { describeError } from "@/lib/security/log";
 import { and, eq, isNull } from "drizzle-orm";
 import { clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/db/client";
@@ -16,12 +17,10 @@ import {
   teams,
   tests,
   thinklab,
-  userPreferences,
   users,
 } from "@/db/schema";
 import { requireAuthenticatedUser } from "../lib/scope";
 import { eraseUser, previewTeamsAfterErasure, type TeamFate } from "../lib/account-erasure";
-import { AGE_BANDS, isMinorBand, type AgeBand } from "@/features/account/lib/age";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { PERSONA_META, PERSONA_TYPES, type PersonaType } from "../lib/persona";
 import { ValidationError, requireOneOf } from "../lib/validation";
@@ -77,23 +76,6 @@ export async function updatePersonaType(persona: PersonaType): Promise<ActionRes
     }
 
     await db.update(users).set({ personaType: next, updatedAt: new Date() }).where(eq(users.id, userId));
-    refresh();
-    return next;
-  });
-}
-
-/** Corrige a faixa de idade. Virar menor desliga convites e e-mails de novidades. */
-export async function updateAgeBand(band: AgeBand): Promise<ActionResult<AgeBand>> {
-  return runAction(async () => {
-    const userId = await requireAuthenticatedUser();
-    const next = requireOneOf(band, AGE_BANDS, "Faixa de idade");
-    await db.update(users).set({ ageBand: next, updatedAt: new Date() }).where(eq(users.id, userId));
-    if (isMinorBand(next)) {
-      await db
-        .update(userPreferences)
-        .set({ allowTeamInvites: false, emailProductUpdates: false, updatedAt: new Date() })
-        .where(eq(userPreferences.userId, userId));
-    }
     refresh();
     return next;
   });
@@ -226,13 +208,13 @@ export async function deleteMyAccount(confirmation: string): Promise<ActionResul
     const client = await clerkClient();
     for (const organizationId of deletedTeamOrgs) {
       await client.organizations.deleteOrganization(organizationId).catch((error: unknown) => {
-        console.error("[conta] Organização vazia não foi removida do Clerk:", error instanceof Error ? error.message : typeof error);
+        console.error("[conta] Organização vazia não foi removida do Clerk:", describeError(error));
       });
     }
     try {
       await client.users.deleteUser(userId);
     } catch (error) {
-      console.error("[conta] login não foi removido do Clerk:", error instanceof Error ? error.message : typeof error);
+      console.error("[conta] login não foi removido do Clerk:", describeError(error));
       throw new ValidationError("Seus dados foram apagados, mas o login ainda não. Tente excluir de novo em alguns minutos.");
     }
   });

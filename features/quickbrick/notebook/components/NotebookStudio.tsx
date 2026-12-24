@@ -321,11 +321,6 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     }
   };
 
-  const getStudioUrl = useCallback(async () => {
-    const res = await getStudioFileUrl(notebook.id);
-    if (!res.ok) throw new Error(res.error);
-    return res.data.url;
-  }, [notebook.id]);
 
   const downloadStudio = async () => {
     const res = await getStudioFileUrl(notebook.id);
@@ -769,7 +764,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
                   <StudioViewer
                     key={viewerKey}
                     ref={viewerRef}
-                    getUrl={getStudioUrl}
+                    notebookId={notebook.id}
                     autoRotate={autoRotate}
                     showEdges={showEdges}
                   />

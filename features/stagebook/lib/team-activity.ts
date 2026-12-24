@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -97,6 +98,6 @@ export async function recordTeamActivity(input: RecordTeamActivityInput): Promis
       updatedAt: now,
     });
   } catch (error) {
-    console.error("[stagebook] falha ao registrar atividade da equipe:", error);
+    console.error("[stagebook] falha ao registrar atividade da equipe:", describeError(error));
   }
 }

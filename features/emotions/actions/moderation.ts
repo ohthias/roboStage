@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { describeError } from "@/lib/security/log";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { eetStories, eetStoryEvents, eetStoryRequests } from "@/db/schema";
@@ -46,7 +47,7 @@ function refresh(id: string, slug?: string | null) {
 
 const notifyAuthor = (authorId: string, title: string, message: string) =>
   notifyUsers([authorId], { type: "eet_story", title, message, data: { href: eetHref.myStories } }).catch((error) =>
-    console.error("[eet] aviso à pessoa autora falhou:", error),
+    console.error("[eet] aviso à pessoa autora falhou:", describeError(error)),
   );
 
 export async function moderateStory(

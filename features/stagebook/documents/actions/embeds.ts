@@ -18,7 +18,8 @@ import {
 } from "@/db/schema";
 import { thinklab } from "@/db/schema/thinklab";
 import { quickbrickDiagrams, quickbrickNotebooks, quickbrickPhotos } from "@/db/schema/quickbrick";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import { summarizeDiagram } from "@/features/quickbrick/notebook/lib/notebook";
 import { tests } from "@/db/schema/labtest";
 import {
@@ -303,7 +304,7 @@ function notebookScope(scope: StagebookScope) {
 
 /** URL temporária (1h) da foto no R2 — o arquivo nunca fica público. */
 async function photoUrl(objectKey: string) {
-  return isR2Configured() ? presignDownload(objectKey, { expiresIn: 3600 }) : "";
+  return isR2Configured() ? createFileLink(objectKey, { expiresIn: 3600 }) : "";
 }
 
 export async function listEmbeddableQuickbrickPhotos(): Promise<QuickbrickPhotoPickerItem[]> {

@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { describeError } from "@/lib/security/log";
 
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import type { League } from "@/types/league";
@@ -89,7 +90,7 @@ export const getCompetitionDocs = cache(async (competicao: Competicao): Promise<
   try {
     raw = await readRawDocs(competicao);
   } catch (err) {
-    console.error(`Erro ao carregar data/docs/${competicao}.json:`, err);
+    console.error(`Erro ao carregar data/docs/${competicao}.json:`, describeError(err));
     return [];
   }
 

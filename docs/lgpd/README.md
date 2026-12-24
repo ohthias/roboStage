@@ -4,7 +4,13 @@ Documentos internos. Rascunho técnico: revise com um advogado antes de tratar c
 
 - [registro-tratamento.md](registro-tratamento.md): que dados existem, para quê e por quanto tempo (art. 37).
 - [plano-incidente.md](plano-incidente.md): o que fazer se vazar algo (art. 48).
+- [chaves.md](chaves.md): onde fica cada chave e como trocar.
 - [impacto-faz-parte.md](impacto-faz-parte.md): riscos do Faz Parte e do uso por menores (art. 38).
+
+## Corrigir a faixa de idade de alguém
+
+Não existe tela para isso, de propósito. Depois de confirmar o pedido (de menor: com o responsável), rode no Neon:
+`UPDATE users SET age_band = '18_plus' WHERE id = 'user_…';` (valores: `under_12`, `12_17`, `18_plus`). Anote data e motivo.
 
 ## Falta decidir
 

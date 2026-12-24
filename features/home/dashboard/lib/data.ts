@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
@@ -519,7 +520,7 @@ async function getTestPerformance(testScope: ReturnType<typeof creatorScopeWhere
         };
       });
   } catch (error) {
-    console.error("[dashboard] desempenho por teste", error);
+    console.error("[dashboard] desempenho por teste", describeError(error));
     return [];
   }
 }

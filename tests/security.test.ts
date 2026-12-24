@@ -1,11 +1,18 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import ts from "typescript";
-import { beforeAll, describe, expect, it } from "vitest";
+import * as zip from "@zip.js/zip.js";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/db/client";
 import { boardCardDocuments, boardCards, boardColumns, boards, documents, eetGuardianRequests, notifications, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { contentSecurityPolicy, securityHeaders } from "@/lib/security/headers";
+import { contentSecurityPolicy, FILE_CSP, FILE_ROUTES, securityHeaders } from "@/lib/security/headers";
+import { createFileLink } from "@/lib/security/file-links";
+import { describeError, maskSecrets } from "@/lib/security/log";
+import { GET as fileRoute } from "@/app/api/arquivos/[token]/route";
+import { readStudioModel } from "@/features/quickbrick/notebook/lib/studio-model.server";
 import { bearerMatches, serverSalt } from "@/lib/security/secrets";
 import { getCardLinks } from "@/features/stagebook/kanban/actions/board";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
@@ -16,6 +23,13 @@ import { requiresAuth } from "@/features/leagues/shared/lib/routes";
 import nextConfig from "@/next.config";
 import { actAs } from "./helpers/context";
 import { applySchema, createTeam, createUser } from "./helpers/db";
+
+const r2 = vi.hoisted(() => ({ type: "image/png" }));
+vi.mock("@/lib/r2", () => ({
+  isR2Configured: () => true,
+  fetchObject: async (_key: string, range: string | null) =>
+    new Response(range ? "ab" : "abcde", { status: range ? 206 : 200, headers: { "content-type": r2.type, ...(range ? { "content-range": "bytes 0-1/5" } : {}) } }),
+}));
 
 beforeAll(applySchema);
 
@@ -102,6 +116,20 @@ describe("cabeçalhos", () => {
     const names = all?.headers.map((h) => h.key);
     for (const { key } of securityHeaders({})) expect(names).toContain(key);
   });
+  it("arquivos de pessoas têm regra própria, sem script, depois da geral", async () => {
+    const rules = await nextConfig.headers!();
+    const general = rules.findIndex((r) => r.source === "/:path*");
+    for (const source of FILE_ROUTES) {
+      const i = rules.findIndex((r) => r.source === source);
+      expect(i).toBeGreaterThan(general);
+      expect(rules[i].headers).toContainEqual({ key: "Content-Security-Policy", value: FILE_CSP });
+    }
+    // Toda rota que usa fileResponse (direto ou pela capa) está na lista.
+    const routes = [...sources("app/api")].filter((f) => /fileResponse\(|serveStoryCover\(/.test(readFileSync(f, "utf8")));
+    const prefixes = FILE_ROUTES.map((r) => `app${r.replace("/:path*", "/")}`);
+    expect(routes.filter((f) => !prefixes.some((p) => f.startsWith(p)))).toEqual([]);
+    expect(FILE_CSP).not.toMatch(/script-src/);
+  });
   it("a CSP libera só o que o site usa", () => {
     const csp = contentSecurityPolicy({ publishableKey: `pk_live_${Buffer.from("clerk.robostage.com.br$").toString("base64")}` });
     expect(csp).toContain("https://clerk.robostage.com.br");
@@ -176,5 +204,101 @@ describe("prazos de guarda", () => {
     expect(await applyRetention()).toMatchObject({ notificacoes: 1 });
     expect((await db.select().from(notifications).where(eq(notifications.userId, "r_ana"))).map((n) => n.title)).toEqual(["nova"]);
     expect(await db.select().from(eetGuardianRequests)).toHaveLength(0);
+  });
+});
+
+/* ------------------------------------------------ chaves fora do navegador */
+
+describe("chaves", () => {
+  it("variável secreta só é lida em arquivo de servidor", () => {
+    const bad: string[] = [];
+    for (const file of ["app", "features", "lib", "components", "db", "hooks"].filter((d) => existsSync(d)).flatMap((d) => [...sources(d)])) {
+      const text = readFileSync(file, "utf8");
+      const secret = [...text.matchAll(/process\.env\.([A-Z0-9_]+)/g)].some(([, n]) => !n.startsWith("NEXT_PUBLIC_") && !["NODE_ENV", "VERCEL_ENV"].includes(n));
+      if (secret && !/^import "server-only";/m.test(text) && !/^"use server";/m.test(text) && !/^app\/.*route\.ts$/.test(file)) bad.push(file);
+    }
+    expect(bad).toEqual([]);
+  });
+  it("variável pública nova passa por aqui antes", () => {
+    const names = new Set<string>();
+    for (const d of ["app", "features", "lib", "components", "db"]) for (const f of sources(d)) for (const [n] of readFileSync(f, "utf8").matchAll(/NEXT_PUBLIC_[A-Z0-9_]+/g)) names.add(n);
+    names.delete("NEXT_PUBLIC_");
+    expect([...names].sort()).toEqual(["NEXT_PUBLIC_APP_VERSION", "NEXT_PUBLIC_LDRAW_LIBRARY_URL", "NEXT_PUBLIC_SHOWLIVE_URL"]);
+  });
+  it("os registros não levam dados da consulta nem senhas", () => {
+    const e = new Error('Failed query: select 1 where email = $1\nparams: ana@x.com', { cause: new Error("value too long") });
+    expect(describeError(e)).toBe("Error: value too long");
+    const masked = maskSecrets("postgresql://dono:senha123@ep.neon.tech/db ana@escola.com X-Amz-Credential=AKID%2F2026&x=1 sk_live_abcdefghij");
+    for (const leak of ["senha123", "ana@escola", "AKID", "abcdefghij"]) expect(masked).not.toContain(leak);
+  });
+  it("o conferidor do build acha um segredo e não o imprime", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "rs-"));
+    mkdirSync(path.join(dir, "static"));
+    const run = (env = {}) => spawnSync("node", ["scripts/check-client-secrets.mjs", dir], { encoding: "utf8", env: { PATH: process.env.PATH, ...env } as unknown as NodeJS.ProcessEnv });
+    writeFileSync(path.join(dir, "static", "a.js"), 'const a="tudo certo", b="pk_live_abc"');
+    expect(run({ CRON_SECRET: "valor-secreto-1" }).status).toBe(0);
+    writeFileSync(path.join(dir, "static", "b.js"), 'x="valor-secreto-1"');
+    const r = run({ CRON_SECRET: "valor-secreto-1" });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("CRON_SECRET");
+    expect(r.stderr).not.toContain("valor-secreto-1");
+    writeFileSync(path.join(dir, "static", "b.js"), `x="sk_live_${"a".repeat(24)}"`);
+    expect(run().status).toBe(1);
+  });
+});
+
+describe("links de arquivo", () => {
+  const get = (url: string, headers = {}) =>
+    fileRoute(new Request(`https://x.test${url}`, { headers }), { params: Promise.resolve({ token: url.split("/").pop()! }) });
+
+  it("não mostra nada do armazenamento, e só abre para quem pediu", async () => {
+    actAs("f_ana");
+    const url = await createFileLink("engrena/personal/segredo.png", { fileName: "robô.png" });
+    expect(url).toMatch(/^\/api\/arquivos\/[\w-]+$/);
+    expect(Buffer.from(url.split("/").pop()!, "base64url").toString("latin1")).not.toContain("segredo");
+
+    r2.type = "image/png";
+    const ok = await get(url);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-disposition")).toContain("filename*=UTF-8''rob%C3%B4.png");
+    expect(ok.headers.get("content-security-policy")).toBe(FILE_CSP);
+
+    actAs("f_outra");
+    expect((await get(url)).status).toBe(404);
+    actAs(null);
+    expect((await get(url)).status).toBe(401);
+    await expect(createFileLink("x")).rejects.toThrow("sem sessão");
+  });
+  it("recusa link vencido ou adulterado", async () => {
+    actAs("f_ana");
+    expect((await get(await createFileLink("a.png", { expiresIn: -1 }))).status).toBe(404);
+    const good = await createFileLink("a.png");
+    const token = good.split("/").pop()!;
+    const flipped = token.slice(0, 50) + (token[50] === "A" ? "B" : "A") + token.slice(51);
+    expect((await get(`/api/arquivos/${flipped}`)).status).toBe(404);
+  });
+  it("HTML enviado por alguém vira download; vídeo aceita trechos", async () => {
+    actAs("f_ana");
+    r2.type = "text/html";
+    const html = await get(await createFileLink("a.html"));
+    expect(html.headers.get("content-type")).toBe("application/octet-stream");
+    expect(html.headers.get("content-disposition")).toMatch(/^attachment/);
+    r2.type = "video/mp4";
+    const part = await get(await createFileLink("a.mp4"), { range: "bytes=0-1" });
+    expect(part.status).toBe(206);
+    expect(part.headers.get("content-range")).toBe("bytes 0-1/5");
+  });
+});
+
+describe("arquivo do Studio", () => {
+  it("abre no servidor com a senha, sem mandá-la ao navegador", async () => {
+    const w = new zip.ZipWriter(new zip.BlobWriter(), { password: "senha-studio", zipCrypto: true, useWebWorkers: false });
+    await w.add("model.ldr", new zip.TextReader("0 Robo\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat"));
+    const io = await w.close();
+    process.env.STUDIO_ZIP_PASSWORD = "senha-studio";
+    expect(await readStudioModel(io)).toMatchObject({ text: expect.stringContaining("3001.dat"), thumbnail: null });
+    process.env.STUDIO_ZIP_PASSWORD = "errada";
+    await expect(readStudioModel(io)).rejects.toThrow();
+    delete process.env.STUDIO_ZIP_PASSWORD;
   });
 });

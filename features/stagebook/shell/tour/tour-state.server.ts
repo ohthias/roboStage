@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -20,7 +21,7 @@ export async function getDashboardTourSeenVersion(userId: string): Promise<strin
       .limit(1);
     return row?.version ?? null;
   } catch (error) {
-    console.error("[tour] não foi possível ler dashboard_tour_version:", error);
+    console.error("[tour] não foi possível ler dashboard_tour_version:", describeError(error));
     return DASHBOARD_TOUR_VERSION;
   }
 }

@@ -3,7 +3,8 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { eetStories } from "@/db/schema";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { fileResponse } from "@/lib/file-response";
+import { isR2Configured } from "@/lib/r2";
 import { isModerator, sessionUserId } from "./access";
 
 /**
@@ -12,8 +13,9 @@ import { isModerator, sessionUserId } from "./access";
  * - a pessoa autora, sempre (prévia no formulário);
  * - a moderação, para relatos enviados (nunca rascunhos).
  */
-export async function serveStoryCover(id: string): Promise<{ url: string; public: boolean } | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !isR2Configured()) return null;
+export async function serveStoryCover(req: Request, id: string): Promise<Response> {
+  const notFound = () => new Response(null, { status: 404 });
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !isR2Configured()) return notFound();
   const [row] = await db
     .select({
       coverKey: eetStories.coverKey,
@@ -24,13 +26,13 @@ export async function serveStoryCover(id: string): Promise<{ url: string; public
     .from(eetStories)
     .where(eq(eetStories.id, id))
     .limit(1);
-  if (!row?.coverKey) return null;
+  if (!row?.coverKey) return notFound();
 
   const isPublic = row.status === "published" && !row.removalRequestedAt;
   if (!isPublic) {
     const userId = await sessionUserId();
     const allowed = userId === row.authorId || (row.status !== "draft" && (await isModerator(userId)));
-    if (!allowed) return null;
+    if (!allowed) return notFound();
   }
-  return { url: await presignDownload(row.coverKey, { expiresIn: 3600 }), public: isPublic };
+  return fileResponse(req, row.coverKey, { cacheControl: isPublic ? "public, max-age=600" : "private, no-store" });
 }

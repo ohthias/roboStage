@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { describeError } from "@/lib/security/log";
 
 import { getAllLegalDocuments } from "@/features/institutional/lib/legal";
 import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
@@ -109,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 /** Faz Parte: temas, textos curtos e relatos publicados. */
 async function emotionsEntries(): Promise<Entry[]> {
   const stories = await listPublishedSlugs().catch((error) => {
-    console.error("[sitemap] relatos indisponíveis:", error);
+    console.error("[sitemap] relatos indisponíveis:", describeError(error));
     return [];
   });
   return [

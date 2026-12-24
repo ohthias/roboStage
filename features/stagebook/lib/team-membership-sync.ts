@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { and, eq, inArray } from "drizzle-orm";
 import { clerkClient } from "@clerk/nextjs/server";
@@ -87,7 +88,7 @@ export async function syncClerkMembershipsFor(userId: string): Promise<string[]>
     }
     return joinedTeams;
   } catch (error) {
-    console.error("[stagebook] falha ao sincronizar memberships do Clerk:", error);
+    console.error("[stagebook] falha ao sincronizar memberships do Clerk:", describeError(error));
     return [];
   }
 }

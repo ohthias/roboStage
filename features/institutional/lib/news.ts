@@ -1,3 +1,6 @@
+import "server-only";
+import { describeError } from "@/lib/security/log";
+
 /**
  * Notícias do RoboStage.
  *
@@ -136,7 +139,7 @@ async function queryNews(params: Record<string, string>): Promise<NewsRow[]> {
     }
     return (await res.json()) as NewsRow[];
   } catch (err) {
-    console.error("[news] Falha ao buscar notícias no Supabase:", err);
+    console.error("[news] Falha ao buscar notícias no Supabase:", describeError(err));
     return [];
   }
 }

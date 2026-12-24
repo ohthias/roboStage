@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { describeError } from "@/lib/security/log";
 import { db } from "@/db/client";
 import { eetStoryEvents, eetStoryRequests } from "@/db/schema";
 import { runAction, type ActionResult } from "@/lib/action-result";
@@ -29,7 +30,7 @@ export async function answerGuardianRequest(token: string, decision: GuardianDec
     }
     const [title, message] = NOTICE[action];
     await notifyUsers([story.authorId], { type: "eet_story", title, message, data: { href: eetHref.myStories } }).catch((error) =>
-      console.error("[eet] aviso à pessoa autora falhou:", error instanceof Error ? error.message : typeof error),
+      console.error("[eet] aviso à pessoa autora falhou:", describeError(error)),
     );
     revalidatePath(EET_BASE);
     revalidatePath(eetHref.stories);

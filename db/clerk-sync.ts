@@ -1,3 +1,6 @@
+import "server-only";
+import { describeError } from "@/lib/security/log";
+
 import { Webhook } from "svix";
 import { headers } from "next/headers";
 import { clerkClient } from "@clerk/nextjs/server";
@@ -14,7 +17,7 @@ async function removeEmptyOrganizations(ids: string[]) {
   const client = await clerkClient();
   for (const organizationId of ids) {
     await client.organizations.deleteOrganization(organizationId).catch((error: unknown) => {
-      console.error("[clerk] Organização vazia não foi removida:", error instanceof Error ? error.message : typeof error);
+      console.error("[clerk] Organização vazia não foi removida:", describeError(error));
     });
   }
 }

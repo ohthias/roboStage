@@ -19,7 +19,8 @@ import {
   type DecisionData,
   type Snippet,
 } from "@/features/stagebook/lib/page-links";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 
 /**
  * Server actions dos blocos novos do editor: blocos sincronizados, ficha do
@@ -260,7 +261,7 @@ async function loadRobotMedia(notebookId: string) {
     db.select({ n: count() }).from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, notebookId)),
   ]);
   const photoUrl = latest && isR2Configured()
-    ? await presignDownload(latest.objectKey, { expiresIn: 3600 })
+    ? await createFileLink(latest.objectKey, { expiresIn: 3600 })
     : null;
   return { latest, photoUrl, versions: versions?.n ?? 0, diagrams: diagrams?.n ?? 0 };
 }

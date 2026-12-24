@@ -22,9 +22,9 @@ import {
   deleteObjects,
   headObject,
   isR2Configured,
-  presignDownload,
   presignUpload,
 } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import {
   COVER_COLORS,
   DIAGRAM_META,
@@ -203,7 +203,7 @@ function toNotebookDTO(
 async function toPhotoDTO(row: typeof quickbrickPhotos.$inferSelect): Promise<NotebookPhotoDTO> {
   return {
     id: row.id,
-    url: isR2Configured() ? await presignDownload(row.objectKey, { fileName: row.fileName }) : "",
+    url: isR2Configured() ? await createFileLink(row.objectKey, { fileName: row.fileName }) : "",
     fileName: row.fileName,
     contentType: row.contentType,
     size: row.size,
@@ -269,7 +269,7 @@ export async function listNotebooks(): Promise<NotebookCardDTO[]> {
         }),
         photoCount: photoCount.get(row.id) ?? 0,
         diagramCount: diagramCount.get(row.id) ?? 0,
-        coverUrl: key && canSign ? await presignDownload(key, { expiresIn: 3600 }) : null,
+        coverUrl: key && canSign ? await createFileLink(key, { expiresIn: 3600 }) : null,
       };
     }),
   );
@@ -625,7 +625,7 @@ export async function getStudioFileUrl(notebookId: string): Promise<ActionResult
     const notebook = await requireNotebook(scope, notebookId);
     if (!notebook.studioKey || !notebook.studioFileName) throw new ValidationError("Nenhum arquivo do Studio enviado.");
     return {
-      url: await presignDownload(notebook.studioKey, { expiresIn: 900, fileName: notebook.studioFileName }),
+      url: await createFileLink(notebook.studioKey, { expiresIn: 900, fileName: notebook.studioFileName }),
       fileName: notebook.studioFileName,
     };
   });

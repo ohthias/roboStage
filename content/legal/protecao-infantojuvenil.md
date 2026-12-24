@@ -34,7 +34,7 @@ Nesta Política, **criança** é quem tem até 12 anos incompletos e **adolescen
 
 ## 3. Idade e cadastro
 
-O cadastro pergunta a **faixa de idade**: menos de 12, de 12 a 17, ou 18 anos ou mais. Não pedimos data de nascimento nem documentos.
+O cadastro pergunta a **faixa de idade**: menos de 12, de 12 a 17, ou 18 anos ou mais. Não pedimos data de nascimento nem documentos. A resposta é dada uma vez e não muda pelas Configurações; correções passam pelo contato oficial.
 
 Para menores de 18 anos:
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { LayoutGrid, List } from "lucide-react";
 import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import { db } from "@/db/client";
 import { engrenaAssets, quickbrickPhotos } from "@/db/schema";
 import { inArray } from "drizzle-orm";
@@ -55,7 +56,7 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
       own.length ? db.select({ id: engrenaAssets.id, key: engrenaAssets.objectKey }).from(engrenaAssets).where(inArray(engrenaAssets.id, own)) : [],
       photos.length ? db.select({ id: quickbrickPhotos.id, key: quickbrickPhotos.objectKey }).from(quickbrickPhotos).where(inArray(quickbrickPhotos.id, photos)) : [],
     ]);
-    await Promise.all([...a, ...p].map(async (r) => thumbs.set(r.id, await presignDownload(r.key, { expiresIn: 1800 }))));
+    await Promise.all([...a, ...p].map(async (r) => thumbs.set(r.id, await createFileLink(r.key, { expiresIn: 1800 }))));
   }
 
   return (

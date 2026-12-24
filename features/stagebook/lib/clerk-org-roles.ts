@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { clerkClient } from "@clerk/nextjs/server";
 import { isClerkAdminRole } from "./clerk-roles";
@@ -60,7 +61,7 @@ async function loadRoleKeys(clerkOrgId: string): Promise<RoleKeys> {
       if (available.length) return pickRoleKeys(available, roleSet.creatorRole?.key, roleSet.defaultRole?.key);
     }
   } catch (error) {
-    console.warn("[stagebook] não foi possível ler o role set da Organização:", error);
+    console.warn("[stagebook] não foi possível ler o role set da Organização:", describeError(error));
   }
 
   // 2) Papéis da instância.
@@ -69,7 +70,7 @@ async function loadRoleKeys(clerkOrgId: string): Promise<RoleKeys> {
     const available = data.map((role) => role.key);
     if (available.length) return pickRoleKeys(available, null, null);
   } catch (error) {
-    console.warn("[stagebook] não foi possível listar os papéis de Organização do Clerk:", error);
+    console.warn("[stagebook] não foi possível listar os papéis de Organização do Clerk:", describeError(error));
   }
 
   return FALLBACK;

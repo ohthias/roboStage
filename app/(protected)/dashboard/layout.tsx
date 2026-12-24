@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { describeError } from "@/lib/security/log";
 import { UserAvatar } from "@clerk/nextjs";
 import {
   NavFooter,
@@ -56,7 +57,7 @@ export default async function DashboardLayout({
   // Leve (só eventos com lembrete) e nunca derruba o painel.
   await resolveStagebookScope()
     .then((s) => deliverDueReminders(s))
-    .catch((error) => console.error("[calendar] lembretes:", error));
+    .catch((error) => console.error("[calendar] lembretes:", describeError(error)));
 
   const [scope, teams, notifications, canCreateTeam, prefs] = await Promise.all(
     [

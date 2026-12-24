@@ -26,13 +26,13 @@ import { eraseTeam, eraseUser, pickHeir, previewTeamsAfterErasure } from "@/feat
 import { DELETED_USER_ID } from "@/features/stagebook/lib/deleted-user";
 import { AUTHOR_COLUMNS, CHILD_CREATOR_COLUMNS, CREATOR_COLUMNS, OWNED_COLUMNS } from "@/features/stagebook/lib/person-columns";
 import { exportUserData } from "@/features/account/lib/export.server";
+import { actAs } from "./helpers/context";
 import { applySchema, createUser } from "./helpers/db";
 
 const removed: string[] = [];
 let storageFails = false;
 vi.mock("@/lib/r2", () => ({
   isR2Configured: () => true,
-  presignDownload: async (key: string) => `https://r2.test/${key}`,
   deleteObjectsStrict: async (keys: string[]) => {
     if (storageFails) throw new Error("R2 fora do ar");
     removed.push(...keys);
@@ -202,6 +202,7 @@ describe("exportUserData", () => {
     await db.insert(documents).values({ teamId: t, title: "Da equipe", createdBy: p, content: { segredo: "texto da equipe" } });
     await db.insert(documents).values({ teamId: t, title: "Do colega", createdBy: q });
     await db.insert(eetStories).values({ authorId: p, title: "R", moderatorNote: "nota interna" });
+    actAs(p);
     const text = JSON.stringify(await exportUserData(p));
     expect(text).toContain("Pessoal");
     expect(text).toContain("Da equipe");

@@ -5,7 +5,9 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import * as s from "@/db/schema";
 import { AUTHOR_COLUMNS, CHILD_CREATOR_COLUMNS, CREATOR_COLUMNS, OWNED_COLUMNS } from "@/features/stagebook/lib/person-columns";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { SITE_URL } from "@/features/leagues/shared/lib/site";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 
 /**
  * Cópia dos dados da pessoa (LGPD, art. 18, II e V). Sai das mesmas listas da
@@ -82,7 +84,7 @@ export async function exportUserData(userId: string) {
           const key = row[field];
           if (typeof key !== "string") continue;
           const name = String(row.fileName ?? row.studioFileName ?? key.split("/").at(-1));
-          files.push({ arquivo: name, link: await presignDownload(key, { fileName: name, expiresIn: 3600 }) });
+          files.push({ arquivo: name, link: SITE_URL + (await createFileLink(key, { fileName: name, expiresIn: 3600 })) });
         }
       }
     }

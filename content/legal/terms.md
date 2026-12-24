@@ -80,7 +80,7 @@ Para manter o serviço gratuito e estável, alguns recursos têm **limites de us
 
 O RoboStage é usado em contextos educacionais e de competições que envolvem crianças e adolescentes.
 
-* O cadastro pergunta a sua faixa de idade. Informe a verdadeira: ela liga as proteções para menores.
+* O cadastro pergunta a sua faixa de idade. Informe a verdadeira: ela liga as proteções para menores e **não pode ser mudada depois** nas Configurações. Para corrigir um erro, fale com o RoboStage.
 * Se você tem menos de 18 anos, use a plataforma com o conhecimento dos seus pais, responsáveis legais ou mentores.
 * Mentores, técnicos e organizadores devem orientar os participantes sobre o uso adequado da plataforma e sobre quais informações podem ser inseridas.
 * Não insira dados de crianças e adolescentes além do necessário para a atividade.

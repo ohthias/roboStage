@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { db } from "@/db/client";
 import { boardCardHistory } from "@/db/schema";
@@ -17,7 +18,7 @@ export async function logCardChange(input: {
   try {
     await db.insert(boardCardHistory).values({ ...input, data: input.data ?? {} });
   } catch (error) {
-    console.error("[kanban] falha ao registrar histórico do card:", error);
+    console.error("[kanban] falha ao registrar histórico do card:", describeError(error));
   }
 }
 

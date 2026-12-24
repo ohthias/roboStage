@@ -124,6 +124,7 @@ export function OnboardingForm({
   const [name, setName] = useState(initial.name);
   const [persona, setPersona] = useState<PersonaValue | null>(initial.personaType);
   const [ageBand, setAgeBand] = useState<AgeBand | null>(initial.ageBand);
+  const ageLocked = initial.ageBand !== null;
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [selections, setSelections] = useState<Record<string, LeagueState>>(initial.selections);
   const [allowTeamInvites, setAllowTeamInvites] = useState(initial.allowTeamInvites);
@@ -133,6 +134,7 @@ export function OnboardingForm({
 
   /** Menor de 18: começa com o mais protegido (sem convites e sem e-mails de novidades). */
   function chooseAge(band: AgeBand) {
+    if (ageLocked) return;
     setAgeBand(band);
     setError(null);
     if (isMinorBand(band)) {
@@ -360,14 +362,17 @@ export function OnboardingForm({
                   <FieldLabel kicker="IDADE" title="Quantos anos você tem?" />
                 </legend>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/60">
-                  Guardamos só a faixa, não a sua data de nascimento. Ela serve para ligar as proteções de menores de idade.
+                  Guardamos só a faixa, não a sua data de nascimento. Ela serve para ligar as proteções de menores de idade.{" "}
+                  <strong className="text-base-content">
+                    {ageLocked ? "Você já respondeu, e a faixa não muda por aqui." : "Confira antes de continuar: depois do cadastro, não dá para mudar."}
+                  </strong>
                 </p>
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
                   {AGE_BANDS.map((band) => (
                     <label
                       key={band}
                       className={`${cardShell} flex cursor-pointer items-start gap-3 p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${
-                        ageBand === band ? "border-base-content bg-base-200" : "hover:border-base-content/40"
+                        ageBand === band ? "border-base-content bg-base-200" : ageLocked ? "cursor-not-allowed opacity-50" : "hover:border-base-content/40"
                       }`}
                     >
                       <input
@@ -375,6 +380,7 @@ export function OnboardingForm({
                         name="age-band"
                         className="radio radio-primary mt-0.5"
                         checked={ageBand === band}
+                        disabled={ageLocked && ageBand !== band}
                         onChange={() => chooseAge(band)}
                       />
                       <span>

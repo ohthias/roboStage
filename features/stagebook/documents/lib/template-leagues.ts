@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { eq } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
@@ -48,7 +49,7 @@ export async function loadTemplateLeagues(scope: StagebookScope): Promise<Templa
     return result;
   } catch (error) {
     unstable_rethrow(error);
-    console.error("[documents] não foi possível carregar as ligas dos modelos", error);
+    console.error("[documents] não foi possível carregar as ligas dos modelos", describeError(error));
     return [];
   }
 }

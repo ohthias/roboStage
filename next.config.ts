@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import pkg from "./package.json";
-import { securityHeaders } from "./lib/security/headers";
+import { FILE_ROUTES, fileHeaders, securityHeaders } from "./lib/security/headers";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
           preview: process.env.VERCEL_ENV === "preview",
         }),
       },
+      // Depois da geral: para o mesmo cabeçalho, vale a última regra.
+      ...FILE_ROUTES.map((source) => ({ source, headers: fileHeaders() })),
     ];
   },
   // Versão para o rodapé sem importar o package.json num componente: quando o

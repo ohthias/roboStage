@@ -223,7 +223,8 @@ Também dá para apagar só o conteúdo do espaço pessoal, sem excluir a conta,
 Você pode, a qualquer momento e de graça:
 
 * **ver e baixar os seus dados:** Configurações → Dados → Baixar meus dados;
-* **corrigir** nome, foto, e-mail e faixa de idade: Configurações;
+* **corrigir** nome, foto e e-mail: Configurações;
+* **corrigir a faixa de idade:** ela é informada uma vez, no cadastro, e não muda pelas telas, para que as proteções de menores não sejam desligadas. Se estiver errada ou você completou 18 anos, peça a correção pelo contato da seção 17;
 * **excluir** a conta ou parte do conteúdo: Configurações → Dados;
 * **retirar um consentimento:** e-mails de novidades em Configurações → Preferências; relatos em Faz Parte → Meus relatos;
 * saber com quem os dados são compartilhados, opor-se a um tratamento ou pedir anonimização, bloqueio ou portabilidade.
@@ -236,7 +237,7 @@ Se não ficar satisfeito com a resposta, você pode reclamar à [ANPD](https://w
 
 O RoboStage é usado por muitas crianças e adolescentes, e o **melhor interesse** deles vem primeiro.
 
-* O cadastro pergunta a **faixa de idade**, sem pedir documentos.
+* O cadastro pergunta a **faixa de idade**, sem pedir documentos. Depois do cadastro, ela não pode ser mudada pela própria pessoa.
 * Para menores de 18 anos, os convites de equipe começam desligados e os e-mails de novidades não podem ser ligados.
 * Menores de 12 anos devem fazer o cadastro e usar a plataforma com um adulto responsável.
 * Um relato de menor no Faz Parte só é publicado se o responsável **ler e autorizar por um link enviado ao e-mail dele**. Pelo mesmo link, ele pode voltar atrás.

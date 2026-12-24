@@ -87,7 +87,7 @@ export function DataSection({
       >
         <SettingRow
           title="Cópia completa"
-          description="Perfil, preferências, espaço pessoal, relatos, reflexões e o que você criou nas equipes. Os links dos arquivos valem por 1 hora."
+          description="Perfil, preferências, espaço pessoal, relatos, reflexões e o que você criou nas equipes. Os links dos arquivos valem por 1 hora e só abrem com a sua conta."
         >
           <a href="/api/conta/dados" download className="btn btn-outline btn-sm gap-2">
             <Download size={14} /> Baixar

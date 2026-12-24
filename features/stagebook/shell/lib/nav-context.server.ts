@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { eq } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
@@ -41,7 +42,7 @@ export async function loadNavCompetition(scope: StagebookScope): Promise<NavComp
     return null;
   } catch (error) {
     unstable_rethrow(error);
-    console.error("[dashboard] não foi possível carregar a competição da barra", error);
+    console.error("[dashboard] não foi possível carregar a competição da barra", describeError(error));
     return null;
   }
 }

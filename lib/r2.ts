@@ -6,9 +6,9 @@ import { AwsClient } from "aws4fetch";
  * Cliente mínimo do Cloudflare R2 (API compatível com S3).
  *
  * Os arquivos do QuickBrick Studio (fotos do robô e projetos .io do Studio
- * 2.0) vão direto do navegador para o R2 por URL pré-assinada — assim não
- * passam pelo limite de corpo das funções serverless. O servidor só assina
- * as URLs, confere o objeto depois do envio (HEAD) e guarda a chave no banco.
+ * 2.0) vão direto do navegador para o R2 por URL pré-assinada, para não
+ * passar pelo limite de corpo das funções serverless. A leitura passa pelo
+ * site (lib/file-response.ts). O servidor assina o envio, confere o objeto depois do envio (HEAD) e guarda a chave no banco.
  *
  * Variáveis de ambiente:
  *   R2_ACCOUNT_ID          id da conta Cloudflare
@@ -49,29 +49,27 @@ function objectUrl(key: string) {
   return new URL(`${base}/${encodeKey(key)}`);
 }
 
-async function presign(method: "GET" | "PUT", url: URL, expiresIn: number) {
+/**
+ * URL para o navegador enviar UM arquivo (PUT), direto ao R2: a Vercel não
+ * recebe corpos grandes. Ela mostra o id da chave (nunca a chave secreta), só
+ * serve para este caminho e vence em 5 minutos.
+ */
+export async function presignUpload(key: string, expiresIn = 300) {
   const { client } = config();
+  const url = objectUrl(key);
   url.searchParams.set("X-Amz-Expires", String(expiresIn));
-  const signed = await client.sign(new Request(url, { method }), { aws: { signQuery: true } });
+  const signed = await client.sign(new Request(url, { method: "PUT" }), { aws: { signQuery: true } });
   return signed.url;
 }
 
-/** URL para o navegador enviar o arquivo (PUT). */
-export function presignUpload(key: string, expiresIn = 600) {
-  return presign("PUT", objectUrl(key), expiresIn);
-}
-
-/** URL temporária para exibir/baixar o arquivo (GET). */
-export function presignDownload(key: string, opts: { expiresIn?: number; fileName?: string } = {}) {
-  const url = objectUrl(key);
-  if (opts.fileName) {
-    const safe = opts.fileName.replace(/["\\\r\n]/g, "_");
-    url.searchParams.set(
-      "response-content-disposition",
-      `inline; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(opts.fileName)}`,
-    );
-  }
-  return presign("GET", url, opts.expiresIn ?? 3600);
+/**
+ * Lê o arquivo pelo servidor. Para mostrar ao navegador, use `createFileLink`
+ * (lib/security/file-links.ts): uma URL pré-assinada de leitura exporia a conta,
+ * o id da chave e o nome do bucket.
+ */
+export function fetchObject(key: string, range: string | null): Promise<Response> {
+  const { client } = config();
+  return client.fetch(objectUrl(key).toString(), range ? { headers: { Range: range } } : {});
 }
 
 /** Metadados do objeto ou null se ele não existir. */

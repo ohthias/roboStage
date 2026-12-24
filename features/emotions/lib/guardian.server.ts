@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, isNull } from "drizzle-orm";
@@ -63,7 +64,7 @@ export async function requestGuardianConsent(userId: string, storyId: string, in
     });
   } catch (error) {
     await db.delete(eetGuardianRequests).where(eq(eetGuardianRequests.id, request.id));
-    console.error("[eet] e-mail ao responsável falhou:", error instanceof Error ? error.message : typeof error);
+    console.error("[eet] e-mail ao responsável falhou:", describeError(error));
     throw new ValidationError("Não conseguimos enviar o e-mail ao responsável. Confira o endereço e tente de novo.");
   }
 }

@@ -35,7 +35,7 @@ import { IntegrationsSection, PreferencesSection } from "@/features/stagebook/se
 import { SecuritySection } from "@/features/stagebook/settings/components/security-section";
 import { UsagePanel } from "@/features/stagebook/settings/components/usage-panel";
 import { DataSection } from "@/features/stagebook/settings/components/data-section";
-import { AgeSection } from "@/features/account/components/age-section";
+import { AgeInfo } from "@/features/account/components/age-info";
 import { isAgeBand } from "@/features/account/lib/age";
 import { SettingsIntro } from "@/features/stagebook/settings/components/settings-card";
 import { ReverifyProvider } from "@/features/stagebook/settings/components/reverify";
@@ -119,7 +119,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <>
                   <ProfileSection />
                   <PersonaSection current={persona} locked={lock.locked} msLeft={lock.msLeft} />
-                  <AgeSection current={isAgeBand(row?.ageBand) ? row.ageBand : null} />
+                  <AgeInfo current={isAgeBand(row?.ageBand) ? row.ageBand : null} />
                 </>
               )}
               {tab === "email" && <EmailSection />}

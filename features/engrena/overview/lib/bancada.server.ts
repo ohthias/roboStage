@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
@@ -245,7 +246,7 @@ export async function loadStations(scope: StagebookScope): Promise<Station[] | n
     });
   } catch (error) {
     unstable_rethrow(error);
-    console.error("[bancada] não foi possível carregar as estações por liga", error);
+    console.error("[bancada] não foi possível carregar as estações por liga", describeError(error));
     return null;
   }
 }

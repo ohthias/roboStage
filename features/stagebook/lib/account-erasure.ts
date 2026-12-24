@@ -1,4 +1,5 @@
 import "server-only";
+import { describeError } from "@/lib/security/log";
 
 import { and, asc, eq, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/nextjs/server";
@@ -114,7 +115,7 @@ export async function ensureTeamHasOwner(teamId: string, leavingUserId = ""): Pr
         role: await clerkRoleKeyFor(team.clerkOrgId, "owner"),
       });
     } catch (error) {
-      console.error("[conta] novo técnico não foi atualizado no Clerk:", error instanceof Error ? error.message : typeof error);
+      console.error("[conta] novo técnico não foi atualizado no Clerk:", describeError(error));
     }
   }
 

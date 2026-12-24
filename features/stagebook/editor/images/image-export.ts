@@ -4,7 +4,7 @@ import type { ImagesResolved } from "../export-document";
 /**
  * Imagens do Acervo na exportação. A URL do Acervo é temporária, então:
  *  - HTML: a imagem vai embutida (data URL) e o arquivo abre em qualquer lugar;
- *  - Markdown solto: vai a URL temporária (vale por cerca de 1 hora);
+ *  - Markdown solto: vai a URL temporária (cerca de 1 hora, só na sessão de quem exportou);
  *  - Markdown em .zip: a imagem vai como arquivo na pasta `imagens/`.
  * Se o navegador não conseguir baixar (rede, CORS), cai para a URL.
  */
@@ -43,7 +43,8 @@ export async function resolveImagesForExport(ids: string[], embed: boolean): Pro
       const url = await resolveAssetImageUrl(id).catch(() => null);
       if (!url) return;
       if (!embed) {
-        out[id] = url;
+        // Fora do site, o endereço relativo não abriria.
+        out[id] = new URL(url, window.location.origin).href;
         return;
       }
       const blob = await fetchBlob(url);

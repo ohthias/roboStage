@@ -28,7 +28,7 @@ function originOf(url: string | undefined): string[] {
 
 const CLERK_PROTECT = "https://*.protect.clerk.com";
 const TURNSTILE = "https://challenges.cloudflare.com";
-/** Arquivos enviados por URL pré-assinada (lib/r2.ts). */
+/** Só para enviar arquivos (URL pré-assinada, lib/r2.ts). A leitura passa pelo site. */
 const R2 = "https://*.r2.cloudflarestorage.com";
 /** Peças do visualizador 3D do QuickBrick (StudioViewer). */
 const LDRAW = "https://raw.githubusercontent.com";
@@ -51,7 +51,7 @@ export function contentSecurityPolicy({ publishableKey, ldrawLibraryUrl, dev = f
     "style-src": ["'self'", "'unsafe-inline'", ...live],
     // Capas de notícias e vídeos, avatares e imagens de documentos vêm de vários endereços https.
     "img-src": ["'self'", "data:", "blob:", "https:"],
-    "media-src": ["'self'", "data:", "blob:", R2],
+    "media-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:", ...live],
     "connect-src": [
       "'self'",
@@ -70,7 +70,7 @@ export function contentSecurityPolicy({ publishableKey, ldrawLibraryUrl, dev = f
     ],
     "worker-src": ["'self'", "blob:"],
     // Vídeos (MediaClient), prévia de PDF do Acervo e telas do Clerk.
-    "frame-src": ["'self'", "blob:", "https://www.youtube-nocookie.com", "https://player.vimeo.com", R2, TURNSTILE, CLERK_PROTECT, ...live],
+    "frame-src": ["'self'", "blob:", "https://www.youtube-nocookie.com", "https://player.vimeo.com", TURNSTILE, CLERK_PROTECT, ...live],
     "frame-ancestors": ["'self'"],
     "form-action": ["'self'"],
     "base-uri": ["'self'"],
@@ -98,3 +98,19 @@ export function securityHeaders(options: SecurityHeaderOptions) {
     },
   ];
 }
+
+/**
+ * Rotas que entregam arquivos enviados por pessoas. A regra geral do
+ * next.config.ts vale MAIS que o cabeçalho posto na rota, então elas precisam
+ * de regra própria, depois da geral: com a CSP do site, um SVG aberto direto
+ * rodaria script no nosso domínio. Rota nova que devolva arquivo entra aqui.
+ */
+export const FILE_ROUTES = ["/api/arquivos/:path*", "/api/faz-parte/cover/:path*", "/api/every-emotions-together/cover/:path*"];
+
+/** Nenhum script, nem externo nem inline. */
+export const FILE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; frame-ancestors 'self'";
+
+export const fileHeaders = () => [
+  { key: "Content-Security-Policy", value: FILE_CSP },
+  { key: "Referrer-Policy", value: "no-referrer" },
+];

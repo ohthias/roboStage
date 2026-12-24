@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { describeError } from "@/lib/security/log";
 import { and, count, eq, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/nextjs/server";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
@@ -542,7 +543,7 @@ export async function deleteTeamOrganization(
       await client.organizations.deleteOrganization(team.clerkOrgId);
     } catch (error) {
       if (!(isClerkAPIResponseError(error) && error.status === 404)) {
-        console.error("[equipe] Organização não foi removida do Clerk:", error instanceof Error ? error.message : typeof error);
+        console.error("[equipe] Organização não foi removida do Clerk:", describeError(error));
       }
     }
 

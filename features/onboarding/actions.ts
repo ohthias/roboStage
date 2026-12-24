@@ -1,8 +1,9 @@
 "use server";
 
 import { auth, clerkClient } from "@clerk/nextjs/server";
+import { describeError } from "@/lib/security/log";
 import { redirect } from "next/navigation";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { isAgeBand, isMinorBand, type AgeBand } from "@/features/account/lib/age";
 import { LEGAL_VERSION } from "@/features/account/lib/legal-version";
@@ -75,7 +76,11 @@ export async function completeOnboarding(
     return { ok: false, error: "Escolha um perfil válido." };
   }
 
-  if (!isAgeBand(input.ageBand)) {
+  // A faixa de idade é respondida uma vez só. Se já existe, vale a gravada,
+  // mesmo que o navegador mande outra: senão, um menor desligaria as proteções.
+  const existing = await db.query.users.findFirst({ where: eq(users.id, userId) });
+  const ageBand = isAgeBand(existing?.ageBand) ? existing.ageBand : input.ageBand;
+  if (!isAgeBand(ageBand)) {
     return { ok: false, error: "Escolha a sua faixa de idade." };
   }
   if (input.acceptedLegal !== true) {
@@ -128,7 +133,7 @@ export async function completeOnboarding(
     onboardingCompletedAt: new Date(),
     leagues: cleanLeagues,
     hasPreferences: true,
-    ageBand: input.ageBand,
+    ageBand,
     legalVersion: LEGAL_VERSION,
   });
   if (missing.length > 0) {
@@ -140,7 +145,6 @@ export async function completeOnboarding(
 
   // O webhook do Clerk normalmente já criou a linha; isso cobre a corrida
   // entre o webhook e o primeiro acesso.
-  const existing = await db.query.users.findFirst({ where: eq(users.id, userId) });
   let email = existing?.email ?? "";
   let avatarUrl = existing?.avatarUrl ?? null;
   if (!existing) {
@@ -152,9 +156,9 @@ export async function completeOnboarding(
   const preferences = {
     allowTeamInvites: input.allowTeamInvites,
     // Menores não recebem divulgação, mesmo que o navegador mande "sim".
-    emailProductUpdates: input.emailProductUpdates && !isMinorBand(input.ageBand),
+    emailProductUpdates: input.emailProductUpdates && !isMinorBand(ageBand),
   };
-  const consent = { ageBand: input.ageBand, legalVersion: LEGAL_VERSION, legalAcceptedAt: now };
+  const consent = { legalVersion: LEGAL_VERSION, legalAcceptedAt: now };
 
   // neon-http: batch roda tudo numa única transação.
   await db.batch([
@@ -167,11 +171,12 @@ export async function completeOnboarding(
         avatarUrl,
         personaType: input.personaType,
         onboardingCompletedAt: now,
+        ageBand,
         ...consent,
       })
       .onConflictDoUpdate({
         target: users.id,
-        set: { name, personaType: input.personaType, onboardingCompletedAt: now, updatedAt: now, ...consent },
+        set: { name, personaType: input.personaType, onboardingCompletedAt: now, updatedAt: now, ageBand: sql`coalesce(${users.ageBand}, ${ageBand})`, ...consent },
       }),
     // Substitui as escolhas anteriores (idempotente ao reabrir o formulário).
     db.delete(userLeagueInterests).where(eq(userLeagueInterests.userId, userId)),
@@ -191,7 +196,7 @@ export async function completeOnboarding(
     const [firstName, ...rest] = name.split(" ");
     await client.users.updateUser(userId, { firstName, lastName: rest.join(" ") });
   } catch (error) {
-    console.warn("[onboarding] não foi possível atualizar o nome no Clerk", error);
+    console.warn("[onboarding] não foi possível atualizar o nome no Clerk", describeError(error));
   }
 
   // O proxy lê essa flag direto do token de sessão, sem consultar o banco.

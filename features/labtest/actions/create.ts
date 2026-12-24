@@ -1,6 +1,7 @@
 "use server";
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { describeError } from "@/lib/security/log";
 import { db } from "@/db/client";
 import { FUTURE_EDITION_DATA } from "@/lib/data/static-data";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
@@ -1158,7 +1159,7 @@ async function publishExecutionActivity(params: {
       .map((e) => e.score as number);
     previousBest = previous.length ? Math.max(...previous) : null;
   } catch (error) {
-    console.error("[stagebook] falha ao pontuar execução para o feed:", error);
+    console.error("[stagebook] falha ao pontuar execução para o feed:", describeError(error));
   }
 
   await recordTeamActivity({

@@ -15,7 +15,8 @@ import {
   testExecutions,
 } from "@/db/schema";
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import { RESOURCE_LABEL, isResourceKind, type ResourceKind, type ResourceRef } from "../shared/resources";
 import { resolveRef } from "../shared/lib/resources.server";
 import { getProject } from "../projects/lib/projects.server";
@@ -108,7 +109,7 @@ export async function getBlock(scope: StagebookScope, kind: string, id: string):
       if (!a) return null;
       b.body = a.description;
       b.fields = [...field("Arquivo", a.fileName), ...field("Tamanho", formatBytes(a.size)), ...field("Categoria", CATEGORY_LABEL[a.category as AssetCategory] ?? a.category), ...field("Temporada", a.season)];
-      if (isR2Configured() && previewKind(a.contentType, a.fileName) === "image") b.image = await presignDownload(a.objectKey, { expiresIn: 1800 });
+      if (isR2Configured() && previewKind(a.contentType, a.fileName) === "image") b.image = await createFileLink(a.objectKey, { expiresIn: 1800 });
       return b;
     }
     case "test": {

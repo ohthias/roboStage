@@ -404,6 +404,11 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
     return rig;
   }
 
+  if (v.kind === "ball") {
+    body.add(mesh(unitSphere(), mat(v.color, v.color === "#111827" ? "matte" : "metal"), w, h, d));
+    return rig;
+  }
+
   if (v.kind === "zone") {
     body.add(mesh(unitBox(), mat(v.color, "matte", "none", 0.18), w, 0.006, d));
     return rig;

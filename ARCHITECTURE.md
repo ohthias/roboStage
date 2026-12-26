@@ -91,6 +91,22 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
 
+## Simulador do Resgate
+
+`features/leagues/obr/simulador/`, página `/obr/simulador`. Tudo roda no navegador.
+
+| Onde | O quê |
+|---|---|
+| `lib/lang/` | a API do robô (`api.ts`), o compilador do C++ reduzido, a máquina que executa e os blocos → C++ |
+| `lib/sim/` | pista e obstáculos (`world`), robô e sensores (`robot`), falhas e pontos (`referee`), rodada (`runner`) |
+| `lib/sim/sim.worker.ts` + `hooks/useSimulation.ts` | a rodada num Web Worker; a tela lê uma loja, sem redesenhar a página a cada quadro |
+| `lib/examples.ts` | as três arenas de treino e seus programas |
+
+- Blocos e C++ usam o **mesmo** caminho: os blocos viram C++ e passam pelo mesmo compilador. Função nova entra em `API`; a ajuda da página sai dali.
+- O passo é fixo (5 ms) e o sorteio tem semente: mesma arena, robô e programa dão o mesmo resultado.
+- Os pontos vêm do Pontuador (`scoring.ts`) e das regras da Nacional (`rules-2026.ts`, `score.ts`). Não refaça a conta no simulador.
+- O programa do usuário nunca é executado com `eval` nem enviado ao servidor.
+
 ## lib/
 
 | Arquivo | O quê |

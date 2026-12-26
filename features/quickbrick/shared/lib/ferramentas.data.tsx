@@ -193,6 +193,18 @@ export const ferramentas: Ferramenta[] = [
     customContent: null,
   },
   {
+    id: 17,
+    titulo: "Simulador do Resgate",
+    descricao:
+      "Programe em blocos ou C++ e veja seu robô percorrer a arena em 2D ou 3D, com sensores ao vivo, falhas por ladrilho e a pontuação da rodada.",
+    categoria: "Simular",
+    icon: <Gamepad2 className="w-5 h-5" />,
+    link: "/obr/simulador",
+    customContent: null,
+    badge: "Novo",
+    mobileSafe: true,
+  },
+  {
     id: 16,
     titulo: "Criador de Robôs",
     descricao:

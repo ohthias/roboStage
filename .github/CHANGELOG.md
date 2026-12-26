@@ -13,6 +13,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Simulador do Resgate
+
+* Nova página em `/obr/simulador`: escolha a arena e o robô, programe em blocos ou C++ e veja a rodada em 2D ou 3D.
+* Três arenas de treino (iniciante, intermediária e avançada), cada uma com um programa inicial, além das arenas do Criador de Arenas.
+* Sensores ao vivo, passo a passo, velocidade, ruído opcional, rastro e falhas por ladrilho, com a pontuação da etapa Regional e Estadual ou da Nacional.
+* Os blocos mostram o C++ equivalente, e dá para continuar o programa em C++ a partir deles.
+* O programa roda só no navegador, num processo separado, com proteção contra repetição infinita. Nada vai para o servidor.
+
 ### Criador de Robôs
 
 * Nova ferramenta em `/obr/quickbrick/criador-de-robos`: monte o robô em 2D e 3D com medidas reais, a partir de quatro modelos prontos ou de um arquivo `.json`.

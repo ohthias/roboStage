@@ -27,7 +27,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
         ...[-32, -16, 0, 16, 32].map((x, i) => newSensor("line", { id: `s-linha-${i + 1}`, name: `Linha ${i + 1}`, x, y: 78 })),
         newSensor("color", { id: "s-cor-esq", name: "Cor esquerda", x: -26, y: 60 }),
         newSensor("color", { id: "s-cor-dir", name: "Cor direita", x: 26, y: 60 }),
-        newSensor("distance", { id: "s-dist-frente", name: "Distância frontal", x: 0, y: 84, z: 112 }),
+        newSensor("distance", { id: "s-dist-frente", name: "Distância frontal", x: 0, y: 86, z: 84 }),
         newSensor("distance", { id: "s-dist-esq", name: "Distância esquerda", x: -56, y: 10, z: 60, angle: -90 }),
         newSensor("distance", { id: "s-dist-dir", name: "Distância direita", x: 56, y: 10, z: 60, angle: 90 }),
         newSensor("gyro", { id: "s-giro", name: "Giroscópio", x: 0, y: -40, z: 94 }),

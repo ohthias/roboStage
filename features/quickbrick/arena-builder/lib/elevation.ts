@@ -196,11 +196,12 @@ function trace(g: ArenaGraph, a: Placed, b: Placed): RouteStep[] | null {
 }
 
 /** partida → fita prata e fita preta → chegada; `null` no trecho que não fecha */
-export function mainRoute(g: ArenaGraph): { before: RouteStep[] | null; after: RouteStep[] | null } {
+export function mainRoute(g: ArenaGraph): { before: RouteStep[] | null; after: RouteStep[] | null; /** arena de treino: a partida liga direto à chegada, sem sala */ direct: RouteStep[] | null } {
   const one = (shape: Tile["shape"]) => g.all.find((a) => a.tile.shape === shape);
   const [start, silver, black, finish] = [one("start"), one("silver"), one("black"), one("finish")];
   return {
     before: start && silver ? trace(g, start, silver) : null,
     after: black && finish ? trace(g, black, finish) : null,
+    direct: start && finish && !silver && !black ? trace(g, start, finish) : null,
   };
 }

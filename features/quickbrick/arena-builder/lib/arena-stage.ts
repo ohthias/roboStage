@@ -220,6 +220,10 @@ export interface ArenaStage {
   start: (RobotPose & { z: number }) | null;
   /** canto da sala no palco e altura do piso dela, mm */
   room: { x: number; y: number; z: number };
+  /** falso na arena de treino, que liga a partida direto à chegada */
+  hasRoom: boolean;
+  /** posição do canto do palco no espaço de trabalho, em ladrilhos */
+  origin: { col: number; row: number };
   decks: Deck[];
   atlas: { width: number; height: number; art: DeckArt[] };
   ride: Ride | null;
@@ -234,21 +238,24 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
   const used = p.boards.filter((b) => b.tiles.some((t) => t.shape !== "empty"));
   const cols = roomW(p.rescue) / 30;
   const rows = roomH(p.rescue) / 30;
-  const minCol = Math.min(p.roomPos.col, ...used.map((b) => b.col));
-  const minRow = Math.min(p.roomPos.row, ...used.map((b) => b.row));
-  const maxCol = Math.max(p.roomPos.col + cols, ...used.map((b) => b.col + 3));
-  const maxRow = Math.max(p.roomPos.row + rows, ...used.map((b) => b.row + 3));
+  const g = arenaGraph(p);
+  const route = mainRoute(g);
+  // arena de treino, sem fita prata nem preta: a sala não entra na cena
+  const hasRoom = !route.direct;
+  const cells = [...used.map((b) => ({ c0: b.col, r0: b.row, c1: b.col + 3, r1: b.row + 3 })), ...(hasRoom ? [{ c0: p.roomPos.col, r0: p.roomPos.row, c1: p.roomPos.col + cols, r1: p.roomPos.row + rows }] : [])];
+  const minCol = Math.min(...cells.map((c) => c.c0));
+  const minRow = Math.min(...cells.map((c) => c.r0));
+  const maxCol = Math.max(...cells.map((c) => c.c1));
+  const maxRow = Math.max(...cells.map((c) => c.r1));
   const width = (maxCol - minCol) * TRACK_CELL_MM + 2 * MARGIN;
   const depth = (maxRow - minRow) * TRACK_CELL_MM + 2 * MARGIN;
   const shift = MARGIN / TRACK_CELL_MM;
 
-  const g = arenaGraph(p);
   const at = (a: Placed) => ({ x: (a.x - minCol) * TRACK_CELL_MM + MARGIN, y: (a.y - minRow) * TRACK_CELL_MM + MARGIN });
   const roomZ = g.room * STEP_MM;
   const room = { x: (p.roomPos.col - minCol) * TRACK_CELL_MM + MARGIN, y: (p.roomPos.row - minRow) * TRACK_CELL_MM + MARGIN, z: roomZ };
-  const route = mainRoute(g);
   /** lado por onde o trajeto chega em cada ladrilho */
-  const arrives = new Map([...(route.before ?? []), ...(route.after ?? [])].map((s) => [placedKey(s.at), s.from] as const));
+  const arrives = new Map([...(route.before ?? []), ...(route.after ?? []), ...(route.direct ?? [])].map((s) => [placedKey(s.at), s.from] as const));
 
   const objects: StageObject[] = [];
   const decks: Deck[] = [];
@@ -316,10 +323,10 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
 
   const rw = roomW(p.rescue) * CM;
   const rd = roomH(p.rescue) * CM;
-  objects.push(...roomParts(p, room.x, room.y).map((o) => ({ ...o, z: o.z + roomZ })));
+  if (hasRoom) objects.push(...roomParts(p, room.x, room.y).map((o) => ({ ...o, z: o.z + roomZ })));
   const roomRow = Math.ceil(art.length / ATLAS_COLS) * TRACK_CELL_MM;
   let height = roomRow;
-  if (roomZ > 0) {
+  if (hasRoom && roomZ > 0) {
     const top: Tops = [roomZ, roomZ, roomZ, roomZ];
     art.push({ tile: "room", x: 0, y: roomRow });
     decks.push({ id: "deck-room", x: room.x, y: room.y, w: rw, d: rd, top, thickness: DECK_MM, uv: { x: 0, y: roomRow, w: rw, h: rd } });
@@ -351,6 +358,8 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
     },
     start,
     room,
+    hasRoom,
+    origin: { col: minCol - shift, row: minRow - shift },
     decks,
     atlas: { ...sheet, art },
     ride: buildRide(p, g, route, at, room),
@@ -373,6 +382,10 @@ export interface RidePoint {
 export interface Ride {
   points: RidePoint[];
   length: number;
+  /** trecho de cada ladrilho, na ordem do trajeto; `mid` é o centro */
+  tiles: { at: Placed; s0: number; mid: number; s1: number }[];
+  /** travessia da sala de resgate; `null` na arena de treino sem sala */
+  room: { s0: number; s1: number } | null;
   /** onde cada gangorra tomba */
   seesaws: { id: string; s: number }[];
 }
@@ -385,8 +398,9 @@ const SIDE_XY = [
   { x: -HALF, y: 0 },
 ];
 
-function buildRide(p: Project, g: ArenaGraph, route: { before: RouteStep[] | null; after: RouteStep[] | null }, at: (a: Placed) => { x: number; y: number }, room: { x: number; y: number; z: number }): Ride | null {
-  if (!route.before || !route.after) return null;
+function buildRide(p: Project, g: ArenaGraph, route: ReturnType<typeof mainRoute>, at: (a: Placed) => { x: number; y: number }, room: { x: number; y: number; z: number }): Ride | null {
+  if (!route.direct && (!route.before || !route.after)) return null;
+  const tiles: Ride["tiles"] = [];
   const points: RidePoint[] = [];
   const seesaws: Ride["seesaws"] = [];
   const add = (x: number, y: number, z: number) => {
@@ -416,6 +430,8 @@ function buildRide(p: Project, g: ArenaGraph, route: { before: RouteStep[] | nul
     // curva: quarto de volta em torno do canto entre os dois lados
     const k = { x: p0.x + p1.x, y: p0.y + p1.y };
     const n = 8;
+    const s0 = points[points.length - 1]?.s ?? 0;
+    let mid = s0;
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       const w = (u * Math.PI) / 2;
@@ -423,9 +439,18 @@ function buildRide(p: Project, g: ArenaGraph, route: { before: RouteStep[] | nul
         ? { x: k.x + (p0.x - k.x) * Math.cos(w) + (p1.x - k.x) * Math.sin(w), y: k.y + (p0.y - k.y) * Math.cos(w) + (p1.y - k.y) * Math.sin(w) }
         : { x: p0.x + (p1.x - p0.x) * u, y: p0.y + (p1.y - p0.y) * u };
       add(c.x + q.x, c.y + q.y, z(u));
+      if (i === n / 2) mid = points[points.length - 1].s;
       if (seesaw && i === n / 2) seesaws.push({ id: deckId(a), s: points[points.length - 1].s });
     }
+    // no começo e no fim o robô só anda metade do ladrilho
+    tiles.push({ at: a, s0, mid: step.from === null && terminalSide(t) < 0 ? s0 : step.to === null && terminalSide(t) < 0 ? points[points.length - 1].s : mid, s1: points[points.length - 1].s });
   };
+
+  const end = () => points[points.length - 1].s;
+  if (route.direct) {
+    route.direct.forEach(tile);
+    return { points, length: end(), seesaws, tiles, room: null };
+  }
 
   const inside = (d: Door, depth: number) => {
     const W = roomW(p.rescue);
@@ -435,12 +460,14 @@ function buildRide(p: Project, g: ArenaGraph, route: { before: RouteStep[] | nul
     return [room.x + q.x * CM, room.y + q.y * CM, room.z] as const;
   };
 
-  route.before.forEach(tile);
+  route.before!.forEach(tile);
+  const r0 = end();
   add(...inside(p.rescue.entrance, 20));
   add(...inside(p.rescue.exit, 20));
   add(...inside(p.rescue.exit, 0));
-  route.after.forEach(tile);
-  return { points, length: points[points.length - 1].s, seesaws };
+  const r1 = end();
+  route.after!.forEach(tile);
+  return { points, length: end(), seesaws, tiles, room: { s0: r0, s1: r1 } };
 }
 
 function pointAt(r: Ride, s: number): { x: number; y: number; z: number } {

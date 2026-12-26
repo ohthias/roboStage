@@ -13,32 +13,11 @@ import { verifyForRescue } from "@/features/quickbrick/shared/lib/robot-core/ver
 import type { DynamicActor } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { analyzePath } from "../lib/analysis";
 import { arenaToStage, ridePose } from "../lib/arena-stage";
-import { cornerTriangle, doorStrip, roomH, roomW } from "../lib/rescue";
-import type { Project, Rescue } from "../lib/types";
-import { TileArt } from "./TileSvg";
+import type { Project } from "../lib/types";
+import { useArenaScene } from "./ArenaScene";
 
 /** velocidade do passeio em 1×, mm/s */
 const RIDE_SPEED = 300;
-
-function RoomFloor({ r }: { r: Rescue }) {
-  const tri = (c: Rescue["green"]) => {
-    const t = cornerTriangle(r, c);
-    return `M${t.corner}L${t.a}L${t.b}Z`;
-  };
-  return (
-    <g>
-      <rect width={roomW(r)} height={roomH(r)} fill="#ffffff" />
-      <path d={tri(r.green)} fill="#22c55e" />
-      <path d={tri(r.red)} fill="#ef4444" />
-      {[
-        { ...doorStrip(r, r.entrance), fill: "#94a3b8" },
-        { ...doorStrip(r, r.exit), fill: "#0f172a" },
-      ].map(({ x, y, w, h, fill }, i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} fill={fill} />
-      ))}
-    </g>
-  );
-}
 
 /** A arena em 3D, com rampas, pontes e o robô do Criador de Robôs percorrendo o trajeto. */
 export default function Arena3D({ project }: { project: Project }) {
@@ -52,7 +31,9 @@ export default function Arena3D({ project }: { project: Project }) {
   const ride = rest.ride;
   // só refaz a cena quando uma gangorra tomba, não a cada quadro
   const tipped = ride ? ride.seesaws.filter((x) => s > x.s).map((x) => x.id).join("|") : "";
-  const { spec, start, room, decks, atlas } = useMemo(() => (tipped ? arenaToStage(project, new Set(tipped.split("|"))) : rest), [project, rest, tipped]);
+  const stage = useMemo(() => (tipped ? arenaToStage(project, new Set(tipped.split("|"))) : rest), [project, rest, tipped]);
+  const { spec, start } = stage;
+  const { decks: deckSheet, floorArt } = useArenaScene(project, stage);
 
   const nonce = useRef(1);
   const overview = () => {
@@ -110,40 +91,6 @@ export default function Arena3D({ project }: { project: Project }) {
       },
     ];
   }, [robot, start, ride, s]);
-
-  const deckSheet = useMemo(
-    () => ({
-      list: decks,
-      key: JSON.stringify([atlas.art, project.rescue]),
-      width: atlas.width,
-      height: atlas.height,
-      art: atlas.art.map((a, i) => (
-        <g key={i} transform={`translate(${a.x} ${a.y}) scale(10)`}>
-          {a.tile === "room" ? (
-            <RoomFloor r={project.rescue} />
-          ) : (
-            <>
-              <rect width="30" height="30" fill="#ffffff" />
-              {a.tile !== "blank" && <TileArt tile={a.tile} />}
-            </>
-          )}
-        </g>
-      )),
-    }),
-    [decks, atlas, project.rescue],
-  );
-  const floorArt = useMemo(
-    () => ({
-      key: JSON.stringify([project.rescue, room]),
-      node:
-        room.z > 0 ? null : (
-          <g transform={`translate(${room.x} ${room.y}) scale(10)`}>
-            <RoomFloor r={project.rescue} />
-          </g>
-        ),
-    }),
-    [project.rescue, room],
-  );
 
   function follow(on: boolean) {
     setChase(on);

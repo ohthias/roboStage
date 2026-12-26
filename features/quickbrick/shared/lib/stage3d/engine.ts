@@ -39,9 +39,9 @@ export interface DynamicActor extends ParticipantVisual {
 }
 
 export interface Overlay {
-  trajectories: { id: string; color: string; pts: Vec2[]; selected: boolean }[];
-  keyPoints: { color: string; x: number; y: number }[];
-  alerts: { x: number; y: number; severe: boolean }[];
+  trajectories: { id: string; color: string; /** `z` em mm, para trajetos com andares */ pts: (Vec2 & { z?: number })[]; selected: boolean }[];
+  keyPoints: { color: string; x: number; y: number; z?: number }[];
+  alerts: { x: number; y: number; z?: number; severe: boolean }[];
   ghosts: { id: string; color: string; x: number; y: number; angle: number; w: number; d: number; alpha: number }[];
 }
 
@@ -706,7 +706,7 @@ export class StageEngine {
     }
     for (const tr of o.trajectories) {
       if (tr.pts.length < 2) continue;
-      const g = new THREE.BufferGeometry().setFromPoints(tr.pts.map((p) => new THREE.Vector3(p.x * MM, 0.006, p.y * MM)));
+      const g = new THREE.BufferGeometry().setFromPoints(tr.pts.map((p) => new THREE.Vector3(p.x * MM, (p.z ?? 0) * MM + 0.006, p.y * MM)));
       const line = new THREE.Line(g, new THREE.LineDashedMaterial({ color: tr.color, dashSize: 0.04, gapSize: 0.025, transparent: true, opacity: tr.selected ? 1 : 0.55 }));
       line.computeLineDistances();
       this.overlayGroup.add(line);
@@ -714,12 +714,12 @@ export class StageEngine {
     const dot = new THREE.CircleGeometry(0.018, 14).rotateX(-Math.PI / 2);
     for (const k of o.keyPoints) {
       const m = new THREE.Mesh(dot, new THREE.MeshBasicMaterial({ color: k.color }));
-      m.position.set(k.x * MM, 0.007, k.y * MM);
+      m.position.set(k.x * MM, (k.z ?? 0) * MM + 0.007, k.y * MM);
       this.overlayGroup.add(m);
     }
     for (const a of o.alerts) {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.09, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: a.severe ? "#ef4444" : "#f59e0b", transparent: true, opacity: 0.9, depthWrite: false }));
-      m.position.set(a.x * MM, 0.008, a.y * MM);
+      m.position.set(a.x * MM, (a.z ?? 0) * MM + 0.008, a.y * MM);
       this.overlayGroup.add(m);
     }
     for (const gh of o.ghosts) {

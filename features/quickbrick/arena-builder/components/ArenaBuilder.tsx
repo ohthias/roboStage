@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { toolButton } from "@/components/kit";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Box,
@@ -10,6 +12,7 @@ import {
   FilePlus2,
   FolderInput,
   FolderOpen,
+  Gamepad2,
   Keyboard,
   Map as MapIcon,
   Redo2,
@@ -128,6 +131,7 @@ export default function ArenaBuilder() {
     <ArenaWorkspace
       // trocar de arena recomeça seleção, foco e aba
       key={library.id}
+      simulate={`/obr/simulador?arena=my:${encodeURIComponent(library.id)}`}
       undoable={undoable}
       onImport={(p) => library.create(p)}
       fileMenu={[
@@ -256,7 +260,10 @@ function ArenaWorkspace({
   onImport,
   fileMenu,
   dialogs,
+  simulate,
 }: {
+  /** endereço do simulador com esta arena (só na página pública) */
+  simulate?: string;
   undoable: Undoable;
   onImport: (p: Project) => void;
   fileMenu: FileMenuEntry[];
@@ -417,6 +424,11 @@ function ArenaWorkspace({
             <IconButton label="Refazer (Ctrl+Shift+Z)" icon={<Redo2 />} onClick={redo} disabled={!canRedo} />
             <IconButton label="Atalhos de teclado (?)" icon={<Keyboard />} onClick={() => setShortcutsOpen(true)} />
             <ToolbarDivider />
+            {simulate && (
+              <Link href={simulate} className={toolButton()}>
+                <Gamepad2 /> Simular
+              </Link>
+            )}
             <ToolButton icon={<Box />} onClick={() => setOpen3d(true)}>
               Ver em 3D
             </ToolButton>

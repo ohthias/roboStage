@@ -16,6 +16,13 @@ The following dependencies are identified as distributed under the MIT License, 
 
 ### Application dependencies
 
+- `@codemirror/commands` — Marijn Haverbeke and contributors
+- `@codemirror/lang-cpp` — Marijn Haverbeke and contributors
+- `@codemirror/language` — Marijn Haverbeke and contributors
+- `@codemirror/lint` — Marijn Haverbeke and contributors
+- `@codemirror/state` — Marijn Haverbeke and contributors
+- `@codemirror/view` — Marijn Haverbeke and contributors
+- `@lezer/highlight` — Marijn Haverbeke and contributors
 - `@clerk/localizations` — Clerk
 - `@clerk/nextjs` — Clerk
 - `@heroicons/react` — Tailwind Labs
@@ -116,6 +123,7 @@ The following dependencies are identified as distributed under the Apache Licens
 
 - `@electric-sql/pglite` — Electric DB Limited (development dependency, used by the test suite)
 - `@vercel/speed-insights` — Vercel
+- `blockly` — Google LLC and Raspberry Pi Foundation contributors
 - `jszip` — JSZip contributors
 - `sharp` — Sharp contributors
 - `typescript` — Microsoft and TypeScript contributors

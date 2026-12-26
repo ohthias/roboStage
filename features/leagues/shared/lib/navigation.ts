@@ -122,6 +122,13 @@ export const NAVIGATION = {
       icon: Bot,
       items: [
         {
+          nome: "Simulador",
+          path: "simulador",
+          icon: Gamepad2,
+          description: "Programe em blocos ou C++ e veja o robô na arena.",
+          new: true,
+        },
+        {
           nome: "Anatix",
           // A página /obr/anatix não existe (o guia de Pybricks é da FLL);
           // o Anatix com Arduino, usado na OBR, fica em /anatix.

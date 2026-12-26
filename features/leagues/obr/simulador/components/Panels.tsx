@@ -1,0 +1,227 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { CircleAlert, Flag, Gauge, MapPin } from "lucide-react";
+import { InlineAlert, ToolBadge, ToolEmpty } from "@robostage/stageui/tool/Tool";
+import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { useSim, type SimStore } from "../hooks/useSimulation";
+import { API, COLOR_LABEL, UNSUPPORTED } from "../lib/lang/api";
+import type { FailureLog, Stage } from "../lib/sim/referee";
+import { STAGES } from "../lib/sim/referee";
+import type { EndReason } from "../lib/sim/runner";
+
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const pts = (n: number) => `${n} ${n === 1 ? "ponto" : "pontos"}`;
+
+/** "Tablado 2, linha 1, coluna 3 (em cima)" */
+export function tileName(f: FailureLog, arena: Project) {
+  if (!f.tile) return "Sala de resgate";
+  const { boardId, idx, layer } = f.tile;
+  const stacked = arena.boards.find((b) => b.id === boardId)?.tiles[idx]?.over;
+  return `Tablado ${boardId}, linha ${Math.floor(idx / 3) + 1}, coluna ${(idx % 3) + 1}${stacked ? (layer ? " (em cima)" : " (embaixo)") : ""}`;
+}
+
+/* ------------------------------ sensores ------------------------------ */
+
+const SWATCH = ["#ffffff", "#111827", "#16a34a", "#dc2626", "#cbd5e1"];
+
+function Row({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-2 py-1 text-xs">
+      <span className="w-36 shrink-0 truncate" title={name}>
+        {name}
+      </span>
+      {children}
+    </li>
+  );
+}
+
+export function SensorsPanel({ store, robot }: { store: SimStore; robot: RobotSpec }) {
+  const frame = useSim(store, (s) => s.frame, 100);
+  const by = (k: string) => robot.sensors.filter((s) => s.kind === k);
+  if (!frame) return <ToolEmpty icon={<Gauge />} title="Sensores desligados" description="Inicie a simulação para ver o que o robô está lendo." />;
+  const { sensors: v } = frame;
+  return (
+    <ul className="divide-y divide-base-300/60">
+      <Row name="Motores">
+        <span className="font-mono tabular-nums">{`esq ${Math.round(frame.power[0])}  dir ${Math.round(frame.power[1])}`}</span>
+      </Row>
+      {by("line").map((s, i) => (
+        <Row key={s.id} name={`linha(${i + 1}) ${s.name}`}>
+          <span className="relative h-3 flex-1 overflow-hidden rounded-sm border border-base-300 bg-base-100">
+            <span className="absolute inset-y-0 left-0 bg-base-content" style={{ width: `${v.line[i]}%` }} />
+          </span>
+          <span className="w-8 text-right font-mono tabular-nums">{v.line[i]}</span>
+        </Row>
+      ))}
+      {by("color").map((s, i) => (
+        <Row key={s.id} name={`cor(${i + 1}) ${s.name}`}>
+          <span className="size-3.5 rounded-sm border border-base-content/40" style={{ background: SWATCH[v.color[i]] }} />
+          {COLOR_LABEL[v.color[i]]}
+        </Row>
+      ))}
+      {by("distance").map((s, i) => (
+        <Row key={s.id} name={`distancia(${i + 1}) ${s.name}`}>
+          <span className="font-mono tabular-nums">{`${v.distance[i].toFixed(1).replace(".", ",")} cm`}</span>
+        </Row>
+      ))}
+      {by("touch").map((s, i) => (
+        <Row key={s.id} name={`toque(${i + 1}) ${s.name}`}>
+          {v.touch[i] ? "apertado" : "solto"}
+        </Row>
+      ))}
+      {v.gyro !== null && (
+        <Row name="giro e inclinação">
+          <span className="font-mono tabular-nums">{`${Math.round(v.gyro)}°  ${Math.round(frame.pose.pitch)}°`}</span>
+        </Row>
+      )}
+    </ul>
+  );
+}
+
+/* ------------------------------ mensagens ------------------------------ */
+
+export function MessagesPanel({ store }: { store: SimStore }) {
+  const log = useSim(store, (s) => s.log, 150);
+  const box = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const b = box.current;
+    if (b) b.scrollTop = b.scrollHeight;
+  }, [log]);
+  if (!log.length) return <ToolEmpty title="Nenhuma mensagem" description="Use Serial.println ou o bloco “escrever nas mensagens” para acompanhar valores." />;
+  return (
+    <ul ref={box} className="max-h-64 overflow-auto font-mono text-xs leading-relaxed" tabIndex={0} aria-label="Mensagens do programa">
+      {log.map((m) => (
+        <li key={m.id} className="flex gap-3">
+          <span className="w-12 shrink-0 text-base-content/55 tabular-nums">{m.t.toFixed(1)}s</span>
+          <span className="min-w-0 break-words whitespace-pre-wrap">{m.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* ------------------------------ resultado ------------------------------ */
+
+const END: Record<EndReason, { type: "success" | "warning" | "error"; title: string; text: string }> = {
+  finish: { type: "success", title: "Chegou!", text: "O robô parou no ladrilho de chegada por 5 segundos." },
+  time: { type: "warning", title: "O tempo acabou", text: "A rodada terminou antes de o robô parar na chegada." },
+  error: { type: "error", title: "O programa parou com um erro", text: "" },
+  failures: { type: "warning", title: "Fim da rodada", text: "Foram três falhas no último trecho, e não há outro checkpoint para avançar." },
+};
+
+export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: Project; stage: Stage }) {
+  const frame = useSim(store, (s) => s.frame, 200);
+  if (!frame) return <ToolEmpty icon={<Flag />} title="Sem resultado ainda" description="Tempo, pontos e falhas aparecem aqui durante a rodada." />;
+  const { end, score, failures } = frame;
+  const e = end && END[end.reason];
+  // falhas somadas por ladrilho
+  const groups = new Map<string, FailureLog[]>();
+  for (const f of failures) groups.set(tileName(f, arena), [...(groups.get(tileName(f, arena)) ?? []), f]);
+  return (
+    <div className="flex flex-col gap-3">
+      {e && (
+        <div role="status">
+          <InlineAlert type={e.type} title={e.title}>
+            {end.error ? `Linha ${end.error.line}: ${end.error.message}` : e.text}
+          </InlineAlert>
+        </div>
+      )}
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["Tempo", `${clock(frame.t)} de ${clock(STAGES[stage].seconds)}`],
+          ["Pontos", String(score.total)],
+          ["Falhas", String(failures.length)],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-md bg-base-200/60 px-2 py-1.5">
+            <dt className="text-[11px] text-base-content/60">{k}</dt>
+            <dd className="text-sm font-bold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section>
+          <h3 className="mb-1 text-xs font-bold">De onde vêm os pontos</h3>
+          <ul className="text-xs">
+            {score.lines.map((l) => (
+              <li key={l.label} className="flex justify-between gap-2 border-b border-base-300/60 py-1">
+                <span>{l.label}</span>
+                <span className="tabular-nums">{l.points}</span>
+              </li>
+            ))}
+            <li className="flex justify-between gap-2 py-1">
+              <span>Multiplicador do resgate</span>
+              <span className="tabular-nums">×{score.multiplier.toFixed(2).replace(".", ",")}</span>
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h3 className="mb-1 text-xs font-bold">Falhas por ladrilho</h3>
+          {groups.size === 0 ? (
+            <p className="text-xs text-base-content/65">Nenhuma falha até aqui.</p>
+          ) : (
+            <ul className="flex flex-col gap-2 text-xs">
+              {[...groups].map(([name, list]) => (
+                <li key={name} className="flex gap-2">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-error" />
+                  <span>
+                    <b>{name}</b> <ToolBadge>{list.length}×</ToolBadge>
+                    {[...new Set(list.map((f) => f.reason))].map((r) => (
+                      <span key={r} className="block text-base-content/70">
+                        {r}
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <p className="text-xs leading-relaxed text-base-content/60">
+        {STAGES[stage].note} Os checkpoints do treino são escolhidos pelo simulador, em ladrilhos sem elemento pontuável. Não substitui a arbitragem: {pts(score.total)} aqui servem para comparar programas.
+      </p>
+    </div>
+  );
+}
+
+/* -------------------------------- ajuda -------------------------------- */
+
+export function HelpPanel() {
+  const groups = [...new Set(API.map((a) => a.group))];
+  return (
+    <div className="flex flex-col gap-4 text-xs leading-relaxed">
+      <p>
+        O programa tem duas funções: <code>void setup()</code> roda uma vez e <code>void loop()</code> se repete. Depois de uma falha, o robô volta ao último checkpoint e o programa recomeça.
+      </p>
+      {groups.map((g) => (
+        <section key={g}>
+          <h3 className="mb-1 text-xs font-bold">{g}</h3>
+          <dl className="flex flex-col gap-1.5">
+            {API.filter((a) => a.group === g).map((a) => (
+              <div key={a.name}>
+                <dt className="font-mono font-semibold">{`${a.returns === "void" ? "" : `${a.returns} `}${a.name}(${a.args.map((x) => x.name).join(", ")})`}</dt>
+                <dd className="text-base-content/70">{a.doc}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+      <section>
+        <h3 className="mb-1 text-xs font-bold">O C++ aceito</h3>
+        <p>
+          <code>int</code>, <code>float</code>, <code>bool</code>, constantes, <code>#define</code> simples, listas de uma dimensão, <code>if</code>, <code>while</code>, <code>do</code>, <code>for</code>, funções e as contas de sempre.
+        </p>
+        <p className="mt-2 flex gap-2">
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
+          <span>Não funciona aqui: {UNSUPPORTED.join("; ")}.</span>
+        </p>
+      </section>
+      <section>
+        <h3 className="mb-1 text-xs font-bold">O que a simulação não faz</h3>
+        <p>As rodas não derrapam, a bateria não acaba e a luz do ambiente não muda. Ligue o ruído para ver se o programa aguenta leituras imperfeitas, e sempre teste no robô de verdade.</p>
+      </section>
+    </div>
+  );
+}

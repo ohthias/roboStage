@@ -138,6 +138,7 @@ export const COMPETITION_ROUTES = {
   "artistica/rubric": { leagues: OBR },
   "resgate/seguidor-de-linha": { leagues: OBR },
   "resgate/desafios": { leagues: OBR },
+  simulador: { leagues: OBR },
   teorica: { leagues: OBR },
   "teorica/provas": { leagues: OBR },
   "teorica/testes": { leagues: OBR },

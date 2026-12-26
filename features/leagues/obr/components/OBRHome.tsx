@@ -2,6 +2,7 @@ import { asset } from "@/lib/assets";
 import Image from "next/image";
 import Link from "@robostage/stageui/core/StageLink";
 import {
+  Gamepad2,
   Activity,
   ArrowRight,
   ArrowUpRight,
@@ -137,6 +138,15 @@ const resgateTools: ToolItem[] = [
     description: "Monte o percurso e a sala de resgate e veja a pontuação máxima e o que corrigir.",
     href: "/obr/quickbrick/criador-de-arenas",
     tone: "secondary",
+  },
+  {
+    icon: Gamepad2,
+    tag: "Simulação",
+    title: "Simulador",
+    description: "Programe em blocos ou C++ e veja o robô na arena, com sensores ao vivo e as falhas de cada ladrilho.",
+    href: "/obr/simulador",
+    tone: "primary",
+    badge: "Novo",
   },
   {
     icon: Activity,

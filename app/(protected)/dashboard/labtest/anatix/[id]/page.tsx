@@ -1,3 +1,4 @@
+import { unavailable } from "@/features/account/components/UnavailableArea";
 import { notFound } from "next/navigation";
 import { AnatixLabView } from "@/features/labtest/anatix/components/AnatixLabView";
 import { TrainingSessionBanner } from "@/features/stagebook/components/training-session-banner";
@@ -9,6 +10,9 @@ export default async function AnatixLabPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const blocked = await unavailable("labtest");
+  if (blocked) return blocked;
+
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 

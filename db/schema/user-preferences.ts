@@ -24,6 +24,8 @@ export const userPreferences = pgTable(
      * robostage-admin para montar o público das campanhas de "Novidades".
      */
     emailProductUpdates: boolean("email_product_updates").notNull().default(false),
+    /** "Criar provas e simulados" (técnico/mentor). Ver features/account/lib/capabilities.ts. */
+    examsEnabled: boolean("exams_enabled").notNull().default(false),
     /**
      * Bancada do Engrena: ordem e widgets ocultos (`{ order: string[], hidden: string[] }`).
      * Null = layout padrão. Validado em features/engrena/overview/lib/widgets.ts.

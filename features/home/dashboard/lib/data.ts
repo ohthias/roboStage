@@ -32,6 +32,7 @@ import { isStaffRole } from "@/features/stagebook/lib/team-permissions";
 import { getActiveSessionRef, getUpcomingDutiesFor } from "@/features/stagebook/lib/training-queries";
 import { scoreExecutions } from "@/features/stagebook/lib/training-core";
 import { getMyTeamsSummary, getTeamActivity } from "@/features/stagebook/lib/team-queries";
+import type { PersonaType } from "@/features/stagebook/lib/persona";
 import { showliveFetch } from "@/features/showlive/lib/client";
 import type { ShowLiveEvent, ShowLiveOverview } from "@/features/showlive/lib/types";
 
@@ -58,11 +59,7 @@ function dayKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export type PersonaType =
-  | "competidor"
-  | "mentor_tecnico"
-  | "entusiasta"
-  | "organizador";
+export type { PersonaType };
 
 /** Meta de execuções por semana usada nos anéis de progresso. */
 export const WEEKLY_EXECUTION_GOAL = 10;
@@ -107,7 +104,9 @@ export async function getDashboardData() {
   // Já garantido pelo guard acima; mantém o tipo estreitado.
   if (!currentUser) redirect("/onboarding");
 
-  const persona = (currentUser.personaType ?? "entusiasta") as PersonaType;
+  // Só escolhe o layout da home. O que a conta pode usar sai de getAccountAccess, que não
+  // trata quem ainda não tem tipo como entusiasta.
+  const persona: PersonaType = currentUser.personaType ?? "entusiasta";
   const scope = await resolveStagebookScope();
   const teamId = scope.type === "team" ? scope.teamId : null;
   const role = scope.type === "team" ? scope.role : null;

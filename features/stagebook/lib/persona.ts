@@ -1,9 +1,10 @@
 /** Tipos de conta (perfil no universo de robótica). Sem dependências de servidor. */
-export type PersonaType = "competidor" | "mentor_tecnico" | "entusiasta" | "organizador";
+export type PersonaType = "competidor" | "mentor_tecnico" | "entusiasta" | "organizador" | "professor";
 
 export const PERSONA_TYPES: readonly PersonaType[] = [
   "competidor",
   "mentor_tecnico",
+  "professor",
   "entusiasta",
   "organizador",
 ];
@@ -16,6 +17,10 @@ export const PERSONA_META: Record<PersonaType, { label: string; description: str
   mentor_tecnico: {
     label: "Mentor técnico",
     description: "Orienta equipes e pode criar espaços de equipe como técnico responsável.",
+  },
+  professor: {
+    label: "Professor",
+    description: "Ensina robótica: planeja aulas, organiza materiais e acompanha a turma. Pode criar equipes.",
   },
   entusiasta: {
     label: "Entusiasta",

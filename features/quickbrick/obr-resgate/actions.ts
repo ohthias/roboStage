@@ -10,7 +10,7 @@
 import { and, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { testExecutions, tests } from "@/db/schema/labtest";
-import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
+import { requireAccountCapability, resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
 import { ValidationError, requireUuid } from "@/features/stagebook/lib/validation";
 import { runAction, type ActionResult } from "@/lib/action-result";
@@ -19,7 +19,9 @@ import { classifyTest, customFields, extractSync, feedsChallenges } from "./lib/
 import { MAX_LINKS, sanitizeMapping, type CustomMapping, type LabTestSummary, type SyncPayload } from "./lib/labtest-sync";
 
 const testScope = async () => {
-  const scope = await resolveStagebookScope();
+  // caderno do QuickBrick lendo testes do LabTest: precisa dos dois
+  const scope = await resolveToolScope("quickbrick");
+  await requireAccountCapability(scope.userId, "labtest");
   return creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
 };
 

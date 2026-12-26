@@ -35,6 +35,7 @@ import {
 import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { Button } from "@robostage/stageui/core/Button";
 import { Input } from "@robostage/stageui/core/Form";
+import { PersonaAccess } from "@/features/account/components/PersonaAccess";
 import { ToolCheckbox, ToolRadio, ToolToggle } from "@/components/kit";
 
 /* ============================================================ DADOS */
@@ -60,6 +61,13 @@ const PERSONAS: {
     desc: "Acompanho a equipe, reviso estratégias e o setup do robô.",
     image: asset("/images/icons/Tecnicos.svg"),
     defaultRelation: "participante",
+  },
+  {
+    value: "professor",
+    name: "Professor",
+    desc: "Ensino robótica: preparo aulas, materiais e atividades para a turma.",
+    image: asset("/images/icons/Professores.svg"),
+    defaultRelation: "interessado",
   },
   {
     value: "entusiasta",
@@ -438,6 +446,7 @@ export function OnboardingForm({
                     );
                   })}
                 </div>
+                {persona && <PersonaAccess persona={persona} className="mt-4" />}
               </div>
             </>
           )}

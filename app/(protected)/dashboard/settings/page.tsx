@@ -24,7 +24,7 @@ import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";
 import { getAccountDeletionPreview } from "@/features/stagebook/actions/account";
 import { isPersonaType } from "@/features/stagebook/lib/persona";
-import { personaLockState } from "@/features/stagebook/lib/persona-lock";
+import { personaChoices } from "@/features/stagebook/lib/persona-lock";
 import type { CleanupCategory } from "@/features/stagebook/lib/cleanup-categories";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { ProfileSection } from "@/features/stagebook/settings/components/profile-section";
@@ -75,15 +75,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const current = TABS[tabIndex];
 
   const userId = await requireAuthenticatedUser();
-  const [clerkUser, row] = await Promise.all([
+  const [clerkUser, row, prefs] = await Promise.all([
     currentUser(),
-    db.query.users.findFirst({ where: eq(users.id, userId), columns: { personaType: true, createdAt: true, ageBand: true } }),
+    db.query.users.findFirst({ where: eq(users.id, userId), columns: { personaType: true, createdAt: true, ageBand: true, personaSwitchedAt: true, personaPrevious: true } }),
+    getPreferencesFor(userId),
   ]);
   const persona = isPersonaType(row?.personaType) ? row.personaType : null;
   const displayName = [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ") || "Sua conta";
   const email = clerkUser?.primaryEmailAddress?.emailAddress ?? null;
   // Conta criada: a linha do banco (webhook) ou, na falta dela, o Clerk.
-  const lock = personaLockState(row?.createdAt ?? clerkUser?.createdAt ?? 0);
+  const choices = personaChoices({
+    createdAt: row?.createdAt ?? clerkUser?.createdAt ?? 0,
+    current: persona,
+    switchedAt: row?.personaSwitchedAt,
+    previous: row?.personaPrevious,
+  });
 
   return (
     <PageShell width="xl">
@@ -118,16 +124,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {tab === "perfil" && (
                 <>
                   <ProfileSection />
-                  <PersonaSection current={persona} locked={lock.locked} msLeft={lock.msLeft} />
+                  <PersonaSection current={persona} choices={choices} prefs={prefs} />
                   <AgeInfo current={isAgeBand(row?.ageBand) ? row.ageBand : null} />
                 </>
               )}
               {tab === "email" && <EmailSection />}
               {tab === "senha" && <PasswordSection />}
               {tab === "seguranca" && <SecuritySection />}
-              {tab === "preferencias" && <PreferencesSection initial={await getPreferencesFor(userId)} />}
+              {tab === "preferencias" && <PreferencesSection initial={prefs} persona={persona} />}
               {tab === "integracoes" && (
-                <IntegrationsSection initial={await getPreferencesFor(userId)} showliveUrl={SHOWLIVE_URL} />
+                <IntegrationsSection initial={prefs} showliveUrl={SHOWLIVE_URL} />
               )}
               {tab === "uso" && <UsagePanel usage={await getUserUsage(userId)} />}
               {tab === "dados" && <DataTab userId={userId} />}

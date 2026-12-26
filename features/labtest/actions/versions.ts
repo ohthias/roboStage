@@ -6,11 +6,12 @@
 // teste lê e escreve, e nada atravessa espaços de trabalho.
 // ---------------------------------------------------------------------------
 
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { testConclusions, testExecutions, testVersions, tests } from "@/db/schema/labtest";
-import { resolveStagebookScope, type StagebookScope } from "@/features/stagebook/lib/scope";
+import { type StagebookScope } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
 import { ValidationError } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
@@ -54,7 +55,7 @@ export async function getTestJournal(testId: string): Promise<{
   versions: TestVersionDTO[];
   conclusions: TestConclusionDTO[];
 }> {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   await ownedTest(scope, testId);
 
   const [versionRows, counts, conclusionRows] = await Promise.all([
@@ -87,7 +88,7 @@ export async function getTestJournal(testId: string): Promise<{
 /** Nova versão: vale para as próximas execuções; as antigas não mudam. */
 export async function createTestVersion(testId: string, input: VersionInput) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     await ownedTest(scope, testId);
     const data = parseVersionInput(input);
 
@@ -118,7 +119,7 @@ export async function createTestConclusion(
   input: { kind: string; body: string; versionId?: string | null },
 ) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     await ownedTest(scope, testId);
     const body = String(input.body ?? "").trim();
     if (!body) throw new ValidationError("Escreva a conclusão.");
@@ -154,7 +155,7 @@ export async function createTestConclusion(
 
 export async function deleteTestConclusion(testId: string, conclusionId: string) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     await ownedTest(scope, testId);
     await db
       .delete(testConclusions)

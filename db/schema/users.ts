@@ -24,6 +24,9 @@ export const users = pgTable(
 
     // Perfil dentro do universo de robótica.
     personaType: personaTypeEnum("persona_type"),
+    /** Troca única para Professor depois das 48 h: quando foi e qual era o tipo antes. */
+    personaSwitchedAt: timestamp("persona_switched_at", { withTimezone: true }),
+    personaPrevious: personaTypeEnum("persona_previous"),
 
     // Marca quando o usuário concluiu o onboarding (persona + ligas).
     onboardingCompletedAt: timestamp("onboarding_completed_at", {

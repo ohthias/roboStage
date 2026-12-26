@@ -209,9 +209,13 @@ export function ShiftBar({ data }: { data: BancadaData }) {
     gauges.push({
       key: "ritmo",
       href: `#${anchor("indicators")}`,
-      label: "Execuções na semana",
-      value: data.indicators.executions,
-      status: `${data.indicators.cardsDone} ${data.indicators.cardsDone === 1 ? "tarefa concluída" : "tarefas concluídas"}`,
+      ...(data.indicators.executions === null
+        ? { label: "Tarefas concluídas na semana", value: data.indicators.cardsDone, status: `${data.indicators.docsEdited} ${data.indicators.docsEdited === 1 ? "página editada" : "páginas editadas"}` }
+        : {
+            label: "Execuções na semana",
+            value: data.indicators.executions,
+            status: `${data.indicators.cardsDone} ${data.indicators.cardsDone === 1 ? "tarefa concluída" : "tarefas concluídas"}`,
+          }),
       tone: "text-secondary",
     });
   }
@@ -537,7 +541,7 @@ function IndicatorsDrawer({ data, n }: DrawerProps) {
   const i = data.indicators;
   if (!i) return null;
   const tiles = [
-    { label: "execuções de testes", value: i.executions, href: "/dashboard/labtest" },
+    ...(i.executions === null ? [] : [{ label: "execuções de testes", value: i.executions, href: "/dashboard/labtest" }]),
     { label: "tarefas concluídas", value: i.cardsDone, href: "/dashboard/engrena/tarefas" },
     { label: "páginas editadas", value: i.docsEdited, href: "/dashboard/documents" },
     { label: "conexões na Trama", value: i.connections, href: "/dashboard/engrena/trama" },

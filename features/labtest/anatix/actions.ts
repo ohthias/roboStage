@@ -1,5 +1,6 @@
 "use server";
 
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { revalidatePath } from "next/cache";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
@@ -10,7 +11,6 @@ import {
   anatixLabs,
   anatixSessions,
 } from "@/db/schema/anatix";
-import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { normalizeAnatixConfig } from "@/features/labtest/anatix/lib/protocol";
 import type {
   AnatixFrame,
@@ -33,7 +33,7 @@ const FRAME_KINDS = new Set(["H", "V", "E", "S", "T", "L", "M"]);
 // ---------------------------------------------------------------------------
 
 async function scopeFilter() {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   const where = creatorScopeWhere(scope, { userId: anatixLabs.userId, teamId: anatixLabs.teamId });
   return { scope, where };
 }

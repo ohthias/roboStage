@@ -1,3 +1,4 @@
+import { unavailable } from "@/features/account/components/UnavailableArea";
 import { Activity, Cable, Database, Radio } from "lucide-react";
 import { StatCard } from "@/features/labtest/components/shared";
 import { LabTestTabs } from "@/features/labtest/components/LabTestTabs";
@@ -15,6 +16,9 @@ export default async function AnatixPage({
 }: {
   searchParams: Promise<{ novo?: string }>;
 }) {
+  const blocked = await unavailable("labtest");
+  if (blocked) return blocked;
+
   const { novo } = await searchParams;
   const labs = await listAnatixLabs();
   // `?novo=pybricks` (vindo da página do Anatix na FLL) abre o formulário já em LEGO/Pybricks.

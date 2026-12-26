@@ -3,11 +3,11 @@
 // Dados da comparação de estratégias: só testes do mesmo espaço de trabalho
 // (a mesma regra de escopo do resto do LabTest).
 
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { testExecutions, tests } from "@/db/schema/labtest";
 import { MISSIONS_CATALOG } from "@/lib/data/static-data";
-import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
 import { ValidationError } from "@/features/stagebook/lib/validation";
 import { buildLabTestViewData } from "@/features/labtest/lib/view-data";
@@ -26,7 +26,7 @@ export interface ComparisonData {
 
 /** Testes que podem entrar numa comparação (mesma competição/modalidade). */
 async function listComparableRecords(competition: string, modality: string) {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   const rows = await db
     .select({ id: tests.id, name: tests.name, mode: tests.mode, config: tests.config, createdAt: tests.createdAt })
     .from(tests)
@@ -40,7 +40,7 @@ async function listComparableRecords(competition: string, modality: string) {
 }
 
 async function strategyComparisonRecord(testId: string): Promise<ComparisonData> {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   const inScope = creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
   const [own] = await db.select().from(tests).where(and(eq(tests.id, testId), inScope)).limit(1);
   if (!own) throw new ValidationError("Teste não encontrado ou sem permissão.");

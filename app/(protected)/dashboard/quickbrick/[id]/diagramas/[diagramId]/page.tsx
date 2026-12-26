@@ -1,3 +1,4 @@
+import { unavailable } from "@/features/account/components/UnavailableArea";
 import { notFound } from "next/navigation";
 import { DiagramEditor } from "@/features/quickbrick/notebook/components/DiagramEditor";
 import { getDiagram } from "@/features/quickbrick/shared/actions";
@@ -9,6 +10,9 @@ export default async function DiagramPage({
 }: {
   params: Promise<{ id: string; diagramId: string }>;
 }) {
+  const blocked = await unavailable("quickbrick");
+  if (blocked) return blocked;
+
   const { id, diagramId } = await params;
   const diagram = await getDiagram(diagramId);
   if (!diagram || diagram.notebookId !== id) notFound();

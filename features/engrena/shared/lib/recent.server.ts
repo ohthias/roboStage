@@ -2,6 +2,8 @@ import "server-only";
 
 import { and, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { db } from "@/db/client";
+import { canSeeKind } from "@/features/account/lib/capabilities";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import { engrenaRecentItems } from "@/db/schema";
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
 import { refKey, type ResourceKind, type ResourceRef } from "../resources";
@@ -66,6 +68,8 @@ export async function listRecent(scope: StagebookScope, limit = 8): Promise<Rece
     .orderBy(desc(engrenaRecentItems.visitedAt))
     .limit(Math.min(limit * 2, MAX_RECENT));
 
+  // o que a conta não usa fica guardado, só não aparece
+  const { capabilities } = await getAccountAccess(scope.userId);
   const refs = await resolveRefs(
     scope,
     rows.map((r) => ({ kind: r.kind, id: r.resourceId })),
@@ -78,7 +82,7 @@ export async function listRecent(scope: StagebookScope, limit = 8): Promise<Rece
       stale.push(row.id);
       continue;
     }
-    if (out.length < limit) out.push({ ...ref, visitedAt: row.visitedAt.toISOString() });
+    if (out.length < limit && canSeeKind(capabilities, row.kind)) out.push({ ...ref, visitedAt: row.visitedAt.toISOString() });
   }
   if (stale.length) await db.delete(engrenaRecentItems).where(inArray(engrenaRecentItems.id, stale));
   return out;

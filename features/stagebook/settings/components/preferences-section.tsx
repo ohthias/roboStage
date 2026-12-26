@@ -20,6 +20,8 @@ import {
   Terminal,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
+import { TEACHING_AREAS, isOptionalFor } from "@/features/account/lib/capabilities";
+import type { PersonaType } from "@/features/stagebook/lib/persona";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
 import type { UserPreferences } from "@/features/stagebook/types/preferences";
 import { Segmented, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
@@ -68,11 +70,32 @@ function usePreferences(initial: UserPreferences) {
   return { prefs, change, isPending };
 }
 
-export function PreferencesSection({ initial }: { initial: UserPreferences }) {
+export function PreferencesSection({ initial, persona }: { initial: UserPreferences; persona: PersonaType | null }) {
   const { prefs, change, isPending } = usePreferences(initial);
 
   return (
     <div className="space-y-8">
+      {isOptionalFor(persona, "exams.create") && (
+        <SettingsGroup title="Ensino" description="Recursos que o seu tipo de conta pode ligar.">
+          <FieldRow
+            title="Provas e simulados"
+            badge={!TEACHING_AREAS.exams && <ToolBadge>Em breve</ToolBadge>}
+            description={
+              TEACHING_AREAS.exams
+                ? "A área Ensino aparece no menu, abaixo das ferramentas da equipe."
+                : "A área ainda não foi publicada. Você já pode deixar ligado: ela aparece no menu quando chegar."
+            }
+          >
+            <ToggleField
+              label="Criar provas e simulados"
+              hint="Libera provas, simulados e questões próprias. Desligar não apaga nada do que você criou."
+              checked={prefs.examsEnabled}
+              disabled={isPending}
+              onChange={(v) => change({ examsEnabled: v }, v ? "Criação de provas ligada." : "Criação de provas desligada.")}
+            />
+          </FieldRow>
+        </SettingsGroup>
+      )}
       <SettingsGroup
         title="Interface"
         description="Posição e comportamento dos menus e painéis no computador."

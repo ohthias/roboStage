@@ -24,7 +24,7 @@ import { eraseUser, previewTeamsAfterErasure, type TeamFate } from "../lib/accou
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { PERSONA_META, PERSONA_TYPES, type PersonaType } from "../lib/persona";
 import { ValidationError, requireOneOf } from "../lib/validation";
-import { PERSONA_LOCKED_MESSAGE, personaLockState } from "../lib/persona-lock";
+import { PERSONA_LOCKED_MESSAGE, personaChoices } from "../lib/persona-lock";
 import { CLEANUP_CATEGORIES, type CleanupCategory, type CleanupResult } from "../lib/cleanup-categories";
 
 function refresh() {
@@ -45,7 +45,7 @@ function ownedTeams(userId: string) {
 // ---------------------------------------------------------------------------
 
 /**
- * Troca o tipo de conta entre os quatro perfis. Regra: competidor não cria
+ * Troca o tipo de conta entre os perfis. Regra: competidor não cria
  * equipes, então quem ainda é técnico de alguma equipe não vira competidor —
  * senão teria uma equipe que a regra do perfil não permitiria ter criado.
  */
@@ -56,13 +56,14 @@ export async function updatePersonaType(persona: PersonaType): Promise<ActionRes
 
     const me = await db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { personaType: true, createdAt: true },
+      columns: { personaType: true, createdAt: true, personaSwitchedAt: true, personaPrevious: true },
     });
     if (me?.personaType === next) return next;
     // Sem tipo ainda (onboarding pendente) sempre pode escolher.
-    if (me?.personaType && personaLockState(me.createdAt).locked) {
-      throw new ValidationError(PERSONA_LOCKED_MESSAGE);
-    }
+    const choices = me
+      ? personaChoices({ createdAt: me.createdAt, current: me.personaType, switchedAt: me.personaSwitchedAt, previous: me.personaPrevious })
+      : null;
+    if (choices && !choices.allowed.includes(next)) throw new ValidationError(PERSONA_LOCKED_MESSAGE);
 
     if (next === "competidor") {
       const owned = await ownedTeams(userId);
@@ -75,7 +76,10 @@ export async function updatePersonaType(persona: PersonaType): Promise<ActionRes
       }
     }
 
-    await db.update(users).set({ personaType: next, updatedAt: new Date() }).where(eq(users.id, userId));
+    // Só o tipo muda: nenhum conteúdo é tocado, e ele reaparece se o acesso voltar.
+    const now = new Date();
+    const once = choices?.mode === "professor" ? { personaSwitchedAt: now, personaPrevious: me!.personaType } : {};
+    await db.update(users).set({ personaType: next, updatedAt: now, ...once }).where(eq(users.id, userId));
     refresh();
     return next;
   });

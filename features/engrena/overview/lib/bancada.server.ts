@@ -4,6 +4,7 @@ import { describeError } from "@/lib/security/log";
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
 import { db } from "@/db/client";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import {
   boardCardAssignees,
   boardCards,
@@ -23,7 +24,7 @@ import {
 import { quickbrickNotebooks } from "@/db/schema/quickbrick";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
 import { testCompetitionKey } from "@/features/labtest/lib/list-filters";
-import { buildStations, type Station, type StationLeague } from "./league-stations";
+import { buildStations, stationFor, type Station, type StationLeague } from "./league-stations";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
 import { getPinsForScope } from "@/features/stagebook/lib/pins-core";
@@ -91,7 +92,8 @@ export type BancadaData = {
   tests?: SimpleItem[];
   pins?: PinDTO[];
   activity?: { teamId: string; items: TeamActivityItem[] } | null;
-  indicators?: { executions: number; cardsDone: number; docsEdited: number; connections: number; openProjects: number };
+  indicators?: { /** null = a conta não usa o LabTest */
+    executions: number | null; cardsDone: number; docsEdited: number; connections: number; openProjects: number };
   attention?: AgendaItem[];
   /** Estações por liga ativa. Null = não deu para carregar (a Bancada segue sem elas). */
   stations?: Station[] | null;
@@ -252,9 +254,9 @@ export async function loadStations(scope: StagebookScope): Promise<Station[] | n
 }
 
 export async function getBancadaData(scope: StagebookScope): Promise<BancadaData> {
-  const layout = await getBancadaLayout(scope.userId);
+  const [layout, { capabilities }] = await Promise.all([getBancadaLayout(scope.userId), getAccountAccess(scope.userId)]);
   const stationsPromise = loadStations(scope);
-  const visible = visibleWidgets(layout);
+  const visible = visibleWidgets(layout).filter((id) => id !== "tests" || capabilities.labtest);
   const show = (id: WidgetId) => visible.includes(id);
   const now = new Date();
   const nowMs = now.getTime();
@@ -476,7 +478,7 @@ export async function getBancadaData(scope: StagebookScope): Promise<BancadaData
   return {
     layout,
     visible,
-    stations: await stationsPromise,
+    stations: (await stationsPromise)?.map((s) => stationFor(s, capabilities)) ?? null,
     continue: recent,
     projects: projects?.slice(0, 6),
     tasks: tasks?.map((t) => toTask(t, nowMs)),
@@ -497,7 +499,7 @@ export async function getBancadaData(scope: StagebookScope): Promise<BancadaData
     activity: show("activity") ? (scope.type === "team" ? { teamId: scope.teamId, items: activity ?? [] } : null) : undefined,
     indicators: indicators
       ? {
-          executions: indicators[0][0]?.value ?? 0,
+          executions: capabilities.labtest ? (indicators[0][0]?.value ?? 0) : null,
           cardsDone: indicators[1][0]?.value ?? 0,
           docsEdited: indicators[2][0]?.value ?? 0,
           connections: indicators[3][0]?.value ?? 0,

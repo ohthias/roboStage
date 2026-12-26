@@ -1,5 +1,6 @@
 "use server";
 
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { describeError } from "@/lib/security/log";
 import { db } from "@/db/client";
@@ -32,7 +33,6 @@ import {
 } from "@/features/labtest/protocols/runtime";
 import { revalidatePath } from "next/cache";
 import {
-  resolveStagebookScope,
   StagebookAuthError,
   type StagebookScope,
 } from "@/features/stagebook/lib/scope";
@@ -710,7 +710,7 @@ async function assertFolderInScope(scope: StagebookScope, folderId: string | nul
 }
 
 async function createTestRecord(input: CreateTestInput) {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
 
   if (!input.name?.trim()) {
     throw new ValidationError("Informe um nome para o teste.");
@@ -833,7 +833,7 @@ async function assertCompetitiveAccess(userId: string, protocol: ProtocolDefinit
 }
 
 async function createProtocolTestRecord(input: CreateProtocolTestInput) {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   const name = String(input.name ?? "").trim();
   if (!name) throw new ValidationError("Informe um nome para o teste.");
   if (name.length > 100) throw new ValidationError("O nome deve ter no máximo 100 caracteres.");
@@ -909,7 +909,7 @@ export async function createProtocolTest(input: CreateProtocolTestInput) {
 
 export async function updateTestStatus(testId: string, status: string) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     const [existing] = await db
       .select({ status: tests.status })
       .from(tests)
@@ -956,7 +956,7 @@ export async function updateTestStatus(testId: string, status: string) {
  * ========================================================================= */
 
 async function deleteTestRecord(testId: string) {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
 
   const [existing] = await db
     .select({ creatorId: tests.userId, name: tests.name, teamId: tests.teamId })
@@ -1004,7 +1004,7 @@ export async function createTestExecution(input: {
   operatorId?: string | null;
 }) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
 
     const [owned] = await db
       .select({
@@ -1194,7 +1194,7 @@ async function publishExecutionActivity(params: {
  * ========================================================================= */
 
 export async function listTests() {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
 
   const stats = db
     .select({
@@ -1227,7 +1227,7 @@ export async function listTests() {
  */
 export async function getLatestExecutionScores(testIds: string[]): Promise<Record<string, number | null>> {
   if (testIds.length === 0) return {};
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
 
   const latest = await db
     .selectDistinctOn([testExecutions.testId], { exec: testExecutions })
@@ -1248,7 +1248,7 @@ export async function updateLabTestStatus({
   status: string;
 }) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     const [existing] = await db
       .select({ status: tests.status, completedAt: tests.completedAt })
       .from(tests)

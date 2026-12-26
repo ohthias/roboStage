@@ -4,8 +4,9 @@
  * navbar (nav-shortcuts.tsx). Sem JSX: só dados e as regras de "página ativa".
  *
  * Tipo de conta: cada persona (`users.personaType`) vê a barra numa ordem
- * própria, com os grupos que importam para ela no topo, e o resto num grupo
- * "Mais recursos" recolhido — nenhuma página some. Sem persona, a barra é a
+ * própria, com os grupos que importam para ela no topo. O que a conta PODE usar
+ * mas não é prioridade fica em "Mais recursos", recolhido; o que ela NÃO pode
+ * usar não aparece (quem decide é `accountCapabilities`). Sem persona, a barra é a
  * padrão. Os atalhos da navbar e o menu "Criar" seguem a mesma persona.
  *
  * Regra de ativo: entre todos os itens, acende só o que casa com a URL de
@@ -27,6 +28,10 @@ import {
   FolderKanban,
   Gavel,
   Gauge,
+  GraduationCap,
+  Library,
+  ListChecks,
+  NotebookText,
   Home,
   KanbanSquare,
   Lightbulb,
@@ -50,6 +55,7 @@ import {
   ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
+import { TEACHING_AREAS, accountCapabilities, type AccountCapabilities, type TeachingAreas } from "@/features/account/lib/capabilities";
 import type { PersonaType } from "@/features/stagebook/lib/persona";
 
 export type NavItem = {
@@ -83,6 +89,10 @@ export type NavCompetition = { key: "fll" | "ftc" | "obr"; label: string };
 export type NavContext = {
   activeTeamId: string | null;
   persona?: PersonaType | null;
+  /** Opção "Criar provas e simulados" da conta. */
+  examsEnabled?: boolean;
+  /** Áreas de ensino publicadas (os testes ligam para conferir o menu pronto). */
+  teaching?: TeachingAreas;
   competition?: NavCompetition | null;
   showliveUrl?: string | null;
   canModerate?: boolean;
@@ -93,6 +103,8 @@ export function toNavContext(ctx: NavContext | string | null | undefined): NavCo
   if (ctx && typeof ctx === "object") return ctx;
   return { activeTeamId: ctx ?? null };
 }
+
+export const contextCapabilities = (ctx: NavContext): AccountCapabilities => accountCapabilities(ctx.persona, { examsEnabled: ctx.examsEnabled });
 
 export const HOME_LINK: NavItem = { href: "/dashboard", label: "Início", Icon: Home, exact: true };
 
@@ -120,9 +132,13 @@ type ItemKey =
   | "kanban" | "tarefas" | "calendario" | "tags" | "ciclos"
   | "trama" | "rastro" | "decisoes"
   | "equipe" | "legado" | "notificacoes"
-  | "labtest" | "quickbrick" | "diario";
+  | "labtest" | "quickbrick" | "diario"
+  | "provas" | "simulados" | "questoes" | "planos" | "minhas-provas";
 
 function catalog(ctx: NavContext): Record<ItemKey, NavItem | null> {
+  const can = contextCapabilities(ctx);
+  const teaching = ctx.teaching ?? TEACHING_AREAS;
+  const only = (ok: boolean, item: NavItem) => (ok ? item : null);
   return {
     bancada: { href: "/dashboard/engrena", label: "Bancada", Icon: Wrench, exact: true },
     projetos: { href: "/dashboard/engrena/projetos", label: "Projetos", Icon: FolderKanban },
@@ -143,9 +159,14 @@ function catalog(ctx: NavContext): Record<ItemKey, NavItem | null> {
       ? { href: `/dashboard/team/${ctx.activeTeamId}?tab=legado`, label: "Legado", Icon: Archive }
       : null,
     notificacoes: { href: "/dashboard/engrena/notificacoes", label: "Notificações", Icon: Bell },
-    labtest: { href: "/dashboard/labtest", label: "LabTest", Icon: FlaskConical },
-    quickbrick: { href: "/dashboard/quickbrick", label: "QuickBrick", Icon: Cuboid },
+    labtest: only(can.labtest, { href: "/dashboard/labtest", label: "LabTest", Icon: FlaskConical }),
+    quickbrick: only(can.quickbrick, { href: "/dashboard/quickbrick", label: "QuickBrick", Icon: Cuboid }),
     diario: { href: "/dashboard/diario", label: "Diário de bordo", Icon: NotebookPen },
+    provas: only(can["exams.create"] && teaching.exams, { href: "/dashboard/ensino/provas", label: "Provas", Icon: ClipboardCheck }),
+    simulados: only(can["exams.create"] && teaching.mocks, { href: "/dashboard/ensino/simulados", label: "Simulados", Icon: ListChecks }),
+    questoes: only(can["exams.create"] && teaching.questions, { href: "/dashboard/ensino/questoes", label: "Banco de questões", Icon: Library }),
+    planos: only(can.planning && teaching.plans, { href: "/dashboard/ensino/planos", label: "Planos", Icon: NotebookText }),
+    "minhas-provas": only(can["exams.answer"] && teaching.myExams, { href: "/dashboard/minhas-provas", label: "Minhas provas", Icon: GraduationCap }),
   };
 }
 
@@ -183,12 +204,23 @@ const NEWS_LINK: NavItem = { href: "/news", label: "Notícias", Icon: Newspaper 
 function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
   const comp = ctx.competition ? competitionLinks(ctx.competition) : null;
   const teamGroup: GroupSpec = { id: "equipe", label: "Equipe", Icon: Users, items: ["equipe", "legado", "notificacoes"] };
+  // Some sozinho enquanto as áreas não existem ou a conta não cria provas.
+  const teaching: GroupSpec = { id: "ensino", label: "Ensino", Icon: GraduationCap, items: ["provas", "simulados", "questoes", "planos"] };
 
   switch (persona) {
+    // Professor: a aula, o material e a agenda. Sem ferramentas de robô.
+    case "professor":
+      return [
+        teaching,
+        { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["documentos", "projetos", "bancada", "thinklab", "acervo"] },
+        { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["calendario", "tarefas"] },
+        ...(ctx.activeTeamId ? [teamGroup] : []),
+      ];
+
     // Competidor: "o que eu faço hoje" e o treino do robô.
     case "competidor":
       return [
-        { id: "meu-dia", label: "Meu dia", Icon: Sun, items: ["tarefas", "calendario", "diario"] },
+        { id: "meu-dia", label: "Meu dia", Icon: Sun, items: ["tarefas", "minhas-provas", "calendario", "diario"] },
         { id: "treino", label: "Treino", Icon: FlaskConical, items: ["labtest", "quickbrick", "thinklab"] },
         { ...teamGroup, items: ["equipe", "legado", "kanban", "notificacoes"] },
         { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["documentos", "projetos", "bancada", "acervo"] },
@@ -200,6 +232,7 @@ function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
         teamGroup,
         { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["kanban", "calendario", "tags", "ciclos", "tarefas"] },
         { id: "ferramentas", label: "Ferramentas", Icon: Cuboid, items: ["labtest", "quickbrick", "diario"] },
+        teaching,
         { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["bancada", "projetos", "documentos", "thinklab", "acervo"] },
         { id: "conhecimento", label: "Conhecimento", Icon: Network, items: ["trama", "rastro", "decisoes"] },
       ];
@@ -231,8 +264,7 @@ function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
           Icon: Compass,
           items: [LEAGUES_LINK, ...(comp ? [comp.page, comp.score] : []), NEWS_LINK],
         },
-        { id: "criar", label: "Criar e testar", Icon: Sparkles, items: ["quickbrick", "thinklab", "labtest", "documentos", "diario"] },
-        { id: "organizar", label: "Organizar", Icon: CalendarDays, items: ["calendario", "tarefas", "kanban"] },
+        { id: "criar", label: "Criar e testar", Icon: Sparkles, items: ["quickbrick", "thinklab", "labtest", "documentos", "diario", "provas", "simulados", "questoes", "planos"] },
         ...(ctx.activeTeamId ? [teamGroup] : []),
       ];
   }
@@ -284,6 +316,9 @@ export function navbarShortcuts(input: NavContext | string | null): NavItem[] {
   const comp = ctx.competition ? competitionLinks(ctx.competition) : null;
   const folders = NAVBAR_SHORTCUTS[2];
   switch (ctx.persona) {
+    case "professor":
+      // Provas e Banco de questões entram na frente quando existirem.
+      return [items.provas, items.questoes, items.calendario, items.documentos, items.tarefas].filter((i) => i !== null).slice(0, 3);
     case "competidor":
       return [items.tarefas!, items.calendario!, items.diario!];
     case "mentor_tecnico":
@@ -304,6 +339,7 @@ export function navbarShortcuts(input: NavContext | string | null): NavItem[] {
 /** Ordem do menu "Criar" por persona (ids de QUICK_CREATE). O que não está na lista vem depois. */
 export const QUICK_CREATE_ORDER: Record<PersonaType, string[]> = {
   competidor: ["journal", "test", "document", "thinklab"],
+  professor: ["document", "event", "project", "board"],
   mentor_tecnico: ["milestone", "board", "event", "test", "document"],
   organizador: ["event", "board", "document", "project"],
   entusiasta: ["document", "thinklab", "test", "journal"],

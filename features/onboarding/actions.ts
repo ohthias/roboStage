@@ -8,17 +8,11 @@ import { db } from "@/db/client";
 import { isAgeBand, isMinorBand, type AgeBand } from "@/features/account/lib/age";
 import { LEGAL_VERSION } from "@/features/account/lib/legal-version";
 import { leagues, userLeagueInterests, userPreferences, users } from "@/db/schema";
+import { isPersonaType, type PersonaType } from "@/features/stagebook/lib/persona";
 import {
   describeMissing,
   missingOnboardingFields,
 } from "@/features/onboarding/lib/completeness";
-
-const PERSONA_VALUES = [
-  "competidor",
-  "mentor_tecnico",
-  "entusiasta",
-  "organizador",
-] as const;
 
 const RELATION_VALUES = ["participante", "interessado"] as const;
 
@@ -27,7 +21,7 @@ const TEAM_MAX = 80;
 const SEASON_MAX = 40;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type PersonaValue = (typeof PERSONA_VALUES)[number];
+export type PersonaValue = PersonaType;
 
 export type LeagueSelectionInput = {
   leagueId: string;
@@ -72,7 +66,7 @@ export async function completeOnboarding(
     return { ok: false, error: "Conte como podemos te chamar (pelo menos 2 letras)." };
   }
 
-  if (!PERSONA_VALUES.includes(input.personaType)) {
+  if (!isPersonaType(input.personaType)) {
     return { ok: false, error: "Escolha um perfil válido." };
   }
 

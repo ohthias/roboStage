@@ -11,6 +11,7 @@ import {
   visibleMoreLinks,
   type NavContext,
 } from "@/features/stagebook/shell/nav-model";
+import { accountCapabilities, canOpenHref } from "@/features/account/lib/capabilities";
 import { PERSONA_TYPES } from "@/features/stagebook/lib/persona";
 import { iconIdFromName, inlineEmojiOf } from "@/features/stagebook/lib/doc-icon";
 import { resolveDocIcon } from "@/features/stagebook/editor/doc-icon";
@@ -78,11 +79,15 @@ describe("nav-model: barra por tipo de conta", () => {
     expect(navbarShortcuts(null)).toBe(NAVBAR_SHORTCUTS);
   });
 
-  it("nenhuma página do painel some em nenhuma persona", () => {
+  it("tudo o que a conta pode usar está no menu, e só isso", () => {
     const all = hrefs("t1");
     for (const persona of PERSONA_TYPES) {
       const mine = hrefs(ctx(persona));
-      for (const href of all) expect(mine, `${persona}: ${href}`).toContain(href);
+      const caps = accountCapabilities(persona);
+      for (const href of all) {
+        if (canOpenHref(caps, href)) expect(mine, `${persona}: ${href}`).toContain(href);
+        else expect(mine, `${persona}: ${href}`).not.toContain(href);
+      }
       // Sem item repetido dentro da barra.
       const internal = mine.filter((h) => h.startsWith("/dashboard"));
       expect(new Set(internal).size, persona).toBe(internal.length);

@@ -1,3 +1,4 @@
+import { unavailable } from "@/features/account/components/UnavailableArea";
 import Link from "next/link";
 import { Layers, Plus, SearchX } from "lucide-react";
 import { kit } from "@robostage/stageui/tool/kit-classes";
@@ -46,6 +47,9 @@ export default async function LabTestPage({
 }: {
   searchParams?: Promise<ListParams>;
 }) {
+  const blocked = await unavailable("labtest");
+  if (blocked) return blocked;
+
   const [tests, access] = await Promise.all([listTests(), getCompetitiveAccess()]);
   const raw = (await searchParams) ?? {};
   // Só os parâmetros conhecidos seguem nos links (evita lixo na URL).

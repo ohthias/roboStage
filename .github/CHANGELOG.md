@@ -13,6 +13,17 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Tipos de conta
+
+* Novo tipo **Professor**, com página inicial e menu próprios. Não mostra LabTest nem QuickBrick no painel.
+* O tipo de conta agora define o que cada pessoa usa, e não só a ordem do menu. A mesma regra vale no menu, na home, em Criar, na busca, nos atalhos, nos fixados, na Bancada e no servidor.
+* O que a conta pode usar, mas não é prioridade, fica em **Mais recursos**. Link direto para algo indisponível explica o motivo e leva às configurações.
+* Antes de trocar de tipo, a tela mostra o que muda. Nada é apagado: o conteúdo volta quando o acesso volta.
+* Quem já passou das 48 horas pode mudar uma vez para Professor e tem 48 horas para voltar atrás.
+* Técnico/mentor ganhou a opção **Criar provas e simulados** em Preferências, desligada por padrão. A área de provas ainda não foi publicada.
+* Entusiasta tem um menu mais curto: Explorar, Criar e testar, e o restante em Mais recursos.
+* **Antes do deploy:** rode `drizzle/0023_tipos_de_conta.sql`.
+
 ### Torque
 
 * Novo jogo diário em `/torque`: descubra o termo de robótica do dia em seis tentativas. Uma palavra por dia, igual para todos, que muda à meia-noite de Brasília.

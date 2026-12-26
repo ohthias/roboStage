@@ -5,6 +5,7 @@
 // execuções registradas: ela aparece só para leitura.
 // ---------------------------------------------------------------------------
 
+import { unavailable } from "@/features/account/components/UnavailableArea";
 import { notFound } from "next/navigation";
 import { getResourceTags } from "@/features/stagebook/actions/tags";
 import { getResourceMilestone } from "@/features/stagebook/actions/milestones";
@@ -22,6 +23,9 @@ export default async function EditTestPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const blocked = await unavailable("labtest");
+  if (blocked) return blocked;
+
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 

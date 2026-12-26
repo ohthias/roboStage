@@ -7,6 +7,8 @@ import { requireAuthenticatedUser } from "../lib/scope";
 import { getPreferencesFor } from "../lib/preferences-core";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { isMinorAccount } from "@/features/account/lib/age.server";
+import { isOptionalFor } from "@/features/account/lib/capabilities";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import { ValidationError } from "../lib/validation";
 import { PREFERENCE_KEYS, type UserPreferences } from "@/features/stagebook/types/preferences";
 
@@ -37,6 +39,11 @@ export async function updatePreferences(
 
     if (clean.emailProductUpdates && (await isMinorAccount(userId))) {
       throw new ValidationError("E-mails de novidades são só para maiores de 18 anos.");
+    }
+
+    if (clean.examsEnabled) {
+      const { persona } = await getAccountAccess(userId);
+      if (!isOptionalFor(persona, "exams.create")) throw new ValidationError("Esta opção não existe para o seu tipo de conta.");
     }
 
     const current = await getPreferencesFor(userId);

@@ -14,6 +14,7 @@
  * - identidade (cor, sigla, modalidade): `features/stagebook/leagues/lib/identity.ts`;
  * - modelos de documento: `features/stagebook/editor/league-templates.ts`.
  */
+import { canOpenHref, type AccountCapabilities } from "@/features/account/lib/capabilities";
 import { getLeagueAccess, type AccessLevel, type FeatureId } from "@/features/stagebook/lib/league-features";
 import { identityOf } from "@/features/stagebook/leagues/lib/identity";
 import { competitionOf } from "@/features/stagebook/leagues/lib/implemented";
@@ -212,4 +213,26 @@ export function buildStation(input: StationLeague): Station {
 
 export function buildStations(leagues: readonly StationLeague[]): Station[] {
   return dedupeLeagues(leagues).map(buildStation);
+}
+
+/** Tira da estação o que o tipo de conta não usa (a liga continua limitando o resto). */
+export function stationFor(station: Station, caps: AccountCapabilities): Station {
+  const ok = (href: string | null | undefined) => !href || canOpenHref(caps, href);
+  return {
+    ...station,
+    platform: station.platform.filter((t) => ok(t.href)),
+    primary: ok(station.primary.href)
+      ? station.primary
+      : station.competition
+        ? { label: "Abrir a página da liga", href: `/${station.competition}` }
+        : { label: "Abrir documentos", href: "/dashboard/documents" },
+    upgrade: caps.labtest ? station.upgrade : null,
+    stats: {
+      ...station.stats,
+      tests: caps.labtest ? station.stats.tests : 0,
+      lastRunAt: caps.labtest ? station.stats.lastRunAt : null,
+      notebooks: caps.quickbrick ? station.stats.notebooks : 0,
+      latestNotebookHref: caps.quickbrick ? station.stats.latestNotebookHref : null,
+    },
+  };
 }

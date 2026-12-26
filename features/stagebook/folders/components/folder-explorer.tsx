@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -99,6 +100,7 @@ export function FolderExplorer({
   entries: ExplorerEntry[];
   availableTags: TagDTO[];
 }) {
+  const caps = useAccountCapabilities();
   const router = useRouter();
   const { addToast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -300,7 +302,7 @@ export function FolderExplorer({
                 { label: "Subpasta", icon: <FolderPlus />, onSelect: addSubfolder, disabled: isPending },
                 { label: "Página", icon: <FileText />, onSelect: addDocument, disabled: isPending },
                 "divider",
-                { label: "Teste do LabTest", icon: <FlaskConical />, onSelect: () => router.push(`/dashboard/labtest/new?folderId=${folderId}`) },
+                ...(caps.labtest ? [{ label: "Teste do LabTest", icon: <FlaskConical />, onSelect: () => router.push(`/dashboard/labtest/new?folderId=${folderId}`) }] : []),
                 { label: "Diagrama do ThinkLab", icon: <Network />, onSelect: () => router.push(`/dashboard/thinklab?folderId=${folderId}`) },
               ]}
             />
@@ -657,6 +659,7 @@ function ListView({
 }
 
 function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; onSubfolder: () => void; onDocument: () => void }) {
+  const caps = useAccountCapabilities();
   const link = cn(kit.btn, kit.sm);
   return (
     <div className="flex min-h-64 flex-col items-center justify-center rounded-tl-[26px] rounded-br-[26px] border border-dashed border-base-300 px-6 py-12 text-center">
@@ -665,7 +668,7 @@ function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; 
       </div>
       <h2 className="text-lg font-black tracking-tight">Nada por aqui ainda</h2>
       <p className="mt-1 max-w-sm text-sm leading-relaxed text-base-content/55">
-        Uma pasta junta páginas, testes do LabTest e diagramas do ThinkLab sobre o mesmo assunto.
+        {`Uma pasta junta páginas${caps.labtest ? ", testes do LabTest" : ""} e diagramas do ThinkLab sobre o mesmo assunto.`}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <ToolButton variant="primary" icon={<FileText />} onClick={onDocument}>
@@ -674,9 +677,11 @@ function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; 
         <ToolButton icon={<FolderPlus />} onClick={onSubfolder}>
           Nova subpasta
         </ToolButton>
-        <Link href={`/dashboard/labtest/new?folderId=${folderId}`} className={link}>
-          <FlaskConical /> Novo teste
-        </Link>
+        {caps.labtest && (
+          <Link href={`/dashboard/labtest/new?folderId=${folderId}`} className={link}>
+            <FlaskConical /> Novo teste
+          </Link>
+        )}
         <Link href={`/dashboard/thinklab?folderId=${folderId}`} className={link}>
           <Network /> Novo diagrama
         </Link>

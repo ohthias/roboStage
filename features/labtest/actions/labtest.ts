@@ -1,5 +1,6 @@
 "use server";
 
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import {
   resolveStagebookScope,
 } from "@/features/stagebook/lib/scope";
@@ -17,7 +18,7 @@ import { createTestExecution as createTestExecutionAction } from "./create";
 import { ValidationError } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import type { FolderOption } from "@/features/stagebook/types/folders";
-import { buildLabTestViewData } from "@/features/labtest/lib/view-data";
+import { loadLabTestViewData } from "@/features/labtest/lib/view-data.server";
 import { applyPlan, type PlanDraft } from "@/features/labtest/lib/edit-plan";
 
 export async function createTestExecution(input: {
@@ -32,26 +33,7 @@ export async function createTestExecution(input: {
 
 
 export async function getLabTestViewData(testId: string) {
-  const scope = await resolveStagebookScope();
-
-  const test = await db.query.tests.findFirst({
-    where: and(
-      eq(tests.id, testId),
-      creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId }),
-    ),
-  });
-
-  if (!test) {
-    throw new ValidationError("Teste não encontrado.");
-  }
-
-  const executionRows = await db
-    .select()
-    .from(testExecutions)
-    .where(eq(testExecutions.testId, testId))
-    .orderBy(testExecutions.executionNumber);
-
-  return buildLabTestViewData(test, executionRows);
+  return loadLabTestViewData(await resolveToolScope("labtest"), testId);
 }
 
 // ---------------------------------------------------------------------------
@@ -99,7 +81,7 @@ async function listFolderOptions(
 }
 
 export async function getTestEditData(testId: string) {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
 
   const [test] = await db
     .select({
@@ -171,7 +153,7 @@ export async function getTestEditData(testId: string) {
  */
 export async function updateTestPlan(testId: string, draft: PlanDraft) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     const whereScope = creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
 
     const [existing] = await db
@@ -217,7 +199,7 @@ export async function updateTestCompletion(
       throw new ValidationError("Ação de estado inválida.");
     }
 
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
     const whereScope = creatorScopeWhere(scope, {
       userId: tests.userId,
       teamId: tests.teamId,
@@ -308,7 +290,7 @@ export async function updateTestDetails(
   input: { name: string; description?: string | null; folderId?: string | null },
 ) {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("labtest");
 
     const name = String(input.name ?? "").trim();
     const description = String(input.description ?? "").trim();

@@ -67,6 +67,7 @@ export const PUBLIC_FILES = [
   "/images/icons/EquipesIniciantes.svg",
   "/images/icons/NoEquip.png",
   "/images/icons/Organizadores.svg",
+  "/images/icons/Professores.svg",
   "/images/icons/Tecnicos.svg",
   "/images/illustrations/illustration_footer_dark.png",
   "/images/illustrations/illustration_footer_light.png",

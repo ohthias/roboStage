@@ -96,6 +96,7 @@ function joinPt(items: string[]): string {
 
 const HOME_BY_PERSONA: Record<PersonaType, string> = {
   mentor_tecnico: "o pulso da equipe, o que espera uma decisão sua e o desempenho por teste",
+  professor: "sua próxima aula: eventos, materiais em andamento e tarefas com prazo",
   competidor: "o que fazer hoje: a sessão de treino, sua função na escala, tarefas e testes",
   organizador: "o seu evento: ShowLive, eventos por estado e as ferramentas de arena",
   entusiasta: "o que descobrir e experimentar: ligas, ferramentas e o que você abriu por último",

@@ -39,6 +39,7 @@ import { ToolBadge } from "@robostage/stageui/tool/Tool";
 export const PERSONA_LABEL: Record<PersonaType, string> = {
   competidor: "Competidor",
   mentor_tecnico: "Mentor / Técnico",
+  professor: "Professor",
   entusiasta: "Entusiasta",
   organizador: "Organizador",
 };
@@ -101,6 +102,11 @@ const GREETING_PHRASES: Record<PersonaType, { morning: string[]; afternoon: stri
     morning: ["Vamos fortalecer sua equipe!", "Pronto para guiar mais uma evolução?"],
     afternoon: ["Vamos acompanhar o avanço da equipe?", "Hora de transformar treino em resultado?"],
     evening: ["Veja como sua equipe está evoluindo!", "Mais um dia construindo grandes resultados!"],
+  },
+  professor: {
+    morning: ["Pronto para a próxima aula?", "Vamos preparar o dia da turma?"],
+    afternoon: ["Que tal deixar a próxima aula pronta?", "Vamos ver como está o planejamento?"],
+    evening: ["Vamos organizar os próximos encontros?", "Hora de registrar o que a turma aprendeu."],
   },
   entusiasta: {
     morning: ["Que tal descobrir algo novo?", "Pronto para explorar novas ideias?"],

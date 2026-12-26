@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Loader2, RotateCcw, Slid
 import { Modal } from "@/features/stagebook/components/modal";
 import { useToast } from "@/components/providers/ToastContext";
 import { updateBancadaLayout } from "../actions";
+import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
 import { BANCADA_WIDGETS, DEFAULT_LAYOUT, ZONE_LABEL, type BancadaLayout, type WidgetId } from "../lib/widgets";
 import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 
@@ -17,6 +18,7 @@ const META = new Map(BANCADA_WIDGETS.map((w) => [w.id as WidgetId, w]));
  * dispositivo.
  */
 export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
+  const caps = useAccountCapabilities();
   const router = useRouter();
   const { addToast } = useToast();
   const [open, setOpen] = useState(false);
@@ -89,6 +91,7 @@ export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
       >
         <ul className="space-y-1.5" aria-label="Widgets da Bancada">
           {draft.order.map((id, i) => {
+            if (id === "tests" && !caps.labtest) return null;
             const meta = META.get(id);
             if (!meta) return null;
             const hidden = draft.hidden.includes(id);

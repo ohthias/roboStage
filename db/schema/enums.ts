@@ -6,6 +6,7 @@ export const personaTypeEnum = pgEnum("persona_type", [
   "mentor_tecnico",
   "entusiasta",
   "organizador",
+  "professor",
 ]);
 
 // Relação do usuário com uma liga/competição: já participa ou só tem interesse.

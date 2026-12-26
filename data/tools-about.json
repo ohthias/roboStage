@@ -859,7 +859,7 @@
     "details": [
       {
         "title": "Quais perfis de uso existem?",
-        "content": "Competidor: participa de equipes existentes, por convite, e não cria equipes.\nMentor técnico: orienta equipes e pode criar espaços de equipe como técnico responsável.\nEntusiasta: acompanha e estuda robótica, pode criar equipes e ser convidado para outras.\nOrganizador: organiza eventos e competições e pode criar equipes."
+        "content": "Competidor: participa de equipes existentes, por convite, e não cria equipes.\nMentor técnico: orienta equipes e pode criar espaços de equipe como técnico responsável.\nProfessor: ensina robótica, com documentos, planejamento e Engrena; não usa LabTest nem QuickBrick no painel.\nEntusiasta: acompanha e estuda robótica, pode criar equipes e ser convidado para outras.\nOrganizador: organiza eventos e competições e pode criar equipes."
       },
       {
         "title": "Como funcionam os cargos da equipe?",

@@ -1,3 +1,4 @@
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import { notFound } from "next/navigation";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -117,6 +118,7 @@ export default async function FolderPage({
     ),
   ]);
 
+  const { capabilities } = await getAccountAccess(scope.userId);
   const iso = (date: Date | null | undefined) => (date ? date.toISOString() : null);
 
   const entries: ExplorerEntry[] = [
@@ -143,7 +145,8 @@ export default async function FolderPage({
         tags: docTags[page.id] ?? [],
       }),
     ),
-    ...savedTests.map(
+    // fora do tipo de conta, os testes continuam na pasta, só não aparecem
+    ...(capabilities.labtest ? savedTests : []).map(
       (test): ExplorerEntry => ({
         id: test.id,
         kind: "labtest",

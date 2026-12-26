@@ -7,7 +7,9 @@ import { ArrowRight, CornerDownLeft, Loader2, Search, X } from "lucide-react";
 import { searchEngrena, type SearchGroup } from "../actions";
 import { RESOURCE_LABEL, RESOURCE_PLURAL, RESOURCE_TOOL, type ResourceKind } from "../resources";
 import { ResourceIcon } from "./resource-icon";
-import { QUICK_CREATE, useQuickCreate } from "./quick-create";
+import { quickCreateFor, useQuickCreate } from "./quick-create";
+import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
+import { canSeeKind } from "@/features/account/lib/capabilities";
 import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
@@ -67,6 +69,9 @@ export function EngrenaSearch() {
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { create, busy } = useQuickCreate();
+  const caps = useAccountCapabilities();
+  const creatable = useMemo(() => quickCreateFor(null, caps), [caps]);
+  const filters = FILTERS.map((f) => ({ ...f, kinds: f.kinds.filter((k) => canSeeKind(caps, k)) })).filter((f) => f.id === "tudo" || f.kinds.length > 0);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("tudo");
   const [groups, setGroups] = useState<SearchGroup[]>([]);
@@ -116,11 +121,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       })),
     );
     const query = q.trim().toLowerCase();
-    const creates: Row[] = QUICK_CREATE.map((_, index) => ({ type: "create" as const, key: `create:${QUICK_CREATE[index].id}`, index }));
+    const creates: Row[] = creatable.map((_, index) => ({ type: "create" as const, key: `create:${creatable[index].id}`, index }));
     if (!query) return creates;
-    const matching = creates.filter((row) => row.type === "create" && QUICK_CREATE[row.index].label.toLowerCase().includes(query));
+    const matching = creates.filter((row) => row.type === "create" && creatable[row.index].label.toLowerCase().includes(query));
     return [...results, ...(matching.length ? matching : creates.slice(0, 2))];
-  }, [groups, q]);
+  }, [groups, q, creatable]);
 
   const choose = useCallback(
     (row: Row | undefined) => {
@@ -129,10 +134,10 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         onClose();
         router.push(row.href);
       } else {
-        void create(QUICK_CREATE[row.index]).then(onClose);
+        void create(creatable[row.index]).then(onClose);
       }
     },
-    [create, onClose, router],
+    [create, creatable, onClose, router],
   );
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -171,11 +176,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           <input
             ref={inputRef}
             data-autofocus
-            aria-label="Buscar projetos, páginas, tarefas e testes, ou criar algo"
+            aria-label="Buscar no Engrena ou criar algo"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Buscar projetos, páginas, tarefas, testes… ou criar algo"
+            placeholder={`Buscar projetos, páginas, tarefas${caps.labtest ? ", testes" : ""}… ou criar algo`}
             className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-base-content/35"
             role="combobox"
             aria-expanded="true"
@@ -186,7 +191,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           <IconButton label="Fechar" icon={<X size={16} />} type="button" onClick={onClose} />
         </div>
         <div className="flex gap-1 overflow-x-auto border-b border-base-300 px-3 py-2" role="group" aria-label="Filtrar por tipo">
-          {FILTERS.map((f) => (
+          {filters.map((f) => (
             <ToolButton
               key={f.id}
               type="button"
@@ -239,7 +244,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                     </>
                   ) : (
                     (() => {
-                      const item = QUICK_CREATE[row.index];
+                      const item = creatable[row.index];
                       return (
                         <>
                           <span className="flex size-7 items-center justify-center rounded-lg bg-base-200 text-base-content/60">

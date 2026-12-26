@@ -2,6 +2,8 @@ import "server-only";
 
 import { and, desc, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
+import { canSeeKind } from "@/features/account/lib/capabilities";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import {
   anatixLabs,
   anatixSessions,
@@ -675,8 +677,9 @@ export async function searchResources(
   { q = "", kinds = [...RESOURCE_KINDS], perKind = 5 }: { q?: string; kinds?: ResourceKind[]; perKind?: number },
 ): Promise<ResourceRef[]> {
   const query = q.trim().slice(0, 80);
+  const { capabilities } = await getAccountAccess(scope.userId);
   const lists = await Promise.all(
-    kinds.map(async (kind) => (await SOURCES[kind].search(scope, query, perKind)).map((row) => toRef(kind, row))),
+    kinds.filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) => (await SOURCES[kind].search(scope, query, perKind)).map((row) => toRef(kind, row))),
   );
   return lists.flat();
 }

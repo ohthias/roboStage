@@ -91,6 +91,23 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
 
+## Tipos de conta e o que cada um usa
+
+`features/account/lib/capabilities.ts` é a fonte única. Não compare `persona` para liberar ou esconder um recurso.
+
+| Onde | Use |
+|---|---|
+| Server Action de uma ferramenta | `resolveToolScope("labtest")` no lugar de `resolveStagebookScope()` |
+| Outra ação do servidor | `requireAccountCapability(userId, "exams.create")` |
+| Página | `const blocked = await unavailable("labtest"); if (blocked) return blocked;` |
+| Componente do navegador | `useAccountCapabilities()` (só esconde; quem decide é o servidor) |
+| Busca, fixados, recentes | `canSeeKind(caps, kind)`; links: `canOpenHref(caps, href)` |
+
+- Tipo de conta e cargo na equipe são verificações separadas, e as duas precisam permitir.
+- Perder o acesso nunca apaga dados. Um gráfico do LabTest que já está num documento continua visível para quem lê o documento.
+- Provas, simulados, questões e planos: o menu de cada conta já está em `nav-model.ts`. Ao publicar uma página, vire a chave dela em `TEACHING_AREAS`.
+- A trava de 48 h e a troca única para Professor estão em `stagebook/lib/persona-lock.ts` (`personaChoices`).
+
 ## Torque
 
 `features/torque/`, página `/torque`, API `/api/torque`. Sem banco: a palavra do dia sai de `lib/schedule.ts` (sorteio com semente).

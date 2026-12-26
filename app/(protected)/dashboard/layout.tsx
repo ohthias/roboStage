@@ -37,7 +37,9 @@ import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { requireOnboardingComplete } from "@/features/onboarding/lib/status";
 import { EngrenaSearch } from "@/features/engrena/shared/components/engrena-search";
 import { QuickCreateMenu } from "@/features/engrena/shared/components/quick-create";
-import { isPersonaType, PERSONA_META } from "@/features/stagebook/lib/persona";
+import { AccountAccessProvider } from "@/features/account/components/AccountAccess";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
+import { PERSONA_META } from "@/features/stagebook/lib/persona";
 import { loadNavCompetition } from "@/features/stagebook/shell/lib/nav-context.server";
 import type { NavContext } from "@/features/stagebook/shell/nav-model";
 import { DashboardTour } from "@/features/stagebook/shell/tour/dashboard-tour";
@@ -71,12 +73,11 @@ export default async function DashboardLayout({
   const activeTeamId = scope.type === "team" ? scope.teamId : null;
   const activeTeam = teams.find((t) => t.id === activeTeamId) ?? null;
   const spaceLabel = activeTeam ? activeTeam.name : "Espaço pessoal";
-  const [pins, me, competition, tourSeenVersion] = await Promise.all([
+  const [pins, me, competition, tourSeenVersion, access] = await Promise.all([
     getPinsForScope(scope).catch(() => []),
     db
       .select({
         name: users.name,
-        personaType: users.personaType,
         onboardingCompletedAt: users.onboardingCompletedAt,
       })
       .from(users)
@@ -85,12 +86,13 @@ export default async function DashboardLayout({
       .then((rows) => rows[0] ?? null),
     loadNavCompetition(scope),
     getDashboardTourSeenVersion(scope.userId),
+    getAccountAccess(scope.userId),
   ]);
 
-  // Tipo de conta: decide a ordem da barra, os atalhos da navbar e o "Criar".
-  const persona = isPersonaType(me?.personaType) ? me.personaType : null;
+  // Tipo de conta: decide a barra, os atalhos, o "Criar", a busca e o que a conta usa.
+  const { persona, capabilities, examsEnabled } = access;
   const showliveUrl = prefs.showliveEnabled || persona === "organizador" ? SHOWLIVE_URL : null;
-  const navContext: NavContext = { activeTeamId, persona, competition, showliveUrl };
+  const navContext: NavContext = { activeTeamId, persona, competition, showliveUrl, examsEnabled };
 
   // Tour do painel: conta nova → boas-vindas; quem já usava → o que mudou.
   const tourMode = resolveTourMode({
@@ -99,6 +101,7 @@ export default async function DashboardLayout({
   });
 
   return (
+    <AccountAccessProvider value={capabilities}>
     <div
       className="dash-shell drawer lg:drawer-open"
       data-theme="labtest"
@@ -266,5 +269,6 @@ export default async function DashboardLayout({
       <DashboardShortcuts />
       <DashboardTour initialMode={tourMode} context={navContext} userName={me?.name ?? null} />
     </div>
+    </AccountAccessProvider>
   );
 }

@@ -22,6 +22,8 @@ import { useToast } from "@/components/providers/ToastContext";
 
 import type { PersonaType } from "@/features/stagebook/lib/persona";
 import { QUICK_CREATE_ORDER } from "@/features/stagebook/shell/nav-model";
+import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
+import type { AccountCapabilities, Capability } from "@/features/account/lib/capabilities";
 import { toolButton } from "@/components/kit";
 
 export type QuickCreateItem = {
@@ -29,6 +31,8 @@ export type QuickCreateItem = {
   label: string;
   hint: string;
   Icon: LucideIcon;
+  /** Só aparece para quem usa este recurso. */
+  needs?: Capability;
   /** Devolve o endereço para abrir em seguida. */
   run: () => Promise<string>;
 };
@@ -73,7 +77,7 @@ export const QUICK_CREATE: QuickCreateItem[] = [
       return `/dashboard/thinklab/${created.id}`;
     },
   },
-  { id: "test", label: "Novo teste", hint: "LabTest", Icon: FlaskConical, run: async () => "/dashboard/labtest/new" },
+  { id: "test", label: "Novo teste", hint: "LabTest", Icon: FlaskConical, needs: "labtest", run: async () => "/dashboard/labtest/new" },
   { id: "event", label: "Novo evento", hint: "Calendário", Icon: CalendarPlus, run: async () => "/dashboard/calendar" },
   { id: "journal", label: "Nova entrada no diário", hint: "Diário de bordo", Icon: NotebookPen, run: async () => "/dashboard/diario/novo" },
   { id: "milestone", label: "Nova meta", hint: "Metas", Icon: Flag, run: async () => "/dashboard/labels" },
@@ -101,27 +105,28 @@ export function useQuickCreate() {
  * Ordena a criação rápida pelo tipo de conta: o que a persona mais cria vem
  * primeiro (ver `QUICK_CREATE_ORDER` no nav-model); o resto segue a ordem padrão.
  */
-export function quickCreateFor(persona: PersonaType | null | undefined): QuickCreateItem[] {
-  if (!persona) return QUICK_CREATE;
+export function quickCreateFor(persona: PersonaType | null | undefined, caps: AccountCapabilities): QuickCreateItem[] {
+  const items = QUICK_CREATE.filter((q) => !q.needs || caps[q.needs]);
+  if (!persona) return items;
   const order = QUICK_CREATE_ORDER[persona];
   const rank = (id: string) => {
     const i = order.indexOf(id);
     return i === -1 ? order.length + QUICK_CREATE.findIndex((q) => q.id === id) : i;
   };
-  return [...QUICK_CREATE].sort((a, b) => rank(a.id) - rank(b.id));
+  return items.sort((a, b) => rank(a.id) - rank(b.id));
 }
 
 /** Botão "Criar" da barra superior: menu universal de criação. */
 export function QuickCreateMenu({ persona = null }: { persona?: PersonaType | null }) {
   const { create, busy } = useQuickCreate();
-  const items = quickCreateFor(persona);
+  const items = quickCreateFor(persona, useAccountCapabilities());
   return (
     <div className="dropdown dropdown-end shrink-0">
       <div
         tabIndex={0}
         role="button"
         aria-label="Criar"
-        title="Criar (página, projeto, quadro, teste…)"
+        title="Criar (página, projeto, quadro, evento…)"
         className={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
@@ -171,7 +176,7 @@ export function QuickCreateGrid({
   variant?: "default" | "pegboard";
 }) {
   const { create, busy } = useQuickCreate();
-  const items = quickCreateFor(persona);
+  const items = quickCreateFor(persona, useAccountCapabilities());
   if (variant === "pegboard") {
     return (
       <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4 pt-1.5 sm:grid-cols-4 lg:grid-cols-8">

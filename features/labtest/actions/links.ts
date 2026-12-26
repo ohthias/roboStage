@@ -3,11 +3,11 @@
 // Vínculos Competitivo ↔ CalibraBot: "este estudo investiga a falha X vista
 // naquele teste". Os dois testes precisam estar no mesmo espaço de trabalho.
 
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { testLinks, tests } from "@/db/schema/labtest";
-import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
 import { ValidationError } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
@@ -22,7 +22,7 @@ export interface TestLinkDTO {
 }
 
 async function visibleTests(ids: string[]) {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   const rows = await db
     .select({ id: tests.id, name: tests.name, mode: tests.mode, status: tests.status })
     .from(tests)
@@ -93,7 +93,7 @@ export async function unlinkTests(linkId: string, testId: string) {
 
 /** Estudos do espaço que podem ser ligados (CalibraBot e Personalizado). */
 async function linkableStudiesRecord() {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("labtest");
   const rows = await db
     .select({ id: tests.id, name: tests.name, mode: tests.mode })
     .from(tests)

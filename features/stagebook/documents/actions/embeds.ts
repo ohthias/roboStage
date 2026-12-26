@@ -45,11 +45,15 @@ import type {
   QuickbrickPhotoEmbedData,
   QuickbrickPhotoPickerItem,
 } from "@/features/stagebook/editor/embeds/embed-types";
-import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
+import { loadLabTestViewData } from "@/features/labtest/lib/view-data.server";
 
 /**
  * Server actions dos blocos embed (cards do Kanban, eventos do calendário,
  * gráficos do LabTest e miniaturas do ThinkLab dentro dos documentos).
+ *
+ * Listas para INSERIR só trazem ferramentas que o tipo de conta usa. O bloco que
+ * já está na página continua visível para quem pode ler a página.
  *
  * Toda leitura passa pelo scope atual (pessoal/equipe) — um documento nunca
  * enxerga um item que o usuário não poderia abrir no próprio módulo.
@@ -270,6 +274,7 @@ export async function getEmbedThinkLab(id: string): Promise<ThinkLabEmbedData> {
 
 export async function listEmbeddableLabTests(): Promise<LabTestPickerItem[]> {
   const userId = await requireAuthenticatedUser();
+  if (!(await getAccountAccess(userId)).capabilities.labtest) return [];
   const rows = await db
     .select({
       id: tests.id,
@@ -287,7 +292,7 @@ export async function listEmbeddableLabTests(): Promise<LabTestPickerItem[]> {
 }
 
 export async function getEmbedLabTest(testId: string): Promise<LabTestEmbedData> {
-  const { test, fields, entries } = await getLabTestViewData(testId);
+  const { test, fields, entries } = await loadLabTestViewData(await resolveStagebookScope(), testId);
   return { test, fields, entries };
 }
 
@@ -309,6 +314,7 @@ async function photoUrl(objectKey: string) {
 
 export async function listEmbeddableQuickbrickPhotos(): Promise<QuickbrickPhotoPickerItem[]> {
   const scope = await resolveStagebookScope();
+  if (!(await getAccountAccess(scope.userId)).capabilities.quickbrick) return [];
   const rows = await db
     .select({
       id: quickbrickPhotos.id,
@@ -372,6 +378,7 @@ export async function getEmbedQuickbrickPhoto(photoId: string): Promise<Quickbri
 
 export async function listEmbeddableQuickbrickDiagrams(): Promise<QuickbrickDiagramPickerItem[]> {
   const scope = await resolveStagebookScope();
+  if (!(await getAccountAccess(scope.userId)).capabilities.quickbrick) return [];
   const rows = await db
     .select({
       id: quickbrickDiagrams.id,

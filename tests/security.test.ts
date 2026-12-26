@@ -36,7 +36,7 @@ beforeAll(applySchema);
 /* ------------------------------------------------ toda ação tem porteira */
 
 const GUARD =
-  /requireAuthenticatedUser|resolveStagebookScope|requireStagebookAccess|requireTeamAccess|requireModerator|requireUser\(|await auth\(|currentUser\(/;
+  /requireAuthenticatedUser|resolveStagebookScope|resolveToolScope|requireStagebookAccess|requireTeamAccess|requireModerator|requireUser\(|await auth\(|currentUser\(/;
 
 /** Ações sem login, de propósito. Cada uma diz como se protege. */
 const PUBLIC_ACTIONS: Record<string, string> = {
@@ -46,7 +46,6 @@ const PUBLIC_ACTIONS: Record<string, string> = {
 const DELEGATES: Record<string, string> = {
   "features/emotions/actions/reflections.ts:getMyReflections": "lib/queries.ts (requireUser)",
   "features/labtest/actions/labtest.ts:createTestExecution": "actions/create.ts",
-  "features/stagebook/documents/actions/embeds.ts:getEmbedLabTest": "getLabTestViewData",
 };
 
 function* sources(dir: string): Generator<string> {

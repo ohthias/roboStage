@@ -2,6 +2,8 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
+import { canSeeKind } from "@/features/account/lib/capabilities";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import { documents, engrenaProjects, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
 import { creatorScopeWhere, isOwnedByScope } from "./permissions";
 import type { StagebookScope } from "./scope";
@@ -164,6 +166,7 @@ export async function getPinsForScope(scope: StagebookScope): Promise<PinDTO[]> 
     }),
   );
 
+  const { capabilities } = await getAccountAccess(scope.userId);
   const out: PinDTO[] = [];
   const stale: string[] = [];
   for (const p of pins) {
@@ -173,6 +176,8 @@ export async function getPinsForScope(scope: StagebookScope): Promise<PinDTO[]> 
       stale.push(p.id);
       continue;
     }
+    // ferramenta fora do tipo de conta: o fixado continua salvo e volta se o acesso voltar
+    if (!canSeeKind(capabilities, kind)) continue;
     out.push({
       id: p.id,
       kind,
@@ -197,8 +202,9 @@ export async function searchPinCandidates(
       (p) => `${p.kind}:${p.id}`,
     ),
   );
+  const { capabilities } = await getAccountAccess(scope.userId);
   const lists = await Promise.all(
-    kinds.map(async (kind) =>
+    kinds.filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) =>
       (await SOURCES[kind].search(scope, query, perKind)).map(
         (row): PinCandidate => ({
           kind,
@@ -250,8 +256,9 @@ export async function searchWorkspaceItems<K extends PinKind>(
   { q = "", kinds, perKind = 6 }: { q?: string; kinds: K[]; perKind?: number },
 ): Promise<WorkspaceItem<K>[]> {
   const query = q.trim().slice(0, 80);
+  const { capabilities } = await getAccountAccess(scope.userId);
   const lists = await Promise.all(
-    kinds.map(async (kind) =>
+    kinds.filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) =>
       (await SOURCES[kind].search(scope, query, perKind)).map((row) => ({ ...toItem(kind, row), kind })),
     ),
   );

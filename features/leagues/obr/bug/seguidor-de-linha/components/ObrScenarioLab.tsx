@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Play, RotateCcw, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { ARENA_SPECS, GAP_MAX_CM, SCENARIOS, WRONG_FEEDBACK, type Scenario, type ScenarioOption } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/arena";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useBugReducedMotion, useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Layers } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { useBugReducedMotion } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 
 type PartId = "rodas" | "chassi" | "alimentacao" | "driver" | "micro" | "sensores";

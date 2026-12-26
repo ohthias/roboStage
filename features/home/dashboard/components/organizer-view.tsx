@@ -1,6 +1,6 @@
 import { BookOpenCheck, ClipboardList, Gauge, MonitorPlay, Radio, Timer } from "lucide-react";
-import { ButtonLink } from "@/components/stage/core/Button";
-import type { Tool } from "@/components/stage/platform/Dashboard";
+import { ButtonLink } from "@robostage/stageui/core/Button";
+import type { Tool } from "@robostage/stageui/platform/Dashboard";
 import type { DashboardData } from "@/features/home/dashboard/lib/data";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { GoalsPanel, PracticalHome, StatGrid, capped, pickWork } from "./practical-home";

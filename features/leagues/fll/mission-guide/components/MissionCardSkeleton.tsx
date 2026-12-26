@@ -1,4 +1,4 @@
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 
 export function MissionCardSkeleton() {
   return (

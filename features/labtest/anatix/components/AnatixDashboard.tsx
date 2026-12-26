@@ -35,7 +35,7 @@ import {
   ToolMenu,
   ToolSelect,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { riseDelay } from "@/features/labtest/components/shared";
 import { ANATIX_MAX_WIDGETS, type AnatixWidget, type AnatixWidgetSize } from "@/features/labtest/anatix/types";
 import {

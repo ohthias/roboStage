@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import {
   BRING_LIST,
   FEATURE_COUNT,

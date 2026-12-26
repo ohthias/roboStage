@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Check, Gauge, Plus, SlidersHorizontal, Trophy, type LucideIcon } from "lucide-react";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import type { LabTestModeKey } from "@/features/labtest/modes";
 
 export type ModeSummary = {

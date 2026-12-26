@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BookMarked, Lightbulb, Ruler, Target, TriangleAlert } from "lucide-react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
 
 /**
  * Ficha técnica de um perigo: nome oficial, pontos (ou ausência deles), vista,

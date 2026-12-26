@@ -8,7 +8,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, Plus, Radar as RadarIcon, Table2, X } from "lucide-react";
-import { Segmented, SkeletonBlock, ToolEmpty, cn } from "@/components/stage";
+import { Segmented, SkeletonBlock, ToolEmpty, cn } from "@robostage/stageui";
 import { eventPath } from "@/features/quickscout/lib/constants";
 import { num, pct, signed } from "@/features/quickscout/lib/format";
 import { percentile } from "@/features/quickscout/lib/calculations/stats";

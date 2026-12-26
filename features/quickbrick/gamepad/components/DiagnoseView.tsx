@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, CircleDot, RotateCcw, Timer } from "lucide-react";
-import { InlineAlert, Panel, ToolBadge, ToolButton, cn } from "@/components/stage";
+import { InlineAlert, Panel, ToolBadge, ToolButton, cn } from "@robostage/stageui";
 import type { PadFrame } from "../types";
 import type { GamepadStore } from "../hooks/useGamepads";
 import { useGamepadListener } from "../hooks/useGamepads";

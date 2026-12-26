@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { browserStorage, loadJson, saveJson } from "@/features/leagues/obr/bug/shared/lib/progress";
 import { CHAPTERS, QUIZ, QUIZ_KEY } from "../lib/content";
 

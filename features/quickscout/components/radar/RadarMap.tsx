@@ -14,7 +14,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibregl, { type GeoJSONSource, type Map as MlMap, type MapLayerMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point } from "geojson";
 import { useEffect, useRef } from "react";
-import { prefersReducedMotion } from "@/components/stage/core/Motion";
+import { prefersReducedMotion } from "@robostage/stageui/core/Motion";
 import { isLive } from "@/features/quickscout/lib/event-status";
 import type { EventListItem } from "@/features/quickscout/lib/types";
 import { countryLabel } from "@/features/quickscout/lib/event-types";

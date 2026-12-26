@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { notFound } from "next/navigation";
 import { inArray } from "drizzle-orm";
 import { Activity, ArrowLeft, Layers, ListChecks, Users } from "lucide-react";

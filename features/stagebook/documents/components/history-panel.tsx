@@ -16,7 +16,7 @@ import {
   saveDocumentVersion,
   type DocumentVersionSummary,
 } from "../actions/history";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",

@@ -23,7 +23,7 @@ import {
 import { unwrapAction } from "@/lib/action-result";
 import { $createSyncedBlockNode, $isSyncedBlockNode } from "../nodes/synced-block-node";
 import { foldText } from "@/features/stagebook/lib/page-links";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 /** Abre a biblioteca de blocos sincronizados; insere perto de `anchorKey`. */
 export const OPEN_SYNCED_PICKER_COMMAND = createCommand<{ anchorKey: string | null }>("OPEN_SYNCED_PICKER_COMMAND");

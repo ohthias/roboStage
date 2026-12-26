@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Check, Palette } from "lucide-react";
-import { Field, Input } from "@/components/stage/core/Form";
-import { ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { Field, Input } from "@robostage/stageui/core/Form";
+import { ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 
 export const COLUMN_COLORS = [
   { value: "#64748b", label: "Ardósia" },

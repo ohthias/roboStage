@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bell, Settings2, UserCheck } from "lucide-react";
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { getMutedTypes, listNotifications, myReviews } from "@/features/engrena/collaboration/lib/collaboration.server";
 import { NOTIFICATION_TYPES } from "@/features/engrena/collaboration/lib/notification-types";

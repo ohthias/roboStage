@@ -8,7 +8,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Info } from "lucide-react";
-import { Chip, InlineAlert, SkeletonBlock, ToolEmpty, cn } from "@/components/stage";
+import { Chip, InlineAlert, SkeletonBlock, ToolEmpty, cn } from "@robostage/stageui";
 import { adapterFor } from "@/features/quickscout/lib/adapters";
 import { CRITERIA, PRESETS, rankPartners, simulateMatchup, simulateSelection, type Weights } from "@/features/quickscout/lib/calculations/partners";
 import { num } from "@/features/quickscout/lib/format";

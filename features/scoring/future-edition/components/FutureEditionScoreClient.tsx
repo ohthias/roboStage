@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { asset } from "@/lib/assets";
-import { Sparkle } from "@/components/stage";
+import { Sparkle } from "@robostage/stageui";
 import type { MissionsData } from "../types";
 import ScoreCalculator from "@/features/scoring/future-edition/components/ScoreCalculator";
 import Timer from "@/features/scoring/components/Timer";

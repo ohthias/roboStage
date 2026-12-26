@@ -1,5 +1,5 @@
 import { CheckCircle2, ChevronRight, Crosshair, Info, ShieldCheck } from "lucide-react";
-import { ToolBadge, cn } from "@/components/stage";
+import { ToolBadge, cn } from "@robostage/stageui";
 import type { Analysis, Check, Level } from "@/features/quickbrick/arena-builder/lib/analysis";
 
 const ICON: Record<Level, string> = { ok: "✓", warn: "!", error: "✕", info: "i" };

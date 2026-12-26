@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink, GitBranch, Lightbulb, Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
-import { IconButton, InlineAlert, Panel, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { IconButton, InlineAlert, Panel, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 import { useToast } from "@/components/providers/ToastContext";
 import { unwrapAction } from "@/lib/action-result";
 import {

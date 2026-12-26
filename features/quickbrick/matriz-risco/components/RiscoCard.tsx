@@ -2,7 +2,7 @@ import React from "react";
 import { GripVertical, Pencil, Trash2 } from "lucide-react";
 import { Risco } from "@/features/quickbrick/matriz-risco/types";
 import { getRiskTextColor } from "@/features/quickbrick/matriz-risco/lib/constants";
-import { IconButton, cn } from "@/components/stage";
+import { IconButton, cn } from "@robostage/stageui";
 
 interface RiscoCardProps {
   risco: Risco;

@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { robotStore, useRobotState, type Alliance } from "./robot-store";
 
 const OPTIONS: { id: Alliance; label: string; on: string; dot: string }[] = [

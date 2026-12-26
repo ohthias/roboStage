@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Cpu, Plug, Plus, Radio, Trash2, X } from "lucide-react";
-import { IconButton, PlainCard, ToolBadge, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { IconButton, PlainCard, ToolBadge, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { riseDelay } from "@/features/labtest/components/shared";
 import { deleteAnatixLab } from "@/features/labtest/anatix/actions";
 import { fmtDate } from "@/features/labtest/components/shared";

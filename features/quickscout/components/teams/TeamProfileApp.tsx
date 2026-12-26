@@ -2,7 +2,7 @@
 
 /** Perfil completo e compartilhável de uma equipe na temporada. */
 import { ExternalLink, Star, UserRound } from "lucide-react";
-import { EmptyState, InfoTile, SkeletonBlock, cn } from "@/components/stage";
+import { EmptyState, InfoTile, SkeletonBlock, cn } from "@robostage/stageui";
 import { SEASONS, eventPath, officialTeamUrl } from "@/features/quickscout/lib/constants";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
 import { dateRange, num } from "@/features/quickscout/lib/format";

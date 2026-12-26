@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, Lock } from "lucide-react";
-import { FlipNumber, cn, toneSoft, toneText } from "@/components/stage";
+import { FlipNumber, cn, toneSoft, toneText } from "@robostage/stageui";
 import {
   LEAGUE_ENTRIES,
   LEAGUES,

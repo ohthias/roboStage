@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { Clapperboard, Download, Layers3, Link2, Loader2, Map as MapIcon, Plus, Trash2, Users, X } from "lucide-react";
-import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 import type { ProtocolDefinition, SourceRef } from "@/features/labtest/core/types";
 import {
   allianceRef,

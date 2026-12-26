@@ -1,6 +1,6 @@
 import React from "react";
 import { Pencil } from "lucide-react";
-import { InfoTile, ToolBadge, ToolButton, ToolDialog } from "@/components/stage";
+import { InfoTile, ToolBadge, ToolButton, ToolDialog } from "@robostage/stageui";
 import { Risco } from "@/features/quickbrick/matriz-risco/types";
 import { IMPACTO_LABELS, PROBABILIDADE_LABELS, getRiskLevel } from "@/features/quickbrick/matriz-risco/lib/constants";
 

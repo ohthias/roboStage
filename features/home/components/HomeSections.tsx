@@ -1,7 +1,7 @@
 import { asset } from "@/lib/assets";
 import { newsHref } from "@/features/institutional/lib/news";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, History, Newspaper, Sparkles } from "lucide-react";
 
 import {
@@ -13,7 +13,7 @@ import {
   StickerTag,
   cn,
   nectaKindOf,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 /*
  * Seções compartilhadas entre a home e as páginas das ligas

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { ToolInput } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { ToolInput } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { RawValue, ReflectanceClass } from "../types";
 import { COLOR_SWATCH } from "../lib/classify";
 

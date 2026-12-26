@@ -41,7 +41,7 @@ import {
   ToolbarSpacer,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { JournalLabelsPanel, JournalGoalPanel, JournalLinksPanel } from "./journal-links";

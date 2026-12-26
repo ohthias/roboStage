@@ -1,6 +1,6 @@
 import React from 'react';
 import { Edit2, Search, User, X } from 'lucide-react';
-import { IconButton, ToolBadge, ToolInput } from '@/components/stage';
+import { IconButton, ToolBadge, ToolInput } from '@robostage/stageui';
 import { Persona } from '@/features/empathy-map/types';
 
 interface PersonaBarProps {

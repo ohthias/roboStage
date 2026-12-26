@@ -53,7 +53,7 @@ import { Network, Puzzle } from "lucide-react";
 import { ResourcePicker } from "@/features/engrena/connections/components/resource-picker";
 import { isResourceKind } from "@/features/engrena/shared/resources";
 import { DiagramIcon } from "@/features/quickbrick/notebook/components/diagram-icon";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 export type OpenEmbedPickerPayload = {
   kind: EmbedKind;

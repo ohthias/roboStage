@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Upload, Trash2, User, Camera } from 'lucide-react';
-import { ToolButton, ToolDialog, ToolInput } from '@/components/stage';
+import { ToolButton, ToolDialog, ToolInput } from '@robostage/stageui';
 import { Persona } from '@/features/empathy-map/types';
 
 interface PersonaModalProps {

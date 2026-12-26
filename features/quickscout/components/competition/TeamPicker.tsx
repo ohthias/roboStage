@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { Sheet, cn } from "@/components/stage";
+import { Sheet, cn } from "@robostage/stageui";
 import { fold } from "@/features/quickscout/lib/search";
 import { useHub } from "./context";
 

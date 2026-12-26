@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Settings2 } from "lucide-react";
 
-import { Button, Field, Input, Modal, PillChoice, Stepper, SwitchRow, cn } from "@/components/stage";
+import { Button, Field, Input, Modal, PillChoice, Stepper, SwitchRow, cn } from "@robostage/stageui";
 import { COLOR_META } from "@/features/timers/lib/multi/colors";
 import { COLORS, KIND_LABEL, formatDuration } from "@/features/timers/lib/multi/engine";
 import { DURATION_SHORTCUTS, REST_SHORTCUTS, WARN_SHORTCUTS } from "@/features/timers/lib/multi/presets";

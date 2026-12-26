@@ -4,7 +4,7 @@ import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
 import { Image, RotateCcw, Plus, Pencil, Trash2, Check, X, GripVertical } from "lucide-react";
-import { IconButton, MoveSelect, ToolBadge, ToolButton, ToolInput, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@/components/stage";
+import { IconButton, MoveSelect, ToolBadge, ToolButton, ToolInput, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@robostage/stageui";
 
 type SwotItem = {
   id: string;

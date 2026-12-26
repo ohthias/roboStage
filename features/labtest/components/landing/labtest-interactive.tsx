@@ -3,7 +3,7 @@ import { asset } from "@/lib/assets";
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Card, Kicker, Tabs } from "@/components/stage";
+import { Card, Kicker, Tabs } from "@robostage/stageui";
 
 /*
  * Partes interativas da página do LabTest. O resto da página é renderizado no

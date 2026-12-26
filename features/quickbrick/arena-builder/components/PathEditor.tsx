@@ -25,7 +25,7 @@ import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/type
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { StatusBar, StatusItem } from "@/features/quickbrick/shared/components/LocalLibrary";
 import type { CellRef } from "@/features/quickbrick/arena-builder/lib/analysis";
-import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@/components/stage";
+import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@robostage/stageui";
 import RescueArt from "./RescueArt";
 import { SvgDefs, TileArt, TilePreview } from "./TileSvg";
 

@@ -8,7 +8,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerCircle } from "@/features/timers/components/TimerCircle";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 import {
   PHASE_LABEL,
   POMO_PRESETS,

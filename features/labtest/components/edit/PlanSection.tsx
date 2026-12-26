@@ -4,7 +4,7 @@
 // (comparação com a meta nas análises); as execuções gravadas não mudam.
 
 import { Plus, RotateCcw, Target, X } from "lucide-react";
-import { IconButton, InlineAlert, ToolSelect } from "@/components/stage/tool/Tool";
+import { IconButton, InlineAlert, ToolSelect } from "@robostage/stageui/tool/Tool";
 import type { MetricDirection } from "@/features/labtest/core/types";
 import {
   DIRECTION_LABEL,

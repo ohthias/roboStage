@@ -47,7 +47,7 @@ import {
   ToolSelect,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { TransferDialog } from "@/features/stagebook/components/transfer/transfer-dialog";
 import {

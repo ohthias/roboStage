@@ -1,8 +1,8 @@
 import { asset } from "@/lib/assets";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import Image from "next/image";
 import type { ReactNode } from "react";
-import Logo from "../stage/layout/Logo";
+import { Logo } from "@robostage/stageui/layout/Brand";
 import { communities } from "@/features/institutional/lib/community";
 import { ArrowUpRight, Bug, Heart, LayoutDashboard, LogIn, Mail, SwatchBook, UserPlus } from "lucide-react";
 

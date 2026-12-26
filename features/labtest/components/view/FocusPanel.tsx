@@ -19,7 +19,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { Panel, ToolButton } from "@/components/stage/tool/Tool";
+import { Panel, ToolButton } from "@robostage/stageui/tool/Tool";
 import type { FocusIcon, FocusLens, FocusSummary, TestFocus } from "@/features/labtest/lib/test-focus";
 import type { ViewWidget } from "@/features/labtest/lib/view-dashboard";
 import { ViewWidgetBody, type ViewContext } from "./ViewWidgets";

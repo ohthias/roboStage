@@ -17,7 +17,7 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react";
-import { InlineAlert, ToolBadge, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { InlineAlert, ToolBadge, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { useToast } from "@/components/providers/ToastContext";
 import { unwrapAction } from "@/lib/action-result";
 import { updateTestCompletion } from "@/features/labtest/actions/labtest";

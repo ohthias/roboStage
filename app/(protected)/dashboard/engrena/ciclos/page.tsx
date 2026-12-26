@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listCycles } from "@/features/engrena/cycles/lib/cycles.server";
 import { CYCLE_STATUS_META } from "@/features/engrena/cycles/lib/cycle-core";

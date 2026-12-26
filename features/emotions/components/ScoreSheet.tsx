@@ -1,4 +1,4 @@
-import { Reveal, cn } from "@/components/stage";
+import { Reveal, cn } from "@robostage/stageui";
 import { BEYOND_TROPHY } from "../lib/content";
 
 /**

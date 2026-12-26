@@ -2,7 +2,7 @@ import { asset } from "@/lib/assets";
 import { SwitchInput } from "./SwitchInput";
 import { RangeInput } from "./RangeInput";
 import { computeMissionBreakdown } from "@/features/scoring/lib/scores";
-import { Starburst, cn } from "@/components/stage";
+import { Starburst, cn } from "@robostage/stageui";
 
 export function MissionCard({
   mission,

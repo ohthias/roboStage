@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";

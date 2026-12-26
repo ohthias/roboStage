@@ -18,7 +18,7 @@ import {
   cn,
   useToast,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import type { DocDraft, DocSettings, DocTemplate, FieldValue } from "@/features/quickdoc/types";
 import { buildDocument } from "@/features/quickdoc/lib/model";
 import { documentToText } from "@/features/quickdoc/lib/text";

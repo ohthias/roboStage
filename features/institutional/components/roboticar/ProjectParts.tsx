@@ -1,5 +1,5 @@
 import { ArrowUpRight, BarChart3, Globe2, GraduationCap, MapPin, Trophy, Users, Wrench, type LucideIcon } from "lucide-react";
-import { CoverArt, cn, coverFromSeed, type Tone } from "@/components/stage";
+import { CoverArt, cn, coverFromSeed, type Tone } from "@robostage/stageui";
 import type { Initiative } from "@/features/institutional/lib/roboticar";
 
 /* ------------------------------------------------------------------ */

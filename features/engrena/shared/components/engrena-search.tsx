@@ -8,7 +8,7 @@ import { searchEngrena, type SearchGroup } from "../actions";
 import { RESOURCE_LABEL, RESOURCE_PLURAL, RESOURCE_TOOL, type ResourceKind } from "../resources";
 import { ResourceIcon } from "./resource-icon";
 import { QUICK_CREATE, useQuickCreate } from "./quick-create";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 type Row =
   | { type: "result"; key: string; kind: ResourceKind; title: string; icon: string | null; context: string | null; href: string }

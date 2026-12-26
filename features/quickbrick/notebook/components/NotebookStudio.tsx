@@ -42,16 +42,16 @@ import {
   Select,
   SwitchRow,
   Textarea,
-} from "@/components/stage/core/Form";
-import { StageImage, type MediaFrame } from "@/components/stage/core/Media";
+} from "@robostage/stageui/core/Form";
+import { StageImage, type MediaFrame } from "@robostage/stageui/core/Media";
 import {
   ImageGallery,
   MediaDropzone,
-} from "@/components/stage/core/MediaClient";
-import { Chip } from "@/components/stage/core/Tag";
-import { FactList } from "@/components/stage/core/Typography";
-import { DocCard } from "@/components/stage/platform/InfoCards";
-import { RobotCard } from "@/components/stage/platform/MoreCards";
+} from "@robostage/stageui/core/MediaClient";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { FactList } from "@robostage/stageui/core/Typography";
+import { DocCard } from "@robostage/stageui/platform/InfoCards";
+import { RobotCard } from "@robostage/stageui/platform/MoreCards";
 import {
   IconButton,
   InlineAlert,
@@ -64,7 +64,7 @@ import {
   ToolEmpty,
   ToolSwitch,
   ToolTabs,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { formatBytes } from "@/lib/format";

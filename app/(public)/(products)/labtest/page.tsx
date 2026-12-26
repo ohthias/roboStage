@@ -44,7 +44,7 @@ import {
   TestCover,
   type CoverPattern,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { CalibraTabs, GrowBar } from "@/features/labtest/components/landing/labtest-interactive";
 
 /* -------------------------------------------------------------- dados */
@@ -85,7 +85,7 @@ const modes: {
     text: "Teste estratégias, analise resultados e acompanhe a evolução do desempenho do seu robô na competição.",
     features: ["FLL, OBR Resgate, OBR Artística e FTC", "Protocolos por competição", "Padrões de falha", "Comparação entre versões"],
     tone: "secondary",
-    pattern: "waves",
+    pattern: "dunes",
   },
   {
     icon: Gauge,
@@ -94,7 +94,7 @@ const modes: {
     text: "Teste componentes e comportamentos do robô para encontrar a configuração que entrega o melhor desempenho.",
     features: ["Testes de motores", "Sensores e atuadores", "PID e giroscópio", "Análise de precisão"],
     tone: "primary",
-    pattern: "gears",
+    pattern: "bauhaus",
   },
   {
     icon: SlidersHorizontal,
@@ -103,7 +103,7 @@ const modes: {
     text: "Crie testes específicos para aquilo que sua equipe precisa investigar.",
     features: ["Parâmetros personalizados", "Métricas próprias", "Testes experimentais", "Resultados comparáveis"],
     tone: "accent",
-    pattern: "circuit",
+    pattern: "weave",
   },
 ];
 

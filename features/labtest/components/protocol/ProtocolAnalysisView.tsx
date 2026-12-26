@@ -18,8 +18,8 @@ import {
   Timer,
   XCircle,
 } from "lucide-react";
-import { InlineAlert, Panel, ToolBadge } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { InlineAlert, Panel, ToolBadge } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { SeriesChartPanel } from "@/features/labtest/components/charts/SeriesChart";
 import { CategoryChartPanel } from "@/features/labtest/components/charts/CategoryChart";
 import { EmptyState } from "@/features/labtest/components/shared";

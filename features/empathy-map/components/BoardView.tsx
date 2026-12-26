@@ -9,7 +9,7 @@ import {
   Plus,
   type LucideIcon,
 } from 'lucide-react';
-import { IconButton, ToolInput, cn } from '@/components/stage';
+import { IconButton, ToolInput, cn } from '@robostage/stageui';
 import { CATEGORIES } from '@/features/empathy-map/lib/initialData';
 import { EmpathyCategory, EmpathyNote, NoteColor } from '@/features/empathy-map/types';
 import { StickyNote } from './StickyNote';

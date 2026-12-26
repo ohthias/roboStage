@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { GitCompareArrows, Loader2, Trophy } from "lucide-react";
 import { unwrapAction } from "@/lib/action-result";
-import { InlineAlert, Panel, ToolBadge } from "@/components/stage/tool/Tool";
+import { InlineAlert, Panel, ToolBadge } from "@robostage/stageui/tool/Tool";
 import { getStrategyComparison, type ComparisonData } from "@/features/labtest/actions/compare";
 
 const num = (v: number | null, unit = "", digits = 1) =>

@@ -23,7 +23,7 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import { ToolButton } from "@/components/stage/tool/Tool";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 import {
   buildInsights,
   fmt,

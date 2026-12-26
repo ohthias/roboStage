@@ -28,7 +28,7 @@ import { EVENT_TYPES, EVENT_TYPE_COLOR } from "../lib/constants";
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
-import { IconButton, Segmented, ToolBadge, ToolButton, ToolEmpty, cn } from "@/components/stage";
+import { IconButton, Segmented, ToolBadge, ToolButton, ToolEmpty, cn } from "@robostage/stageui";
 
 export type CalendarEventClient = {
   id: string;

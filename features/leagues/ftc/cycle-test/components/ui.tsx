@@ -3,7 +3,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { CheckCircle2, CircleDashed, Crown, Target, XCircle } from "lucide-react";
 
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 import type { AttemptStatus } from "../types";
 

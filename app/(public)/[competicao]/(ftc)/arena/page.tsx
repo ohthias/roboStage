@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Clock, Flower2, Hexagon, ShieldAlert, Sparkles, Trophy } from "lucide-react";
 
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
+import RevealOnScroll from "@robostage/stageui/core/RevealOnScroll";
 import ArenaExplorer from "@/features/leagues/ftc/components/ArenaExplorer";
 import { AnimatedBackground, SectionTitle } from "@/features/home/components/shared";
 import { CtaBlock, cornerBtn } from "@/features/leagues/shared/components/CompetitionSections";

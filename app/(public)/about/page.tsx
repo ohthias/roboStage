@@ -67,7 +67,7 @@ import {
   TeamAvatar,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
 
 export const metadata: Metadata = {
@@ -670,7 +670,7 @@ export default function AboutPage() {
             </ul>
             <Reveal delay={200}>
               <p className="mt-8 text-sm text-base-content/60">
-                Quer mexer no visual? Os componentes do site ficam em <Code>components/stage</Code>, a Stage UI. Clone o repositório
+                Quer mexer no visual? Os componentes do site ficam em <Code>@robostage/stageui</Code>, a Stage UI. Clone o repositório
                 e rode <Code>npm run dev</Code>.
               </p>
             </Reveal>

@@ -39,7 +39,7 @@ import {
   ToolSelect,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { deleteJournalTemplate } from "@/features/stagebook/actions/journal";
 import {

@@ -8,7 +8,7 @@ import { CompletionModal } from "@/features/timers/components/CompletionModal";
 import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 import {
   ART_COUNTDOWN_MS,
   ART_PHASE_LABEL,

@@ -16,11 +16,11 @@ import {
   Target,
   Users,
 } from "lucide-react";
-import { cn, toneFill, toneText, toneVar, type Tone } from "@/components/stage/lib";
-import { buttonClasses } from "@/components/stage/core/Button";
-import { CoverArt, coverFromSeed } from "@/components/stage/covers/Covers";
-import { ProgressRing } from "@/components/stage/platform/MoreCards";
-import { Bolt, Flower, Gear, Mascot, Sparkle, Starburst } from "@/components/stage/decor/Stickers";
+import { cn, toneFill, toneText, toneVar, type Tone } from "@robostage/stageui/lib";
+import { buttonClasses } from "@robostage/stageui/core/Button";
+import { CoverArt, coverFromSeed } from "@robostage/stageui/covers/Covers";
+import { ProgressRing } from "@robostage/stageui/platform/MoreCards";
+import { Bolt, Flower, Gear, Mascot, Sparkle, Starburst } from "@robostage/stageui/decor/Stickers";
 import { ActivityItem } from "@/features/stagebook/team/components/activity-item";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import type {

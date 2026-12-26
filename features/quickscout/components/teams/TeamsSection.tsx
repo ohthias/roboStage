@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { ToolEmpty, cn } from "@/components/stage";
+import { ToolEmpty, cn } from "@robostage/stageui";
 import { num } from "@/features/quickscout/lib/format";
 import { fold } from "@/features/quickscout/lib/search";
 import { useHub } from "../competition/context";

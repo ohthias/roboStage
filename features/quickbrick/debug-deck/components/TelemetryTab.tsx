@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ChartLine, FileUp, Link2, Link2Off, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { InlineAlert, Panel, PropertyRow, ToolButton, ToolEmpty, ToolSelect, cn } from "@/components/stage";
+import { InlineAlert, Panel, PropertyRow, ToolButton, ToolEmpty, ToolSelect, cn } from "@robostage/stageui";
 import { DEBUG_DECK_CONFIG } from "../lib/config";
 import { KIND_LABEL, KIND_ORDER } from "../lib/extract";
 import { telemetryFromTable } from "../lib/parsers";

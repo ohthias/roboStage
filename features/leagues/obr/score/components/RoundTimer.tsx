@@ -14,7 +14,7 @@ import {
   TriangleAlert,
   Undo2,
 } from "lucide-react";
-import { IconButton, ToolButton, cn } from "@/components/stage";
+import { IconButton, ToolButton, cn } from "@robostage/stageui";
 import {
   ROUND_PHASE_LABEL,
   formatClock,

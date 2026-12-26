@@ -3,8 +3,8 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { BarChart3, FileJson, FileSpreadsheet, GitCompareArrows, History, MoreHorizontal, Pencil, Repeat, Search, Trash2, Upload, X } from "lucide-react";
 
-import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolMenu, ToolSelect, cn, useToolConfirm } from "@/components/stage";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolMenu, ToolSelect, cn, useToolConfirm } from "@robostage/stageui";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 
 import type { CycleSession, TestType } from "../types";
 import { LIMITS, TEST_TYPES, formatDuration, formatPercent, modeSummary, testTypeLabel } from "../lib/presets";

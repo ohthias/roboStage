@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
-import { cn } from "@/components/stage/lib";
-import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { cn } from "@robostage/stageui/lib";
+import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { requireAuthenticatedUser } from "@/features/stagebook/lib/scope";
 import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";

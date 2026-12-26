@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FeatureCard, PillChoice, Reveal } from "@/components/stage";
+import { FeatureCard, PillChoice, Reveal } from "@robostage/stageui";
 import { ferramentas, ferramentasPorCompeticao, type SeasonLogo } from "../lib/ferramentas.data";
 
 interface FerramentasSectionProps {

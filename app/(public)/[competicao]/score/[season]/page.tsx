@@ -2,7 +2,7 @@
 import { asset } from "@/lib/assets";
 import { useEffect, useState } from "react";
 import FormMission from "@/features/scoring/components/FormMission";
-import Loader from "@/components/stage/core/Loader";
+import Loader from "@robostage/stageui/core/Loader";
 import { sumAllMissions } from "@/features/scoring/lib/scores";
 import SubmergedLogo from "@/public/images/seasons/fll/Submerged.webp";
 import MasterpieceLogo from "@/public/images/seasons/fll/Masterpiece.png";
@@ -13,7 +13,7 @@ import Image, { type StaticImageData } from "next/image";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
 import Timer from "@/features/scoring/components/Timer";
 import ScoreSummary from "@/features/scoring/components/ScoreSummary";
-import { Callout, ScoreBar, Starburst } from "@/components/stage";
+import { Callout, ScoreBar, Starburst } from "@robostage/stageui";
 
 interface SubMission {
   submission: string;

@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowUpRight, LogIn, PenLine, ShieldCheck } from "lucide-react";
-import { Button, ButtonLink, Field, Modal, Textarea, useConfirm } from "@/components/stage";
+import { Button, ButtonLink, Field, Modal, Textarea, useConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { deleteStory, requestStoryChange, withdrawStory } from "../actions/stories";
 import { eetHref, storyTheme } from "../lib/content";

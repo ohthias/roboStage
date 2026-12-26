@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Bold, Eye, Heading2, Italic, PenLine, Quote } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { STORY_LIMITS, countWords } from "../../lib/story-rules";
 import { StoryBody } from "../StoryBody";
 

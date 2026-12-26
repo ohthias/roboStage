@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowRight, Globe2, List, Map as MapIcon, Star, X } from "lucide-react";
 
-import { Chip, EmptyState, Segmented, SkeletonBlock, cn } from "@/components/stage";
+import { Chip, EmptyState, Segmented, SkeletonBlock, cn } from "@robostage/stageui";
 import { CURRENT_SEASON, SEASONS, eventPath, teamPath } from "@/features/quickscout/lib/constants";
 import { isLive } from "@/features/quickscout/lib/event-status";
 import { TYPE_FILTERS, countryLabel, isBrazil, typeFilterOf, type TypeFilterKey } from "@/features/quickscout/lib/event-types";

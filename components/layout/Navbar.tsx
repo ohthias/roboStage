@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LinkPendingOverlay } from "@/components/stage/core/LinkPending";
-import Link from "@/components/stage/core/StageLink";
+import { LinkPendingOverlay } from "@robostage/stageui/core/LinkPending";
+import Link from "@robostage/stageui/core/StageLink";
 import { useParams, usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, Rocket } from "lucide-react";
 import { Show, UserAvatar } from "@clerk/nextjs";
@@ -19,8 +19,8 @@ import {
   navBadgeOf,
   navLinkClass,
   type NavRowItem,
-} from "@/components/stage";
-import { CompetitionLogo, hasCompetitionLogo } from "@/components/stage/icons/CompetitionLogo";
+} from "@robostage/stageui";
+import { CompetitionLogo, hasCompetitionLogo } from "@/features/leagues/shared/components/CompetitionLogo";
 import { ThemeController } from "@/components/providers/ThemeController";
 import {
   buildNavModel,
@@ -39,7 +39,7 @@ import {
   uma lista de entradas `link` | `group` que serve aos dois layouts.
   - Desktop (lg+): links em pílula + `NavMenu` para cada grupo.
   - Celular: `Sheet` lateral com `NavDisclosure` por grupo.
-  As peças visuais são genéricas e moram em components/stage/layout/NavMenu.
+  As peças visuais são genéricas e moram em @robostage/stageui/layout/NavMenu.
 */
 
 const SHOWLIVE_URL = "https://showlive.robostage.com.br/entrar";

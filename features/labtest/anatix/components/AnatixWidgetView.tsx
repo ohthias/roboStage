@@ -32,7 +32,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 import type { ChartTheme } from "@/features/labtest/components/charts/chart-theme";
 import type { AnatixStatKey, AnatixWidget } from "@/features/labtest/anatix/types";
 import {

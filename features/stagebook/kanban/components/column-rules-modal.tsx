@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { CalendarClock, Check, CircleCheck, Milestone as MilestoneIcon, Plus, Settings2 } from "lucide-react";
-import { Input, Select, Stepper, SwitchRow } from "@/components/stage/core/Form";
-import { Chip } from "@/components/stage/core/Tag";
-import { Panel, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { Input, Select, Stepper, SwitchRow } from "@robostage/stageui/core/Form";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { Panel, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { updateColumnRules } from "../actions/board";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 

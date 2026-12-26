@@ -18,7 +18,7 @@ import {
 } from "recharts";
 import { CHART_MARKS as M, type ChartTheme } from "@/features/labtest/components/charts/chart-theme";
 import { ChartEmpty } from "@/features/labtest/components/charts/chart-panel";
-import { Segmented, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { Segmented, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 import type { TestEntry } from "@/features/labtest/types";
 import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
 import {

@@ -1,5 +1,5 @@
 import { ChevronDown, Printer } from "lucide-react";
-import { cn, toneText } from "@/components/stage";
+import { cn, toneText } from "@robostage/stageui";
 import { MANIFESTO_IS_NOT, QUICK_START, ROLES, STAGES } from "@/features/institutional/lib/every-stage-matters";
 import { Chapter } from "./Chapter";
 import { PrintCardsButton } from "./PrintCardsButton";

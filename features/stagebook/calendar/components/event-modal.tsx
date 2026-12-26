@@ -33,7 +33,7 @@ import { ResourceLabels } from "@/features/stagebook/components/labels/resource-
 import { TagSelector } from "@/features/stagebook/components/labels/tag-selector";
 import { MilestoneSelector } from "@/features/stagebook/components/labels/milestone-selector";
 import { ConfirmDialog } from "@/features/stagebook/components/modal";
-import { DialogNote, Field, FieldGroup, FormDialog, OptionCard, ToggleRow } from "@/components/stage/core/FormDialog";
+import { DialogNote, Field, FieldGroup, FormDialog, OptionCard, ToggleRow } from "@robostage/stageui/core/FormDialog";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { DocIconPicker } from "@/features/stagebook/editor/doc-icon-picker";
 import { toggleResourceTag } from "@/features/stagebook/actions/tags";

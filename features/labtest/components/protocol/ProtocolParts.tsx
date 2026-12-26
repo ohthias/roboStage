@@ -5,8 +5,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Flag, Minus, Pause, Play, Plus, RotateCcw, Timer, Trash2, X } from "lucide-react";
-import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
-import { Kbd } from "@/components/stage/core/Typography";
+import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import type {
   CycleItem,
   EventResult,

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ConfirmModal as StageConfirmModal } from "@/components/stage";
+import { ConfirmModal as StageConfirmModal } from "@robostage/stageui";
 
 interface ConfirmModalProps {
   isOpen: boolean;

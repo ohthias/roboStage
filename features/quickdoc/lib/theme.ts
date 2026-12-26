@@ -1,7 +1,7 @@
 /**
  * Identidade Stage UI das fichas do QuickDoc, compartilhada pela folha HTML
  * (pré-visualização/impressão) e pelo PDF. Cores fixas do lightScheme
- * (components/stage/stage.css): a folha é sempre papel, em qualquer tema.
+ * (@robostage/stageui/styles.css): a folha é sempre papel, em qualquer tema.
  * A cor de destaque escolhida pela equipe entra no lugar do vermelho da marca
  * (sombra dura do cabeçalho, números das seções, caixas marcadas, destaque).
  */

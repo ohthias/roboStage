@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { useToast } from "@/components/providers/ToastContext";
-import { useToolConfirm } from "@/components/stage";
+import { useToolConfirm } from "@robostage/stageui";
 import { unwrapAction } from "@/lib/action-result";
 import { TRASH_RETENTION_DAYS, trashDaysLeft } from "@/features/stagebook/lib/document-history";
 import {

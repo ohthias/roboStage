@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeftRight, ExternalLink, RefreshCw, UserRound } from "lucide-react";
-import { cn, useToast } from "@/components/stage";
+import { cn, useToast } from "@robostage/stageui";
 import { SEASONS } from "@/features/quickscout/lib/constants";
 import { getJson, type ResourceState } from "@/features/quickscout/lib/client/use-quickscout";
 import { countryLabel } from "@/features/quickscout/lib/event-types";

@@ -1,5 +1,5 @@
 import { ArrowDown } from "lucide-react";
-import { ButtonLink, PauseOffscreen, Reveal } from "@/components/stage";
+import { ButtonLink, PauseOffscreen, Reveal } from "@robostage/stageui";
 import { ESM_CHAPTERS, HERO_TEXT } from "@/features/institutional/lib/every-stage-matters";
 import { EsmMark } from "./EsmMark";
 

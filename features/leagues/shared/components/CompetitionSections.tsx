@@ -1,7 +1,7 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, ArrowUpRight, Wrench, type LucideIcon } from "lucide-react";
 
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
+import RevealOnScroll from "@robostage/stageui/core/RevealOnScroll";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
 
 export const cornerBtn =

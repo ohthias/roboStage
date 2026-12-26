@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, FlipHorizontal2, Plus, Trash2 } from "lucide-react";
-import { IconButton, InlineAlert, ToolButton, ToolInput, ToolSection, ToolSelect, ToolSwitch } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { IconButton, InlineAlert, ToolButton, ToolInput, ToolSection, ToolSelect, ToolSwitch } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { BoardId, LayoutSettings, ReadingType, SensorConfig } from "../types";
 import { BOARDS, findPort, portsFor } from "../lib/boards";
 import { NumberField } from "./ui";

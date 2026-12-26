@@ -5,7 +5,7 @@
 // Tudo opcional, menos o que o protocolo marca como obrigatório.
 
 import { Plus, Target, Trash2 } from "lucide-react";
-import { InlineAlert, IconButton, ToolButton } from "@/components/stage/tool/Tool";
+import { InlineAlert, IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 import type {
   MetricDirection,
   ProtocolDefinition,

@@ -14,7 +14,7 @@ import { NotebookArenaBuilder } from "@/features/quickbrick/arena-builder/compon
 import { FailureMap } from "@/features/quickbrick/obr-resgate/components/FailureMap";
 import { ChallengeTable } from "@/features/quickbrick/obr-resgate/components/ChallengeTable";
 import { readArena } from "@/features/quickbrick/obr-resgate/lib/arena";
-import Loader from "@/components/stage/core/Loader";
+import Loader from "@robostage/stageui/core/Loader";
 import { INITIAL_COLUMNS } from "@/features/quickbrick/tabela-de-missoes/lib/constants";
 import { missionsFromRaw, type RawMission } from "@/features/scoring/lib/mission-scoring";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";

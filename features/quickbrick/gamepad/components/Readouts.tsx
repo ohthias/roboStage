@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import type { PadFrame } from "../types";
 import { applyDeadzone, type StickStats, SECTORS } from "../lib/diagnostics";
 

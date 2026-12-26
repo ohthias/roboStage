@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { ChunkyProgress } from "@/components/stage";
+import { ChunkyProgress } from "@robostage/stageui";
 
 interface ProgressSummaryProps {
   done: number;

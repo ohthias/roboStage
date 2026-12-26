@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, GitCompareArrows } from "lucide-react";
-import { InfoTile, Sheet } from "@/components/stage";
+import { InfoTile, Sheet } from "@robostage/stageui";
 import { officialTeamUrl, teamPath } from "@/features/quickscout/lib/constants";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
 import { num, pct } from "@/features/quickscout/lib/format";

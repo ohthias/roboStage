@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Pause, Play, RotateCcw, Ruler } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { useAutoplay, useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { COLS, ROOM, ROUTE, ROWS, SECTION_LABEL, TILE, TILE_INFO, TILES, type MapSection, type TileKind } from "../lib/arena-map";
 

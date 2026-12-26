@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight, Baby, ImageIcon, MessageSquareWarning, Trash } from "lucide-react";
-import { cn } from "@/components/stage";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
-import { ToolEmpty } from "@/components/stage/tool/Tool";
+import { cn } from "@robostage/stageui";
+import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { ToolEmpty } from "@robostage/stageui/tool/Tool";
 import { eetHref, storyTheme } from "../../lib/content";
 import { STATUS_META, type StoryStatus } from "../../lib/story-rules";
 import type { ModerationListItem } from "../../types";

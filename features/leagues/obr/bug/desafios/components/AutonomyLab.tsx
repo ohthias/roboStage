@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { CheckCircle2, Cpu, Eye, GitBranch, Cog, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
 
 const CYCLE = [

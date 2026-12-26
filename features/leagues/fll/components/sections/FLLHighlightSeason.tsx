@@ -1,7 +1,7 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
 import { ArrowRight, BookOpen, Clock, Cuboid, Trophy, Users, type LucideIcon } from "lucide-react";
-import { ButtonLink, Flower, Kicker, Reveal, SectionEdge, Sparkle, StickerTag } from "@/components/stage";
+import { ButtonLink, Flower, Kicker, Reveal, SectionEdge, Sparkle, StickerTag } from "@robostage/stageui";
 
 /** Verde-noite da BIOGLOW: fundo da faixa e cor da borda de baixo. */
 const NIGHT = "#07110A";

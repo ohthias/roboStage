@@ -6,7 +6,7 @@ import { Building2, GraduationCap, Plus, ShieldCheck, Users } from "lucide-react
 import { createTeamAction, switchStagebookScope } from "@/features/stagebook/actions/teams";
 import { updateTeamProfile } from "../actions";
 import { useToast } from "@/components/providers/ToastContext";
-import { DialogNote, Field, FieldGroup, FormDialog } from "@/components/stage/core/FormDialog";
+import { DialogNote, Field, FieldGroup, FormDialog } from "@robostage/stageui/core/FormDialog";
 
 /** Temporadas sugeridas: a atual (ago→jul, como na FLL) e a seguinte. */
 function seasonSuggestions(now = new Date()) {

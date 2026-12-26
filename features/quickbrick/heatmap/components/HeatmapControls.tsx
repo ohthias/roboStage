@@ -3,8 +3,8 @@
 import { Download, Eraser, Eye, Flag, SprayCan, Trash2, Undo2 } from "lucide-react";
 import type { HeatmapConfig, HeatmapMode } from "@/features/quickbrick/heatmap/types";
 import { type MissionHeat, missionShortLabel } from "@/features/quickbrick/heatmap/lib/missions";
-import { ToolBadge, cn } from "@/components/stage";
-import { ActionButton, IconToggle, Section, SliderRow, ToggleRow } from "@/components/stage/tool/panel-kit";
+import { ToolBadge, cn } from "@robostage/stageui";
+import { ActionButton, IconToggle, Section, SliderRow, ToggleRow } from "@robostage/stageui/tool/panel-kit";
 
 type Props = {
   mode: HeatmapMode;

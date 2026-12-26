@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 
 /**
  * A ferramenta lê o localStorage logo ao montar (biblioteca de planos), então

@@ -8,8 +8,8 @@ import { useToast } from "@/components/providers/ToastContext";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { folderColorStyles } from "@/features/stagebook/lib/folder-colors";
 import { createFolder, deleteFolder, renameFolder } from "@/features/stagebook/documents/actions/documents";
-import { IconButton, ToolButton, ToolEmpty, ToolInput, cn, kit, useToolConfirm } from "@/components/stage";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { IconButton, ToolButton, ToolEmpty, ToolInput, cn, kit, useToolConfirm } from "@robostage/stageui";
+import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { FolderAppearanceMenu, type FolderAppearance } from "./folder-appearance-menu";
 
 import type { FolderItem } from "@/features/stagebook/types/folders";

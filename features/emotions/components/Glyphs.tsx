@@ -1,4 +1,4 @@
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import type { EmotionShape, EmotionTone } from "../lib/content";
 
 /**

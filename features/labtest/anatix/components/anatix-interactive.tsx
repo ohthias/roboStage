@@ -1,9 +1,9 @@
 "use client";
 
-import { prefersReducedMotion } from "@/components/stage/core/Motion";
+import { prefersReducedMotion } from "@robostage/stageui/core/Motion";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { Gear, Sparkle } from "@/components/stage";
+import { Gear, Sparkle } from "@robostage/stageui";
 
 /*
  * Partes interativas da página do Anatix (monitor ao vivo simulado e botões de

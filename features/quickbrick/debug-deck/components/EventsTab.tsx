@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, FilterX, Lightbulb, Layers, Search, Star, X } from "lucide-react";
-import { Segmented, ToolButton, ToolEmpty, ToolInput, ToolSelect, ToolSwitch, cn } from "@/components/stage";
+import { Segmented, ToolButton, ToolEmpty, ToolInput, ToolSelect, ToolSwitch, cn } from "@robostage/stageui";
 import { messageSignature } from "../lib/analysis";
 import { applyFilter, isFiltered, type EventFilter } from "../lib/filter";
 import { SEVERITIES, SEVERITY_LABEL, SEVERITY_RANK } from "../lib/severity";

@@ -11,7 +11,7 @@ import { usePathname, useParams, useRouter, useSearchParams } from "next/navigat
 import { HardDrive } from "lucide-react";
 
 import Header from "@/components/layout/Header";
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 import type { Competicao } from "@/features/leagues/shared/lib/routes";
 import type { DocDraft, DocSettings } from "@/features/quickdoc/types";
 import { getTemplatesForCompetition } from "@/features/quickdoc/lib/templates";

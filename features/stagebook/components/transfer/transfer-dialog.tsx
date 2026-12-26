@@ -26,7 +26,7 @@ import {
   ToolInput,
   ToolSelect,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { searchTransferCandidates, transferItemsToTeam } from "@/features/stagebook/actions/transfer";
 import { teamToolHref } from "@/features/stagebook/team/lib/team-links";

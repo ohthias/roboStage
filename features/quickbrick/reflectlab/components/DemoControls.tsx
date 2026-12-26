@@ -1,8 +1,8 @@
 "use client";
 
 import { FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
-import { IconButton, Segmented, ToolButton, ToolSwitch } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { IconButton, Segmented, ToolButton, ToolSwitch } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { BoardId, RawValue, SensorConfig } from "../types";
 import { defaultRange } from "../lib/boards";
 import { COLOR_SWATCH } from "../lib/classify";

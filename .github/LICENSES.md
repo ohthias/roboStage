@@ -199,7 +199,7 @@ Verify the installed package's license metadata before redistribution.
 
 RoboStage includes the following small algorithm adapted from a public source:
 
-- **mulberry32** (seeded pseudo-random number generator) — by Tommy Ettinger, released into the public domain. Used in `components/stage/decor/BackgroundStars.tsx` to place the background stars at the same positions on the server and in the browser.
+- **mulberry32** (seeded pseudo-random number generator) — by Tommy Ettinger, released into the public domain. Used in `@robostage/stageui/decor/BackgroundStars` to place the background stars at the same positions on the server and in the browser.
 
 ---
 

@@ -5,7 +5,7 @@ import { Download } from "lucide-react";
 import { fmtMs, fmtNum, metricsToCsv } from "@/features/labtest/anatix/lib/analysis";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, AnatixPanel } from "./AnatixPanel";
-import { ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 
 function downloadText(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));

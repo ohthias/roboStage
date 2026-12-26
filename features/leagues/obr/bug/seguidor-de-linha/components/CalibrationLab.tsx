@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import {
   ADC_MAX,
   blackness,

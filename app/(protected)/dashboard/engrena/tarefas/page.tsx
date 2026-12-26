@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader, PageShell, HeaderStat } from "@/components/stage";
+import { PageHeader, PageShell, HeaderStat } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listMyTasks, taskFilterOptions, type MyTask, type TaskFilters } from "@/features/engrena/overview/lib/my-tasks.server";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";

@@ -1,7 +1,7 @@
 "use client";
 
 import { FlaskConical, WifiOff } from "lucide-react";
-import { InlineAlert, cn } from "@/components/stage";
+import { InlineAlert, cn } from "@robostage/stageui";
 import type { FetchError } from "@/features/quickscout/lib/client/use-quickscout";
 import { dateTimeIn, relative } from "@/features/quickscout/lib/format";
 import type { DataMode, DataStatus, SyncMeta, UpstreamState } from "@/features/quickscout/lib/types";

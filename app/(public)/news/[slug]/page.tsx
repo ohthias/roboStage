@@ -35,7 +35,7 @@ import {
   TextBlock,
   buttonClasses,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   NewsCard,
   NewsCover,

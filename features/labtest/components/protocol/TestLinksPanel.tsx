@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FlaskConical, Link2, Loader2, Plus, Trophy, Unlink } from "lucide-react";
-import { IconButton, Panel, ToolButton } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, Panel, ToolButton } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { unwrapAction } from "@/lib/action-result";
 import { useToast } from "@/components/providers/ToastContext";
 import {

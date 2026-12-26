@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, Trash2 } from "lucide-react";
-import { Field, Input, Textarea } from "@/components/stage/core/Form";
-import { InlineAlert, ToolButton, ToolDialog, useToolConfirm } from "@/components/stage/tool/Tool";
+import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
+import { InlineAlert, ToolButton, ToolDialog, useToolConfirm } from "@robostage/stageui/tool/Tool";
 import { BoardIconPicker } from "./board-icon-picker";
 import { deleteBoard, renameBoard } from "../actions/boards";
 

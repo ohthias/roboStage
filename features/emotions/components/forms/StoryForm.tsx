@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { AlertCircle, ArrowRight, Check, ImageOff, Loader2, Lock, Send } from "lucide-react";
-import { Button, ButtonLink, Field, Input, MediaDropzone, Select, SwitchRow, cn } from "@/components/stage";
+import { Button, ButtonLink, Field, Input, MediaDropzone, Select, SwitchRow, cn } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { putToSignedUrl } from "@/lib/upload";
 import { confirmCoverUpload, removeCover, requestCoverUpload, saveStoryDraft, submitStory } from "../../actions/stories";

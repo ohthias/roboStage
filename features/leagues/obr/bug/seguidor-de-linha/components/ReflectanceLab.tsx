@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PauseOffscreen } from "@/components/stage/core/Motion";
+import { PauseOffscreen } from "@robostage/stageui/core/Motion";
 import { clamp } from "@/features/leagues/obr/bug/shared/lib/math";
 import { ChoiceGroup, LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 

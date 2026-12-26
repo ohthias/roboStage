@@ -1,5 +1,5 @@
 /* Fundo animado no estilo da página do Anatix, usado nas seções da home.
-   .rs-background, .rs-glow e as animações vêm do components/stage/stage.css
+   .rs-background, .rs-glow e as animações vêm do @robostage/stageui/styles.css
    (com pausa fora da tela, menos movimento e modo leve). Aqui fica só a
    variação da grade em linhas.
 

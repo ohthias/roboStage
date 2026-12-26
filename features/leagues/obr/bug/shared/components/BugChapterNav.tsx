@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown, ListOrdered } from "lucide-react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
 
 import type { BugChapter } from "../lib/types";
 export type { BugChapter };

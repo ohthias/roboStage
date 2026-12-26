@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { Dices, LocateFixed } from "lucide-react";
-import { Segmented, ToolButton, ToolSection, ToolSelect, cn } from "@/components/stage";
+import { Segmented, ToolButton, ToolSection, ToolSelect, cn } from "@robostage/stageui";
 import {
   clampVictim,
   CORNER_LABEL,

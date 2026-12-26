@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion as useBugReducedMotion } from "@/components/stage/core/Motion";
+import { useReducedMotion as useBugReducedMotion } from "@robostage/stageui/core/Motion";
 
 /**
  * Laço de animação com requestAnimationFrame que:

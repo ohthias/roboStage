@@ -6,7 +6,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type { AccentColor } from "@/features/labtest/lib/modes";
-import type { Tone } from "@/components/stage/lib";
+import type { Tone } from "@robostage/stageui/lib";
 import { normalizeStatus, STATUS_META, type StatusKey } from "@/features/labtest/lib/catalog";
 
 /** Tom do ToolBadge para cada status do teste. */

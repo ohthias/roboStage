@@ -115,7 +115,7 @@ import { DocProperties, propertiesForExport } from "./doc-properties";
 import { DOC_FONTS, docFontFamily, isDocFontId, type DocFontId } from "@/features/stagebook/lib/doc-fonts";
 
 import { unwrapAction } from "@/lib/action-result";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 const FULL_WIDTH_KEY = "notebook:full-width";
 const fullWidthListeners = new Set<() => void>();
 

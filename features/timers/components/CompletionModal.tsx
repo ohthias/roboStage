@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ArrowLeft, BellOff, RotateCcw, Trophy } from "lucide-react";
-import { Button, Modal, Starburst } from "@/components/stage";
+import { Button, Modal, Starburst } from "@robostage/stageui";
 
 interface CompletionModalProps {
   isOpen: boolean;

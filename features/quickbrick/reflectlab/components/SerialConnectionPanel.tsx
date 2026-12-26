@@ -1,7 +1,7 @@
 "use client";
 
 import { Cable, FlaskConical, Plug, PlugZap, RefreshCw, Unplug, Usb } from "lucide-react";
-import { Segmented, ToolBadge, ToolButton, ToolSelect, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer } from "@/components/stage";
+import { Segmented, ToolBadge, ToolButton, ToolSelect, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer } from "@robostage/stageui";
 import type { BoardId, DataSource } from "../types";
 import { BAUD_RATES, BOARD_LIST, usbVendorName } from "../lib/boards";
 import type { AuthorizedPort, SerialStatus } from "../hooks/useSerialConnection";

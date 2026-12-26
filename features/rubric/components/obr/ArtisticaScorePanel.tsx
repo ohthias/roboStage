@@ -1,7 +1,7 @@
 "use client";
 
 import { Eraser, Printer } from "lucide-react";
-import { ChunkyProgress, InlineAlert, Panel, ProgressRing, ToolBadge, ToolButton, type Tone } from "@/components/stage";
+import { ChunkyProgress, InlineAlert, Panel, ProgressRing, ToolBadge, ToolButton, type Tone } from "@robostage/stageui";
 import {
   BRING_LIST,
   FEATURE_COUNT,

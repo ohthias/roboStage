@@ -11,7 +11,7 @@ import {
   ListTree,
   Radio,
 } from "lucide-react";
-import { Tabs, cn } from "@/components/stage";
+import { Tabs, cn } from "@robostage/stageui";
 
 /*
  * Tour pelo Anatix dentro do dashboard (LabTest → Anatix): cada aba tem o

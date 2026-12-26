@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
-import { ButtonLink, DocCard, EmptyState, PillChoice, Reveal } from "@/components/stage";
+import { ButtonLink, DocCard, EmptyState, PillChoice, Reveal } from "@robostage/stageui";
 import {
   ACERVO,
   NIVEIS,

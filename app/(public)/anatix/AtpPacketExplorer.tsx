@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, cn } from "@/components/stage";
+import { Tabs, cn } from "@robostage/stageui";
 
 /*
  * Explorador das mensagens do ATP 1.0: escolha o tipo e veja o pacote, quando

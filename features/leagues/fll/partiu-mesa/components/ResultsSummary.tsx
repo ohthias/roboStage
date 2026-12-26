@@ -1,6 +1,6 @@
 "use client";
 
-import { ChunkyProgress, InfoTile, InlineAlert, cn } from "@/components/stage";
+import { ChunkyProgress, InfoTile, InlineAlert, cn } from "@robostage/stageui";
 import type { MissionTimerResult } from "@/features/leagues/fll/partiu-mesa/lib/types";
 import { formatDurationMs } from "@/features/leagues/fll/partiu-mesa/lib/calculations";
 

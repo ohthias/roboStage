@@ -7,7 +7,7 @@
 import { memo, useId, type CSSProperties, type ReactNode } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 
-import { IconButton, Panel, ToolBadge, ToolButton, ToolInput, ToolSelect, cn, kit } from "@/components/stage";
+import { IconButton, Panel, ToolBadge, ToolButton, ToolInput, ToolSelect, cn, kit } from "@robostage/stageui";
 import type {
   ChecklistField,
   ChecklistItemValue,

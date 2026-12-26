@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EllipsisVertical } from "lucide-react";
-import { ButtonLink } from "@/components/stage";
+import { ButtonLink } from "@robostage/stageui";
 import { isShortcutActive, navbarShortcuts, type NavContext, type NavItem } from "../nav-model";
 
 /** Link externo (ShowLive) abre em nova aba. */

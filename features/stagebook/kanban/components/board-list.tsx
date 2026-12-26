@@ -9,10 +9,10 @@ import { BoardTemplateButton } from "./board-template-button";
 import { BOARD_ICON_MAP, BOARD_ICON_PRESET } from "../lib/board-icons";
 import { BoardIconPicker } from "./board-icon-picker";
 import { unwrapAction } from "@/lib/action-result";
-import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
-import { ChunkyProgress } from "@/components/stage/core/Data";
-import { Field, Input, Textarea } from "@/components/stage/core/Form";
-import { Kbd } from "@/components/stage/core/Typography";
+import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import {
   InlineAlert,
   PlainCard,
@@ -24,7 +24,7 @@ import {
   ToolInput,
   ToolMenu,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 
 type Board = {

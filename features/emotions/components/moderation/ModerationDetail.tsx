@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Check, ExternalLink, ImageOff, X } from "lucide-react";
-import { cn } from "@/components/stage";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { cn } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import {
   InlineAlert,
   Panel,
@@ -15,7 +15,7 @@ import {
   ToolInput,
   ToolSelect,
   ToolSwitch,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useToast } from "@/components/providers/ToastContext";
 import {
   confirmStoryRemoval,

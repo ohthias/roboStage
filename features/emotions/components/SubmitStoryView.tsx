@@ -1,5 +1,5 @@
 import { ArrowRight, LogIn } from "lucide-react";
-import { ButtonLink } from "@/components/stage";
+import { ButtonLink } from "@robostage/stageui";
 import { SUBMIT_INTRO, eetHref } from "../lib/content";
 import { AUTHOR_CAN, STATUS_META } from "../lib/story-rules";
 import type { StoryEditDTO } from "../types";

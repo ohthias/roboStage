@@ -38,8 +38,8 @@ import {
   createWidget,
 } from "@/features/labtest/anatix/lib/dashboard";
 import { AnatixWidgetView, type WidgetContext } from "./AnatixWidgetView";
-import { IconButton, InlineAlert, Segmented, ToolButton, ToolSwitch } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, InlineAlert, Segmented, ToolButton, ToolSwitch } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 
 export const WIDGET_ICON: Record<AnatixWidgetType, typeof ChartLine> = {
   line: ChartLine,

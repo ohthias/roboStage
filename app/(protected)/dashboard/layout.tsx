@@ -6,9 +6,9 @@ import {
 } from "@/features/stagebook/shell/components/nav-links";
 import { MobileDrawerKeyboard, SidebarToggle } from "@/features/stagebook/shell/components/sidebar-toggle";
 import { DashboardShortcuts } from "@/features/stagebook/shell/components/dashboard-shortcuts";
-import { SkipLink } from "@/components/stage/core/SkipLink";
+import { SkipLink } from "@robostage/stageui/core/SkipLink";
 import { SidebarTooltips } from "@/features/stagebook/shell/components/sidebar-tooltips";
-import Logo from "@/components/stage/layout/Logo";
+import { Logo } from "@robostage/stageui/layout/Brand";
 import { Lock, Menu, PanelLeft, X } from "lucide-react";
 import { NavBreadcrumb } from "@/features/stagebook/shell/components/nav-breadcrumb";
 import { NavShortcuts } from "@/features/stagebook/shell/components/nav-shortcuts";

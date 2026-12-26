@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download, FileArchive, Files, LayoutGrid, Box } from "lucide-react";
-import { InlineAlert, Segmented, ToolButton, ToolDialog } from "@/components/stage";
+import { InlineAlert, Segmented, ToolButton, ToolDialog } from "@robostage/stageui";
 import type { ProjectValidation } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { BORE_LABEL } from "@/features/quickbrick/gear-simulator/lib/bore";
 import { RESOLUTION } from "@/features/quickbrick/gear-simulator/lib/geometry";

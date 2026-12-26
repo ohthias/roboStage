@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Check, X } from "lucide-react";
-import { KeyValue, Panel, ToolBadge, cn } from "@/components/stage";
+import { KeyValue, Panel, ToolBadge, cn } from "@robostage/stageui";
 import type { Mission, MissionTimerResult } from "@/features/leagues/fll/partiu-mesa/lib/types";
 
 interface MissionResultsProps {

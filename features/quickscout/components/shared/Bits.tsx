@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Circle, Sigma, Square } from "lucide-react";
 
-import { StatusBadge, cn } from "@/components/stage";
+import { StatusBadge, cn } from "@robostage/stageui";
 import { CALENDAR_LABEL, DATA_LABEL } from "@/features/quickscout/lib/event-status";
 import { QUICKSCOUT } from "@/features/quickscout/lib/constants";
 import type { CalendarStatus, DataStatus, Reliability } from "@/features/quickscout/lib/types";

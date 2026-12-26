@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Dices, Hand, PackageCheck, RotateCcw, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { ChoiceGroup, LabFrame, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { collect, confirmDelivery, makeScene, newRescue, placeInArea, release, rescueMultiplier, resetAfterFailure, type AreaColor, type Corner, type RescueState, type Victim } from "../lib/rescue";
 import { SPECS, type Level } from "../lib/rules-2026";

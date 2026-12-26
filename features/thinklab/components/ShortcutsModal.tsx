@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { Keyboard } from 'lucide-react';
-import { Kbd } from '@/components/stage/core/Typography';
-import { Panel, ToolButton, ToolDialog } from '@/components/stage/tool/Tool';
+import { Kbd } from '@robostage/stageui/core/Typography';
+import { Panel, ToolButton, ToolDialog } from '@robostage/stageui/tool/Tool';
 
 interface ShortcutsModalProps {
   isOpen: boolean;

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { cn, toneVar, type Tone } from "@/components/stage";
+import { cn, toneVar, type Tone } from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  GearTrain — engrenagens que se encaixam de verdade (página Engrena) */

@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { Check, History, Lock } from "lucide-react";
-import { ToolBadge } from "@/components/stage/tool/Tool";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 import { COMPETITIONS, type ModalityDefinition } from "@/features/labtest/competitions/registry";
 import {
   ACCESS_LABEL,

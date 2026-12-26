@@ -4,8 +4,8 @@ import { useMemo, useRef, useState, useTransition, type ComponentProps } from "r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, FlaskConical, Grid2X2, List, MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X } from "lucide-react";
-import { Field, Input, Textarea } from "@/components/stage/core/Form";
-import { Kbd } from "@/components/stage/core/Typography";
+import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import {
   InlineAlert,
   PlainCard,
@@ -17,7 +17,7 @@ import {
   ToolInput,
   ToolMenu,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";

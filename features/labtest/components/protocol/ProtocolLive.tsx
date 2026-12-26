@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, CircleCheck, CircleX, Flag, Hand, Minus, Pause, Play, RotateCcw, SkipForward, Square, TriangleAlert } from "lucide-react";
-import { ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
+import { ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 import type {
   CycleItem,
   FailureTypeDef,

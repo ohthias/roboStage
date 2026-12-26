@@ -4,8 +4,8 @@
  */
 import type { ReactNode } from "react";
 import { FlaskConical, Info, RotateCcw } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 
 /** Moldura padrão de laboratório: título, objetivo, área, controles e legenda. */
 export function LabFrame({

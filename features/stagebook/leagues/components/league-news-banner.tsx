@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Newspaper } from "lucide-react";
-import { NewsCard } from "@/components/stage/platform/MoreCards";
-import { nectaKindOf } from "@/components/stage/platform/necta";
+import { NewsCard } from "@robostage/stageui/platform/MoreCards";
+import { nectaKindOf } from "@robostage/stageui/platform/necta";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { formatNewsDate, getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 import { competitionNewsTerms, type CompetitionKey } from "../lib/implemented";

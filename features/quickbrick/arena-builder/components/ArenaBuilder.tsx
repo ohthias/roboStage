@@ -50,7 +50,7 @@ import {
   ToolbarSpacer,
   useToolConfirm,
   type ToolMenuItem,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 
 const SHORTCUTS: ShortcutGroup[] = [

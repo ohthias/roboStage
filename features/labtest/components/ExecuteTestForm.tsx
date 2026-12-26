@@ -23,8 +23,8 @@ import {
   Segmented,
   ToolBadge,
   ToolButton,
-} from "@/components/stage/tool/Tool";
-import { Highlight, Kbd } from "@/components/stage/core/Typography";
+} from "@robostage/stageui/tool/Tool";
+import { Highlight, Kbd } from "@robostage/stageui/core/Typography";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";

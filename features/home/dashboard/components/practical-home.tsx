@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { inlineEmojiOf } from "@/features/stagebook/lib/doc-icon";
-import { DashboardBanner, ProjectCard, ToolCard, type Tool } from "@/components/stage/platform/Dashboard";
-import { GoalCard, ProgressRing } from "@/components/stage/platform/MoreCards";
+import { DashboardBanner, ProjectCard, ToolCard, type Tool } from "@robostage/stageui/platform/Dashboard";
+import { GoalCard, ProgressRing } from "@robostage/stageui/platform/MoreCards";
 import { Target } from "lucide-react";
 import Link from "next/link";
-import { cn, type Tone } from "@/components/stage/lib";
+import { cn, type Tone } from "@robostage/stageui/lib";
 import type { DashboardData, TestPerformance } from "@/features/home/dashboard/lib/data";
 import {
   AgendaRail,

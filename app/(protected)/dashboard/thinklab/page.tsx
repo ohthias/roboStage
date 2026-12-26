@@ -6,9 +6,9 @@ import { createThinkLab, listThinkLabsByUserId } from "@/features/thinklab/actio
 import { ThinkLabList, type ThinkLabListItem } from "@/features/thinklab/components/ThinkLabList";
 import { getResourcesTags } from "@/features/stagebook/actions/tags";
 import { listMilestones } from "@/features/stagebook/actions/milestones";
-import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { StickerTag } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { StickerTag } from "@robostage/stageui";
 
 let isCreatingThinkLab = false;
 

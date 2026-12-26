@@ -45,7 +45,7 @@ import {
   cn,
   toneFill,
   toneText,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
 import { CopyButton } from "@/features/labtest/anatix/components/anatix-interactive";
 import { Navbar } from "@/components/layout/Navbar";

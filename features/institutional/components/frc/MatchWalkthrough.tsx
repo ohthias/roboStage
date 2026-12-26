@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cn, toneFill } from "@/components/stage";
+import { cn, toneFill } from "@robostage/stageui";
 import { MATCH_PHASES } from "@/features/institutional/lib/frc";
 import { RobotSlot } from "./RobotCompanion";
 import { robotStore } from "./robot-store";

@@ -1,5 +1,5 @@
 'use client';
-import { kit } from '@/components/stage/tool/kit-classes';
+import { kit } from '@robostage/stageui/tool/kit-classes';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';

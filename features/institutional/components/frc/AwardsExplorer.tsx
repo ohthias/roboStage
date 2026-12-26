@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Chip, StickerTag, cn } from "@/components/stage";
+import { Chip, StickerTag, cn } from "@robostage/stageui";
 import { AWARDS, AWARD_GROUPS, type AwardGroup } from "@/features/institutional/lib/frc";
 
 /** Os demais prêmios, com filtro pelo que cada um reconhece. */

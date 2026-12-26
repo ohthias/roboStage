@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play, RotateCcw, Repeat, SkipForward, Info } from "lucide-react";
-import { IconButton, ToolButton, ToolSelect } from "@/components/stage";
+import { IconButton, ToolButton, ToolSelect } from "@robostage/stageui";
 import type { ProjectValidation } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { fmt, fmtRatio } from "@/features/quickbrick/gear-simulator/lib/math";
 import { motionOf, trainMetrics, type Turn } from "@/features/quickbrick/gear-simulator/lib/simulation";

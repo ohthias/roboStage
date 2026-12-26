@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Settings } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { RubricIndicator, LevelKey, LEVEL_LABELS } from "@/features/rubric/lib/fll";
 
 interface IndicatorRowProps {

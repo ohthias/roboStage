@@ -2,9 +2,9 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Flag, Milestone as MilestoneIcon, Plus, Search } from "lucide-react";
-import { ChunkyProgress } from "@/components/stage/core/Data";
-import { Input } from "@/components/stage/core/Form";
-import { PlainCard, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@/components/stage/tool/Tool";
+import { ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Input } from "@robostage/stageui/core/Form";
+import { PlainCard, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@robostage/stageui/tool/Tool";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 

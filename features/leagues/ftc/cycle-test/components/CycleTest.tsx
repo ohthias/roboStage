@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { BarChart3, HardDrive, History, Keyboard, RotateCcw, Timer } from "lucide-react";
 
-import { InlineAlert, Kbd, ToolButton, ToolDialog, ToolScope, ToolTabs, cn, useToast } from "@/components/stage";
+import { InlineAlert, Kbd, ToolButton, ToolDialog, ToolScope, ToolTabs, cn, useToast } from "@robostage/stageui";
 import { downloadFile } from "@/features/leagues/ftc/lib/storage";
 
 import type { CycleSession } from "../types";

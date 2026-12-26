@@ -34,7 +34,7 @@ import {
   buttonClasses,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { communities } from "@/features/institutional/lib/community";
 import ShareButton, { CopyLinkButton } from "@/features/institutional/components/ShareButton";
 import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";

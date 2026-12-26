@@ -16,7 +16,7 @@ import { MissionModal } from "./MissionModal";
 import { MissionSearch } from "./MissionSearch";
 import Header from "@/components/layout/Header";
 import { RefreshCw } from "lucide-react";
-import { Button, EmptyState } from "@/components/stage";
+import { Button, EmptyState } from "@robostage/stageui";
 import { loadMissionGuide, loadSeasonMissions } from "@/lib/data/missions-client";
 
 // Only BIOGLOW™ Future Edition ships in this first version. The season key is

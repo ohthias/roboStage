@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { Settings2 } from "lucide-react";
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Star, X } from "lucide-react";
-import { IconButton, cn } from "@/components/stage";
+import { IconButton, cn } from "@robostage/stageui";
 import { EffectiveItem } from "@/features/leagues/fll/confere-ai/lib/utils";
 
 interface ChecklistItemProps {

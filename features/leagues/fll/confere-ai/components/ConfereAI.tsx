@@ -14,7 +14,7 @@ import {
   ToolbarSpacer,
   cn,
   confetti,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useConfereAI } from "@/features/leagues/fll/confere-ai/hooks/useConfereAI";
 import {
   calculateProgress,

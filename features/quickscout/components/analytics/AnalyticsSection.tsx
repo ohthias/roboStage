@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { BarChart3, Table2 } from "lucide-react";
-import { DataTable, Segmented, SkeletonBlock, ToolEmpty, type Column } from "@/components/stage";
+import { DataTable, Segmented, SkeletonBlock, ToolEmpty, type Column } from "@robostage/stageui";
 import { int, num, pct, signed } from "@/features/quickscout/lib/format";
 import { RELIABILITY_LABEL } from "@/features/quickscout/lib/calculations/analytics";
 import type { TeamAnalytics } from "@/features/quickscout/lib/types";

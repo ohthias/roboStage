@@ -38,7 +38,7 @@ import {
   ToolSwitch,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { updateLegacyChapter } from "@/features/stagebook/actions/legacy";
 import { formatJournalDate } from "@/features/stagebook/types/journal";

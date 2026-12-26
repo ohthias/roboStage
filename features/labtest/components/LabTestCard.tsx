@@ -1,6 +1,6 @@
 import { History, Play, Sparkles, type LucideIcon } from "lucide-react";
-import { PlainCard, ToolBadge } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { PlainCard, ToolBadge } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { riseDelay, statusBadge } from "@/features/labtest/components/shared";
 import Image from "next/image";
 import Link from "next/link";

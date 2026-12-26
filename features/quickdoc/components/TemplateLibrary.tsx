@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { ArrowRight, FileClock, Search, X } from "lucide-react";
 
-import { IconButton, PlainCard, ToolBadge, ToolButton, ToolEmpty, ToolInput, cn, toneSoft } from "@/components/stage";
+import { IconButton, PlainCard, ToolBadge, ToolButton, ToolEmpty, ToolInput, cn, toneSoft } from "@robostage/stageui";
 import type { Competicao } from "@/features/leagues/shared/lib/routes";
 import type { DocCategory, DocModality, DocTemplate } from "@/features/quickdoc/types";
 import { CATEGORIES, CATEGORY_LABEL, getTemplatesForCompetition, MODALITIES, MODALITY_LABEL } from "@/features/quickdoc/lib/templates";

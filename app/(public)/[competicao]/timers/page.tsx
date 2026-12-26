@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import Header from "@/components/layout/Header";
-import { FeatureCard, Reveal } from "@/components/stage";
+import { FeatureCard, Reveal } from "@robostage/stageui";
 import { getTimers } from "@/features/timers/lib/config";
 
 type Props = {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CircleDot, Layers, Trash2 } from "lucide-react";
-import { IconButton, InlineAlert, ToolButton, ToolEmpty, ToolInput } from "@/components/stage";
+import { IconButton, InlineAlert, ToolButton, ToolEmpty, ToolInput } from "@robostage/stageui";
 import type { DetectionMode, RawValue, ReferenceSurface, SampleStats, SensorConfig } from "../types";
 import { sampleStats } from "../lib/calibration";
 import { numericValue } from "../lib/classify";

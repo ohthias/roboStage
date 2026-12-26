@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { InlineAlert, ToolDialog } from "@/components/stage";
+import { InlineAlert, ToolDialog } from "@robostage/stageui";
 import { listTagsWithUsage } from "@/features/stagebook/actions/tags";
 import { listMilestonesWithUsage } from "@/features/stagebook/actions/milestones";
 import type { MilestoneWithUsage, TagWithUsage } from "@/features/stagebook/types/labels";

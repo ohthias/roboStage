@@ -27,7 +27,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { ListItem, ToolDialog, ToolEmpty, ToolScope, useToolConfirm } from "@/components/stage";
+import { ListItem, ToolDialog, ToolEmpty, ToolScope, useToolConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/lib/localLibrary";

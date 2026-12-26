@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { BookmarkPlus, Check, LayoutTemplate, Save, Sparkles, X } from "lucide-react";
-import { ToolButton } from "@/components/stage/tool/Tool";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 import {
   newViewWidgetId,
   normalizeWidgets,

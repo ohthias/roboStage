@@ -17,8 +17,8 @@ import {
   AlertCircle,
   Save,
 } from 'lucide-react';
-import { IconButton, ToolBadge, ToolButton, ToolMenu } from '@/components/stage/tool/Tool';
-import { kit } from '@/components/stage/tool/kit-classes';
+import { IconButton, ToolBadge, ToolButton, ToolMenu } from '@robostage/stageui/tool/Tool';
+import { kit } from '@robostage/stageui/tool/kit-classes';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 

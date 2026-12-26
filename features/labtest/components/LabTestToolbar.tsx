@@ -3,8 +3,8 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { Kbd } from "@/components/stage/core/Typography";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { LabTestTabs } from "./LabTestTabs";
 

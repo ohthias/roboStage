@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Button, cn, toneFill, toneVar } from "@/components/stage";
+import { Button, cn, toneFill, toneVar } from "@robostage/stageui";
 import { STAGES } from "@/features/institutional/lib/every-stage-matters";
 import { MethodologyStageDetails } from "./MethodologyStageDetails";
 import { useCalmMotion } from "./use-calm-motion";

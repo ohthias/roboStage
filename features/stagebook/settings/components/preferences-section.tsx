@@ -22,13 +22,13 @@ import {
 import { useToast } from "@/components/providers/ToastContext";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
 import type { UserPreferences } from "@/features/stagebook/types/preferences";
-import { Segmented } from "@/components/stage/tool/Tool";
+import { Segmented } from "@robostage/stageui/tool/Tool";
 import {
   getPerfPreference,
   isLowPower,
   setPerfPreference,
   type PerfPreference,
-} from "@/components/stage/core/Perf";
+} from "@robostage/stageui/core/Perf";
 import {
   areShortcutsEnabled,
   getContrastPreference,
@@ -38,7 +38,7 @@ import {
   setShortcutsEnabled,
   type ContrastPreference,
   type MotionPreference,
-} from "@/components/stage/core/a11y-prefs";
+} from "@robostage/stageui/core/a11y-prefs";
 import { openShortcuts } from "@/features/stagebook/shell/lib/shortcuts";
 import { FieldRow, SettingsGroup, ToggleField } from "./settings-card";
 

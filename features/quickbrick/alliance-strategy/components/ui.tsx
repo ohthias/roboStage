@@ -3,7 +3,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, X } from "lucide-react";
-import { IconButton, cn, useDialogBehavior } from "@/components/stage";
+import { IconButton, cn, useDialogBehavior } from "@robostage/stageui";
 
 /** Contador compacto (− n +) para metas. */
 export function NumberStepper({ label, value, onChange, max = 20, hint }: { label: string; value: number; onChange: (v: number) => void; max?: number; hint?: string }) {

@@ -4,7 +4,7 @@ import FerramentasSection from "@/features/quickbrick/shared/components/Ferramen
 import Header from "@/components/layout/Header";
 import { ArrowRight, Cuboid, FileText, Monitor, PencilRuler, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
-import { ButtonLink, Callout, Chip, Gear, Reveal, Section, Starburst } from "@/components/stage";
+import { ButtonLink, Callout, Chip, Gear, Reveal, Section, Starburst } from "@robostage/stageui";
 
 const seasonLogos: Record<string, { name: string; image: string }> = {
   bioglow: {

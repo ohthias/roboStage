@@ -2,10 +2,10 @@
 
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { useParams } from "next/navigation";
 import { ArrowRight, CircleHelp } from "lucide-react";
-import { ButtonLink, Squiggle, StickerTag, cn } from "@/components/stage";
+import { ButtonLink, Squiggle, StickerTag, cn } from "@robostage/stageui";
 import { HERO_CONFIG, type HeroCallout } from "@/features/leagues/shared/lib/hero";
 
 type Competicao = keyof typeof HERO_CONFIG;

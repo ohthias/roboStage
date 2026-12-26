@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Clock, GitCompareArrows, Search, Swords, Target } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { projectMatch } from "@/features/quickscout/lib/calculations/projections";
 import { comparePath } from "@/features/quickscout/lib/constants";
 import { int, timeIn } from "@/features/quickscout/lib/format";

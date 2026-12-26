@@ -16,7 +16,7 @@ import {
   Spline,
 } from 'lucide-react';
 import { ToolType } from '@/features/thinklab/types';
-import { ToolButton } from '@/components/stage/tool/Tool';
+import { ToolButton } from '@robostage/stageui/tool/Tool';
 
 interface ToolbarProps {
   activeTool: ToolType;

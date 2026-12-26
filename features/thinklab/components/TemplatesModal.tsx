@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { LayoutTemplate, Plus, ArrowRight } from 'lucide-react';
-import { Chip } from '@/components/stage/core/Tag';
-import { PlainCard, ToolBadge, ToolButton, ToolDialog } from '@/components/stage/tool/Tool';
+import { Chip } from '@robostage/stageui/core/Tag';
+import { PlainCard, ToolBadge, ToolButton, ToolDialog } from '@robostage/stageui/tool/Tool';
 import { ThinkLabThumbnail } from './ThinkLabThumbnail';
 import { DIAGRAM_TEMPLATES } from '@/features/thinklab/lib/templates';
 import { CanvasElement } from '@/features/thinklab/types';

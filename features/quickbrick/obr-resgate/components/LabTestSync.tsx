@@ -11,7 +11,7 @@ import {
   ToolEmpty,
   ToolSelect,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { listObrLabTests, syncObrLabTests } from "@/features/quickbrick/obr-resgate/actions";
 import { CHALLENGES } from "@/features/quickbrick/obr-resgate/lib/challenges";

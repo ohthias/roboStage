@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { areShortcutsEnabled, setShortcutsEnabled } from "@/components/stage/core/a11y-prefs";
-import { ShortcutsDialog, isTyping, useShortcutKey, type ShortcutGroup } from "@/components/stage/tool/Shortcuts";
+import { areShortcutsEnabled, setShortcutsEnabled } from "@robostage/stageui/core/a11y-prefs";
+import { ShortcutsDialog, isTyping, useShortcutKey, type ShortcutGroup } from "@robostage/stageui/tool/Shortcuts";
 import { GO_SHORTCUTS, SEQUENCE_MS, SHORTCUTS_EVENT, findGoShortcut } from "../lib/shortcuts";
 
 const GROUPS: ShortcutGroup[] = [

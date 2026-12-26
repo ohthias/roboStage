@@ -22,7 +22,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { EmptyState, SkeletonBlock, Tabs, cn } from "@/components/stage";
+import { EmptyState, SkeletonBlock, Tabs, cn } from "@robostage/stageui";
 import { comparePath } from "@/features/quickscout/lib/constants";
 import { isLive } from "@/features/quickscout/lib/event-status";
 import type { EventAnalytics, EventBundle } from "@/features/quickscout/lib/types";
@@ -45,7 +45,7 @@ import { AnalyticsSection } from "../analytics/AnalyticsSection";
 import { AlliancesSection } from "../alliances/AlliancesSection";
 import { PlayoffsSection } from "../alliances/PlayoffsSection";
 import { AwardsSection } from "../alliances/AwardsSection";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 export const SECTIONS: { key: SectionKey; label: string; short?: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: "visao", label: "Visão geral", short: "Visão", icon: LayoutDashboard },

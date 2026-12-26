@@ -1,7 +1,7 @@
 "use client";
 
-import { ToolDialog } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { ToolDialog } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import { LEARN_TOPICS, topicById, type LearnTopicId } from "../lib/learn";
 
 export function LearnDialog({ topic, onTopic, onClose }: { topic: LearnTopicId | null; onTopic: (t: LearnTopicId) => void; onClose: () => void }) {

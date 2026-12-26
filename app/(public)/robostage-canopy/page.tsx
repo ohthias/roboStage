@@ -33,7 +33,7 @@ import {
   Sparkle,
   StickerTag,
   Timeline,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 export const metadata: Metadata = {
   title: "FIRST® CANOPY™",

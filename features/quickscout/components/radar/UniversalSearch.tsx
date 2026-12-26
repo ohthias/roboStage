@@ -7,7 +7,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Loader2, Search, Users, X } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { eventPath, teamPath } from "@/features/quickscout/lib/constants";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
 import { dateRange } from "@/features/quickscout/lib/format";

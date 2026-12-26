@@ -42,7 +42,7 @@
   }
 
   .rubric-print-root {
-    /* lightScheme (components/stage/stage.css) */
+    /* lightScheme (@robostage/stageui/styles.css) */
     --rp-paper: #fdfcf8;      /* base-100 */
     --rp-paper-2: #f5f2ea;    /* base-200 */
     --rp-line: #e6e1d5;       /* base-300 */

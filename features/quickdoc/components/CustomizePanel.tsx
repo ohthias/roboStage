@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Check, ClipboardCopy, Eraser, FileDown, ImagePlus, Printer, Trash2 } from "lucide-react";
 
-import { InlineAlert, Panel, PropertyRow, Segmented, ToolButton, ToolInput, ToolSwitch, cn } from "@/components/stage";
+import { InlineAlert, Panel, PropertyRow, Segmented, ToolButton, ToolInput, ToolSwitch, cn } from "@robostage/stageui";
 import type { DocSettings } from "@/features/quickdoc/types";
 import { ACCENT_PRESETS, HEX } from "@/features/quickdoc/lib/storage";
 import { LOGO_ACCEPT, LogoError, processLogo } from "@/features/quickdoc/lib/logo";

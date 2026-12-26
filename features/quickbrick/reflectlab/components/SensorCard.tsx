@@ -2,8 +2,8 @@
 
 import { memo } from "react";
 import { FlipHorizontal2 } from "lucide-react";
-import { ToolBadge } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { ToolBadge } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { DataSource, DetectionMode, SensorConfig } from "../types";
 import { REFLECTANCE_LABEL } from "../lib/classify";
 import { thresholdToRaw } from "../lib/normalize";

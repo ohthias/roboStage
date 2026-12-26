@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Layers, Plus, SearchX } from "lucide-react";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { LabTestPager } from "@/features/labtest/components/LabTestPager";
 import { LabTestCard } from "@/features/labtest/components/LabTestCard";
 import { LabTestToolbar } from "@/features/labtest/components/LabTestToolbar";

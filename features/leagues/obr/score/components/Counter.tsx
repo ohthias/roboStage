@@ -1,7 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 /**
  * Contador compacto (kit ferramenta) — usado nas telas de trabalho do LabTest.

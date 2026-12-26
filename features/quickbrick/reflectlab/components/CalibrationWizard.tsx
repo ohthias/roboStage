@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleDot, FlaskConical, RotateCcw, SkipForward } from "lucide-react";
-import { InlineAlert, ToolBadge, ToolButton, ToolSwitch } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { InlineAlert, ToolBadge, ToolButton, ToolSwitch } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { DataSource, ReferenceSurface, SensorConfig } from "../types";
 import { COLOR_SWATCH } from "../lib/classify";
 import type { SensorCalibration } from "../lib/calibration";

@@ -38,7 +38,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { groupPresets, type CalibraLibrary } from "@/features/labtest/lib/calibra-libraries";
 import { Note } from "./FormBits";
 

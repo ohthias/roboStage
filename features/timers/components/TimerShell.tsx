@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ArrowLeft, Bell, BellOff, Maximize2 } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  Casca comum das telas de timer (personalizado, sala de avaliação,  */

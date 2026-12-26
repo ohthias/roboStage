@@ -15,8 +15,8 @@ import {
   Trophy,
   UserPlus,
 } from "lucide-react";
-import Logo from "@/components/stage/layout/Logo";
-import { LeagueLogo } from "@/components/stage/layout/LeagueLogo";
+import { Logo } from "@robostage/stageui/layout/Brand";
+import { LeagueLogo } from "@/features/leagues/shared/components/LeagueLogo";
 import { ACCENT_TEXT } from "@/features/home/components/shared";
 import { getLeagueBrand } from "@/features/leagues/shared/lib/league-branding";
 import type { LeagueRow } from "@/db/schema";

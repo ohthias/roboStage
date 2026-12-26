@@ -5,7 +5,7 @@ import { AnatixLabSlots } from "@/features/labtest/anatix/components/AnatixLabSl
 import { ANATIX_MAX_LABS } from "@/db/schema/anatix";
 import type { AnatixTransport } from "@/features/labtest/anatix/types";
 import { listAnatixLabs } from "@/features/labtest/anatix/actions";
-import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { AnatixConnectGuide } from "@/features/labtest/anatix/components/AnatixConnectGuide";
 
 export const metadata = { title: "Anatix · LabTest" };

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { LABEL_PALETTE, normalizeHexColor } from "@/features/stagebook/lib/label-colors";
-import { ToolButton, ToolInput } from "@/components/stage";
+import { ToolButton, ToolInput } from "@robostage/stageui";
 
 /**
  * Seletor de cor de fundo: paleta pronta + qualquer cor (seletor nativo e

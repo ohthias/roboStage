@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { InlineAlert, Segmented as KitSegmented } from "@/components/stage/tool/Tool";
+import { InlineAlert, Segmented as KitSegmented } from "@robostage/stageui/tool/Tool";
 
 /** Um passo numerado do formulário. */
 export function Step({

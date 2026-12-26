@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight, CalendarClock, ImagePlus, Plus, Tag } from "lucide-react";
-import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
-import { Field, Input, Select, Stepper, Textarea } from "@/components/stage/core/Form";
-import { StageImage } from "@/components/stage/core/Media";
-import { FactList } from "@/components/stage/core/Typography";
-import { ToolBadge, ToolDialog } from "@/components/stage/tool/Tool";
+import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@robostage/stageui/core/FormDialog";
+import { Field, Input, Select, Stepper, Textarea } from "@robostage/stageui/core/Form";
+import { StageImage } from "@robostage/stageui/core/Media";
+import { FactList } from "@robostage/stageui/core/Typography";
+import { ToolBadge, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { formatBytes } from "@/lib/format";
 import {
   confirmPhotoUpload,

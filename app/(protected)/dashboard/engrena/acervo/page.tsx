@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LayoutGrid, List } from "lucide-react";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage";
+import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui";
 import { isR2Configured, presignDownload } from "@/lib/r2";
 import { db } from "@/db/client";
 import { engrenaAssets, quickbrickPhotos } from "@/db/schema";

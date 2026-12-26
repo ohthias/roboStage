@@ -2,7 +2,7 @@
 
 import { Home, Radio, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Segmented } from "@/components/stage/tool/Tool";
+import { Segmented } from "@robostage/stageui/tool/Tool";
 
 type Tab = "geral" | "competitivo" | "anatix";
 const HREF: Record<Tab, string> = {

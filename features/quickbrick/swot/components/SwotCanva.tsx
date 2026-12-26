@@ -4,7 +4,7 @@ import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
 import { Image, RotateCcw } from "lucide-react";
-import { MoveSelect, Panel, ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@/components/stage";
+import { MoveSelect, Panel, ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@robostage/stageui";
 
 export const SWOTCanvas = ({
   missions,

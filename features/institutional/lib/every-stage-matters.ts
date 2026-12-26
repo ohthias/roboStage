@@ -31,7 +31,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import type { Tone } from "@/components/stage";
+import type { Tone } from "@robostage/stageui";
 
 /* ============================================================ MANIFESTO */
 

@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { HeaderEM } from "@/features/empathy-map/components/Header";
 import Header from "@/components/layout/Header";
-import { ToolScope } from "@/components/stage";
+import { ToolScope } from "@robostage/stageui";
 import { PersonaBar } from "@/features/empathy-map/components/PersonaBar";
 import { BoardView } from "@/features/empathy-map/components/BoardView";
 import { AnalysisView } from "@/features/empathy-map/components/AnalysisView";

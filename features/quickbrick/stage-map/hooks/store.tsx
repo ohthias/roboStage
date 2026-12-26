@@ -6,7 +6,7 @@
  * painel de propriedades — evita divergências entre as vistas.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useToolConfirm } from "@/components/stage";
+import { useToolConfirm } from "@robostage/stageui";
 import { useUndoable } from "@/lib/hooks/useUndoable";
 import { analyzeShow, type SpatialAlert } from "@/features/quickbrick/stage-map/lib/collision";
 import { locate, orderedParticipants, sceneStart, showDuration } from "@/features/quickbrick/stage-map/lib/model";

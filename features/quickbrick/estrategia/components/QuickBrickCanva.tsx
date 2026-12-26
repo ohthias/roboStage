@@ -1,4 +1,4 @@
-import { ToolScope } from "@/components/stage";
+import { ToolScope } from "@robostage/stageui";
 import { asset } from "@/lib/assets";
 import { useState, useRef } from "react";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";

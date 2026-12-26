@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
 import { RASTRO_TOOLS, RASTRO_TOOL_LABEL, loadRastro, rastroPeople, type RastroTool } from "@/features/engrena/timeline/lib/rastro.server";

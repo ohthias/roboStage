@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { ScoreOption } from "./RangeInput";
 
 const yesNo =

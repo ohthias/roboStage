@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowDown, ArrowRight, MapPin, UserPlus } from "lucide-react";
 
-import StageLink from "@/components/stage/core/StageLink";
+import StageLink from "@robostage/stageui/core/StageLink";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import {
@@ -20,7 +20,7 @@ import {
   StickerTag,
   cn,
   toneFill,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { AllianceToggle } from "@/features/institutional/components/frc/AllianceToggle";
 import { AreasExplorer } from "@/features/institutional/components/frc/AreasExplorer";
 import { AwardsExplorer } from "@/features/institutional/components/frc/AwardsExplorer";

@@ -101,10 +101,10 @@ import {
   ToolDialog,
   ToolSwitch,
   ToolTabs,
-} from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { Code, FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
-import { RunCompareCard } from "@/components/stage/platform/MoreCards";
+} from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { Code, FactList, Highlight, Kbd } from "@robostage/stageui/core/Typography";
+import { RunCompareCard } from "@robostage/stageui/platform/MoreCards";
 import { statusBadge } from "@/features/labtest/components/shared";
 import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";

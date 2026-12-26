@@ -1,6 +1,6 @@
 "use client";
 
-import { ThemeToggle } from "@/components/stage/layout/Navbar";
+import { ThemeToggle } from "@robostage/stageui/layout/Navbar";
 
 /**
  * Adaptador: o alternador agora é o `ThemeToggle` da Stage UI.

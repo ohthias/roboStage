@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BarChart3, Check, Cpu, LayoutDashboard, Map as MapIcon, Table2, ToyBrick } from "lucide-react";
-import { InlineAlert, ToolButton, ToolInput, ToolSelect } from "@/components/stage/tool/Tool";
-import { Code } from "@/components/stage/core/Typography";
+import { InlineAlert, ToolButton, ToolInput, ToolSelect } from "@robostage/stageui/tool/Tool";
+import { Code } from "@robostage/stageui/core/Typography";
 import {
   createAnatixLab,
   updateAnatixLab,

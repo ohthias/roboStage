@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookPlus, Bot, Check, NotebookPen, Trophy } from "lucide-react";
-import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
-import { Field, Input, PillChoice, Textarea } from "@/components/stage/core/Form";
+import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@robostage/stageui/core/FormDialog";
+import { Field, Input, PillChoice, Textarea } from "@robostage/stageui/core/Form";
 import { useToast } from "@/components/providers/ToastContext";
 import { createNotebook, updateNotebook } from "@/features/quickbrick/shared/actions";
 import {

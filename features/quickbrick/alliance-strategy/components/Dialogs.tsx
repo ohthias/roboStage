@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, LayoutTemplate } from "lucide-react";
-import { ToolButton, ToolDialog, ToolInput, cn } from "@/components/stage";
+import { ToolButton, ToolDialog, ToolInput, cn } from "@robostage/stageui";
 import { TEMPLATES, type TemplateKey } from "../lib/templates";
 
 export type TemplateTarget = "new-plan" | "scenario" | "new-scenario";

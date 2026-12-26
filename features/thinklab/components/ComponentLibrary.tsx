@@ -1,5 +1,5 @@
 'use client';
-import { Kbd } from '@/components/stage/core/Typography';
+import { Kbd } from '@robostage/stageui/core/Typography';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {

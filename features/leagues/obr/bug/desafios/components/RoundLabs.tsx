@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Flag, Octagon, RotateCcw, SkipForward, TriangleAlert, Zap } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { canSkip, newTimeline, reachCheckpoint, registerFailure, skipSegment, timelinePoints, type Timeline } from "../lib/checkpoints";

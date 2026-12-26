@@ -10,7 +10,7 @@
  * O manual da BIOCORE sai no kickoff (9/jan/2027). Depois dele, revise
  * `MATCH_PHASES`, `SPECS` e `RULES_NOTE`.
  */
-import type { Tone } from "@/components/stage";
+import type { Tone } from "@robostage/stageui";
 
 /* ============================================================== NÚMEROS */
 

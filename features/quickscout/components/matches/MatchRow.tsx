@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { int, timeIn } from "@/features/quickscout/lib/format";
 import { projectMatch } from "@/features/quickscout/lib/calculations/projections";
 import { teamsOf } from "@/features/quickscout/lib/matches";

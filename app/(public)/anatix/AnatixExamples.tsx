@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs } from "@/components/stage";
+import { Tabs } from "@robostage/stageui";
 import { CodeBlock } from "@/features/labtest/anatix/components/anatix-interactive";
 
 type Line = Parameters<typeof CodeBlock>[0]["lines"][number];

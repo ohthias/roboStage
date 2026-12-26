@@ -1,6 +1,6 @@
 "use client";
 
-import { MoveSelect } from "@/components/stage/tool/MoveSelect";
+import { MoveSelect } from "@robostage/stageui/tool/MoveSelect";
 import { createElement, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -21,9 +21,9 @@ import {
   Tags,
   Trash2,
 } from "lucide-react";
-import { AvatarStack, ChunkyProgress } from "@/components/stage/core/Data";
-import { Chip } from "@/components/stage/core/Tag";
-import { TaskCard, type TaskPriority } from "@/components/stage/platform/MoreCards";
+import { AvatarStack, ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { TaskCard, type TaskPriority } from "@robostage/stageui/platform/MoreCards";
 import {
   IconButton,
   InlineAlert,
@@ -34,7 +34,7 @@ import {
   ToolMenu,
   ToolSwitch,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { ColumnDialog } from "./column-dialog";
 import {
   createCard,

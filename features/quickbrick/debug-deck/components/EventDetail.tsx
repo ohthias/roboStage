@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BookOpen, Copy, ExternalLink, FileCode2, Lightbulb, ListTree, Star, X } from "lucide-react";
-import { IconButton, KeyValue, ToolBadge, ToolButton, cn, useToast } from "@/components/stage";
+import { IconButton, KeyValue, ToolBadge, ToolButton, cn, useToast } from "@robostage/stageui";
 import { DEBUG_DECK_CONFIG } from "../lib/config";
 import { CATEGORY_LABEL, getRule } from "../lib/rules";
 import type { LogRecord } from "../types";

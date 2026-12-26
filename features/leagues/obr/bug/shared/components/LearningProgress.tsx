@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { PartyPopper, Trash2 } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { ConfirmModal } from "@/components/stage/core/Modals";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { ConfirmModal } from "@robostage/stageui/core/Modals";
+import { cn } from "@robostage/stageui/lib";
 import { browserStorage, clearProgress, loadProgress, saveProgress, toggleId } from "../lib/progress";
 
 import type { ProgressItem } from "../lib/types";

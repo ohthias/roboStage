@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
 
 /**
  * Vocabulário visual das configurações, na Stage UI.

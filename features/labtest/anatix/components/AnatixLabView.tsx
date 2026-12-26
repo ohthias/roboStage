@@ -65,10 +65,10 @@ import {
   ToolSelect,
   ToolSwitch,
   ToolTabs,
-} from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { Code, Highlight, Kbd } from "@/components/stage/core/Typography";
-import type { Tone } from "@/components/stage/lib";
+} from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { Code, Highlight, Kbd } from "@robostage/stageui/core/Typography";
+import type { Tone } from "@robostage/stageui/lib";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 
 const FLUSH_MS = 2000;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DisplayHeading, Sparkle, Starburst, cn } from "@/components/stage";
+import { DisplayHeading, Sparkle, Starburst, cn } from "@robostage/stageui";
 
 type HeaderProps = {
   type: string;

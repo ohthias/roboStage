@@ -1,6 +1,6 @@
 import { CalendarClock, FlaskConical, KanbanSquare, Target, Users } from "lucide-react";
-import { ButtonLink } from "@/components/stage/core/Button";
-import type { Tool } from "@/components/stage/platform/Dashboard";
+import { ButtonLink } from "@robostage/stageui/core/Button";
+import type { Tool } from "@robostage/stageui/platform/Dashboard";
 import type { DashboardData } from "@/features/home/dashboard/lib/data";
 import { GoalsPanel, PerformanceList, PracticalHome, StatGrid, pickWork } from "./practical-home";
 import { AttentionList, ModeGauge, NextStepCard, NextUpCard, QuietEmpty, TaskList, WeekBars } from "./shared";

@@ -2,7 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { clamp } from "@/features/leagues/obr/bug/shared/lib/math";
 import { ARRAY_LAYOUTS, BENCH_LINE_WIDTH, BENCH_STATUS_LABEL, readBench, type SensorCount } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/sensors";
 import { ChoiceGroup, LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";

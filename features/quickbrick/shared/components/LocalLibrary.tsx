@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, FilePlus2, FolderOpen, Pencil, Trash2, X } from "lucide-react";
-import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, cn, useToolConfirm } from "@/components/stage";
+import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, cn, useToolConfirm } from "@robostage/stageui";
 import { copyName, createLibrary, type KV, type LibraryItem, type LibraryOptions } from "@/features/quickbrick/shared/lib/localLibrary";
 
 /* ------------------------------------------------------------------ */
@@ -287,7 +287,7 @@ export function LibraryDialog<T>({
 
 /* ------------------------------------------------------------ atalhos */
 
-export { ShortcutsDialog, useShortcutKey, type ShortcutGroup } from "@/components/stage/tool/Shortcuts";
+export { ShortcutsDialog, useShortcutKey, type ShortcutGroup } from "@robostage/stageui/tool/Shortcuts";
 
 /* -------------------------------------------------------- barra de status */
 

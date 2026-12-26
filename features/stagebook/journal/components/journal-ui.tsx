@@ -9,7 +9,7 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { TeamAvatar, cn, type Tone } from "@/components/stage";
+import { TeamAvatar, cn, type Tone } from "@robostage/stageui";
 import type { JournalAuthor, JournalTemplateIcon } from "@/features/stagebook/types/journal";
 
 export const TEMPLATE_ICONS: Record<JournalTemplateIcon, LucideIcon> = {

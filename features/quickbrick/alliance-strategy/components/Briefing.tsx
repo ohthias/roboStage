@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, Printer, RotateCcw, Target, X } from "lucide-react";
 import { STRATEGY_PHASES, type StrategyPhaseKey } from "@/features/leagues/ftc/lib/biobuzz";
 import { ROLES } from "@/features/leagues/ftc/lib/strategy";
-import { cn, useDialogBehavior } from "@/components/stage";
+import { cn, useDialogBehavior } from "@robostage/stageui";
 import type { AlliancePlan, Scenario } from "../types";
 import { ALLIANCE_HEX, phaseInfo, robotLabel, roleShort } from "../lib/model";
 import { findConflicts, findCrossings, phaseDuration } from "../lib/playback";

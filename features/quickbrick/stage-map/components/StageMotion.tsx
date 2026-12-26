@@ -27,7 +27,7 @@ import {
 import { useToast } from "@/components/providers/ToastContext";
 import type { StageEngine } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { ResizeHandle, usePanelSize } from "@/features/quickbrick/shared/components/stage/layout";
-import { ToolScope } from "@/components/stage";
+import { ToolScope } from "@robostage/stageui";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import VersionsModal from "@/features/quickbrick/shared/components/stage/VersionsModal";

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Copy, Crosshair, Link2, Sparkles, Trash2, Unlink, Wand2 } from "lucide-react";
-import { InlineAlert, ToolButton, ToolSection, ToolSelect, Segmented } from "@/components/stage";
+import { InlineAlert, ToolButton, ToolSection, ToolSelect, Segmented } from "@robostage/stageui";
 import { connectGears, fixPhase, neighbors, type ProjectValidation } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { MAX_TEETH, MIN_TEETH, PRESSURE_ANGLES, fmt, fmtDeg, gearDimensions, moduleFromSizing, minTeethNoUndercut, moduleSeries, practicalMinTeeth } from "@/features/quickbrick/gear-simulator/lib/math";
 import { changeSizingMode } from "@/features/quickbrick/gear-simulator/lib/project";

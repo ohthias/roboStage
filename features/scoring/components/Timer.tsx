@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, TimerReset, Trash } from "lucide-react";
-import { IconButton, ToolButton, cn } from "@/components/stage";
+import { IconButton, ToolButton, cn } from "@robostage/stageui";
 
 interface TimerProps {
   duration?: number;

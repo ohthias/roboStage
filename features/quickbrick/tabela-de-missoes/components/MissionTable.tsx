@@ -38,7 +38,7 @@ import {
   ToolbarSpacer,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 // Classes do kit ferramenta para os campos dentro das células da tabela.
 const kitField =

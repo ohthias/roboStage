@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { IconButton, ToolButton } from "@/components/stage/tool/Tool";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 import { listHref, type ListParams } from "@/features/labtest/lib/list-filters";
 
 /** Paginação da lista (mantém filtros e visualização na URL). */

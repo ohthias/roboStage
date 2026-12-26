@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Reveal, Section, SectionTitle, cn } from "@/components/stage";
+import { Reveal, Section, SectionTitle, cn } from "@robostage/stageui";
 import { ESM_CHAPTERS, ESM_CHAPTER_BY_ID, type EsmChapter } from "@/features/institutional/lib/every-stage-matters";
 
 /**

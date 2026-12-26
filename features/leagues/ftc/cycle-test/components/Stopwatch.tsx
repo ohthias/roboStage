@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Flag, Maximize2, Pause, Play, Undo2, X } from "lucide-react";
 
-import { cn, useReducedMotion } from "@/components/stage";
+import { cn, useReducedMotion } from "@robostage/stageui";
 
 import type { LiveSession } from "../types";
 import type { CycleFeedback } from "../hooks/useCycleTest";

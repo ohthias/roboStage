@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SkeletonBlock, cn } from "@/components/stage";
+import { SkeletonBlock, cn } from "@robostage/stageui";
 
 /**
  * Carregamento de página do QuickScout: esqueleto do layout + aviso claro do

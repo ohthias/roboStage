@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MoreVertical } from "lucide-react";
 
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 export type CardMenuItem =
   | { label: string; icon?: ReactNode; danger?: boolean; disabled?: boolean; onSelect: () => void }

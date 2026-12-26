@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check, Lock, LogIn, Plus, Trash2 } from "lucide-react";
-import { Button, ButtonLink, cn, useConfirm } from "@/components/stage";
+import { Button, ButtonLink, cn, useConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { deleteAllReflections, deleteReflection, saveReflection } from "../actions/reflections";
 import { FEELING_WORDS, REFLECTION_PROMPTS, eetHref, findPrompt } from "../lib/content";

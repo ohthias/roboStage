@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Columns3, Pin, Search } from "lucide-react";
-import { DataTable, Segmented, ToolEmpty, cn, type Column } from "@/components/stage";
+import { DataTable, Segmented, ToolEmpty, cn, type Column } from "@robostage/stageui";
 import { int, num, pct } from "@/features/quickscout/lib/format";
 import { fold } from "@/features/quickscout/lib/search";
 import { useHub } from "../competition/context";

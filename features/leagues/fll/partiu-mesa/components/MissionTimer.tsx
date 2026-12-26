@@ -31,7 +31,7 @@ import {
   Toolbar,
   ToolbarGroup,
   ToolbarSpacer,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 import type { Mission, MissionAttempt, MissionTimerConfig, MissionTimerSession, Season } from "@/features/leagues/fll/partiu-mesa/lib/types";
 import { normalizeMissionsData, MissionsDataError } from "@/features/leagues/fll/partiu-mesa/lib/normalize";

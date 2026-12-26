@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRightFromLine, ChevronLeft, ChevronRight, CopyPlus, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
-import { IconButton, Segmented, ToolMenu, ToolSwitch, cn } from "@/components/stage";
+import { IconButton, Segmented, ToolMenu, ToolSwitch, cn } from "@robostage/stageui";
 import { STRATEGY_PHASES, type StrategyPhaseKey } from "@/features/leagues/ftc/lib/biobuzz";
 import type { Scenario } from "../types";
 import { SPEEDS, type Speed } from "../hooks/usePlayback";

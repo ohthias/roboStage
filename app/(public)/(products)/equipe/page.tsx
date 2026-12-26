@@ -51,7 +51,7 @@ import {
   cn,
   toneFill,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 export const metadata: Metadata = {
   title: "Equipes",

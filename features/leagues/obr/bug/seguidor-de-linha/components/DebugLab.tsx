@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, RotateCcw, Terminal, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { DEBUG_CASES } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/content";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
 

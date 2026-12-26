@@ -25,8 +25,8 @@ import {
   ActionButton,
   ToggleRow,
   SliderRow,
-} from "@/components/stage/tool/panel-kit";
-import { IconButton, Kbd, cn } from "@/components/stage";
+} from "@robostage/stageui/tool/panel-kit";
+import { IconButton, Kbd, cn } from "@robostage/stageui";
 
 /* ------------------ Tipagens ------------------ */
 

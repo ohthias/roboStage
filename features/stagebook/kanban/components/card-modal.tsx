@@ -15,11 +15,11 @@ import {
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { MilestoneSelector } from "@/features/stagebook/components/labels/milestone-selector";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
-import { TeamAvatar, AvatarStack } from "@/components/stage/core/Data";
-import { Field, Input, PillChoice, SwitchRow, Textarea } from "@/components/stage/core/Form";
-import { Chip } from "@/components/stage/core/Tag";
-import type { Tone } from "@/components/stage/lib";
-import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@/components/stage/tool/Tool";
+import { TeamAvatar, AvatarStack } from "@robostage/stageui/core/Data";
+import { Field, Input, PillChoice, SwitchRow, Textarea } from "@robostage/stageui/core/Form";
+import { Chip } from "@robostage/stageui/core/Tag";
+import type { Tone } from "@robostage/stageui/lib";
+import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@robostage/stageui/tool/Tool";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { CardWorkPanel } from "./card-work-panel";
 

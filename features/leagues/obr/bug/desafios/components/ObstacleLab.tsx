@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Play, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { ChoiceGroup, LabFrame, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useBugReducedMotion, useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { buildLedger } from "../lib/ledger";

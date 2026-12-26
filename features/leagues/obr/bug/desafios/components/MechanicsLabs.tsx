@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Pause, Play, StepForward } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { ChoiceGroup, LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { evaluateBump, passageClearance, rampForces, seesawTilt } from "../lib/mechanics";

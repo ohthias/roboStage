@@ -8,7 +8,7 @@ import { CornerDownLeft, FileText, Hash, Search } from "lucide-react";
 import { buildBlockCommands, filterCommands } from "../block-catalog";
 import { $collectHeadings, scrollToHeading } from "../nodes/toc-node";
 import { DocIcon } from "../doc-icon";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 /** Ação de página oferecida na paleta (exportar, histórico, mover…). */
 export type PaletteAction = {

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Cpu, Eye, GitBranch, Pause, Play, RotateCcw, Cog } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { useAutoplay } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 
 const STEPS = [

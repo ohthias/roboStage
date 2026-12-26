@@ -30,7 +30,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import type { Tone } from "@/components/stage";
+import type { Tone } from "@robostage/stageui";
 import type { League } from "@/types/league";
 
 /* =============================================================== LIGAS */

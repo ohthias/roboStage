@@ -13,7 +13,7 @@ import {
   ToolSelect,
   ToolSwitch,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import type { StrategyPhaseKey } from "@/features/leagues/ftc/lib/biobuzz";
 import { ROLES, type Role } from "@/features/leagues/ftc/lib/strategy";
 import type { AlliancePlan, ObjectiveKind, PhaseGoals, RobotEl, Scenario, Selection } from "../types";

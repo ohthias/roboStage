@@ -19,7 +19,7 @@ import {
   buttonClasses,
   cn,
   toneText,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import { getChangelog, RELEASES_URL } from "@/features/institutional/lib/changelog";
 

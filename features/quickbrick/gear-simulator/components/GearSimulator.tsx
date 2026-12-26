@@ -18,9 +18,9 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
-import { IconButton, Segmented, ToolButton, ToolScope, ToolSelect, ToolTabs, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToolConfirm } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
-import { useToast } from "@/components/stage";
+import { IconButton, Segmented, ToolButton, ToolScope, ToolSelect, ToolTabs, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToolConfirm } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
+import { useToast } from "@robostage/stageui";
 import { ShortcutsDialog, type ShortcutGroup } from "@/features/quickbrick/shared/components/LocalLibrary";
 import { connectGears, moveGear, newId, removeGear, validateProject } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { fmt, gearDimensions } from "@/features/quickbrick/gear-simulator/lib/math";

@@ -1,7 +1,7 @@
 'use client';
-import { kit } from '@/components/stage/tool/kit-classes';
-import { ToolButton, ToolDialog, ToolInput } from '@/components/stage/tool/Tool';
-import { Chip } from '@/components/stage/core/Tag';
+import { kit } from '@robostage/stageui/tool/kit-classes';
+import { ToolButton, ToolDialog, ToolInput } from '@robostage/stageui/tool/Tool';
+import { Chip } from '@robostage/stageui/core/Tag';
 
 import React, { useState, useMemo } from 'react';
 import {

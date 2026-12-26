@@ -32,7 +32,7 @@ import {
 import { DIAGRAM_TEMPLATES } from '@/features/thinklab/lib/templates';
 
 import { unwrapAction } from "@/lib/action-result";
-import { useToolConfirm } from '@/components/stage/tool/Tool';
+import { useToolConfirm } from '@robostage/stageui/tool/Tool';
 const STORAGE_KEY = 'excaliflow_saved_diagram_v1';
 
 // Chaves de estilo que também viram o padrão dos próximos elementos desenhados

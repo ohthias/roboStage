@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronDown, Monitor, NotebookPen } from "lucide-react";
-import Link from "@/components/stage/core/StageLink";
-import { cn, toneSoft, toneText } from "@/components/stage";
+import Link from "@robostage/stageui/core/StageLink";
+import { cn, toneSoft, toneText } from "@robostage/stageui";
 import { RITUALS, STAGE_BY_ID, type Ritual } from "@/features/institutional/lib/every-stage-matters";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);

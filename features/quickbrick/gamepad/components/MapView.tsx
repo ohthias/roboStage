@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Keyboard, MousePointerClick, Plus, Trash2, X } from "lucide-react";
-import { IconButton, Panel, Segmented, ToolBadge, ToolButton, ToolEmpty, ToolInput, cn } from "@/components/stage";
+import { IconButton, Panel, Segmented, ToolBadge, ToolButton, ToolEmpty, ToolInput, cn } from "@robostage/stageui";
 import type { GamepadProfile, InputId, PadFrame, Slot } from "../types";
 import type { GamepadStore } from "../hooks/useGamepads";
 import { pressedEdges, useGamepadListener } from "../hooks/useGamepads";

@@ -12,7 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import PageHero from "@/components/layout/PageHero";
@@ -29,7 +29,7 @@ import {
   StickerTag,
   cn,
   toneText,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import ObrChart from "@/features/institutional/components/roboticar/ObrChart";
 import InitiativesExplorer from "@/features/institutional/components/roboticar/InitiativesExplorer";
 import { FeaturedProjects } from "@/features/institutional/components/roboticar/FeaturedProjects";

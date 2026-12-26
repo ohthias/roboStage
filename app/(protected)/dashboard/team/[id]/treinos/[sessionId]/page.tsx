@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { eq } from "drizzle-orm";
 import { ArrowLeft, SearchX, ShieldAlert } from "lucide-react";
 import { db } from "@/db/client";

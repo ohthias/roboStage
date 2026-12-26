@@ -32,7 +32,7 @@ import {
   moveNotebookItem,
 } from "../actions/documents";
 import { useToast } from "@/components/providers/ToastContext";
-import { useToolConfirm } from "@/components/stage";
+import { useToolConfirm } from "@robostage/stageui";
 import { nodeLabel, type TreeNode } from "./notebook-context";
 import { IntentLink } from "./intent-link";
 import { openExportPages } from "./export-pages-dialog";

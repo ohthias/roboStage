@@ -1,4 +1,4 @@
-import { StageLoader } from "@/components/stage";
+import { StageLoader } from "@robostage/stageui";
 
 /**
  * Entrada na área logada (vindo do site, do login ou do onboarding).

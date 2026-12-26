@@ -19,7 +19,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import type { ToolItem } from "@/features/leagues/shared/components/CompetitionSections";
 import GuideChecklist from "./GuideChecklist";
 

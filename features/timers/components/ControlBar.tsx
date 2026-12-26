@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowLeft, Maximize2, Pause, Play, RotateCcw } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 interface ControlBarProps {
   isRunning: boolean;

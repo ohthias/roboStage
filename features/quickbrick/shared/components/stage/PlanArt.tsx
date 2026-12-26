@@ -5,6 +5,7 @@
  * StageMap, pelo palco 2D do StageMotion, pelas miniaturas, exportações e pela textura
  * do piso no 3D. Só desenha — interações ficam nos editores.
  */
+import { RobotTop } from "@/features/quickbrick/shared/components/stage/RobotArt";
 import { TileArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import type { StageMarking, StageObject, StageSpec, StartPosition } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
@@ -115,10 +116,11 @@ export function ObjectTop({ o, selected = false, label = true }: { o: StageObjec
 
 export function StartMark({ s }: { s: StartPosition }) {
   const r = s.size / 2;
+  const robot = s.kind === "robot" ? s.robot : null;
   return (
     <g transform={`translate(${s.x} ${s.y}) rotate(${s.angle})`}>
       <circle r={r} fill={`${s.color}22`} stroke={s.color} strokeWidth="10" strokeDasharray="30 20" />
-      <path d={`M${-r * 0.4} ${r * 0.1}L0 ${r * 0.75}L${r * 0.4} ${r * 0.1}`} fill={s.color} />
+      {robot ? <RobotTop robot={robot} /> : <path d={`M${-r * 0.4} ${r * 0.1}L0 ${r * 0.75}L${r * 0.4} ${r * 0.1}`} fill={s.color} />}
       <text y={-r - 30} textAnchor="middle" fontSize="70" fontWeight="700" fill={s.color} transform={`rotate(${-s.angle})`}>
         {s.label}
       </text>

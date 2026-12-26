@@ -20,6 +20,7 @@ import {
   newScriptItem,
   PARTICIPANT_KIND_LABEL,
   PARTICIPANT_LIBRARY,
+  participantFromRobot,
   participantFromTemplate,
   REHEARSAL_STATUS_LABEL,
   SCRIPT_KIND_LABEL,
@@ -28,7 +29,9 @@ import {
   STATUS_LABEL,
   uid,
 } from "@/features/quickbrick/stage-map/lib/model";
-import type { Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
+import { robotBuilderUrl } from "@/features/quickbrick/shared/lib/robot-core/library";
+import type { Participant, Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
 import { OBR_DOCS } from "@/features/quickbrick/stage-map/lib/stage";
 import { obrRules } from "@/features/quickbrick/stage-map/lib/rules";
 import { computePeaks, decodeFile, detectBeats } from "@/features/quickbrick/stage-map/lib/audio";
@@ -46,9 +49,9 @@ export function ParticipantsPanel() {
   const { doc, commit, select, selection, sceneIndex } = st;
   const [cat, setCat] = useState<"robotica" | "participantes" | "cenario">("robotica");
   const selId = selection.find((s) => s.kind === "participant")?.id;
-  function add(key: string) {
-    const t = PARTICIPANT_LIBRARY.find((x) => x.key === key)!;
-    const p = participantFromTemplate(doc, t);
+  const robots = useRobotLibrary();
+  const add = (key: string) => put(participantFromTemplate(doc, PARTICIPANT_LIBRARY.find((x) => x.key === key)!));
+  function put(p: Participant) {
     const spec = doc.stage.snapshot;
     const n = doc.participants.length;
     const kf = newKeyframe(0, Math.round(spec.stage.width * (0.2 + 0.15 * (n % 5))), Math.round(spec.stage.depth * (p.kind === "actor" ? 0.8 : 0.4)), 0);
@@ -77,6 +80,19 @@ export function ParticipantsPanel() {
           </ToolButton>
         ))}
       </div>
+      {cat === "robotica" && (
+        <div className="flex flex-col gap-1">
+          <p className="px-1 pt-1 text-[11px] font-semibold text-base-content/60">Meus robôs</p>
+          {robots.map((r) => (
+            <ToolButton key={r.id} size="xs" className="justify-start text-left font-normal" onClick={() => put(participantFromRobot(doc, r))}>
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.appearance.body }} /> <span className="truncate">{r.name}</span>
+            </ToolButton>
+          ))}
+          <a className="link px-1 text-[11px]" href={robotBuilderUrl()} target="_blank" rel="noreferrer">
+            {robots.length ? "Abrir o Criador de Robôs" : "Monte o seu no Criador de Robôs"}
+          </a>
+        </div>
+      )}
       <p className="border-b border-base-300 px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Elenco ({doc.participants.length})</p>
       <ul className="flex flex-col">
         {doc.participants.map((p) => {

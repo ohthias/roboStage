@@ -1,3 +1,6 @@
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { robotFootprint, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
 import type { StageObject, StageSpec, StartPosition } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { defaultStageSpec, sanitizeStageSpec, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import {
@@ -270,6 +273,29 @@ export function nextCode(doc: Pick<ShowDoc, "participants">, kind: ParticipantKi
   return `${pre}${n}`;
 }
 
+/** medidas e movimento que um robô do Criador de Robôs impõe ao participante */
+export function robotPatch(r: RobotSpec): Pick<Participant, "kind" | "robot" | "robotModel" | "assetId" | "color" | "w" | "d" | "h" | "motion"> {
+  const kind = r.drive.kind;
+  const speed = Math.round(topSpeed(r));
+  const mode: MotionMode = kind === "static" ? "static" : kind === "omni" ? "omni" : "differential";
+  return {
+    kind: kind === "static" ? "robot-static" : "robot-mobile",
+    robot: r,
+    // símbolo usado se o robô for removido depois
+    robotModel: kind === "static" ? "static" : kind === "omni" ? "omni" : r.gripper ? "claw" : kind === "two-wheel" ? "two-wheel" : "four-wheel",
+    assetId: null,
+    color: r.appearance.body,
+    ...robotFootprint(r),
+    motion: motion(mode, speed, { maxTurnRate: Math.round(topTurnRate(r)), spinInPlace: true }),
+  };
+}
+
+export function participantFromRobot(doc: Pick<ShowDoc, "participants">, r: RobotSpec): Participant {
+  const t = PARTICIPANT_LIBRARY.find((l) => l.key === "robot-2w")!;
+  const patch = robotPatch(r);
+  return { ...participantFromTemplate(doc, t), ...patch, name: r.name, code: nextCode(doc, patch.kind) };
+}
+
 export function participantFromTemplate(doc: Pick<ShowDoc, "participants">, t: ParticipantTemplate): Participant {
   const b = t.build();
   const sameKind = doc.participants.filter((p) => p.kind === b.kind).length;
@@ -439,7 +465,8 @@ export function participantsFromStage(doc: ShowDoc, spec: StageSpec): { particip
   };
   spec.startPositions.forEach((s: StartPosition) => {
     const key = s.kind === "robot" ? "robot-2w" : s.kind === "actor" ? "actor" : "object";
-    add(key, s.label, s.id, s.x, s.y, s.angle, { color: s.color, ...(s.kind === "robot" ? { w: s.size, d: s.size } : {}) });
+    const patch = s.kind !== "robot" ? {} : s.robot ? robotPatch(s.robot) : { w: s.size, d: s.size };
+    add(key, s.label, s.id, s.x, s.y, s.angle, { color: s.color, ...patch });
   });
   spec.objects
     .filter((o: StageObject) => o.movable && o.visible)
@@ -551,6 +578,7 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
   const participants: Participant[] = arr(r.participants).map((v, i) => {
     const p = obj(v);
     const kind = oneOf(p.kind, P_KINDS, "robot-mobile");
+    const robot = sanitizeRobot(p.robot);
     const m = obj(p.motion);
     const mode = oneOf(m.mode, MODES, kind === "robot-static" || kind === "set-static" || kind === "zone" ? "static" : "free");
     return {
@@ -568,6 +596,7 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
       robotModel: oneOf(p.robotModel, MODELS, "two-wheel"),
       avatar: oneOf(p.avatar, AVATARS, "actor"),
       assetId: typeof p.assetId === "string" ? p.assetId : null,
+      ...(robot ? { robot } : {}),
       motion: {
         mode,
         maxSpeed: num(m.maxSpeed, 300, 0, 20000),

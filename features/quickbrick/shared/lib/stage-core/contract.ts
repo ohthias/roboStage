@@ -15,6 +15,7 @@
  * O formato é independente da interface: nada aqui depende de React, three.js ou DOM.
  */
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 
 export const STAGE_FORMAT = "robostage.stage" as const;
 export const STAGE_SPEC_VERSION = 1 as const;
@@ -155,6 +156,8 @@ export interface StartPosition {
   /** diâmetro/lado aproximado, mm */
   size: number;
   color: string;
+  /** cópia do robô do Criador de Robôs (só quando `kind` é "robot") */
+  robot?: RobotSpec | null;
 }
 
 export interface CameraPreset {

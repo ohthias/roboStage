@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  Box,
   Download,
   Eraser,
   FileJson,
@@ -52,6 +54,11 @@ import {
   type ToolMenuItem,
 } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
+
+const Arena3D = dynamic(() => import("./Arena3D"), {
+  ssr: false,
+  loading: () => <div className="grid h-[55vh] place-items-center text-sm text-base-content/60">Montando a arena em 3D…</div>,
+});
 
 const SHORTCUTS: ShortcutGroup[] = [
   {
@@ -259,6 +266,7 @@ function ArenaWorkspace({
   const [selection, setSelection] = useState<Selection | null>(null);
   const [mode, setMode] = useState<Mode>("select");
   const [brush, setBrush] = useState<Tile>({ ...emptyTile(), shape: "straight" });
+  const [open3d, setOpen3d] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [focus, setFocus] = useState<Check | null>(null);
   const { addToast } = useToast();
@@ -354,6 +362,9 @@ function ArenaWorkspace({
       {dialog}
       {dialogs}
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} groups={SHORTCUTS} />
+      <ToolDialog open={open3d} onClose={() => setOpen3d(false)} title={project.name || "Arena em 3D"} description="A arena com o seu robô na partida." size="2xl">
+        {open3d && <Arena3D project={project} />}
+      </ToolDialog>
       <input
         ref={fileInput}
         type="file"
@@ -405,6 +416,9 @@ function ArenaWorkspace({
             <IconButton label="Refazer (Ctrl+Shift+Z)" icon={<Redo2 />} onClick={redo} disabled={!canRedo} />
             <IconButton label="Atalhos de teclado (?)" icon={<Keyboard />} onClick={() => setShortcutsOpen(true)} />
             <ToolbarDivider />
+            <ToolButton icon={<Box />} onClick={() => setOpen3d(true)}>
+              Ver em 3D
+            </ToolButton>
             <ToolButton variant="primary" icon={<Download />} onClick={exportPng} title={`Baixar imagem ${tab === "path" ? "do percurso" : "da sala"}`}>
               Exportar PNG
             </ToolButton>

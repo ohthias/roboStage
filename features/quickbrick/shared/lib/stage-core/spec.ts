@@ -23,6 +23,7 @@ import {
   type Vec2,
   type Vec3,
 } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import { sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
 import { OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
 
 export const uid = (prefix = "") =>
@@ -311,6 +312,7 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
 
   const startPositions: StartPosition[] = arr(r.startPositions).map((v, i) => {
     const s = obj(v);
+    const robot = sanitizeRobot(s.robot);
     return {
       id: id(s.id, "start-"),
       label: str(s.label, `Posição ${i + 1}`, 60),
@@ -320,6 +322,7 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
       angle: num(s.angle, 0),
       size: num(s.size, 250, 10, 5000),
       color: color(s.color, "#2563eb"),
+      ...(robot ? { robot } : {}),
     };
   });
 

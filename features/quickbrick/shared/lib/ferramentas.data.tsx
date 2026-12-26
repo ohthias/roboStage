@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   BookText,
+  Bot,
   Puzzle,
   FlaskConical,
   Theater,
@@ -190,6 +191,18 @@ export const ferramentas: Ferramenta[] = [
     image: asset("/images/products/quickbrick/ArenaBuilder.png"),
     badge: "Atualizado",
     customContent: null,
+  },
+  {
+    id: 16,
+    titulo: "Criador de Robôs",
+    descricao:
+      "Monte seu robô em 2D e 3D com as medidas reais: rodas, motores, sensores e garra. O mesmo robô serve na arena do Resgate, no Design de Palcos e no Criador de Cenas.",
+    categoria: "Criar",
+    icon: <Bot className="w-5 h-5" />,
+    link: "/obr/quickbrick/criador-de-robos",
+    customContent: null,
+    badge: "Novo",
+    mobileSafe: true,
   },
   {
     id: 9,

@@ -1,6 +1,7 @@
 "use client";
 
 import { Copy, FlipHorizontal2, Gauge, Plus, Route, Trash2, Undo, Users } from "lucide-react";
+import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { ColorField, NumField, Section, TextField } from "@/features/quickbrick/shared/components/stage/fields";
 import { trackCenterlines } from "@/features/quickbrick/shared/lib/stage-core/geometry";
 import { cloneKeyframes, circleKeyframes, convertSegment, snapSegmentToTrack, syncTimes } from "@/features/quickbrick/stage-map/lib/choreo";
@@ -16,6 +17,7 @@ import {
   newLightKey,
   PARTICIPANT_KIND_LABEL,
   ROBOT_MODEL_LABEL,
+  robotPatch,
   SCRIPT_KIND_LABEL,
   sceneStart,
   STATUS_LABEL,
@@ -128,7 +130,9 @@ function ParticipantInspector({ id }: { id: string }) {
               </option>
             ))}
           </Sel>
-          {isRobot ? (
+          {isRobot && p.robot ? (
+            <span className="self-end pb-1 text-[11px] leading-tight opacity-60">Desenho e medidas do robô escolhido</span>
+          ) : isRobot ? (
             <Sel label="Representação" value={p.robotModel} onChange={(v) => patch({ robotModel: v as RobotModel }, "commit")}>
               {(Object.keys(ROBOT_MODEL_LABEL) as RobotModel[]).map((k) => (
                 <option key={k} value={k}>
@@ -148,17 +152,23 @@ function ParticipantInspector({ id }: { id: string }) {
             <span />
           )}
         </div>
+        {isRobot && <RobotPicker value={p.robot ?? null} onChange={(r) => patch(r ? robotPatch(r) : { robot: null }, "commit")} />}
         <div className="grid grid-cols-3 gap-1.5">
           <ColorField label="Cor" value={p.color} onFocus={checkpoint} onChange={(v) => patch({ color: v })} />
-          <NumField label="Largura" unit="mm" value={p.w} min={1} onFocus={checkpoint} onChange={(v) => patch({ w: v })} />
-          <NumField label="Compr." unit="mm" value={p.d} min={1} onFocus={checkpoint} onChange={(v) => patch({ d: v })} />
-          <NumField label="Altura" unit="mm" value={p.h} min={0} onFocus={checkpoint} onChange={(v) => patch({ h: v })} />
+          {/* com um robô do Criador, as medidas vêm dele */}
+          {!(isRobot && p.robot) && (
+            <>
+              <NumField label="Largura" unit="mm" value={p.w} min={1} onFocus={checkpoint} onChange={(v) => patch({ w: v })} />
+              <NumField label="Compr." unit="mm" value={p.d} min={1} onFocus={checkpoint} onChange={(v) => patch({ d: v })} />
+              <NumField label="Altura" unit="mm" value={p.h} min={0} onFocus={checkpoint} onChange={(v) => patch({ h: v })} />
+            </>
+          )}
           <NumField label="Raio seg." unit="mm" value={p.safety} min={0} onFocus={checkpoint} onChange={(v) => patch({ safety: v })} />
           <div className="flex items-end pb-1">
             <Check label="Visível" checked={p.visible} onChange={(v) => patch({ visible: v }, "commit")} />
           </div>
         </div>
-        {doc.stage.snapshot.assets.length > 0 && (
+        {doc.stage.snapshot.assets.length > 0 && !p.robot && (
           <Sel label="Modelo 3D (visual)" value={p.assetId ?? ""} onChange={(v) => patch({ assetId: v || null }, "commit")}>
             <option value="">Procedural</option>
             {doc.stage.snapshot.assets.map((a) => (

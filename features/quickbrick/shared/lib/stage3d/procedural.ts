@@ -5,6 +5,8 @@
  */
 import * as THREE from "three";
 import type { MaterialKind, StageObject, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { buildRobot, type RobotDetail } from "@/features/quickbrick/shared/lib/stage3d/robot";
 
 export const MM = 0.001;
 
@@ -97,7 +99,7 @@ export function mat(color: string, kind: MaterialKind = "matte", texture: Textur
   return m;
 }
 
-function mesh(g: THREE.BufferGeometry, m: THREE.Material, sx: number, sy: number, sz: number, x = 0, y = 0, z = 0) {
+export function mesh(g: THREE.BufferGeometry, m: THREE.Material, sx: number, sy: number, sz: number, x = 0, y = 0, z = 0) {
   const o = new THREE.Mesh(g, m);
   o.scale.set(Math.max(sx, 1e-4), Math.max(sy, 1e-4), Math.max(sz, 1e-4));
   o.position.set(x, y, z);
@@ -247,7 +249,10 @@ export interface RigParts {
   clawR?: THREE.Group;
   turret?: THREE.Group;
   led?: THREE.Mesh;
-  wheels: THREE.Mesh[];
+  /** cor do LED quando nenhuma ação manda nele */
+  ledColor?: string;
+  /** giram com a velocidade; `userData.radiusMm` guarda o raio real (padrão 40 mm) */
+  wheels: THREE.Object3D[];
 }
 
 export interface ParticipantVisual {
@@ -258,15 +263,19 @@ export interface ParticipantVisual {
   w: number;
   d: number;
   h: number;
+  /** robô do Criador de Robôs; sem ele, vale o desenho genérico de `robotModel` */
+  robot?: RobotSpec | null;
+  detail?: RobotDetail;
 }
 
-function pivot(x: number, y: number, z: number) {
+export function pivot(x: number, y: number, z: number) {
   const p = new THREE.Group();
   p.position.set(x, y, z);
   return p;
 }
 
 export function buildParticipant(v: ParticipantVisual): RigParts {
+  if (v.robot && (v.kind === "robot-mobile" || v.kind === "robot-static")) return buildRobot(v.robot, v.detail);
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -477,8 +486,8 @@ export function poseRig(rig: RigParts, p: RigPose) {
   if (rig.turret) rig.turret.rotation.y = (p.turret * Math.PI) / 180;
   if (rig.led) {
     const m = rig.led.material as THREE.MeshStandardMaterial;
-    const want = p.led ?? "#22d3ee";
+    const want = p.led ?? rig.ledColor ?? "#22d3ee";
     if (`#${m.color.getHexString()}` !== want.toLowerCase()) rig.led.material = mat(want, "emissive");
   }
-  for (const w of rig.wheels) w.rotation.x = (t * p.speed) / 40;
+  for (const w of rig.wheels) w.rotation.x = (t * p.speed) / ((w.userData.radiusMm as number | undefined) ?? 40);
 }

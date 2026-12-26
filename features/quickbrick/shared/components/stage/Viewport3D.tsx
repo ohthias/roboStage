@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Box, Camera, Expand, Eye, Focus, Grid3x3, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt";
@@ -34,6 +34,8 @@ interface Props {
   onSaveCamera?: (pose: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">) => void;
   cameraRequest?: CameraRequest | null;
   onEngine?: (e: StageEngine | null) => void;
+  /** desenho extra na textura do piso (mm); troque `key` quando ele mudar */
+  floorArt?: { key: string; node: ReactNode };
   /** esconde a barra de ferramentas (modo apresentação) */
   bare?: boolean;
   initialView?: ViewPreset;
@@ -128,7 +130,7 @@ export default function Viewport3D(props: Props) {
     }, 120);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [floorKey]);
+  }, [floorKey, props.floorArt?.key]);
 
   useEffect(() => {
     if (actors) engineRef.current?.setActors(actors);
@@ -192,6 +194,7 @@ export default function Viewport3D(props: Props) {
       <svg ref={floorSvg} viewBox={`0 0 ${spec.stage.width} ${spec.stage.depth}`} width="1" height="1" className="pointer-events-none absolute -left-[9999px] top-0" aria-hidden>
         <SvgDefs />
         <PlanFloor spec={spec} />
+        {props.floorArt?.node}
       </svg>
       {error && (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-slate-200">

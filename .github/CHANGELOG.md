@@ -13,6 +13,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Criador de Robôs
+
+* Nova ferramenta em `/obr/quickbrick/criador-de-robos`: monte o robô em 2D e 3D com medidas reais, a partir de quatro modelos prontos ou de um arquivo `.json`.
+* O mesmo robô pode ser usado no Criador de Arenas, no Design de Palcos e no Criador de Cenas. Projetos antigos abrem como antes.
+* Criador de Arenas ganhou **Ver em 3D**: percurso, obstáculos, sala de resgate e vítimas com volume, e o robô na partida.
+* A aba Conferir avisa se o robô não passa na passagem, na porta da sala ou nas lombadas da OBR Resgate.
+
 ### Stage UI
 
 * A Stage UI agora vem do pacote **`@robostage/stageui`** (0.11.0). A cópia em `components/stage/` saiu do repositório.

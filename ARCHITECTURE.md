@@ -72,6 +72,21 @@ Não escreva `btn`, `input`, `select`, `badge`, `alert`, `modal`, `tabs` ou `car
 
 Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 
+## Robô universal do QuickBrick
+
+Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramentas.
+
+| Onde | O quê |
+|---|---|
+| `features/quickbrick/shared/lib/robot-core/` | contrato `RobotSpec` (mm, versionado), validação, medidas, modelos prontos, conferência e biblioteca do navegador |
+| `shared/lib/stage3d/robot.ts` | o robô em 3D, no mesmo motor dos palcos |
+| `shared/components/stage/RobotArt.tsx` e `RobotPicker.tsx` | o robô visto de cima e a escolha de robô para qualquer ferramenta |
+| `arena-builder/lib/arena-stage.ts` | arena do Resgate → `StageSpec`, para abrir no 3D |
+
+- No robô, x é a direita e y é a frente; `toWorld()` leva para o palco ou a arena. Não refaça essa conta.
+- Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
+- Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
+
 ## lib/
 
 | Arquivo | O quê |

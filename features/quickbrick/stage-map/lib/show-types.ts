@@ -6,6 +6,7 @@
  * ao início da cena; o áudio usa o tempo global da apresentação.
  * O palco é guardado como snapshot (StageSpec) com referência ao projeto de origem.
  */
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import type { StageSpec, Vec2 } from "@/features/quickbrick/shared/lib/stage-core/contract";
 
 export const SHOW_FORMAT = "robostage.show" as const;
@@ -54,6 +55,8 @@ export interface Participant {
   avatar: AvatarStyle;
   /** modelo 3D importado (assets do palco) — visual apenas; colisão usa a forma simplificada */
   assetId: string | null;
+  /** cópia do robô do Criador de Robôs; ausente = robô genérico de `robotModel` */
+  robot?: RobotSpec | null;
   motion: MotionProfile;
   /** grupo na timeline */
   groupId: string | null;

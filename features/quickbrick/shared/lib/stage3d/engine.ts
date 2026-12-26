@@ -54,6 +54,14 @@ export type AssetResolver = (assetId: string) => Promise<THREE.Object3D | null>;
 
 const toV = (x: number, y: number, z: number) => new THREE.Vector3(x * MM, z * MM, y * MM);
 
+/** texto do robô para saber se mudou; guardado por objeto porque roda a cada quadro */
+const robotKeys = new WeakMap<object, string>();
+function robotKey(r: object) {
+  let k = robotKeys.get(r);
+  if (!k) robotKeys.set(r, (k = JSON.stringify(r)));
+  return k;
+}
+
 interface Entry {
   hash: string;
   group: THREE.Group;
@@ -587,7 +595,7 @@ export class StageEngine {
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
-      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId]);
+      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.detail ?? 0]);
       let e = this.actors.get(a.id);
       if (!e || e.hash !== hash) {
         if (e) {

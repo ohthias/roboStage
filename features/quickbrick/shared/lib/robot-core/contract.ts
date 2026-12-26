@@ -1,0 +1,130 @@
+/**
+ * Contrato do robô do QuickBrick: um robô criado uma vez serve no Criador de
+ * Robôs, no Criador de Arenas, no Design de Palcos e no Criador de Cenas.
+ *
+ * Convenções (as mesmas do `StageSpec`, em mm):
+ * - Origem no chão, no centro do robô (o ponto em torno do qual ele é posicionado).
+ * - x cresce para a DIREITA do robô, y cresce para a FRENTE e z para cima.
+ * - `angle` de um sensor: giro em graus, horário visto de cima, 0° = para a frente.
+ * - Identificadores são estáveis: nunca são regerados ao abrir ou importar
+ *   (só ao duplicar, quando o robô passa a ser outro).
+ *
+ * Nada aqui depende de React, three.js ou DOM.
+ */
+
+export const ROBOT_FORMAT = "robostage.robot" as const;
+export const ROBOT_SPEC_VERSION = 1 as const;
+
+export type DriveKind = "two-wheel" | "four-wheel" | "tracks" | "omni" | "static";
+export type ChassisShape = "box" | "rounded" | "round" | "plates";
+export type SensorKind = "line" | "color" | "distance" | "touch" | "gyro";
+export type GripperKind = "claw" | "scoop";
+
+export interface RobotChassis {
+  shape: ChassisShape;
+  /** largura (x), comprimento (y) e altura da carroceria, sem rodas nem sensores */
+  width: number;
+  length: number;
+  height: number;
+  /** vão livre entre o chão e a carroceria */
+  clearance: number;
+}
+
+export interface RobotDrive {
+  kind: DriveKind;
+  wheelDiameter: number;
+  wheelWidth: number;
+  /** bitola: distância entre os centros das rodas esquerda e direita */
+  trackWidth: number;
+  /** distância entre os eixos da frente e de trás (4 rodas, esteira e omni) */
+  wheelBase: number;
+  /** posição do eixo (ou do centro entre os eixos) em relação ao centro do robô */
+  axleY: number;
+  /** posição da roda boba; `null` = sem roda boba (só no robô de duas rodas) */
+  casterY: number | null;
+}
+
+export interface RobotMotors {
+  /** rotação máxima no eixo da roda, sem carga */
+  maxRpm: number;
+  /** tempo de resposta do motor (constante de tempo), ms */
+  responseMs: number;
+}
+
+export interface RobotSensor {
+  id: string;
+  name: string;
+  kind: SensorKind;
+  x: number;
+  y: number;
+  /** altura do sensor sobre o chão */
+  z: number;
+  angle: number;
+  /** alcance máximo (só distância), mm */
+  range: number;
+  /** abertura do feixe (só distância), graus */
+  fov: number;
+  /** diâmetro da área lida no chão (só linha e cor), mm */
+  spot: number;
+}
+
+export interface RobotGripper {
+  kind: GripperKind;
+  /** ponto de fixação: distância do centro para a frente e altura */
+  y: number;
+  z: number;
+  /** quanto a garra avança a partir da fixação */
+  reach: number;
+  /** abertura máxima */
+  opening: number;
+}
+
+export interface RobotAppearance {
+  body: string;
+  accent: string;
+  wheels: string;
+  led: string;
+}
+
+export interface RobotSpec {
+  format: typeof ROBOT_FORMAT;
+  version: typeof ROBOT_SPEC_VERSION;
+  id: string;
+  name: string;
+  /** cresce a cada alteração salva; mostra quando uma cena usa uma versão antiga */
+  revision: number;
+  updatedAt: string;
+  units: "mm";
+  chassis: RobotChassis;
+  drive: RobotDrive;
+  motors: RobotMotors;
+  sensors: RobotSensor[];
+  gripper: RobotGripper | null;
+  appearance: RobotAppearance;
+  notes: string;
+}
+
+export const DRIVE_LABEL: Record<DriveKind, string> = {
+  "two-wheel": "Duas rodas",
+  "four-wheel": "Quatro rodas",
+  tracks: "Esteira",
+  omni: "Omnidirecional",
+  static: "Não se move",
+};
+
+export const CHASSIS_LABEL: Record<ChassisShape, string> = {
+  plates: "Placas",
+  box: "Caixa",
+  rounded: "Caixa arredondada",
+  round: "Redondo",
+};
+
+export const SENSOR_LABEL: Record<SensorKind, string> = {
+  line: "Linha",
+  color: "Cor",
+  distance: "Distância",
+  touch: "Toque",
+  gyro: "Giroscópio",
+};
+
+export const GRIPPER_LABEL: Record<GripperKind, string> = { claw: "Garra", scoop: "Pá" };

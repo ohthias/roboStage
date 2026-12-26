@@ -154,6 +154,7 @@ export const COMPETITION_ROUTES = {
   "quickbrick/tabela-de-missoes": { leagues: FLL, noindex: true },
   "quickbrick/tabela-de-missoes/[season]": { leagues: FLL, params: { season: FLL_QUICKBRICK_SEASONS } },
   "quickbrick/criador-de-arenas": { leagues: OBR },
+  "quickbrick/criador-de-robos": { leagues: OBR },
   "quickbrick/design-de-palcos": { leagues: OBR },
   "quickbrick/mapa-de-palco": { leagues: OBR },
   "quickbrick/simulador-de-engrenagens": { leagues: OBR },

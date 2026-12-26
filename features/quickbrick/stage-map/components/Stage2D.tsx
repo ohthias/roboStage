@@ -1,5 +1,6 @@
 "use client";
 
+import { RobotTop } from "@/features/quickbrick/shared/components/stage/RobotArt";
 import { useMemo, useRef, useState } from "react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import { ObjectTop, pathD, PlanFloor, smoothD } from "@/features/quickbrick/shared/components/stage/PlanArt";
@@ -45,6 +46,14 @@ export function ParticipantTop({ p, x, y, angle, scale = 1, opacity = 1, selecte
           </>
         ) : p.kind === "zone" ? (
           <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={`${p.color}22`} stroke={p.color} strokeWidth="10" strokeDasharray="40 25" />
+        ) : p.robot && !ghost && (p.kind === "robot-mobile" || p.kind === "robot-static") ? (
+          <>
+            {/* área de colisão, para clicar e ver alertas */}
+            <rect x={-w / 2} y={-d / 2} width={w} height={d} rx="12" fill={`${p.color}1a`} stroke={alert || selected ? stroke : "transparent"} strokeWidth={sw} />
+            <g transform={`scale(${scale})`}>
+              <RobotTop robot={p.robot} />
+            </g>
+          </>
         ) : (
           <>
             {!ghost && (p.kind === "robot-mobile" || p.kind === "robot-static") && p.robotModel !== "static" && p.robotModel !== "arm" && (

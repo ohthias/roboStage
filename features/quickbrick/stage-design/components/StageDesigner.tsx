@@ -35,7 +35,7 @@ import { defaultProject, sanitizeProject } from "@/features/quickbrick/arena-bui
 import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import PathEditor, { type Mode, type Selection } from "@/features/quickbrick/arena-builder/components/PathEditor";
 import Viewport3D from "@/features/quickbrick/shared/components/stage/Viewport3D";
-import type { StageEngine, GizmoMode } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import type { DynamicActor, StageEngine, GizmoMode } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { formatOf, parseModel, suggestUnitScale, validateModelFile } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { ResizeHandle, usePanelSize } from "@/features/quickbrick/shared/components/stage/layout";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
@@ -51,6 +51,7 @@ import VersionsModal from "@/features/quickbrick/shared/components/stage/Version
 import { verifyStage } from "@/features/quickbrick/shared/lib/stage-core/verify";
 import { ChecksPanel, LayersPanel, LibraryPanel, PropertiesPanel } from "@/features/quickbrick/stage-design/components/DesignPanels";
 import { exportPlanPdf, exportPlanPng, exportStageJson } from "@/features/quickbrick/stage-design/lib/exports";
+import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import PlanEditor2D, { translateSel, type DesignTool, type Sel } from "@/features/quickbrick/stage-design/components/PlanEditor2D";
 import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTag, ToolToggle, toolGroup, toolMenuPanel } from "@/components/kit";
 import { InlineAlert, ToolBadge, ToolButton, ToolInput, Segmented, ToolTabs, ToolDialog } from "@robostage/stageui/tool/Tool";
@@ -263,6 +264,36 @@ function Designer({ initial }: { initial: StageSpec }) {
   }, [tab, valid, commit, deleteSel, duplicateSel, specRef, addToast]);
 
   /* ------------------------------ 3D ------------------------------ */
+  // posições iniciais com robô do Criador de Robôs aparecem no 3D
+  const robots = useMemo<DynamicActor[]>(
+    () =>
+      spec.startPositions.flatMap((s) =>
+        s.kind === "robot" && s.robot
+          ? [
+              {
+                id: s.id,
+                name: s.label,
+                kind: "robot-mobile",
+                robotModel: "two-wheel",
+                avatar: "",
+                color: s.color,
+                ...robotFootprint(s.robot),
+                robot: s.robot,
+                x: s.x,
+                y: s.y,
+                z: 0,
+                angle: s.angle,
+                scale: 1,
+                opacity: 1,
+                assetId: null,
+                alert: false,
+                pose: { anim: null, phase: 0, speed: 0, arm: 0, claw: 0, turret: 0, led: null },
+              },
+            ]
+          : [],
+      ),
+    [spec.startPositions],
+  );
   const first = valid[0];
   const gizmoId = edit3d && valid.length === 1 && (first.kind === "object" || first.kind === "light") ? first.id : null;
   const gizmoKind = first?.kind === "light" ? "light" : "object";
@@ -641,12 +672,13 @@ function Designer({ initial }: { initial: StageSpec }) {
                 <div className="min-h-0 border-l border-base-300">
                   <Viewport3D
                     spec={spec}
+                    actors={robots}
                     selection={valid.map((s) => s.id)}
                     gizmo={gizmo}
                     lightHelpers
                     onPick={(id, kind, add) => {
                       if (!id || !kind) return setSelection([]);
-                      const k: Sel["kind"] = kind === "light" ? "light" : "object";
+                      const k: Sel["kind"] = kind === "light" ? "light" : kind === "participant" ? "start" : "object";
                       setSelection(add ? [...valid, { kind: k, id }] : [{ kind: k, id }]);
                     }}
                     onTransform={onTransform}

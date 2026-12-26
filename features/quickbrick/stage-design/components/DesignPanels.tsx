@@ -21,6 +21,8 @@ import {
   Ungroup,
   XCircle,
 } from "lucide-react";
+import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
+import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { ColorField, NumField, Section, TextField } from "@/features/quickbrick/shared/components/stage/fields";
 import type { LightKind, MaterialKind, StageObject, StageSpec, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { LIBRARY_CATEGORIES, MATERIAL_LABEL, OBJECT_KIND_LABEL, OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
@@ -292,11 +294,23 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
               <option value="object">Objeto</option>
             </ToolSelectBox>
           </label>
+          {s.kind === "robot" && (
+            <RobotPicker
+              value={s.robot ?? null}
+              onChange={(r) => {
+                const f = r && robotFootprint(r);
+                commit({
+                  ...spec,
+                  startPositions: spec.startPositions.map((x) => (x.id === s.id ? { ...x, robot: r, ...(r && f ? { size: Math.max(f.w, f.d), color: r.appearance.body } : {}) } : x)),
+                });
+              }}
+            />
+          )}
           <div className="grid grid-cols-2 gap-1.5">
             <NumField label="X" unit="mm" value={s.x} onFocus={checkpoint} onChange={(v) => patch({ x: v })} />
             <NumField label="Y" unit="mm" value={s.y} onFocus={checkpoint} onChange={(v) => patch({ y: v })} />
             <NumField label="Orientação" unit="°" value={s.angle} onFocus={checkpoint} onChange={(v) => patch({ angle: v })} />
-            <NumField label="Tamanho" unit="mm" value={s.size} onFocus={checkpoint} onChange={(v) => patch({ size: Math.max(10, v) })} />
+            {!(s.kind === "robot" && s.robot) && <NumField label="Tamanho" unit="mm" value={s.size} onFocus={checkpoint} onChange={(v) => patch({ size: Math.max(10, v) })} />}
             <ColorField label="Cor" value={s.color} onFocus={checkpoint} onChange={(v) => patch({ color: v })} />
           </div>
         </Section>

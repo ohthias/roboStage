@@ -1,6 +1,6 @@
 # Política de Cookies
 
-**Última atualização: 19 de dezembro de 2026**
+**Última atualização: 26 de dezembro de 2026**
 
 Esta Política explica quais cookies e outras formas de armazenamento no navegador o **RoboStage** usa, para que servem e como você pode controlá-los.
 
@@ -67,6 +67,8 @@ Muitas ferramentas guardam o que você cria **apenas neste navegador e neste apa
 * ferramentas do **QuickBrick Studio** (por exemplo: construtor de arena, estratégia da aliança, mapa de calor, matriz de risco, simuladores, ReflectLab, Stage Map);
 * timers, Partiu Mesa e Cycle Test;
 * quizzes e históricos de estudo, como a OBR Teórica;
+* programas do Simulador do Resgate, com a arena e o robô escolhidos (`obr-simulador:v1`);
+* o jogo do dia e as estatísticas do **Torque** (`torque:v1`). As tentativas são enviadas ao servidor só para conferir as letras, sem identificar você, e não são guardadas;
 * mapa de empatia, QuickDoc, rubricas e modelos do diário.
 
 O simulador de engrenagens e algumas ferramentas do QuickBrick usam o **IndexedDB** para guardar projetos maiores.

@@ -103,6 +103,8 @@ npm run dev
 | `npm run perf:first-load` | Mede o JS de primeira carga (build local) |
 | `npm run perf:lighthouse` | Mediana das métricas do Lighthouse (build local) |
 
+**Torque** (`/torque`): defina `TORQUE_SEED` com um texto qualquer no ambiente de produção. Sem ele, a ordem das palavras pode ser calculada a partir do código aberto. Não troque depois de publicar: a ordem muda. A lista de tentativas aceitas é gerada por `scripts/gerar-dicionario-torque.mjs`.
+
 <details>
 <summary>Variáveis de ambiente do NECTA (opcionais)</summary>
 

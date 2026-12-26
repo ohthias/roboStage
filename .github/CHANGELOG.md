@@ -13,6 +13,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Torque
+
+* Novo jogo diário em `/torque`: descubra o termo de robótica do dia em seis tentativas. Uma palavra por dia, igual para todos, que muda à meia-noite de Brasília.
+* 252 palavras de 5 a 10 letras, com uma definição curta no fim. Só repete depois de usar a lista inteira.
+* Teclado físico ou na tela, sequência, estatísticas e resultado para compartilhar sem revelar a palavra. Não precisa de conta.
+* A resposta só sai do servidor quando o jogo termina.
+
 ### Simulador do Resgate
 
 * Nova página em `/obr/simulador`: escolha a arena e o robô, programe em blocos ou C++ e veja a rodada em 2D ou 3D.

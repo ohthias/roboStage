@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
+import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -225,6 +225,7 @@ export const NAVIGATION_MAIN_LINKS = [
   { href: "/about", label: "Sobre", new: false },
   { href: "/faz-parte", label: "Faz Parte", new: true },
   { href: "/roboticar", label: "Roboticar", new: false },
+  { href: "/torque", label: "Torque", icon: Hexagon, new: true },
   { href: "/news", label: "Notícias", icon: NotepadText, new: false, update: false },
   { href: "/help", label: "Ajuda", icon: MessageSquare, new: false },
 ];

@@ -45,6 +45,7 @@ const nextConfig: NextConfig = {
   // garante que o arquivo vá junto nas funções que montam a lista de eventos.
   outputFileTracingIncludes: {
     "/api/quickscout/**": ["./features/quickscout/data/**/*"],
+    "/api/torque": ["./data/torque/**/*"],
   },
   images: {
     remotePatterns: [

@@ -91,6 +91,14 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
 
+## Torque
+
+`features/torque/`, página `/torque`, API `/api/torque`. Sem banco: a palavra do dia sai de `lib/schedule.ts` (sorteio com semente).
+
+- `lib/words.ts` nunca pode ser importado por componente do navegador; um teste confere. Palavra nova entra em um **lote novo** no fim de `BATCHES`.
+- O servidor recebe todas as tentativas, refaz as marcas e só devolve a resposta com acerto ou seis tentativas. Nada é guardado.
+- Tentativas aceitas: `data/torque/palavras-pt.txt.gz`, gerado a partir do dicionário VERO.
+
 ## Simulador do Resgate
 
 `features/leagues/obr/simulador/`, página `/obr/simulador`. Tudo roda no navegador.

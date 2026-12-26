@@ -29,6 +29,7 @@ const GROUPS: FooterGroup[] = [
       { label: "Anatix", href: "/anatix" },
       { label: "Engrena", href: "/engrena" },
       { label: "ShowLive", href: "/showlive" },
+      { label: "Torque", href: "/torque" },
     ],
     sub: {
       title: "Ecossistema",

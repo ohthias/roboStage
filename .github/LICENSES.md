@@ -146,15 +146,18 @@ The complete Apache License, Version 2.0, and any applicable NOTICE files must b
 
 ## Mozilla Public License, Version 2.0
 
-The following dependency is distributed under the Mozilla Public License, Version 2.0:
+The following components are distributed under the Mozilla Public License, Version 2.0:
 
 - `next-mdx-remote` — HashiCorp and contributors
+- `dictionary-pt` — Raimundo Santos Moura and the VERO project (word list in `data/torque/palavras-pt.txt.gz`)
 
 ### MPL-2.0 Notice
 
 `next-mdx-remote` is licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
 The MPL-2.0 is a file-level copyleft license. In general, modifications to MPL-covered files distributed to others must comply with the license's source-code disclosure requirements for those files. The license does not automatically impose the same obligations on every independent file in a larger application.
+
+`data/torque/palavras-pt.txt.gz` is a list of inflected forms generated from the VERO Brazilian Portuguese spelling dictionary, version 3.2, Copyright (C) 2006-2013 Raimundo Santos Moura, distributed under LGPL-3.0 or MPL-2.0 and used here under MPL-2.0. The generated list stays under the same license. The source is the npm package `dictionary-pt` (https://github.com/wooorm/dictionaries) and the conversion is in `scripts/gerar-dicionario-torque.mjs`.
 
 The complete license text is available at:
 

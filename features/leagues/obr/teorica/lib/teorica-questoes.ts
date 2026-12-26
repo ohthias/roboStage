@@ -8,30 +8,42 @@
 // Para incluir uma questão: id único `n{nível}-{nn}`, `correta` é o índice (0 = a)
 // e `explicacao` mostra a conta ou o porquê. O teste `obr-teorica.test.ts` confere.
 
+import { NOVAS } from "./questoes";
 import type { NivelId } from "./teorica";
 
 export type Tema = "Robótica" | "Programação" | "Matemática" | "Ciências" | "Linguagens";
 
 export const TEMAS: Tema[] = ["Robótica", "Programação", "Matemática", "Ciências", "Linguagens"];
 
+export type Dificuldade = "facil" | "medio" | "dificil";
+export const DIFICULDADES: { id: Dificuldade; label: string }[] = [
+  { id: "facil", label: "Fácil" },
+  { id: "medio", label: "Médio" },
+  { id: "dificil", label: "Difícil" },
+];
+
 export type Questao = {
   id: string;
   nivel: NivelId;
   tema: Tema;
+  dificuldade: Dificuldade;
   enunciado: string;
   /** Pseudocódigo ou dados em bloco monoespaçado, mostrado abaixo do enunciado. */
   codigo?: string;
   opcoes: [string, string, string, string, string];
   correta: 0 | 1 | 2 | 3 | 4;
   explicacao: string;
+  /** Depois de embaralhar: índice original de cada alternativa. */
+  ordem?: number[];
 };
 
-export const QUESTOES: Questao[] = [
+const ORIGINAIS: Questao[] = [
   /* ============================================================== NÍVEL 0 */
   {
     id: "n0-01",
     nivel: 0,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Qual destes objetos é um robô?",
     opcoes: [
       "Uma pedra no jardim",
@@ -47,6 +59,7 @@ export const QUESTOES: Questao[] = [
     id: "n0-02",
     nivel: 0,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O robô está de frente para a escola. A casa fica do lado direito dele. Para ir até a casa, ele deve virar para:",
     opcoes: ["A esquerda", "A direita", "Trás", "Cima", "Não precisa virar"],
     correta: 1,
@@ -56,6 +69,7 @@ export const QUESTOES: Questao[] = [
     id: "n0-03",
     nivel: 0,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O robô pinta bolinhas seguindo um padrão: vermelha, azul, vermelha, azul, vermelha… Qual é a cor da próxima bolinha?",
     opcoes: ["Vermelha", "Azul", "Verde", "Amarela", "Preta"],
     correta: 1,
@@ -65,6 +79,7 @@ export const QUESTOES: Questao[] = [
     id: "n0-04",
     nivel: 0,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "Um robô tem 2 rodas na frente e 2 rodas atrás. Quantas rodas ele tem ao todo?",
     opcoes: ["4", "5", "6", "7", "8"],
     correta: 0,
@@ -74,6 +89,7 @@ export const QUESTOES: Questao[] = [
     id: "n0-05",
     nivel: 0,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "A roda de um carrinho robô se parece com qual figura?",
     opcoes: ["Quadrado", "Triângulo", "Retângulo", "Círculo", "Estrela"],
     correta: 3,
@@ -83,6 +99,7 @@ export const QUESTOES: Questao[] = [
     id: "n0-06",
     nivel: 0,
     tema: "Ciências",
+    dificuldade: "facil",
     enunciado: "O robô da escola liga de manhã, trabalha à tarde e é guardado quando escurece. Que período vem depois da tarde?",
     opcoes: ["A manhã", "A noite", "O almoço", "A semana", "O mês"],
     correta: 1,
@@ -94,6 +111,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-01",
     nivel: 1,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "Um robô dá 15 passos por minuto. Quantos passos ele dá em 2 minutos?",
     opcoes: ["15", "17", "25", "30", "45"],
     correta: 3,
@@ -103,6 +121,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-02",
     nivel: 1,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O robô escreve números numa fita: 5, 10, 15, 20, … Qual é o próximo número?",
     opcoes: ["20", "21", "22", "24", "25"],
     correta: 4,
@@ -112,6 +131,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-03",
     nivel: 1,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "A câmera de um robô fica dentro de uma caixinha. A tampa na frente da câmera precisa deixar a luz passar. Qual material é o melhor para essa tampa?",
     opcoes: ["Madeira", "Papelão", "Acrílico transparente", "Borracha preta", "Metal"],
     correta: 2,
@@ -121,6 +141,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-04",
     nivel: 1,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "Cada robô da sala precisa de 3 pilhas para funcionar. Quantas pilhas são necessárias para 4 robôs?",
     opcoes: ["7", "9", "10", "12", "15"],
     correta: 3,
@@ -130,6 +151,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-05",
     nivel: 1,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O robô começou a limpar o pátio às 9h00 e terminou às 11h00. Quanto tempo ele trabalhou?",
     opcoes: ["30 minutos", "1 hora", "1 hora e meia", "2 horas", "3 horas"],
     correta: 3,
@@ -139,6 +161,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-06",
     nivel: 1,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Um robô tinha 20 blocos e entregou a metade para outro robô. Com quantos blocos ele ficou?",
     opcoes: ["4", "5", "6", "8", "10"],
     correta: 4,
@@ -148,6 +171,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-07",
     nivel: 1,
     tema: "Ciências",
+    dificuldade: "dificil",
     enunciado: "Um robô fica parado no pátio o dia todo. Em que horário a sombra dele fica mais curta?",
     opcoes: ["Logo cedo, ao nascer do Sol", "Perto do meio-dia", "No fim da tarde", "À noite, com a Lua", "A sombra nunca muda"],
     correta: 1,
@@ -157,6 +181,7 @@ export const QUESTOES: Questao[] = [
     id: "n1-08",
     nivel: 1,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Antes de trocar as pilhas de um robô, o mais seguro é:",
     opcoes: [
       "Deixar o robô andando",
@@ -174,6 +199,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-01",
     nivel: 2,
     tema: "Programação",
+    dificuldade: "medio",
     enunciado: "Um robô com uma caneta presa embaixo executa o programa abaixo. Que figura ele desenha no chão?",
     codigo: "repita 4 vezes:\n    ande 10 cm para frente\n    vire 90° à direita",
     opcoes: ["Um triângulo", "Um círculo", "Um quadrado", "Uma linha reta", "Um pentágono"],
@@ -184,6 +210,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-02",
     nivel: 2,
     tema: "Programação",
+    dificuldade: "medio",
     enunciado: "Qual número o robô mostra na tela ao terminar o programa?",
     codigo: "x ← 3\nrepita 3 vezes:\n    x ← x + 2\nmostre x",
     opcoes: ["5", "6", "7", "9", "11"],
@@ -194,6 +221,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-03",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Um robô está virado para o Norte. Ele vira à direita e, depois, vira à direita de novo. Para onde ele está virado agora?",
     opcoes: ["Norte", "Sul", "Leste", "Oeste", "Nordeste"],
     correta: 1,
@@ -203,6 +231,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-04",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "A bateria do robô estava cheia. Durante o treino, ele gastou 1/4 da carga. Quanto da bateria ainda resta?",
     opcoes: ["1/2", "1/3", "1/4", "2/4", "3/4"],
     correta: 4,
@@ -212,6 +241,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-05",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "A arena de treino é um retângulo de 3 m por 2 m. O robô dá uma volta completa pela borda. Quantos metros ele percorre?",
     opcoes: ["5 m", "6 m", "8 m", "10 m", "12 m"],
     correta: 3,
@@ -221,6 +251,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-06",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Na malha quadriculada da arena, a área de resgate ocupa 4 quadradinhos de largura e 3 de altura. Quantos quadradinhos ela ocupa?",
     opcoes: ["7", "10", "12", "14", "16"],
     correta: 2,
@@ -230,6 +261,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-07",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "A rodada do robô começou às 14h50min e durou 8 minutos. A que horas ela terminou?",
     opcoes: ["14h48min", "14h52min", "14h55min", "14h58min", "15h08min"],
     correta: 3,
@@ -239,6 +271,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-08",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Um sensor custa R$ 37,50. A equipe pagou com uma nota de R$ 50,00. Quanto recebeu de troco?",
     opcoes: ["R$ 12,50", "R$ 13,00", "R$ 13,50", "R$ 17,50", "R$ 22,50"],
     correta: 0,
@@ -248,6 +281,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-09",
     nivel: 2,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Qual parte do robô funciona como os nossos sentidos, recebendo informações do ambiente?",
     opcoes: ["O motor", "A bateria", "O sensor", "A roda", "O chassi"],
     correta: 2,
@@ -257,6 +291,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-10",
     nivel: 2,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "Um robô de horta mede a luz que chega nas plantas. As plantas precisam da luz do Sol principalmente para:",
     opcoes: [
       "Produzir o próprio alimento",
@@ -272,6 +307,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-11",
     nivel: 2,
     tema: "Ciências",
+    dificuldade: "facil",
     enunciado: "Um robô explorador usa a posição do Sol para se orientar. De manhã, o Sol aparece do lado:",
     opcoes: ["Norte", "Sul", "Leste", "Oeste", "Do lado que o robô estiver olhando"],
     correta: 2,
@@ -281,6 +317,7 @@ export const QUESTOES: Questao[] = [
     id: "n2-12",
     nivel: 2,
     tema: "Matemática",
+    dificuldade: "dificil",
     enunciado: "Um robô separa 23 peças em caixas com 5 peças cada. Quantas peças sobram sem completar uma caixa?",
     opcoes: ["3", "4", "5", "6", "8"],
     correta: 0,
@@ -292,6 +329,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-01",
     nivel: 3,
     tema: "Robótica",
+    dificuldade: "medio",
     enunciado: "O programa do robô ocupa 2 MB na memória. Usando 1 MB = 1024 KB, quantos KB ele ocupa?",
     opcoes: ["200 KB", "1024 KB", "2000 KB", "2048 KB", "20480 KB"],
     correta: 3,
@@ -301,6 +339,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-02",
     nivel: 3,
     tema: "Robótica",
+    dificuldade: "dificil",
     enunciado: "O encoder da roda gera 360 pulsos a cada volta completa. A roda tem 20 cm de perímetro. Se o encoder contou 900 pulsos, quanto o robô andou?",
     opcoes: ["25 cm", "40 cm", "45 cm", "50 cm", "90 cm"],
     correta: 3,
@@ -310,6 +349,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-03",
     nivel: 3,
     tema: "Programação",
+    dificuldade: "medio",
     enunciado: "O algoritmo abaixo recebe um número natural n. O que ele escreve para n = 14 e para n = 9, nessa ordem?",
     codigo: "leia n\nse o resto de n ÷ 2 for 0 então\n    escreva \"par\"\nsenão\n    escreva \"ímpar\"",
     opcoes: ["par, par", "ímpar, ímpar", "par, ímpar", "ímpar, par", "nada, pois 9 não é par"],
@@ -320,6 +360,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-04",
     nivel: 3,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Para o robô seguir uma linha preta desenhada num piso branco, o sensor mais indicado é o:",
     opcoes: ["Sensor de toque", "Sonar (ultrassom)", "Sensor de luz (refletância)", "Microfone", "Termômetro"],
     correta: 2,
@@ -329,6 +370,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-05",
     nivel: 3,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Um robô deve parar assim que encostar na parede. Qual sensor resolve isso da forma mais simples?",
     opcoes: ["Câmera", "Sensor de toque", "Sensor de cor", "Encoder", "Sensor de luz"],
     correta: 1,
@@ -338,6 +380,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-06",
     nivel: 3,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Em 40 tentativas de subir a rampa, o robô conseguiu 30. Qual foi a taxa de sucesso?",
     opcoes: ["30%", "40%", "70%", "75%", "80%"],
     correta: 3,
@@ -347,6 +390,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-07",
     nivel: 3,
     tema: "Matemática",
+    dificuldade: "dificil",
     enunciado: "Um mapa tem escala 1:1000. Duas bases estão a 5 cm de distância no mapa. Qual é a distância real?",
     opcoes: ["0,05 m", "0,5 m", "5 m", "50 m", "500 m"],
     correta: 3,
@@ -356,6 +400,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-08",
     nivel: 3,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "No plano cartesiano, a área de resgate é um retângulo com vértices em (1, 1), (5, 1), (5, 4) e (1, 4). Qual é a área dele em unidades quadradas?",
     opcoes: ["6", "8", "10", "12", "14"],
     correta: 3,
@@ -365,6 +410,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-09",
     nivel: 3,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "Vista de lado, uma rampa da arena forma um triângulo com um ângulo de 90° entre o chão e a parede. Esse triângulo é classificado como:",
     opcoes: ["Acutângulo", "Obtusângulo", "Retângulo", "Equilátero", "Isósceles obtuso"],
     correta: 2,
@@ -374,6 +420,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-10",
     nivel: 3,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "Um braço robótico de laboratório mistura água e óleo num tubo. A mistura obtida é:",
     opcoes: [
       "Homogênea, pois tem dois componentes",
@@ -389,6 +436,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-11",
     nivel: 3,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "A câmera do robô funciona de forma parecida com o olho humano. No olho, a imagem é formada em qual estrutura?",
     opcoes: ["Córnea", "Íris", "Pupila", "Retina", "Cristalino"],
     correta: 3,
@@ -398,6 +446,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-12",
     nivel: 3,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "O robô completou 6/8 do percurso. Que fração é equivalente a 6/8?",
     opcoes: ["3/4", "2/3", "1/2", "4/6", "6/4"],
     correta: 0,
@@ -407,6 +456,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-13",
     nivel: 3,
     tema: "Linguagens",
+    dificuldade: "medio",
     enunciado: "Em “O robô dançava feliz da vida ao som da música”, o autor dá ao robô uma emoção humana. Que figura de linguagem é essa?",
     opcoes: ["Hipérbole", "Metonímia", "Personificação", "Comparação", "Onomatopeia"],
     correta: 2,
@@ -416,6 +466,7 @@ export const QUESTOES: Questao[] = [
     id: "n3-14",
     nivel: 3,
     tema: "Linguagens",
+    dificuldade: "dificil",
     enunciado: "In the sentence “The robot was moving when the battery died”, the verb form “was moving” is in the:",
     opcoes: ["Simple present", "Present continuous", "Simple past", "Past continuous", "Future"],
     correta: 3,
@@ -427,6 +478,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-01",
     nivel: 4,
     tema: "Matemática",
+    dificuldade: "facil",
     enunciado: "Uma equipe pode montar o robô com 3 tipos de chassi, 4 tipos de roda e 2 tipos de garra. Quantos robôs diferentes podem ser montados?",
     opcoes: ["9", "12", "14", "24", "36"],
     correta: 3,
@@ -436,6 +488,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-02",
     nivel: 4,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "Um robô de carga tem motor de 500 W e funciona 4 horas por dia durante 30 dias. Qual é o consumo de energia no mês?",
     opcoes: ["6 kWh", "12 kWh", "20 kWh", "48 kWh", "60 kWh"],
     correta: 4,
@@ -445,6 +498,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-03",
     nivel: 4,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O sensor do robô leva 0,00025 s para fazer uma leitura. Em notação científica, esse tempo é:",
     opcoes: ["2,5 × 10⁻³ s", "2,5 × 10⁻⁴ s", "25 × 10⁻⁴ s", "2,5 × 10⁴ s", "0,25 × 10⁻² s"],
     correta: 1,
@@ -454,6 +508,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-04",
     nivel: 4,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Três robôs iguais limpam um galpão em 12 horas. Quanto tempo quatro robôs iguais a esses levariam?",
     opcoes: ["9 h", "10 h", "12 h", "15 h", "16 h"],
     correta: 0,
@@ -463,6 +518,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-05",
     nivel: 4,
     tema: "Matemática",
+    dificuldade: "dificil",
     enunciado: "Os tempos de cinco rodadas de um robô foram registrados abaixo. Qual afirmação está correta?",
     codigo: "40 s · 42 s · 45 s · 45 s · 58 s",
     opcoes: [
@@ -479,6 +535,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-06",
     nivel: 4,
     tema: "Robótica",
+    dificuldade: "medio",
     enunciado: "A câmera do robô precisa girar para ângulos exatos (15°, 30°, 45°…) sem usar outro sensor para medir o giro. O atuador mais adequado é o:",
     opcoes: ["Motor CC comum", "Motor de passo", "Atuador pneumático", "Buzzer", "LED"],
     correta: 1,
@@ -488,6 +545,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-07",
     nivel: 4,
     tema: "Robótica",
+    dificuldade: "dificil",
     enunciado: "Uma engrenagem de 12 dentes, presa ao motor, aciona outra de 36 dentes. O motor gira a 90 rpm. O que acontece com a engrenagem maior?",
     opcoes: [
       "Gira a 270 rpm, com menos força",
@@ -503,6 +561,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-08",
     nivel: 4,
     tema: "Programação",
+    dificuldade: "medio",
     enunciado: "Qual valor o algoritmo escreve ao final?",
     codigo: "a ← 1\nb ← 1\nrepita 5 vezes:\n    c ← a + b\n    a ← b\n    b ← c\nescreva b",
     opcoes: ["5", "8", "13", "21", "34"],
@@ -513,6 +572,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-09",
     nivel: 4,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O reservatório de um robô de irrigação é um bloco retangular de 20 cm × 10 cm × 15 cm. Quantos litros ele comporta?",
     opcoes: ["0,3 L", "3 L", "30 L", "45 L", "300 L"],
     correta: 1,
@@ -522,6 +582,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-10",
     nivel: 4,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "Dois LEDs de sinalização do robô estão ligados em série. Se um deles queimar e abrir o circuito, o outro:",
     opcoes: [
       "Acende com o dobro do brilho",
@@ -537,6 +598,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-11",
     nivel: 4,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "A roda do robô tem 3 cm de raio. Quanto ele anda a cada volta completa da roda? Use π ≈ 3,14.",
     opcoes: ["6 cm", "9,42 cm", "12,56 cm", "18,84 cm", "28,26 cm"],
     correta: 3,
@@ -546,6 +608,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-12",
     nivel: 4,
     tema: "Robótica",
+    dificuldade: "dificil",
     enunciado: "O sonar do robô emite um som que bate no obstáculo e volta após 0,01 s. Sendo a velocidade do som 340 m/s, a que distância está o obstáculo?",
     opcoes: ["0,17 m", "0,34 m", "0,85 m", "1,7 m", "3,4 m"],
     correta: 3,
@@ -555,6 +618,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-13",
     nivel: 4,
     tema: "Ciências",
+    dificuldade: "facil",
     enunciado: "O motor elétrico que move as rodas do robô transforma principalmente energia:",
     opcoes: [
       "Térmica em elétrica",
@@ -570,6 +634,7 @@ export const QUESTOES: Questao[] = [
     id: "n4-14",
     nivel: 4,
     tema: "Linguagens",
+    dificuldade: "medio",
     enunciado: "Which sentence uses the superlative form correctly?",
     opcoes: [
       "This robot is more fast than that one.",
@@ -587,6 +652,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-01",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "medio",
     enunciado: "Um motor é alimentado por 12 V através de um sinal PWM com ciclo de trabalho (duty cycle) de 25%. Qual é a tensão média aplicada ao motor?",
     opcoes: ["0,25 V", "1,5 V", "2,4 V", "3 V", "9 V"],
     correta: 3,
@@ -596,6 +662,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-02",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Em um robô com motores CC, para que serve uma ponte H?",
     opcoes: [
       "Medir a velocidade da roda",
@@ -611,6 +678,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-03",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "dificil",
     enunciado: "Uma roda de 6 cm de diâmetro tem um encoder de 20 pulsos por volta. Após uma reta, foram contados 50 pulsos. Usando π ≈ 3, qual distância o robô percorreu?",
     opcoes: ["15 cm", "30 cm", "45 cm", "90 cm", "150 cm"],
     correta: 2,
@@ -620,6 +688,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-04",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "medio",
     enunciado: "O robô começa a subir uma rampa que está à sua frente. Qual ângulo de orientação, medido pela unidade inercial, varia?",
     opcoes: ["Roll (rolagem)", "Pitch (arfagem)", "Yaw (guinada)", "Nenhum deles", "Os três igualmente"],
     correta: 1,
@@ -629,6 +698,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-05",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "medio",
     enunciado: "Um relé tem um contato normalmente aberto (NA). Com a bobina do relé desenergizada, esse contato:",
     opcoes: [
       "Está fechado e deixa a corrente passar",
@@ -644,6 +714,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-06",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "dificil",
     enunciado: "Um microcontrolador lê uma entrada analógica com conversor de 10 bits (0 a 1023) e referência de 5 V. A leitura foi 512. A tensão no pino é aproximadamente:",
     opcoes: ["0,5 V", "1,0 V", "2,5 V", "4,0 V", "5,1 V"],
     correta: 2,
@@ -653,6 +724,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-07",
     nivel: 5,
     tema: "Matemática",
+    dificuldade: "dificil",
     enunciado: "Um robô lança uma bolinha cuja altura (em metros) é dada por h(t) = −5t² + 20t, com t em segundos. Qual é a altura máxima atingida?",
     opcoes: ["5 m", "10 m", "15 m", "20 m", "40 m"],
     correta: 3,
@@ -662,6 +734,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-08",
     nivel: 5,
     tema: "Matemática",
+    dificuldade: "dificil",
     enunciado: "Um robô anda 10 cm no 1º segundo e, a cada segundo, anda 4 cm a mais que no segundo anterior. Quanto ele percorre nos 5 primeiros segundos?",
     opcoes: ["50 cm", "70 cm", "80 cm", "90 cm", "130 cm"],
     correta: 3,
@@ -671,6 +744,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-09",
     nivel: 5,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "Duas equipes fizeram a mesma média de pontos nas rodadas. A equipe A teve desvio padrão 5 e a equipe B, 20. Pode-se concluir que:",
     opcoes: [
       "A equipe B fez mais pontos no total",
@@ -686,6 +760,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-10",
     nivel: 5,
     tema: "Matemática",
+    dificuldade: "medio",
     enunciado: "O robô anda 3 m para frente, vira 90° à esquerda e anda mais 4 m. Qual é a distância, em linha reta, entre ele e o ponto de partida?",
     opcoes: ["1 m", "3,5 m", "4 m", "5 m", "7 m"],
     correta: 3,
@@ -695,6 +770,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-11",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "medio",
     enunciado: "Uma equipe treina uma rede neural com milhares de fotos já marcadas como “vítima” ou “não vítima” para o robô reconhecer vítimas na sala de resgate. Esse é um exemplo de:",
     opcoes: [
       "Aprendizado supervisionado",
@@ -710,6 +786,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-12",
     nivel: 5,
     tema: "Ciências",
+    dificuldade: "medio",
     enunciado: "Um motor de 6 V consome 2 A. Por quanto tempo, idealmente, uma bateria de 12 Wh consegue alimentá-lo?",
     opcoes: ["30 min", "45 min", "1 h", "2 h", "6 h"],
     correta: 2,
@@ -719,6 +796,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-13",
     nivel: 5,
     tema: "Programação",
+    dificuldade: "medio",
     enunciado: "Qual valor é escrito pelo programa?",
     codigo: "função f(n):\n    se n ≤ 1:\n        retorne 1\n    retorne n × f(n − 1)\n\nescreva f(4)",
     opcoes: ["4", "10", "16", "24", "120"],
@@ -729,6 +807,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-14",
     nivel: 5,
     tema: "Robótica",
+    dificuldade: "facil",
     enunciado: "Para o robô virar exatamente 90° sobre o próprio eixo, mesmo com as rodas patinando, o sensor mais indicado é o:",
     opcoes: ["Encoder", "Giroscópio", "Sensor de cor", "Sensor de toque", "Ultrassom"],
     correta: 1,
@@ -738,6 +817,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-15",
     nivel: 5,
     tema: "Ciências",
+    dificuldade: "dificil",
     enunciado: "Um LED do robô precisa de 20 mA e tem queda de tensão de 2 V. A fonte é de 5 V. Qual resistor deve ser ligado em série?",
     opcoes: ["60 Ω", "100 Ω", "120 Ω", "150 Ω", "250 Ω"],
     correta: 3,
@@ -747,6 +827,7 @@ export const QUESTOES: Questao[] = [
     id: "n5-16",
     nivel: 5,
     tema: "Linguagens",
+    dificuldade: "dificil",
     enunciado: "Em qual frase há erro de concordância?",
     opcoes: [
       "Os robôs da equipe chegaram cedo.",
@@ -759,6 +840,9 @@ export const QUESTOES: Questao[] = [
     explicacao: "O verbo “fazer” indicando tempo decorrido é impessoal e fica no singular: “Faz dois anos”.",
   },
 ];
+
+/** As primeiras 70 ficam aqui; as seguintes, em `questoes/n{nível}.ts`. */
+export const QUESTOES: Questao[] = [...ORIGINAIS, ...NOVAS];
 
 export function questoesDoNivel(nivel: NivelId) {
   return QUESTOES.filter((q) => q.nivel === nivel);

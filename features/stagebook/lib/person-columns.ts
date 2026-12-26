@@ -116,6 +116,7 @@ export const OWNED_COLUMNS: readonly PersonColumn[] = [
   col(s.eetStories, s.eetStories.authorId),
   col(s.eetStoryRequests, s.eetStoryRequests.requesterId),
   col(s.eetReflections, s.eetReflections.userId),
+  col(s.quizAttempts, s.quizAttempts.userId),
 ];
 
 /** Colunas JSON que podem citar o id de uma pessoa (participantes, menções, escala…). */

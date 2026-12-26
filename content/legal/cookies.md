@@ -66,7 +66,7 @@ Muitas ferramentas guardam o que você cria **apenas neste navegador e neste apa
 
 * ferramentas do **QuickBrick Studio** (por exemplo: construtor de arena, estratégia da aliança, mapa de calor, matriz de risco, simuladores, ReflectLab, Stage Map);
 * timers, Partiu Mesa e Cycle Test;
-* quizzes e históricos de estudo, como a OBR Teórica;
+* quizzes e históricos de estudo, como a OBR Teórica (com login, o histórico da Teórica fica na sua conta);
 * programas do Simulador do Resgate, com a arena e o robô escolhidos (`obr-simulador:v1`);
 * o jogo do dia e as estatísticas do **Torque** (`torque:v1`). As tentativas são enviadas ao servidor só para conferir as letras, sem identificar você, e não são guardadas;
 * mapa de empatia, QuickDoc, rubricas e modelos do diário.

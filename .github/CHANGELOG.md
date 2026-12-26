@@ -13,6 +13,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### OBR Teórica
+
+* O banco passou de 70 para 183 questões autorais: 30 ou mais por nível, com pelo menos 6 de cada tema, e agora com dificuldade.
+* Simulados prontos em todos os níveis: a mesma prova para a turma inteira, no tamanho da oficial e com os temas divididos por igual. O link `/obr/teorica/testes?simulado=n3-s1` abre direto na prova.
+* Quem tem login guarda o histórico na conta e vê o tema que mais precisa reforçar. Sem login, continua no navegador.
+* O histórico do navegador voltou a guardar a nota (antes, depois de recarregar, aparecia 0%).
+* **Antes do deploy:** rode `drizzle/0024_teorica_historico.sql`.
+
 ### Tipos de conta
 
 * Novo tipo **Professor**, com página inicial e menu próprios. Não mostra LabTest nem QuickBrick no painel.

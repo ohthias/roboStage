@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { Section } from "@robostage/stageui";
 import QuizRunner from "@/features/leagues/obr/teorica/components/QuizRunner";
 import { TeoricaCrumb } from "@/features/leagues/obr/teorica/components/TeoricaShared";
+import { simuladoById } from "@/features/leagues/obr/teorica/lib/teorica-simulados";
 import type { NivelId } from "@/features/leagues/obr/teorica/lib/teorica";
 import { QUESTOES } from "@/features/leagues/obr/teorica/lib/teorica-questoes";
 
 type Props = {
   params: Promise<{ competicao: string }>;
-  searchParams: Promise<{ nivel?: string }>;
+  searchParams: Promise<{ nivel?: string; simulado?: string }>;
 };
 
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
@@ -33,7 +34,8 @@ function parseNivel(v?: string): NivelId | undefined {
 export default async function TestesPage({ params, searchParams }: Props) {
   const { competicao } = await params;
   if (competicao !== "obr") notFound();
-  const { nivel } = await searchParams;
+  const { nivel, simulado } = await searchParams;
+  const pronto = simuladoById(simulado);
 
   return (
     <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
@@ -66,7 +68,7 @@ export default async function TestesPage({ params, searchParams }: Props) {
 
       <Section innerClassName="pt-6">
         <div className="mx-auto max-w-6xl">
-          <QuizRunner initialNivel={parseNivel(nivel)} />
+          <QuizRunner initialNivel={pronto?.nivel ?? parseNivel(nivel)} initialSimulado={pronto?.id} />
         </div>
       </Section>
     </main>

@@ -35,7 +35,9 @@ import {
   type Tone,
 } from "@robostage/stageui";
 import { NIVEIS, formatDuracao, nivelById, type NivelId } from "../lib/teorica";
-import { TEMAS, questoesDoNivel, type Questao, type Tema } from "../lib/teorica-questoes";
+import { listarTentativas, registrarTentativa } from "../actions";
+import { simuladoById, simuladosDoNivel } from "../lib/teorica-simulados";
+import { DIFICULDADES, TEMAS, questoesDoNivel, type Dificuldade, type Questao, type Tema } from "../lib/teorica-questoes";
 import {
   corrigir,
   formatClock,
@@ -45,6 +47,7 @@ import {
   parseHistorico,
   montarTeste,
   salvarTentativa,
+  temasAReforcar,
   tempoSimulado,
   veredito,
   type Modo,
@@ -70,12 +73,15 @@ function pctTone(pct: number): Tone {
 type Fase = "setup" | "run" | "result";
 
 /** Testes de conhecimento: escolhe nível e modo, responde e vê a correção. */
-export default function QuizRunner({ initialNivel }: { initialNivel?: NivelId }) {
+export default function QuizRunner({ initialNivel, initialSimulado }: { initialNivel?: NivelId; initialSimulado?: string }) {
   const confirm = useConfirm();
 
   const [fase, setFase] = useState<Fase>("setup");
   const [nivel, setNivel] = useState<NivelId>(initialNivel ?? 3);
-  const [modo, setModo] = useState<Modo>("treino");
+  const [modo, setModo] = useState<Modo>(initialSimulado ? "simulado" : "treino");
+  /** Simulado pronto escolhido; null = sorteado do banco. */
+  const [simulado, setSimulado] = useState<string | null>(initialSimulado ?? null);
+  const [dificuldade, setDificuldade] = useState<Dificuldade | null>(null);
   const [temas, setTemas] = useState<Tema[]>([]);
 
   const [questoes, setQuestoes] = useState<Questao[]>([]);
@@ -90,20 +96,33 @@ export default function QuizRunner({ initialNivel }: { initialNivel?: NivelId })
 
   // Histórico no localStorage: o servidor e o 1º render veem lista vazia.
   const historicoRaw = useSyncExternalStore(assinarHistorico, lerHistoricoRaw, () => "[]");
-  const historico = useMemo(() => parseHistorico(historicoRaw), [historicoRaw]);
+  // Com login, vale o da conta. `undefined` = ainda não sabemos.
+  const [daConta, setDaConta] = useState<Tentativa[] | null | undefined>(undefined);
+  useEffect(() => {
+    let vivo = true;
+    listarTentativas()
+      .then((l) => vivo && setDaConta(l))
+      .catch(() => vivo && setDaConta(null));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const historico = useMemo(() => daConta ?? parseHistorico(historicoRaw), [daConta, historicoRaw]);
+  const fixas = modo === "simulado" ? simuladoById(simulado)?.questoes : undefined;
 
   const melhores = useMemo(() => melhoresPorNivel(historico), [historico]);
   const doNivel = useMemo(() => questoesDoNivel(nivel), [nivel]);
   const temasDoNivel = useMemo(() => TEMAS.filter((t) => doNivel.some((q) => q.tema === t)), [doNivel]);
 
   const previa = useMemo(
-    () => montarTeste({ nivel, modo, temas, seed: 1 }).length,
-    [nivel, modo, temas],
+    () => montarTeste({ nivel, modo, temas, dificuldade, fixas, seed: 1 }).length,
+    [nivel, modo, temas, dificuldade, fixas],
   );
 
   const escolherNivel = (n: NivelId) => {
     setNivel(n);
     setTemas([]);
+    setSimulado(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("nivel", String(n));
@@ -117,7 +136,7 @@ export default function QuizRunner({ initialNivel }: { initialNivel?: NivelId })
 
   const comecar = useCallback(
     (somente?: string[]) => {
-      const qs = montarTeste({ nivel, modo, temas, somente, seed: Date.now() % 2147483647 });
+      const qs = montarTeste({ nivel, modo, temas, dificuldade, fixas, somente, seed: Date.now() % 2147483647 });
       if (!qs.length) return;
       setQuestoes(qs);
       setIdx(0);
@@ -131,7 +150,7 @@ export default function QuizRunner({ initialNivel }: { initialNivel?: NivelId })
       setFase("run");
       requestAnimationFrame(scrollTop);
     },
-    [nivel, modo, temas],
+    [nivel, modo, temas, dificuldade, fixas],
   );
 
   const finalizar = useCallback(() => {
@@ -139,22 +158,28 @@ export default function QuizRunner({ initialNivel }: { initialNivel?: NivelId })
     const gasto = Math.round((Date.now() - inicio) / 1000);
     setResultado(r);
     setTempoGasto(modo === "simulado" ? gasto : undefined);
-    salvarTentativa({
-        nivel,
-        modo,
-        acertos: r.acertos,
-        total: r.total,
-        pct: r.pct,
-        data: new Date().toISOString(),
-      tempo: modo === "simulado" ? gasto : undefined,
-    });
+    const tempo = modo === "simulado" ? gasto : undefined;
+    const usado = fixas?.length === questoes.length ? simulado : null;
+    const local = () => salvarTentativa({ nivel, modo, acertos: r.acertos, total: r.total, pct: r.pct, data: new Date().toISOString(), tempo, simulado: usado });
+    if (daConta) {
+      // na ordem original das alternativas: o servidor corrige de novo
+      const enviadas = Object.fromEntries(
+        questoes.map((q) => {
+          const marcada = respostas[q.id];
+          return [q.id, marcada === undefined ? null : (q.ordem?.[marcada] ?? marcada)];
+        }),
+      );
+      registrarTentativa({ nivel, modo, simulado: usado, respostas: enviadas, segundos: tempo })
+        .then((res) => (res.ok ? setDaConta(res.data) : local()))
+        .catch(local);
+    } else local();
     setDeadline(null);
     setFase("result");
     requestAnimationFrame(() => {
       scrollTop();
       if (r.pct >= 70) confetti(undefined, 90);
     });
-  }, [questoes, respostas, inicio, modo, nivel]);
+  }, [questoes, respostas, inicio, modo, nivel, daConta, fixas, simulado]);
 
   /* ------------------------------------------------------- relógio */
   // O relógio entrega a prova sozinho quando o tempo acaba.
@@ -265,6 +290,11 @@ export default function QuizRunner({ initialNivel }: { initialNivel?: NivelId })
           temasDoNivel={temasDoNivel}
           doNivel={doNivel}
           onTemas={setTemas}
+          simulado={simulado}
+          onSimulado={setSimulado}
+          dificuldade={dificuldade}
+          onDificuldade={setDificuldade}
+          naConta={Boolean(daConta)}
           previa={previa}
           melhores={melhores}
           historico={historico}
@@ -438,6 +468,11 @@ function Setup({
   temasDoNivel,
   doNivel,
   onTemas,
+  simulado,
+  onSimulado,
+  dificuldade,
+  onDificuldade,
+  naConta,
   previa,
   melhores,
   historico,
@@ -451,6 +486,11 @@ function Setup({
   temasDoNivel: Tema[];
   doNivel: Questao[];
   onTemas: (t: Tema[]) => void;
+  simulado: string | null;
+  onSimulado: (id: string | null) => void;
+  dificuldade: Dificuldade | null;
+  onDificuldade: (d: Dificuldade | null) => void;
+  naConta: boolean;
   previa: number;
   melhores: Partial<Record<NivelId, number>>;
   historico: Tentativa[];
@@ -458,6 +498,8 @@ function Setup({
 }) {
   const n = nivelById(nivel);
   const segundos = tempoSimulado(nivel, previa);
+  const fraco = temasAReforcar(historico, nivel).find((t) => t.total >= 5 && t.pct < 80);
+  const reforcar = fraco && temasDoNivel.includes(fraco.tema) ? fraco : null;
   const toggleTema = (t: Tema) => onTemas(temas.includes(t) ? temas.filter((x) => x !== t) : [...temas, t]);
 
   return (
@@ -585,6 +627,46 @@ function Setup({
                 </Chip>
               ))}
             </div>
+            <p className="mt-5 text-sm font-bold">Dificuldade</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Chip active={dificuldade === null} tone="ink" onClick={() => onDificuldade(null)}>
+                Todas
+              </Chip>
+              {DIFICULDADES.map((d) => (
+                <Chip key={d.id} active={dificuldade === d.id} tone="secondary" onClick={() => onDificuldade(d.id)}>
+                  {d.label}
+                </Chip>
+              ))}
+            </div>
+            {reforcar && (
+              <p className="mt-4 text-sm text-base-content/70">
+                Pelo seu histórico, vale reforçar <b className="text-base-content">{reforcar.tema}</b> ({reforcar.pct}% de acerto neste nível).{" "}
+                <button type="button" className="font-bold text-secondary underline underline-offset-2" onClick={() => onTemas([reforcar.tema])}>
+                  Treinar só este tema
+                </button>
+              </p>
+            )}
+          </fieldset>
+        )}
+        {modo === "simulado" && (
+          <fieldset>
+            <legend className="flex items-baseline gap-3">
+              <span className="font-mono text-xs text-base-content/40">03</span>
+              <span className="text-xl font-black tracking-tight">Qual prova?</span>
+            </legend>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Chip active={simulado === null} tone="ink" onClick={() => onSimulado(null)}>
+                Sorteada
+              </Chip>
+              {simuladosDoNivel(nivel).map((s) => (
+                <Chip key={s.id} active={simulado === s.id} tone="secondary" onClick={() => onSimulado(s.id)}>
+                  {s.titulo}
+                </Chip>
+              ))}
+            </div>
+            <p className="mt-3 text-sm text-base-content/60">
+              {simulado ? "Prova pronta: as mesmas questões para todo mundo, na mesma quantidade por tema. Boa para fazer com a turma." : "As questões mudam a cada tentativa."}
+            </p>
           </fieldset>
         )}
 
@@ -607,21 +689,22 @@ function Setup({
           </p>
           {historico.length === 0 ? (
             <p className="mt-3 text-sm text-base-content/55">
-              Nenhuma ainda. O resultado de cada teste fica salvo neste navegador.
+              Nenhuma ainda. O resultado de cada teste fica salvo {naConta ? "na sua conta" : "neste navegador"}.
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-base-300">
               {historico.slice(0, 5).map((t) => (
                 <li key={t.data} className="flex items-center gap-3 py-2.5">
                   <span className={cn("grid size-9 shrink-0 place-items-center rounded-tl-md rounded-br-md font-mono text-xs font-bold", toneSoftFill(pctTone(t.pct)))}>
-                    {t.pct}
+                    {t.total ? t.pct : "–"}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold">
                       Nível {t.nivel} · {t.modo === "treino" ? "Treino" : "Simulado"}
                     </span>
                     <span className="block text-[11px] text-base-content/50">
-                      {t.acertos}/{t.total} acertos · {new Date(t.data).toLocaleDateString("pt-BR")}
+                      {t.total ? `${t.acertos}/${t.total} acertos · ` : ""}
+                      {new Date(t.data).toLocaleDateString("pt-BR")}
                     </span>
                   </span>
                 </li>

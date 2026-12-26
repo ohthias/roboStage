@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { asset } from "@/lib/assets";
-import { cn } from "../lib";
+import { cn } from "@robostage/stageui/lib";
 
 /**
  * Logo oficial da competição (seletor de competições).

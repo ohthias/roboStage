@@ -1,6 +1,6 @@
 "use client";
 
-import { ToolEmpty } from "@/components/stage";
+import { ToolEmpty } from "@robostage/stageui";
 import { useHub } from "../competition/context";
 import { OfficialBadge, SectionLabel, TeamLink } from "../shared/Bits";
 

@@ -6,6 +6,7 @@ import { Loader2, Upload } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { finishAssetUpload, requestAssetUpload } from "../actions";
 import { ASSET_MAX_BYTES, formatBytes } from "../lib/asset-core";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /**
  * Envio ao Acervo: o arquivo vai direto do navegador para o R2 (URL
@@ -63,10 +64,10 @@ export function AssetUploader({ enabled, projectId, compact = false }: { enabled
       className={compact ? "" : `rounded-2xl border-2 border-dashed px-4 py-5 text-center transition-colors ${over ? "border-[#D96936] bg-[#D96936]/5" : "border-base-300"}`}
     >
       <input ref={input} type="file" multiple hidden onChange={(e) => void upload([...(e.target.files ?? [])])} />
-      <button type="button" className="btn btn-primary btn-sm gap-1.5" disabled={!!progress} onClick={() => input.current?.click()}>
+      <ToolButton type="button" variant="primary" className="gap-1.5" disabled={!!progress} onClick={() => input.current?.click()}>
         {progress ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
         {progress ? `Enviando ${progress.done}/${progress.total}…` : "Enviar arquivos"}
-      </button>
+      </ToolButton>
       {!compact && (
         <p className="mt-2 text-xs text-base-content/50">
           ou arraste para cá · até {formatBytes(ASSET_MAX_BYTES)} por arquivo · imagens, vídeos, PDFs, código, CAD, Studio 2.0, CSV/JSON…

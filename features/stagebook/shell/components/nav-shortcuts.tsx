@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EllipsisVertical } from "lucide-react";
-import { ButtonLink } from "@/components/stage";
+import { ButtonLink } from "@robostage/stageui";
 import { isShortcutActive, navbarShortcuts, type NavContext, type NavItem } from "../nav-model";
+import { toolButton, toolMenuPanel } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 /** Link externo (ShowLive) abre em nova aba. */
 const externalProps = (item: NavItem) =>
@@ -44,12 +46,12 @@ export function NavShortcuts({ context }: { context?: NavContext }) {
       })}
 
       <div className="dropdown dropdown-end shrink-0 md:hidden">
-        <div tabIndex={0} role="button" aria-label="Mais opções" className="btn btn-ghost btn-sm btn-square">
+        <div tabIndex={0} role="button" aria-label="Mais opções" className={toolButton({ variant: "ghost", square: true })}>
           <EllipsisVertical size={18} />
         </div>
         <ul
           tabIndex={0}
-          className="menu dropdown-content z-50 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg"
+          className={cn(toolMenuPanel, "dropdown-content z-50 mt-2 w-52")}
         >
           {shortcuts.map((item) => {
             const active = isShortcutActive(item, pathname);

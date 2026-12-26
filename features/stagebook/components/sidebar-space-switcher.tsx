@@ -8,6 +8,7 @@ import { switchStagebookScope } from "@/features/stagebook/actions/teams";
 import { useToast } from "@/components/providers/ToastContext";
 import { roleLabel } from "@/features/stagebook/lib/team-permissions";
 import { TeamAvatar } from "@/features/stagebook/team/components/team-avatar";
+import { toolButton } from "@/components/kit";
 
 type TeamOption = { id: string; name: string; role: string; imageUrl: string | null };
 
@@ -150,7 +151,7 @@ export function SidebarSpaceSwitcher({
           <Link
             href={active ? `/dashboard/team/${active.id}` : "/dashboard/team?view=all"}
             onClick={closeDropdown}
-            className="btn btn-ghost btn-xs flex-1 justify-start gap-1.5"
+            className={toolButton({ variant: "ghost", size: "xs", className: "flex-1 justify-start gap-1.5" })}
           >
             <LayoutGrid size={12} /> {active ? "Abrir equipe" : "Equipes"}
           </Link>
@@ -158,7 +159,7 @@ export function SidebarSpaceSwitcher({
             <Link
               href="/dashboard/team?view=all"
               onClick={closeDropdown}
-              className="btn btn-ghost btn-xs gap-1"
+              className={toolButton({ variant: "ghost", size: "xs", className: "gap-1" })}
             >
               <Plus size={12} /> Nova equipe
             </Link>

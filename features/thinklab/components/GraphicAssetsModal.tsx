@@ -1,7 +1,7 @@
 'use client';
-import { kit } from '@/components/stage/tool/kit-classes';
-import { ToolButton, ToolDialog, ToolInput } from '@/components/stage/tool/Tool';
-import { Chip } from '@/components/stage/core/Tag';
+import { kit } from '@robostage/stageui/tool/kit-classes';
+import { ToolButton, ToolDialog, ToolInput, ToolBadge } from '@robostage/stageui/tool/Tool';
+import { Chip } from '@robostage/stageui/core/Tag';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -230,9 +230,9 @@ export function GraphicAssetsModal({
                           </span>
                         </div>
                       </div>
-                      <span className="badge badge-ghost badge-xs font-mono text-[9px]">
+                      <ToolBadge tone="paper" className="h-4 px-1 text-[10px] font-mono text-[9px]">
                         {asset.elements.length} {asset.elements.length === 1 ? 'parte' : 'partes'}
-                      </span>
+                      </ToolBadge>
                     </div>
 
                     <p className="text-[11px] text-base-content/70 line-clamp-2">

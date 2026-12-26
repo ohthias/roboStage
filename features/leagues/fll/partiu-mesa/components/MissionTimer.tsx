@@ -31,7 +31,7 @@ import {
   Toolbar,
   ToolbarGroup,
   ToolbarSpacer,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 import type { Mission, MissionAttempt, MissionTimerConfig, MissionTimerSession, Season } from "@/features/leagues/fll/partiu-mesa/lib/types";
 import { normalizeMissionsData, MissionsDataError } from "@/features/leagues/fll/partiu-mesa/lib/normalize";
@@ -48,6 +48,7 @@ import ResultsSummary from "./ResultsSummary";
 import MissionResults from "./MissionResults";
 import LaunchHistory from "./LaunchHistory";
 import ExportResults from "./ExportResults";
+import { ToolSpinner } from "@/components/kit";
 
 type LoadStatus = "loading" | "error" | "ready";
 
@@ -330,7 +331,7 @@ export default function MissionTimer() {
   if (loadStatus === "loading") {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-24" role="status">
-        <span className="loading loading-spinner loading-lg text-primary" />
+        <ToolSpinner size="lg" className="text-primary" />
         <p className="text-base-content/60">Carregando missões...</p>
       </div>
     );

@@ -4,13 +4,13 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { PERF_BOOT_SCRIPT } from "@/components/stage/core/perf-script";
-import { A11Y_BOOT_SCRIPT } from "@/components/stage/core/a11y-prefs";
-import { KeyboardNav } from "@/components/stage/core/KeyboardNav";
-import { SkipLink } from "@/components/stage/core/SkipLink";
-import { PerfProbe } from "@/components/stage/core/Perf";
-import { NavigationProgress } from "@/components/stage/core/NavigationProgress";
-import { Preloader, PRELOADER_BOOT_SCRIPT } from "@/components/stage/core/Preloader";
+import { PERF_BOOT_SCRIPT } from "@robostage/stageui/core/perf-script";
+import { A11Y_BOOT_SCRIPT } from "@robostage/stageui/core/a11y-prefs";
+import { KeyboardNav } from "@robostage/stageui/core/KeyboardNav";
+import { SkipLink } from "@robostage/stageui/core/SkipLink";
+import { PerfProbe } from "@robostage/stageui/core/Perf";
+import { NavigationProgress } from "@robostage/stageui/core/NavigationProgress";
+import { Preloader, PRELOADER_BOOT_SCRIPT } from "@robostage/stageui/core/Preloader";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -77,7 +77,8 @@ export default function RootLayout({
         <KeyboardNav />
         <Preloader />
         <PerfProbe />
-        <NavigationProgress />
+        {/* O scouting já mostra o próprio indicador de navegação. */}
+        <NavigationProgress ignorePattern="\/scouting(\/|$)" />
         <AppProviders>
           <Analytics />
           <SpeedInsights />

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { usePathname } from "next/navigation";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { EET_BASE, EET_NAV, eetHref } from "../lib/content";
 import { EmotionsMark } from "./Glyphs";
 

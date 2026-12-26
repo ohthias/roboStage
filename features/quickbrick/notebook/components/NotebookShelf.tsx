@@ -3,10 +3,10 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Box, Camera, Layers3, Plus, Search, Trophy, Wrench } from "lucide-react";
-import { PageHeader, PageShell, HeaderStat } from "@/components/stage/platform/PageHeader";
-import { buttonClasses } from "@/components/stage/core/Button";
-import { ToolInput, ToolSelect } from "@/components/stage/tool/Tool";
-import { Mascot } from "@/components/stage/decor/Stickers";
+import { PageHeader, PageShell, HeaderStat } from "@robostage/stageui/platform/PageHeader";
+import { buttonClasses } from "@robostage/stageui/core/Button";
+import { ToolInput, ToolSelect } from "@robostage/stageui/tool/Tool";
+import { Mascot } from "@robostage/stageui/decor/Stickers";
 import { TagChip, TagList } from "@/features/stagebook/components/labels/tag-chip";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import {

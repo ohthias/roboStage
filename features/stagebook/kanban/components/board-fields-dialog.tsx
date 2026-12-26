@@ -5,6 +5,8 @@ import { Loader2, Plus, X } from "lucide-react";
 import { Modal } from "@/features/stagebook/components/modal";
 import { setBoardCustomFields } from "../actions/card-extras";
 import { FIELD_TYPE_LABEL, MAX_FIELDS, type CustomFieldDef } from "../lib/board-extras";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox } from "@/components/kit";
 
 /** Definir os campos personalizados do quadro (valem para todos os cards). */
 export function BoardFieldsDialog({
@@ -37,12 +39,12 @@ export function BoardFieldsDialog({
       description="Valem para todos os cards deste quadro. Remover um campo apaga os valores dele."
       footer={
         <div className="flex w-full justify-end gap-2">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+          <ToolButton type="button" variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button
+          </ToolButton>
+          <ToolButton
             type="button"
-            className="btn btn-primary btn-sm"
+            variant="primary"
             disabled={pending}
             onClick={() =>
               start(async () => {
@@ -53,7 +55,7 @@ export function BoardFieldsDialog({
             }
           >
             {pending && <Loader2 size={14} className="animate-spin" />} Salvar
-          </button>
+          </ToolButton>
         </div>
       }
     >
@@ -62,21 +64,19 @@ export function BoardFieldsDialog({
         {fields.map((f) => (
           <li key={f.id} className="rounded-xl border border-base-300 p-2">
             <div className="flex gap-2">
-              <input className="input input-sm flex-1" value={f.name} maxLength={40} onChange={(e) => patch(f.id, { name: e.target.value })} placeholder="Nome do campo" aria-label="Nome do campo" />
-              <select className="select select-sm w-40" value={f.type} onChange={(e) => patch(f.id, { type: e.target.value as CustomFieldDef["type"] })} aria-label="Tipo">
+              <ToolInput className="flex-1" value={f.name} maxLength={40} onChange={(e) => patch(f.id, { name: e.target.value })} placeholder="Nome do campo" aria-label="Nome do campo" />
+              <ToolSelectBox className="w-40" value={f.type} onChange={(e) => patch(f.id, { type: e.target.value as CustomFieldDef["type"] })} aria-label="Tipo">
                 {Object.entries(FIELD_TYPE_LABEL).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
-              </select>
-              <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => setFields((fs) => fs.filter((x) => x.id !== f.id))} aria-label={`Remover ${f.name}`}>
-                <X size={14} />
-              </button>
+              </ToolSelectBox>
+              <IconButton label={`Remover ${f.name}`} icon={<X size={14} />} type="button" onClick={() => setFields((fs) => fs.filter((x) => x.id !== f.id))} />
             </div>
             {f.type === "select" && (
-              <input
-                className="input input-xs mt-2 w-full"
+              <ToolInput
+                className="h-7 text-xs mt-2 w-full"
                 defaultValue={(f.options ?? []).join(", ")}
                 onBlur={(e) => patch(f.id, { options: e.target.value.split(",").map((o) => o.trim()).filter(Boolean) })}
                 placeholder="Opções separadas por vírgula"
@@ -87,9 +87,9 @@ export function BoardFieldsDialog({
         ))}
       </ul>
       {fields.length < MAX_FIELDS && (
-        <button type="button" className="btn btn-ghost btn-sm mt-2 gap-1 border border-base-300" onClick={() => setFields((fs) => [...fs, { id: crypto.randomUUID(), name: "", type: "text" }])}>
+        <ToolButton type="button" className="mt-2 gap-1" onClick={() => setFields((fs) => [...fs, { id: crypto.randomUUID(), name: "", type: "text" }])}>
           <Plus size={14} /> Campo
-        </button>
+        </ToolButton>
       )}
     </Modal>
   );

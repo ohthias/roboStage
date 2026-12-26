@@ -2,7 +2,7 @@
 
 import { Check, Info } from "lucide-react";
 import { useState } from "react";
-import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolDialog, cn } from "@/components/stage";
+import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolDialog, cn } from "@robostage/stageui";
 import type { Mission } from "@/features/leagues/fll/partiu-mesa/lib/types";
 
 interface MissionSelectorProps {

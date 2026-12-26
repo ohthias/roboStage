@@ -3,7 +3,7 @@ import Header from "@/components/layout/Header";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { Reveal, StickerTag, cn, toneSoft } from "@/components/stage";
+import { Reveal, StickerTag, cn, toneSoft } from "@robostage/stageui";
 import PontuadorOBR from "@/features/leagues/obr/score/components/Pontuador";
 import FtcScore from "@/features/leagues/ftc/components/FtcScore";
 import { SEASON } from "@/features/leagues/ftc/lib/biobuzz";

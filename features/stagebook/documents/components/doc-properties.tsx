@@ -14,6 +14,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 /* ------------------------------------------------------------------ */
 /* Propriedades da página no estilo Notion: linhas tipadas (status,     */
@@ -39,7 +40,7 @@ export const STATUS_OPTIONS: Option[] = [
 export const PRIORITY_OPTIONS: Option[] = [
   { value: "Baixa", dot: "bg-base-content/40", badge: "bg-base-200 text-base-content/75" },
   { value: "Média", dot: "bg-warning", badge: "bg-warning/20 text-warning-content dark:text-warning" },
-  { value: "Alta", dot: "bg-orange-500", badge: "bg-orange-500/15 text-orange-700 dark:text-orange-300" },
+  { value: "Alta", dot: "bg-primary", badge: "bg-primary/15 text-primary" },
   { value: "Urgente", dot: "bg-error", badge: "bg-error/15 text-error" },
 ];
 
@@ -524,23 +525,23 @@ function DocPropertiesPanel({
                 setCustomOpen(false);
               }}
             >
-              <input aria-label="Nome (ex.: Versão do robô)"
+              <ToolInput aria-label="Nome (ex.: Versão do robô)"
                 autoFocus
-                className="input input-xs input-bordered"
+                className="h-7 text-xs max-w-xs"
                 placeholder="Nome (ex.: Versão do robô)"
                 value={customKey}
                 maxLength={60}
                 onChange={(e) => setCustomKey(e.target.value)}
               />
-              <input aria-label="Valor (ex.: v3.2)"
-                className="input input-xs input-bordered"
+              <ToolInput aria-label="Valor (ex.: v3.2)"
+                className="h-7 text-xs max-w-xs"
                 placeholder="Valor (ex.: v3.2)"
                 value={customValue}
                 onChange={(e) => setCustomValue(e.target.value)}
               />
-              <button type="submit" className="btn btn-xs btn-primary">
+              <ToolButton type="submit" variant="primary" size="xs">
                 Adicionar
-              </button>
+              </ToolButton>
             </form>
           )}
         </div>

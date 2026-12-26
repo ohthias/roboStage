@@ -33,7 +33,7 @@ import {
   toneSoft,
   useConfirm,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { NIVEIS, formatDuracao, nivelById, type NivelId } from "../lib/teorica";
 import { TEMAS, questoesDoNivel, type Questao, type Tema } from "../lib/teorica-questoes";
 import {

@@ -183,7 +183,7 @@ function ImageBlock({
                   <ExternalLink size={14} />
                 </a>
               )}
-              <button type="button" title="Excluir imagem" aria-label="Excluir imagem" className={`${tool} hover:!bg-red-500/80`} onClick={() => update((n) => n.remove())}>
+              <button type="button" title="Excluir imagem" aria-label="Excluir imagem" className={`${tool} hover:!bg-error/80`} onClick={() => update((n) => n.remove())}>
                 <Trash2 size={14} />
               </button>
             </div>

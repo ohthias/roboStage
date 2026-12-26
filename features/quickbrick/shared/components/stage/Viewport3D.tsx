@@ -9,6 +9,8 @@ import type { CameraPreset, StageSpec } from "@/features/quickbrick/shared/lib/s
 import { base64ToBlob, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { StageEngine, type DynamicActor, type EngineCallbacks, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { parseModel } from "@/features/quickbrick/shared/lib/stage3d/models";
+import { ToolSelectBox, toolGroup } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export interface CameraRequest {
   nonce: number;
@@ -201,15 +203,15 @@ export default function Viewport3D(props: Props) {
       )}
       {!bare && !error && (
         <div className="absolute left-2 top-2 flex flex-wrap items-center gap-1">
-          <div className="join">
+          <div className={toolGroup}>
             {VIEWS.map((v) => (
-              <button key={v.id} className="btn btn-xs join-item bg-base-100/90" onClick={() => view(v.id)} title={`Vista ${v.label.toLowerCase()}`}>
+              <ToolButton key={v.id} variant="ghost" size="xs" className="bg-base-100/90" onClick={() => view(v.id)} title={`Vista ${v.label.toLowerCase()}`}>
                 {v.label}
-              </button>
+              </ToolButton>
             ))}
           </div>
-          <button
-            className={`btn btn-xs bg-base-100/90 ${ortho ? "btn-active" : ""}`}
+          <ToolButton
+            size="xs" active={ortho} className="bg-base-100/90"
             onClick={() => {
               engineRef.current?.setOrtho(!ortho);
               setOrtho(!ortho);
@@ -217,16 +219,16 @@ export default function Viewport3D(props: Props) {
             title="Alternar câmera ortográfica/perspectiva"
           >
             {ortho ? <Grid3x3 size={12} /> : <Eye size={12} />} {ortho ? "Orto" : "Persp."}
-          </button>
-          <button className="btn btn-xs bg-base-100/90" onClick={() => engineRef.current?.frameAll()} title="Enquadrar tudo">
+          </ToolButton>
+          <ToolButton size="xs" className="bg-base-100/90" onClick={() => engineRef.current?.frameAll()} title="Enquadrar tudo">
             <Focus size={12} />
-          </button>
-          <button className="btn btn-xs bg-base-100/90" onClick={() => view(initialView)} title="Restaurar câmera">
+          </ToolButton>
+          <ToolButton size="xs" className="bg-base-100/90" onClick={() => view(initialView)} title="Restaurar câmera">
             <RotateCcw size={12} />
-          </button>
+          </ToolButton>
           {props.onSaveCamera && (
-            <button
-              className="btn btn-xs bg-base-100/90"
+            <ToolButton
+              size="xs" className="bg-base-100/90"
               onClick={() => {
                 const p = engineRef.current?.getCameraPose();
                 if (p) props.onSaveCamera!(p);
@@ -234,11 +236,11 @@ export default function Viewport3D(props: Props) {
               title="Salvar esta posição de câmera"
             >
               <Save size={12} />
-            </button>
+            </ToolButton>
           )}
           {spec.cameras.length > 0 && (
-            <select
-              className="select select-xs w-28 bg-base-100/90"
+            <ToolSelectBox
+              className="h-7 text-xs w-28 bg-base-100/90"
               value=""
               aria-label="Câmeras salvas"
               onChange={(e) => {
@@ -257,13 +259,13 @@ export default function Viewport3D(props: Props) {
                   {c.name}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           )}
-          <button className={`btn btn-xs bg-base-100/90 ${technical ? "btn-active" : ""}`} onClick={() => setTechnical(!technical)} title="Modo técnico: volumes de colisão">
+          <ToolButton size="xs" active={technical} className="bg-base-100/90" onClick={() => setTechnical(!technical)} title="Modo técnico: volumes de colisão">
             <ScanLine size={12} />
-          </button>
-          <select
-            className="select select-xs w-24 bg-base-100/90"
+          </ToolButton>
+          <ToolSelectBox
+            className="h-7 text-xs w-24 bg-base-100/90"
             value={quality}
             aria-label="Qualidade gráfica"
             onChange={(e) => {
@@ -276,10 +278,10 @@ export default function Viewport3D(props: Props) {
             <option value="low">Baixa</option>
             <option value="medium">Média</option>
             <option value="high">Alta</option>
-          </select>
-          <button className="btn btn-xs bg-base-100/90" onClick={toggleFullscreen} title="Tela cheia">
+          </ToolSelectBox>
+          <ToolButton size="xs" className="bg-base-100/90" onClick={toggleFullscreen} title="Tela cheia">
             <Expand size={12} />
-          </button>
+          </ToolButton>
         </div>
       )}
       {!bare && !error && (

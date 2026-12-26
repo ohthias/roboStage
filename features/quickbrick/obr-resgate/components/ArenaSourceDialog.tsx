@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, FlaskConical, Globe, Map as MapIcon, Sparkles } from "lucide-react";
-import { ToolBadge, ToolDialog, ToolEmpty } from "@/components/stage";
+import { ToolBadge, ToolDialog, ToolEmpty } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import ArenaMap from "@/features/labtest/components/obr/ArenaMap";
 import { sampleProject } from "@/features/quickbrick/arena-builder/lib/project";

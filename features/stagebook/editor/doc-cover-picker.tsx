@@ -12,6 +12,7 @@ import {
   type DocCoverValue,
 } from "@/features/stagebook/lib/doc-cover";
 import { IMAGE_ACCEPT, ImageUploadError, uploadImageToAcervo } from "./images/image-upload";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 const ringOn = "ring-2 ring-primary ring-offset-1 ring-offset-base-100";
 const label = "mb-1.5 mt-3 text-[11px] font-medium uppercase tracking-wide text-base-content/40 first:mt-0";
@@ -82,16 +83,16 @@ export function DocCoverPicker({
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm font-medium">Capa da página</span>
         {current && (
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-xs gap-1 text-error"
+            variant="ghost" size="xs" className="gap-1 text-error"
             onClick={() => {
               onChange(null);
               onClose();
             }}
           >
             <ImageOff size={12} /> Remover capa
-          </button>
+          </ToolButton>
         )}
       </div>
 
@@ -142,18 +143,17 @@ export function DocCoverPicker({
         <div className={label}>Cores</div>
         <div className="mt-3 flex gap-1">
           {(["soft", "solid"] as const).map((m) => (
-            <button
+            <ToolButton
               key={m}
               type="button"
-              aria-pressed={mode === m}
               onClick={() => {
                 setMode(m);
                 if (current?.kind === "palette") set({ ...current, mode: m });
               }}
-              className={`btn btn-xs h-6 min-h-6 px-2 font-normal ${mode === m ? "btn-primary" : "btn-ghost"}`}
+              variant="ghost" size="xs" active={mode === m} className="h-6 px-2 font-normal"
             >
               {m === "soft" ? "Suave" : "Sólido"}
-            </button>
+            </ToolButton>
           ))}
         </div>
       </div>

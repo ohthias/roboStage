@@ -21,6 +21,7 @@ import JSZip from "jszip";
 import saveAs from "file-saver";
 import { useToast } from "@/components/providers/ToastContext";
 import { Bot, SquareDashedIcon, Trash, X } from "lucide-react";
+import { ToolRange } from "@/components/kit";
 
 interface CanvasBoardProps {
   tool: ToolType;
@@ -1807,8 +1808,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                         {Math.round((selectedItem as Robot).rotation)}°
                       </span>
                     </div>
-                    <input aria-label="Rotação em graus"
-                      type="range"
+                    <ToolRange aria-label="Rotação em graus"
                       min="0"
                       max="360"
                       value={(selectedItem as Robot).rotation}
@@ -1817,7 +1817,6 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                       }
                       onMouseUp={registerAction}
                       onTouchEnd={registerAction}
-                      className="range range-xs range-primary"
                     />
                   </div>
 

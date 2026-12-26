@@ -17,7 +17,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  Blocos das páginas institucionais (sobre, apoie, assets, notícias…) */

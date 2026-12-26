@@ -13,7 +13,7 @@ import {
   ToolButton,
   ToolInput,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   FINISH_MAX,
   FINISH_PENALTY,

@@ -23,6 +23,8 @@ import { getSyncedBlocksForExport } from "../actions/blocks";
 import { useNotebook, type TreeNode } from "./notebook-context";
 import { propertiesForExport } from "./doc-properties";
 import { collectSyncIds } from "@/features/stagebook/lib/page-links";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox } from "@/components/kit";
 
 /**
  * Exportação de várias páginas de uma vez.
@@ -227,13 +229,13 @@ export function ExportPagesDialogHost() {
           <span className="mr-auto text-xs text-base-content/50">
             {count} {count === 1 ? "página" : "páginas"} {count === 1 ? "selecionada" : "selecionadas"}
           </span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} disabled={busy !== null}>
+          <ToolButton type="button" variant="ghost" onClick={() => setOpen(false)} disabled={busy !== null}>
             Cancelar
-          </button>
-          <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={run} disabled={!count || busy !== null}>
+          </ToolButton>
+          <ToolButton type="button" variant="primary" className="gap-1.5" onClick={run} disabled={!count || busy !== null}>
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             {busy ?? "Exportar"}
-          </button>
+          </ToolButton>
         </>
       }
     >
@@ -320,9 +322,8 @@ function PickRow({
           <span className="w-5" />
         )}
         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            className="checkbox checkbox-xs checkbox-primary"
+          <ToolCheckbox
+            size="xs"
             checked={checked}
             disabled={ids.length === 0}
             ref={(el) => {

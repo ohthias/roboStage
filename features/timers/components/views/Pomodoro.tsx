@@ -8,7 +8,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerCircle } from "@/features/timers/components/TimerCircle";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 import {
   PHASE_LABEL,
   POMO_PRESETS,
@@ -18,6 +18,7 @@ import {
   pomodoroReducer,
   type PomoPhase,
 } from "@/features/timers/lib/pomodoro";
+import { ToolToggle } from "@/components/kit";
 
 const PREFS_KEY = "robostage:pomodoro:v1";
 
@@ -289,14 +290,13 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
             </div>
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 text-sm">
               <span className="text-base-content/75">Começar a próxima fase sozinho</span>
-              <input
-                type="checkbox"
-                className="toggle toggle-primary toggle-sm"
+              <ToolToggle
+                size="sm"
                 checked={state.autoStart}
                 onChange={(e) => dispatch({ type: "SET_AUTO", value: e.target.checked })}
               />
             </label>
-            <p className="mt-4 text-[11px] leading-relaxed text-base-content/40">
+            <p className="mt-4 text-[11px] leading-relaxed text-base-content/40 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar · <Kbd>S</Kbd> pular fase. Trocar o ritmo reinicia o bloco atual.
             </p>
           </div>

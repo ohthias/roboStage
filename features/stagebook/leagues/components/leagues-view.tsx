@@ -25,7 +25,7 @@ import {
   ToolTabs,
   cn,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { removeLeagueInterest, saveLeagueInterest, type LeagueRelation } from "../actions";
 import { competitionHref, type CompetitionKey } from "../lib/implemented";
 import { identityOf, type CompetitionIdentity } from "../lib/identity";

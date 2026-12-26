@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { Eraser, Pause, Play } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Segmented, ToolButton, ToolSwitch } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { Segmented, ToolButton, ToolSwitch } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { SensorConfig } from "../types";
 import { normalize } from "../lib/normalize";
 import { HISTORY_LIMIT, type HistorySample } from "../hooks/useSensorReadings";

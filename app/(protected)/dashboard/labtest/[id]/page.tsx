@@ -101,10 +101,10 @@ import {
   ToolDialog,
   ToolSwitch,
   ToolTabs,
-} from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { Code, FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
-import { RunCompareCard } from "@/components/stage/platform/MoreCards";
+} from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { Code, FactList, Highlight, Kbd } from "@robostage/stageui/core/Typography";
+import { RunCompareCard } from "@robostage/stageui/platform/MoreCards";
 import { statusBadge } from "@/features/labtest/components/shared";
 import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
@@ -125,6 +125,7 @@ import {
   type ViewState,
   type ViewTab,
 } from "@/features/labtest/lib/view-dashboard";
+import { ToolSpinner, ToolTag } from "@/components/kit";
 
 
 // ---------------------------------------------------------------------------
@@ -547,9 +548,9 @@ function EntryHistory({
                     ----------------------------------------------------------------- */}
 
                 {!showScore && (
-                  <span className="badge badge-ghost shrink-0 text-xs">
+                  <ToolBadge tone="paper" className="shrink-0 text-xs">
                     Resultado
-                  </span>
+                  </ToolBadge>
                 )}
 
                 {isOpen ? (
@@ -883,21 +884,21 @@ function EntryHistory({
 
                     {entry.futureEdition && (
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <span className="badge badge-outline gap-1.5 py-3">
+                        <ToolTag tone="outline" className="gap-1.5 py-3">
                           Subtotal das missões <b>{entry.futureEdition.scores.missionsTotal}</b>
-                        </span>
-                        <span className="badge badge-outline badge-error gap-1.5 py-3">
+                        </ToolTag>
+                        <ToolTag tone="error" className="gap-1.5 py-3">
                           Penalidades <b>{entry.futureEdition.scores.penaltyCount}</b>
                           {entry.futureEdition.scores.zeroed
                             ? " · zerou o total"
                             : ` · ${entry.futureEdition.scores.penaltyPoints} pts`}
-                        </span>
-                        <span className="badge badge-outline gap-1.5 py-3">
+                        </ToolTag>
+                        <ToolTag tone="outline" className="gap-1.5 py-3">
                           Tempo jogado <b>{formatClock(entry.futureEdition.elapsedSec)}</b>
-                        </span>
-                        <span className="badge badge-outline gap-1.5 py-3">
+                        </ToolTag>
+                        <ToolTag tone="outline" className="gap-1.5 py-3">
                           Registros <b>{entry.futureEdition.events.length}</b>
-                        </span>
+                        </ToolTag>
                       </div>
                     )}
 
@@ -1703,7 +1704,7 @@ export default function LabTestView() {
             <ToolButton
               variant="danger"
               className="border-error bg-error text-error-content hover:bg-error/90"
-              icon={deleting ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              icon={deleting ? <ToolSpinner size="xs" /> : <Trash2 />}
               onClick={handleDelete}
               disabled={deleting}
             >

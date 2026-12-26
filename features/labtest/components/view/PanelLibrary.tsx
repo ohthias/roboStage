@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { BookmarkPlus, Check, LayoutTemplate, Save, Sparkles, X } from "lucide-react";
-import { ToolButton } from "@/components/stage/tool/Tool";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import {
   newViewWidgetId,
   normalizeWidgets,
@@ -53,9 +53,9 @@ function NameForm({ placeholder, onSave, onCancel }: { placeholder: string; onSa
         if (name.trim()) onSave(name.trim().slice(0, 40));
       }}
     >
-      <input
+      <ToolInput
         autoFocus
-        className="input input-xs w-44"
+        className="h-7 text-xs w-44"
         maxLength={40}
         placeholder={placeholder}
         aria-label={placeholder}

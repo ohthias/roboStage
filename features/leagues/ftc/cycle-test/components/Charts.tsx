@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { useReducedMotion } from "@/components/stage";
+import { useReducedMotion } from "@robostage/stageui";
 
 import type { Attempt, AttemptStatus } from "../types";
 import { formatDuration } from "../lib/presets";

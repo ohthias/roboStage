@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
 import { RASTRO_TOOLS, RASTRO_TOOL_LABEL, loadRastro, rastroPeople, type RastroTool } from "@/features/engrena/timeline/lib/rastro.server";
 import { RastroTimeline } from "@/features/engrena/timeline/components/rastro-timeline";
+import { ToolSelectBox, toolButton } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export const metadata = { title: "Rastro · Engrena" };
 
@@ -37,51 +39,51 @@ export default async function RastroPage({ searchParams }: { searchParams: Promi
       <form action="/dashboard/engrena/rastro" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar o Rastro">
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Pessoa</span>
-          <select name="pessoa" defaultValue={person ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="pessoa" defaultValue={person ?? ""} className="w-44">
             <option value="">Todas</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name ?? "Sem nome"}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Ferramenta</span>
-          <select name="ferramenta" defaultValue={tool ?? ""} className="select select-sm w-40">
+          <ToolSelectBox name="ferramenta" defaultValue={tool ?? ""} className="w-40">
             <option value="">Todas</option>
             {RASTRO_TOOLS.filter((t) => t !== "equipe" || scope.type === "team").map((t) => (
               <option key={t} value={t}>
                 {RASTRO_TOOL_LABEL[t]}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Projeto</span>
-          <select name="projeto" defaultValue={project ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="projeto" defaultValue={project ?? ""} className="w-44">
             <option value="">Todos</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Período</span>
-          <select name="periodo" defaultValue={String(days)} className="select select-sm w-36">
+          <ToolSelectBox name="periodo" defaultValue={String(days)} className="w-36">
             {PERIODS.map((d) => (
               <option key={d} value={d}>
                 Últimos {d} dias
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
-        <button type="submit" className="btn btn-sm btn-neutral">
+        <ToolButton type="submit" variant="secondary">
           Filtrar
-        </button>
-        <Link href="/dashboard/engrena/rastro" className="btn btn-sm btn-ghost">
+        </ToolButton>
+        <Link href="/dashboard/engrena/rastro" className={toolButton({ variant: "ghost" })}>
           Limpar
         </Link>
       </form>

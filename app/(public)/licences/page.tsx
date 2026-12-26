@@ -22,7 +22,7 @@ import {
   Section,
   StickerTag,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, extProps } from "@/features/institutional/components/public/PublicKit";
 
 export const metadata: Metadata = {

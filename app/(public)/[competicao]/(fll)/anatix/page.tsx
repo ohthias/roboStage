@@ -35,7 +35,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { CodeBlock } from "@/features/labtest/anatix/components/anatix-interactive";
 
 export const metadata: Metadata = {

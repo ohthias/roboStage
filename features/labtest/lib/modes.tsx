@@ -64,7 +64,6 @@ export const ACCENT_STYLES: Record<
     bgSoft3: string;
     text: string;
     borderSoft: string;
-    badgeBorder: string;
   }
 > = {
   primary: {
@@ -72,27 +71,23 @@ export const ACCENT_STYLES: Record<
     bgSoft3: "bg-primary/5",
     text: "text-primary",
     borderSoft: "border-primary/20",
-    badgeBorder: "badge-primary",
   },
   secondary: {
     bgSoft: "bg-secondary/10",
     bgSoft3: "bg-secondary/5",
     text: "text-secondary",
     borderSoft: "border-secondary/20",
-    badgeBorder: "badge-secondary",
   },
   accent: {
     bgSoft: "bg-accent/10",
     bgSoft3: "bg-accent/5",
     text: "text-accent",
     borderSoft: "border-accent/20",
-    badgeBorder: "badge-accent",
   },
   info: {
     bgSoft: "bg-info/10",
     bgSoft3: "bg-info/5",
     text: "text-info",
     borderSoft: "border-info/20",
-    badgeBorder: "badge-info",
   },
 };

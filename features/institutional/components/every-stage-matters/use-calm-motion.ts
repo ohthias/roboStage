@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useLowPower, useReducedMotion } from "@/components/stage";
+import { useLowPower, useReducedMotion } from "@robostage/stageui";
 
 const noop = () => () => {};
 

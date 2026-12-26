@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, Copy, Download, Send } from "lucide-react";
-import { InlineAlert, ToolButton, ToolSwitch, ToolTabs, useToast } from "@/components/stage";
+import { InlineAlert, ToolButton, ToolSwitch, ToolTabs, useToast } from "@robostage/stageui";
 import type { BoardId, SensorConfig } from "../types";
 import { BOARDS } from "../lib/boards";
 import { estimateLink, generateCalibrationCode, generateFirmware } from "../lib/codegen";

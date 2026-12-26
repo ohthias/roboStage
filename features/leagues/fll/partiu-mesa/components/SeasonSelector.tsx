@@ -1,6 +1,6 @@
 "use client";
 
-import { PropertyRow, ToolSelect } from "@/components/stage";
+import { PropertyRow, ToolSelect } from "@robostage/stageui";
 import type { Season } from "@/features/leagues/fll/partiu-mesa/lib/types";
 
 interface SeasonSelectorProps {

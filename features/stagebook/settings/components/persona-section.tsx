@@ -8,6 +8,8 @@ import { updatePersonaType } from "@/features/stagebook/actions/account";
 import { PERSONA_META, PERSONA_TYPES, personaCanCreateTeam, type PersonaType } from "@/features/stagebook/lib/persona";
 import { PERSONA_LOCK_HOURS, PERSONA_SUPPORT_EMAIL, formatLockCountdown } from "@/features/stagebook/lib/persona-lock";
 import { FieldRow, SettingsGroup } from "./settings-card";
+import { InlineAlert, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolRadio, toolButton } from "@/components/kit";
 
 /**
  * Tipo de conta: os quatro perfis do RoboStage. Livre nas primeiras 48 h;
@@ -60,13 +62,13 @@ export function PersonaSection({
         title="Perfil"
         badge={
           frozen ? (
-            <span className="badge badge-ghost badge-sm gap-1">
+            <ToolBadge tone="paper" className="gap-1">
               <Lock size={11} /> Travado
-            </span>
+            </ToolBadge>
           ) : current ? (
-            <span className="badge badge-warning badge-soft badge-sm gap-1">
+            <ToolBadge tone="warning" className="gap-1">
               <Clock size={11} /> Trava em {formatLockCountdown(msLeft)}
-            </span>
+            </ToolBadge>
           ) : null
         }
         description={
@@ -86,10 +88,9 @@ export function PersonaSection({
                   active ? "border-primary bg-primary/5" : "border-base-300"
                 } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:border-primary/40"}`}
               >
-                <input
-                  type="radio"
+                <ToolRadio
                   name="persona"
-                  className="radio radio-primary radio-sm mt-0.5"
+                  className="mt-0.5"
                   checked={active}
                   disabled={disabled}
                   onChange={() => {
@@ -100,7 +101,7 @@ export function PersonaSection({
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {PERSONA_META[persona].label}
-                    {persona === current && <span className="badge badge-primary badge-soft badge-xs">Atual</span>}
+                    {persona === current && <ToolBadge tone="primary" className="h-4 px-1 text-[10px]">Atual</ToolBadge>}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-base-content/55">{PERSONA_META[persona].description}</span>
                   <span className="mt-1.5 block text-[11px] text-base-content/40">
@@ -113,24 +114,24 @@ export function PersonaSection({
         </div>
 
         {error && (
-          <div role="alert" className="alert alert-error alert-soft mt-3 py-2 text-sm">
+          <InlineAlert type="error" className="mt-3">
             {error}
-          </div>
+          </InlineAlert>
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
           {frozen ? (
             <a
-              className="btn btn-outline btn-sm gap-2"
+              className={toolButton({ className: "gap-2" })}
               href={`mailto:${PERSONA_SUPPORT_EMAIL}?subject=${subject}&body=${body}`}
             >
               <Mail size={14} /> Pedir troca à equipe
             </a>
           ) : (
-            <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={!dirty || isPending}>
+            <ToolButton type="button" variant="primary" onClick={save} disabled={!dirty || isPending}>
               {isPending && <Loader2 size={14} className="animate-spin" />}
               Salvar tipo de conta
-            </button>
+            </ToolButton>
           )}
         </div>
       </FieldRow>

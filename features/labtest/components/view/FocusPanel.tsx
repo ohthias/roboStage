@@ -19,11 +19,12 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { Panel, ToolButton } from "@/components/stage/tool/Tool";
+import { Panel, ToolButton } from "@robostage/stageui/tool/Tool";
 import type { FocusIcon, FocusLens, FocusSummary, TestFocus } from "@/features/labtest/lib/test-focus";
 import type { ViewWidget } from "@/features/labtest/lib/view-dashboard";
 import { ViewWidgetBody, type ViewContext } from "./ViewWidgets";
 import { VIEW_WIDGET_ICON } from "./ViewDashboard";
+import { ToolProgress } from "@/components/kit";
 
 export const FOCUS_ICONS: Record<FocusIcon, LucideIcon> = {
   trophy: Trophy,
@@ -170,7 +171,7 @@ export function FocusPanel({
                   {n}
                   <span className="text-base font-normal text-base-content/50"> de {summary.recommended}</span>
                 </p>
-                <progress className="progress progress-primary w-full" value={Math.min(n, summary.recommended)} max={summary.recommended} />
+                <ToolProgress className="w-full" value={Math.min(n, summary.recommended)} max={summary.recommended} />
                 <p className="mt-1 text-xs text-base-content/60">execuções recomendadas pela biblioteca para a leitura fazer sentido.</p>
               </Panel>
             )}

@@ -2,13 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { CalendarClock, Check, CircleCheck, Milestone as MilestoneIcon, Plus, Settings2 } from "lucide-react";
-import { Input, Select, Stepper, SwitchRow } from "@/components/stage/core/Form";
-import { Chip } from "@/components/stage/core/Tag";
-import { Panel, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { Input, Select, Stepper, SwitchRow } from "@robostage/stageui/core/Form";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { Panel, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { updateColumnRules } from "../actions/board";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSelectBox } from "@/components/kit";
 export type ColumnRules = {
   maxCards?: number | null;
   allowedPriorities?: string[];
@@ -127,8 +128,8 @@ export function ColumnRulesModal({
           />
           <label className="mt-2 flex flex-col gap-1 text-sm">
             <span className="font-semibold text-base-content/80">Ao concluir um card daqui, mover para</span>
-            <select
-              className="select select-sm w-full"
+            <ToolSelectBox
+              className="w-full"
               value={rules.moveOnComplete ?? ""}
               onChange={(e) => setRules((prev) => ({ ...prev, moveOnComplete: e.target.value || null }))}
             >
@@ -140,7 +141,7 @@ export function ColumnRulesModal({
                     {c.name}
                   </option>
                 ))}
-            </select>
+            </ToolSelectBox>
           </label>
         </Panel>
 
@@ -176,7 +177,7 @@ export function ColumnRulesModal({
 
         <Panel title="Milestone exigida" icon={<MilestoneIcon />}>
           <div className="space-y-3">
-            <Select aria-label="Milestone exigida" value={rules.milestoneId ?? ""} onChange={(e) => setRules((prev) => ({ ...prev, milestoneId: e.target.value || null }))} className="select-sm">
+            <Select aria-label="Milestone exigida" value={rules.milestoneId ?? ""} onChange={(e) => setRules((prev) => ({ ...prev, milestoneId: e.target.value || null }))}>
               <option value="">Nenhuma milestone específica</option>
               {milestones.map((milestone) => (
                 <option key={milestone.id} value={milestone.id}>
@@ -186,8 +187,8 @@ export function ColumnRulesModal({
               ))}
             </Select>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input aria-label="Nome da nova milestone" className="input-sm flex-1" placeholder="Nome da nova milestone" value={name} onChange={(e) => setName(e.target.value)} />
-              <Input className="input-sm sm:w-40" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Prazo da nova milestone" />
+              <Input aria-label="Nome da nova milestone" className="flex-1" placeholder="Nome da nova milestone" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input className="sm:w-40" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Prazo da nova milestone" />
               <ToolButton icon={<Plus />} onClick={addMilestone} disabled={!name.trim()}>
                 Criar
               </ToolButton>

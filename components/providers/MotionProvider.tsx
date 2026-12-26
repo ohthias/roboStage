@@ -2,7 +2,7 @@
 
 import { MotionConfig } from "framer-motion";
 import type { ReactNode } from "react";
-import { useReducedMotion } from "@/components/stage/core/Motion";
+import { useReducedMotion } from "@robostage/stageui/core/Motion";
 
 /**
  * Faz o framer-motion seguir a mesma regra da Stage UI (sistema ou

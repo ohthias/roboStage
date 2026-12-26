@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, FileText, Table, Download, Upload } from 'lucide-react';
-import { InlineAlert, ToolButton, ToolDialog, cn } from '@/components/stage';
+import { InlineAlert, ToolButton, ToolDialog, cn } from '@robostage/stageui';
 import html2canvas from 'html2canvas-pro';
 import { EmpathyMap } from '@/features/empathy-map/types';
 import { exportMapToCSV, exportMapToMarkdown, downloadFile } from '@/features/empathy-map/lib/exportHelpers';

@@ -1,4 +1,4 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowUpRight } from "lucide-react";
 import { ABOUT_SECTIONS, EET_FAMILY, eetHref } from "../lib/content";
 import { STATUS_META } from "../lib/story-rules";

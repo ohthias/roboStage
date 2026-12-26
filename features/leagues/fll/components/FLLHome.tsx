@@ -1,6 +1,6 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import {
   Activity,
   ArrowRight,
@@ -47,7 +47,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { getLatestNews } from "@/features/institutional/lib/news";
 
 /* ================================================================ DADOS */

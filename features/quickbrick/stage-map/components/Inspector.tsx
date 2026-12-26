@@ -24,19 +24,21 @@ import {
 } from "@/features/quickbrick/stage-map/lib/model";
 import type { ActionKind, AvatarStyle, Cue, Interp, MotionMode, Participant, ParticipantKind, RobotModel, Scene, SceneStatus, ScriptKind, SegmentCurve, TransitionKind } from "@/features/quickbrick/stage-map/lib/show-types";
 import { useStore } from "@/features/quickbrick/stage-map/hooks/store";
+import { ToolCheckbox, ToolSelectBox } from "@/components/kit";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const Sel = ({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) => (
   <label className="flex min-w-0 flex-col gap-0.5">
     <span className="truncate text-[10px] font-medium uppercase tracking-wide opacity-60">{label}</span>
-    <select className="select select-xs w-full" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+    <ToolSelectBox className="h-7 text-xs w-full" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
       {children}
-    </select>
+    </ToolSelectBox>
   </label>
 );
 
 const Check = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) => (
   <label className="flex cursor-pointer items-center gap-2 text-xs">
-    <input type="checkbox" className="checkbox checkbox-xs" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <ToolCheckbox size="xs" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     {label}
   </label>
 );
@@ -80,14 +82,14 @@ export default function Inspector() {
 function DeleteBtn({ onClick, label = "Excluir" }: { onClick: () => void | boolean | Promise<void | boolean>; label?: string }) {
   const { setSelection } = useStore();
   return (
-    <button
-      className="btn btn-ghost btn-xs text-error"
+    <ToolButton
+      variant="ghost" size="xs" className="text-error"
       onClick={async () => {
         if ((await onClick()) !== false) setSelection([]);
       }}
     >
       <Trash2 size={12} /> {label}
-    </button>
+    </ToolButton>
   );
 }
 
@@ -214,17 +216,17 @@ function ParticipantInspector({ id }: { id: string }) {
           <span className="text-right font-mono">{kfs.length}</span>
         </div>
         <div className="grid grid-cols-2 gap-1">
-          <button className="btn btn-xs" disabled={kfs.length < 2} onClick={() => st.patchKeyframes(sceneIndex, p.id, (k) => reverseKeyframes(k))}>
+          <ToolButton size="xs" disabled={kfs.length < 2} onClick={() => st.patchKeyframes(sceneIndex, p.id, (k) => reverseKeyframes(k))}>
             <Undo size={12} /> Inverter
-          </button>
-          <button className="btn btn-xs" disabled={!kfs.length} onClick={() => st.patchKeyframes(sceneIndex, p.id, (k) => mirrorKeyframes(k, cx))}>
+          </ToolButton>
+          <ToolButton size="xs" disabled={!kfs.length} onClick={() => st.patchKeyframes(sceneIndex, p.id, (k) => mirrorKeyframes(k, cx))}>
             <FlipHorizontal2 size={12} /> Espelhar
-          </button>
-          <button className="btn btn-xs" disabled={kfs.length < 2 || !p.motion.maxSpeed} onClick={() => st.patchKeyframes(sceneIndex, p.id, (k) => fitToSpeed(k, p.motion.maxSpeed))} title="Estica os tempos para não passar da velocidade máxima">
+          </ToolButton>
+          <ToolButton size="xs" disabled={kfs.length < 2 || !p.motion.maxSpeed} onClick={() => st.patchKeyframes(sceneIndex, p.id, (k) => fitToSpeed(k, p.motion.maxSpeed))} title="Estica os tempos para não passar da velocidade máxima">
             <Gauge size={12} /> Ajustar à vel.
-          </button>
-          <button
-            className="btn btn-xs"
+          </ToolButton>
+          <ToolButton
+            size="xs"
             onClick={() => {
               const t0 = Math.max(0, st.clock.time - sceneStart(doc, sceneIndex));
               const last = kfs[kfs.length - 1];
@@ -235,7 +237,7 @@ function ParticipantInspector({ id }: { id: string }) {
             title="Movimento circular (raio 400 mm) a partir do cursor"
           >
             ◯ Círculo
-          </button>
+          </ToolButton>
         </div>
         {others.length > 0 && (
           <div className="grid grid-cols-2 gap-1">
@@ -260,8 +262,8 @@ function ParticipantInspector({ id }: { id: string }) {
         {kfs.length > 0 && <DeleteBtn label="Limpar trajetória desta cena" onClick={() => st.patchKeyframes(sceneIndex, p.id, () => [])} />}
       </Section>
       <div className="flex gap-1 p-3">
-        <button
-          className="btn btn-xs flex-1"
+        <ToolButton
+          size="xs" className="flex-1"
           onClick={() => {
             const c = { ...p, id: uid("p-"), name: `${p.name} (cópia)`, code: `${p.code}′` };
             commit({ ...doc, participants: [...doc.participants, c], scenes: doc.scenes.map((s) => (s.tracks[p.id] ? { ...s, tracks: { ...s.tracks, [c.id]: { keyframes: cloneKeyframes(s.tracks[p.id].keyframes, 0, 300, 0) } } } : s)) });
@@ -269,7 +271,7 @@ function ParticipantInspector({ id }: { id: string }) {
           }}
         >
           <Copy size={12} /> Duplicar
-        </button>
+        </ToolButton>
         <DeleteBtn
           label="Remover"
           onClick={async () => {
@@ -355,8 +357,8 @@ function KeyframeInspector({ id, owner }: { id: string; owner: string }) {
             <span className={`font-mono ${p.motion.maxSpeed && span > 0 && segLen / span > p.motion.maxSpeed ? "text-error" : ""}`}>{span > 0 ? Math.round(segLen / span) : 0} mm/s</span>
           </div>
           {lines.length > 0 && (
-            <button
-              className="btn btn-xs"
+            <ToolButton
+              size="xs"
               onClick={() => {
                 const r = snapSegmentToTrack(kfs, id, lines);
                 if (r) st.patchKeyframes(si, owner, () => r);
@@ -364,14 +366,14 @@ function KeyframeInspector({ id, owner }: { id: string; owner: string }) {
               title="Refaz o trecho pelo caminho mais curto sobre a pista do palco"
             >
               <Route size={12} /> Seguir a pista entre os keyframes
-            </button>
+            </ToolButton>
           )}
         </Section>
       )}
       <div className="flex gap-1 p-3">
-        <button className="btn btn-xs" onClick={() => st.seekLocal(si, k.t)}>
+        <ToolButton size="xs" onClick={() => st.seekLocal(si, k.t)}>
           Ir para o instante
-        </button>
+        </ToolButton>
         <DeleteBtn onClick={() => st.patchKeyframes(si, owner, (ks) => ks.filter((x) => x.id !== id))} />
       </div>
     </div>
@@ -464,8 +466,8 @@ function ActionInspector({ id }: { id: string }) {
         <p className="text-[11px] opacity-60">Isto é planejamento: o código não é executado nem emulado aqui.</p>
       </Section>
       <div className="flex gap-1 p-3">
-        <button
-          className="btn btn-xs"
+        <ToolButton
+          size="xs"
           onClick={() => {
             const c = { ...a, id: uid("a-"), t: a.t + a.duration };
             st.patchScene(si, (s) => ({ ...s, actions: [...s.actions, c] }));
@@ -473,7 +475,7 @@ function ActionInspector({ id }: { id: string }) {
           }}
         >
           <Copy size={12} /> Duplicar
-        </button>
+        </ToolButton>
         <DeleteBtn onClick={() => st.patchScene(si, (s) => ({ ...s, actions: s.actions.filter((x) => x.id !== id) }))} />
       </div>
     </div>
@@ -567,7 +569,7 @@ function CueInspector({ id }: { id: string }) {
               .filter((y) => y.id !== c.id)
               .map((y) => (
                 <label key={y.id} className="flex items-center gap-1 text-xs">
-                  <input type="checkbox" className="checkbox checkbox-xs" checked={c.dependsOn.includes(y.id)} onChange={(e) => patch({ dependsOn: e.target.checked ? [...c.dependsOn, y.id] : c.dependsOn.filter((z) => z !== y.id) }, "commit")} />
+                  <ToolCheckbox size="xs" checked={c.dependsOn.includes(y.id)} onChange={(e) => patch({ dependsOn: e.target.checked ? [...c.dependsOn, y.id] : c.dependsOn.filter((z) => z !== y.id) }, "commit")} />
                   {y.code}
                 </label>
               ))}
@@ -755,13 +757,13 @@ export function SceneInspector() {
       <Section title="Luz e câmera da cena" defaultOpen={false}>
         <p className="text-[11px] opacity-60">Adiciona no instante do cursor ({local.toFixed(1)} s). Edite tempos na timeline.</p>
         {doc.stage.snapshot.lights.map((l) => (
-          <button key={l.id} className="btn btn-xs justify-start" onClick={() => patch({ lightKeys: [...s.lightKeys, newLightKey(l.id, local, l.intensity, l.color)] }, "commit")}>
+          <ToolButton key={l.id} size="xs" className="justify-start" onClick={() => patch({ lightKeys: [...s.lightKeys, newLightKey(l.id, local, l.intensity, l.color)] }, "commit")}>
             <Plus size={12} /> Keyframe de “{l.name}”
-          </button>
+          </ToolButton>
         ))}
-        <button className="btn btn-xs justify-start" onClick={() => patch({ cameraCuts: [...s.cameraCuts, newCameraCut(local, "audience")] }, "commit")}>
+        <ToolButton size="xs" className="justify-start" onClick={() => patch({ cameraCuts: [...s.cameraCuts, newCameraCut(local, "audience")] }, "commit")}>
           <Plus size={12} /> Corte de câmera
-        </button>
+        </ToolButton>
       </Section>
     </div>
   );
@@ -792,8 +794,8 @@ function ShowInspector() {
       <Section title="Os 4 recursos (OBR)" defaultOpen={false}>
         {doc.resources.map((r, i) => (
           <div key={r.id} className="grid grid-cols-[1fr_110px] gap-1">
-            <input className="input input-xs" placeholder={`Recurso ${i + 1}`} value={r.name} onFocus={checkpoint} onChange={(e) => live({ ...doc, resources: doc.resources.map((x) => (x.id === r.id ? { ...x, name: e.target.value } : x)) })} aria-label={`Recurso ${i + 1}`} />
-            <select className="select select-xs" value={r.participantId ?? ""} onChange={(e) => commit({ ...doc, resources: doc.resources.map((x) => (x.id === r.id ? { ...x, participantId: e.target.value || null } : x)) })} aria-label="Robô do recurso">
+            <ToolInput className="h-7 text-xs max-w-xs" placeholder={`Recurso ${i + 1}`} value={r.name} onFocus={checkpoint} onChange={(e) => live({ ...doc, resources: doc.resources.map((x) => (x.id === r.id ? { ...x, name: e.target.value } : x)) })} aria-label={`Recurso ${i + 1}`} />
+            <ToolSelectBox className="h-7 text-xs max-w-xs" value={r.participantId ?? ""} onChange={(e) => commit({ ...doc, resources: doc.resources.map((x) => (x.id === r.id ? { ...x, participantId: e.target.value || null } : x)) })} aria-label="Robô do recurso">
               <option value="">Robô…</option>
               {doc.participants
                 .filter((p) => p.kind.startsWith("robot"))
@@ -802,22 +804,22 @@ function ShowInspector() {
                     {p.name}
                   </option>
                 ))}
-            </select>
+            </ToolSelectBox>
           </div>
         ))}
       </Section>
       <Section title="Grupos de participantes" defaultOpen={false}>
         {doc.groups.map((g) => (
           <div key={g.id} className="flex gap-1">
-            <input className="input input-xs flex-1" value={g.name} onFocus={checkpoint} onChange={(e) => live({ ...doc, groups: doc.groups.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)) })} aria-label="Nome do grupo" />
-            <button className="btn btn-ghost btn-xs text-error" onClick={() => commit({ ...doc, groups: doc.groups.filter((x) => x.id !== g.id), participants: doc.participants.map((p) => (p.groupId === g.id ? { ...p, groupId: null } : p)) })} aria-label="Remover grupo">
+            <ToolInput className="h-7 text-xs flex-1" value={g.name} onFocus={checkpoint} onChange={(e) => live({ ...doc, groups: doc.groups.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)) })} aria-label="Nome do grupo" />
+            <ToolButton variant="ghost" size="xs" className="text-error" onClick={() => commit({ ...doc, groups: doc.groups.filter((x) => x.id !== g.id), participants: doc.participants.map((p) => (p.groupId === g.id ? { ...p, groupId: null } : p)) })} aria-label="Remover grupo">
               <Trash2 size={12} />
-            </button>
+            </ToolButton>
           </div>
         ))}
-        <button className="btn btn-xs" onClick={() => commit({ ...doc, groups: [...doc.groups, { id: uid("g-"), name: `Grupo ${doc.groups.length + 1}`, collapsed: false }] })}>
+        <ToolButton size="xs" onClick={() => commit({ ...doc, groups: [...doc.groups, { id: uid("g-"), name: `Grupo ${doc.groups.length + 1}`, collapsed: false }] })}>
           <Users size={12} /> Novo grupo
-        </button>
+        </ToolButton>
       </Section>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Minus, X } from "lucide-react";
-import { DataTable, Panel, ToolBadge, type Column } from "@/components/stage";
+import { DataTable, Panel, ToolBadge, type Column } from "@robostage/stageui";
 import type { MissionAttempt } from "@/features/leagues/fll/partiu-mesa/lib/types";
 
 interface LaunchHistoryProps {

@@ -1,16 +1,18 @@
 /**
  * Projetos integrados (sem dependência de servidor: usado pela UI e pelas actions).
  */
+import type { ToolTagTone } from "@/components/kit";
+
 
 export const PROJECT_STATUSES = ["planejamento", "ativo", "pausado", "concluido", "arquivado"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export const STATUS_META: Record<ProjectStatus, { label: string; tone: string }> = {
-  planejamento: { label: "Planejamento", tone: "badge-info" },
-  ativo: { label: "Ativo", tone: "badge-success" },
-  pausado: { label: "Pausado", tone: "badge-warning" },
-  concluido: { label: "Concluído", tone: "badge-neutral" },
-  arquivado: { label: "Arquivado", tone: "badge-ghost" },
+export const STATUS_META: Record<ProjectStatus, { label: string; tone: ToolTagTone }> = {
+  planejamento: { label: "Planejamento", tone: "info" },
+  ativo: { label: "Ativo", tone: "success" },
+  pausado: { label: "Pausado", tone: "warning" },
+  concluido: { label: "Concluído", tone: "neutral" },
+  arquivado: { label: "Arquivado", tone: "paper" },
 };
 
 /** Status que contam como "em andamento" na Bancada. */

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LinkPendingOverlay } from "@/components/stage/core/LinkPending";
-import Link from "@/components/stage/core/StageLink";
+import { LinkPendingOverlay } from "@robostage/stageui/core/LinkPending";
+import Link from "@robostage/stageui/core/StageLink";
 import { useParams, usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, Rocket } from "lucide-react";
 import { Show, UserAvatar } from "@clerk/nextjs";
@@ -19,8 +19,8 @@ import {
   navBadgeOf,
   navLinkClass,
   type NavRowItem,
-} from "@/components/stage";
-import { CompetitionLogo, hasCompetitionLogo } from "@/components/stage/icons/CompetitionLogo";
+} from "@robostage/stageui";
+import { CompetitionLogo, hasCompetitionLogo } from "@/features/leagues/shared/components/CompetitionLogo";
 import { ThemeController } from "@/components/providers/ThemeController";
 import {
   buildNavModel,
@@ -31,6 +31,7 @@ import {
   type NavGroup,
   type NavItem,
 } from "@/features/leagues/shared/lib/nav-model";
+import { IconButton } from "@robostage/stageui/tool/Tool";
 
 /*
   Navbar do site, na Stage UI.
@@ -39,7 +40,7 @@ import {
   uma lista de entradas `link` | `group` que serve aos dois layouts.
   - Desktop (lg+): links em pílula + `NavMenu` para cada grupo.
   - Celular: `Sheet` lateral com `NavDisclosure` por grupo.
-  As peças visuais são genéricas e moram em components/stage/layout/NavMenu.
+  As peças visuais são genéricas e moram em @robostage/stageui/layout/NavMenu.
 */
 
 const SHOWLIVE_URL = "https://showlive.robostage.com.br/entrar";
@@ -114,15 +115,13 @@ export function Navbar() {
         <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">
           {/* Marca + contexto */}
           <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
-            <button
-              type="button"
+            <IconButton
+              label="Abrir menu principal"
+              icon={<Menu className="size-5!" />}
               onClick={() => setDrawerOpenAt(pathname)}
-              aria-label="Abrir menu principal"
               aria-expanded={drawerOpen}
-              className="btn btn-square btn-ghost btn-sm lg:hidden"
-            >
-              <Menu size={20} />
-            </button>
+              className="lg:hidden"
+            />
 
             <Logo logoSize="lg" redirectIndex />
 

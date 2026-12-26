@@ -1,7 +1,7 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { Button } from "@/components/stage";
+import { Button } from "@robostage/stageui";
 
 /**
  * Imprime só os cartões das etapas.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
@@ -12,6 +12,7 @@ import { ConnectionsPanel } from "@/features/engrena/connections/components/conn
 import { CollaborationPanel } from "@/features/engrena/collaboration/components/collaboration-panel";
 import { EngrenaKicker } from "@/features/engrena/shared/components/ui";
 import { TrackVisit } from "@/features/engrena/shared/components/track-visit";
+import { ToolTag } from "@/components/kit";
 
 export default async function DecisionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -43,7 +44,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ id: s
         <EngrenaKicker>Registro de decisão</EngrenaKicker>
         <h1 className="mt-1 text-3xl font-black tracking-tight">{d.title}</h1>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-base-content/55">
-          <span className={`badge badge-sm ${DECISION_STATUS_META[d.status].tone}`}>{DECISION_STATUS_META[d.status].label}</span>
+          <ToolTag tone={DECISION_STATUS_META[d.status].tone}>{DECISION_STATUS_META[d.status].label}</ToolTag>
           {d.decidedOn && <span>{new Date(`${d.decidedOn}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</span>}
           {d.people.length > 0 && <span>· {d.people.map((p) => p.name ?? "?").join(", ")}</span>}
         </p>

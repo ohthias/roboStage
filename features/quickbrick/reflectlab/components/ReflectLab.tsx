@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3, Code2, Database, FlaskConical, Layers, Pause, Play, Plug, RotateCcw, ScanLine, SlidersHorizontal } from "lucide-react";
-import { InlineAlert, Panel, Segmented, ToolButton, ToolScope, ToolTabs, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToast, useToolConfirm } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { InlineAlert, Panel, Segmented, ToolButton, ToolScope, ToolTabs, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToast, useToolConfirm } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { BoardId, DataSource, DetectionMode, ReflectLabConfig } from "../types";
 import { BOARDS } from "../lib/boards";
 import { floorRects, routeSway } from "../lib/demo";
@@ -24,6 +24,7 @@ import { SensorCard } from "./SensorCard";
 import { SensorConfiguration } from "./SensorConfiguration";
 import { SerialConnectionPanel, type LinkHealth } from "./SerialConnectionPanel";
 import { SurfacesPanel } from "./SurfacesPanel";
+import { ToolSpinner } from "@/components/kit";
 
 const LiveReadingsChart = dynamic(() => import("./LiveReadingsChart"), {
   ssr: false,
@@ -39,7 +40,7 @@ export default function ReflectLab() {
     return (
       <div className="grid h-[480px] place-items-center rounded-xl border border-base-300 bg-base-100 text-[13px] text-base-content/55">
         <span className="flex items-center gap-2">
-          <span className="loading loading-spinner loading-sm" /> Carregando o ReflectLab…
+          <ToolSpinner /> Carregando o ReflectLab…
         </span>
       </div>
     );

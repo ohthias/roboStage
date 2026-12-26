@@ -40,7 +40,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 export const metadata = {
   title: "Engrena",

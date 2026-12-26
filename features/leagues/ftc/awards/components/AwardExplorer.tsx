@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { Crown, Info, RotateCcw, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 
-import { IconButton, InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolScope, cn, useToolConfirm } from "@/components/stage";
+import { IconButton, InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolScope, cn, useToolConfirm } from "@robostage/stageui";
 import {
   AWARD_CATEGORIES,
   CATEGORY_ORDER,

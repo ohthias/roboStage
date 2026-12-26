@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowDown, ArrowUpRight, BrainCircuit, FileCheck2, Printer, ScrollText } from "lucide-react";
 
-import { ButtonLink, Callout, Reveal, Section, SectionTitle, cn } from "@/components/stage";
+import { ButtonLink, Callout, Reveal, Section, SectionTitle, cn } from "@robostage/stageui";
 import ProvasExplorer from "@/features/leagues/obr/teorica/components/ProvasExplorer";
 import { TeoricaHero } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { ACERVO, ACERVO_TOTAL, TEORICA_LINKS, type NivelId } from "@/features/leagues/obr/teorica/lib/teorica";

@@ -5,6 +5,8 @@ import { EVENT_TYPES } from "@/features/stagebook/calendar/lib/constants";
 import { EmbedShell, EmbedSkeleton } from "./embed-shell";
 import { useEmbedData } from "./embed-data";
 import { EMBED_HREF } from "./embed-types";
+import { ToolTag } from "@/components/kit";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 // Mesmas cores do calendar-view.tsx.
 export const EVENT_TYPE_COLOR: Record<string, string> = {
@@ -84,14 +86,14 @@ export function CalendarEventEmbed({
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-base font-semibold leading-snug">{data.title}</h4>
-              <span
-                className="badge badge-sm border-0 text-white"
+              <ToolTag
+                className="text-white"
                 style={{ backgroundColor: color }}
               >
                 {typeLabel}
-              </span>
+              </ToolTag>
               {data.status && data.status !== "confirmado" && (
-                <span className="badge badge-ghost badge-sm capitalize">{data.status}</span>
+                <ToolBadge tone="paper" className="capitalize">{data.status}</ToolBadge>
               )}
             </div>
 

@@ -1,4 +1,4 @@
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { STATUS_META, type StoryStatus } from "../lib/story-rules";
 
 const statusTone: Record<StoryStatus, string> = {

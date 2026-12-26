@@ -1,6 +1,6 @@
 'use client';
-import { kit } from '@/components/stage/tool/kit-classes';
-import { ToolButton, ToolDialog } from '@/components/stage/tool/Tool';
+import { kit } from '@robostage/stageui/tool/kit-classes';
+import { ToolButton, ToolDialog, InlineAlert } from '@robostage/stageui/tool/Tool';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -14,7 +14,6 @@ import {
   Sparkles,
   Info,
   CheckCircle2,
-  AlertCircle,
   Terminal,
   RefreshCw,
 } from 'lucide-react';
@@ -413,10 +412,10 @@ VALUES (
               />
 
               {importError && (
-                <div className="alert alert-error text-xs py-2 px-3 rounded-xl flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <InlineAlert type="error">
+                  
                   <span>{importError}</span>
-                </div>
+                </InlineAlert>
               )}
 
               <div className="flex justify-end gap-2 pt-2">

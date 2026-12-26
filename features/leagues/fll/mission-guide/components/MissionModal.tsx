@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Target } from "lucide-react";
-import { Button, Callout, Chip, Modal, StickerTag } from "@/components/stage";
+import { Button, Callout, Chip, Modal, StickerTag } from "@robostage/stageui";
 import type { MissionGuideMission, MissionGuideRequirement } from "@/features/leagues/fll/mission-guide/lib/types";
 import { formatMissionType, formatPoints, getPointsDistribution } from "@/features/leagues/fll/mission-guide/lib/utils";
 

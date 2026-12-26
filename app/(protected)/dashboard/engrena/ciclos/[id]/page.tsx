@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Settings2 } from "lucide-react";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
@@ -13,6 +13,7 @@ import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon
 import { EmptyHint, EngrenaKicker, Widget, relativeDay } from "@/features/engrena/shared/components/ui";
 import { CollaborationPanel } from "@/features/engrena/collaboration/components/collaboration-panel";
 import { TrackVisit } from "@/features/engrena/shared/components/track-visit";
+import { ToolTag } from "@/components/kit";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
 
@@ -42,7 +43,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
           <h1 className="mt-1 text-3xl font-black tracking-tight">{cycle.name}</h1>
           {cycle.goal && <p className="mt-2 max-w-2xl text-sm text-base-content/70">{cycle.goal}</p>}
         </div>
-        <span className={`badge ${CYCLE_STATUS_META[cycle.status].tone}`}>{CYCLE_STATUS_META[cycle.status].label}</span>
+        <ToolTag tone={CYCLE_STATUS_META[cycle.status].tone}>{CYCLE_STATUS_META[cycle.status].label}</ToolTag>
       </header>
       <div className="max-w-xl">
         <CycleProgress cycle={cycle} />

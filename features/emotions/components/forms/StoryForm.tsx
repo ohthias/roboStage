@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { AlertCircle, ArrowRight, Check, ImageOff, Loader2, Lock, Send } from "lucide-react";
-import { Button, ButtonLink, Field, Input, MediaDropzone, Select, SwitchRow, cn } from "@/components/stage";
+import { Button, ButtonLink, Field, Input, MediaDropzone, Select, SwitchRow, cn } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { putToSignedUrl } from "@/lib/upload";
 import { confirmCoverUpload, removeCover, requestCoverUpload, saveStoryDraft, submitStory } from "../../actions/stories";
@@ -23,6 +23,7 @@ import {
 } from "../../lib/story-rules";
 import { toneVarOf } from "../Glyphs";
 import { StoryEditor } from "./StoryEditor";
+import { ToolCheckbox } from "@/components/kit";
 
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: Date } | { kind: "error"; message: string };
 
@@ -73,10 +74,9 @@ function Check2({
   return (
     <div>
       <label htmlFor={id} className={cn("flex cursor-pointer gap-3 rounded-tl-xl rounded-br-xl border p-4", error ? "border-error bg-error/5" : "border-base-300 bg-base-100")}>
-        <input
+        <ToolCheckbox
           id={id}
-          type="checkbox"
-          className="checkbox checkbox-primary mt-0.5 shrink-0"
+          className="mt-0.5 shrink-0"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           aria-invalid={Boolean(error)}
@@ -310,7 +310,7 @@ export function StoryForm({
               maxLength={STORY_LIMITS.title}
               placeholder="Ex.: O round em que o robô parou"
               aria-invalid={Boolean(errors.title)}
-              className="input-lg text-lg font-bold"
+              className="h-12 text-lg font-bold"
             />
           </Field>
         </div>

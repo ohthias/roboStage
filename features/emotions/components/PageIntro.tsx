@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Phone } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { SUPPORT_NOTE } from "../lib/content";
 import { Mark } from "./Glyphs";
 

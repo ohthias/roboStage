@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { ToastProvider as StageToastProvider, useToast as useStageToast } from "@/components/stage";
+import { ToastProvider as StageToastProvider, useToast as useStageToast } from "@robostage/stageui";
 
 /**
- * Avisos do RoboStage — agora os da Stage UI (`components/stage/core/Toasts`):
+ * Avisos do RoboStage — agora os da Stage UI (`@robostage/stageui/core/Toasts`):
  * tokens do tema, barra de tempo, pausa no hover/foco e movimento reduzido.
  *
  * Este arquivo é só um adaptador: mantém a API antiga

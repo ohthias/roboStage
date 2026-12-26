@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Lock, LockOpen, Minus, Plus, Wand2 } from "lucide-react";
-import { InlineAlert, ToolButton, ToolDialog, ToolSelect, ToolSwitch } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { InlineAlert, ToolButton, ToolDialog, ToolSelect, ToolSwitch } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import { connectGears, defaultOutput } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { PRESSURE_ANGLES, STANDARD_MODULES, fmt, fmtDeg, fmtRatio, gearDimensions, minWall } from "@/features/quickbrick/gear-simulator/lib/math";
 import { createGear, freeSpot } from "@/features/quickbrick/gear-simulator/lib/project";

@@ -42,16 +42,16 @@ import {
   Select,
   SwitchRow,
   Textarea,
-} from "@/components/stage/core/Form";
-import { StageImage, type MediaFrame } from "@/components/stage/core/Media";
+} from "@robostage/stageui/core/Form";
+import { StageImage, type MediaFrame } from "@robostage/stageui/core/Media";
 import {
   ImageGallery,
   MediaDropzone,
-} from "@/components/stage/core/MediaClient";
-import { Chip } from "@/components/stage/core/Tag";
-import { FactList } from "@/components/stage/core/Typography";
-import { DocCard } from "@/components/stage/platform/InfoCards";
-import { RobotCard } from "@/components/stage/platform/MoreCards";
+} from "@robostage/stageui/core/MediaClient";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { FactList } from "@robostage/stageui/core/Typography";
+import { DocCard } from "@robostage/stageui/platform/InfoCards";
+import { RobotCard } from "@robostage/stageui/platform/MoreCards";
 import {
   IconButton,
   InlineAlert,
@@ -64,7 +64,7 @@ import {
   ToolEmpty,
   ToolSwitch,
   ToolTabs,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { formatBytes } from "@/lib/format";
@@ -106,6 +106,7 @@ import {
   putToSignedUrl,
   toLocalInput,
 } from "./upload";
+import { ToolProgress, ToolSpinner } from "@/components/kit";
 
 type View = "3d" | "photo";
 type Focus =
@@ -834,8 +835,8 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               {studioProgress !== null && (
                 <div className="absolute inset-x-6 bottom-4 flex items-center gap-3 rounded-md border border-base-300 bg-base-100/90 px-3 py-2 text-xs font-semibold">
                   Enviando .io
-                  <progress
-                    className="progress progress-primary flex-1"
+                  <ToolProgress
+                    className="flex-1"
                     value={Math.round(studioProgress * 100)}
                     max={100}
                   />
@@ -1318,7 +1319,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               variant="danger"
               icon={
                 pending ? (
-                  <span className="loading loading-spinner loading-xs" />
+                  <ToolSpinner size="xs" />
                 ) : (
                   <Trash2 />
                 )
@@ -1442,7 +1443,7 @@ function VersionDetails({
             variant="primary"
             icon={
               saving ? (
-                <span className="loading loading-spinner loading-xs" />
+                <ToolSpinner size="xs" />
               ) : (
                 <Check />
               )
@@ -1487,7 +1488,6 @@ function VersionDetails({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
             placeholder={`Versão ${number}`}
-            className="input-sm"
           />
         </Field>
         <Field label="Data e hora">
@@ -1495,7 +1495,6 @@ function VersionDetails({
             type="datetime-local"
             value={takenAt}
             onChange={(e) => setTakenAt(e.target.value)}
-            className="input-sm"
           />
         </Field>
         <Field

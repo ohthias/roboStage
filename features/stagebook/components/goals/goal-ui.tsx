@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { CheckCircle2, Flag, Loader2 } from "lucide-react";
-import { ToolBadge, cn } from "@/components/stage";
+import { ToolBadge, cn } from "@robostage/stageui";
 import { resolveLabelColor } from "@/features/stagebook/lib/label-colors";
 import type { MilestoneCriterion, MilestoneDTO } from "@/features/stagebook/types/labels";
 import type { ActionResult } from "@/lib/action-result";
+import { ToolCheckbox } from "@/components/kit";
 
 /**
  * Peças das METAS (marcos com critérios), compartilhadas pela aba Marcos da
@@ -140,9 +141,8 @@ export function GoalCriteria({
             {pending === c.id ? (
               <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-base-content/50" />
             ) : (
-              <input
-                type="checkbox"
-                className="checkbox checkbox-success checkbox-xs mt-0.5 rounded"
+              <ToolCheckbox
+                size="xs" tone="success" className="mt-0.5"
                 checked={c.done}
                 disabled={disabled || pending !== null}
                 onChange={() => toggle(c)}

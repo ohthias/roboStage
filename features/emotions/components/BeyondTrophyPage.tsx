@@ -1,5 +1,5 @@
 import { ArrowRight, PenLine } from "lucide-react";
-import { ButtonLink, Reveal, cn } from "@/components/stage";
+import { ButtonLink, Reveal, cn } from "@robostage/stageui";
 import { BEYOND_QUOTE, BEYOND_TROPHY, eetHref } from "../lib/content";
 import type { PublicStoryCard } from "../types";
 import { Mark } from "./Glyphs";

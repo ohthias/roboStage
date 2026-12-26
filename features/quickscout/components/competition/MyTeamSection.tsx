@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { InfoTile, ToolEmpty } from "@/components/stage";
+import { InfoTile, ToolEmpty } from "@robostage/stageui";
 import { teamPath, officialTeamUrl } from "@/features/quickscout/lib/constants";
 import { int, num, pct } from "@/features/quickscout/lib/format";
 import { matchRoles, nextMatchFor, teamMatches } from "@/features/quickscout/lib/matches";

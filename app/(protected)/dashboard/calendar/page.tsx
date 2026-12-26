@@ -1,5 +1,5 @@
 import { categoriesOf, deadlinesInRange } from "@/features/stagebook/calendar/lib/planning.server";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { listEventsInRange } from "@/features/stagebook/calendar/actions";
 import { CalendarView } from "@/features/stagebook/calendar/components/calendar-view";
 import { listMyTeams } from "@/features/stagebook/actions/teams";

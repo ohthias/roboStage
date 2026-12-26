@@ -38,7 +38,7 @@ import {
   ToolbarSpacer,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 // Classes do kit ferramenta para os campos dentro das células da tabela.
 const kitField =
@@ -52,6 +52,7 @@ import {
   updateMissionValue,
   isSubMissionUnlocked,
 } from "@/features/scoring/lib/mission-scoring";
+import { ToolToggle } from "@/components/kit";
 
 interface MissionTableProps {
   missions: Mission[];
@@ -246,11 +247,11 @@ export const MissionTable: React.FC<MissionTableProps> = ({
   const getIconForType = (type: ColumnType) => {
     switch (type) {
       case "number":
-        return <Hash size={14} className="text-blue-500" />;
+        return <Hash size={14} className="text-info" />;
       case "select":
-        return <List size={14} className="text-purple-500" />;
+        return <List size={14} className="text-secondary" />;
       default:
-        return <Type size={14} className="text-slate-500" />;
+        return <Type size={14} className="text-base-content/50" />;
     }
   };
 
@@ -331,9 +332,8 @@ export const MissionTable: React.FC<MissionTableProps> = ({
     if (scoring.kind === "boolean") {
       return (
         <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            className="toggle toggle-sm toggle-success"
+          <ToolToggle
+            size="sm" tone="success"
             checked={mission.value === true}
             onChange={(e) =>
               handleValueChange(mission.id, "self", e.target.checked)
@@ -401,9 +401,8 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     if (scoring.kind === "boolean") {
       return (
-        <input aria-label={subLabel}
-          type="checkbox"
-          className="toggle toggle-xs toggle-success"
+        <ToolToggle aria-label={subLabel}
+          tone="success"
           disabled={!unlocked}
           checked={value === true}
           onChange={(e) =>

@@ -21,7 +21,7 @@ import {
   Sparkle,
   StickerTag,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   BookOpen,
   ClipboardCheck,

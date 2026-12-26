@@ -5,6 +5,8 @@ import {
   type LegacyType,
   isFEMission,
 } from "@/features/labtest/hooks/useCreateTest";
+import { ToolBadge, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolToggle } from "@/components/kit";
 
 export function LegacyMissionControls({
   mission,
@@ -50,9 +52,9 @@ export function LegacyMissionControls({
               </div>
             </div>
 
-            <span className="badge badge-neutral badge-sm">
+            <ToolBadge tone="neutral">
               {subMissions.length}
-            </span>
+            </ToolBadge>
           </div>
 
           <div className="divide-y divide-base-300">
@@ -133,11 +135,11 @@ function TypeControl({
   if (type[0] === "range") {
     const [, min, max] = type;
     return (
-      <input aria-label={label}
+      <ToolInput aria-label={label}
         type="number"
         min={min}
         max={max}
-        className="input input-bordered input-xs w-20"
+        className="h-7 text-xs w-20"
         value={value}
         onChange={(e) =>
           onChange(Math.min(max, Math.max(min, Number(e.target.value))))
@@ -150,9 +152,8 @@ function TypeControl({
 
   if (labels.length === 0) {
     return (
-      <input aria-label={label}
-        type="checkbox"
-        className="toggle toggle-sm toggle-primary"
+      <ToolToggle aria-label={label}
+        size="sm"
         checked={value === 1}
         onChange={(e) => onChange(e.target.checked ? 1 : 0)}
       />
@@ -160,8 +161,8 @@ function TypeControl({
   }
 
   return (
-    <select aria-label={label}
-      className="select select-bordered select-xs"
+    <ToolSelectBox aria-label={label}
+      className="h-7 text-xs max-w-xs"
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
     >
@@ -170,7 +171,7 @@ function TypeControl({
           {l}
         </option>
       ))}
-    </select>
+    </ToolSelectBox>
   );
 }
 
@@ -198,18 +199,17 @@ export function MissionBody({
             <span className="text-xs font-medium">{o.label}</span>
 
             {o.type === "toggle" ? (
-              <input aria-label={o.label}
-                type="checkbox"
-                className="toggle toggle-primary toggle-sm"
+              <ToolToggle aria-label={o.label}
+                size="sm"
                 checked={Boolean(value)}
                 onChange={(e) => onChange(e.target.checked ? 1 : 0)}
               />
             ) : (
-              <input aria-label={o.label}
+              <ToolInput aria-label={o.label}
                 type="number"
                 min={o.min ?? 0}
                 max={o.max}
-                className="input input-bordered input-sm w-24 bg-base-100 text-right"
+                className="w-24 text-right"
                 value={value ?? o.min ?? 0}
                 onChange={(e) => onChange(Number(e.target.value))}
               />

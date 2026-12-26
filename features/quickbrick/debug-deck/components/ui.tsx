@@ -2,7 +2,7 @@
 
 import { Bug, CircleHelp, CircleX, Info, MessageSquareText, OctagonX, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { SEVERITY_LABEL } from "../lib/severity";
 import type { Severity } from "../types";
 

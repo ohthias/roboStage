@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { Settings2 } from "lucide-react";
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
@@ -11,6 +11,7 @@ import { getBancadaData } from "@/features/engrena/overview/lib/bancada.server";
 import { BancadaGrid, ShiftBar } from "@/features/engrena/overview/components/bancada-view";
 import { BancadaCustomizer } from "@/features/engrena/overview/components/bancada-customizer";
 import { LeagueStations } from "@/features/engrena/overview/components/league-stations";
+import { toolButton } from "@/components/kit";
 
 export const metadata = {
   title: "Bancada · Engrena",
@@ -66,7 +67,7 @@ export default async function BancadaPage() {
               O que cada liga ativa no seu perfil libera: testes, calibração, caderno do robô e as ferramentas de arena. Quem só acompanha uma liga vê os protocolos de entrada.
             </p>
           </div>
-          <Link href="/dashboard/settings?tab=ligas" className="btn btn-sm btn-ghost gap-1.5 border border-base-300">
+          <Link href="/dashboard/settings?tab=ligas" className={toolButton({ className: "gap-1.5" })}>
             <Settings2 size={15} /> Gerenciar ligas
           </Link>
         </div>

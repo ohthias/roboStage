@@ -2,6 +2,8 @@
 
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import { CalendarDays, Clock3, List, Table2 } from "lucide-react";
+import { ToolTable } from "@/components/kit";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 type Column = { id: string; name: string; color: string | null };
 type Card = {
@@ -43,20 +45,20 @@ export function BoardAlternativeViews({
   if (mode === "table") {
     return (
       <div className="overflow-x-auto rounded-2xl border border-base-300 bg-base-100">
-        <table className="table">
+        <ToolTable>
           <thead><tr><th>Tarefa</th><th>Coluna</th><th>Prioridade</th><th>Prazo</th><th>Milestone</th></tr></thead>
           <tbody>
             {cards.map((card) => (
               <tr key={card.id} className="cursor-pointer hover:bg-base-200/60" onClick={() => onSelectCard(card.id)}>
                 <td className="max-w-xs truncate font-medium">{card.title}</td>
                 <td>{columnById.get(card.columnId)?.name ?? "Sem coluna"}</td>
-                <td><span className="badge badge-ghost">{card.priority}</span></td>
+                <td><ToolBadge tone="paper">{card.priority}</ToolBadge></td>
                 <td>{formatDate(card.dueAt)}</td>
                 <td>{card.milestoneId && milestoneById.get(card.milestoneId) ? <MilestoneChip milestone={{ ...milestoneById.get(card.milestoneId)!, color: milestoneById.get(card.milestoneId)!.color ?? null, dueAt: null }} showDate={false} size="xs" /> : "—"}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
         {cards.length === 0 && <p className="p-8 text-center text-sm text-base-content/45">Nenhum card no board.</p>}
       </div>
     );
@@ -101,7 +103,7 @@ export function BoardAlternativeViews({
           <List size={16} className="shrink-0 text-base-content/40" />
           <span className="min-w-0 flex-1 truncate font-medium">{card.title}</span>
           <span className="hidden text-xs text-base-content/50 sm:inline">{columnById.get(card.columnId)?.name}</span>
-          <span className="badge badge-ghost badge-sm">{card.priority}</span>
+          <ToolBadge tone="paper">{card.priority}</ToolBadge>
           <span className="text-xs text-base-content/50">{formatDate(card.dueAt)}</span>
         </button>
       ))}

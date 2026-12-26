@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
-import { A11Y_BOOT_SCRIPT, CONTRAST_STORAGE_KEY, MOTION_STORAGE_KEY } from "@/components/stage/core/a11y-prefs";
-import { nextIndex, rovingTabIndex } from "@/components/stage/core/keyboard";
+import { A11Y_BOOT_SCRIPT, CONTRAST_STORAGE_KEY, MOTION_STORAGE_KEY } from "@robostage/stageui/core/a11y-prefs";
+import { nextIndex, rovingTabIndex } from "@robostage/stageui/core/keyboard";
 import { GO_SHORTCUTS, findGoShortcut } from "@/features/stagebook/shell/lib/shortcuts";
 
 describe("setas em grupos (abas, rádios, menus)", () => {

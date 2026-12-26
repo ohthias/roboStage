@@ -1,9 +1,10 @@
 "use client";
 
-import { prefersReducedMotion } from "@/components/stage/core/Motion";
+import { prefersReducedMotion } from "@robostage/stageui/core/Motion";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { Gear, Sparkle } from "@/components/stage";
+import { Gear, Sparkle } from "@robostage/stageui";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /*
  * Partes interativas da página do Anatix (monitor ao vivo simulado e botões de
@@ -154,7 +155,7 @@ export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <button
+    <ToolButton
       type="button"
       onClick={async () => {
         try {
@@ -165,7 +166,7 @@ export function CopyButton({ text }: { text: string }) {
           /* sem permissão de área de transferência */
         }
       }}
-      className="btn btn-ghost btn-xs btn-square"
+      variant="ghost" size="xs" className="size-7 px-0"
       aria-label={copied ? "Copiado" : "Copiar comando"}
       title={copied ? "Copiado" : "Copiar"}
     >
@@ -174,7 +175,7 @@ export function CopyButton({ text }: { text: string }) {
       ) : (
         <Copy size={14} />
       )}
-    </button>
+    </ToolButton>
   );
 }
 

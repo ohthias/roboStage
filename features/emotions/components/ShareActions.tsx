@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 
 const subscribeNothing = () => () => {};

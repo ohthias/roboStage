@@ -1,6 +1,6 @@
 import { CalendarDays, type LucideIcon } from "lucide-react";
 
-import { NECTA, NewsCard as StageNewsCard, nectaKindOf } from "@/components/stage";
+import { NECTA, NewsCard as StageNewsCard, nectaKindOf } from "@robostage/stageui";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
 import { formatNewsDate, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 

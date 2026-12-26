@@ -1,3 +1,4 @@
+import { ToolProgress, ToolSpinner } from "@/components/kit";
 /**
  * Tela de carregamento do editor do ThinkLab.
  *
@@ -57,12 +58,12 @@ export function EditorLoader({ message = 'Carregando ThinkLab…' }: { message?:
           }}
         >
           <div className="flex flex-col items-center gap-4 rounded-box border border-base-300 bg-base-100 px-8 py-6 shadow-sm">
-            <span className="loading loading-spinner loading-lg text-primary" aria-hidden="true" />
+            <ToolSpinner size="lg" className="text-primary" aria-hidden="true" />
             <div className="text-center">
               <p className="text-sm font-medium">{message}</p>
               <p className="text-xs text-base-content/55 mt-1">Preparando o canvas, as camadas e as suas missões.</p>
             </div>
-            <progress className="progress progress-primary w-48" aria-hidden="true" />
+            <ToolProgress className="w-48" aria-hidden="true" />
           </div>
         </div>
 

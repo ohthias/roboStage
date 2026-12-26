@@ -13,7 +13,7 @@ import {
   ToolDialog,
   ToolEmpty,
   ToolInput,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { MilestoneSelector } from "@/features/stagebook/components/labels/milestone-selector";

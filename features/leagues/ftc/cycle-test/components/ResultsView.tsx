@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { BarChart3, FileJson, FileSpreadsheet, Gauge, Lightbulb, Printer, Repeat, ShieldCheck, Timer, Zap } from "lucide-react";
 
-import { InfoTile, Panel, SkeletonBlock, ToolBadge, ToolButton, ToolEmpty, cn } from "@/components/stage";
+import { InfoTile, Panel, SkeletonBlock, ToolBadge, ToolButton, ToolEmpty, cn } from "@robostage/stageui";
 
 import type { CycleSession } from "../types";
 import type { AttemptPatch } from "../lib/session";

@@ -6,7 +6,7 @@ import {
   Copy,
   ThumbsUp,
 } from 'lucide-react';
-import { Panel, ToolBadge, ToolButton } from '@/components/stage';
+import { Panel, ToolBadge, ToolButton } from '@robostage/stageui';
 import { CATEGORIES } from '@/features/empathy-map/lib/initialData';
 import { AnalysisData, EmpathyMap } from '@/features/empathy-map/types';
 import { generateHeuristicAnalysis } from '@/features/empathy-map/lib/analysisHeuristics';

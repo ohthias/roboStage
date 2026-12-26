@@ -1,4 +1,4 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CONVERSATIONS, eetHref, findEmotionTheme, type Conversation } from "../lib/content";
 import { EmotionsMark, toneVarOf } from "./Glyphs";

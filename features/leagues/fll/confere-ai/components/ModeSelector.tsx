@@ -1,7 +1,7 @@
 "use client";
 
 import { Calendar, ClipboardCheck, ListChecks, LucideIcon, Trophy } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { ConfereAIMode, ConfereAIModeId } from "@/features/leagues/fll/confere-ai/lib/types";
 
 const ICONS: Record<string, LucideIcon> = {

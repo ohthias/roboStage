@@ -22,13 +22,13 @@ import {
 import { useToast } from "@/components/providers/ToastContext";
 import { updatePreferences } from "@/features/stagebook/actions/preferences";
 import type { UserPreferences } from "@/features/stagebook/types/preferences";
-import { Segmented } from "@/components/stage/tool/Tool";
+import { Segmented, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 import {
   getPerfPreference,
   isLowPower,
   setPerfPreference,
   type PerfPreference,
-} from "@/components/stage/core/Perf";
+} from "@robostage/stageui/core/Perf";
 import {
   areShortcutsEnabled,
   getContrastPreference,
@@ -38,9 +38,10 @@ import {
   setShortcutsEnabled,
   type ContrastPreference,
   type MotionPreference,
-} from "@/components/stage/core/a11y-prefs";
+} from "@robostage/stageui/core/a11y-prefs";
 import { openShortcuts } from "@/features/stagebook/shell/lib/shortcuts";
 import { FieldRow, SettingsGroup, ToggleField } from "./settings-card";
+import { ToolToggle, toolButton } from "@/components/kit";
 
 /** Salva na hora (otimista, desfaz se o servidor recusar). */
 function usePreferences(initial: UserPreferences) {
@@ -189,9 +190,9 @@ function AccessibilityGroup() {
       title="Acessibilidade"
       description="Valem em todo o RoboStage, só neste navegador."
       action={
-        <button type="button" className="btn btn-outline btn-sm gap-2" onClick={openShortcuts}>
+        <ToolButton type="button" className="gap-2" onClick={openShortcuts}>
           <Keyboard size={14} aria-hidden="true" /> Ver atalhos de teclado
-        </button>
+        </ToolButton>
       }
     >
       <FieldRow title="Movimento" description="“Do sistema” segue a opção de reduzir movimento do seu aparelho.">
@@ -373,9 +374,9 @@ export function IntegrationsSection({
         title="ShowLive"
         badge={
           on && (
-            <span className="badge badge-success badge-soft badge-sm">
+            <ToolBadge tone="success">
               Ativo
-            </span>
+            </ToolBadge>
           )
         }
         description="Placar ao vivo, telão, mesas de arbitragem e avaliação por rubricas para os seus eventos. Usa a mesma conta do RoboStage."
@@ -413,15 +414,14 @@ export function IntegrationsSection({
                 href={showliveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-outline btn-sm gap-2"
+                className={toolButton({ className: "gap-2" })}
               >
                 Abrir <ExternalLink size={13} />
               </a>
             )}
 
-            <input
-              type="checkbox"
-              className="toggle toggle-primary"
+            <ToolToggle
+              size="sm"
               checked={on}
               disabled={isPending}
               aria-label="Ativar ShowLive"
@@ -447,9 +447,9 @@ export function IntegrationsSection({
             key={integration.id}
             title={integration.title}
             badge={
-              <span className="badge badge-warning badge-soft badge-sm">
+              <ToolBadge tone="warning">
                 Em breve
-              </span>
+              </ToolBadge>
             }
             description={integration.description}
           >
@@ -469,9 +469,8 @@ export function IntegrationsSection({
               </div>
 
               <div className="flex shrink-0 items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="toggle toggle-primary"
+                <ToolToggle
+                  size="sm"
                   checked={false}
                   disabled
                   aria-label={`${integration.title} ainda não disponível`}

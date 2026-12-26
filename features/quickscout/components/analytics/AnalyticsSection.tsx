@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { BarChart3, Table2 } from "lucide-react";
-import { DataTable, Segmented, SkeletonBlock, ToolEmpty, type Column } from "@/components/stage";
+import { DataTable, Segmented, SkeletonBlock, ToolEmpty, type Column } from "@robostage/stageui";
 import { int, num, pct, signed } from "@/features/quickscout/lib/format";
 import { RELIABILITY_LABEL } from "@/features/quickscout/lib/calculations/analytics";
 import type { TeamAnalytics } from "@/features/quickscout/lib/types";
 import { useHub } from "../competition/context";
 import { DerivedBadge, SectionLabel } from "../shared/Bits";
 import { RankBars } from "./LazyCharts";
+import { ToolSelectBox } from "@/components/kit";
 
 type Metric = "opr" | "autoOpr" | "teleopOpr" | "endgameOpr" | "npOpr" | "dpr" | "ccwm";
 const METRICS: { key: Metric; label: string; help: string }[] = [
@@ -86,13 +87,13 @@ export function AnalyticsSection() {
         <label className="sr-only" htmlFor="qs-metric">
           Indicador
         </label>
-        <select id="qs-metric" value={metric} onChange={(e) => setMetric(e.target.value as Metric)} className="select select-sm w-auto">
+        <ToolSelectBox id="qs-metric" value={metric} onChange={(e) => setMetric(e.target.value as Metric)} className="w-auto">
           {available.map((m) => (
             <option key={m.key} value={m.key}>
               {m.label}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
         <Segmented
           label="Visualização"
           value={view}

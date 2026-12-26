@@ -1,7 +1,7 @@
 "use client";
 import React, { useRef } from "react";
 import { X } from "lucide-react";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 interface BottomSheetMobileProps {
   open: boolean;

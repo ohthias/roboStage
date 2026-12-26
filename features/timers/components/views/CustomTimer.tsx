@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Minus, Pencil, Timer as TimerIcon } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { playSound } from "@/lib/audio";
 import { CompletionModal } from "@/features/timers/components/CompletionModal";
 import { ConfirmModal } from "@/features/timers/components/ConfirmModal";

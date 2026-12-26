@@ -7,15 +7,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, RotateCcw, Undo2 } from "lucide-react";
-import { InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolSwitch } from "@/components/stage/tool/Tool";
-import { FactList } from "@/components/stage/core/Typography";
+import { InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolSwitch } from "@robostage/stageui/tool/Tool";
+import { FactList } from "@robostage/stageui/core/Typography";
 import { useToast } from "@/components/providers/ToastContext";
 import { unwrapAction } from "@/lib/action-result";
 import { createTestExecution } from "@/features/labtest/actions/labtest";
 import { updateLabTestStatus } from "@/features/labtest/actions/create";
 import { useExecutionOperator } from "@/features/labtest/components/execution-operator";
 import { RULESETS, getRuleset } from "@/features/labtest/competitions/registry";
-import { Kbd } from "@/components/stage/core/Typography";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import { asNumber, fieldOptions, settingList } from "@/features/labtest/core/validation";
 import { parseProtocolRecord } from "@/features/labtest/protocols/runtime";
 import type {
@@ -51,6 +51,7 @@ import {
   blankMissions,
   typingTarget,
 } from "./ProtocolLive";
+import { ToolTextarea } from "@/components/kit";
 
 type Draft = {
   outcome: Outcome | null;
@@ -584,9 +585,9 @@ export default function ProtocolExecution({
               <label htmlFor="attempt-notes" className="mb-1 block text-sm font-medium text-base-content/80">
                 Observações
               </label>
-              <textarea
+              <ToolTextarea
                 id="attempt-notes"
-                className="textarea w-full"
+                className="w-full"
                 rows={3}
                 maxLength={1000}
                 placeholder="O que aconteceu, o que mudar na próxima…"

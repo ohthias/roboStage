@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowUpRight, Check, Scissors } from "lucide-react";
-import { cn, prefersReducedMotion, useReducedMotion } from "@/components/stage";
+import { cn, prefersReducedMotion, useReducedMotion } from "@robostage/stageui";
 import { CONVERSATIONS, eetHref, type Conversation } from "../lib/content";
 import { toneVarOf } from "./Glyphs";
 import "./faz-parte.css";

@@ -13,6 +13,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { withDemo } from "@/features/quickscout/lib/client/demo";
+import { ToolSpinner } from "@/components/kit";
 
 type Pending = { label: string; startedAt: number; from: string } | null;
 
@@ -122,7 +123,7 @@ export function NavigationLoader() {
             aria-live="polite"
             className="stage-paper flex max-w-xs items-center gap-3 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 px-5 py-4 shadow-xl"
           >
-            <span className="loading loading-spinner loading-md text-primary" aria-hidden />
+            <ToolSpinner size="md" className="text-primary" aria-hidden />
             <div>
               <p className="font-semibold">{state.label}</p>
               <p className="text-xs text-base-content/60">

@@ -14,7 +14,7 @@ import {
   ToolScope,
   ToolTabs,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import RubricSheet from "@/features/rubric/components/RubricSheet";
 import ArtisticaPrepSheet from "./ArtisticaPrepSheet";
 import ArtisticaScorePanel from "./ArtisticaScorePanel";

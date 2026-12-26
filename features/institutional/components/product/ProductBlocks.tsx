@@ -19,7 +19,7 @@ import {
   toneText,
   type CoverPattern,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  Blocos repetidos nas páginas de produto (LabTest, Stagebook,       */

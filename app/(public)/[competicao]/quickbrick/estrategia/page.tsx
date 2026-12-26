@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import QuickBrickCanvas from "@/features/quickbrick/estrategia/components/QuickBrickCanva";
-import CardMobileNotUse from "@/components/stage/platform/MobileNotUse";
+import CardMobileNotUse from "@/features/quickbrick/shared/components/MobileNotUse";
 import HeaderTool from "@/features/quickbrick/shared/components/HeaderTool";
 import { Brush } from "lucide-react";
 

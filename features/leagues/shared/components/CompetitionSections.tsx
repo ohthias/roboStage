@@ -1,11 +1,10 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, ArrowUpRight, Wrench, type LucideIcon } from "lucide-react";
 
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
+import RevealOnScroll from "@robostage/stageui/core/RevealOnScroll";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
-
-export const cornerBtn =
-  "rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { ButtonLink } from "@robostage/stageui/core/Button";
 
 /* ------------------------------------------------------------- ToolCard */
 
@@ -45,12 +44,12 @@ export function ToolCard({ tool, index }: { tool: ToolItem; index: number }) {
         {title}
         {status && (
           status === "Novo" ? (
-            <span className="badge badge-primary badge-xs font-mono font-normal">NOVO</span>
+            <ToolBadge tone="primary" className="h-4 px-1 text-[10px] font-mono font-normal">NOVO</ToolBadge>
           ) : (
-            <span className="badge badge-warning badge-outline badge-xs gap-1 font-normal">
+            <ToolBadge tone="warning" className="h-4 px-1 text-[10px] gap-1 font-normal">
               <Wrench size={10} />
               {status}
-            </span>
+            </ToolBadge>
           )
         )}
       </h3>
@@ -186,18 +185,16 @@ export function CtaBlock({
             <p className="mt-5 max-w-xl text-secondary-content/80">{text}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               {actions.map(({ label, href, variant }) => (
-                <Link
+                <ButtonLink
                   key={href}
                   href={href}
-                  className={
-                    variant === "ghost"
-                      ? "btn btn-ghost btn-lg text-secondary-content hover:bg-secondary-content/10"
-                      : `btn btn-${variant} btn-lg ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)] transition-all hover:-translate-y-0.5`
-                  }
+                  size="lg"
+                  tone={variant}
+                  className={variant === "ghost" ? "text-secondary-content hover:bg-secondary-content/10" : undefined}
+                  iconRight={variant === "ghost" ? <ArrowRight size={18} /> : undefined}
                 >
                   {label}
-                  {variant === "ghost" && <ArrowRight size={18} />}
-                </Link>
+                </ButtonLink>
               ))}
             </div>
           </div>

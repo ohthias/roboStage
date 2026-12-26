@@ -15,7 +15,7 @@ import {
   StickerTag,
   TextBlock,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import { NewsCard, categorySlug } from "@/features/institutional/components/news/NewsUI";
 import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";

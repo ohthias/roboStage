@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Check, ExternalLink, ImageOff, X } from "lucide-react";
-import { cn } from "@/components/stage";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { cn } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import {
   InlineAlert,
   Panel,
@@ -15,7 +15,7 @@ import {
   ToolInput,
   ToolSelect,
   ToolSwitch,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useToast } from "@/components/providers/ToastContext";
 import {
   confirmStoryRemoval,
@@ -41,6 +41,7 @@ import {
 import type { ModerationStoryDTO, StoryRequestDTO } from "../../types";
 import { StatusPill } from "../StatusPill";
 import { StoryBody } from "../StoryBody";
+import { ToolTextarea } from "@/components/kit";
 
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const fmt = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : "—");
@@ -226,11 +227,11 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
               </label>
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-base-content/70">Texto</span>
-                <textarea
+                <ToolTextarea
                   value={edit.body}
                   onChange={(e) => setEdit({ ...edit, body: e.target.value.slice(0, STORY_LIMITS.body) })}
                   rows={18}
-                  className="textarea w-full font-mono text-sm leading-6"
+                  className="w-full font-mono text-sm leading-6"
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -360,12 +361,12 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
             <p className="mt-2 text-xs text-base-content/50">O nome da conta não aparece no site. E-mails não são mostrados nem aqui.</p>
             <label className="mt-4 block space-y-1">
               <span className="text-xs font-semibold text-base-content/70">Nota interna</span>
-              <textarea
+              <ToolTextarea
                 value={note}
                 maxLength={STORY_LIMITS.moderatorNote}
                 onChange={(e) => setNote(e.target.value)}
                 rows={3}
-                className="textarea textarea-sm w-full"
+                className="w-full"
                 placeholder="Só a moderação vê."
               />
             </label>
@@ -469,14 +470,14 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
           </>
         }
       >
-        <textarea
+        <ToolTextarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={5}
           data-autofocus
           aria-label="Mensagem"
           aria-invalid={Boolean(dialogError)}
-          className="textarea w-full"
+          className="w-full"
           placeholder={dialog?.kind === "reject" ? "Ex.: O texto cita o nome completo de um colega. Pode trocar por um apelido?" : ""}
         />
         {dialogError && <p className="mt-1 text-xs font-semibold text-error">{dialogError}</p>}

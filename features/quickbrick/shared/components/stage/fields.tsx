@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ToolTextarea } from "@/components/kit";
+import { ToolInput } from "@robostage/stageui/tool/Tool";
 
 /** campo numérico que aceita digitação livre e só aplica valores válidos */
 export function NumField({
@@ -33,28 +35,26 @@ export function NumField({
   return (
     <label className={`flex min-w-0 flex-col gap-0.5 ${className}`}>
       <span className="truncate text-[10px] font-medium uppercase tracking-wide opacity-60">{label}</span>
-      <span className="input input-xs flex w-full items-center gap-1 px-1.5">
-        <input
-          type="number"
-          className="w-full min-w-0 grow"
-          value={text}
-          step={step}
-          min={min}
-          max={max}
-          aria-label={label}
-          onFocus={() => {
-            setDraft(fmt(value));
-            onFocus?.();
-          }}
-          onBlur={() => setDraft(null)}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            const v = parseFloat(e.target.value.replace(",", "."));
-            if (Number.isFinite(v)) onChange(Math.max(min ?? -Infinity, Math.min(max ?? Infinity, v)));
-          }}
-        />
-        {unit && <span className="shrink-0 text-[10px] opacity-50">{unit}</span>}
-      </span>
+      <ToolInput
+        className="h-7 px-1.5 text-xs"
+        suffix={unit}
+        type="number"
+        value={text}
+        step={step}
+        min={min}
+        max={max}
+        aria-label={label}
+        onFocus={() => {
+          setDraft(fmt(value));
+          onFocus?.();
+        }}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const v = parseFloat(e.target.value.replace(",", "."));
+          if (Number.isFinite(v)) onChange(Math.max(min ?? -Infinity, Math.min(max ?? Infinity, v)));
+        }}
+      />
     </label>
   );
 }
@@ -82,9 +82,9 @@ export function TextField({
     <label className={`flex flex-col gap-0.5 ${className}`}>
       <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">{label}</span>
       {multiline ? (
-        <textarea className="textarea textarea-xs w-full" rows={rows} value={value} placeholder={placeholder} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+        <ToolTextarea className="w-full text-xs" rows={rows} value={value} placeholder={placeholder} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} aria-label={label} />
       ) : (
-        <input className="input input-xs w-full" value={value} placeholder={placeholder} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+        <ToolInput className="h-7 text-xs w-full" value={value} placeholder={placeholder} onFocus={onFocus} onChange={(e) => onChange(e.target.value)} aria-label={label} />
       )}
     </label>
   );

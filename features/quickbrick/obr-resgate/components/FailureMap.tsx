@@ -20,7 +20,7 @@ import {
   ToolScope,
   ToolSelect,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import ArenaMap from "@/features/labtest/components/obr/ArenaMap";

@@ -2,7 +2,7 @@
 
 import { ArrowRight, Clock3, FileText, Lightbulb, Repeat2, Tag, TriangleAlert, CircleX, Boxes } from "lucide-react";
 import type { ReactNode } from "react";
-import { Panel, ToolBadge, ToolEmpty, cn } from "@/components/stage";
+import { Panel, ToolBadge, ToolEmpty, cn } from "@robostage/stageui";
 import { recurringProblems } from "../lib/analysis";
 import type { EventFilter } from "../lib/filter";
 import { CATEGORY_LABEL, getRule } from "../lib/rules";

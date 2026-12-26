@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import html2canvas from "html2canvas-pro";
 import { Image as ImageIcon, Plus, RotateCcw } from "lucide-react";
-import { ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToolConfirm } from "@/components/stage";
+import { ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToolConfirm } from "@robostage/stageui";
 import { getRiskLevel } from "@/features/quickbrick/matriz-risco/lib/constants";
 import MatrizRisco from "./MatrizRisco";
 import RiscoModal from "./MatrizModal";

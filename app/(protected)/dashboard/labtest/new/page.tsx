@@ -13,9 +13,9 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { InlineAlert, Panel, ToolBadge, ToolButton } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { FactList, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { InlineAlert, Panel, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { FactList, Highlight, Kbd } from "@robostage/stageui/core/Typography";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 import { useToast } from "@/components/providers/ToastContext";
 import {

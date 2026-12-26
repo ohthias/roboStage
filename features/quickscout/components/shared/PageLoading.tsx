@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SkeletonBlock, cn } from "@/components/stage";
+import { SkeletonBlock, cn } from "@robostage/stageui";
+import { ToolSpinner } from "@/components/kit";
 
 /**
  * Carregamento de página do QuickScout: esqueleto do layout + aviso claro do
@@ -18,7 +19,7 @@ export function PageLoading({ label, layout = "competition", className }: { labe
   return (
     <div className={cn("space-y-4", className)} aria-busy="true">
       <div role="status" aria-live="polite" className="stage-corner-sm flex items-center gap-3 border border-base-300 bg-base-200/60 px-4 py-3">
-        <span className="loading loading-spinner loading-sm text-primary" aria-hidden />
+        <ToolSpinner className="text-primary" aria-hidden />
         <div className="min-w-0">
           <p className="text-sm font-semibold">{label}</p>
           <p className="text-xs text-base-content/60">

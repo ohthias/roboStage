@@ -7,7 +7,7 @@ import { LABEL_PALETTE } from "@/features/stagebook/lib/label-colors";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { MilestoneChip, fmtMilestoneDate } from "./milestone-chip";
 import { usePopover } from "./use-popover";
-import { IconButton, ToolButton, ToolInput } from "@/components/stage";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui";
 
 import { unwrapAction } from "@/lib/action-result";
 /**

@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPinOff, Star } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { CALENDAR_LABEL, CALENDAR_ORDER } from "@/features/quickscout/lib/event-status";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
 import { dateRange } from "@/features/quickscout/lib/format";

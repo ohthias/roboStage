@@ -1,4 +1,4 @@
-import { PageHeader, PageShell, HeaderStat } from "@/components/stage";
+import { PageHeader, PageShell, HeaderStat } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { loadTrama } from "@/features/engrena/connections/lib/trama.server";
 import { TramaBody, TramaFiltersForm, ViewSwitch } from "@/features/engrena/connections/components/trama-view";

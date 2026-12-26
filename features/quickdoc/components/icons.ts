@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { DocCategory, DocIcon } from "@/features/quickdoc/types";
-import type { Tone } from "@/components/stage";
+import type { Tone } from "@robostage/stageui";
 
 export const DOC_ICONS: Record<DocIcon, LucideIcon> = {
   flask: FlaskConical,

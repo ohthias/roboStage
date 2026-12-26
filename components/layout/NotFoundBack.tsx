@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 
 /** "Voltar" só quando há página anterior neste site (senão o botão não faria nada). */
 export function BackButton({ size }: { size?: "sm" | "md" }) {

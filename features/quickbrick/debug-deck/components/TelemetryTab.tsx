@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ChartLine, FileUp, Link2, Link2Off, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { InlineAlert, Panel, PropertyRow, ToolButton, ToolEmpty, ToolSelect, cn } from "@/components/stage";
+import { InlineAlert, Panel, PropertyRow, ToolButton, ToolEmpty, ToolSelect, cn } from "@robostage/stageui";
 import { DEBUG_DECK_CONFIG } from "../lib/config";
 import { KIND_LABEL, KIND_ORDER } from "../lib/extract";
 import { telemetryFromTable } from "../lib/parsers";
@@ -12,6 +12,7 @@ import { alignTelemetry, chartRows, correlate, markers as findMarkers, seriesSta
 import { CLOCK_LABEL, formatSpan, formatTime } from "../lib/time";
 import type { Analysis, ParseResult, Telemetry, TelemetrySeries } from "../types";
 import { Mono, SERIES_COLORS, SERIES_DASH, SeverityIcon, fmtInt, fmtNum } from "./ui";
+import { ToolCheckbox } from "@/components/kit";
 
 type Source = "main" | "extra";
 
@@ -202,7 +203,7 @@ export default function TelemetryTab({
                       title={incompatible ? `Unidade diferente (${s.unit ?? "sem unidade"}). Desmarque as séries atuais para comparar.` : full3 ? "Máximo de 3 séries" : undefined}
                       className={cn("flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[12px] hover:bg-base-content/[0.04]", disabled && "cursor-not-allowed opacity-45")}
                     >
-                      <input type="checkbox" className="checkbox checkbox-xs checkbox-primary" checked={on} disabled={disabled} onChange={() => toggle(s)} />
+                      <ToolCheckbox size="xs" checked={on} disabled={disabled} onChange={() => toggle(s)} />
                       {on && (
                         <svg width="16" height="6" aria-hidden className="shrink-0">
                           <line x1="1" y1="3" x2="15" y2="3" stroke={SERIES_COLORS[idx]} strokeWidth="2" strokeDasharray={SERIES_DASH[idx]} strokeLinecap="round" />

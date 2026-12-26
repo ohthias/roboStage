@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
   $createParagraphNode,
@@ -20,7 +19,6 @@ import {
   Loader2,
   Search,
   Shapes,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
@@ -53,7 +51,7 @@ import { Network, Puzzle } from "lucide-react";
 import { ResourcePicker } from "@/features/engrena/connections/components/resource-picker";
 import { isResourceKind } from "@/features/engrena/shared/resources";
 import { DiagramIcon } from "@/features/quickbrick/notebook/components/diagram-icon";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { ToolDialog } from "@robostage/stageui/tool/Tool";
 
 export type OpenEmbedPickerPayload = {
   kind: EmbedKind;
@@ -312,17 +310,11 @@ function EmbedPickerDialog({
   };
 
   const Icon = config.icon;
-  const panelRef = useRef<HTMLDivElement>(null);
-  useDialogBehavior(true, onClose, panelRef);
 
-  return createPortal(
+  return (
+    <ToolDialog open size="md" onClose={onClose} title={config.title} icon={<Icon />} bodyClassName="p-0">
     <div
-      ref={panelRef}
-      tabIndex={-1}
-      className="no-print modal modal-open modal-bottom z-[100] sm:modal-middle"
-      role="dialog"
-      aria-modal="true"
-      aria-label={config.title}
+      className="flex max-h-[60vh] flex-col"
       onKeyDown={(e) => {
         // Só a busca comanda a lista: nos botões, Enter e setas são deles.
         if (!(e.target instanceof HTMLInputElement)) return;
@@ -338,19 +330,11 @@ function EmbedPickerDialog({
         }
       }}
     >
-      <div className="modal-box flex max-h-[80vh] max-w-lg flex-col p-0">
-        <div className="flex items-center gap-2 border-b border-base-200 px-4 py-3">
-          <Icon size={18} className="text-primary" />
-          <h2 className="flex-1 text-base font-semibold">{config.title}</h2>
-          <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="Fechar" onClick={onClose}>
-            <X size={16} />
-          </button>
-        </div>
-
         <label className="flex items-center gap-2 border-b border-base-200 px-4 py-2.5">
           <Search size={15} className="text-base-content/40" />
           <input
             autoFocus
+            data-autofocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={config.placeholder}
@@ -389,10 +373,8 @@ function EmbedPickerDialog({
             ))
           )}
         </div>
-      </div>
-      <button type="button" className="modal-backdrop" aria-label="Fechar" onClick={onClose} />
-    </div>,
-    document.body,
+    </div>
+    </ToolDialog>
   );
 }
 

@@ -3,8 +3,8 @@
 import { useId, useState } from "react";
 import { ChevronDown, Settings2, X } from "lucide-react";
 
-import { IconButton, Segmented, ToolInput, ToolSwitch, cn } from "@/components/stage";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, Segmented, ToolInput, ToolSwitch, cn } from "@robostage/stageui";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 
 import type { CycleConfig, CyclePrefs, TestMode, TestType } from "../types";
 import type { WakeLockState } from "../hooks/useWakeLock";

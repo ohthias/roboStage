@@ -20,7 +20,7 @@ import {
 } from "@/features/labtest/anatix/lib/analysis";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, AnatixPanel } from "./AnatixPanel";
-import { ToolSelect } from "@/components/stage/tool/Tool";
+import { ToolSelect } from "@robostage/stageui/tool/Tool";
 
 export function AnatixMaps({
   store,

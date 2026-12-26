@@ -1,6 +1,6 @@
 "use client";
-import { IconButton, Kbd, PropertyRow, ToolBadge, ToolInput, ToolScope, ToolSelect, cn } from "@/components/stage";
-import { ActionButton, IconToggle, PanelCard, Section, ToggleRow } from "@/components/stage/tool/panel-kit";
+import { IconButton, Kbd, PropertyRow, ToolBadge, ToolInput, ToolScope, ToolSelect, cn } from "@robostage/stageui";
+import { ActionButton, IconToggle, PanelCard, Section, ToggleRow } from "@robostage/stageui/tool/panel-kit";
 import React, {
   useState,
   useEffect,

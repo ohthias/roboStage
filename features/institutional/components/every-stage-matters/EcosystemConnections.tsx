@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
-import Link from "@/components/stage/core/StageLink";
-import { cn, toneFill, toneText, toneVar } from "@/components/stage";
+import Link from "@robostage/stageui/core/StageLink";
+import { cn, toneFill, toneText, toneVar } from "@robostage/stageui";
 import {
   ECOSYSTEM,
   STAGES,

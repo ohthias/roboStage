@@ -1,6 +1,9 @@
 "use client";
 
 import type { ImageEmbedSize } from "./embed-types";
+import { cn } from "@robostage/stageui/lib";
+import { toolGroup } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 const SIZES: { id: ImageEmbedSize; label: string; title: string }[] = [
   { id: "small", label: "P", title: "Imagem pequena" },
@@ -24,21 +27,19 @@ export function ImageSizeToggle({
   onChange: (size: ImageEmbedSize) => void;
 }) {
   return (
-    <div className="join mr-1" role="radiogroup" aria-label="Tamanho da imagem">
+    <div className={cn(toolGroup, "mr-1")} role="radiogroup" aria-label="Tamanho da imagem">
       {SIZES.map((size) => (
-        <button
+        <ToolButton
           key={size.id}
           type="button"
           role="radio"
           aria-checked={value === size.id}
           title={size.title}
           onClick={() => onChange(size.id)}
-          className={`btn join-item btn-xs h-6 min-h-6 w-6 px-0 text-[10px] ${
-            value === size.id ? "btn-active" : "btn-ghost"
-          }`}
+          variant={value === size.id ? "primary" : "ghost"} size="xs" className="h-6 w-6 px-0 text-[10px]"
         >
           {size.label}
-        </button>
+        </ToolButton>
       ))}
     </div>
   );

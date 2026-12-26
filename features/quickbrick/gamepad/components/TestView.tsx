@@ -1,6 +1,6 @@
 "use client";
 
-import { InlineAlert } from "@/components/stage";
+import { InlineAlert } from "@robostage/stageui";
 import type { PadFrame } from "../types";
 import { buttonOf, isStandard, stickOf } from "../lib/layout";
 import { ControllerSvg } from "./ControllerSvg";

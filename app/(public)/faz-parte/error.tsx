@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { Button, ButtonLink } from "@/components/stage";
+import { Button, ButtonLink } from "@robostage/stageui";
 
 /** Erro dentro do Faz Parte: mantém a navegação e oferece tentar de novo. */
 export default function EetError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {

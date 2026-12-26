@@ -4,7 +4,7 @@ import { Grid2X2 } from "lucide-react";
 import MatrizRiscoEditor from "@/features/quickbrick/matriz-risco/components/MatrizRiscoEditor";
 import { Risco } from "@/features/quickbrick/matriz-risco/types";
 import { INITIAL_RISCOS } from "@/features/quickbrick/matriz-risco/lib/constants";
-import CardMobileNotUse from "@/components/stage/platform/MobileNotUse";
+import CardMobileNotUse from "@/features/quickbrick/shared/components/MobileNotUse";
 import HeaderTool from "@/features/quickbrick/shared/components/HeaderTool";
 
 const STORAGE_KEY = "riscos";

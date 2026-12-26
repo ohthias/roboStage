@@ -1,7 +1,7 @@
 "use client";
 import { MissionsData } from "@/features/scoring/future-edition/types";
 import { useScoreCalculator } from "@/features/scoring/hooks/useScoreCalculator";
-import { InlineAlert, ScoreBar } from "@/components/stage";
+import { InlineAlert, ScoreBar } from "@robostage/stageui";
 import MissionCard from "./MissionCard";
 import PenaltyCard from "./PenaltyCard";
 

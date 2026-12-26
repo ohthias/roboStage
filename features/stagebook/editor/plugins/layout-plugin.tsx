@@ -36,6 +36,8 @@ import {
   LayoutContainerNode,
   registerLayoutTransforms,
 } from "../nodes/layout-nodes";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 
 /** Põe o cursor no bloco vizinho; imagem/embed (decorator) fica selecionado inteiro. */
 function selectSibling(node: LexicalNode, edge: "start" | "end") {
@@ -298,7 +300,7 @@ export function LayoutPlugin() {
 
   const top = info.rect.top - 40 < 8 ? info.rect.top + 6 : info.rect.top - 40;
   const btn = (active: boolean) =>
-    `btn btn-ghost btn-xs h-8 min-h-8 gap-1 px-2 font-normal ${active ? "bg-primary/15 text-primary" : ""}`;
+    toolButton({ variant: "ghost", active, className: "font-normal" });
 
   return createPortal(
     <div
@@ -345,9 +347,9 @@ export function LayoutPlugin() {
         <Plus size={15} /> Coluna
       </button>
       {info.itemKey && (
-        <button
+        <ToolButton
           type="button"
-          className="btn btn-ghost btn-xs btn-square h-8 min-h-8 w-8"
+          variant="ghost" size="xs" className="size-7 px-0 h-8 w-8"
           title="Remover esta coluna (o conteúdo vai para a vizinha)"
           aria-label="Remover esta coluna"
           onClick={() =>
@@ -358,7 +360,7 @@ export function LayoutPlugin() {
           }
         >
           <Minus size={15} />
-        </button>
+        </ToolButton>
       )}
       <span className="mx-1 h-5 w-px bg-base-300" />
       {LAYOUT_PRESETS[info.columns].map((p) => (
@@ -383,15 +385,7 @@ export function LayoutPlugin() {
       >
         <Rows3 size={15} /> Desfazer
       </button>
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs btn-square h-8 min-h-8 w-8 text-error hover:bg-error/10"
-        title="Excluir seção"
-        aria-label="Excluir seção"
-        onClick={() => act((c) => c.remove())}
-      >
-        <Trash2 size={15} />
-      </button>
+      <IconButton label="Excluir seção" icon={<Trash2 size={15} />} size="xs" className="h-8 w-8 text-error hover:bg-error/10" type="button" onClick={() => act((c) => c.remove())} />
     </div>,
     document.body,
   );

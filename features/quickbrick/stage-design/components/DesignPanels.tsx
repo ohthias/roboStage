@@ -27,6 +27,8 @@ import { LIBRARY_CATEGORIES, MATERIAL_LABEL, OBJECT_KIND_LABEL, OBJECT_LIBRARY, 
 import { objectSize, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { StageCheck } from "@/features/quickbrick/shared/lib/stage-core/verify";
 import type { Sel } from "@/features/quickbrick/stage-design/components/PlanEditor2D";
+import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolSelectBox } from "@/components/kit";
 
 type Edit = { spec: StageSpec; commit: (s: StageSpec) => void; live: (s: StageSpec) => void; checkpoint: () => void };
 
@@ -41,9 +43,9 @@ export function LibraryPanel({ armed, onArm, onAddCenter }: { armed: string | nu
     <div className="flex flex-col gap-2 p-3">
       <div className="flex flex-wrap gap-1">
         {cats.map((c) => (
-          <button key={c.id} className={`btn btn-xs ${cat === c.id ? "btn-primary" : "btn-ghost"}`} onClick={() => setCat(c.id)}>
+          <ToolButton key={c.id} variant="ghost" size="xs" active={cat === c.id} onClick={() => setCat(c.id)}>
             {c.label}
-          </button>
+          </ToolButton>
         ))}
       </div>
       <p className="text-[11px] opacity-60">Clique num item e depois no palco (Shift mantém a ferramenta). Duplo clique adiciona no centro.</p>
@@ -80,18 +82,14 @@ export function LayersPanel({ spec, commit, selection, setSelection }: Edit & { 
         return (
           <div key={l.id} className="rounded-lg border border-base-300">
             <div className="flex items-center gap-1 bg-base-200/60 px-2 py-1">
-              <input
-                className="input input-ghost input-xs h-6 flex-1 px-1 font-semibold"
+              <ToolInput
+                className="text-xs border-transparent bg-transparent h-6 flex-1 px-1 font-semibold"
                 value={l.name}
                 aria-label="Nome da camada"
                 onChange={(e) => commit({ ...spec, layers: spec.layers.map((x) => (x.id === l.id ? { ...x, name: e.target.value } : x)) })}
               />
-              <button className="btn btn-ghost btn-xs btn-square" title={l.visible ? "Ocultar camada" : "Mostrar camada"} onClick={() => commit({ ...spec, layers: spec.layers.map((x) => (x.id === l.id ? { ...x, visible: !x.visible } : x)) })}>
-                {l.visible ? <Eye size={12} /> : <EyeOff size={12} />}
-              </button>
-              <button className="btn btn-ghost btn-xs btn-square" title={l.locked ? "Desbloquear" : "Bloquear"} onClick={() => commit({ ...spec, layers: spec.layers.map((x) => (x.id === l.id ? { ...x, locked: !x.locked } : x)) })}>
-                {l.locked ? <Lock size={12} /> : <LockOpen size={12} />}
-              </button>
+              <IconButton label={l.visible ? "Ocultar camada" : "Mostrar camada"} icon={l.visible ? <Eye size={12} /> : <EyeOff size={12} />} size="xs" onClick={() => commit({ ...spec, layers: spec.layers.map((x) => (x.id === l.id ? { ...x, visible: !x.visible } : x)) })} />
+              <IconButton label={l.locked ? "Desbloquear" : "Bloquear"} icon={l.locked ? <Lock size={12} /> : <LockOpen size={12} />} size="xs" onClick={() => commit({ ...spec, layers: spec.layers.map((x) => (x.id === l.id ? { ...x, locked: !x.locked } : x)) })} />
             </div>
             <ul className="max-h-48 overflow-auto py-0.5">
               {objs.length === 0 && <li className="px-2 py-0.5 opacity-40">vazia</li>}
@@ -103,7 +101,7 @@ export function LayersPanel({ spec, commit, selection, setSelection }: Edit & { 
                   >
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ background: o.color }} />
                     <span className={`flex-1 truncate ${o.visible ? "" : "line-through opacity-50"}`}>{o.name}</span>
-                    {o.groupId && <span className="badge badge-ghost badge-xs">G{groups.indexOf(o.groupId) + 1}</span>}
+                    {o.groupId && <ToolBadge tone="paper" className="h-4 px-1 text-[10px]">G{groups.indexOf(o.groupId) + 1}</ToolBadge>}
                     {o.locked && <Lock size={10} className="opacity-50" />}
                   </button>
                 </li>
@@ -112,9 +110,9 @@ export function LayersPanel({ spec, commit, selection, setSelection }: Edit & { 
           </div>
         );
       })}
-      <button className="btn btn-ghost btn-xs" onClick={() => commit({ ...spec, layers: [...spec.layers, { id: uid("layer-"), name: `Camada ${spec.layers.length + 1}`, visible: true, locked: false }] })}>
+      <ToolButton variant="ghost" size="xs" onClick={() => commit({ ...spec, layers: [...spec.layers, { id: uid("layer-"), name: `Camada ${spec.layers.length + 1}`, visible: true, locked: false }] })}>
         <Plus size={12} /> Nova camada
-      </button>
+      </ToolButton>
       {(spec.startPositions.length > 0 || spec.lights.length > 0) && (
         <div className="mt-1 rounded-lg border border-base-300 p-1">
           {spec.startPositions.map((s) => (
@@ -184,44 +182,44 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
             <ColorField label="Cor" value={o.color} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { color: v })} />
             <label className="flex flex-col gap-0.5">
               <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">Material</span>
-              <select className="select select-xs" value={o.material} onChange={(e) => patchObj(o.id, { material: e.target.value as MaterialKind }, "commit")}>
+              <ToolSelectBox className="h-7 text-xs max-w-xs" value={o.material} onChange={(e) => patchObj(o.id, { material: e.target.value as MaterialKind }, "commit")}>
                 {MATERIALS.map((m) => (
                   <option key={m} value={m}>
                     {MATERIAL_LABEL[m]}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </label>
             <label className="flex flex-col gap-0.5">
               <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">Textura</span>
-              <select className="select select-xs" value={o.texture} onChange={(e) => patchObj(o.id, { texture: e.target.value as TextureKind }, "commit")}>
+              <ToolSelectBox className="h-7 text-xs max-w-xs" value={o.texture} onChange={(e) => patchObj(o.id, { texture: e.target.value as TextureKind }, "commit")}>
                 {TEXTURES.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </label>
           </div>
         </Section>
         <Section title="Comportamento" defaultOpen={false}>
           <label className="flex flex-col gap-0.5">
             <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">Camada</span>
-            <select className="select select-xs" value={o.layerId} onChange={(e) => patchObj(o.id, { layerId: e.target.value }, "commit")}>
+            <ToolSelectBox className="h-7 text-xs max-w-xs" value={o.layerId} onChange={(e) => patchObj(o.id, { layerId: e.target.value }, "commit")}>
               {spec.layers.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
           <label className="flex flex-col gap-0.5">
             <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">Volume de colisão</span>
-            <select className="select select-xs" value={o.collision} onChange={(e) => patchObj(o.id, { collision: e.target.value as StageObject["collision"] }, "commit")}>
+            <ToolSelectBox className="h-7 text-xs max-w-xs" value={o.collision} onChange={(e) => patchObj(o.id, { collision: e.target.value as StageObject["collision"] }, "commit")}>
               <option value="box">Caixa (retângulo orientado)</option>
               <option value="cylinder">Cilindro</option>
               <option value="none">Nenhum</option>
-            </select>
+            </ToolSelectBox>
           </label>
           {(
             [
@@ -232,7 +230,7 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
             ] as [keyof StageObject, string][]
           ).map(([k, label]) => (
             <label key={k} className="flex cursor-pointer items-center gap-2 text-xs">
-              <input type="checkbox" className="checkbox checkbox-xs" checked={!!o[k]} onChange={(e) => patchObj(o.id, { [k]: e.target.checked }, "commit")} />
+              <ToolCheckbox size="xs" checked={!!o[k]} onChange={(e) => patchObj(o.id, { [k]: e.target.checked }, "commit")} />
               {label}
             </label>
           ))}
@@ -288,11 +286,11 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
           <TextField label="Rótulo" value={s.label} onFocus={checkpoint} onChange={(v) => patch({ label: v })} />
           <label className="flex flex-col gap-0.5">
             <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">Para</span>
-            <select className="select select-xs" value={s.kind} onChange={(e) => commit({ ...spec, startPositions: spec.startPositions.map((x) => (x.id === s.id ? { ...x, kind: e.target.value as typeof s.kind } : x)) })}>
+            <ToolSelectBox className="h-7 text-xs max-w-xs" value={s.kind} onChange={(e) => commit({ ...spec, startPositions: spec.startPositions.map((x) => (x.id === s.id ? { ...x, kind: e.target.value as typeof s.kind } : x)) })}>
               <option value="robot">Robô</option>
               <option value="actor">Ator</option>
               <option value="object">Objeto</option>
-            </select>
+            </ToolSelectBox>
           </label>
           <div className="grid grid-cols-2 gap-1.5">
             <NumField label="X" unit="mm" value={s.x} onFocus={checkpoint} onChange={(v) => patch({ x: v })} />
@@ -317,12 +315,12 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
           <TextField label="Nome" value={l.name} onFocus={checkpoint} onChange={(v) => patch({ name: v })} />
           <label className="flex flex-col gap-0.5">
             <span className="text-[10px] font-medium uppercase tracking-wide opacity-60">Tipo</span>
-            <select className="select select-xs" value={l.kind} onChange={(e) => commit({ ...spec, lights: spec.lights.map((x) => (x.id === l.id ? { ...x, kind: e.target.value as LightKind } : x)) })}>
+            <ToolSelectBox className="h-7 text-xs max-w-xs" value={l.kind} onChange={(e) => commit({ ...spec, lights: spec.lights.map((x) => (x.id === l.id ? { ...x, kind: e.target.value as LightKind } : x)) })}>
               <option value="ambient">Ambiente</option>
               <option value="directional">Direcional</option>
               <option value="spot">Refletor (spot)</option>
               <option value="point">Pontual</option>
-            </select>
+            </ToolSelectBox>
           </label>
           <div className="grid grid-cols-3 gap-1.5">
             <ColorField label="Cor" value={l.color} onFocus={checkpoint} onChange={(v) => patch({ color: v })} />
@@ -344,13 +342,13 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
                 </div>
               )}
               <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" className="checkbox checkbox-xs" checked={l.castShadow} onChange={(e) => commit({ ...spec, lights: spec.lights.map((x) => (x.id === l.id ? { ...x, castShadow: e.target.checked } : x)) })} />
+                <ToolCheckbox size="xs" checked={l.castShadow} onChange={(e) => commit({ ...spec, lights: spec.lights.map((x) => (x.id === l.id ? { ...x, castShadow: e.target.checked } : x)) })} />
                 Projeta sombras
               </label>
             </>
           )}
           <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" className="checkbox checkbox-xs" checked={l.visible} onChange={(e) => commit({ ...spec, lights: spec.lights.map((x) => (x.id === l.id ? { ...x, visible: e.target.checked } : x)) })} />
+            <ToolCheckbox size="xs" checked={l.visible} onChange={(e) => commit({ ...spec, lights: spec.lights.map((x) => (x.id === l.id ? { ...x, visible: e.target.checked } : x)) })} />
             Ligada
           </label>
         </Section>
@@ -373,7 +371,7 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
         </div>
         <p className="text-[11px] opacity-60">Palco oficial OBR Artística: 2700 × 2700 mm com fita preta de 50 mm.</p>
         <label className="flex items-center gap-2 text-xs">
-          <input type="checkbox" className="checkbox checkbox-xs" checked={spec.trackVisible} onChange={(e) => commit({ ...spec, trackVisible: e.target.checked })} />
+          <ToolCheckbox size="xs" checked={spec.trackVisible} onChange={(e) => commit({ ...spec, trackVisible: e.target.checked })} />
           Mostrar pista de seguidor de linha
         </label>
         <TextField label="Observações do palco" multiline rows={4} value={spec.notes} onFocus={checkpoint} onChange={(v) => live({ ...spec, notes: v })} />
@@ -381,10 +379,8 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
       <Section title="Câmeras salvas" defaultOpen={false}>
         {spec.cameras.map((c) => (
           <div key={c.id} className="flex items-center gap-1">
-            <input className="input input-xs flex-1" value={c.name} aria-label="Nome da câmera" onFocus={checkpoint} onChange={(e) => live({ ...spec, cameras: spec.cameras.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)) })} />
-            <button className="btn btn-ghost btn-xs btn-square text-error" onClick={() => commit({ ...spec, cameras: spec.cameras.filter((x) => x.id !== c.id) })} aria-label="Remover câmera">
-              <Trash2 size={12} />
-            </button>
+            <ToolInput className="h-7 text-xs flex-1" value={c.name} aria-label="Nome da câmera" onFocus={checkpoint} onChange={(e) => live({ ...spec, cameras: spec.cameras.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)) })} />
+            <IconButton label="Remover câmera" icon={<Trash2 size={12} />} size="xs" className="text-error" onClick={() => commit({ ...spec, cameras: spec.cameras.filter((x) => x.id !== c.id) })} />
           </div>
         ))}
         <p className="text-[11px] opacity-60">Use o botão de salvar câmera na barra do visualizador 3D.</p>
@@ -396,12 +392,12 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
 function ActionsRow({ onDuplicate, onDelete }: { onDuplicate: () => void; onDelete: () => void }) {
   return (
     <div className="flex gap-1 p-3">
-      <button className="btn btn-xs flex-1" onClick={onDuplicate}>
+      <ToolButton size="xs" className="flex-1" onClick={onDuplicate}>
         <Copy size={12} /> Duplicar (Ctrl+D)
-      </button>
-      <button className="btn btn-xs btn-ghost text-error" onClick={onDelete}>
+      </ToolButton>
+      <ToolButton variant="ghost" size="xs" className="text-error" onClick={onDelete}>
         <Trash2 size={12} /> Excluir
-      </button>
+      </ToolButton>
     </div>
   );
 }
@@ -435,35 +431,35 @@ function MultiPanel(p: Edit & { selection: Sel[]; onDuplicate: () => void; onDel
           <>
             <div className="text-[10px] font-medium uppercase opacity-60">Alinhar</div>
             <div className="grid grid-cols-6 gap-1">
-              <button className="btn btn-xs" title="Esquerda" onClick={() => align((o, b) => ({ x: b.minX + (o.w * o.scale) / 2 }))}>
+              <ToolButton size="xs" title="Esquerda" onClick={() => align((o, b) => ({ x: b.minX + (o.w * o.scale) / 2 }))}>
                 <AlignStartVertical size={12} />
-              </button>
-              <button className="btn btn-xs" title="Centro horizontal" onClick={() => align((_, b) => ({ x: (b.minX + b.maxX) / 2 }))}>
+              </ToolButton>
+              <ToolButton size="xs" title="Centro horizontal" onClick={() => align((_, b) => ({ x: (b.minX + b.maxX) / 2 }))}>
                 <AlignCenterVertical size={12} />
-              </button>
-              <button className="btn btn-xs" title="Direita" onClick={() => align((o, b) => ({ x: b.maxX - (o.w * o.scale) / 2 }))}>
+              </ToolButton>
+              <ToolButton size="xs" title="Direita" onClick={() => align((o, b) => ({ x: b.maxX - (o.w * o.scale) / 2 }))}>
                 <AlignEndVertical size={12} />
-              </button>
-              <button className="btn btn-xs" title="Fundo" onClick={() => align((o, b) => ({ y: b.minY + (o.d * o.scale) / 2 }))}>
+              </ToolButton>
+              <ToolButton size="xs" title="Fundo" onClick={() => align((o, b) => ({ y: b.minY + (o.d * o.scale) / 2 }))}>
                 <AlignStartHorizontal size={12} />
-              </button>
-              <button className="btn btn-xs" title="Centro vertical" onClick={() => align((_, b) => ({ y: (b.minY + b.maxY) / 2 }))}>
+              </ToolButton>
+              <ToolButton size="xs" title="Centro vertical" onClick={() => align((_, b) => ({ y: (b.minY + b.maxY) / 2 }))}>
                 <AlignCenterHorizontal size={12} />
-              </button>
-              <button className="btn btn-xs" title="Frente" onClick={() => align((o, b) => ({ y: b.maxY - (o.d * o.scale) / 2 }))}>
+              </ToolButton>
+              <ToolButton size="xs" title="Frente" onClick={() => align((o, b) => ({ y: b.maxY - (o.d * o.scale) / 2 }))}>
                 <AlignEndHorizontal size={12} />
-              </button>
+              </ToolButton>
             </div>
             <div className="grid grid-cols-2 gap-1">
-              <button className="btn btn-xs" onClick={() => distribute("x")} disabled={objs.length < 3}>
+              <ToolButton size="xs" onClick={() => distribute("x")} disabled={objs.length < 3}>
                 Distribuir na largura
-              </button>
-              <button className="btn btn-xs" onClick={() => distribute("y")} disabled={objs.length < 3}>
+              </ToolButton>
+              <ToolButton size="xs" onClick={() => distribute("y")} disabled={objs.length < 3}>
                 Distribuir na profund.
-              </button>
+              </ToolButton>
             </div>
-            <button
-              className="btn btn-xs"
+            <ToolButton
+              size="xs"
               onClick={() => {
                 const gid = grouped ? null : uid("grp-");
                 const ids = new Set(objs.map((o) => o.id));
@@ -471,7 +467,7 @@ function MultiPanel(p: Edit & { selection: Sel[]; onDuplicate: () => void; onDel
               }}
             >
               {grouped ? <Ungroup size={12} /> : <Group size={12} />} {grouped ? "Desagrupar" : "Agrupar (Ctrl+G)"}
-            </button>
+            </ToolButton>
           </>
         )}
       </Section>

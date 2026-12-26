@@ -14,6 +14,7 @@ import {
   PopoverSection,
 } from "./embed-layout";
 import { THUMB_HEIGHT_CLASS, normalizeHeight } from "./embed-options";
+import { ToolToggle } from "@/components/kit";
 
 export function ThinkLabEmbed({
   refId,
@@ -45,9 +46,8 @@ export function ThinkLabEmbed({
       <PopoverSection title="Detalhes">
         <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
           Mostrar nome e descrição
-          <input
-            type="checkbox"
-            className="toggle toggle-sm toggle-primary"
+          <ToolToggle
+            size="sm"
             checked={showDetails}
             onChange={(e) => onOptionsChange({ ...options, showDetails: e.target.checked })}
           />

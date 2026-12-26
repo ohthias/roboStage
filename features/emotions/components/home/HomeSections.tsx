@@ -1,6 +1,6 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, ArrowUpRight, PenLine } from "lucide-react";
-import { ButtonLink, Reveal, cn } from "@/components/stage";
+import { ButtonLink, Reveal, cn } from "@robostage/stageui";
 import {
   BEYOND_QUOTE,
   EET_CENTRAL_MESSAGE,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PenLine } from "lucide-react";
-import { ButtonLink } from "@/components/stage";
+import { ButtonLink } from "@robostage/stageui";
 import { PageIntro } from "@/features/emotions/components/PageIntro";
 import { StoriesIndex, ThemeFilter } from "@/features/emotions/components/StoriesIndex";
 import { STORIES_INTRO, eetHref, isStoryTheme, storyTheme } from "@/features/emotions/lib/content";

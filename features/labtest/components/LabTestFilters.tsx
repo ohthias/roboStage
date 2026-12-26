@@ -14,8 +14,8 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { Segmented, ToolButton, ToolInput, ToolSwitch } from "@/components/stage/tool/Tool";
-import { Kbd } from "@/components/stage/core/Typography";
+import { Segmented, ToolButton, ToolInput, ToolSwitch } from "@robostage/stageui/tool/Tool";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { MODE_META, STATUS_META } from "@/features/labtest/lib/catalog";
 import { LABTEST_MODES } from "@/features/labtest/modes";

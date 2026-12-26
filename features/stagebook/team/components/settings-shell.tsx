@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
+import { cn } from "@robostage/stageui/lib";
 
 /** Cabeçalho comum das telas "Gerenciar equipe": trilha de navegação + abas Geral/Avançado. */
 export function SettingsShell({
@@ -31,8 +32,11 @@ export function SettingsShell({
         </ul>
       </div>
       <h1 className="text-xl font-bold">Gerenciar equipe</h1>
-      <nav aria-label="Seções da equipe" className="tabs tabs-border mb-6 mt-3">
-        <Link href={base} aria-current={active === "geral" ? "page" : undefined} className={`tab ${active === "geral" ? "tab-active font-semibold" : ""}`}>
+      <nav aria-label="Seções da equipe" className="mb-6 mt-3 flex gap-4 border-b border-base-300">
+        <Link href={base} aria-current={active === "geral" ? "page" : undefined} className={cn(
+            "-mb-px inline-flex h-9 items-center border-b-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+            active === "geral" ? "border-primary text-base-content" : "border-transparent text-base-content/55 hover:text-base-content",
+          )}>
           Geral
         </Link>
       </nav>

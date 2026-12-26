@@ -35,6 +35,8 @@ import { createTestExecution } from "@/features/labtest/actions/labtest";
 import { useExecutionOperator } from "@/features/labtest/components/execution-operator";
 import { updateLabTestStatus } from "@/features/labtest/actions/create";
 import { LabTestModels } from "../LabTestModels";
+import { ToolSpinner, ToolTag, ToolTextarea } from "@/components/kit";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 
 const ROUND_SECONDS = 150;
 const DISCS = 6;
@@ -313,7 +315,7 @@ export default function FllRoundExecution({
   if (!catalog) {
     return (
       <div className="flex items-center justify-center rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-10">
-        <span className="loading loading-spinner" />
+        <ToolSpinner size="md" />
       </div>
     );
   }
@@ -362,34 +364,26 @@ export default function FllRoundExecution({
           </div>
 
           <div className="ml-auto flex gap-2">
-            <button
+            <ToolButton
               type="button"
               onClick={toggleTimer}
               disabled={finished}
-              className="btn btn-primary btn-sm rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none"
+              variant="primary"
             >
               {ticking ? <Pause className="size-4" /> : <Play className="size-4" />}
               {ticking ? "Pausar" : finished ? "Fim" : elapsed > 0 ? "Continuar" : "Iniciar"}
-            </button>
-            <button
-              type="button"
-              onClick={resetTimer}
-              className="btn btn-ghost btn-sm btn-square"
-              aria-label="Zerar cronômetro"
-              title="Zerar cronômetro"
-            >
-              <TimerReset className="size-4" />
-            </button>
-            <button
+            </ToolButton>
+            <IconButton label="Zerar cronômetro" icon={<TimerReset className="size-4" />} type="button" onClick={resetTimer} />
+            <ToolButton
               type="button"
               onClick={resetScore}
               disabled={finished}
-              className="btn btn-ghost btn-sm btn-square"
+              variant="ghost" className="size-8 px-0"
               aria-label="Limpar pontuação"
               title={finished ? "Tempo esgotado: zere o cronômetro para refazer o round" : "Limpar pontuação"}
             >
               <RotateCcw className="size-4" />
-            </button>
+            </ToolButton>
           </div>
         </div>
         <div className="mt-3 h-1 overflow-hidden rounded-full bg-base-300">
@@ -430,17 +424,15 @@ export default function FllRoundExecution({
                 return (
                   <div key={mission.id} className="relative">
                     {mark && (
-                      <span
-                        className={`badge badge-sm absolute right-4 top-4 z-10 gap-1 font-mono ${
-                          mark.afterTime ? "badge-warning" : "badge-ghost"
-                        }`}
+                      <ToolTag
+                        tone={mark.afterTime ? "warning" : "paper"} className="absolute right-4 top-4 z-10 gap-1 font-mono"
                         title="Momento da primeira marcação da missão"
                       >
                         <Clock className="size-3" />
                         {mark.afterTime
                           ? "após o tempo"
                           : `${formatTime(mark.seconds)} · min ${Math.floor(mark.seconds / 60) + 1}`}
-                      </span>
+                      </ToolTag>
                     )}
                     <fieldset
                       disabled={locked}
@@ -477,7 +469,7 @@ export default function FllRoundExecution({
                   <div>
                     <p className="flex items-center gap-2 text-sm font-semibold">
                       Inspeção de equipamentos
-                      <span className="badge badge-error badge-sm">Obrigatório</span>
+                      <ToolTag tone="error">Obrigatório</ToolTag>
                     </p>
                     <p className="mt-0.5 text-xs text-base-content/55">
                       {inspectionMission.mission}
@@ -489,7 +481,7 @@ export default function FllRoundExecution({
                 </div>
                 <div className="mt-3 flex gap-2" role="radiogroup" aria-label="Inspeção de equipamentos">
                   {["Não", "Sim"].map((label, idx) => (
-                    <button
+                    <ToolButton
                       key={label}
                       type="button"
                       role="radio"
@@ -498,12 +490,10 @@ export default function FllRoundExecution({
                         setInspection(idx);
                         setError(null);
                       }}
-                      className={`btn btn-sm min-w-20 ${
-                        inspection === idx ? "btn-primary" : "btn-outline border-base-300"
-                      }`}
+                      variant={inspection === idx ? "primary" : "outline"} className="min-w-20"
                     >
                       {label}
-                    </button>
+                    </ToolButton>
                   ))}
                 </div>
               </div>
@@ -520,12 +510,12 @@ export default function FllRoundExecution({
               </p>
             )}
 
-            <textarea aria-label="Observações do round (opcional)"
+            <ToolTextarea aria-label="Observações do round (opcional)"
               rows={2}
               placeholder="Observações do round (opcional)"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="textarea w-full resize-none text-sm"
+              className="w-full resize-none text-sm"
             />
           </section>
         </div>
@@ -575,15 +565,15 @@ export default function FllRoundExecution({
               <span className="text-sm font-medium">Total</span>
               <span className="text-2xl font-black tabular-nums text-primary">{total}</span>
             </div>
-            <button
+            <ToolButton
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="btn btn-primary mt-4 w-full rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none"
+              variant="primary" size="md" className="mt-4 w-full"
             >
               {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
               {saving ? "Salvando…" : "Salvar round"}
-            </button>
+            </ToolButton>
             {error && <p className="mt-3 text-sm text-error">{error}</p>}
           </div>
         </aside>
@@ -599,15 +589,15 @@ export default function FllRoundExecution({
               </>
             )}
           </p>
-          <button
+          <ToolButton
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="btn btn-primary rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none"
+            variant="primary" size="md"
           >
             {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
             Salvar round
-          </button>
+          </ToolButton>
         </div>
       </div>
     </div>

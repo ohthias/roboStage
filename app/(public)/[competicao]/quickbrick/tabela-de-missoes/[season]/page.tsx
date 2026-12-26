@@ -9,8 +9,8 @@ import { RotateCcw, Table } from "lucide-react";
 import { MissionTable } from "@/features/quickbrick/tabela-de-missoes/components/MissionTable";
 import { useParams } from "next/navigation";
 import { useToast } from "@/components/providers/ToastContext";
-import Loader from "@/components/stage/core/Loader";
-import { ToolButton, useToolConfirm } from "@/components/stage";
+import Loader from "@robostage/stageui/core/Loader";
+import { ToolButton, useToolConfirm } from "@robostage/stageui";
 import HeaderTool from "@/features/quickbrick/shared/components/HeaderTool";
 import {
   missionsFromRaw,

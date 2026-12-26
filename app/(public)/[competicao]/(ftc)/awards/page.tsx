@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Trophy } from "lucide-react";
 
-import { Card, DisplayHeading, StickerTag, Text } from "@/components/stage";
+import { Card, DisplayHeading, StickerTag, Text } from "@robostage/stageui";
 import AwardExplorer from "@/features/leagues/ftc/awards/components/AwardExplorer";
 import {
   CURRENT_AWARD_SEASON,

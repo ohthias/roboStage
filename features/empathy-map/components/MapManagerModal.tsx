@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Folder, Trash2, RotateCcw } from 'lucide-react';
-import { IconButton, ToolButton, ToolDialog, ToolInput, cn, useToolConfirm } from '@/components/stage';
+import { IconButton, ToolButton, ToolDialog, ToolInput, cn, useToolConfirm } from '@robostage/stageui';
 import { EmpathyMap } from '@/features/empathy-map/types';
 
 interface MapManagerModalProps {

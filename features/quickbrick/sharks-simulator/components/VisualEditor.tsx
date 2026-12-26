@@ -89,8 +89,8 @@ const VisualEditor: React.FC<VisualEditorProps> = ({ code, onChange }) => {
               {/* Controls Grid */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="form-control gap-1">
-                  <span className="label p-0">
-                    <span className="label-text text-xs font-semibold opacity-70">{cmd.type === 'reto' ? 'Distância' : 'Ângulo'}</span>
+                  <span className="p-0">
+                    <span className="text-[11px] font-semibold text-base-content/60">{cmd.type === 'reto' ? 'Distância' : 'Ângulo'}</span>
                   </span>
                   <div className="inline-flex items-center gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5 flex w-full">
                     <input aria-label={cmd.type === 'reto' ? 'Distância em cm' : 'Ângulo em graus'} 
@@ -103,8 +103,8 @@ const VisualEditor: React.FC<VisualEditorProps> = ({ code, onChange }) => {
                   </div>
                 </div>
                 <div className="form-control gap-1">
-                  <span className="label p-0">
-                    <span className="label-text text-xs font-semibold opacity-70">Velocidade</span>
+                  <span className="p-0">
+                    <span className="text-[11px] font-semibold text-base-content/60">Velocidade</span>
                   </span>
                   <div className="inline-flex items-center gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5 flex w-full">
                     <input aria-label="Velocidade em %" 

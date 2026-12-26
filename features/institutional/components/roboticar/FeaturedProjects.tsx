@@ -1,4 +1,4 @@
-import { Reveal, TiltCard, cn } from "@/components/stage";
+import { Reveal, TiltCard, cn } from "@robostage/stageui";
 import { initiatives, type Initiative } from "@/features/institutional/lib/roboticar";
 import { CATEGORY, ProjectCover, ProjectFooter, RegionTag } from "./ProjectParts";
 

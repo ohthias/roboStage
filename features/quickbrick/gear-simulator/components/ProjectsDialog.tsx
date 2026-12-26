@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { BookOpen, Copy, FolderOpen, Plus, Trash2 } from "lucide-react";
-import { ToolButton, ToolDialog, ToolTabs } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { ToolButton, ToolDialog, ToolTabs } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import { newId } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { EXAMPLES, buildExample, createProject } from "@/features/quickbrick/gear-simulator/lib/project";
 import { deleteProject, listProjects, loadProject, saveProject, type ProjectSummary } from "@/features/quickbrick/gear-simulator/lib/storage";

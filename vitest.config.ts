@@ -10,6 +10,8 @@ export default defineConfig({
   css: { postcss: { plugins: [] } },
   test: {
     environment: "node",
+    // A Stage UI importa "next/link" sem extensão, que o Node sozinho não resolve.
+    server: { deps: { inline: ["@robostage/stageui"] } },
     include: ["tests/**/*.test.ts"],
     setupFiles: ["tests/setup.ts"],
     // Cada arquivo sobe o próprio Postgres em memória (PGlite) com o schema.

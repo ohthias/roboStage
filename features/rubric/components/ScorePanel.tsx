@@ -1,7 +1,7 @@
 "use client";
 
 import { Eraser, Printer, Settings } from "lucide-react";
-import { ChunkyProgress, InlineAlert, Panel, ProgressRing, ToolBadge, ToolButton, type Tone } from "@/components/stage";
+import { ChunkyProgress, InlineAlert, Panel, ProgressRing, ToolBadge, ToolButton, type Tone } from "@robostage/stageui";
 import { RUBRIC as FLL_RUBRIC, LevelKey, type RubricCategory } from "@/features/rubric/lib/fll";
 import { classifyAverage as classify } from "@/features/rubric/lib/summary";
 

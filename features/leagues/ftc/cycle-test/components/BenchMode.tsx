@@ -4,13 +4,13 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Minimize2, Sun } from "lucide-react";
 
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 import type { LiveSession } from "../types";
 import type { CycleFeedback } from "../hooks/useCycleTest";
 import type { WakeLockState } from "../hooks/useWakeLock";
 import { Stopwatch, type StopwatchActions } from "./Stopwatch";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 
 /**
  * Modo bancada: tela cheia para treinar ao lado da arena. Só o cronômetro,

@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Download, FileSpreadsheet, FileText, FlaskConical, Printer } from "lucide-react";
-import { InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolSwitch } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { FactList, Kbd } from "@/components/stage/core/Typography";
+import { InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolSwitch } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { FactList, Kbd } from "@robostage/stageui/core/Typography";
 import { CHART_MARKS as M, SERIES_LIGHT } from "@/features/labtest/components/charts/chart-theme";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 import html2canvas from "html2canvas-pro";
@@ -48,6 +48,7 @@ function makeTotal(config: unknown, fields: FieldDefinition[]) {
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
 import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
+import { ToolSpinner } from "@/components/kit";
 
 function formatValue(field: FieldDefinition, value: unknown) {
   if (value === null || value === undefined || value === "") return "—";
@@ -345,7 +346,7 @@ export default function LabTestExportPage() {
                   className="w-full"
                   onClick={exportPdf}
                   disabled={exporting || nothing}
-                  icon={exporting ? <span className="loading loading-spinner loading-xs" /> : <Download />}
+                  icon={exporting ? <ToolSpinner size="xs" /> : <Download />}
                   aria-keyshortcuts="Control+Enter Meta+Enter"
                 >
                   {exporting ? "Gerando PDF…" : "Baixar PDF"}

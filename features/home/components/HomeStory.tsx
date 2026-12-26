@@ -1,6 +1,6 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -31,7 +31,7 @@ import {
   cn,
   toneSoft,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { EsmMark } from "@/features/institutional/components/every-stage-matters/EsmMark";
 import { RoboticarMark } from "@/features/institutional/components/roboticar/RoboticarMark";
 import { MOVEMENTS } from "../lib/home-data";

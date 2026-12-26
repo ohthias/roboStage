@@ -23,8 +23,8 @@ import {
   Segmented,
   ToolBadge,
   ToolButton,
-} from "@/components/stage/tool/Tool";
-import { Highlight, Kbd } from "@/components/stage/core/Typography";
+} from "@robostage/stageui/tool/Tool";
+import { Highlight, Kbd } from "@robostage/stageui/core/Typography";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
 
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
@@ -48,6 +48,7 @@ import { computeCalc, describeCalc } from "@/features/labtest/lib/calc";
 import { LabTestModels } from "./LabTestModels";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSpinner, ToolTag } from "@/components/kit";
 interface ExecuteTestFormProps {
   testId: string;
   mode: string;
@@ -565,7 +566,7 @@ export default function ExecuteTestForm({
                     !catalog ? (
                       !catalogError && (
                         <p className="flex items-center gap-2 text-sm text-base-content/55">
-                          <span className="loading loading-spinner loading-xs" />
+                          <ToolSpinner size="xs" />
                           Carregando missões…
                         </p>
                       )
@@ -604,9 +605,9 @@ export default function ExecuteTestForm({
                               <div>
                                 <p className="flex items-center gap-2 text-sm font-semibold">
                                   Inspeção de equipamentos
-                                  <span className="badge badge-error badge-sm">
+                                  <ToolTag tone="error">
                                     Obrigatório
-                                  </span>
+                                  </ToolTag>
                                 </p>
                                 <p className="mt-0.5 text-xs text-base-content/55">
                                   {inspectionMission.mission}
@@ -622,7 +623,7 @@ export default function ExecuteTestForm({
                               aria-label={`Inspeção de equipamentos da execução #${number}`}
                             >
                               {["Não", "Sim"].map((label, idx) => (
-                                <button
+                                <ToolButton
                                   key={label}
                                   type="button"
                                   role="radio"
@@ -630,14 +631,10 @@ export default function ExecuteTestForm({
                                   onClick={() =>
                                     patchDraft(d.id, () => ({ inspection: idx }))
                                   }
-                                  className={`btn btn-sm min-w-20 ${
-                                    d.inspection === idx
-                                      ? "btn-primary"
-                                      : "btn-outline border-base-300"
-                                  }`}
+                                  variant={d.inspection === idx ? "primary" : "outline"} className="min-w-20"
                                 >
                                   {label}
-                                </button>
+                                </ToolButton>
                               ))}
                             </div>
                           </div>

@@ -8,7 +8,7 @@ import {
   Reveal,
   ScrollProgress,
   Section,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   Chapter,
   DataTable,

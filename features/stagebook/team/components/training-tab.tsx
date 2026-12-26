@@ -16,6 +16,9 @@ import {
 } from "@/features/stagebook/types/training";
 import { Modal } from "@/features/stagebook/components/modal";
 import { useClientToday } from "@/features/stagebook/journal/hooks/use-client-value";
+import { InlineAlert, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolActions, ToolTextarea, toolButton, toolGroup } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 /** Cor do tipo de sessão (pontinho e rótulo). */
 const KIND_TONE: Record<string, string> = {
@@ -216,9 +219,9 @@ export function TrainingTab({
             registradas nela.
           </p>
         </div>
-        <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
+        <ToolButton type="button" variant="primary" className="gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
           <Plus size={15} /> Nova sessão
-        </button>
+        </ToolButton>
       </div>
 
       {sessions.length === 0 ? (
@@ -231,9 +234,9 @@ export function TrainingTab({
             Inicie um treino agora para registrar presença e execuções, ou planeje um simulado ou competição e monte a
             escala antes do dia.
           </p>
-          <button type="button" className="btn btn-primary btn-sm mt-5 gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
+          <ToolButton type="button" variant="primary" className="mt-5 gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
             <Plus size={15} /> Criar a primeira sessão
-          </button>
+          </ToolButton>
         </div>
       ) : (
         <>
@@ -262,7 +265,7 @@ export function TrainingTab({
                     .join(" · ")}
                 </p>
               </div>
-              <span className="btn btn-success btn-sm gap-1.5">
+              <span className={toolButton({ className: "border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1.5" })}>
                 <Play size={13} /> Entrar na sessão
               </span>
             </Link>
@@ -327,11 +330,11 @@ export function TrainingTab({
               save(false);
             }}
           >
-            <label className="fieldset">
-              <span className="fieldset-legend">Título</span>
-              <input
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Título</span>
+              <ToolInput
                 autoFocus
-                className="input w-full"
+                className="h-9 text-sm w-full"
                 maxLength={100}
                 placeholder="Ex.: Treino de sábado"
                 value={draft.title}
@@ -340,19 +343,19 @@ export function TrainingTab({
             </label>
 
             <div>
-              <span className="fieldset-legend">Tipo</span>
-              <div className="join w-full" role="radiogroup" aria-label="Tipo de sessão">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Tipo</span>
+              <div className={cn(toolGroup, "w-full")} role="radiogroup" aria-label="Tipo de sessão">
                 {SESSION_KINDS.map((k) => (
-                  <button
+                  <ToolButton
                     key={k}
                     type="button"
                     role="radio"
                     aria-checked={draft.kind === k}
-                    className={`btn join-item btn-sm flex-1 ${draft.kind === k ? "btn-primary" : ""}`}
+                    variant={draft.kind === k ? "primary" : "ghost"} className="flex-1"
                     onClick={() => setDraft({ ...draft, kind: k })}
                   >
                     {SESSION_KIND_LABEL[k]}
-                  </button>
+                  </ToolButton>
                 ))}
               </div>
               {draft.kind === "competicao" && (
@@ -361,19 +364,19 @@ export function TrainingTab({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="fieldset">
-                <span className="fieldset-legend">Quando (opcional)</span>
-                <input
+              <label className="flex min-w-0 flex-col">
+                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Quando (opcional)</span>
+                <ToolInput
                   type="datetime-local"
-                  className="input w-full"
+                  className="h-9 text-sm w-full"
                   value={draft.scheduledFor}
                   onChange={(e) => setDraft({ ...draft, scheduledFor: e.target.value })}
                 />
               </label>
-              <label className="fieldset">
-                <span className="fieldset-legend">Local (opcional)</span>
-                <input
-                  className="input w-full"
+              <label className="flex min-w-0 flex-col">
+                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Local (opcional)</span>
+                <ToolInput
+                  className="h-9 text-sm w-full"
                   maxLength={120}
                   placeholder="Ex.: Laboratório"
                   value={draft.location}
@@ -382,10 +385,10 @@ export function TrainingTab({
               </label>
             </div>
 
-            <label className="fieldset">
-              <span className="fieldset-legend">Notas (opcional)</span>
-              <textarea
-                className="textarea h-20 w-full"
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Notas (opcional)</span>
+              <ToolTextarea
+                className="h-20 w-full"
                 maxLength={4000}
                 placeholder="Objetivo do treino, o que testar..."
                 value={draft.notes}
@@ -394,28 +397,28 @@ export function TrainingTab({
             </label>
 
             {error && (
-              <div role="alert" className="alert alert-error alert-soft py-2 text-sm">
+              <InlineAlert type="error">
                 {error}
-              </div>
+              </InlineAlert>
             )}
 
-            <div className="modal-action flex-wrap">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={close} disabled={isPending}>
+            <ToolActions className="flex-wrap">
+              <ToolButton type="button" variant="ghost" onClick={close} disabled={isPending}>
                 Cancelar
-              </button>
-              <button type="submit" className="btn btn-sm" disabled={isPending || !draft.title.trim()}>
+              </ToolButton>
+              <ToolButton type="submit" disabled={isPending || !draft.title.trim()}>
                 Planejar
-              </button>
-              <button
+              </ToolButton>
+              <ToolButton
                 type="button"
-                className="btn btn-success btn-sm gap-1.5"
+                className="border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1.5"
                 disabled={isPending || !draft.title.trim()}
                 onClick={() => save(true)}
               >
                 {isPending ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 Iniciar agora
-              </button>
-            </div>
+              </ToolButton>
+            </ToolActions>
           </form>
         )}
       </Modal>

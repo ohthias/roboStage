@@ -1,6 +1,6 @@
 "use client";
 import HeatmapPage from "@/features/quickbrick/heatmap/components/HeatmapPage";
-import CardMobileNotUse from "@/components/stage/platform/MobileNotUse";
+import CardMobileNotUse from "@/features/quickbrick/shared/components/MobileNotUse";
 import { useEffect, useState } from "react";
 
 export default function Page() {

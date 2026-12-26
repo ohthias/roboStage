@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Hourglass, Plus, Repeat, Timer as TimerIcon } from "lucide-react";
 
-import { Button, Modal, cn } from "@/components/stage";
+import { Button, Modal, cn } from "@robostage/stageui";
 import { DurationInput } from "@/features/timers/components/multi/TimerSettingsModal";
 import { formatDuration } from "@/features/timers/lib/multi/engine";
 import { DURATION_SHORTCUTS, INTERVAL_SHORTCUTS } from "@/features/timers/lib/multi/presets";

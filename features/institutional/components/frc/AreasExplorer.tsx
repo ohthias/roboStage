@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { AREAS, type AreaId } from "@/features/institutional/lib/frc";
 import { RobotSlot } from "./RobotCompanion";
 import { robotStore, useRobotState } from "./robot-store";

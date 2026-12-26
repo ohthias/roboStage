@@ -33,6 +33,7 @@ import {
   type ShowDoc,
   type TransitionKind,
 } from "@/features/quickbrick/stage-map/lib/show-types";
+import type { ToolTagTone } from "@/components/kit";
 
 export { uid };
 
@@ -96,12 +97,12 @@ export const STATUS_LABEL: Record<SceneStatus, string> = {
   review: "Necessita revisão",
 };
 
-export const STATUS_BADGE: Record<SceneStatus, string> = {
-  planning: "badge-ghost",
-  developing: "badge-info",
-  ready: "badge-warning",
-  validated: "badge-success",
-  review: "badge-error",
+export const STATUS_TONE: Record<SceneStatus, ToolTagTone> = {
+  planning: "paper",
+  developing: "info",
+  ready: "warning",
+  validated: "success",
+  review: "error",
 };
 
 export const TRANSITION_LABEL: Record<TransitionKind, string> = {

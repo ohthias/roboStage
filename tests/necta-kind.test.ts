@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NECTA_ORDER, isNectaKindName, nectaKindOf } from "@/components/stage/platform/necta";
+import { NECTA_ORDER, isNectaKindName, nectaKindOf } from "@robostage/stageui/platform/necta";
 
 describe("NECTA: tipo de uma publicação", () => {
   it("reconhece o nome de cada tipo, com ou sem acento, no singular ou plural", () => {

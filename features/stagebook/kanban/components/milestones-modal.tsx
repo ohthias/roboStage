@@ -2,9 +2,9 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Flag, Milestone as MilestoneIcon, Plus, Search } from "lucide-react";
-import { ChunkyProgress } from "@/components/stage/core/Data";
-import { Input } from "@/components/stage/core/Form";
-import { PlainCard, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@/components/stage/tool/Tool";
+import { ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Input } from "@robostage/stageui/core/Form";
+import { PlainCard, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@robostage/stageui/tool/Tool";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 
@@ -65,8 +65,8 @@ export function MilestonesModal({
             addMilestone();
           }}
         >
-          <Input aria-label="Nova milestone" className="input-sm flex-1" placeholder="Nova milestone" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
-          <Input className="input-sm sm:w-40" type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} aria-label="Prazo" />
+          <Input aria-label="Nova milestone" className="flex-1" placeholder="Nova milestone" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
+          <Input className="sm:w-40" type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} aria-label="Prazo" />
           <ToolButton type="submit" variant="primary" icon={<Plus />} disabled={!name.trim()}>
             Criar
           </ToolButton>

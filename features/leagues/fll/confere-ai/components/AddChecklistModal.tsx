@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useId, useState } from "react";
-import { ToolButton, ToolDialog, ToolInput } from "@/components/stage";
+import { ToolButton, ToolDialog, ToolInput } from "@robostage/stageui";
 
 interface AddChecklistModalProps {
   open: boolean;

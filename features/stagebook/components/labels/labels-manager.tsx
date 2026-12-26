@@ -56,7 +56,7 @@ import {
   cn,
   kit,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  Regras de texto e limites (os mesmos das actions)                  */

@@ -8,7 +8,7 @@ import { CompletionModal } from "@/features/timers/components/CompletionModal";
 import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 import {
   ART_COUNTDOWN_MS,
   ART_PHASE_LABEL,
@@ -374,7 +374,7 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
               <li>Início indicado com a contagem 3-2-1 ({ART_COUNTDOWN_MS / 1000} s).</li>
             </ul>
             <p className="mt-2 text-[11px] text-base-content/45">Manual Nacional · Robótica Artística · v1.2 (set/2025).</p>
-            <p className="mt-3 text-[11px] text-base-content/40">
+            <p className="mt-3 text-[11px] text-base-content/40 [&_kbd]:text-base-content">
               <Kbd>Enter</Kbd> próxima etapa · <Kbd>Espaço</Kbd> pausar · <Kbd>R</Kbd> reinício · <Kbd>Z</Kbd> desfazer
             </p>
           </div>

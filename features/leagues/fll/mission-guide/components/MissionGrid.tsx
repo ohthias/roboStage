@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "@/components/stage";
+import { Button, EmptyState } from "@robostage/stageui";
 import type { MissionGuideMission } from "@/features/leagues/fll/mission-guide/lib/types";
 import { MissionCard } from "./MissionCard";
 

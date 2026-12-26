@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/stage";
+import { ButtonLink } from "@robostage/stageui";
 
 /** Relato que não existe, ainda não foi publicado ou foi retirado a pedido de quem escreveu. */
 export default function StoryNotFound() {

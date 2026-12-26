@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { ToolButton, cn } from "@/components/stage";
+import { ToolButton, cn } from "@robostage/stageui";
 import { computeMissionBreakdown } from "@/features/scoring/lib/scores";
 
 type Mission = Parameters<typeof computeMissionBreakdown>[0];

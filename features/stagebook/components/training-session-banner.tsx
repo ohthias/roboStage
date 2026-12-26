@@ -8,6 +8,8 @@ import { endTrainingSession } from "@/features/stagebook/actions/training";
 import { sessionKindLabel, type ActiveSessionRef } from "@/features/stagebook/types/training";
 import { ConfirmDialog } from "@/features/stagebook/components/modal";
 import { useToast } from "@/components/providers/ToastContext";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox } from "@/components/kit";
 
 /**
  * Faixa discreta nas telas do LabTest e do Anatix: deixa claro que os dados
@@ -57,15 +59,15 @@ export function TrainingSessionBanner({
         <span className="text-base-content/50"> · {sessionKindLabel(session.kind)}</span>
       </span>
       {children}
-      <button
+      <ToolButton
         type="button"
-        className="btn btn-ghost btn-xs gap-1 text-base-content/60 hover:text-error"
+        variant="ghost" size="xs" className="gap-1 text-base-content/60 hover:text-error"
         onClick={() => setConfirm(true)}
         disabled={isPending}
       >
         {isPending ? <Loader2 size={12} className="animate-spin" /> : <CircleStop size={12} />}
         Encerrar
-      </button>
+      </ToolButton>
       <ConfirmDialog
         open={confirm}
         title="Encerrar a sessão?"
@@ -99,7 +101,7 @@ export function OperatorSelect({
     <label className="flex items-center gap-1.5 text-xs text-base-content/60">
       <UserRound size={13} />
       Operador
-      <select className="select select-xs w-auto max-w-44" value={value} onChange={(e) => onChange(e.target.value)}>
+      <ToolSelectBox className="h-7 text-xs w-auto max-w-44" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">
           Eu{viewerId === suggestedOperatorId && suggestedDuty ? ` (${suggestedDuty})` : ""}
         </option>
@@ -109,7 +111,7 @@ export function OperatorSelect({
             {m.userId === suggestedOperatorId && suggestedDuty ? ` (${suggestedDuty})` : ""}
           </option>
         ))}
-      </select>
+      </ToolSelectBox>
     </label>
   );
 }

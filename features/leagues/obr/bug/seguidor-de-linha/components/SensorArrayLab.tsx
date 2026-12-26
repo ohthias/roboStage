@@ -2,10 +2,11 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { clamp } from "@/features/leagues/obr/bug/shared/lib/math";
 import { ARRAY_LAYOUTS, BENCH_LINE_WIDTH, BENCH_STATUS_LABEL, readBench, type SensorCount } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/sensors";
 import { ChoiceGroup, LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
+import { ToolToggle } from "@/components/kit";
 
 const RANGE = 6; // cm para cada lado
 const W = 360;
@@ -65,7 +66,7 @@ export function SensorArrayLab() {
           </div>
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Simular cruzamento
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={s.crossing} onChange={(e) => setS({ ...s, crossing: e.target.checked })} />
+            <ToolToggle size="sm" checked={s.crossing} onChange={(e) => setS({ ...s, crossing: e.target.checked })} />
           </label>
           <dl>
             <Readout label="Padrão de leitura" value={<span aria-label={r.digital.map((d) => (d ? "preto" : "branco")).join(", ")}>{pattern}</span>} />

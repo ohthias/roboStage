@@ -6,6 +6,8 @@ import { ArrowLeft, History, Loader2 } from "lucide-react";
 import { loadTeamActivity } from "@/features/stagebook/actions/training";
 import type { TeamActivityItem } from "@/features/stagebook/types/training";
 import { ActivityItem, groupByDay } from "./activity-item";
+import { toolButton } from "@/components/kit";
+import { InlineAlert, ToolButton } from "@robostage/stageui/tool/Tool";
 
 const PAGE = 30;
 
@@ -42,7 +44,7 @@ export function ActivityFeed({ teamId, initial }: { teamId: string; initial: Tea
   return (
     <section className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-center gap-3">
-        <Link href={`/dashboard/team/${teamId}?tab=geral`} className="btn btn-ghost btn-sm btn-square" aria-label="Voltar">
+        <Link href={`/dashboard/team/${teamId}?tab=geral`} className={toolButton({ variant: "ghost", square: true })} aria-label="Voltar">
           <ArrowLeft size={16} />
         </Link>
         <div>
@@ -52,8 +54,8 @@ export function ActivityFeed({ teamId, initial }: { teamId: string; initial: Tea
       </div>
 
       {items.length === 0 ? (
-        <div className="card border border-dashed border-base-300 bg-base-100">
-          <div className="card-body items-center py-12 text-center">
+        <div className="rounded-lg border border-base-300 border-dashed bg-base-100">
+          <div className="flex flex-col gap-2 p-4 items-center py-12 text-center">
             <History size={22} className="text-base-content/30" />
             <p className="text-sm text-base-content/55">Nada por aqui ainda.</p>
           </div>
@@ -76,17 +78,17 @@ export function ActivityFeed({ teamId, initial }: { teamId: string; initial: Tea
       )}
 
       {error && (
-        <div role="alert" className="alert alert-error alert-soft mt-4 py-2 text-sm">
+        <InlineAlert type="error" className="mt-4">
           {error}
-        </div>
+        </InlineAlert>
       )}
 
       {!done && items.length > 0 && (
         <div className="mt-5 flex justify-center">
-          <button type="button" className="btn btn-sm" onClick={loadMore} disabled={isPending}>
+          <ToolButton type="button" onClick={loadMore} disabled={isPending}>
             {isPending && <Loader2 size={14} className="animate-spin" />}
             Carregar mais
-          </button>
+          </ToolButton>
         </div>
       )}
     </section>

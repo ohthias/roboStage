@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
+import { ToolToggle } from "@/components/kit";
 
 /**
  * Vocabulário visual das configurações, na Stage UI.
@@ -96,9 +97,8 @@ export function ToggleField({
         disabled && "cursor-not-allowed opacity-60",
       )}
     >
-      <input
-        type="checkbox"
-        className="toggle toggle-primary toggle-sm mt-0.5"
+      <ToolToggle
+        size="sm" className="mt-0.5"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}

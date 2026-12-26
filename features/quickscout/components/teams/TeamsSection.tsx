@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { ToolEmpty, cn } from "@/components/stage";
+import { ToolEmpty, cn } from "@robostage/stageui";
 import { num } from "@/features/quickscout/lib/format";
 import { fold } from "@/features/quickscout/lib/search";
 import { useHub } from "../competition/context";
+import { ToolCheckbox } from "@/components/kit";
 
 /** Equipes do evento: busca, painel rápido e seleção para comparar. */
 export function TeamsSection() {
@@ -44,7 +45,7 @@ export function TeamsSection() {
               </button>
               <label className="grid w-12 shrink-0 cursor-pointer place-items-center border-l border-base-300" title="Comparar">
                 <span className="sr-only">Comparar equipe {t.number}</span>
-                <input type="checkbox" className="checkbox checkbox-sm" checked={compare.includes(t.number)} onChange={() => toggleCompare(t.number)} disabled={!compare.includes(t.number) && compare.length >= 4} />
+                <ToolCheckbox checked={compare.includes(t.number)} onChange={() => toggleCompare(t.number)} disabled={!compare.includes(t.number) && compare.length >= 4} />
               </label>
             </li>
           );

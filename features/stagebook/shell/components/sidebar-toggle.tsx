@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
 import { DESKTOP_QUERY, SIDEBAR_ID, drawerInput, setDrawer, subscribeDrawer } from "../lib/drawer";
 
 const isOpen = () => !!drawerInput()?.checked;

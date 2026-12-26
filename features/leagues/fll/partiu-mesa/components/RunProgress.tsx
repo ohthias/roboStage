@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, Circle, X } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import type { MissionAttempt } from "@/features/leagues/fll/partiu-mesa/lib/types";
 
 interface RunProgressProps {

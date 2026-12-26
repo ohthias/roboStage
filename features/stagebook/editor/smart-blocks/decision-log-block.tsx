@@ -10,6 +10,7 @@ import { DocIcon } from "../doc-icon";
 import { useStagebookEditor } from "../stagebook-context";
 import { SmartShell, useSmartBlock } from "./shared";
 import { DECISION_OUTCOME, DECISION_STATUS } from "./decision-block";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 /** Lista viva de todas as decisões registradas nas páginas do espaço. */
 export function DecisionLogBlock({ nodeKey }: { nodeKey: NodeKey; data: SmartBlockData }) {
@@ -60,7 +61,7 @@ export function DecisionLogBlock({ nodeKey }: { nodeKey: NodeKey; data: SmartBlo
         <p className="text-sm text-base-content/50">Carregando decisões…</p>
       ) : shown.length === 0 ? (
         <p className="text-sm text-base-content/50">
-          Nenhuma decisão registrada ainda. Use <kbd className="kbd kbd-xs">/decisao</kbd> em qualquer página.
+          Nenhuma decisão registrada ainda. Use <Kbd>/decisao</Kbd> em qualquer página.
         </p>
       ) : (
         <ol className="smart-log">

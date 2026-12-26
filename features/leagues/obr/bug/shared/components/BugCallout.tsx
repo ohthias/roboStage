@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Bug, Code2, Coffee, FlaskConical, HandHelping, Lightbulb, OctagonAlert, Rocket, Sparkles, Wrench } from "lucide-react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
 
 /**
  * Blocos narrativos da .BUG. Cada tipo tem ícone, rótulo em texto (não só cor)

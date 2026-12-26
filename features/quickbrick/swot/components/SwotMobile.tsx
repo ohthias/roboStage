@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
 import { Image, RotateCcw, X, ArrowRightLeft } from "lucide-react";
-import { Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolScope, cn } from "@/components/stage";
+import { Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolScope, cn } from "@robostage/stageui";
 
 const QUAD_BAR: Record<string, string> = {
   strengths: "border-t-success",

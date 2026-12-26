@@ -45,7 +45,7 @@ import {
   cn,
   toneFill,
   toneText,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
 import { CopyButton } from "@/features/labtest/anatix/components/anatix-interactive";
 import { Navbar } from "@/components/layout/Navbar";
@@ -54,6 +54,7 @@ import { AnatixExamples } from "./AnatixExamples";
 import { AtpStream } from "./AtpStream";
 import { AtpPacketExplorer } from "./AtpPacketExplorer";
 import { DashboardTour } from "./DashboardTour";
+import { ToolTable } from "@/components/kit";
 
 export const metadata: Metadata = {
   title: "Anatix · Telemetria para robôs",
@@ -594,7 +595,7 @@ export default function AnatixPage() {
                     <h3 className="font-black tracking-tight">Referência rápida</h3>
                   </div>
                   <div className="overflow-x-auto" role="region" aria-label="Tabela de referência rápida" tabIndex={0}>
-                    <table className="table table-sm">
+                    <ToolTable>
                       <thead>
                         <tr>
                           <th className="stage-kicker text-[10px]">ARDUINO</th>
@@ -611,7 +612,7 @@ export default function AnatixPage() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </ToolTable>
                   </div>
                   <p className="border-t border-base-300 px-5 py-4 text-xs leading-5 text-base-content/55">
                     Chaves com até 48 caracteres, sem aspas. Use pontos para agrupar (<code>motor.left.speed</code>). Textos passados a <code>ANX_PUT</code> precisam continuar existindo até o envio.
@@ -670,7 +671,7 @@ export default function AnatixPage() {
                 <p className="stage-kicker opacity-85">/ LIMITES POR PLACA</p>
                 <h3 className="stage-display mt-2 text-xl">Pensado para caber no Uno.</h3>
                 <div className="mt-5 overflow-x-auto rounded-tl-xl rounded-br-xl bg-base-100 text-base-content">
-                  <table className="table table-sm">
+                  <ToolTable>
                     <thead>
                       <tr>
                         <th><span className="sr-only">Limite</span></th>
@@ -690,7 +691,7 @@ export default function AnatixPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </ToolTable>
                 </div>
                 <div className="mt-5 flex flex-wrap gap-2">
                   <StickerTag tone="accent" size="sm" shadow={false}>Sem cabo, nada é enviado</StickerTag>

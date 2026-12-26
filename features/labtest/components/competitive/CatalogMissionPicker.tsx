@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Loader2, Plus, Trash2 } from "lucide-react";
-import { IconButton, InlineAlert, ToolBadge } from "@/components/stage/tool/Tool";
+import { IconButton, InlineAlert, ToolBadge } from "@robostage/stageui/tool/Tool";
 import { loadFutureEditionData, loadSeasonMissions } from "@/lib/data/missions-client";
 import type { FEMission } from "@/features/labtest/lib/future-edition";
 import {

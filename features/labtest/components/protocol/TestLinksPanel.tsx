@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FlaskConical, Link2, Loader2, Plus, Trophy, Unlink } from "lucide-react";
-import { IconButton, Panel, ToolButton } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, Panel, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { unwrapAction } from "@/lib/action-result";
 import { useToast } from "@/components/providers/ToastContext";
 import {
@@ -18,6 +18,7 @@ import {
   type TestLinkDTO,
 } from "@/features/labtest/actions/links";
 import { calibrabotHref } from "@/features/labtest/lib/calibra-libraries";
+import { ToolSelectBox } from "@/components/kit";
 
 export default function TestLinksPanel({
   testId,
@@ -130,17 +131,17 @@ export default function TestLinksPanel({
           )}
           {picking && (
             <div className="flex flex-col gap-2 rounded-md border border-base-300 bg-base-200/40 p-2.5">
-              <select aria-label="Estudo" className="select select-sm w-full" value={studyId} onChange={(e) => setStudyId(e.target.value)}>
+              <ToolSelectBox aria-label="Estudo" className="w-full" value={studyId} onChange={(e) => setStudyId(e.target.value)}>
                 <option value="">{studies ? (studies.length ? "Escolha o estudo…" : "Nenhum estudo do CalibraBot ainda") : "Carregando…"}</option>
                 {(studies ?? []).map((st) => (
                   <option key={st.id} value={st.id}>
                     {st.name}
                   </option>
                 ))}
-              </select>
-              <input
+              </ToolSelectBox>
+              <ToolInput
                 aria-label="Falha investigada"
-                className="input input-sm w-full"
+                className="w-full"
                 maxLength={120}
                 placeholder="Falha investigada (opcional)"
                 value={failure}

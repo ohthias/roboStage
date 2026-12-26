@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 
 /** Arquivos, Web Worker e área de transferência só existem no navegador: a bancada monta só no cliente. */
 const DebugDeck = dynamic(() => import("./DebugDeck"), {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Stepper, cn } from "@/components/stage";
+import { Stepper, cn } from "@robostage/stageui";
 
 /** Opção de resposta do pontuador (Stage UI: canto recortado, ativo com sombra dura). */
 export function ScoreOption({ active, onClick, children, square }: { active: boolean; onClick: () => void; children: ReactNode; square?: boolean }) {

@@ -5,6 +5,7 @@ import type { NodeKey } from "lexical";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Plus, RotateCcw, Star, X } from "lucide-react";
 import type { SmartBlockData } from "../nodes/smart-block-node";
 import { InlineText, SmartShell, newId, str, useSmartBlock } from "./shared";
+import { ToolCheckbox } from "@/components/kit";
 
 type Item = { id: string; text: string; important?: boolean; checked?: boolean };
 type Group = { id: string; title: string; items: Item[] };
@@ -156,9 +157,8 @@ export function ChecklistBlock({ nodeKey, data }: { nodeKey: NodeKey; data: Smar
               <ul className="space-y-0.5">
                 {g.items.map((item) => (
                   <li key={item.id} className="group/item flex items-start gap-2">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-sm checkbox-primary mt-1"
+                    <ToolCheckbox
+                      className="mt-1"
                       checked={!!item.checked}
                       disabled={!editable}
                       aria-label={item.text || "Item"}

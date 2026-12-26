@@ -3,7 +3,7 @@
 ```
 app/            só rotas, layouts e route handlers finos
 components/
-  stage/        Stage UI: única fonte de UI genérica
+  kit/          complementos do kit ferramenta (o que a Stage UI ainda não tem)
   layout/       Navbar, Footer, Header, Breadcrumbs, PageHero, Hero
   providers/    Toast, Confirm, Theme, Clerk (AppProviders em app/layout.tsx)
 features/       uma pasta por funcionalidade
@@ -50,9 +50,27 @@ Dentro de uma funcionalidade (ou subpasta, como `quickbrick/heatmap/`):
 Regras:
 
 - Funcionalidade não importa de dentro de outra se der para evitar. Se duas precisam, a peça sobe:
-  UI genérica → `components/stage/`, lógica sem regra de negócio → `lib/`.
+  UI genérica → Stage UI (pacote `@robostage/stageui`), lógica sem regra de negócio → `lib/`.
 - `stagebook/` é o espaço logado (dashboard). Ferramentas com página própria (labtest, quickbrick,
   thinklab, showlive) ficam na própria pasta, mesmo quando abertas pelo dashboard.
+
+## Interface: Stage UI
+
+Toda a interface sai do pacote [`@robostage/stageui`](https://www.npmjs.com/package/@robostage/stageui)
+(com `framer-motion` e `lucide-react`). O `app/globals.css` importa `@robostage/stageui/styles.css`.
+
+| Onde | Use |
+|---|---|
+| Páginas públicas, home, boas-vindas | `Button`, `ButtonLink`, `Card`, `Section`, stickers |
+| Telas de trabalho (LabTest, QuickBrick, Engrena, equipes, configurações) | kit ferramenta: `ToolButton`, `IconButton`, `ToolInput`, `Segmented`, `ToolTabs`, `ToolDialog`, `InlineAlert`, `ToolBadge` |
+| O que o kit ainda não tem | `components/kit`: `ToolSelectBox`, `ToolTextarea`, `ToolCheckbox`, `ToolToggle`, `ToolTable`, `ToolTag`, `ToolSpinner`… |
+| Link, `<summary>` ou `<label>` com cara de botão | `toolButton({ variant, size })` de `components/kit` |
+
+Não escreva `btn`, `input`, `select`, `badge`, `alert`, `modal`, `tabs` ou `card` do daisyUI no
+`className`: o teste `tests/stage-ui-usage.test.ts` acusa. Constantes de status guardam o tom
+(`tone: "success"`), não a classe. Continuam liberados `link`, `tooltip`, `skeleton` e a mecânica do `dropdown`.
+
+Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 
 ## lib/
 
@@ -90,7 +108,7 @@ depois rode `npm run data:mission-images`.
   foco; Enter ou Espaço escolhem, porque em várias telas a escolha salva no servidor.
 - **Modais:** `Modal`, `Sheet`, `FormDialog` e `ToolDialog`, ou `useDialogBehavior` num painel próprio.
   Nunca `<dialog open>`: ele não prende o foco.
-- **Preferências do navegador** (movimento, contraste, atalhos): `components/stage/core/a11y-prefs.ts`.
+- **Preferências do navegador** (movimento, contraste, atalhos): `@robostage/stageui/core/a11y-prefs`.
   Não ponha `data-motion` fixo no `<html>`.
 - **Atalhos do painel:** `features/stagebook/shell/lib/shortcuts.ts`.
 
@@ -135,12 +153,12 @@ lateral; `dashboard/[...rest]` encaminha URLs desconhecidas do painel para ele).
 ## Desempenho
 
 A Stage UI tem um **modo leve** para aparelhos com pouca potência (`<html data-perf="lite">`,
-decidido no `<head>` antes da primeira pintura). Regras e API em `components/stage/README.md`
+decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@robostage/stageui/README.md`
 (seção "Modo leve"). Em resumo:
 
 - efeito caro novo (filtro, desfoque, `mix-blend-mode`, animação em laço, medição na rolagem):
   desligue com `perf-lite:` no CSS ou `useLowPower()` no JS;
-- links em páginas longas: `import Link from "@/components/stage/core/StageLink"`, que não
+- links em páginas longas: `import Link from "@robostage/stageui/core/StageLink"`, que não
   pré-carrega no modo leve;
 - animação em laço fora da Stage UI: pause fora da tela (`useInView({ once: false })` ou
   `usePauseOffscreen()`) e com a aba escondida;

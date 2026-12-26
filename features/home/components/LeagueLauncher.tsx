@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight } from "lucide-react";
-import { Mascot, cn, toneSoft, toneText } from "@/components/stage";
-import { CompetitionLogo } from "@/components/stage/icons/CompetitionLogo";
+import { Mascot, cn, toneSoft, toneText } from "@robostage/stageui";
+import { CompetitionLogo } from "@/features/leagues/shared/components/CompetitionLogo";
 import { LEAGUE_ENTRIES, LEAGUES, leaguePath, type HomeLeague } from "../lib/home-data";
 import { setStoredLeague, useStoredLeague } from "../lib/league-store";
 

@@ -47,13 +47,16 @@ import { PersonAvatar } from "../team-avatar";
 import { RosterGrid } from "./roster-grid";
 import { useActionRunner } from "./use-action";
 import { teamToolHref } from "@/features/stagebook/team/lib/team-links";
+import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolActions, ToolCheckbox, ToolTable, ToolTag, ToolTextarea, toolGroup, type ToolTagTone } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 type Member = { userId: string; name: string | null; avatarUrl: string | null };
 
-const STATUS_BADGE: Record<string, string> = {
-  planejada: "badge-ghost",
-  em_andamento: "badge-success",
-  encerrada: "badge-neutral",
+const STATUS_TONE: Record<string, ToolTagTone> = {
+  planejada: "paper",
+  em_andamento: "success",
+  encerrada: "neutral",
 };
 
 const fmtNum = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -130,16 +133,16 @@ export function SessionView({
   return (
     <div className="space-y-5">
       {/* Cabeçalho */}
-      <header className="card border border-base-300 bg-base-100">
-        <div className="card-body gap-3 p-4 sm:p-5">
+      <header className="rounded-lg border border-base-300 bg-base-100">
+        <div className="flex flex-col gap-2 gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <span className={`badge badge-sm ${STATUS_BADGE[session.status] ?? "badge-ghost"}`}>
+                <ToolTag tone={STATUS_TONE[session.status] ?? "paper"}>
                   {running && <span className="mr-1 inline-block size-1.5 animate-pulse rounded-full bg-current" />}
                   {sessionStatusLabel(session.status)}
-                </span>
-                <span className="badge badge-sm badge-outline">{sessionKindLabel(session.kind)}</span>
+                </ToolTag>
+                <ToolTag tone="outline">{sessionKindLabel(session.kind)}</ToolTag>
               </div>
               <h1 className="truncate text-xl font-bold">{session.title}</h1>
               <p
@@ -178,47 +181,47 @@ export function SessionView({
 
             <div className="flex flex-wrap items-center gap-2">
               {!ended && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-sm btn-square"
+                  variant="ghost" className="size-8 px-0"
                   title="Editar"
                   aria-label="Editar sessão"
                   onClick={() => setEditing(true)}
                 >
                   <Pencil size={15} />
-                </button>
+                </ToolButton>
               )}
               {canDelete && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-sm btn-square text-base-content/50 hover:bg-error/10 hover:text-error"
+                  variant="ghost" className="size-8 px-0 text-base-content/50 hover:bg-error/10 hover:text-error"
                   title="Excluir"
                   aria-label="Excluir sessão"
                   onClick={() => setConfirm("delete")}
                 >
                   <Trash2 size={15} />
-                </button>
+                </ToolButton>
               )}
               {session.status === "planejada" && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-success btn-sm gap-1.5"
+                  className="border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1.5"
                   disabled={isPending}
                   onClick={() => run(() => startTrainingSession(teamId, session.id), { success: "Sessão iniciada." })}
                 >
                   {isPending ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                   Iniciar
-                </button>
+                </ToolButton>
               )}
               {running && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-error btn-sm gap-1.5"
+                  variant="danger" className="gap-1.5"
                   disabled={isPending}
                   onClick={() => setConfirm("end")}
                 >
                   <CircleStop size={14} /> Encerrar
-                </button>
+                </ToolButton>
               )}
             </div>
           </div>
@@ -254,17 +257,17 @@ export function SessionView({
           />
 
           {/* Execuções */}
-          <section className="card border border-base-300 bg-base-100">
-            <div className="card-body gap-3 p-4">
+          <section className="rounded-lg border border-base-300 bg-base-100">
+            <div className="flex flex-col gap-2 gap-3 p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <FlaskConical size={15} className="text-primary" /> Execuções
-                  <span className="badge badge-ghost badge-sm">{executions.length}</span>
+                  <ToolBadge tone="paper">{executions.length}</ToolBadge>
                 </h3>
                 {detail.unlinkedExecutions.length > 0 && (
-                  <button type="button" className="btn btn-ghost btn-xs gap-1" onClick={() => setLinking(true)}>
+                  <ToolButton type="button" variant="ghost" size="xs" className="gap-1" onClick={() => setLinking(true)}>
                     <Link2 size={12} /> Vincular execuções
-                  </button>
+                  </ToolButton>
                 )}
               </div>
               {executions.length === 0 ? (
@@ -281,7 +284,7 @@ export function SessionView({
                         href={teamToolHref(teamId, `/dashboard/labtest/${testId}`)}
                         className="mb-1 inline-flex items-center gap-1.5 text-sm font-medium hover:text-primary"
                       >
-                        {g.name} <span className="badge badge-ghost badge-xs">{g.items.length}</span>
+                        {g.name} <ToolBadge tone="paper" className="h-4 px-1 text-[10px]">{g.items.length}</ToolBadge>
                       </a>
                       <ul className="divide-y divide-base-200 rounded-lg border border-base-200">
                         {g.items.map((e) => (
@@ -296,16 +299,16 @@ export function SessionView({
                             <span className="text-xs text-base-content/45" suppressHydrationWarning>
                               {fmtTime(e.createdAt)}
                             </span>
-                            <button
+                            <ToolButton
                               type="button"
-                              className="btn btn-ghost btn-xs btn-square text-base-content/35 hover:text-error"
+                              variant="ghost" size="xs" className="size-7 px-0 text-base-content/35 hover:text-error"
                               title="Desvincular desta sessão"
                               aria-label={`Desvincular execução ${e.executionNumber}`}
                               disabled={isPending}
                               onClick={() => run(() => unlinkExecution(teamId, session.id, e.id))}
                             >
                               <Unlink size={12} />
-                            </button>
+                            </ToolButton>
                           </li>
                         ))}
                       </ul>
@@ -318,11 +321,11 @@ export function SessionView({
 
           {/* Anatix */}
           {anatix.length > 0 && (
-            <section className="card border border-base-300 bg-base-100">
-              <div className="card-body gap-2 p-4">
+            <section className="rounded-lg border border-base-300 bg-base-100">
+              <div className="flex flex-col gap-2 p-4">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <Cpu size={15} className="text-primary" /> Sessões Anatix
-                  <span className="badge badge-ghost badge-sm">{anatix.length}</span>
+                  <ToolBadge tone="paper">{anatix.length}</ToolBadge>
                 </h3>
                 <ul className="divide-y divide-base-200">
                   {anatix.map((a) => (
@@ -336,16 +339,16 @@ export function SessionView({
                           {!a.endedAt && " · conectado"}
                         </p>
                       </a>
-                      <button
+                      <ToolButton
                         type="button"
-                        className="btn btn-ghost btn-xs btn-square text-base-content/35 hover:text-error"
+                        variant="ghost" size="xs" className="size-7 px-0 text-base-content/35 hover:text-error"
                         title="Desvincular desta sessão"
                         aria-label="Desvincular sessão Anatix"
                         disabled={isPending}
                         onClick={() => run(() => unlinkAnatixSession(teamId, session.id, a.id))}
                       >
                         <Unlink size={12} />
-                      </button>
+                      </ToolButton>
                     </li>
                   ))}
                 </ul>
@@ -356,24 +359,24 @@ export function SessionView({
 
         <div className="space-y-5">
           {/* Presença */}
-          <section className="card border border-base-300 bg-base-100">
-            <div className="card-body gap-3 p-4">
+          <section className="rounded-lg border border-base-300 bg-base-100">
+            <div className="flex flex-col gap-2 gap-3 p-4">
               <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <Users size={15} className="text-primary" /> Presença
-                  <span className="badge badge-ghost badge-sm">
+                  <ToolBadge tone="paper">
                     {attendees.length}/{members.length}
-                  </span>
+                  </ToolBadge>
                 </h3>
                 {!ended && !checkedIn && (
-                  <button
+                  <ToolButton
                     type="button"
-                    className="btn btn-success btn-xs gap-1"
+                    size="xs" className="border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1"
                     disabled={isPending}
                     onClick={() => run(() => checkIn(teamId, session.id), { success: "Presença marcada." })}
                   >
                     <UserCheck size={12} /> Estou aqui
-                  </button>
+                  </ToolButton>
                 )}
               </div>
               <ul className="space-y-1">
@@ -497,8 +500,8 @@ function SummaryCard({
   ];
 
   return (
-    <section className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-4 p-4">
+    <section className="rounded-lg border border-base-300 bg-base-100">
+      <div className="flex flex-col gap-2 gap-4 p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Trophy size={15} className="text-primary" /> Resumo
         </h3>
@@ -513,7 +516,7 @@ function SummaryCard({
 
         {!!summary.tests?.length && (
           <div className="overflow-x-auto">
-            <table className="table table-sm">
+            <ToolTable>
               <thead>
                 <tr>
                   <th>Teste</th>
@@ -551,7 +554,7 @@ function SummaryCard({
                   );
                 })}
               </tbody>
-            </table>
+            </ToolTable>
           </div>
         )}
 
@@ -606,13 +609,13 @@ function NotesCard({ initial, onSave, pending }: { initial: string; onSave: (not
   const [value, setValue] = useState(initial);
   const dirty = value !== initial;
   return (
-    <section className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-2 p-4">
+    <section className="rounded-lg border border-base-300 bg-base-100">
+      <div className="flex flex-col gap-2 p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <NotebookPen size={15} className="text-primary" /> Notas
         </h3>
-        <textarea aria-label="O que funcionou, o que ajustar no próximo treino"
-          className="textarea h-28 w-full text-sm"
+        <ToolTextarea aria-label="O que funcionou, o que ajustar no próximo treino"
+          className="h-28 w-full text-sm"
           maxLength={4000}
           placeholder="O que funcionou, o que ajustar no próximo treino..."
           value={value}
@@ -620,12 +623,12 @@ function NotesCard({ initial, onSave, pending }: { initial: string; onSave: (not
         />
         {dirty && (
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn btn-ghost btn-xs" onClick={() => setValue(initial)} disabled={pending}>
+            <ToolButton type="button" variant="ghost" size="xs" onClick={() => setValue(initial)} disabled={pending}>
               Descartar
-            </button>
-            <button type="button" className="btn btn-primary btn-xs" onClick={() => onSave(value)} disabled={pending}>
+            </ToolButton>
+            <ToolButton type="button" variant="primary" size="xs" onClick={() => onSave(value)} disabled={pending}>
               Salvar notas
-            </button>
+            </ToolButton>
           </div>
         )}
       </div>
@@ -667,50 +670,50 @@ function EditModal({
           });
         }}
       >
-        <label className="fieldset">
-          <span className="fieldset-legend">Título</span>
-          <input className="input w-full" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <label className="flex min-w-0 flex-col">
+          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Título</span>
+          <ToolInput className="h-9 text-sm w-full" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <div>
-          <span className="fieldset-legend">Tipo</span>
-          <div className="join w-full">
+          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Tipo</span>
+          <div className={cn(toolGroup, "w-full")}>
             {SESSION_KINDS.map((k) => (
-              <button
+              <ToolButton
                 key={k}
                 type="button"
-                className={`btn join-item btn-sm flex-1 ${kind === k ? "btn-primary" : ""}`}
+                variant="ghost" active={kind === k} className="flex-1"
                 disabled={kindLocked || (k === "competicao" && !canChooseCompetition)}
                 onClick={() => setKind(k)}
               >
                 {SESSION_KIND_LABEL[k]}
-              </button>
+              </ToolButton>
             ))}
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="fieldset">
-            <span className="fieldset-legend">Quando</span>
-            <input
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Quando</span>
+            <ToolInput
               type="datetime-local"
-              className="input w-full"
+              className="h-9 text-sm w-full"
               value={scheduledFor}
               onChange={(e) => setScheduledFor(e.target.value)}
             />
           </label>
-          <label className="fieldset">
-            <span className="fieldset-legend">Local</span>
-            <input className="input w-full" maxLength={120} value={location} onChange={(e) => setLocation(e.target.value)} />
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Local</span>
+            <ToolInput className="h-9 text-sm w-full" maxLength={120} value={location} onChange={(e) => setLocation(e.target.value)} />
           </label>
         </div>
-        <div className="modal-action">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={pending}>
+        <ToolActions>
+          <ToolButton type="button" variant="ghost" onClick={onClose} disabled={pending}>
             Cancelar
-          </button>
-          <button type="submit" className="btn btn-primary btn-sm" disabled={pending || !title.trim()}>
+          </ToolButton>
+          <ToolButton type="submit" variant="primary" disabled={pending || !title.trim()}>
             {pending && <Loader2 size={14} className="animate-spin" />}
             Salvar
-          </button>
-        </div>
+          </ToolButton>
+        </ToolActions>
       </form>
     </Modal>
   );
@@ -748,9 +751,7 @@ function LinkModal({
         {executions.map((e) => (
           <li key={e.id}>
             <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-base-200/50">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-sm"
+              <ToolCheckbox
                 checked={selected.has(e.id)}
                 onChange={() => toggle(e.id)}
               />
@@ -765,20 +766,20 @@ function LinkModal({
           </li>
         ))}
       </ul>
-      <div className="modal-action">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={pending}>
+      <ToolActions>
+        <ToolButton type="button" variant="ghost" onClick={onClose} disabled={pending}>
           Cancelar
-        </button>
-        <button
+        </ToolButton>
+        <ToolButton
           type="button"
-          className="btn btn-primary btn-sm"
+          variant="primary"
           disabled={pending || selected.size === 0}
           onClick={() => onLink([...selected])}
         >
           {pending && <Loader2 size={14} className="animate-spin" />}
           Vincular {selected.size > 0 ? selected.size : ""}
-        </button>
-      </div>
+        </ToolButton>
+      </ToolActions>
     </Modal>
   );
 }

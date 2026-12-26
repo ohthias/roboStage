@@ -35,7 +35,7 @@ import {
   TextBlock,
   buttonClasses,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   NewsCard,
   NewsCover,
@@ -59,6 +59,7 @@ import {
   newsHref,
   readingMinutes,
 } from "@/features/institutional/lib/news";
+import { ToolTable } from "@/components/kit";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -178,7 +179,7 @@ const mdx = {
   ),
   table: ({ children }: { children?: ReactNode }) => (
     <div className="not-prose my-6 overflow-x-auto rounded-tl-xl rounded-br-xl border border-base-300">
-      <table className="table table-sm">{children}</table>
+      <ToolTable>{children}</ToolTable>
     </div>
   ),
   hr: () => <hr className="border-dashed border-base-300" />,

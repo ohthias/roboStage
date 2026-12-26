@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { QrCode, Trophy, Tv } from "lucide-react";
-import { FlipNumber, StatusBadge, cn, useInView, useReducedMotion } from "@/components/stage";
+import { FlipNumber, StatusBadge, cn, useInView, useReducedMotion } from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  Telão de demonstração do ShowLive, vivo.                            */

@@ -2,7 +2,7 @@ import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listTagsWithUsage } from "@/features/stagebook/actions/tags";
 import { listMilestonesWithUsage } from "@/features/stagebook/actions/milestones";
 import { LabelsManager } from "@/features/stagebook/components/labels/labels-manager";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 
 export default async function LabelsPage() {
   const scope = await resolveStagebookScope();

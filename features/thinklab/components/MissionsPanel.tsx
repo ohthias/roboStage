@@ -1,5 +1,5 @@
 'use client';
-import { kit } from '@/components/stage/tool/kit-classes';
+import { kit } from '@robostage/stageui/tool/kit-classes';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import { getThinkLabMissionPacks } from '@/features/thinklab/actions/missions';
 import { buildMissionCard, MissionPack, MissionSummary, sentenceCase } from '@/features/thinklab/lib/mission-cards';
 import { GraphicAsset } from '@/features/thinklab/types';
 import { IconBubble, cn } from './editor-ui';
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 interface MissionsPanelProps {
   onInsertAsset: (elements: GraphicAsset['elements'], assetName: string) => void;
@@ -134,7 +135,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
           return (
             <section key={pack.leagueId} className="border-b border-base-300/70 last:border-b-0">
               <header className="px-4 pt-4 pb-2 flex items-start gap-2.5">
-                <span className="badge badge-sm badge-neutral font-medium shrink-0 mt-0.5">{pack.leagueCode}</span>
+                <ToolBadge tone="neutral" className="font-medium shrink-0 mt-0.5">{pack.leagueCode}</ToolBadge>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium leading-snug truncate" title={pack.leagueName}>
                     {pack.leagueName}

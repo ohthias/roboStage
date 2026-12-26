@@ -46,7 +46,7 @@ import {
   cn,
   useToast,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useUndoShortcuts, useUndoable } from "@/lib/hooks/useUndoable";
 import type { StrategyPhaseKey } from "@/features/leagues/ftc/lib/biobuzz";
 import { downloadFile, slug } from "@/features/leagues/ftc/lib/storage";

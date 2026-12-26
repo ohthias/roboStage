@@ -8,6 +8,7 @@ import {
   markNotificationRead,
 } from "@/features/stagebook/actions/notifications";
 import type { NotificationRow } from "@/db/schema";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 function formatRelative(date: Date) {
   const diffMs = Date.now() - new Date(date).getTime();
@@ -59,17 +60,17 @@ export function NotificationsBell({
 
   return (
     <div className="dropdown dropdown-end">
-      <button
+      <ToolButton
         type="button"
         tabIndex={0}
-        className="btn btn-ghost btn-sm btn-square relative"
+        variant="ghost" className="size-8 px-0 relative"
         aria-label="Notificações"
       >
         <Bell size={18} />
         {initialNotifications.length > 0 && (
           <span className="absolute right-1 top-1 flex h-2 w-2 rounded-full bg-primary" />
         )}
-      </button>
+      </ToolButton>
 
       <div
         tabIndex={0}

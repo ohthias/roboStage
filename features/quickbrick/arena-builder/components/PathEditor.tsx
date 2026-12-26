@@ -25,7 +25,7 @@ import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/type
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { StatusBar, StatusItem } from "@/features/quickbrick/shared/components/LocalLibrary";
 import type { CellRef } from "@/features/quickbrick/arena-builder/lib/analysis";
-import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@/components/stage";
+import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@robostage/stageui";
 import RescueArt from "./RescueArt";
 import { SvgDefs, TileArt, TilePreview } from "./TileSvg";
 
@@ -545,7 +545,7 @@ export default function PathEditor(props: Props) {
                             width="30"
                             height="30"
                             fill="transparent"
-                            className={cn("no-export cursor-pointer hover:fill-sky-500/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
+                            className={cn("no-export cursor-pointer hover:fill-info/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
                             onPointerDown={(e) => {
                               rootRef.current?.focus();
                               if (e.altKey) return pickBrush(t);

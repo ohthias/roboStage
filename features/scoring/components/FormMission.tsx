@@ -1,4 +1,4 @@
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { MissionCard } from "./MissionCard";
 
 export default function FormMission({

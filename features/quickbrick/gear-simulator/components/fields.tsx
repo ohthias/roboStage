@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { CircleHelp, Lock, LockOpen } from "lucide-react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
 import type { LearnTopicId } from "../lib/learn";
 
 /**

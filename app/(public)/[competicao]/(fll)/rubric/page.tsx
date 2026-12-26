@@ -8,7 +8,7 @@ import ScorePanel from "@/features/rubric/components/ScorePanel";
 import TitleBlock from "@/features/rubric/components/TitleBlock";
 import RubricPrintReport from "@/features/rubric/components/RubricPrintReport";
 import Header from "@/components/layout/Header";
-import { ToolScope, ToolTabs, useToolConfirm } from "@/components/stage";
+import { ToolScope, ToolTabs, useToolConfirm } from "@robostage/stageui";
 
 type TabId = "feedback" | (typeof RUBRIC)[number]["id"];
 

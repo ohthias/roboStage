@@ -41,7 +41,7 @@ import {
   Steps,
   StickerTag,
   Timeline,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 export const metadata: Metadata = {
   title: "WRO® · World Robot Olympiad",

@@ -7,6 +7,8 @@ import { LABEL_PALETTE } from "@/features/stagebook/lib/label-colors";
 import type { DutyRoleDTO } from "@/features/stagebook/types/training";
 import { Modal } from "@/features/stagebook/components/modal";
 import { useActionRunner } from "../session/use-action";
+import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolActions } from "@/components/kit";
 
 type Draft = { id: string | null; label: string; description: string; color: string | null; maxPerSlot: string };
 const EMPTY: Draft = { id: null, label: "", description: "", color: null, maxPerSlot: "" };
@@ -41,8 +43,8 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
   }
 
   return (
-    <section className="card mt-6 border border-base-300 bg-base-100">
-      <div className="card-body gap-3 p-5">
+    <section className="rounded-lg border border-base-300 mt-6 bg-base-100">
+      <div className="flex flex-col gap-2 gap-3 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 font-semibold">
@@ -53,9 +55,9 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
               robô: ela sugere o operador das execuções durante a sessão.
             </p>
           </div>
-          <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
+          <ToolButton type="button" variant="primary" className="gap-1.5" onClick={() => setDraft({ ...EMPTY })}>
             <Plus size={15} /> Nova função
-          </button>
+          </ToolButton>
         </div>
 
         <ul className="divide-y divide-base-200 rounded-lg border border-base-200">
@@ -68,7 +70,7 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
                   {role.label}
-                  {index === 0 && <span className="badge badge-primary badge-soft badge-xs ml-2">operador</span>}
+                  {index === 0 && <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-2">operador</ToolBadge>}
                 </p>
                 <p className="truncate text-xs text-base-content/50">
                   {[role.description, role.maxPerSlot ? `até ${role.maxPerSlot} por vaga` : null]
@@ -77,29 +79,9 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
                 </p>
               </div>
               <div className="flex shrink-0 gap-0.5">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square"
-                  aria-label={`Subir ${role.label}`}
-                  disabled={isPending || index === 0}
-                  onClick={() => run(() => moveDutyRole(teamId, role.id, "up"))}
-                >
-                  <ArrowUp size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square"
-                  aria-label={`Descer ${role.label}`}
-                  disabled={isPending || index === active.length - 1}
-                  onClick={() => run(() => moveDutyRole(teamId, role.id, "down"))}
-                >
-                  <ArrowDown size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square"
-                  aria-label={`Editar ${role.label}`}
-                  onClick={() =>
+                <IconButton label={`Subir ${role.label}`} icon={<ArrowUp size={13} />} size="xs" type="button" disabled={isPending || index === 0} onClick={() => run(() => moveDutyRole(teamId, role.id, "up"))} />
+                <IconButton label={`Descer ${role.label}`} icon={<ArrowDown size={13} />} size="xs" type="button" disabled={isPending || index === active.length - 1} onClick={() => run(() => moveDutyRole(teamId, role.id, "down"))} />
+                <IconButton label={`Editar ${role.label}`} icon={<Pencil size={13} />} size="xs" type="button" onClick={() =>
                     setDraft({
                       id: role.id,
                       label: role.label,
@@ -107,20 +89,17 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
                       color: role.color,
                       maxPerSlot: role.maxPerSlot ? String(role.maxPerSlot) : "",
                     })
-                  }
-                >
-                  <Pencil size={13} />
-                </button>
-                <button
+                  } />
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-xs btn-square text-base-content/45 hover:text-warning"
+                  variant="ghost" size="xs" className="size-7 px-0 text-base-content/45 hover:text-warning"
                   aria-label={`Arquivar ${role.label}`}
                   title="Arquivar (o histórico continua)"
                   disabled={isPending}
                   onClick={() => run(() => updateDutyRole(teamId, role.id, { archived: true }), { success: "Função arquivada." })}
                 >
                   <Archive size={13} />
-                </button>
+                </ToolButton>
               </div>
             </li>
           ))}
@@ -137,14 +116,14 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
                 {archived.map((role) => (
                   <li key={role.id} className="flex items-center justify-between gap-3 text-sm text-base-content/55">
                     {role.label}
-                    <button
+                    <ToolButton
                       type="button"
-                      className="btn btn-ghost btn-xs gap-1"
+                      variant="ghost" size="xs" className="gap-1"
                       disabled={isPending}
                       onClick={() => run(() => updateDutyRole(teamId, role.id, { archived: false }), { success: "Função restaurada." })}
                     >
                       <ArchiveRestore size={12} /> Restaurar
-                    </button>
+                    </ToolButton>
                   </li>
                 ))}
               </ul>
@@ -162,11 +141,11 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
               save();
             }}
           >
-            <label className="fieldset">
-              <span className="fieldset-legend">Nome</span>
-              <input
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Nome</span>
+              <ToolInput
                 autoFocus
-                className="input w-full"
+                className="h-9 text-sm w-full"
                 maxLength={60}
                 placeholder="Ex.: Piloto"
                 value={draft.label}
@@ -176,28 +155,28 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
                 <span className="text-xs text-warning">“Técnico” já é um cargo da equipe; prefira outro nome.</span>
               )}
             </label>
-            <label className="fieldset">
-              <span className="fieldset-legend">Descrição (opcional)</span>
-              <input
-                className="input w-full"
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Descrição (opcional)</span>
+              <ToolInput
+                className="h-9 text-sm w-full"
                 maxLength={200}
                 value={draft.description}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               />
             </label>
-            <label className="fieldset">
-              <span className="fieldset-legend">Máximo de pessoas por rodada (opcional)</span>
-              <input
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Máximo de pessoas por rodada (opcional)</span>
+              <ToolInput
                 type="number"
                 min={1}
                 max={20}
-                className="input w-32"
+                className="h-9 text-sm w-32"
                 value={draft.maxPerSlot}
                 onChange={(e) => setDraft({ ...draft, maxPerSlot: e.target.value })}
               />
             </label>
             <div>
-              <span className="fieldset-legend">Cor</span>
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Cor</span>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cor da função">
                 {LABEL_PALETTE.map((c) => (
                   <button
@@ -215,15 +194,15 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
                 ))}
               </div>
             </div>
-            <div className="modal-action">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDraft(null)} disabled={isPending}>
+            <ToolActions>
+              <ToolButton type="button" variant="ghost" onClick={() => setDraft(null)} disabled={isPending}>
                 Cancelar
-              </button>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={isPending || !draft.label.trim()}>
+              </ToolButton>
+              <ToolButton type="submit" variant="primary" disabled={isPending || !draft.label.trim()}>
                 {isPending && <Loader2 size={14} className="animate-spin" />}
                 {draft.id ? "Salvar" : "Criar"}
-              </button>
-            </div>
+              </ToolButton>
+            </ToolActions>
           </form>
         )}
       </Modal>

@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleDot, FlaskConical, RotateCcw, SkipForward } from "lucide-react";
-import { InlineAlert, ToolBadge, ToolButton, ToolSwitch } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { InlineAlert, ToolBadge, ToolButton, ToolSwitch } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { DataSource, ReferenceSurface, SensorConfig } from "../types";
 import { COLOR_SWATCH } from "../lib/classify";
 import type { SensorCalibration } from "../lib/calibration";
 import { CAPTURE_MS, useSensorCalibration, type CalibrationStep, type CalibrationSurface } from "../hooks/useSensorCalibration";
 import type { ReadingListener } from "../hooks/useSensorReadings";
 import { NumberField, fmtNum } from "./ui";
+import { ToolProgress, ToolToggle } from "@/components/kit";
 
 type Props = {
   sensors: SensorConfig[];
@@ -131,7 +132,7 @@ export function CalibrationWizard({ sensors, surfaces, subscribe, source, receiv
                 )}
                 {busy && cal.progress ? (
                   <div className="space-y-1" role="status" aria-live="polite">
-                    <progress className="progress progress-primary h-2 w-full max-w-md" value={cal.progress.progress * 100} max={100} />
+                    <ToolProgress className="h-2 w-full max-w-md" value={cal.progress.progress * 100} max={100} />
                     <p className="text-[12px] text-base-content/60">Capturando… {cal.progress.samples} leituras</p>
                   </div>
                 ) : captured ? (
@@ -271,7 +272,7 @@ function ReviewStep({
                   )}
                   <td className="px-2 py-1.5">{r.increasesOnDark == null ? "—" : r.increasesOnDark ? "Sobe" : "Desce"}</td>
                   <td className="px-2 py-1.5">
-                    <input type="checkbox" className="toggle toggle-primary toggle-xs" checked={r.invert} disabled={missing} onChange={(e) => onOverride(r.sensorId, { invert: e.target.checked })} aria-label={`Inverter ${s.name}`} />
+                    <ToolToggle checked={r.invert} disabled={missing} onChange={(e) => onOverride(r.sensorId, { invert: e.target.checked })} aria-label={`Inverter ${s.name}`} />
                   </td>
                   <td className="px-2 py-1.5">
                     <NumberField value={r.min} disabled={missing} onValue={(min) => onOverride(r.sensorId, { min })} className="h-7 w-20 font-mono" aria-label={`Mínimo de ${s.name}`} />

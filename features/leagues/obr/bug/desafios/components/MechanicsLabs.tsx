@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { Pause, Play, StepForward } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { ChoiceGroup, LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { evaluateBump, passageClearance, rampForces, seesawTilt } from "../lib/mechanics";
 import { SPECS } from "../lib/rules-2026";
+import { ToolToggle } from "@/components/kit";
 
 const fmt = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
 const INK = "#141210";
@@ -97,7 +98,7 @@ export function BumpLab() {
           <RangeField label="Vão livre" value={s.clearance} min={0.2} max={3} step={0.1} onChange={(v) => setS({ ...s, clearance: v })} format={(v) => `${fmt(v)} cm`} tone="accent" />
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Mostrar sensores
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={s.sensors} onChange={(e) => setS({ ...s, sensors: e.target.checked })} />
+            <ToolToggle size="sm" checked={s.sensors} onChange={(e) => setS({ ...s, sensors: e.target.checked })} />
           </label>
           <PlayControls scrub={controls} step={false} />
           <dl>
@@ -163,7 +164,7 @@ export function RampLab() {
           <ChoiceGroup<"up" | "down"> label="Sentido" value={s.dir} onChange={(v) => setS({ ...s, dir: v })} options={[{ value: "up", label: "Subida" }, { value: "down", label: "Descida" }]} />
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Mostrar forças
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={s.forces} onChange={(e) => setS({ ...s, forces: e.target.checked })} />
+            <ToolToggle size="sm" checked={s.forces} onChange={(e) => setS({ ...s, forces: e.target.checked })} />
           </label>
           <dl>
             <Readout label="Componente paralela do peso" value={`${fmt(r.parallelN, 2)} N`} />
@@ -236,7 +237,7 @@ export function SeesawLab() {
           <RangeField label="Centro de massa relativo" value={s.com} min={-0.3} max={0.3} step={0.05} onChange={(v) => setS({ ...s, com: v })} format={(v) => (v === 0 ? "no meio do robô" : v > 0 ? "mais à frente" : "mais atrás")} tone="secondary" hint="Bateria alta ou estrutura comprida mudam onde fica o centro de massa." />
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Mostrar pivô
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={s.pivot} onChange={(e) => setS({ ...s, pivot: e.target.checked })} />
+            <ToolToggle size="sm" checked={s.pivot} onChange={(e) => setS({ ...s, pivot: e.target.checked })} />
           </label>
           <PlayControls scrub={controls} />
           <dl>
@@ -299,7 +300,7 @@ export function ClearanceLab() {
           <RangeField label="Altura da abertura" value={s.oh} min={20} max={32} step={0.5} onChange={(v) => setS({ ...s, oh: v })} format={(v) => `${fmt(v)} cm`} tone="secondary" />
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Mostrar margem
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={s.margin} onChange={(e) => setS({ ...s, margin: e.target.checked })} />
+            <ToolToggle size="sm" checked={s.margin} onChange={(e) => setS({ ...s, margin: e.target.checked })} />
           </label>
           <dl>
             <Readout label="Margem de cada lado" value={`${fmt(r.marginSideCm)} cm`} tone={r.marginSideCm > 0 ? "ok" : "bad"} />

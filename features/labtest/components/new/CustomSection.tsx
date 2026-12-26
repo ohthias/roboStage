@@ -13,6 +13,8 @@ import { CUSTOM_TEMPLATES, type CustomDraftParam } from "@/features/labtest/lib/
 import { listCustomParamSources, type CustomParamSource } from "@/features/labtest/actions/custom";
 import { unwrapAction } from "@/lib/action-result";
 import { CharCount, Segmented } from "./FormBits";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolToggle } from "@/components/kit";
 
 type ParamType = (typeof CUSTOM_PARAM_TYPES)[number]["value"];
 type Meta = { required: boolean; description: string };
@@ -46,23 +48,16 @@ function OptionsEditor({
           {options.map((o) => (
             <li key={o} className="flex items-center gap-1 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-200/40 py-0.5 pl-2.5 pr-0.5 text-xs">
               {o}
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs btn-square text-base-content/45 hover:text-error"
-                aria-label={`Remover opção ${o}`}
-                onClick={() => onChange(options.filter((x) => x !== o))}
-              >
-                <X className="size-3" />
-              </button>
+              <IconButton label={`Remover opção ${o}`} icon={<X className="size-3" />} size="xs" className="text-base-content/45 hover:text-error" type="button" onClick={() => onChange(options.filter((x) => x !== o))} />
             </li>
           ))}
         </ul>
       )}
       <div className="flex max-w-sm gap-2">
-        <input
+        <ToolInput
           id={`param-opt-${id}`}
           type="text"
-          className="input input-sm w-full"
+          className="w-full"
           value={draft}
           maxLength={CUSTOM_LIMITS.optionLength}
           placeholder="Digite e aperte Enter"
@@ -75,9 +70,9 @@ function OptionsEditor({
             }
           }}
         />
-        <button type="button" className="btn btn-sm btn-outline border-base-300" onClick={add} disabled={!draft.trim()}>
+        <ToolButton type="button" onClick={add} disabled={!draft.trim()}>
           Adicionar
-        </button>
+        </ToolButton>
       </div>
     </div>
   );
@@ -141,9 +136,9 @@ function StartFrom({
         <label htmlFor="custom-copy-source" className="text-sm font-medium">
           Copiar de outro teste
         </label>
-        <select
+        <ToolSelectBox
           id="custom-copy-source"
-          className="select select-sm min-w-0 flex-1 sm:max-w-sm"
+          className="min-w-0 flex-1 sm:max-w-sm"
           value=""
           onFocus={loadSources}
           onMouseDown={loadSources}
@@ -160,7 +155,7 @@ function StartFrom({
               {s.name} · {s.params.length} parâmetro(s)
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
         {loading && <Loader2 className="size-4 animate-spin text-base-content/50" />}
         {error && <span className="text-xs text-error">{error}</span>}
       </div>
@@ -170,19 +165,19 @@ function StartFrom({
           <span className="min-w-0 flex-1">
             Usar “{pending.label}” troca os {count} parâmetro(s) atuais.
           </span>
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-xs btn-warning"
+            size="xs" className="border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25"
             onClick={() => {
               onApply(pending.params);
               setPending(null);
             }}
           >
             Substituir
-          </button>
-          <button type="button" className="btn btn-xs btn-ghost" onClick={() => setPending(null)}>
+          </ToolButton>
+          <ToolButton type="button" variant="ghost" size="xs" onClick={() => setPending(null)}>
             Cancelar
-          </button>
+          </ToolButton>
         </div>
       )}
     </div>
@@ -236,24 +231,8 @@ export function CustomSection({
             <div className="flex items-start gap-3">
               <div className="flex flex-col items-center gap-0.5 pt-1.5">
                 <span className="font-mono text-xs text-base-content/40">{String(index + 1).padStart(2, "0")}</span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square text-base-content/45"
-                  aria-label={`Subir parâmetro ${index + 1}`}
-                  disabled={index === 0}
-                  onClick={() => moveCustomParam(p.id, -1)}
-                >
-                  <ArrowUp className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square text-base-content/45"
-                  aria-label={`Descer parâmetro ${index + 1}`}
-                  disabled={index === customParams.length - 1}
-                  onClick={() => moveCustomParam(p.id, 1)}
-                >
-                  <ArrowDown className="size-3.5" />
-                </button>
+                <IconButton label={`Subir parâmetro ${index + 1}`} icon={<ArrowUp className="size-3.5" />} size="xs" className="text-base-content/45" type="button" disabled={index === 0} onClick={() => moveCustomParam(p.id, -1)} />
+                <IconButton label={`Descer parâmetro ${index + 1}`} icon={<ArrowDown className="size-3.5" />} size="xs" className="text-base-content/45" type="button" disabled={index === customParams.length - 1} onClick={() => moveCustomParam(p.id, 1)} />
               </div>
 
               <div className="min-w-0 flex-1 space-y-3">
@@ -262,10 +241,10 @@ export function CustomSection({
                     <label htmlFor={`param-name-${p.id}`} className="sr-only">
                       Nome do parâmetro {index + 1}
                     </label>
-                    <input
+                    <ToolInput
                       id={`param-name-${p.id}`}
                       type="text"
-                      className="input w-full font-medium"
+                      className="h-9 text-sm w-full font-medium"
                       value={p.name}
                       maxLength={50}
                       placeholder="Nome, ex: velocidade"
@@ -293,10 +272,10 @@ export function CustomSection({
                           <label htmlFor={`param-min-${p.id}`} className={smallLabel}>
                             Mínimo
                           </label>
-                          <input
+                          <ToolInput
                             id={`param-min-${p.id}`}
                             type="number"
-                            className="input input-sm w-full"
+                            className="w-full"
                             value={p.min ?? ""}
                             placeholder="0"
                             onChange={(e) => updateCustomParam(p.id, { min: numOrUndef(e.target.value) })}
@@ -306,10 +285,10 @@ export function CustomSection({
                           <label htmlFor={`param-max-${p.id}`} className={smallLabel}>
                             Máximo
                           </label>
-                          <input
+                          <ToolInput
                             id={`param-max-${p.id}`}
                             type="number"
-                            className="input input-sm w-full"
+                            className="w-full"
                             value={p.max ?? ""}
                             placeholder="100"
                             onChange={(e) => updateCustomParam(p.id, { max: numOrUndef(e.target.value) })}
@@ -322,10 +301,10 @@ export function CustomSection({
                       <label htmlFor={`param-unit-${p.id}`} className={smallLabel}>
                         Unidade
                       </label>
-                      <input
+                      <ToolInput
                         id={`param-unit-${p.id}`}
                         type="text"
-                        className="input input-sm w-full"
+                        className="w-full"
                         value={p.unit ?? ""}
                         maxLength={CUSTOM_LIMITS.unitLength}
                         placeholder="cm, %, V…"
@@ -337,11 +316,11 @@ export function CustomSection({
                       <label htmlFor={`param-target-${p.id}`} className={smallLabel}>
                         Meta (opcional)
                       </label>
-                      <input
+                      <ToolInput
                         id={`param-target-${p.id}`}
                         type="number"
                         step="any"
-                        className="input input-sm w-full"
+                        className="w-full"
                         value={p.target ?? ""}
                         onChange={(e) => updateCustomParam(p.id, { target: numOrUndef(e.target.value) })}
                       />
@@ -371,10 +350,10 @@ export function CustomSection({
                     </label>
                     <CharCount value={description} max={200} />
                   </div>
-                  <input
+                  <ToolInput
                     id={`param-desc-${p.id}`}
                     type="text"
-                    className="input input-sm w-full"
+                    className="w-full"
                     value={description}
                     maxLength={200}
                     placeholder="ex: como medir este valor"
@@ -384,22 +363,20 @@ export function CustomSection({
 
                 <div className="flex items-center justify-between">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-base-content/70">
-                    <input
-                      type="checkbox"
-                      className="toggle toggle-primary toggle-xs"
+                    <ToolToggle
                       checked={customMeta[p.id]?.required ?? false}
                       onChange={(e) => updateCustomMeta(p.id, { required: e.target.checked })}
                     />
                     Obrigatório
                   </label>
-                  <button
+                  <ToolButton
                     type="button"
-                    className="btn btn-ghost btn-xs text-base-content/50 hover:text-error"
+                    variant="ghost" size="xs" className="text-base-content/50 hover:text-error"
                     onClick={() => removeCustomParam(p.id)}
                   >
                     <Trash2 className="size-3.5" />
                     Remover
-                  </button>
+                  </ToolButton>
                 </div>
               </div>
             </div>

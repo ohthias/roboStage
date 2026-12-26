@@ -33,7 +33,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 const LIME = "#C8F77A";
 const LIME_INK = "#20320C";

@@ -1,4 +1,4 @@
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 /*
   Símbolo do Roboticar: "robótica se faz em rede".

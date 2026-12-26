@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { ChevronDown } from "lucide-react";
-import { cn, toneText } from "@/components/stage";
+import { cn, toneText } from "@robostage/stageui";
 import { BELIEFS, MANIFESTO, MANIFESTO_READING, MANIFESTO_SIGNATURE } from "@/features/institutional/lib/every-stage-matters";
 import { Chapter } from "./Chapter";
 

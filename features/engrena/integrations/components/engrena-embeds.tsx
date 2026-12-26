@@ -6,6 +6,7 @@ import { EmbedShell, EmbedSkeleton } from "@/features/stagebook/editor/embeds/em
 import { useEmbedData } from "@/features/stagebook/editor/embeds/embed-data";
 import { ResourceIcon } from "../../shared/components/resource-icon";
 import { isResourceKind, type ResourceKind } from "../../shared/resources";
+import { ToolProgress } from "@/components/kit";
 
 /**
  * Bloco conectado do editor: a foto atual de qualquer recurso do Engrena
@@ -38,7 +39,7 @@ export function EngrenaBlockEmbed({ refId, label, onRemove }: { refId: string; l
             {data.body && <p className="whitespace-pre-line text-sm leading-relaxed text-base-content/75">{data.body}</p>}
             {data.progress && (
               <div className="flex items-center gap-2 text-xs">
-                <progress className="progress progress-success h-1.5 flex-1" value={data.progress.done} max={data.progress.total} aria-label={`${data.progress.done} de ${data.progress.total} ${data.progress.label}`} />
+                <ToolProgress tone="success" className="h-1.5 flex-1" value={data.progress.done} max={data.progress.total} aria-label={`${data.progress.done} de ${data.progress.total} ${data.progress.label}`} />
                 <span className="text-base-content/55">
                   {data.progress.done}/{data.progress.total} {data.progress.label}
                 </span>

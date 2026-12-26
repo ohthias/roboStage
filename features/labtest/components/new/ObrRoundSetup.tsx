@@ -8,6 +8,7 @@ import ArenaMap from "@/features/labtest/components/obr/ArenaMap";
 import { sampleProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import { FieldLabel, Note, Segmented } from "./FormBits";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /** Mesma chave usada pelo Criador de Arenas para salvar o projeto no navegador. */
 const ARENA_STORAGE_KEY = "obr-arena-builder:v1";
@@ -95,15 +96,15 @@ export function ObrRoundSetup({
             <span className="min-w-0 flex-1 truncate font-medium">{arena.name}</span>
             <span className="font-mono text-xs text-base-content/45">nível {arena.level}</span>
             {source === "builder" && (
-              <button
+              <ToolButton
                 type="button"
                 onClick={() => choose("builder")}
-                className="btn btn-ghost btn-xs gap-1"
+                variant="ghost" size="xs" className="gap-1"
                 title="Copiar de novo a arena do Criador"
               >
                 <RefreshCw className="size-3.5" />
                 Atualizar
-              </button>
+              </ToolButton>
             )}
           </div>
           <ArenaMap arena={arena} className="max-h-72" label={`Arena ${arena.name}`} />

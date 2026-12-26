@@ -1,4 +1,4 @@
-import { PageHeader, PageShell } from "@/components/stage";
+import { PageHeader, PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { decisionPeople } from "@/features/engrena/decisions/lib/decisions.server";
 import { DecisionForm, EMPTY_DECISION } from "@/features/engrena/decisions/components/decision-form";

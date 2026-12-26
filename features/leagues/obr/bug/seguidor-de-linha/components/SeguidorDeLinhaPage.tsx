@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, BookOpen, Cuboid, FlaskConical, Map, MessageSquare, Sparkles } from "lucide-react";
 
-import { ButtonLink, Reveal, ScrollProgress, Section } from "@/components/stage";
+import { ButtonLink, Reveal, ScrollProgress, Section } from "@robostage/stageui";
 import { AssemblyExplorer } from "@/features/leagues/obr/bug/seguidor-de-linha/components/AssemblyExplorer";
 import { BugCallout } from "@/features/leagues/obr/bug/shared/components/BugCallout";
 import { BugChapterNav } from "@/features/leagues/obr/bug/shared/components/BugChapterNav";

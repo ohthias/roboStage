@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ArrowRight, UserPlus } from "lucide-react";
-import { ButtonLink, Parallax, cn, useCelebrate } from "@/components/stage";
+import { ButtonLink, Parallax, cn, useCelebrate } from "@robostage/stageui";
 
 /**
  * Numeral gigante e vazado do capítulo ("01", "02", "03"), atrás do título.

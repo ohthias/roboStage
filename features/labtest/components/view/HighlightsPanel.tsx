@@ -5,7 +5,7 @@
 // que queremos repetir no torneio").
 
 import { Award, CalendarDays, Flag, Medal, Milestone, Rocket, Star, TrendingDown, Trophy, Zap, type LucideIcon } from "lucide-react";
-import { Panel, ToolBadge } from "@/components/stage/tool/Tool";
+import { Panel, ToolBadge } from "@robostage/stageui/tool/Tool";
 import { fmtDate } from "@/features/labtest/components/shared";
 import { bestExecution, moments, records, type MomentKind } from "@/features/labtest/lib/highlights";
 import type { ViewMetric, ViewRow } from "@/features/labtest/lib/view-dashboard";

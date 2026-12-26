@@ -1,6 +1,6 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight } from "lucide-react";
-import { ButtonLink, Reveal, Section } from "@/components/stage";
+import { ButtonLink, Reveal, Section } from "@robostage/stageui";
 import { CLOSING_TEXT } from "@/features/institutional/lib/every-stage-matters";
 import { EmotionsMark } from "@/features/emotions/components/Glyphs";
 import { RoboticarMark } from "@/features/institutional/components/roboticar/RoboticarMark";

@@ -15,7 +15,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerCircle } from "@/features/timers/components/TimerCircle";
 import { TimerShell } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 
 /* ================= REGRAS OBR ================= */
 export const OBR_CALIBRATION_SECONDS = 2 * 60; // 2min de calibração
@@ -373,7 +373,7 @@ export function ObrRound({ backHref = "/obr/timers" }: Props) {
               </Button>
             )}
 
-            <p className="mt-5 text-[11px] leading-relaxed text-base-content/40">
+            <p className="mt-5 text-[11px] leading-relaxed text-base-content/40 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar · <Kbd>D</Kbd> desistência · <Kbd>Z</Kbd> desfazer
             </p>
           </div>

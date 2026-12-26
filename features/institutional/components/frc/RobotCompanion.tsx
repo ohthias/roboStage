@@ -4,7 +4,7 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import Image from "next/image";
 
 import { asset } from "@/lib/assets";
-import { cn, isLowPower, prefersReducedMotion } from "@/components/stage";
+import { cn, isLowPower, prefersReducedMotion } from "@robostage/stageui";
 import { robotStore, useRobotState, type SceneId } from "./robot-store";
 
 /**

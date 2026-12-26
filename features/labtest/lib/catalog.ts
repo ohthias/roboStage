@@ -51,45 +51,36 @@ export const MODE_META = {
   runs: {
     label: "Competitivo",
     icon: Trophy,
-    badgeClass: "badge-primary",
   },
   calibrabot: {
     label: "CalibraBot",
     icon: Gauge,
-    badgeClass: "badge-info",
   },
   individual: {
     label: "CalibraBot · Motores",
     icon: Gauge,
-    badgeClass: "badge-info",
   },
   custom: {
     label: "Personalizado",
     icon: SlidersHorizontal,
-    badgeClass: "badge-secondary",
   },
 } as const;
 
 export const STATUS_META = {
   planejamento: {
     label: "Planejamento",
-    badgeClass: "badge-ghost",
   },
   em_andamento: {
     label: "Em andamento",
-    badgeClass: "badge-warning",
   },
   concluido: {
     label: "Concluído",
-    badgeClass: "badge-success",
   },
   reaberto: {
     label: "Reaberto após conclusão",
-    badgeClass: "badge-warning",
   },
   cancelado: {
     label: "Cancelado",
-    badgeClass: "badge-error",
   },
 } as const;
 
@@ -115,7 +106,6 @@ export function getModeMeta(mode: string) {
   return MODE_META[mode as ModeKey] ?? {
     label: mode,
     icon: Layers,
-    badgeClass: "badge-neutral",
   };
 }
 

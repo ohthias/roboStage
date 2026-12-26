@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { Globe2, MapPin, Megaphone, Search, X } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { SUGGEST_URL, initiatives, type Initiative } from "@/features/institutional/lib/roboticar";
 import { CATEGORY, COMPETITION_LABEL, ProjectCover, ProjectFooter, RegionTag } from "./ProjectParts";
 

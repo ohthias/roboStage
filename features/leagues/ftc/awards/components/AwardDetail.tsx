@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { BookOpen, Check, ExternalLink, Lightbulb, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 
-import { InlineAlert, ToolBadge, ToolButton, ToolTabs, cn, useToolConfirm } from "@/components/stage";
+import { InlineAlert, ToolBadge, ToolButton, ToolTabs, cn, useToolConfirm } from "@robostage/stageui";
 import { AWARD_CATEGORIES, checklistProgress, type Award, type AwardSeason } from "@/features/leagues/ftc/awards/lib/awards";
 import { useAwardChecklist } from "@/features/leagues/ftc/awards/lib/storage";
 

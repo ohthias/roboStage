@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ToolConfirmDialog, ToolDialog } from "@/components/stage";
+import { ToolConfirmDialog, ToolDialog } from "@robostage/stageui";
 
 /**
  * Modal do dashboard — agora o `ToolDialog` da Stage UI (kit ferramenta):

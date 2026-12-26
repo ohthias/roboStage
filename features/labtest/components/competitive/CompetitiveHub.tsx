@@ -4,9 +4,9 @@
 
 import Link from "next/link";
 import { ArrowRight, FlaskConical, History, Plus, Sparkles } from "lucide-react";
-import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
-import { ToolBadge } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { getProtocol } from "@/features/labtest/competitions/registry";
 import { ACCESS_LABEL, activeModalities, protocolsFor, type CompetitiveAccess } from "@/features/labtest/competitions/access";
 import { LockedProtocols } from "./CompetitivePickers";

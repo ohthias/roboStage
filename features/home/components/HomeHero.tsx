@@ -3,7 +3,7 @@ import { asset } from "@/lib/assets";
 
 import { useSyncExternalStore } from "react";
 import { ArrowDown, ArrowUpRight, FolderGit2, ShieldCheck, Sparkles } from "lucide-react";
-import { ButtonLink, DisplayHeading, Magnetic, MediaHero, Reveal, Sparkle, Starburst } from "@/components/stage";
+import { ButtonLink, DisplayHeading, Magnetic, MediaHero, Reveal, Sparkle, Starburst } from "@robostage/stageui";
 import { LeagueLauncher } from "./LeagueLauncher";
 
 const heroImages = [

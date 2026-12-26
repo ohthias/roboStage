@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Gear, Sparkle, cn, prefersReducedMotion } from "@/components/stage";
+import { Gear, Sparkle, cn, prefersReducedMotion } from "@robostage/stageui";
 
 /*
  * Monitor ATP simulado do topo da página: pacotes JSON chegando, variáveis em

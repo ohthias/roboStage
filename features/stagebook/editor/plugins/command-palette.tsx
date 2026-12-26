@@ -8,7 +8,8 @@ import { CornerDownLeft, FileText, Hash, Search } from "lucide-react";
 import { buildBlockCommands, filterCommands } from "../block-catalog";
 import { $collectHeadings, scrollToHeading } from "../nodes/toc-node";
 import { DocIcon } from "../doc-icon";
-import { useDialogBehavior } from "@/components/stage/core/dialog-behavior";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 /** Ação de página oferecida na paleta (exportar, histórico, mover…). */
 export type PaletteAction = {
@@ -296,7 +297,7 @@ function PaletteDialog({
               }
             }}
           />
-          <kbd className="kbd kbd-xs">Esc</kbd>
+          <Kbd>Esc</Kbd>
         </label>
         <div ref={listRef} id="command-palette-list" role="listbox" className="flex-1 overflow-y-auto p-1.5">
           {items.length === 0 ? (
@@ -340,8 +341,8 @@ function PaletteDialog({
           )}
         </div>
         <div className="flex items-center gap-3 border-t border-base-300 px-4 py-2 text-[11px] text-base-content/45">
-          <span><kbd className="kbd kbd-xs">↑</kbd> <kbd className="kbd kbd-xs">↓</kbd> navegar</span>
-          <span><kbd className="kbd kbd-xs">Enter</kbd> executar</span>
+          <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> navegar</span>
+          <span><Kbd>Enter</Kbd> executar</span>
           <span className="ml-auto">{isMac() ? "⌘K" : "Ctrl+K"} abre/fecha</span>
         </div>
       </div>

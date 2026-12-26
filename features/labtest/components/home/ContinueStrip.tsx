@@ -3,8 +3,8 @@
 
 import Link from "next/link";
 import { ArrowRight, History, Play } from "lucide-react";
-import { ToolBadge } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 import { getModeMeta, getRunVariant, summarizeConfig } from "@/features/labtest/lib/catalog";
 import { statusBadge } from "@/features/labtest/components/shared";
 

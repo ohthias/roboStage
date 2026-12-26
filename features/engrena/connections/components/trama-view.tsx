@@ -9,6 +9,8 @@ import type { TramaGraph } from "../lib/links.server";
 import type { TramaFilters } from "../lib/trama.server";
 import { TramaMap } from "./trama-map";
 import { RemoveLinkButton } from "./remove-link";
+import { ToolSelectBox, toolButton, toolGroup } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 type Options = {
   projects: Array<{ id: string; name: string }>;
@@ -29,67 +31,67 @@ export function TramaFiltersForm({ action, filters, options, view, hideProject =
       <input type="hidden" name="view" value={view} />
       <label className="form-control">
         <span className="mb-1 text-[11px] font-medium text-base-content/55">Tipo</span>
-        <select name="tipo" defaultValue={filters.kind ?? ""} className="select select-sm w-40">
+        <ToolSelectBox name="tipo" defaultValue={filters.kind ?? ""} className="w-40">
           <option value="">Todos</option>
           {RESOURCE_KINDS.map((k) => (
             <option key={k} value={k}>
               {RESOURCE_PLURAL[k]}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       </label>
       <label className="form-control">
         <span className="mb-1 text-[11px] font-medium text-base-content/55">Relação</span>
-        <select name="relacao" defaultValue={filters.relation ?? ""} className="select select-sm w-40">
+        <ToolSelectBox name="relacao" defaultValue={filters.relation ?? ""} className="w-40">
           <option value="">Todas</option>
           {relations.map((r) => (
             <option key={r} value={r}>
               {relationLabel(r, "out")}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       </label>
       {!hideProject && (
         <>
           <label className="form-control">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">Projeto</span>
-            <select name="projeto" defaultValue={filters.project ?? ""} className="select select-sm w-44">
+            <ToolSelectBox name="projeto" defaultValue={filters.project ?? ""} className="w-44">
               <option value="">Todos</option>
               {options.projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
           <label className="form-control">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">Temporada</span>
-            <select name="temporada" defaultValue={filters.season ?? ""} className="select select-sm w-32">
+            <ToolSelectBox name="temporada" defaultValue={filters.season ?? ""} className="w-32">
               <option value="">Todas</option>
               {options.seasons.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
           <label className="form-control">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">Modalidade</span>
-            <select name="modalidade" defaultValue={filters.modality ?? ""} className="select select-sm w-40">
+            <ToolSelectBox name="modalidade" defaultValue={filters.modality ?? ""} className="w-40">
               <option value="">Todas</option>
               {PROJECT_MODALITIES.map((m) => (
                 <option key={m} value={m}>
                   {MODALITY_LABEL[m]}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
         </>
       )}
-      <button type="submit" className="btn btn-sm btn-neutral">
+      <ToolButton type="submit" variant="secondary">
         Filtrar
-      </button>
-      <Link href={qs(action, { view })} className="btn btn-sm btn-ghost">
+      </ToolButton>
+      <Link href={qs(action, { view })} className={toolButton({ variant: "ghost" })}>
         Limpar
       </Link>
     </form>
@@ -102,14 +104,14 @@ export function ViewSwitch({ base, view, params }: { base: string; view: string;
     { id: "lista", label: "Lista", Icon: List },
   ];
   return (
-    <div role="tablist" aria-label="Visualização" className="join">
+    <div role="tablist" aria-label="Visualização" className={toolGroup}>
       {tabs.map((t) => (
         <Link
           key={t.id}
           role="tab"
           aria-selected={view === t.id}
           href={qs(base, { ...params, view: t.id })}
-          className={`btn join-item btn-sm gap-1.5 ${view === t.id ? "btn-neutral" : "btn-ghost border border-base-300"}`}
+          className={toolButton({ variant: view === t.id ? "primary" : "outline", className: "gap-1.5" })}
         >
           <t.Icon size={14} /> {t.label}
         </Link>

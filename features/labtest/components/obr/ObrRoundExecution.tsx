@@ -58,6 +58,9 @@ import { updateLabTestStatus } from "@/features/labtest/actions/create";
 import ArenaMap from "./ArenaMap";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox, ToolSelectBox, ToolTag, ToolTextarea, ToolToggle } from "@/components/kit";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
 const MAX_DEPOSITS = MAX_VIVAS + MAX_MORTAS;
 
 function Panel({
@@ -330,9 +333,7 @@ export default function ObrRoundExecution({
             hint="1ª tentativa = 5 pts/ladrilho, 2ª = 3, 3ª = 1, 4ª ou mais = 0."
           >
             <label className="flex cursor-pointer items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-primary checkbox-sm"
+              <ToolCheckbox
                 checked={round.startTile}
                 onChange={(e) => patch({ startTile: e.target.checked })}
               />
@@ -361,8 +362,8 @@ export default function ObrRoundExecution({
                       }
                     />
                   </label>
-                  <select
-                    className="select select-sm w-auto"
+                  <ToolSelectBox
+                    className="w-auto"
                     value={c.attempt}
                     aria-label={`Tentativa do checkpoint ${i + 1}`}
                     onChange={(e) =>
@@ -379,24 +380,17 @@ export default function ObrRoundExecution({
                     <option value={2}>2ª tentativa</option>
                     <option value={3}>3ª tentativa</option>
                     <option value={4}>4ª ou mais</option>
-                  </select>
+                  </ToolSelectBox>
                   <span className="ml-auto font-mono text-sm">
                     +{c.tiles * checkpointRate(c.attempt)}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs btn-square text-base-content/45 hover:text-error"
-                    aria-label={`Remover checkpoint ${i + 1}`}
-                    onClick={() =>
+                  <IconButton label={`Remover checkpoint ${i + 1}`} icon={<X className="size-3.5" />} size="xs" className="text-base-content/45 hover:text-error" type="button" onClick={() =>
                       patch({
                         checkpoints: round.checkpoints.filter(
                           (_, j) => j !== i,
                         ),
                       })
-                    }
-                  >
-                    <X className="size-3.5" />
-                  </button>
+                    } />
                 </li>
               ))}
             </ol>
@@ -423,14 +417,14 @@ export default function ObrRoundExecution({
                 : "Use “Falha” ou “Desistência” no cronômetro. Sem arena, a falha fica ligada ao checkpoint."
             }
             aside={
-              <button
+              <ToolButton
                 type="button"
                 onClick={() => addFailure("falha")}
-                className="btn btn-outline btn-warning btn-sm gap-1.5"
+                className="border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25 gap-1.5"
               >
                 <TriangleAlert className="size-4" />
                 Falha
-              </button>
+              </ToolButton>
             }
           >
             {failures.length === 0 ? (
@@ -453,13 +447,13 @@ export default function ObrRoundExecution({
                       <span className="font-mono text-xs text-base-content/50">
                         {formatTime(f.t)}
                       </span>
-                      <span
-                        className={`badge badge-sm ${f.kind === "falha" ? "badge-warning" : "badge-error"} badge-soft`}
+                      <ToolTag
+                        tone={f.kind === "falha" ? "warning" : "error"}
                       >
                         {f.kind === "falha" ? "Falha" : "Desistência"}
-                      </span>
-                      <select
-                        className="select select-xs w-auto"
+                      </ToolTag>
+                      <ToolSelectBox
+                        className="h-7 text-xs w-auto"
                         aria-label={`Checkpoint da falha ${i + 1}`}
                         value={f.checkpoint ?? ""}
                         onChange={(e) =>
@@ -484,9 +478,9 @@ export default function ObrRoundExecution({
                             </option>
                           ),
                         )}
-                      </select>
-                      <select
-                        className="select select-xs w-auto"
+                      </ToolSelectBox>
+                      <ToolSelectBox
+                        className="h-7 text-xs w-auto"
                         aria-label={`Elemento da pista da falha ${i + 1}`}
                         value={f.element ?? ""}
                         onChange={(e) =>
@@ -501,12 +495,12 @@ export default function ObrRoundExecution({
                             {el.label}
                           </option>
                         ))}
-                      </select>
+                      </ToolSelectBox>
                       {arena && (
-                        <button
+                        <ToolButton
                           type="button"
                           onClick={() => setSelectedFailure(active ? null : i)}
-                          className={`btn btn-xs gap-1 ${active ? "btn-error" : "btn-ghost"}`}
+                          variant={active ? "danger" : "ghost"} size="xs" className="gap-1"
                         >
                           <MapPin className="size-3.5" />
                           {f.tile
@@ -514,19 +508,12 @@ export default function ObrRoundExecution({
                             : active
                               ? "Toque no mapa"
                               : "Marcar no mapa"}
-                        </button>
+                        </ToolButton>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs btn-square ml-auto text-base-content/45 hover:text-error"
-                        aria-label={`Remover falha ${i + 1}`}
-                        onClick={() => {
+                      <IconButton label={`Remover falha ${i + 1}`} icon={<Trash2 className="size-3.5" />} size="xs" className="ml-auto text-base-content/45 hover:text-error" type="button" onClick={() => {
                           setFailures((list) => list.filter((_, j) => j !== i));
                           setSelectedFailure(null);
-                        }}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
+                        }} />
                     </li>
                   );
                 })}
@@ -570,16 +557,16 @@ export default function ObrRoundExecution({
             hint="Os tempos usam o cronômetro do round. Cada depósito entra no multiplicador."
           >
             <div className="flex flex-wrap items-center gap-3">
-              <button
+              <ToolButton
                 type="button"
                 onClick={() => setEntrySec(entrySec === null ? elapsed : null)}
-                className={`btn btn-sm gap-1.5 ${entrySec === null ? "btn-outline" : "btn-primary"}`}
+                active={entrySec !== null} className="gap-1.5"
               >
                 <DoorOpen className="size-4" />
                 {entrySec === null
                   ? "Entrou na sala"
                   : `Entrou aos ${formatTime(entrySec)}`}
-              </button>
+              </ToolButton>
               <label className="flex items-center gap-2 text-xs text-base-content/60">
                 <Hand className="size-4" />
                 Capturas tentadas
@@ -609,7 +596,7 @@ export default function ObrRoundExecution({
                 >
                   <span className="flex items-center gap-2">
                     <span
-                      className={`size-3 rounded-full ${kind === "viva" ? "bg-base-300 ring-2 ring-slate-400" : "bg-neutral"}`}
+                      className={`size-3 rounded-full ${kind === "viva" ? "bg-base-300 ring-2 ring-base-content/40" : "bg-neutral"}`}
                       aria-hidden
                     />
                     {label}
@@ -643,16 +630,9 @@ export default function ObrRoundExecution({
                           +{formatTime(Math.max(0, d.t - prev))}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs btn-square ml-auto text-base-content/45 hover:text-error"
-                        aria-label={`Remover depósito ${i + 1}`}
-                        onClick={() =>
+                      <IconButton label={`Remover depósito ${i + 1}`} icon={<X className="size-3.5" />} size="xs" className="ml-auto text-base-content/45 hover:text-error" type="button" onClick={() =>
                           setDeposits((list) => list.filter((x) => x !== d))
-                        }
-                      >
-                        <X className="size-3.5" />
-                      </button>
+                        } />
                     </li>
                   );
                 })}
@@ -660,9 +640,8 @@ export default function ObrRoundExecution({
             )}
 
             <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                className="toggle toggle-secondary toggle-sm mt-0.5"
+              <ToolToggle
+                size="sm" tone="secondary" className="mt-0.5"
                 checked={round.surpresa}
                 onChange={(e) => patch({ surpresa: e.target.checked })}
               />
@@ -679,9 +658,8 @@ export default function ObrRoundExecution({
           <Panel kicker="FIM" title="Chegada e tempo">
             <div className="flex flex-col gap-3 text-sm">
               <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-primary checkbox-sm mt-0.5"
+                <ToolCheckbox
+                  className="mt-0.5"
                   checked={round.chegada}
                   onChange={(e) =>
                     patch({
@@ -701,9 +679,8 @@ export default function ObrRoundExecution({
                 </span>
               </label>
               <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-error checkbox-sm mt-0.5"
+                <ToolCheckbox
+                  tone="error" className="mt-0.5"
                   checked={round.desistiu}
                   onChange={(e) => {
                     patch({
@@ -720,12 +697,12 @@ export default function ObrRoundExecution({
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <span>Tempo de execução</span>
-                <input
+                <ToolInput
                   type="number"
                   min={0}
                   max={5}
                   aria-label="Minutos"
-                  className="input input-sm w-16"
+                  className="w-16"
                   value={mm}
                   disabled={!round.chegada}
                   onChange={(e) =>
@@ -738,12 +715,12 @@ export default function ObrRoundExecution({
                   }
                 />
                 <span>min</span>
-                <input
+                <ToolInput
                   type="number"
                   min={0}
                   max={59}
                   aria-label="Segundos"
-                  className="input input-sm w-16"
+                  className="w-16"
                   value={ss}
                   disabled={!round.chegada}
                   onChange={(e) =>
@@ -757,23 +734,23 @@ export default function ObrRoundExecution({
                 />
                 <span>s</span>
                 {elapsed > 0 && (
-                  <button
+                  <ToolButton
                     type="button"
-                    className="btn btn-ghost btn-xs"
+                    variant="ghost" size="xs"
                     disabled={!round.chegada}
                     onClick={() => patch({ tempo: elapsed })}
                   >
                     Usar cronômetro ({formatTime(elapsed)})
-                  </button>
+                  </ToolButton>
                 )}
               </div>
             </div>
-            <textarea aria-label="Observações da rodada (opcional)"
+            <ToolTextarea aria-label="Observações da rodada (opcional)"
               rows={2}
               placeholder="Observações da rodada (opcional)"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="textarea mt-4 w-full resize-none text-sm"
+              className="mt-4 w-full resize-none text-sm"
             />
           </Panel>
         </div>
@@ -822,11 +799,11 @@ export default function ObrRoundExecution({
             <p className="text-xs text-base-content/55">
               {failures.length} falha(s) · {deposits.length} depósito(s)
             </p>
-            <button
+            <ToolButton
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className={`btn btn-primary mt-3 w-full ${btnShape}`}
+              variant="primary" size="md" className={cn("mt-3 w-full", btnShape)}
             >
               {saving ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -834,7 +811,7 @@ export default function ObrRoundExecution({
                 <Save className="size-4" />
               )}
               {saving ? "Salvando…" : "Salvar rodada"}
-            </button>
+            </ToolButton>
             {error && (
               <p
                 className="mt-3 border-l-2 border-error pl-3 text-sm text-error"
@@ -861,11 +838,11 @@ export default function ObrRoundExecution({
               </>
             )}
           </p>
-          <button
+          <ToolButton
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className={`btn btn-primary shrink-0 ${btnShape}`}
+            variant="primary" size="md" className={cn("shrink-0", btnShape)}
           >
             {saving ? (
               <Loader2 className="size-4 animate-spin" />
@@ -873,7 +850,7 @@ export default function ObrRoundExecution({
               <Save className="size-4" />
             )}
             Salvar rodada
-          </button>
+          </ToolButton>
         </div>
       </div>
     </div>

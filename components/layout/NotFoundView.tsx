@@ -1,6 +1,6 @@
 import { Compass, Home, LayoutDashboard } from "lucide-react";
-import { ButtonLink } from "@/components/stage/core/Button";
-import { BackgroundStars } from "@/components/stage/decor/BackgroundStars";
+import { ButtonLink } from "@robostage/stageui/core/Button";
+import { BackgroundStars } from "@robostage/stageui/decor/BackgroundStars";
 import { BackButton } from "./NotFoundBack";
 
 type Link = { href: string; label: string };

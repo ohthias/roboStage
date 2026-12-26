@@ -3,10 +3,11 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Check, ClipboardCopy, Eraser, FileDown, ImagePlus, Printer, Trash2 } from "lucide-react";
 
-import { InlineAlert, Panel, PropertyRow, Segmented, ToolButton, ToolInput, ToolSwitch, cn } from "@/components/stage";
+import { InlineAlert, Panel, PropertyRow, Segmented, ToolButton, ToolInput, ToolSwitch, cn } from "@robostage/stageui";
 import type { DocSettings } from "@/features/quickdoc/types";
 import { ACCENT_PRESETS, HEX } from "@/features/quickdoc/lib/storage";
 import { LOGO_ACCEPT, LogoError, processLogo } from "@/features/quickdoc/lib/logo";
+import { ToolSpinner } from "@/components/kit";
 
 export type ExportActions = {
   onPdf: () => void;
@@ -72,7 +73,7 @@ export function CustomizePanel({ settings, onChange, actions }: { settings: DocS
             </div>
             <div className="flex flex-wrap gap-1.5">
               <input ref={fileRef} id={`${id}-logo`} type="file" accept={LOGO_ACCEPT} className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} />
-              <ToolButton icon={logoBusy ? <span className="loading loading-spinner loading-xs" /> : <ImagePlus />} onClick={() => fileRef.current?.click()} disabled={logoBusy}>
+              <ToolButton icon={logoBusy ? <ToolSpinner size="xs" /> : <ImagePlus />} onClick={() => fileRef.current?.click()} disabled={logoBusy}>
                 {settings.logo ? "Trocar" : "Escolher imagem"}
               </ToolButton>
               {settings.logo && (
@@ -173,7 +174,7 @@ export function CustomizePanel({ settings, onChange, actions }: { settings: DocS
 
       <Panel title="Exportar">
         <div className="grid grid-cols-2 gap-2">
-          <ToolButton variant="primary" size="md" className="col-span-2" icon={actions.busy ? <span className="loading loading-spinner loading-xs" /> : <FileDown />} onClick={actions.onPdf} disabled={actions.busy}>
+          <ToolButton variant="primary" size="md" className="col-span-2" icon={actions.busy ? <ToolSpinner size="xs" /> : <FileDown />} onClick={actions.onPdf} disabled={actions.busy}>
             Baixar PDF {settings.mode === "blank" ? "em branco" : ""}
           </ToolButton>
           <ToolButton size="md" icon={<Printer />} onClick={actions.onPrint}>

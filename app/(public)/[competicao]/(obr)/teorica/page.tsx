@@ -18,7 +18,7 @@ import {
   cn,
   toneSoft,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { TeoricaHero } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { ACERVO, ACERVO_TOTAL, NIVEIS, TEORICA_LINKS, formatDuracao } from "@/features/leagues/obr/teorica/lib/teorica";
 import { QUESTOES } from "@/features/leagues/obr/teorica/lib/teorica-questoes";

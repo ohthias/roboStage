@@ -11,6 +11,8 @@ import { ASSET_CATEGORIES, CATEGORY_LABEL, formatBytes, previewKind, type AssetI
 import { ConnectionsPanel } from "../../connections/components/connections-panel";
 import { ResourceIcon } from "../../shared/components/resource-icon";
 import type { ResourceKind } from "../../shared/resources";
+import { ToolSelectBox, ToolTextarea, toolButton } from "@/components/kit";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const SOURCE_LABEL = { acervo: "Enviado ao Acervo", "quickbrick-photo": "Foto do robô (QuickBrick)", studio: "Projeto do Studio 2.0 (QuickBrick)" } as const;
 
@@ -59,7 +61,7 @@ export function AssetDetail({ item, closeHref, storage }: { item: AssetItem; clo
           </p>
           <p className="text-[11px] text-base-content/40">{SOURCE_LABEL[item.source]}</p>
         </div>
-        <Link href={closeHref} className="btn btn-ghost btn-sm btn-square" aria-label="Fechar">
+        <Link href={closeHref} className={toolButton({ variant: "ghost", square: true })} aria-label="Fechar">
           <X size={16} />
         </Link>
       </div>
@@ -88,7 +90,7 @@ export function AssetDetail({ item, closeHref, storage }: { item: AssetItem; clo
         )}
       </div>
       {url && (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost gap-1.5 border border-base-300">
+        <a href={url} target="_blank" rel="noopener noreferrer" className={toolButton({ className: "gap-1.5" })}>
           <Download size={14} /> Abrir / baixar
         </a>
       )}
@@ -115,25 +117,25 @@ export function AssetDetail({ item, closeHref, storage }: { item: AssetItem; clo
         <>
           <section className="grid gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-base-content/45">Dados</h3>
-            <input className="input input-sm w-full" placeholder="Título (opcional)" value={form.title} maxLength={160} onChange={(e) => setForm({ ...form, title: e.target.value })} aria-label="Título" />
-            <textarea className="textarea textarea-sm w-full" rows={2} placeholder="Descrição" value={form.description} maxLength={1000} onChange={(e) => setForm({ ...form, description: e.target.value })} aria-label="Descrição" />
+            <ToolInput className="w-full" placeholder="Título (opcional)" value={form.title} maxLength={160} onChange={(e) => setForm({ ...form, title: e.target.value })} aria-label="Título" />
+            <ToolTextarea className="w-full" rows={2} placeholder="Descrição" value={form.description} maxLength={1000} onChange={(e) => setForm({ ...form, description: e.target.value })} aria-label="Descrição" />
             <div className="grid grid-cols-2 gap-2">
-              <select className="select select-sm" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as AssetItem["category"] })} aria-label="Categoria">
+              <ToolSelectBox className="max-w-xs" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as AssetItem["category"] })} aria-label="Categoria">
                 {ASSET_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABEL[c]}
                   </option>
                 ))}
-              </select>
-              <input className="input input-sm" placeholder="Temporada" value={form.season} maxLength={40} onChange={(e) => setForm({ ...form, season: e.target.value })} aria-label="Temporada" />
+              </ToolSelectBox>
+              <ToolInput className="max-w-xs" placeholder="Temporada" value={form.season} maxLength={40} onChange={(e) => setForm({ ...form, season: e.target.value })} aria-label="Temporada" />
             </div>
             <div className="flex gap-2">
-              <button type="button" className="btn btn-sm btn-neutral gap-1.5" onClick={save} disabled={pending}>
+              <ToolButton type="button" variant="secondary" className="gap-1.5" onClick={save} disabled={pending}>
                 {pending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Salvar
-              </button>
-              <button type="button" className="btn btn-sm btn-ghost gap-1.5 text-error" onClick={() => setConfirming(true)}>
+              </ToolButton>
+              <ToolButton type="button" variant="ghost" className="gap-1.5 text-error" onClick={() => setConfirming(true)}>
                 <Trash2 size={14} /> Excluir
-              </button>
+              </ToolButton>
             </div>
           </section>
           <ConnectionsPanel kind="asset" id={item.id} className="border-t border-base-300 pt-3" />

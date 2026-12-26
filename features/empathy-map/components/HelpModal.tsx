@@ -11,7 +11,7 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ToolButton, ToolDialog } from '@/components/stage';
+import { ToolButton, ToolDialog } from '@robostage/stageui';
 
 interface HelpModalProps {
   isOpen: boolean;

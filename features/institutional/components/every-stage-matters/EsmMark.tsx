@@ -1,4 +1,4 @@
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 /*
   Símbolo do Every Stage Matters: o ciclo das oito etapas.

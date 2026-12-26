@@ -15,15 +15,16 @@ import {
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { MilestoneSelector } from "@/features/stagebook/components/labels/milestone-selector";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
-import { TeamAvatar, AvatarStack } from "@/components/stage/core/Data";
-import { Field, Input, PillChoice, SwitchRow, Textarea } from "@/components/stage/core/Form";
-import { Chip } from "@/components/stage/core/Tag";
-import type { Tone } from "@/components/stage/lib";
-import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@/components/stage/tool/Tool";
+import { TeamAvatar, AvatarStack } from "@robostage/stageui/core/Data";
+import { Field, Input, PillChoice, SwitchRow, Textarea } from "@robostage/stageui/core/Form";
+import { Chip } from "@robostage/stageui/core/Tag";
+import type { Tone } from "@robostage/stageui/lib";
+import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@robostage/stageui/tool/Tool";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { CardWorkPanel } from "./card-work-panel";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox } from "@/components/kit";
 type Card = {
   id: string;
   title: string;
@@ -430,7 +431,7 @@ function LinkList({
         ) : (
           items.map((item) => (
             <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-base-content/[0.05]">
-              <input type="checkbox" className="checkbox checkbox-xs checkbox-primary" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} />
+              <ToolCheckbox size="xs" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} />
               {item.leading}
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.trailing}

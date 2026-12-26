@@ -17,7 +17,7 @@ import {
   StickerTag,
   buttonClasses,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import ColorCard, { CopyPaletteButton, type BrandColor } from "@/features/institutional/components/ColorCard";
 

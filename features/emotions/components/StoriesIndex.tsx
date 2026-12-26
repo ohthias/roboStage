@@ -1,6 +1,6 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowLeft, ArrowRight, PenLine } from "lucide-react";
-import { ButtonLink, cn } from "@/components/stage";
+import { ButtonLink, cn } from "@robostage/stageui";
 import { STORY_THEMES, eetHref, storyTheme } from "../lib/content";
 import type { PublicStoryCard } from "../types";
 import { toneVarOf } from "./Glyphs";

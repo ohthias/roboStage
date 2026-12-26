@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { ClerkLoading } from "@clerk/nextjs";
 import { ArrowLeft } from "lucide-react";
-import Link from "@/components/stage/core/StageLink";
-import { Logo } from "@/components/stage/layout/Brand";
-import { ThemeToggle } from "@/components/stage/layout/Navbar";
-import { Kicker } from "@/components/stage/core/Heading";
-import { StickerTag } from "@/components/stage/core/Tag";
-import { Marquee } from "@/components/stage/decor/Marquee";
-import { Gear, Mascot, Sparkle, Starburst } from "@/components/stage/decor/Stickers";
+import Link from "@robostage/stageui/core/StageLink";
+import { Logo } from "@robostage/stageui/layout/Brand";
+import { ThemeToggle } from "@robostage/stageui/layout/Navbar";
+import { Kicker } from "@robostage/stageui/core/Heading";
+import { StickerTag } from "@robostage/stageui/core/Tag";
+import { Marquee } from "@robostage/stageui/decor/Marquee";
+import { Gear, Mascot, Sparkle, Starburst } from "@robostage/stageui/decor/Stickers";
 import { AuthTips } from "./AuthTips";
 
 /* ------------------------------------------------------------------ */

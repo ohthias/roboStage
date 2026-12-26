@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ChartLine, FileStack, FileUp, FlaskConical, LayoutDashboard, ListTree, NotebookPen, Trash2, TriangleAlert } from "lucide-react";
-import { InlineAlert, ToolBadge, ToolButton, ToolScope, ToolTabs, useToast, useToolConfirm } from "@/components/stage";
+import { InlineAlert, ToolBadge, ToolButton, ToolScope, ToolTabs, useToast, useToolConfirm } from "@robostage/stageui";
 import { useLogProcessor } from "../hooks/useLogProcessor";
 import { ACCEPTED_EXTENSIONS } from "../lib/config";
 import { DEMO_CSV_NAME, DEMO_LOG_NAME, demoCsv, demoLog } from "../lib/demo";

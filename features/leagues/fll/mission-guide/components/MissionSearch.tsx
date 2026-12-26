@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { Input } from "@/components/stage";
+import { Input } from "@robostage/stageui";
 
 interface MissionSearchProps {
   value: string;

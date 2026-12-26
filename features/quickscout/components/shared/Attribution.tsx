@@ -1,5 +1,5 @@
 import { QUICKSCOUT } from "@/features/quickscout/lib/constants";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 
 /** Fonte (FTCScout) + atribuição exigida pela FIRST + aviso de independência. Sempre visível. */
 export function Attribution({ className, compact }: { className?: string; compact?: boolean }) {

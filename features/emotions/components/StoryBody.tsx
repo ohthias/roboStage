@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { parseStory, type Inline } from "../lib/story-markup";
 
 function InlineText({ parts }: { parts: Inline[] }) {

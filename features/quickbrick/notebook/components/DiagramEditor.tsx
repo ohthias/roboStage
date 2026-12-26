@@ -14,7 +14,7 @@ import { NotebookArenaBuilder } from "@/features/quickbrick/arena-builder/compon
 import { FailureMap } from "@/features/quickbrick/obr-resgate/components/FailureMap";
 import { ChallengeTable } from "@/features/quickbrick/obr-resgate/components/ChallengeTable";
 import { readArena } from "@/features/quickbrick/obr-resgate/lib/arena";
-import Loader from "@/components/stage/core/Loader";
+import Loader from "@robostage/stageui/core/Loader";
 import { INITIAL_COLUMNS } from "@/features/quickbrick/tabela-de-missoes/lib/constants";
 import { missionsFromRaw, type RawMission } from "@/features/scoring/lib/mission-scoring";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
@@ -29,6 +29,7 @@ import {
 } from "@/features/quickbrick/notebook/lib/notebook";
 import type { Column, Mission } from "@/features/scoring/types";
 import { DiagramIcon } from "./diagram-icon";
+import { ToolInput } from "@robostage/stageui/tool/Tool";
 
 type SaveState = "idle" | "pending" | "saving" | "saved" | "error";
 
@@ -114,7 +115,7 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
               <DiagramIcon kind={diagram.kind} className="size-5" />
             </span>
             {editingTitle ? (
-              <input
+              <ToolInput
                 autoFocus
                 value={title}
                 maxLength={80}
@@ -127,7 +128,7 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
                     setEditingTitle(false);
                   }
                 }}
-                className="qb-serif input input-ghost h-auto px-1 text-2xl sm:text-3xl"
+                className="text-sm max-w-xs border-transparent bg-transparent qb-serif h-auto px-1 text-2xl sm:text-3xl"
                 aria-label="Título do diagrama"
               />
             ) : (

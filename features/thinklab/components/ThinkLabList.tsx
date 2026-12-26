@@ -4,8 +4,8 @@ import { useMemo, useRef, useState, useTransition, type ComponentProps } from "r
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, FlaskConical, Grid2X2, List, MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X } from "lucide-react";
-import { Field, Input, Textarea } from "@/components/stage/core/Form";
-import { Kbd } from "@/components/stage/core/Typography";
+import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import {
   InlineAlert,
   PlainCard,
@@ -17,7 +17,7 @@ import {
   ToolInput,
   ToolMenu,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";
@@ -25,6 +25,7 @@ import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { deleteThinkLabAction, updateThinkLabDetails } from "@/features/thinklab/actions/thinklab";
 import { ThinkLabThumbnail } from "./ThinkLabThumbnail";
+import { ToolSpinner } from "@/components/kit";
 
 type Elements = ComponentProps<typeof ThinkLabThumbnail>["elements"];
 
@@ -88,7 +89,7 @@ export function ThinkLabList({ items, onCreate }: { items: ThinkLabListItem[]; o
   const createButton = (label: string) => (
     <ToolButton
       variant="primary"
-      icon={creating ? <span className="loading loading-spinner loading-xs" /> : <Plus />}
+      icon={creating ? <ToolSpinner size="xs" /> : <Plus />}
       disabled={creating}
       onClick={() => startCreate(onCreate)}
     >
@@ -292,7 +293,7 @@ function EditDialog({ item, onClose }: { item: ThinkLabListItem; onClose: () => 
           <ToolButton variant="ghost" onClick={onClose} disabled={pending}>
             Cancelar
           </ToolButton>
-          <ToolButton variant="primary" onClick={save} disabled={pending || !name.trim()} icon={pending ? <span className="loading loading-spinner loading-xs" /> : undefined}>
+          <ToolButton variant="primary" onClick={save} disabled={pending || !name.trim()} icon={pending ? <ToolSpinner size="xs" /> : undefined}>
             Salvar alterações
           </ToolButton>
         </>

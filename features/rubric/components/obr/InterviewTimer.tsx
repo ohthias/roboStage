@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, TimerReset } from "lucide-react";
-import { Panel, ToolButton, cn } from "@/components/stage";
+import { Panel, ToolButton, cn } from "@robostage/stageui";
 
 interface InterviewTimerProps {
   /** Duração em minutos (a entrevista tem até 10). */

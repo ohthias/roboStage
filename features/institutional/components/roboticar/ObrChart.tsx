@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { BarChart3, Table2 } from "lucide-react";
 import { obrSeries } from "@/features/institutional/lib/roboticar";
+import { Segmented } from "@robostage/stageui/tool/Tool";
+import { ToolTable } from "@/components/kit";
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 
@@ -27,24 +29,16 @@ export default function ObrChart() {
             2007 a 2023, provas práticas e teóricas
           </p>
         </figcaption>
-        <div className="join" role="group" aria-label="Formato de exibição">
-          <button
-            type="button"
-            onClick={() => setView("chart")}
-            aria-pressed={view === "chart"}
-            className={`btn join-item btn-xs ${view === "chart" ? "btn-active" : "btn-ghost"}`}
-          >
-            <BarChart3 size={14} /> Gráfico
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("table")}
-            aria-pressed={view === "table"}
-            className={`btn join-item btn-xs ${view === "table" ? "btn-active" : "btn-ghost"}`}
-          >
-            <Table2 size={14} /> Tabela
-          </button>
-        </div>
+        <Segmented
+          size="xs"
+          label="Formato de exibição"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "chart", label: "Gráfico", icon: <BarChart3 /> },
+            { value: "table", label: "Tabela", icon: <Table2 /> },
+          ]}
+        />
       </div>
 
       {view === "chart" ? (
@@ -151,7 +145,7 @@ export default function ObrChart() {
         </div>
       ) : (
         <div className="max-h-[26rem] overflow-auto">
-          <table className="table table-sm table-pin-rows">
+          <ToolTable sticky>
             <thead>
               <tr>
                 <th>Ano</th>
@@ -171,7 +165,7 @@ export default function ObrChart() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ToolTable>
         </div>
       )}
     </figure>

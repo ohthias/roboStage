@@ -4,6 +4,7 @@ import { ResourceIcon } from "../../shared/components/resource-icon";
 import { relativeDay } from "../../shared/components/ui";
 import { MODALITY_LABEL, STATUS_META } from "../lib/project-core";
 import type { ProjectSummary } from "../lib/projects.server";
+import { ToolProgress, ToolTag } from "@/components/kit";
 
 export function ProjectCard({ project: p }: { project: ProjectSummary }) {
   const done = p.objectives.filter((o) => o.done).length;
@@ -19,12 +20,12 @@ export function ProjectCard({ project: p }: { project: ProjectSummary }) {
           <h2 className="truncate text-base font-bold tracking-tight group-hover:text-primary">{p.name}</h2>
           <p className="truncate text-xs text-base-content/50">{[MODALITY_LABEL[p.modality], p.season].filter(Boolean).join(" · ")}</p>
         </div>
-        <span className={`badge badge-sm ${STATUS_META[p.status].tone}`}>{STATUS_META[p.status].label}</span>
+        <ToolTag tone={STATUS_META[p.status].tone}>{STATUS_META[p.status].label}</ToolTag>
       </div>
       {p.description && <p className="mt-3 line-clamp-2 text-sm text-base-content/65">{p.description}</p>}
       {p.objectives.length > 0 && (
         <div className="mt-4 flex items-center gap-2">
-          <progress className="progress progress-success h-1.5 flex-1" value={done} max={p.objectives.length} aria-label="Objetivos concluídos" />
+          <ToolProgress tone="success" className="h-1.5 flex-1" value={done} max={p.objectives.length} aria-label="Objetivos concluídos" />
           <span className="text-xs text-base-content/55">
             {done}/{p.objectives.length} objetivos
           </span>

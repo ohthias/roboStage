@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellOff, Maximize2, Minimize2, Pause, Play, Plus, RotateCcw, StepForward, Users } from "lucide-react";
 
-import { Button, ConfirmModal as StageConfirm, InputModal, cn, type ConfirmModalProps } from "@/components/stage";
+import { Button, ConfirmModal as StageConfirm, InputModal, cn, type ConfirmModalProps } from "@robostage/stageui";
 import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { TimerShell, TimerStatusPill, type TimerStatusTone } from "@/features/timers/components/TimerShell";
 import { AddTimerModal } from "@/features/timers/components/multi/AddTimerModal";

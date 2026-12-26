@@ -5,7 +5,7 @@
 // Tudo opcional, menos o que o protocolo marca como obrigatório.
 
 import { Plus, Target, Trash2 } from "lucide-react";
-import { InlineAlert, IconButton, ToolButton } from "@/components/stage/tool/Tool";
+import { InlineAlert, IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import type {
   MetricDirection,
   ProtocolDefinition,
@@ -16,6 +16,7 @@ import type { SourceRef } from "@/features/labtest/core/types";
 import { FieldLabel } from "@/features/labtest/components/new/FormBits";
 import { CatalogMissionPicker } from "./CatalogMissionPicker";
 import { CompareGroupsEditor, ProtocolSources, type DraftCompareGroup } from "./ProtocolImports";
+import { ToolSelectBox, ToolTextarea, ToolToggle } from "@/components/kit";
 
 export type DraftListItem = { _k: string } & Record<string, string | number | boolean | null>;
 export type DraftSettings = Record<string, string | number | boolean | null | DraftListItem[]>;
@@ -75,8 +76,6 @@ const DIRECTION_LABEL: Record<MetricDirection, string> = {
   target: "perto de",
 };
 
-const inputCls = "input input-sm w-full";
-
 export function ScalarInput({
   field,
   id,
@@ -92,10 +91,9 @@ export function ScalarInput({
 }) {
   if (field.type === "boolean") {
     return (
-      <input
+      <ToolToggle
         id={id}
-        type="checkbox"
-        className="toggle toggle-sm toggle-primary"
+        size="sm"
         checked={value === true}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -103,21 +101,21 @@ export function ScalarInput({
   }
   if (field.type === "select") {
     return (
-      <select id={id} className="select select-sm w-full" value={String(value ?? "")} onChange={(e) => onChange(e.target.value || null)}>
+      <ToolSelectBox id={id} className="w-full" value={String(value ?? "")} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">Selecione…</option>
         {(field.options ?? []).map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </ToolSelectBox>
     );
   }
   if (field.type === "textarea") {
     return (
-      <textarea
+      <ToolTextarea
         id={id}
-        className="textarea textarea-sm w-full"
+        className="w-full"
         rows={2}
         maxLength={1000}
         value={String(value ?? "")}
@@ -127,25 +125,11 @@ export function ScalarInput({
   }
   const numeric = field.type !== "text";
   return (
-    <label className="input input-sm flex w-full items-center gap-2">
-      <input
-        id={id}
-        type={numeric ? "number" : "text"}
-        inputMode={numeric ? "decimal" : undefined}
-        step={field.type === "counter" ? 1 : "any"}
-        min={numeric ? (field.min ?? (field.type === "number" ? undefined : 0)) : undefined}
-        max={numeric ? field.max : undefined}
-        maxLength={numeric ? undefined : 200}
-        className="min-w-0 grow"
-        value={value === null || value === undefined ? "" : String(value)}
-        onChange={(e) => {
+    <ToolInput suffix={field.unit && <span className="text-xs text-base-content/45">{field.unit}</span>} className="w-full" id={id} type={numeric ? "number" : "text"} inputMode={numeric ? "decimal" : undefined} step={field.type === "counter" ? 1 : "any"} min={numeric ? (field.min ?? (field.type === "number" ? undefined : 0)) : undefined} max={numeric ? field.max : undefined} maxLength={numeric ? undefined : 200} value={value === null || value === undefined ? "" : String(value)} onChange={(e) => {
           const raw = e.target.value;
           if (!numeric) return onChange(raw);
           onChange(raw === "" ? null : Number(raw));
-        }}
-      />
-      {field.unit && <span className="text-xs text-base-content/45">{field.unit}</span>}
-    </label>
+        }} />
   );
 }
 
@@ -275,9 +259,9 @@ export function ProtocolSetupForm({
 
       <div>
         <FieldLabel htmlFor="protocol-objective">Objetivo</FieldLabel>
-        <input
+        <ToolInput
           id="protocol-objective"
-          className="input w-full"
+          className="h-9 text-sm w-full"
           maxLength={300}
           placeholder="O que vocês querem descobrir com este teste?"
           value={objective}
@@ -340,9 +324,9 @@ export function ProtocolSetupForm({
                 : metric?.unit;
             return (
               <div key={goal._k} className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[1fr_8rem_8rem_auto]">
-                <select
+                <ToolSelectBox
                   aria-label="Indicador da meta"
-                  className="select select-sm col-span-2 w-full sm:col-span-1"
+                  className="col-span-2 w-full sm:col-span-1"
                   value={goal.metric}
                   onChange={(e) => {
                     const next = goalMetrics.find((m) => m.key === e.target.value);
@@ -358,10 +342,10 @@ export function ProtocolSetupForm({
                       {m.label}
                     </option>
                   ))}
-                </select>
-                <select
+                </ToolSelectBox>
+                <ToolSelectBox
                   aria-label="Direção da meta"
-                  className="select select-sm w-full"
+                  className="w-full"
                   value={goal.direction}
                   onChange={(e) =>
                     onGoals(goals.map((g) => (g._k === goal._k ? { ...g, direction: e.target.value as MetricDirection } : g)))
@@ -372,18 +356,8 @@ export function ProtocolSetupForm({
                       {DIRECTION_LABEL[d]}
                     </option>
                   ))}
-                </select>
-                <label className="input input-sm flex items-center gap-1">
-                  <input
-                    aria-label="Valor da meta"
-                    type="number"
-                    step="any"
-                    className="min-w-0 grow"
-                    value={goal.target}
-                    onChange={(e) => onGoals(goals.map((g) => (g._k === goal._k ? { ...g, target: e.target.value } : g)))}
-                  />
-                  {unit && <span className="text-xs text-base-content/45">{unit}</span>}
-                </label>
+                </ToolSelectBox>
+                <ToolInput suffix={unit && <span className="text-xs text-base-content/45">{unit}</span>} className="max-w-xs" aria-label="Valor da meta" type="number" step="any" value={goal.target} onChange={(e) => onGoals(goals.map((g) => (g._k === goal._k ? { ...g, target: e.target.value } : g)))} />
                 <IconButton
                   label="Remover meta"
                   icon={<Trash2 />}
@@ -411,9 +385,9 @@ export function ProtocolSetupForm({
 
       <div>
         <FieldLabel htmlFor="protocol-conditions">Condições de execução</FieldLabel>
-        <textarea
+        <ToolTextarea
           id="protocol-conditions"
-          className="textarea w-full"
+          className="w-full"
           rows={2}
           maxLength={1000}
           placeholder="Bateria, superfície, iluminação, versão do código…"

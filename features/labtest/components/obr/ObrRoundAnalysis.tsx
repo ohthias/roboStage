@@ -46,6 +46,7 @@ import {
   type CategoryDatum,
 } from "../charts/CategoryChart";
 import ArenaMap from "./ArenaMap";
+import { ToolTable } from "@/components/kit";
 
 type Entry = TestEntry & { obrRound: ObrRoundResult };
 
@@ -375,8 +376,8 @@ export default function ObrRoundAnalysis({
       <div>
         <SectionHeader label="Falhas no percurso" />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-            <div className="card-body gap-3 p-4">
+          <div className="rounded-lg border border-base-300 bg-base-100">
+            <div className="flex flex-col gap-2 gap-3 p-4">
               <div className="flex items-center gap-2">
                 <Flame className="size-4 text-error" />
                 <h3 className="text-sm font-semibold">Mapa de calor</h3>
@@ -442,8 +443,8 @@ export default function ObrRoundAnalysis({
               height={200}
             />
             {elementData.length > 0 && (
-              <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-                <div className="card-body gap-2 p-4">
+              <div className="rounded-lg border border-base-300 bg-base-100">
+                <div className="flex flex-col gap-2 p-4">
                   <h3 className="flex items-center gap-2 text-sm font-semibold">
                     <TriangleAlert className="size-4 text-warning" />
                     Onde o robô falha
@@ -542,12 +543,12 @@ export default function ObrRoundAnalysis({
             types={["bar", "line", "area"]}
             height={220}
           />
-          <div className="card border border-base-300/70 bg-base-100 shadow-sm">
-            <div className="card-body gap-3 p-4">
+          <div className="rounded-lg border border-base-300 bg-base-100">
+            <div className="flex flex-col gap-2 gap-3 p-4">
               <h3 className="text-sm font-semibold">
                 Vale a pena buscar cada vítima?
               </h3>
-              <table className="table table-sm">
+              <ToolTable>
                 <thead>
                   <tr>
                     <th>Depósito</th>
@@ -578,7 +579,7 @@ export default function ObrRoundAnalysis({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ToolTable>
               <p className="text-xs text-base-content/55">
                 Pontos somados = placar com o depósito menos o placar sem ele
                 (média). O tempo é desde a entrada na sala ou o depósito

@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useId, useState } from "react";
-import { PropertyRow, ToolButton, ToolDialog, ToolInput, ToolSelect, InlineAlert } from "@/components/stage";
+import { PropertyRow, ToolButton, ToolDialog, ToolInput, ToolSelect, InlineAlert } from "@robostage/stageui";
 import { Risco, Impacto, Probabilidade } from "@/features/quickbrick/matriz-risco/types";
 import { IMPACTO_LABELS, PROBABILIDADE_LABELS, getRiskLevel } from "@/features/quickbrick/matriz-risco/lib/constants";
 

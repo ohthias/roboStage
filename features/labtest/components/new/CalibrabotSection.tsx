@@ -9,6 +9,7 @@ import { useToast } from "@/components/providers/ToastContext";
 import { CheckChip, FieldLabel, Note, Segmented } from "./FormBits";
 import { LibrarySection } from "./LibrarySection";
 import type { CalibraLibrary } from "@/features/labtest/lib/calibra-libraries";
+import { IconButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 type CalibraMode = "motores" | "giroscópio" | "pid" | "biblioteca";
 
@@ -116,11 +117,11 @@ export function CalibrabotSection({
           <div>
             <FieldLabel htmlFor="motor-name">Motores</FieldLabel>
             <div className="flex gap-2">
-              <input
+              <ToolInput
                 id="motor-name"
                 type="text"
                 placeholder="ex: motor_esquerdo"
-                className="input w-full flex-1"
+                className="h-9 text-sm w-full flex-1"
                 value={motorInput}
                 autoComplete="off"
                 onChange={(e) => setMotorInput(e.target.value)}
@@ -131,16 +132,7 @@ export function CalibrabotSection({
                   }
                 }}
               />
-              <button
-                type="button"
-                className="btn btn-square btn-outline border-base-300"
-                onClick={handleAddMotor}
-                disabled={!motorInput.trim()}
-                aria-label="Adicionar motor"
-                title="Adicionar motor"
-              >
-                <Plus className="size-4" />
-              </button>
+              <IconButton label="Adicionar motor" icon={<Plus className="size-4" />} size="md" variant="outline" type="button" onClick={handleAddMotor} disabled={!motorInput.trim()} />
             </div>
 
             {motors.length > 0 ? (
@@ -151,14 +143,7 @@ export function CalibrabotSection({
                     className="flex items-center gap-1 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-200/40 py-1 pl-3 pr-1 font-mono text-xs"
                   >
                     {m}
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs btn-square text-base-content/45 hover:text-error"
-                      onClick={() => removeMotor(m)}
-                      aria-label={`Remover ${m}`}
-                    >
-                      <X className="size-3.5" />
-                    </button>
+                    <IconButton label={`Remover ${m}`} icon={<X className="size-3.5" />} size="xs" className="text-base-content/45 hover:text-error" type="button" onClick={() => removeMotor(m)} />
                   </li>
                 ))}
               </ul>
@@ -229,16 +214,7 @@ export function CalibrabotSection({
         <>
           <div className="max-w-48">
             <FieldLabel htmlFor="giro-angle">Ângulo alvo</FieldLabel>
-            <label className="input w-full">
-              <input
-                id="giro-angle"
-                type="number"
-                className="grow"
-                value={giroAngle}
-                onChange={(e) => setGiroAngle(Number(e.target.value))}
-              />
-              <span className="text-base-content/45">°</span>
-            </label>
+            <ToolInput suffix={<span className="text-base-content/45">°</span>} className="h-9 text-sm w-full" id="giro-angle" type="number" value={giroAngle} onChange={(e) => setGiroAngle(Number(e.target.value))} />
           </div>
 
           <fieldset>
@@ -264,16 +240,7 @@ export function CalibrabotSection({
         <>
           <div className="max-w-48">
             <FieldLabel htmlFor="pid-distance">Distância alvo</FieldLabel>
-            <label className="input w-full">
-              <input
-                id="pid-distance"
-                type="number"
-                className="grow"
-                value={pidDistance}
-                onChange={(e) => setPidDistance(Number(e.target.value))}
-              />
-              <span className="text-base-content/45">cm</span>
-            </label>
+            <ToolInput suffix={<span className="text-base-content/45">cm</span>} className="h-9 text-sm w-full" id="pid-distance" type="number" value={pidDistance} onChange={(e) => setPidDistance(Number(e.target.value))} />
           </div>
 
           <fieldset>

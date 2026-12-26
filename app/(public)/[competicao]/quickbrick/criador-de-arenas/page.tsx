@@ -1,5 +1,5 @@
 "use client";
-import CardMobileNotUse from "@/components/stage/platform/MobileNotUse";
+import CardMobileNotUse from "@/features/quickbrick/shared/components/MobileNotUse";
 import ArenaBuilder from "@/features/quickbrick/arena-builder/components/ArenaBuilder";
 import HeaderTool from "@/features/quickbrick/shared/components/HeaderTool";
 import { Puzzle } from "lucide-react";

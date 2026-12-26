@@ -13,8 +13,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { InlineAlert } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { InlineAlert } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 
 import type { FieldDefinition } from "@/features/labtest/types";
 import ExecuteTestForm from "@/features/labtest/components/ExecuteTestForm";

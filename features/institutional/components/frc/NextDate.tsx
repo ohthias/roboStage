@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CountdownCard } from "@/components/stage";
+import { CountdownCard } from "@robostage/stageui";
 import { SEASON } from "@/features/institutional/lib/frc";
 
 const noop = () => () => {};

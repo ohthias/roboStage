@@ -15,7 +15,7 @@ import {
   type LucideProps,
 } from "lucide-react";
 import { BarChart3 } from "lucide-react";
-import { InlineAlert, Segmented, ToolSwitch } from "@/components/stage/tool/Tool";
+import { InlineAlert, Segmented, ToolSwitch } from "@robostage/stageui/tool/Tool";
 
 export type SeriesChartType =
   | "line"

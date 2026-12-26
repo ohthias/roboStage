@@ -1,5 +1,6 @@
 'use client';
-import { kit } from '@/components/stage/tool/kit-classes';
+import { kit } from '@robostage/stageui/tool/kit-classes';
+import { ToolTabs } from '@robostage/stageui/tool/Tool';
 
 import React, { useState } from 'react';
 import { MessageCircleQuestion, PackageOpen, LayoutTemplate } from 'lucide-react';
@@ -51,33 +52,17 @@ export function EditorSidebar({
       aria-label="Componentes e camadas"
       className={cn('flex flex-col min-h-0 bg-base-100 border-r border-base-300 select-none', className)}
     >
-      <div role="tablist" className="tabs px-3 gap-2 border-b border-base-300 shrink-0">
-        {(
-          [
-            ['design', 'Design'],
-            ['missions', 'Missões'],
-            ['layers', 'Camadas'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={cn(
-              'tab h-11 px-1 text-sm border-b-2 -mb-px rounded-none',
-              tab === id
-                ? 'tab-active border-primary font-medium text-base-content'
-                : 'border-transparent text-base-content/55 hover:text-base-content',
-            )}
-          >
-            {label}
-            {id === 'layers' && elements.length > 0 && (
-              <span className="ml-1.5 text-xs text-base-content/40 tabular-nums">{elements.length}</span>
-            )}
-          </button>
-        ))}
-      </div>
+      <ToolTabs
+        label="Painel lateral"
+        className="shrink-0 px-3"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: 'design', label: 'Design' },
+          { value: 'missions', label: 'Missões' },
+          { value: 'layers', label: 'Camadas', count: elements.length || undefined },
+        ]}
+      />
 
       {tab === 'design' && (
         <ComponentLibrary

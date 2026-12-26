@@ -1,6 +1,6 @@
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import { ArrowDown, ArrowRight, PenLine } from "lucide-react";
-import { ButtonLink, StageImage } from "@/components/stage";
+import { ButtonLink, StageImage } from "@robostage/stageui";
 import { asset } from "@/lib/assets";
 import { EET_HERO, eetHref } from "../../lib/content";
 import { EmotionsMark } from "../Glyphs";

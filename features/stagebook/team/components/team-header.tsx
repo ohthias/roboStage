@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeftRight, Check, ChevronDown, Minus, Settings, type LucideIcon } from "lucide-react";
 import { ROLE_META, roleCan, type TeamCapability, type TeamRole } from "@/features/stagebook/lib/team-permissions";
 import { TeamAvatar } from "./team-avatar";
+import { toolButton } from "@/components/kit";
 
 const CAPABILITY_ROWS: { capability: TeamCapability; label: string }[] = [
   { capability: "tool.create", label: "Ver e criar Kanbans, ThinkLabs e LabTests" },
@@ -61,7 +62,7 @@ export function TeamHeader({
 
           <Link
             href="/dashboard/team?view=all"
-            className="btn btn-ghost btn-sm gap-1.5 font-normal text-base-content/60"
+            className={toolButton({ variant: "ghost", className: "gap-1.5 font-normal text-base-content/60" })}
             title="Ver todas as suas equipes"
           >
             <ArrowLeftRight size={14} />
@@ -73,7 +74,7 @@ export function TeamHeader({
             <div
               tabIndex={0}
               role="button"
-              className="btn btn-ghost btn-sm gap-1 rounded-full border border-base-300 px-3 font-medium"
+              className={toolButton({ className: "gap-1 px-3 font-medium" })}
               aria-label={`Seu cargo: ${ROLE_META[role].label}. Ver o que você pode fazer`}
             >
               {ROLE_META[role].label}
@@ -106,7 +107,7 @@ export function TeamHeader({
           {canEditTeam && (
             <Link
               href={`${base}/settings`}
-              className="btn btn-ghost btn-sm btn-square"
+              className={toolButton({ variant: "ghost", square: true })}
               aria-label="Configurações da equipe"
               title="Configurações da equipe"
             >

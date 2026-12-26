@@ -13,6 +13,7 @@ import {
   type BoraIntent,
   type BoraRequest,
 } from "./bora";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 /**
  * Botão "Bora!" da barra do editor. Hoje mostra o que o Bora! vai fazer com a
@@ -87,16 +88,16 @@ export function BoraButton({
 
   return (
     <div ref={rootRef} className="relative">
-      <button
+      <ToolButton
         type="button"
-        className="btn btn-ghost btn-sm gap-1.5 px-2 text-base-content/60 hover:text-base-content"
+        variant="ghost" className="gap-1.5 px-2 text-base-content/60 hover:text-base-content"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         title="Bora! — monte apresentações e relatórios a partir desta página"
       >
         <Sparkles size={16} className="text-primary" />
         <span className="hidden font-semibold md:inline">Bora!</span>
-      </button>
+      </ToolButton>
 
       {open && (
         <div
@@ -140,15 +141,13 @@ export function BoraButton({
                 if (prompt.trim()) send("livre");
               }}
             >
-              <input aria-label="Ou descreva o que você quer"
-                className="input input-sm w-full"
+              <ToolInput aria-label="Ou descreva o que você quer"
+                className="w-full"
                 placeholder="Ou descreva o que você quer…"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
               />
-              <button type="submit" className="btn btn-primary btn-sm btn-square" aria-label="Enviar ao Bora!" disabled={!prompt.trim()}>
-                <ArrowRight size={14} />
-              </button>
+              <IconButton label="Enviar ao Bora!" icon={<ArrowRight size={14} />} variant="primary" type="submit" disabled={!prompt.trim()} />
             </form>
           )}
         </div>

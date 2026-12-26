@@ -18,7 +18,7 @@ import {
   Timer,
   Users,
 } from "lucide-react";
-import { useReducedMotion } from "@/components/stage/core/Motion";
+import { useReducedMotion } from "@robostage/stageui/core/Motion";
 
 /* ------------------------------------------------------------------ */
 /*  AuthTips — dicas de uso que trocam sozinhas na vitrine do login.   */

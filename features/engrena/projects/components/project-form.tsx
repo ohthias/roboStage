@@ -15,6 +15,8 @@ import {
   type ProjectModality,
   type ProjectStatus,
 } from "../lib/project-core";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolTextarea } from "@/components/kit";
 
 type Values = {
   name: string;
@@ -35,22 +37,22 @@ function ProjectFields({ values, set, creating }: { values: Values; set: (patch:
       <div className="grid grid-cols-[4.5rem_1fr] gap-2">
         <label className="form-control">
           <span className="mb-1 text-xs font-medium text-base-content/60">Ícone</span>
-          <input className="input input-sm w-full text-center" value={values.icon} maxLength={8} onChange={(e) => set({ icon: e.target.value })} placeholder="🤖" aria-label="Ícone (emoji)" />
+          <ToolInput className="w-full text-center" value={values.icon} maxLength={8} onChange={(e) => set({ icon: e.target.value })} placeholder="🤖" aria-label="Ícone (emoji)" />
         </label>
         <label className="form-control">
           <span className="mb-1 text-xs font-medium text-base-content/60">Nome</span>
-          <input className="input input-sm w-full" value={values.name} maxLength={80} required autoFocus onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Robô da temporada 2027" />
+          <ToolInput className="w-full" value={values.name} maxLength={80} required autoFocus onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Robô da temporada 2027" />
         </label>
       </div>
       <label className="form-control">
         <span className="mb-1 text-xs font-medium text-base-content/60">Descrição</span>
-        <textarea className="textarea textarea-sm w-full" rows={2} maxLength={600} value={values.description} onChange={(e) => set({ description: e.target.value })} placeholder="Qual problema o projeto resolve?" />
+        <ToolTextarea className="w-full" rows={2} maxLength={600} value={values.description} onChange={(e) => set({ description: e.target.value })} placeholder="Qual problema o projeto resolve?" />
       </label>
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="form-control">
           <span className="mb-1 text-xs font-medium text-base-content/60">Modalidade</span>
-          <select
-            className="select select-sm w-full"
+          <ToolSelectBox
+            className="w-full"
             value={values.modality}
             onChange={(e) => {
               const modality = e.target.value as ProjectModality;
@@ -63,21 +65,21 @@ function ProjectFields({ values, set, creating }: { values: Values; set: (patch:
                 {MODALITY_LABEL[m]}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-xs font-medium text-base-content/60">Temporada</span>
-          <input className="input input-sm w-full" maxLength={40} value={values.season} onChange={(e) => set({ season: e.target.value })} placeholder="2026/27" />
+          <ToolInput className="w-full" maxLength={40} value={values.season} onChange={(e) => set({ season: e.target.value })} placeholder="2026/27" />
         </label>
         <label className="form-control">
           <span className="mb-1 text-xs font-medium text-base-content/60">Status</span>
-          <select className="select select-sm w-full" value={values.status} onChange={(e) => set({ status: e.target.value as ProjectStatus })}>
+          <ToolSelectBox className="w-full" value={values.status} onChange={(e) => set({ status: e.target.value as ProjectStatus })}>
             {PROJECT_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {STATUS_META[s].label}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
       </div>
       {creating && (
@@ -145,16 +147,16 @@ export function NewProjectButton() {
 
   return (
     <>
-      <button
+      <ToolButton
         type="button"
-        className="btn btn-primary btn-sm gap-1.5"
+        variant="primary" className="gap-1.5"
         onClick={() => {
           setValues(EMPTY);
           setOpen(true);
         }}
       >
         <Plus size={16} /> Novo projeto
-      </button>
+      </ToolButton>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -163,12 +165,12 @@ export function NewProjectButton() {
         size="lg"
         footer={
           <div className="flex w-full justify-end gap-2">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} disabled={pending}>
+            <ToolButton type="button" variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
               Cancelar
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={submit} disabled={pending || !values.name.trim()}>
+            </ToolButton>
+            <ToolButton type="button" variant="primary" onClick={submit} disabled={pending || !values.name.trim()}>
               {pending && <Loader2 size={14} className="animate-spin" />} Criar projeto
-            </button>
+            </ToolButton>
           </div>
         }
       >
@@ -199,16 +201,16 @@ export function EditProjectButton({ project }: { project: Omit<Values, "template
 
   return (
     <>
-      <button
+      <ToolButton
         type="button"
-        className="btn btn-sm btn-ghost gap-1.5 border border-base-300"
+        className="gap-1.5"
         onClick={() => {
           setValues({ ...project, template: "em-branco" });
           setOpen(true);
         }}
       >
         <Pencil size={14} /> Editar
-      </button>
+      </ToolButton>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -216,12 +218,12 @@ export function EditProjectButton({ project }: { project: Omit<Values, "template
         size="lg"
         footer={
           <div className="flex w-full justify-end gap-2">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} disabled={pending}>
+            <ToolButton type="button" variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
               Cancelar
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={submit} disabled={pending || !values.name.trim()}>
+            </ToolButton>
+            <ToolButton type="button" variant="primary" onClick={submit} disabled={pending || !values.name.trim()}>
               {pending && <Loader2 size={14} className="animate-spin" />} Salvar
-            </button>
+            </ToolButton>
           </div>
         }
       >

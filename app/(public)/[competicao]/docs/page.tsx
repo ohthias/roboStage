@@ -27,7 +27,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import DocsSearch from "@/features/leagues/shared/components/DocsSearch";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { getCompetitionDocs, isCompeticao, type DocItem } from "@/features/leagues/shared/lib/docs";

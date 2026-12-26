@@ -31,6 +31,7 @@ import {
   TimelineNode,
   type TimelineStatus,
 } from "../nodes/timeline-nodes";
+import { toolButton } from "@/components/kit";
 
 type Info = { key: string; itemKey: string | null; status: TimelineStatus | null; rect: DOMRect; index: number; count: number };
 
@@ -337,8 +338,8 @@ export function TimelinePlugin() {
 
   const top = info.rect.top - 40 < 8 ? info.rect.top + 6 : info.rect.top - 40;
   const btn = (on = false) =>
-    `btn btn-ghost btn-xs h-8 min-h-8 gap-1 px-2 font-normal ${on ? "bg-primary/15 text-primary" : ""}`;
-  const square = "btn btn-ghost btn-xs btn-square h-8 min-h-8 w-8";
+    toolButton({ variant: "ghost", active: on, className: "font-normal" });
+  const square = toolButton({ variant: "ghost", square: true });
 
   return createPortal(
     <div

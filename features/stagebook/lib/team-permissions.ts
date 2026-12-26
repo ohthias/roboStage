@@ -15,6 +15,8 @@
  *  - Só o Técnico concede/retira o cargo de Técnico e exclui a equipe (ação
  *    irreversível). Sempre sobra ao menos um Técnico.
  */
+import type { ToolTagTone } from "@/components/kit";
+
 
 export type TeamRole = "owner" | "mentor" | "competidor" | "colaborador";
 
@@ -91,27 +93,27 @@ export function isTeamRole(value: unknown): value is TeamRole {
 
 export const ROLE_META: Record<
   TeamRole,
-  { label: string; description: string; badgeClass: string }
+  { label: string; description: string; tone: ToolTagTone }
 > = {
   owner: {
     label: "Técnico",
     description: "Administra a equipe, os membros e os marcos. Único que exclui a equipe.",
-    badgeClass: "badge-primary",
+    tone: "primary",
   },
   mentor: {
     label: "Mentor",
     description: "Administra a equipe, os membros e os marcos.",
-    badgeClass: "badge-secondary",
+    tone: "secondary",
   },
   competidor: {
     label: "Competidor",
     description: "Acesso a todos os recursos da equipe.",
-    badgeClass: "badge-ghost",
+    tone: "paper",
   },
   colaborador: {
     label: "Colaborador",
     description: "Acesso a todos os recursos da equipe.",
-    badgeClass: "badge-ghost",
+    tone: "paper",
   },
 };
 

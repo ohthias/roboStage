@@ -76,8 +76,6 @@ const DIRECTION_LABEL: Record<MetricDirection, string> = {
   target: "perto de",
 };
 
-const inputCls = "input input-sm w-full";
-
 export function ScalarInput({
   field,
   id,

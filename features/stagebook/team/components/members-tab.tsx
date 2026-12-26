@@ -25,7 +25,7 @@ import type { MemberDutyHistory } from "@/features/stagebook/types/training";
 import { PersonAvatar } from "./team-avatar";
 import { RoleBadge } from "./role-badge";
 import { ConfirmDialog } from "@/features/stagebook/components/modal";
-import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolBadge, ToolButton, ToolInput, Panel } from "@robostage/stageui/tool/Tool";
 import { ToolSelectBox, ToolTable } from "@/components/kit";
 
 const fmt = (iso: string) =>
@@ -298,22 +298,16 @@ export function MembersTab({
       </div>
 
       {/* O que cada cargo pode */}
-      <div className="collapse collapse-arrow border border-base-300 bg-base-100">
-        <input type="checkbox" aria-label="Mostrar o que cada cargo pode fazer" />
-        <div className="collapse-title flex items-center gap-2 text-sm font-semibold">
-          <ShieldCheck size={15} className="text-primary" /> O que cada cargo pode fazer
-        </div>
-        <div className="collapse-content">
-          <ul className="space-y-2 pt-1 text-sm">
-            {TEAM_ROLES.map((r) => (
-              <li key={r} className="flex items-start gap-2">
-                <RoleBadge role={r} />
-                <span className="text-base-content/60">{ROLE_META[r].description}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <Panel title="O que cada cargo pode fazer" icon={<ShieldCheck />} collapsible defaultOpen={false}>
+        <ul className="space-y-2 text-sm">
+          {TEAM_ROLES.map((r) => (
+            <li key={r} className="flex items-start gap-2">
+              <RoleBadge role={r} />
+              <span className="text-base-content/60">{ROLE_META[r].description}</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
 
       <ConfirmDialog
         open={removing !== null}

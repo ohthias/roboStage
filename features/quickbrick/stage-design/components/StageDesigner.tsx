@@ -531,7 +531,7 @@ function Designer({ initial }: { initial: StageSpec }) {
                         onAddCenter={addTemplateCenter}
                       />
                       <div className="border-t border-base-300 p-3">
-                        <ToolButton className="w-full" onClick={() => modelInput.current?.click()}>
+                        <ToolButton className="h-auto min-h-8 w-full whitespace-normal py-1.5" onClick={() => modelInput.current?.click()}>
                           <Upload size={14} /> Importar modelo 3D (GLB, glTF, STL, OBJ)
                         </ToolButton>
                         {spec.assets.length > 0 && (

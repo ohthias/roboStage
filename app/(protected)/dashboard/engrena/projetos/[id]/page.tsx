@@ -37,7 +37,7 @@ import { TramaBody, ViewSwitch } from "@/features/engrena/connections/components
 import { PROJECT_RELATION } from "@/features/engrena/connections/relations";
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
-import { toolButton } from "@/components/kit";
+import { toolButton, ToolTag } from "@/components/kit";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -104,7 +104,7 @@ export default async function ProjectPage({
             <EngrenaKicker>Projeto · {[MODALITY_LABEL[project.modality], project.season].filter(Boolean).join(" · ")}</EngrenaKicker>
             <h1 className="mt-1 break-words text-3xl font-black leading-tight tracking-tight">{project.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-base-content/55">
-              <ToolBadge className={STATUS_META[project.status].tone}>{STATUS_META[project.status].label}</ToolBadge>
+              <ToolTag tone={STATUS_META[project.status].tone}>{STATUS_META[project.status].label}</ToolTag>
               <span>
                 {project.total} {project.total === 1 ? "recurso" : "recursos"}
               </span>

@@ -13,8 +13,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
   return (
     <main id="conteudo" className="stage-texture relative flex min-h-screen items-center justify-center overflow-hidden bg-base-200 px-4 py-16">
-      <Gear aria-hidden className="absolute -left-10 -top-10 size-44 text-secondary/25 motion-safe:animate-spin-slow" />
-      <Gear aria-hidden className="absolute -bottom-14 -right-8 size-56 text-accent/40 motion-safe:animate-spin-slow" />
+      <Gear size={190} tone="secondary" motion="spin" className="absolute! -left-14 -top-14 opacity-90" />
+      <Gear size={240} tone="accent" motion="spin" className="absolute! -bottom-20 -right-16" />
 
       <section className="stage-paper relative w-full max-w-xl rounded-tl-[2.5rem] rounded-br-[2.5rem] border border-base-300 bg-base-100 p-8 shadow-[8px_8px_0_0_var(--color-primary)] sm:p-10">
         <div className="flex items-start justify-between gap-4">

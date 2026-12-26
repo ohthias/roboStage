@@ -1,12 +1,14 @@
 /** Ciclos de desenvolvimento (navegador e servidor). */
+import type { ToolTagTone } from "@/components/kit";
+
 
 export const CYCLE_STATUSES = ["planejado", "ativo", "concluido"] as const;
 export type CycleStatus = (typeof CYCLE_STATUSES)[number];
 
-export const CYCLE_STATUS_META: Record<CycleStatus, { label: string; tone: string }> = {
-  planejado: { label: "Planejado", tone: "badge-info" },
-  ativo: { label: "Ativo", tone: "badge-success" },
-  concluido: { label: "Concluído", tone: "badge-ghost" },
+export const CYCLE_STATUS_META: Record<CycleStatus, { label: string; tone: ToolTagTone }> = {
+  planejado: { label: "Planejado", tone: "info" },
+  ativo: { label: "Ativo", tone: "success" },
+  concluido: { label: "Concluído", tone: "paper" },
 };
 
 /** Sugestões de ciclo (só preenchem nome, duração e objetivo). */

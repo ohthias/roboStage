@@ -1488,7 +1488,6 @@ function VersionDetails({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
             placeholder={`Versão ${number}`}
-            className="input-sm"
           />
         </Field>
         <Field label="Data e hora">
@@ -1496,7 +1495,6 @@ function VersionDetails({
             type="datetime-local"
             value={takenAt}
             onChange={(e) => setTakenAt(e.target.value)}
-            className="input-sm"
           />
         </Field>
         <Field

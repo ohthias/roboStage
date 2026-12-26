@@ -62,9 +62,9 @@ function parseStore(raw: unknown): Store | null {
   };
 }
 
-const COLORS: Record<Color, { label: string; ring: string; soft: string; text: string; btn: string }> = {
-  red: { label: "Aliança vermelha", ring: "border-error/50", soft: "bg-error/5", text: "text-error", btn: "btn-error" },
-  blue: { label: "Aliança azul", ring: "border-info/50", soft: "bg-info/5", text: "text-info", btn: "btn-info" },
+const COLORS: Record<Color, { label: string; ring: string; soft: string; text: string }> = {
+  red: { label: "Aliança vermelha", ring: "border-error/50", soft: "bg-error/5", text: "text-error" },
+  blue: { label: "Aliança azul", ring: "border-info/50", soft: "bg-info/5", text: "text-info" },
 };
 
 /* ------------------------------------------------------------ peças */

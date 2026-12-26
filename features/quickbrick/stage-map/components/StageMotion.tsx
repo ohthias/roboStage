@@ -533,10 +533,10 @@ function Workstation({ notice }: { notice: string | null }) {
           {saved === "saved" ? "Salvo" : saved === "saving" ? "Salvando…" : "Pendente"}
         </ToolTag>
         <ToolBadge tone="paper" className="font-mono">{fmtClock(total)}</ToolBadge>
-        <ToolButton size="xs" className="h-5 px-1.5 text-[11px] gap-1" onClick={() => setRightTab("alerts")} title="Alertas espaciais e de movimento">
+        <ToolButton size="xs" className={cn("gap-1", seriousAlerts ? "border-warning/60 bg-warning/15 hover:bg-warning/25" : "text-success")} onClick={() => setRightTab("alerts")} title="Alertas espaciais e de movimento">
           <AlertTriangle size={10} /> {seriousAlerts}
         </ToolButton>
-        <Segmented label="Modo de trabalho" value={mode} onChange={changeMode} options={MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />
+        <Segmented label="Modo de trabalho" className="max-w-full overflow-x-auto" value={mode} onChange={changeMode} options={MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />
         <div className="flex-1" />
         <div className={toolGroup}>
           <ToolButton variant="ghost" onClick={undo} disabled={!canUndo} title="Desfazer (Ctrl+Z)">

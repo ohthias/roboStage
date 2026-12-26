@@ -128,16 +128,14 @@ export function CreateTeamButton({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Escola ou organização" optional>
-            <span className="input input-bordered flex w-full items-center gap-2">
-              <Building2 size={15} className="shrink-0 text-base-content/45" />
-              <input
-                className="grow"
-                placeholder="Ex.: EE Prof. Maria Lúcia"
-                maxLength={120}
-                value={organizationName}
-                onChange={(e) => setOrganizationName(e.target.value)}
-              />
-            </span>
+            <ToolInput
+              className="h-9 text-sm"
+              icon={<Building2 />}
+              placeholder="Ex.: EE Prof. Maria Lúcia"
+              maxLength={120}
+              value={organizationName}
+              onChange={(e) => setOrganizationName(e.target.value)}
+            />
           </Field>
           <Field label="Temporada" optional>
             <ToolInput

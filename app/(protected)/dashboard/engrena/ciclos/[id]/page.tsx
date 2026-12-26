@@ -13,7 +13,7 @@ import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon
 import { EmptyHint, EngrenaKicker, Widget, relativeDay } from "@/features/engrena/shared/components/ui";
 import { CollaborationPanel } from "@/features/engrena/collaboration/components/collaboration-panel";
 import { TrackVisit } from "@/features/engrena/shared/components/track-visit";
-import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { ToolTag } from "@/components/kit";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
 
@@ -43,7 +43,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
           <h1 className="mt-1 text-3xl font-black tracking-tight">{cycle.name}</h1>
           {cycle.goal && <p className="mt-2 max-w-2xl text-sm text-base-content/70">{cycle.goal}</p>}
         </div>
-        <ToolBadge className={CYCLE_STATUS_META[cycle.status].tone}>{CYCLE_STATUS_META[cycle.status].label}</ToolBadge>
+        <ToolTag tone={CYCLE_STATUS_META[cycle.status].tone}>{CYCLE_STATUS_META[cycle.status].label}</ToolTag>
       </header>
       <div className="max-w-xl">
         <CycleProgress cycle={cycle} />

@@ -310,7 +310,7 @@ export function StoryForm({
               maxLength={STORY_LIMITS.title}
               placeholder="Ex.: O round em que o robô parou"
               aria-invalid={Boolean(errors.title)}
-              className="input-lg text-lg font-bold"
+              className="h-12 text-lg font-bold"
             />
           </Field>
         </div>

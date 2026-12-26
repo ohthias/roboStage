@@ -296,7 +296,7 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
                 onChange={(e) => dispatch({ type: "SET_AUTO", value: e.target.checked })}
               />
             </label>
-            <p className="mt-4 text-[11px] leading-relaxed text-base-content/40">
+            <p className="mt-4 text-[11px] leading-relaxed text-base-content/40 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar · <Kbd>S</Kbd> pular fase. Trocar o ritmo reinicia o bloco atual.
             </p>
           </div>

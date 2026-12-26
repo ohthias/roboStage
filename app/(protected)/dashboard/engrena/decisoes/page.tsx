@@ -6,8 +6,8 @@ import { listDecisions } from "@/features/engrena/decisions/lib/decisions.server
 import { DECISION_STATUSES, DECISION_STATUS_META, type DecisionStatus } from "@/features/engrena/decisions/lib/decision-core";
 import { EmptyHint, relativeDay } from "@/features/engrena/shared/components/ui";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
-import { ToolSelectBox, toolButton } from "@/components/kit";
-import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, toolButton, ToolTag } from "@/components/kit";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 export const metadata = { title: "Decisões · Engrena" };
 
@@ -66,7 +66,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-bold">{d.title}</h2>
-                    <ToolBadge className={DECISION_STATUS_META[d.status].tone}>{DECISION_STATUS_META[d.status].label}</ToolBadge>
+                    <ToolTag tone={DECISION_STATUS_META[d.status].tone}>{DECISION_STATUS_META[d.status].label}</ToolTag>
                   </div>
                   {d.decision && <p className="mt-1 line-clamp-2 text-sm text-base-content/70">{d.decision}</p>}
                   <p className="mt-1 text-xs text-base-content/45">

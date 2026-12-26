@@ -48,15 +48,15 @@ import { RosterGrid } from "./roster-grid";
 import { useActionRunner } from "./use-action";
 import { teamToolHref } from "@/features/stagebook/team/lib/team-links";
 import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
-import { ToolActions, ToolCheckbox, ToolTable, ToolTag, ToolTextarea, toolGroup } from "@/components/kit";
+import { ToolActions, ToolCheckbox, ToolTable, ToolTag, ToolTextarea, toolGroup, type ToolTagTone } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
 
 type Member = { userId: string; name: string | null; avatarUrl: string | null };
 
-const STATUS_BADGE: Record<string, string> = {
-  planejada: "badge-ghost",
-  em_andamento: "badge-success",
-  encerrada: "badge-neutral",
+const STATUS_TONE: Record<string, ToolTagTone> = {
+  planejada: "paper",
+  em_andamento: "success",
+  encerrada: "neutral",
 };
 
 const fmtNum = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -138,10 +138,10 @@ export function SessionView({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <ToolBadge className={STATUS_BADGE[session.status] ?? "badge-ghost"}>
+                <ToolTag tone={STATUS_TONE[session.status] ?? "paper"}>
                   {running && <span className="mr-1 inline-block size-1.5 animate-pulse rounded-full bg-current" />}
                   {sessionStatusLabel(session.status)}
-                </ToolBadge>
+                </ToolTag>
                 <ToolTag tone="outline">{sessionKindLabel(session.kind)}</ToolTag>
               </div>
               <h1 className="truncate text-xl font-bold">{session.title}</h1>

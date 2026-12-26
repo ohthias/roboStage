@@ -25,7 +25,7 @@ import {
 import { ConfirmDialog, Modal } from "@/features/stagebook/components/modal";
 import { teamToolHref } from "../lib/team-links";
 import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
-import { ToolActions, ToolSelectBox, ToolTextarea, toolButton } from "@/components/kit";
+import { ToolActions, ToolSelectBox, ToolTextarea, toolButton, ToolTag } from "@/components/kit";
 
 export type ResourceItem = {
   id: string;
@@ -234,7 +234,7 @@ export function ResourceTab({
                         {TEST_MODE_LABEL[item.mode] ?? item.mode}
                       </ToolBadge>
                     )}
-                    {status && <ToolBadge className={status.badgeClass}>{status.label}</ToolBadge>}
+                    {status && <ToolTag tone={status.tone}>{status.label}</ToolTag>}
                     {item.season && <ToolBadge tone="paper">{item.season}</ToolBadge>}
                     {item.milestone && <MilestoneChip milestone={item.milestone} size="xs" />}
                   </div>

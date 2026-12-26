@@ -8,7 +8,7 @@ import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/cont
 import { sceneProgress } from "@/features/quickbrick/stage-map/lib/analytics";
 import { sampleTrack, trackPath } from "@/features/quickbrick/stage-map/lib/interp";
 import { cloneKeyframes } from "@/features/quickbrick/stage-map/lib/choreo";
-import { fmtClock, isActor, isRobot, newAct, newScene, sceneStart, showDuration, STATUS_BADGE, STATUS_LABEL, uid } from "@/features/quickbrick/stage-map/lib/model";
+import { fmtClock, isActor, isRobot, newAct, newScene, sceneStart, showDuration, STATUS_TONE, STATUS_LABEL, uid } from "@/features/quickbrick/stage-map/lib/model";
 import type { Participant, Scene, ShowDoc } from "@/features/quickbrick/stage-map/lib/show-types";
 import { ParticipantTop } from "@/features/quickbrick/stage-map/components/Stage2D";
 import { useStore } from "@/features/quickbrick/stage-map/hooks/store";
@@ -140,7 +140,7 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
             <span className="font-mono text-xs opacity-70">{fmtClock(s.duration)}</span>
           </div>
           {act && !compact && <span className="text-[10px] uppercase tracking-wide opacity-50">{act.title}</span>}
-          <ToolBadge className={cn("h-4 px-1 text-[10px]", STATUS_BADGE[s.status])}>{STATUS_LABEL[s.status]}</ToolBadge>
+          <ToolTag tone={STATUS_TONE[s.status]} className="h-4 px-1 text-[10px]">{STATUS_LABEL[s.status]}</ToolTag>
           {!compact && (
             <>
               <p className="line-clamp-2 min-h-8 text-xs opacity-70">{s.description || "Sem descrição."}</p>

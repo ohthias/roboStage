@@ -22,7 +22,7 @@ function strength(pw: string) {
   return Math.min(4, score);
 }
 const STRENGTH = ["Muito fraca", "Fraca", "Razoável", "Boa", "Forte"];
-const STRENGTH_TONE = ["progress-error", "progress-error", "progress-warning", "progress-success", "progress-success"];
+const STRENGTH_TONE = ["error", "error", "warning", "success", "success"] as const;
 
 /**
  * Trocar, criar ou redefinir a senha sem o modal do Clerk. "Esqueci a senha"
@@ -137,7 +137,7 @@ function PasswordSectionContent() {
             <ToolInput icon={<KeyRound size={15} className="opacity-50" />} suffix={<IconButton label={show ? "Esconder senhas" : "Mostrar senhas"} icon={show ? <EyeOff size={14} /> : <Eye size={14} />} size="xs" type="button" onClick={() => setShow((s) => !s)} />} className="h-9 text-sm w-full" type={type} autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             {newPassword && (
               <div className="mt-2 flex items-center gap-3">
-                <ToolProgress className={cn("h-1.5 flex-1", STRENGTH_TONE[score])} value={score + 1} max={5} />
+                <ToolProgress tone={STRENGTH_TONE[score]} className="flex-1" value={score + 1} max={5} />
                 <span className="w-20 text-right text-xs text-base-content/55">{STRENGTH[score]}</span>
               </div>
             )}
@@ -148,7 +148,7 @@ function PasswordSectionContent() {
           <div className="max-w-md">
             <ToolInput
               type={type}
-              className={cn("h-9 text-sm border-error w-full", mismatch ? "border-error" : "")}
+              className={cn("h-9 text-sm w-full", mismatch ? "border-error" : "")}
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

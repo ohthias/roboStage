@@ -373,7 +373,7 @@ export function ObrRound({ backHref = "/obr/timers" }: Props) {
               </Button>
             )}
 
-            <p className="mt-5 text-[11px] leading-relaxed text-base-content/40">
+            <p className="mt-5 text-[11px] leading-relaxed text-base-content/40 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar · <Kbd>D</Kbd> desistência · <Kbd>Z</Kbd> desfazer
             </p>
           </div>

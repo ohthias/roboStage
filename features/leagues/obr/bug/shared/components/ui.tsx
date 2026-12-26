@@ -98,7 +98,7 @@ export function RangeField({
         <output className="font-mono text-xs font-bold tabular-nums">{format(value)}</output>
       </span>
       <ToolRange
-        className={cn("mt-2 w-full", toneCls)}
+        className={cn("mt-2", toneCls)}
         min={min}
         max={max}
         step={step}

@@ -6,7 +6,7 @@ import { CYCLE_STATUS_META } from "@/features/engrena/cycles/lib/cycle-core";
 import { NewCycleButton } from "@/features/engrena/cycles/components/cycle-controls";
 import { CycleProgress } from "@/features/engrena/cycles/components/cycle-progress";
 import { EmptyHint } from "@/features/engrena/shared/components/ui";
-import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { ToolTag } from "@/components/kit";
 
 export const metadata = { title: "Ciclos · Engrena" };
 
@@ -43,7 +43,7 @@ export default async function CyclesPage() {
                   <Link href={`/dashboard/engrena/ciclos/${c.id}`} className="block rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-[#D96936]/50">
                     <div className="flex items-center gap-2">
                       <h3 className="flex-1 truncate font-bold">{c.name}</h3>
-                      <ToolBadge className={CYCLE_STATUS_META[c.status].tone}>{CYCLE_STATUS_META[c.status].label}</ToolBadge>
+                      <ToolTag tone={CYCLE_STATUS_META[c.status].tone}>{CYCLE_STATUS_META[c.status].label}</ToolTag>
                     </div>
                     <p className="mb-3 text-xs text-base-content/50">
                       {fmt(c.startsOn)} – {fmt(c.endsOn)} · {c.total} {c.total === 1 ? "recurso" : "recursos"}

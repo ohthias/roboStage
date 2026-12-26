@@ -28,8 +28,7 @@ import { MODALITY_LABEL, STATUS_META } from "../../projects/lib/project-core";
 import { splitByZone, type WidgetId } from "../lib/widgets";
 import type { AgendaItem, BancadaData, BancadaTask } from "../lib/bancada.server";
 import "./bancada.css";
-import { ToolProgress, toolButton } from "@/components/kit";
-import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { ToolProgress, toolButton, ToolTag } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
 
 /* ------------------------------------------------------------------ */
@@ -462,7 +461,7 @@ function ProjectsDrawer({ data, n }: DrawerProps) {
                         {[MODALITY_LABEL[p.modality], p.season, `${p.total} ${p.total === 1 ? "recurso" : "recursos"}`].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    <ToolBadge className={cn("h-4 px-1 text-[10px] shrink-0", STATUS_META[p.status].tone)}>{STATUS_META[p.status].label}</ToolBadge>
+                    <ToolTag tone={STATUS_META[p.status].tone} className="h-4 px-1 text-[10px] shrink-0">{STATUS_META[p.status].label}</ToolTag>
                   </span>
                   {pct !== null && (
                     <span className="flex items-center gap-2">

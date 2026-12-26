@@ -93,8 +93,6 @@ export function DecisionForm({
       else router.refresh();
     });
 
-  const area = "textarea textarea-sm w-full leading-relaxed";
-
   return (
     <form
       className="grid gap-5"
@@ -122,10 +120,10 @@ export function DecisionForm({
       </div>
 
       <Field label="Contexto" hint="O que estava acontecendo? Etapa do projeto, prazos, restrições.">
-        <textarea className={area} rows={3} maxLength={4000} value={v.context} onChange={(e) => set({ context: e.target.value })} />
+        <ToolTextarea rows={3} maxLength={4000} value={v.context} onChange={(e) => set({ context: e.target.value })} />
       </Field>
       <Field label="Problema identificado">
-        <textarea className={area} rows={3} maxLength={4000} value={v.problem} onChange={(e) => set({ problem: e.target.value })} placeholder="Ex.: o robô desvia 4 cm a cada 2 m na mesa" />
+        <ToolTextarea rows={3} maxLength={4000} value={v.problem} onChange={(e) => set({ problem: e.target.value })} placeholder="Ex.: o robô desvia 4 cm a cada 2 m na mesa" />
       </Field>
 
       <fieldset>
@@ -164,13 +162,13 @@ export function DecisionForm({
       </fieldset>
 
       <Field label="Decisão tomada">
-        <textarea className={area} rows={3} maxLength={4000} value={v.decision} onChange={(e) => set({ decision: e.target.value })} />
+        <ToolTextarea rows={3} maxLength={4000} value={v.decision} onChange={(e) => set({ decision: e.target.value })} />
       </Field>
       <Field label="Justificativa" hint="Por que esta e não as outras?">
-        <textarea className={area} rows={3} maxLength={4000} value={v.justification} onChange={(e) => set({ justification: e.target.value })} />
+        <ToolTextarea rows={3} maxLength={4000} value={v.justification} onChange={(e) => set({ justification: e.target.value })} />
       </Field>
       <Field label="Evidências" hint="Resultados, medições, links. Para ligar testes, páginas e arquivos, use as conexões abaixo.">
-        <textarea className={area} rows={2} maxLength={4000} value={v.evidence} onChange={(e) => set({ evidence: e.target.value })} />
+        <ToolTextarea rows={2} maxLength={4000} value={v.evidence} onChange={(e) => set({ evidence: e.target.value })} />
       </Field>
 
       <fieldset>

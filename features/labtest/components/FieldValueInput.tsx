@@ -66,7 +66,7 @@ export function FieldValueInput({
   id?: string;
   invalid?: boolean;
 }) {
-  const invalidCls = invalid ? "input-error" : "";
+  const invalidCls = invalid ? "border-error" : "";
 
   switch (field.type) {
     case "boolean":
@@ -107,7 +107,7 @@ export function FieldValueInput({
       return (
         <ToolSelectBox
           id={id}
-          className={cn("h-9 text-sm border-error w-full", invalid ? "border-error" : "")}
+          className={cn("h-9 text-sm w-full", invalid ? "border-error" : "")}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
         >

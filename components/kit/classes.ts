@@ -48,9 +48,13 @@ export function toolButton({
 /** Caixa que junta botões de uma mesma escolha (o trilho do `Segmented`). */
 export const toolGroup = "inline-flex max-w-full items-center gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5";
 
-/** Lista de ações suspensa (o painel do `ToolMenu`), para menus com conteúdo próprio. */
+/**
+ * Lista de ações suspensa (o painel do `ToolMenu`), para menus com conteúdo próprio.
+ * Sem `flex`/`grid`: um `display` aqui venceria o `display: none` do dropdown fechado,
+ * e o menu invisível continuaria capturando cliques.
+ */
 export const toolMenuPanel = cn(
-  "flex flex-col gap-0.5 rounded-lg border border-base-300 bg-base-100 p-1 text-[13px] text-base-content shadow-lg",
+  "space-y-0.5 rounded-lg border border-base-300 bg-base-100 p-1 text-[13px] text-base-content shadow-lg",
   "[&_li>:is(button,a,label)]:flex [&_li>:is(button,a,label)]:w-full [&_li>:is(button,a,label)]:cursor-pointer [&_li>:is(button,a,label)]:items-center [&_li>:is(button,a,label)]:gap-2",
   "[&_li>:is(button,a,label)]:rounded-md [&_li>:is(button,a,label)]:px-2 [&_li>:is(button,a,label)]:py-1.5 [&_li>:is(button,a,label)]:text-left",
   "[&_li>:is(button,a,label):hover]:bg-base-content/[0.06] [&_li>:is(button,a,label):focus-visible]:outline-2 [&_li>:is(button,a,label):focus-visible]:outline-primary",

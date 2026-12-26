@@ -63,12 +63,12 @@ export const GENERAL_FEATURES = [
 
 export const ACCESS_META: Record<
   AccessLevel,
-  { label: string; badge: string }
+  { label: string }
 > = {
-  full: { label: "Completo", badge: "badge-primary" },
-  simple: { label: "Simplificado", badge: "badge-info" },
-  paused: { label: "Pausado", badge: "badge-warning" },
-  soon: { label: "Em breve", badge: "badge-ghost" },
+  full: { label: "Completo" },
+  simple: { label: "Simplificado" },
+  paused: { label: "Pausado" },
+  soon: { label: "Em breve" },
 };
 
 /** Texto curto explicando o nível de acesso de cada recurso. */

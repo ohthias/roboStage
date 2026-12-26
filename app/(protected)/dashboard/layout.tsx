@@ -116,7 +116,7 @@ export default async function DashboardLayout({
         {/* Navbar (fixa: ver dashboard-shell.css) */}
         <div className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden" data-tour="menu-button">
-            <SidebarToggle label="Menu do painel" className={toolButton({ variant: "ghost", square: true, className: "sm:btn-md" })}>
+            <SidebarToggle label="Menu do painel" className={toolButton({ variant: "ghost", square: true, className: "sm:size-9" })}>
               <Menu size={20} />
             </SidebarToggle>
           </div>

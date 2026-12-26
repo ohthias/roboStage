@@ -613,7 +613,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
               </div>
             </dl>
 
-            <p className="mt-5 text-[11px] leading-relaxed text-white/60">
+            <p className="mt-5 text-[11px] leading-relaxed text-white/60 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar ·{" "}
               <Kbd>S</Kbd> pular fase ·{" "}
               <Kbd>R</Kbd> zerar ·{" "}

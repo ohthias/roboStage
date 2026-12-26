@@ -37,6 +37,7 @@ import {
   registerLayoutTransforms,
 } from "../nodes/layout-nodes";
 import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 
 /** Põe o cursor no bloco vizinho; imagem/embed (decorator) fica selecionado inteiro. */
 function selectSibling(node: LexicalNode, edge: "start" | "end") {
@@ -299,7 +300,7 @@ export function LayoutPlugin() {
 
   const top = info.rect.top - 40 < 8 ? info.rect.top + 6 : info.rect.top - 40;
   const btn = (active: boolean) =>
-    `btn btn-ghost btn-xs h-8 min-h-8 gap-1 px-2 font-normal ${active ? "bg-primary/15 text-primary" : ""}`;
+    toolButton({ variant: "ghost", active, className: "font-normal" });
 
   return createPortal(
     <div

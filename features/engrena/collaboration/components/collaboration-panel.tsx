@@ -5,15 +5,15 @@ import { AtSign, Check, ChevronDown, Loader2, MessageSquare, Send, Trash2, UserC
 import { useToast } from "@/components/providers/ToastContext";
 import { answerReview, askReview, getCollaboration, postComment, removeComment, type CollaborationData } from "../actions";
 import type { ResourceKind } from "../../shared/resources";
-import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
-import { ToolSelectBox, ToolTextarea } from "@/components/kit";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolTextarea, ToolTag } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
 
 const REVIEW_LABEL = {
-  pendente: { label: "Aguardando", tone: "badge-warning" },
-  aprovado: { label: "Aprovado", tone: "badge-success" },
-  alteracoes: { label: "Pediu alterações", tone: "badge-error" },
-  cancelado: { label: "Cancelado", tone: "badge-ghost" },
+  pendente: { label: "Aguardando", tone: "warning" },
+  aprovado: { label: "Aprovado", tone: "success" },
+  alteracoes: { label: "Pediu alterações", tone: "error" },
+  cancelado: { label: "Cancelado", tone: "paper" },
 } as const;
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -236,7 +236,7 @@ export function CollaborationPanel({
                     <span>
                       <b>{r.requestedBy.name ?? "Alguém"}</b> pediu para <b>{r.reviewer.name ?? "Alguém"}</b>
                     </span>
-                    <ToolBadge className={cn("h-4 px-1 text-[10px]", REVIEW_LABEL[r.status].tone)}>{REVIEW_LABEL[r.status].label}</ToolBadge>
+                    <ToolTag tone={REVIEW_LABEL[r.status].tone} className="h-4 px-1 text-[10px]">{REVIEW_LABEL[r.status].label}</ToolTag>
                   </p>
                   {r.message && <p className="mt-1 text-xs text-base-content/65">“{r.message}”</p>}
                   {r.response && <p className="mt-1 text-xs text-base-content/65">Resposta: {r.response}</p>}

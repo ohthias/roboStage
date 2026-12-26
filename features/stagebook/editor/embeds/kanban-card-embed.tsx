@@ -8,12 +8,13 @@ import { useEmbedData } from "./embed-data";
 import { EMBED_HREF } from "./embed-types";
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
+import { type ToolTagTone, ToolTag } from "@/components/kit";
 
-const PRIORITY: Record<string, { label: string; cls: string }> = {
-  baixa: { label: "Baixa", cls: "badge-ghost" },
-  media: { label: "Média", cls: "badge-info badge-soft" },
-  alta: { label: "Alta", cls: "badge-warning badge-soft" },
-  urgente: { label: "Urgente", cls: "badge-error badge-soft" },
+const PRIORITY: Record<string, { label: string; tone: ToolTagTone }> = {
+  baixa: { label: "Baixa", tone: "paper" },
+  media: { label: "Média", tone: "info" },
+  alta: { label: "Alta", tone: "warning" },
+  urgente: { label: "Urgente", tone: "error" },
 };
 
 const fmtDue = (iso: string) =>
@@ -70,10 +71,10 @@ export function KanbanCardEmbed({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {priority && (
-              <ToolBadge className={cn("gap-1", priority.cls)}>
+              <ToolTag tone={priority.tone}>
                 <Flag size={11} />
                 {priority.label}
-              </ToolBadge>
+              </ToolTag>
             )}
             {data.dueAt && (
               <span

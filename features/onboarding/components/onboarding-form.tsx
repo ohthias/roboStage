@@ -34,6 +34,7 @@ import {
 import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { Button } from "@robostage/stageui/core/Button";
 import { Input } from "@robostage/stageui/core/Form";
+import { ToolToggle } from "@/components/kit";
 
 /* ============================================================ DADOS */
 
@@ -767,9 +768,9 @@ function ToggleRow({
         <span className="block font-bold">{title}</span>
         <span className="mt-1 block text-sm leading-relaxed text-base-content/60">{description}</span>
       </span>
-      <input
-        type="checkbox"
-        className="toggle toggle-primary mt-1"
+      <ToolToggle
+        size="sm"
+        className="mt-1"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />

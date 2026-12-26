@@ -65,8 +65,8 @@ export function MilestonesModal({
             addMilestone();
           }}
         >
-          <Input aria-label="Nova milestone" className="input-sm flex-1" placeholder="Nova milestone" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
-          <Input className="input-sm sm:w-40" type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} aria-label="Prazo" />
+          <Input aria-label="Nova milestone" className="flex-1" placeholder="Nova milestone" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
+          <Input className="sm:w-40" type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} aria-label="Prazo" />
           <ToolButton type="submit" variant="primary" icon={<Plus />} disabled={!name.trim()}>
             Criar
           </ToolButton>

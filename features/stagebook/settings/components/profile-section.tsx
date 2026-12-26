@@ -7,6 +7,7 @@ import { useToast } from "@/components/providers/ToastContext";
 import { FieldRow, SettingsGroup } from "./settings-card";
 import { clerkErrorMessage } from "../lib/clerk-errors";
 import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const USERNAME_RE = /^[a-zA-Z0-9_-]{4,64}$/;
@@ -184,7 +185,7 @@ function UsernameRow() {
           void save();
         }}
       >
-        <ToolInput icon={<AtSign size={15} className="opacity-50" />} className="h-9 text-sm border-error w-full" value={username} onChange={(e) => {
+        <ToolInput icon={<AtSign size={15} className="opacity-50" />} className={cn("h-9 text-sm w-full", invalid && "border-error")} value={username} onChange={(e) => {
               setUsername(e.target.value);
               setError(null);
             }} maxLength={65} autoComplete="username" placeholder="sua_equipe" aria-invalid={invalid} />

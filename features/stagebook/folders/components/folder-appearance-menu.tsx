@@ -10,6 +10,7 @@ import { updateFolderAppearance } from "@/features/stagebook/documents/actions/d
 
 import { unwrapAction } from "@/lib/action-result";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 export type FolderAppearance = { icon: string | null; color: string | null };
 
 /**
@@ -21,7 +22,7 @@ export function FolderAppearanceMenu({
   icon,
   color,
   onChange,
-  triggerClassName = "btn btn-ghost btn-xs btn-square",
+  triggerClassName = toolButton({ variant: "ghost", size: "xs", square: true }),
   align = "end",
   triggerLabel,
 }: {

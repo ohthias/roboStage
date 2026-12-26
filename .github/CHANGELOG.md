@@ -11,6 +11,19 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ---
 
+## [Não lançado]
+
+### Stage UI
+
+* A Stage UI agora vem do pacote **`@robostage/stageui`** (0.11.0). A cópia em `components/stage/` saiu do repositório.
+* As telas de trabalho (LabTest, Mapa de Palco, Design de Palcos, equipes, configurações, editor, Kanban, calendário, Engrena, QuickScout, ThinkLab e timers) passaram a usar o kit ferramenta no lugar das classes do daisyUI.
+* Diálogos do LabTest, do Anatix, dos palcos, do editor e da verificação de identidade agora são o `ToolDialog`: foco preso, Esc e foco de volta ao fechar.
+* `components/kit` reúne os complementos que o pacote ainda não tem.
+* Página de erro 500 redesenhada.
+* Teste novo (`tests/stage-ui-usage.test.ts`) impede a volta das classes cruas.
+
+---
+
 ## [2026.10] — Stage UI de ponta a ponta
 
 **Data:** 08/12/2026

@@ -144,7 +144,7 @@ export default function PropertiesPanel({
           )}
         </ToolSection>
         {phase !== "final" && (
-          <ToolButton size="sm" icon={<ArrowRightFromLine />} onClick={onCarryForward} className="w-full">
+          <ToolButton size="sm" icon={<ArrowRightFromLine />} onClick={onCarryForward} className="h-auto min-h-8 w-full whitespace-normal py-1.5">
             Levar posições finais para a próxima fase
           </ToolButton>
         )}

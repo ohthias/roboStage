@@ -18,6 +18,9 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * Nova ferramenta em `/obr/quickbrick/criador-de-robos`: monte o robô em 2D e 3D com medidas reais, a partir de quatro modelos prontos ou de um arquivo `.json`.
 * O mesmo robô pode ser usado no Criador de Arenas, no Design de Palcos e no Criador de Cenas. Projetos antigos abrem como antes.
 * Criador de Arenas ganhou **Ver em 3D**: percurso, obstáculos, sala de resgate e vítimas com volume, e o robô na partida.
+* Arenas agora têm andares: cada rampa sobe ou desce 13,5 cm e o resto do caminho continua naquela altura, inclusive a sala de resgate. Um caminho pode passar por cima ou por baixo de outro.
+* No 3D, **Percorrer** leva o robô da partida à chegada, com inclinação nas rampas e gangorras que tombam.
+* A verificação da arena acusa falta de 25 cm livres sob uma ponte, subida e descida coladas e trajeto que volta em outra altura.
 * A aba Conferir avisa se o robô não passa na passagem, na porta da sala ou nas lombadas da OBR Resgate.
 
 ### Stage UI

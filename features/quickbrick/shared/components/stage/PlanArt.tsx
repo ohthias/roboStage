@@ -6,7 +6,7 @@
  * do piso no 3D. Só desenha — interações ficam nos editores.
  */
 import { RobotTop } from "@/features/quickbrick/shared/components/stage/RobotArt";
-import { TileArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
+import { CellArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import type { StageMarking, StageObject, StageSpec, StartPosition } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
@@ -178,7 +178,7 @@ export function PlanFloor({ spec, options = {} }: { spec: StageSpec; options?: P
                 {b.tiles.map((tl, i) =>
                   tl.shape === "empty" ? null : (
                     <g key={i} transform={`translate(${(i % 3) * 30} ${Math.floor(i / 3) * 30})`}>
-                      <TileArt tile={tl} />
+                      <CellArt tile={tl} />
                     </g>
                   ),
                 )}

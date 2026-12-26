@@ -57,8 +57,8 @@ const OBR_PATHS: Partial<Record<Shape, string>> = {
   curveDiag: "M15 0A15 15 0 0 1 0 15M15 30L30 15",
 };
 
-function LineArt({ shape }: { shape: Shape }) {
-  const p = { stroke: INK, strokeWidth: LINE_W, fill: "none" } as const;
+function LineArt({ shape, stroke = INK, width = LINE_W }: { shape: Shape; stroke?: string; width?: number }) {
+  const p = { stroke, strokeWidth: width, fill: "none" } as const;
   const obr = OBR_PATHS[shape];
   if (obr) return <path d={obr} {...p} />;
   switch (shape) {
@@ -197,6 +197,29 @@ export function TileArt({ tile }: { tile: Tile }) {
           {shape === "start" ? "INÍCIO" : shape === "finish" ? "CHEGADA" : shape === "silver" ? "PRATA" : "PRETA"}
         </text>
       )}
+    </g>
+  );
+}
+
+/**
+ * Posição do mapa: o ladrilho de baixo e, se houver, o que passa por cima.
+ * O de cima aparece como uma ponte estreita, para os dois caminhos ficarem visíveis.
+ */
+export function CellArt({ tile, dim = null }: { tile: Tile; /** andar apagado enquanto o outro é editado */ dim?: 0 | 1 | null }) {
+  const { over } = tile;
+  if (!over) return <TileArt tile={tile} />;
+  return (
+    <g>
+      <g opacity={dim === 0 ? 0.35 : 1}>
+        <TileArt tile={tile} />
+      </g>
+      <g opacity={dim === 1 ? 0.35 : 1}>
+        <g transform={`rotate(${over.rot * 90} 15 15)`}>
+          <LineArt shape={over.shape} stroke="#475569" width={12} />
+          <LineArt shape={over.shape} stroke="#fefce8" width={10.6} />
+        </g>
+        <TileArt tile={over} />
+      </g>
     </g>
   );
 }

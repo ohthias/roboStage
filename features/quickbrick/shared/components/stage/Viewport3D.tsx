@@ -7,7 +7,7 @@ import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt
 import { svgToCanvas } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import type { CameraPreset, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { base64ToBlob, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
-import { StageEngine, type DynamicActor, type EngineCallbacks, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import { StageEngine, type Deck, type DynamicActor, type EngineCallbacks, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { parseModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { ToolSelectBox, toolGroup } from "@/components/kit";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -34,6 +34,8 @@ interface Props {
   onSaveCamera?: (pose: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">) => void;
   cameraRequest?: CameraRequest | null;
   onEngine?: (e: StageEngine | null) => void;
+  /** placas elevadas e a folha de desenhos que elas recortam (mm) */
+  decks?: { list: Deck[]; key: string; art: ReactNode; width: number; height: number };
   /** desenho extra na textura do piso (mm); troque `key` quando ele mudar */
   floorArt?: { key: string; node: ReactNode };
   /** esconde a barra de ferramentas (modo apresentação) */
@@ -57,6 +59,7 @@ export default function Viewport3D(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const floorSvg = useRef<SVGSVGElement>(null);
+  const deckSvg = useRef<SVGSVGElement>(null);
   const engineRef = useRef<StageEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ortho, setOrtho] = useState(false);
@@ -132,6 +135,24 @@ export default function Viewport3D(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floorKey, props.floorArt?.key]);
 
+  const deckList = props.decks?.list;
+  useEffect(() => {
+    if (deckList) engineRef.current?.setDecks(deckList);
+  }, [deckList]);
+  const deckKey = props.decks?.key;
+  useEffect(() => {
+    if (!deckKey) return;
+    let alive = true;
+    const svg = deckSvg.current;
+    if (svg)
+      svgToCanvas(svg, 4096)
+        .then((c) => alive && engineRef.current?.setDeckTexture(c))
+        .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [deckKey]);
+
   useEffect(() => {
     if (actors) engineRef.current?.setActors(actors);
   }, [actors]);
@@ -196,6 +217,12 @@ export default function Viewport3D(props: Props) {
         <PlanFloor spec={spec} />
         {props.floorArt?.node}
       </svg>
+      {props.decks && (
+        <svg ref={deckSvg} viewBox={`0 0 ${props.decks.width} ${props.decks.height}`} width="1" height="1" className="pointer-events-none absolute -left-[9999px] top-0" aria-hidden>
+          <SvgDefs />
+          {props.decks.art}
+        </svg>
+      )}
       {error && (
         <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-slate-200">
           <div>

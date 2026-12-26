@@ -136,7 +136,7 @@ describe("o mesmo robô nas ferramentas", () => {
   it("aparece na partida da arena, de frente para a linha", () => {
     const { spec, start } = arenaToStage(sampleProject());
     // partida no ladrilho (0,2), girada 90°: a linha sai para a direita (+x)
-    expect(start).toEqual({ x: 300 + 150, y: 300 + 2 * 300 + 150, angle: 270 });
+    expect(start).toEqual({ x: 300 + 150, y: 300 + 2 * 300 + 150, z: 0, angle: 270 });
     const nose = toWorld(start!, { x: 0, y: 100 });
     expect(nose.x).toBeCloseTo(start!.x + 100);
     expect(spec.objects.filter((o) => o.name === "Obstáculo")).toHaveLength(1);

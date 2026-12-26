@@ -14,7 +14,7 @@ import {
   roomRows,
 } from "@/features/quickbrick/arena-builder/lib/rescue";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
-import { SvgDefs, TileArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
+import { SvgDefs, CellArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import RescueArt from "@/features/quickbrick/arena-builder/components/RescueArt";
 import { tileKey, type TileRef } from "@/features/labtest/lib/obr";
 
@@ -112,7 +112,7 @@ export default function ArenaMap({
                 key={i}
                 transform={`translate(${(i % 3) * CELL} ${Math.floor(i / 3) * CELL})`}
               >
-                <TileArt tile={t} />
+                <CellArt tile={t} />
                 {count > 0 && max > 0 && (
                   <>
                     <rect

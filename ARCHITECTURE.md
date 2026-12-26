@@ -83,6 +83,10 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 | `shared/components/stage/RobotArt.tsx` e `RobotPicker.tsx` | o robô visto de cima e a escolha de robô para qualquer ferramenta |
 | `arena-builder/lib/arena-stage.ts` | arena do Resgate → `StageSpec`, para abrir no 3D |
 
+**Andares da arena** (`arena-builder/lib/elevation.ts`): ninguém grava altura. Ela sai do trajeto: cada
+ladrilho de rampa vale `STEP_MM`, e `Tile.over` guarda o ladrilho que passa por cima. Quem percorre a linha
+usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruzamento.
+
 - No robô, x é a direita e y é a frente; `toWorld()` leva para o palco ou a arena. Não refaça essa conta.
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.

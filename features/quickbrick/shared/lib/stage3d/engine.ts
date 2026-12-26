@@ -15,7 +15,7 @@ import type { StageLight, StageObject, StageSpec, Vec2, Vec3 } from "@/features/
 import { objectFootprint } from "@/features/quickbrick/shared/lib/stage-core/geometry";
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { fitModel } from "@/features/quickbrick/shared/lib/stage3d/models";
-import { buildObject, buildParticipant, mat, MM, poseRig, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
+import { buildObject, buildParticipant, mat, mesh, MM, poseRig, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
 export type ViewPreset = "top" | "front" | "side" | "back" | "iso" | "audience" | "free";
 export type Quality = "low" | "medium" | "high" | "auto";
@@ -32,6 +32,8 @@ export interface DynamicActor extends ParticipantVisual {
   scale: number;
   opacity: number;
   assetId: string | null;
+  /** inclinação da frente para cima, graus (robô na rampa) */
+  pitch?: number;
   pose: RigPose;
   alert: boolean;
 }
@@ -41,6 +43,23 @@ export interface Overlay {
   keyPoints: { color: string; x: number; y: number }[];
   alerts: { x: number; y: number; severe: boolean }[];
   ghosts: { id: string; color: string; x: number; y: number; angle: number; w: number; d: number; alpha: number }[];
+}
+
+/** placa elevada ou inclinada com desenho próprio (ladrilho de rampa, ponte, sala no alto) */
+export interface Deck {
+  id: string;
+  /** canto do fundo à esquerda e tamanho, mm */
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  /** altura do topo em cada canto: fundo-esq., fundo-dir., frente-dir., frente-esq. */
+  top: [number, number, number, number];
+  thickness: number;
+  /** recorte da textura, 0..1, com a origem no alto à esquerda */
+  uv: { x: number; y: number; w: number; h: number };
+  /** relevos apoiados na placa (lombadas): centro em mm a partir do canto */
+  bumps?: { x: number; y: number; rot: number; w: number; d: number; h: number; color: string }[];
 }
 
 export interface EngineCallbacks {
@@ -102,6 +121,8 @@ export class StageEngine {
   private lightsGroup = new THREE.Group();
   private overlayGroup = new THREE.Group();
   private techGroup = new THREE.Group();
+  private deckGroup = new THREE.Group();
+  private deckMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 });
   private objects = new Map<string, Entry>();
   private actors = new Map<string, ActorEntry>();
   private lights = new Map<string, { hash: string; light: THREE.Light; helper: THREE.Object3D | null }>();
@@ -140,7 +161,7 @@ export class StageEngine {
     host.appendChild(r.domElement);
 
     this.scene.background = new THREE.Color("#0f172a");
-    this.scene.add(this.floor, this.objectsGroup, this.actorsGroup, this.lightsGroup, this.overlayGroup, this.techGroup);
+    this.scene.add(this.floor, this.objectsGroup, this.actorsGroup, this.lightsGroup, this.overlayGroup, this.techGroup, this.deckGroup);
     // chão de referência ao redor do palco
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
@@ -303,6 +324,7 @@ export class StageEngine {
     const box = new THREE.Box3();
     box.expandByObject(this.floor);
     box.expandByObject(this.objectsGroup);
+    box.expandByObject(this.deckGroup);
     box.expandByObject(this.actorsGroup);
     if (box.isEmpty()) return this.setView("iso");
     const size = box.getSize(new THREE.Vector3()).length();
@@ -632,7 +654,7 @@ export class StageEngine {
       }
       const g = e.group;
       g.position.copy(toV(a.x, a.y, a.z));
-      g.rotation.set(0, (-a.angle * Math.PI) / 180, 0);
+      g.rotation.set((-(a.pitch ?? 0) * Math.PI) / 180, (-a.angle * Math.PI) / 180, 0, "YXZ");
       g.scale.setScalar(a.scale);
       g.visible = a.opacity > 0.02;
       setOpacity(g, a.opacity);
@@ -650,6 +672,30 @@ export class StageEngine {
         disposeTree(e.group);
         this.actors.delete(id);
       }
+    this.dirty = true;
+  }
+
+  /** desenho das placas; vale até a próxima troca */
+  setDeckTexture(canvas: HTMLCanvasElement | null) {
+    this.deckMat.map?.dispose();
+    this.deckMat.map = null;
+    if (canvas) {
+      const t = new THREE.CanvasTexture(canvas);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      this.deckMat.map = t;
+    }
+    this.deckMat.needsUpdate = true;
+    this.dirty = true;
+  }
+
+  setDecks(list: Deck[]) {
+    if (!this.ok) return;
+    for (const c of [...this.deckGroup.children]) {
+      this.deckGroup.remove(c);
+      c.traverse((o) => (o as THREE.Mesh).geometry && !(o as THREE.Mesh).geometry.userData.shared && (o as THREE.Mesh).geometry.dispose());
+    }
+    for (const k of list) this.deckGroup.add(buildDeck(k, this.deckMat));
     this.dirty = true;
   }
 
@@ -847,7 +893,7 @@ export class StageEngine {
     const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
     const root = new THREE.Group();
     root.name = this.spec?.name ?? "Palco";
-    for (const g of [this.floor, this.objectsGroup, this.actorsGroup]) root.add(g.clone(true));
+    for (const g of [this.floor, this.deckGroup, this.objectsGroup, this.actorsGroup]) root.add(g.clone(true));
     root.traverse((o) => {
       if (o.name === "sel" || o.name === "ring") o.visible = false;
     });
@@ -866,10 +912,73 @@ export class StageEngine {
     this.orbit.dispose();
     this.scene.traverse((o) => disposeTree(o, false, true));
     this.floorTex?.dispose();
+    this.deckMat.map?.dispose();
+    this.deckMat.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
+}
+
+function buildDeck(k: Deck, topMat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(k.x * MM, 0, k.y * MM);
+  const w = k.w * MM;
+  const d = k.d * MM;
+  const t = k.thickness * MM;
+  // fundo-esq., fundo-dir., frente-dir., frente-esq.
+  const xz = [
+    [0, 0],
+    [w, 0],
+    [w, d],
+    [0, d],
+  ];
+  const T = k.top.map((h, i) => new THREE.Vector3(xz[i][0], h * MM, xz[i][1]));
+  const B = k.top.map((h, i) => new THREE.Vector3(xz[i][0], Math.max(0, h * MM - t), xz[i][1]));
+  const quad = (list: THREE.Vector3[], uv?: number[][]) => {
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.Float32BufferAttribute([0, 2, 1, 0, 3, 2].flatMap((i) => list[i].toArray()), 3));
+    if (uv) geom.setAttribute("uv", new THREE.Float32BufferAttribute([0, 2, 1, 0, 3, 2].flatMap((i) => uv[i]), 2));
+    geom.computeVertexNormals();
+    return geom;
+  };
+  const { x: u, y: v, w: uw, h: vh } = k.uv;
+  // a textura do canvas é virada na vertical
+  const top = new THREE.Mesh(
+    quad(T, [
+      [u, 1 - v],
+      [u + uw, 1 - v],
+      [u + uw, 1 - v - vh],
+      [u, 1 - v - vh],
+    ]),
+    topMat,
+  );
+  const wood = mat("#c8a675", "wood");
+  g.add(top, new THREE.Mesh(quad([B[1], B[0], B[3], B[2]]), wood));
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    g.add(new THREE.Mesh(quad([T[j], T[i], B[i], B[j]]), wood));
+  }
+  g.traverse((o) => {
+    o.castShadow = o.receiveShadow = true;
+  });
+  if (k.bumps?.length) {
+    // plano da placa: os relevos acompanham a inclinação
+    const ex = T[1].clone().sub(T[0]).normalize();
+    const ez = T[3].clone().sub(T[0]).normalize();
+    const plane = new THREE.Group();
+    plane.matrixAutoUpdate = false;
+    plane.matrix.makeBasis(ex, new THREE.Vector3().crossVectors(ez, ex), ez).setPosition(T[0]);
+    const sx = T[1].distanceTo(T[0]) / k.w;
+    const sz = T[3].distanceTo(T[0]) / k.d;
+    for (const b of k.bumps) {
+      const m = mesh(unitBox(), mat(b.color), b.w * MM, b.h * MM, b.d * MM, b.x * sx, 0, b.y * sz);
+      m.rotation.y = (-b.rot * Math.PI) / 180;
+      plane.add(m);
+    }
+    g.add(plane);
+  }
+  return g;
 }
 
 function setOpacity(g: THREE.Object3D, a: number) {

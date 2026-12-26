@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { collides, rotateBoard, rotatedIndex, emptyBoard } from "@/features/quickbrick/arena-builder/lib/project";
 import { roomCols, roomRows, roomH, roomW, WALL_T } from "@/features/quickbrick/arena-builder/lib/rescue";
 import {
@@ -13,21 +13,27 @@ import {
   emptyTile,
   HAZARDS,
   hazardAllowed,
+  layerTile,
   ROWS,
   rotateTile,
   setShape,
   SHAPE_GROUPS,
   SHAPE_LABEL,
   SHAPES,
+  stackTile,
+  swapLayers,
   toggleHazard,
+  withLayer,
+  type Layer,
 } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { heightsCm, isRamp } from "@/features/quickbrick/arena-builder/lib/elevation";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { StatusBar, StatusItem } from "@/features/quickbrick/shared/components/LocalLibrary";
 import type { CellRef } from "@/features/quickbrick/arena-builder/lib/analysis";
-import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@robostage/stageui";
+import { IconButton, Kbd, Segmented, ToolBadge, ToolButton, ToolSelect, cn } from "@robostage/stageui";
 import RescueArt from "./RescueArt";
-import { SvgDefs, TileArt, TilePreview } from "./TileSvg";
+import { CellArt, SvgDefs, TilePreview } from "./TileSvg";
 
 export interface Selection {
   boardId: number;
@@ -86,9 +92,12 @@ export default function PathEditor(props: Props) {
   };
   const highlighted = new Set((props.highlight ?? []).map((c) => `${c.boardId}:${c.idx}`));
 
-  const selTile =
-    selection &&
-    project.boards.find((b) => b.id === selection.boardId)?.tiles[selection.idx];
+  /** andar editado nas posições com dois ladrilhos (padrão: o de cima, que é o visível) */
+  const [layer, setLayer] = useState<Layer>(1);
+  const selCell = selection && project.boards.find((b) => b.id === selection.boardId)?.tiles[selection.idx];
+  const selTile = selCell && layerTile(selCell, layer);
+  // no palco da Artística não há andares
+  const heights = useMemo(() => (showRoom ? heightsCm(project) : null), [project, showRoom]);
   const target: Tile | null = mode === "paint" ? brush : selTile ?? null;
 
   /* ------------------------------ edição ------------------------------ */
@@ -104,8 +113,17 @@ export default function PathEditor(props: Props) {
       boards: project.boards.map((b) =>
         b.id !== selection.boardId
           ? b
-          : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? fn(t) : t)) },
+          : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? withLayer(t, layer, fn(layerTile(t, layer))) : t)) },
       ),
+    });
+  }
+
+  /** muda a posição inteira, com os dois andares */
+  function patchCell(fn: (cell: Tile) => Tile) {
+    if (!selection) return;
+    commit({
+      ...project,
+      boards: project.boards.map((b) => (b.id !== selection.boardId ? b : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? fn(t) : t)) })),
     });
   }
 
@@ -130,7 +148,7 @@ export default function PathEditor(props: Props) {
     commit({
       ...project,
       boards: project.boards.map((b) =>
-        b.id !== boardId ? b : { ...b, tiles: b.tiles.map((x, i) => (i === idx ? { ...t, hazards: [...t.hazards] } : x)) },
+        b.id !== boardId ? b : { ...b, tiles: b.tiles.map((x, i) => (i === idx ? withLayer(x, layer, t) : x)) },
       ),
     });
   }
@@ -151,7 +169,7 @@ export default function PathEditor(props: Props) {
       boards: project.boards.map((b) =>
         b.id !== boardId
           ? b
-          : { ...b, tiles: b.tiles.map((t, i) => (i === idx ? { ...brush, hazards: [...brush.hazards] } : t)) },
+          : { ...b, tiles: b.tiles.map((t, i) => (i === idx ? withLayer(t, layer, brush) : t)) },
       ),
     });
   }
@@ -540,7 +558,8 @@ export default function PathEditor(props: Props) {
                       const selected = selection?.boardId === b.id && selection.idx === i && mode === "select";
                       return (
                         <g key={i} transform={`translate(${c * CELL} ${r * CELL})`}>
-                          <TileArt tile={t} />
+                          <CellArt tile={t} dim={selected && t.over ? (layer === 1 ? 0 : 1) : null} />
+                          <HeightBadge cm={heights?.get(`${b.id}:${i}:${t.over ? 1 : 0}`) ?? 0} ramp={isRamp(layerTile(t, 1))} />
                           <rect
                             width="30"
                             height="30"
@@ -548,7 +567,7 @@ export default function PathEditor(props: Props) {
                             className={cn("no-export cursor-pointer hover:fill-info/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
                             onPointerDown={(e) => {
                               rootRef.current?.focus();
-                              if (e.altKey) return pickBrush(t);
+                              if (e.altKey) return pickBrush(layerTile(t, layer));
                               if (mode === "paint") paintCell(b.id, i);
                               else setSelection({ boardId: b.id, idx: i });
                             }}
@@ -566,7 +585,7 @@ export default function PathEditor(props: Props) {
                                     boards: project.boards.map((bb) =>
                                       bb.id !== b.id
                                         ? bb
-                                        : { ...bb, tiles: bb.tiles.map((tt, k) => (k === i ? rotateTile(tt, 1) : tt)) },
+                                        : { ...bb, tiles: bb.tiles.map((tt, k) => (k === i ? withLayer(tt, layer, rotateTile(layerTile(tt, layer), 1)) : tt)) },
                                     ),
                                   });
                               }
@@ -627,12 +646,14 @@ export default function PathEditor(props: Props) {
               const c = hoverCell ?? selection;
               const b = c && project.boards.find((x) => x.id === c.boardId);
               if (!c || !b) return <StatusItem>{showRoom ? "arraste tablados e sala pela barra de título" : "arraste as peças pela barra de título"}</StatusItem>;
-              const t = b.tiles[c.idx];
+              const t = layerTile(b.tiles[c.idx], layer);
+              const cm = heights?.get(`${b.id}:${c.idx}:${b.tiles[c.idx].over ? layer : 0}`) ?? 0;
               return (
                 <StatusItem label={`${boardLabel.toLowerCase()} ${b.id}`}>
                   L{Math.floor(c.idx / 3) + 1} C{(c.idx % 3) + 1} · {SHAPE_LABEL[t.shape]}
                   {t.shape !== "empty" ? ` ${t.rot * 90}°` : ""}
                   {t.hazards.length ? ` · ${t.hazards.length} perigo(s)` : ""}
+                  {cm > 0 ? ` · a ${cm.toLocaleString("pt-BR")} cm do chão` : ""}
                 </StatusItem>
               );
             })()}
@@ -738,6 +759,46 @@ export default function PathEditor(props: Props) {
                   </div>
                 )}
 
+                {showRoom && isRamp(target) && (
+                  <div className="flex flex-col gap-1.5">
+                    <ToolButton icon={<ArrowUpDown />} onClick={() => patchTarget((t) => rotateTile(rotateTile(t, 1), 1))}>
+                      Inverter a subida
+                    </ToolButton>
+                    <p className="text-[11px] leading-4 text-base-content/55">A seta aponta para o lado alto. O que vem depois continua nessa altura até uma rampa de descida.</p>
+                  </div>
+                )}
+
+                {showRoom && mode === "select" && selCell && selCell.shape !== "empty" && (
+                  <div className="border-t border-base-300 pt-3">
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Andares</p>
+                    {selCell.over ? (
+                      <div className="flex flex-col gap-1.5">
+                        <Segmented
+                          label="Andar editado"
+                          value={layer === 1 ? "over" : "under"}
+                          onChange={(v) => setLayer(v === "over" ? 1 : 0)}
+                          options={[
+                            { value: "over", label: "Em cima" },
+                            { value: "under", label: "Embaixo" },
+                          ]}
+                        />
+                        <ToolButton size="xs" icon={<ArrowUpDown />} onClick={() => patchCell(swapLayers)}>
+                          Trocar os andares
+                        </ToolButton>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-1">
+                        <ToolButton size="xs" onClick={() => { patchCell((c) => stackTile(c, "under")); setLayer(0); }}>
+                          Passar por baixo
+                        </ToolButton>
+                        <ToolButton size="xs" onClick={() => { patchCell((c) => stackTile(c, "over")); setLayer(1); }}>
+                          Passar por cima
+                        </ToolButton>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {canHaveMarks(target.shape) && (
                   <div>
                     <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Marcações verdes</p>
@@ -770,7 +831,7 @@ export default function PathEditor(props: Props) {
                       Pintar com este
                     </ToolButton>
                     <ToolButton size="xs" variant="danger" icon={<Eraser />} onClick={() => patchTarget(() => emptyTile())} title="Apagar (Del)">
-                      Apagar
+                      {selCell?.over ? "Apagar este andar" : "Apagar"}
                     </ToolButton>
                   </div>
                 )}
@@ -818,6 +879,21 @@ export default function PathEditor(props: Props) {
         {props.sidebar}
       </div>
     </div>
+  );
+}
+
+/** altura do ladrilho no mapa, quando o trajeto está acima do chão */
+function HeightBadge({ cm, ramp }: { cm: number; ramp: boolean }) {
+  if (cm <= 0 || ramp) return null;
+  const text = `${cm.toLocaleString("pt-BR")} cm`;
+  const w = 3 + text.length * 1.75;
+  return (
+    <g pointerEvents="none">
+      <rect x="1" y="25" width={w} height="4.2" rx="1" fill="#0f172a" />
+      <text x={1 + w / 2} y="28.1" textAnchor="middle" fontSize="3" fontWeight="700" fill="#fff">
+        {text}
+      </text>
+    </g>
   );
 }
 

@@ -328,6 +328,38 @@ export function setShape(t: Tile, shape: Shape): Tile {
   };
 }
 
+/* -------------------------------------------------------------------------- */
+/* andares                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/** 0 = ladrilho de baixo; 1 = o que passa por cima */
+export type Layer = 0 | 1;
+
+export const layerTile = (cell: Tile, layer: Layer): Tile => (layer === 1 && cell.over ? cell.over : cell);
+
+const alone = (t: Tile): Tile => {
+  const { over: _over, ...rest } = t;
+  return { ...rest, hazards: [...rest.hazards] };
+};
+
+/** troca um dos andares da posição; se sobrar só um ladrilho, ele vira o de baixo */
+export function withLayer(cell: Tile, layer: Layer, tile: Tile): Tile {
+  const next = alone(tile);
+  if (layer === 1 && cell.over) return next.shape === "empty" ? alone(cell) : { ...alone(cell), over: next };
+  if (!cell.over) return next;
+  return next.shape === "empty" ? alone(cell.over) : { ...next, over: alone(cell.over) };
+}
+
+/** põe outro caminho na mesma posição, cruzando o que já existe */
+export function stackTile(cell: Tile, where: "under" | "over"): Tile {
+  if (cell.shape === "empty" || cell.over) return cell;
+  const crossing: Tile = { ...emptyTile(), shape: "straight", rot: ((cell.rot + 1) % 4) as Rot };
+  return where === "under" ? { ...crossing, over: alone(cell) } : { ...alone(cell), over: crossing };
+}
+
+/** inverte os andares de uma posição com dois ladrilhos */
+export const swapLayers = (cell: Tile): Tile => (cell.over ? { ...alone(cell.over), over: alone(cell) } : cell);
+
 export const rotateTile = (t: Tile, d: 1 | -1): Tile => ({
   ...t,
   rot: ((t.rot + d + 4) % 4) as Rot,

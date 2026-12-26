@@ -21,7 +21,7 @@ import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import { analyzePath, analyzeRescue, type Check } from "@/features/quickbrick/arena-builder/lib/analysis";
 import { download, svgToPng } from "@/features/quickbrick/arena-builder/lib/export";
-import { defaultProject, sampleProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
+import { bridgeProject, defaultProject, sampleProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { emptyTile } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
 import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/lib/localLibrary";
@@ -101,9 +101,9 @@ type Undoable = ReturnType<typeof useUndoable<Project>>;
  * Menu Arquivo: itens próprios de quem usa o editor (biblioteca, caderno) e
  * as ações comuns pelo nome, montadas dentro do editor.
  */
-type FileAction = "open-file" | "save-file" | "sample" | "reset";
+type FileAction = "open-file" | "save-file" | "sample" | "bridge" | "reset";
 type FileMenuEntry = ToolMenuItem | FileAction;
-const COMMON_FILE_ACTIONS: FileMenuEntry[] = ["divider", "open-file", "save-file", "sample", "divider", "reset"];
+const COMMON_FILE_ACTIONS: FileMenuEntry[] = ["divider", "open-file", "save-file", "sample", "bridge", "divider", "reset"];
 
 /**
  * Criador de Arenas na página pública: várias arenas guardadas no navegador
@@ -310,8 +310,8 @@ function ArenaWorkspace({
     }
   }
 
-  function loadSample() {
-    commit(sampleProject());
+  function loadSample(build: () => Project = sampleProject) {
+    commit(build());
     setSelection(null);
     setFocus(null);
     addToast("Exemplo carregado. Dá para desfazer com Ctrl+Z.");
@@ -352,7 +352,8 @@ function ArenaWorkspace({
   const common: Record<FileAction, ToolMenuItem> = {
     "open-file": { label: "Abrir arquivo .json…", icon: <Upload />, onSelect: () => fileInput.current?.click() },
     "save-file": { label: "Salvar arquivo .json", icon: <FileJson />, onSelect: exportJson },
-    sample: { label: "Carregar exemplo", icon: <Sparkles />, onSelect: loadSample },
+    sample: { label: "Carregar exemplo", icon: <Sparkles />, onSelect: () => loadSample() },
+    bridge: { label: "Carregar exemplo com ponte", icon: <Sparkles />, onSelect: () => loadSample(bridgeProject) },
     reset: { label: "Limpar a arena", icon: <Eraser />, danger: true, onSelect: () => void reset_() },
   };
   const menu = fileMenu.map((e) => (typeof e === "string" && e !== "divider" ? common[e] : e));

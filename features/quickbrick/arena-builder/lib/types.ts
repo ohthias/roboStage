@@ -48,6 +48,12 @@ export interface Tile {
   /** só no cruzamento "+": marcações nos quadrantes superiores */
   markTL?: boolean;
   markTR?: boolean;
+  /**
+   * Segundo ladrilho na mesma posição, um andar acima (ponte). Só existe sobre
+   * um ladrilho com linha: quem está sozinho na posição é sempre o de baixo,
+   * mesmo elevado. A altura sai das rampas do trajeto (ver `elevation.ts`).
+   */
+  over?: Tile;
 }
 
 /** Tablado de 3x3 ladrilhos de 30 cm (90 x 90 cm) */

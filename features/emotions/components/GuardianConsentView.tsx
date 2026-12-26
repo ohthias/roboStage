@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { Check, ShieldCheck } from "lucide-react";
-import Link from "@/components/stage/core/StageLink";
-import { Button } from "@/components/stage";
+import Link from "@robostage/stageui/core/StageLink";
+import { Button } from "@robostage/stageui";
+import { ToolCheckbox } from "@/components/kit";
 import { answerGuardianRequest } from "../actions/guardian";
 import type { GuardianDecision, GuardianView } from "../lib/guardian.server";
 import { PageIntro } from "./PageIntro";
@@ -89,9 +90,8 @@ export function GuardianConsentView({ token, view }: { token: string; view: Guar
           <div className="mt-12 space-y-5 border-t border-base-300 pt-8">
             {!approved && (
               <label className="flex cursor-pointer gap-3 rounded-tl-xl rounded-br-xl border border-base-300 p-4 text-sm leading-6">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-primary mt-0.5 shrink-0"
+                <ToolCheckbox
+                  className="mt-0.5"
                   checked={confirmed}
                   onChange={(e) => {
                     setConfirmed(e.target.checked);

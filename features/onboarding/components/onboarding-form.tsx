@@ -35,7 +35,7 @@ import {
 import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { Button } from "@robostage/stageui/core/Button";
 import { Input } from "@robostage/stageui/core/Form";
-import { ToolToggle } from "@/components/kit";
+import { ToolCheckbox, ToolRadio, ToolToggle } from "@/components/kit";
 
 /* ============================================================ DADOS */
 
@@ -375,10 +375,9 @@ export function OnboardingForm({
                         ageBand === band ? "border-base-content bg-base-200" : ageLocked ? "cursor-not-allowed opacity-50" : "hover:border-base-content/40"
                       }`}
                     >
-                      <input
-                        type="radio"
+                      <ToolRadio
                         name="age-band"
-                        className="radio radio-primary mt-0.5"
+                        className="mt-0.5"
                         checked={ageBand === band}
                         disabled={ageLocked && ageBand !== band}
                         onChange={() => chooseAge(band)}
@@ -509,10 +508,9 @@ export function OnboardingForm({
                     onChange={setEmailProductUpdates}
                   />}
                   <label className={`${cardShell} flex cursor-pointer items-start gap-3 p-4`}>
-                    <input
+                    <ToolCheckbox
                       id="onboarding-legal"
-                      type="checkbox"
-                      className="checkbox checkbox-primary mt-0.5"
+                      className="mt-0.5"
                       checked={acceptedLegal}
                       onChange={(e) => {
                         setAcceptedLegal(e.target.checked);

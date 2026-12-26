@@ -9,7 +9,7 @@ import { clearPersonalData, deleteMyAccount } from "@/features/stagebook/actions
 import { CLEANUP_CATEGORIES, CLEANUP_META, type CleanupCategory } from "@/features/stagebook/lib/cleanup-categories";
 import type { TeamFate } from "@/features/stagebook/lib/account-erasure";
 import { SettingRow, SettingsCard } from "./settings-card";
-import { ToolActions, ToolCheckbox } from "@/components/kit";
+import { ToolActions, ToolCheckbox, toolButton } from "@/components/kit";
 import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 function fateText(team: TeamFate) {
@@ -89,7 +89,7 @@ export function DataSection({
           title="Cópia completa"
           description="Perfil, preferências, espaço pessoal, relatos, reflexões e o que você criou nas equipes. Os links dos arquivos valem por 1 hora e só abrem com a sua conta."
         >
-          <a href="/api/conta/dados" download className="btn btn-outline btn-sm gap-2">
+          <a href="/api/conta/dados" download className={toolButton()}>
             <Download size={14} /> Baixar
           </a>
         </SettingRow>

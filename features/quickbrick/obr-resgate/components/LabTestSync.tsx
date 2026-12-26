@@ -26,6 +26,7 @@ import {
   type LabTestSummary,
   type SyncPayload,
 } from "@/features/quickbrick/obr-resgate/lib/labtest-sync";
+import { toolButton } from "@/components/kit";
 
 /** Para que diagrama a sincronização é (muda textos e o que pode ser vinculado). */
 export type SyncTarget = "falhas" | "desafios";
@@ -275,7 +276,7 @@ function LinkDialog({
             title="Nenhum teste da OBR Resgate"
             description="Crie no LabTest um Percurso completo (Competitivo), um teste da biblioteca OBR Resgate (CalibraBot) ou um teste Personalizado."
             action={
-              <Link href="/dashboard/labtest/new" className="btn btn-primary btn-sm rounded-lg">
+              <Link href="/dashboard/labtest/new" className={toolButton({ variant: "primary" })}>
                 Abrir o LabTest
               </Link>
             }

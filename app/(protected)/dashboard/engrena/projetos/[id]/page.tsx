@@ -35,6 +35,9 @@ import { CollaborationPanel } from "@/features/engrena/collaboration/components/
 import { loadTrama } from "@/features/engrena/connections/lib/trama.server";
 import { TramaBody, ViewSwitch } from "@/features/engrena/connections/components/trama-view";
 import { PROJECT_RELATION } from "@/features/engrena/connections/relations";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { toolButton } from "@/components/kit";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -101,7 +104,7 @@ export default async function ProjectPage({
             <EngrenaKicker>Projeto · {[MODALITY_LABEL[project.modality], project.season].filter(Boolean).join(" · ")}</EngrenaKicker>
             <h1 className="mt-1 break-words text-3xl font-black leading-tight tracking-tight">{project.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-base-content/55">
-              <span className={`badge badge-sm ${STATUS_META[project.status].tone}`}>{STATUS_META[project.status].label}</span>
+              <ToolBadge className={STATUS_META[project.status].tone}>{STATUS_META[project.status].label}</ToolBadge>
               <span>
                 {project.total} {project.total === 1 ? "recurso" : "recursos"}
               </span>
@@ -135,10 +138,10 @@ export default async function ProjectPage({
               key={t.id}
               aria-current={tab === t.id ? "page" : undefined}
               href={t.id === "visao-geral" ? base : `${base}?aba=${t.id}`}
-              className={`btn btn-sm shrink-0 gap-1.5 ${tab === t.id ? "btn-neutral" : "btn-ghost text-base-content/65"}`}
+              className={toolButton({ variant: tab === t.id ? "primary" : "ghost", className: cn("shrink-0 gap-1.5", tab === t.id ? "" : "text-base-content/65") })}
             >
               {t.label}
-              {count ? <span className="badge badge-xs">{count}</span> : null}
+              {count ? <ToolBadge className="h-4 px-1 text-[10px]">{count}</ToolBadge> : null}
             </Link>
           );
         })}

@@ -38,13 +38,14 @@ import { PropertiesPanel } from "./PropertiesPanel";
 import { SimulationBar } from "./SimulationBar";
 import { useGearProject } from "../hooks/useGearProject";
 import { DEFAULT_VIEW, createSimClock, type ToolMode, type ViewPreset, type ViewSettings } from "../lib/view";
+import { ToolSpinner } from "@/components/kit";
 
 const Viewport = dynamic(() => import("./Viewport"), {
   ssr: false,
   loading: () => (
     <div className="grid h-full place-items-center text-[13px] text-base-content/55">
       <span className="flex items-center gap-2">
-        <span className="loading loading-spinner loading-sm" /> Carregando o visualizador 3D…
+        <ToolSpinner /> Carregando o visualizador 3D…
       </span>
     </div>
   ),
@@ -108,7 +109,7 @@ export default function GearSimulator() {
     return (
       <div className="grid h-[60vh] place-items-center text-[13px] text-base-content/55">
         <span className="flex items-center gap-2">
-          <span className="loading loading-spinner loading-sm" /> Abrindo o projeto salvo…
+          <ToolSpinner /> Abrindo o projeto salvo…
         </span>
       </div>
     );

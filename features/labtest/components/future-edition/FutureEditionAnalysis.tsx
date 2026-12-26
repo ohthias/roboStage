@@ -25,6 +25,7 @@ import {
 import { EmptyState, SectionHeader, StatCard } from "../shared";
 import { SeriesChartPanel } from "../charts/SeriesChart";
 import { CategoryChartPanel, type CategoryDatum } from "../charts/CategoryChart";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 const MAX_COMPARED = 5;
 
@@ -273,8 +274,8 @@ export default function FutureEditionAnalysis({ entries }: { entries: TestEntry[
 
       <div>
         <SectionHeader label="Ritmo da partida" />
-        <div className="card mb-4 border border-base-300/70 bg-base-100 shadow-sm">
-          <div className="card-body gap-2 p-4">
+        <div className="rounded-lg border border-base-300 mb-4 bg-base-100">
+          <div className="flex flex-col gap-2 p-4">
             <p className="text-xs font-semibold text-base-content/60">
               Escolha até {MAX_COMPARED} partidas para comparar o ritmo
             </p>
@@ -282,10 +283,9 @@ export default function FutureEditionAnalysis({ entries }: { entries: TestEntry[
               {matches.map((entry) => {
                 const on = chosen.includes(entry.executionNumber);
                 return (
-                  <button
+                  <ToolButton
                     key={entry.id}
                     type="button"
-                    aria-pressed={on}
                     onClick={() =>
                       setSelected(() => {
                         const base = chosen;
@@ -295,10 +295,10 @@ export default function FutureEditionAnalysis({ entries }: { entries: TestEntry[
                         return [...base, entry.executionNumber].slice(-MAX_COMPARED);
                       })
                     }
-                    className={`btn btn-sm rounded-full ${on ? "btn-primary" : "btn-ghost border-base-300"}`}
+                    active={on}
                   >
                     #{entry.executionNumber} · {formatNumber(entry.futureEdition!.scores.total)} pts
-                  </button>
+                  </ToolButton>
                 );
               })}
             </div>

@@ -106,6 +106,7 @@ import {
   putToSignedUrl,
   toLocalInput,
 } from "./upload";
+import { ToolProgress, ToolSpinner } from "@/components/kit";
 
 type View = "3d" | "photo";
 type Focus =
@@ -834,8 +835,8 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               {studioProgress !== null && (
                 <div className="absolute inset-x-6 bottom-4 flex items-center gap-3 rounded-md border border-base-300 bg-base-100/90 px-3 py-2 text-xs font-semibold">
                   Enviando .io
-                  <progress
-                    className="progress progress-primary flex-1"
+                  <ToolProgress
+                    className="flex-1"
                     value={Math.round(studioProgress * 100)}
                     max={100}
                   />
@@ -1318,7 +1319,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               variant="danger"
               icon={
                 pending ? (
-                  <span className="loading loading-spinner loading-xs" />
+                  <ToolSpinner size="xs" />
                 ) : (
                   <Trash2 />
                 )
@@ -1442,7 +1443,7 @@ function VersionDetails({
             variant="primary"
             icon={
               saving ? (
-                <span className="loading loading-spinner loading-xs" />
+                <ToolSpinner size="xs" />
               ) : (
                 <Check />
               )

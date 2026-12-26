@@ -76,7 +76,6 @@ export function AnatixDashboard({
 }) {
   const { ref, theme } = useChartTheme();
   const ctx: WidgetContext = { store, version, theme, fileName };
-  const editorRef = useRef<HTMLDialogElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<{ key: number; widget: AnatixWidget | null } | null>(null);
   const [arranging, setArranging] = useState(false);
@@ -88,10 +87,6 @@ export function AnatixDashboard({
   const names = [...store.metrics.keys()].sort();
 
   // Abre o editor depois que ele monta (é remontado a cada abertura via `key`).
-  useEffect(() => {
-    if (editing) editorRef.current?.showModal();
-  }, [editing]);
-
   useEffect(() => {
     if (!notice) return;
     const id = window.setTimeout(() => setNotice(null), 3500);
@@ -423,7 +418,7 @@ export function AnatixDashboard({
       {editing && (
         <AnatixWidgetEditor
           key={editing.key}
-          dialogRef={editorRef}
+          onClose={() => setEditing(null)}
           initial={editing.widget}
           ctx={ctx}
           onSave={save}

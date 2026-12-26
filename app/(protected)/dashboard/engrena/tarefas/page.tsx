@@ -5,6 +5,8 @@ import { listMyTasks, taskFilterOptions, type MyTask, type TaskFilters } from "@
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
 import { EmptyHint, relativeDay } from "@/features/engrena/shared/components/ui";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
+import { ToolSelectBox, toolButton, toolGroup } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export const metadata = { title: "Minhas tarefas · Engrena" };
 
@@ -69,12 +71,12 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
         sticker={false}
         description={scope.type === "team" ? "Os cartões atribuídos a você em todos os quadros da equipe." : "Os cartões de todos os seus quadros."}
         actions={
-          <div className="join">
+          <div className={toolGroup}>
             {[
               ["lista", "Lista"],
               ["linha", "Linha do tempo"],
             ].map(([id, label]) => (
-              <Link key={id} href={qs({ view: id })} className={`btn join-item btn-sm ${view === id ? "btn-neutral" : "btn-ghost border border-base-300"}`} aria-current={view === id ? "page" : undefined}>
+              <Link key={id} href={qs({ view: id })} className={toolButton({ variant: view === id ? "primary" : "outline" })} aria-current={view === id ? "page" : undefined}>
                 {label}
               </Link>
             ))}
@@ -99,17 +101,17 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
         ].map((f) => (
           <label key={f.name} className="form-control">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">{f.label}</span>
-            <select name={f.name} defaultValue={f.value} className="select select-sm w-40">
+            <ToolSelectBox name={f.name} defaultValue={f.value} className="w-40">
               {f.opts.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
         ))}
-        <button className="btn btn-sm btn-neutral">Filtrar</button>
-        <Link href="/dashboard/engrena/tarefas" className="btn btn-sm btn-ghost">
+        <ToolButton variant="secondary" type="submit">Filtrar</ToolButton>
+        <Link href="/dashboard/engrena/tarefas" className={toolButton({ variant: "ghost" })}>
           Limpar
         </Link>
       </form>

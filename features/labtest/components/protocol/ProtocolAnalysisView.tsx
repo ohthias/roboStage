@@ -38,6 +38,7 @@ import { EVENT_STATUS_ORDER, eventStatus } from "./ProtocolParts";
 import type { ProtocolDefinition, ProtocolMetricDef, ProtocolTestConfig } from "@/features/labtest/core/types";
 import type { TestEntry } from "@/features/labtest/types";
 import type { TestVersionDTO } from "@/features/labtest/lib/versions";
+import { ToolSelectBox, ToolTable } from "@/components/kit";
 
 const isPercent = (m: ProtocolMetricDef) =>
   m.format === "percent" || m.aggregate === "rate" || m.aggregate === "reliability" || m.aggregate === "cv";
@@ -335,9 +336,9 @@ export default function ProtocolAnalysisView({
           title="Linha do tempo da sincronização"
           icon={<Timer />}
           actions={
-            <select
+            <ToolSelectBox
               aria-label="Tentativa da linha do tempo"
-              className="select select-xs"
+              className="h-7 text-xs max-w-xs"
               value={timelineAttempt.id}
               onChange={(e) => setTimelineId(e.target.value)}
             >
@@ -350,7 +351,7 @@ export default function ProtocolAnalysisView({
                     {a.record.valid ? "" : " (inválida)"}
                   </option>
                 ))}
-            </select>
+            </ToolSelectBox>
           }
         >
           <SyncTimeline
@@ -399,7 +400,7 @@ export default function ProtocolAnalysisView({
       {rows.length > 0 && protocol.breakdownBy && (
         <Panel title={protocol.breakdownBy.label} icon={<ListTree />} padded={false}>
           <div className="overflow-x-auto">
-            <table className="table table-sm">
+            <ToolTable>
               <thead>
                 <tr>
                   <th>Item</th>
@@ -424,7 +425,7 @@ export default function ProtocolAnalysisView({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ToolTable>
           </div>
         </Panel>
       )}
@@ -432,7 +433,7 @@ export default function ProtocolAnalysisView({
       {byVersion.length > 1 && (
         <Panel title="Comparação entre versões" icon={<GitCompareArrows />} padded={false}>
           <div className="overflow-x-auto">
-            <table className="table table-sm">
+            <ToolTable>
               <thead>
                 <tr>
                   <th>Versão</th>
@@ -457,7 +458,7 @@ export default function ProtocolAnalysisView({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ToolTable>
           </div>
           <p className="border-t border-base-300 px-4 py-2 text-[11px] text-base-content/50">
             Cada tentativa conta na versão vigente quando foi registrada. Amostras pequenas (n &lt; 5) mudam muito com uma tentativa a mais.

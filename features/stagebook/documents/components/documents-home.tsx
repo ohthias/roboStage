@@ -25,6 +25,9 @@ import {
   updateDocumentIcon,
 } from "../actions/documents";
 import { unwrapAction } from "@/lib/action-result";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 export type HomeDocument = {
   id: string;
@@ -140,25 +143,25 @@ export function DocumentsHome({ docs, headerAction }: { docs: HomeDocument[]; he
             {hello}
           </h1>
           <p className="mt-1 max-w-xl text-sm text-base-content/55">
-            Retome de onde parou ou comece algo novo. Use <kbd className="kbd kbd-xs">/</kbd> dentro de uma página para
+            Retome de onde parou ou comece algo novo. Use <Kbd>/</Kbd> dentro de uma página para
             inserir blocos.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {headerAction}
-          <button type="button" className="btn btn-ghost btn-sm gap-1.5 font-normal text-base-content/60" onClick={() => openExportPages(null)}>
+          <ToolButton type="button" variant="ghost" className="gap-1.5 font-normal text-base-content/60" onClick={() => openExportPages(null)}>
             <Download size={15} />
             Exportar
-          </button>
-          <Link href="/dashboard/documents/trash" className="btn btn-ghost btn-sm gap-1.5 font-normal text-base-content/60">
+          </ToolButton>
+          <Link href="/dashboard/documents/trash" className={toolButton({ variant: "ghost", className: "gap-1.5 font-normal text-base-content/60" })}>
             <Trash2 size={15} />
             Lixeira
             {trashCount > 0 && <span className="text-xs tabular-nums text-base-content/40">{trashCount}</span>}
           </Link>
-          <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={() => create(null)} disabled={creating !== null}>
+          <ToolButton type="button" variant="primary" className="gap-1.5" onClick={() => create(null)} disabled={creating !== null}>
             {creating === "blank" ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
             Nova página
-          </button>
+          </ToolButton>
         </div>
       </header>
 

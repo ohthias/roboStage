@@ -6,6 +6,7 @@ import ResultScreen from "@/features/flashqa/components/ResultScreen";
 import { useFlashQA } from "../hooks/useFlashQA";
 import { RECALL_MODES, RecallCompetition } from "../lib/modes";
 import type { Category } from "../types";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export default function RecallApp({
   competicao,
@@ -42,9 +43,9 @@ export default function RecallApp({
         gameState.selectedQuestions.length === 0 && (
           <div className="mx-auto max-w-md rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-10 text-center">
             <p className="font-bold text-error">Nenhuma pergunta encontrada.</p>
-            <button onClick={goHome} className="btn btn-ghost btn-sm mt-4">
+            <ToolButton onClick={goHome} variant="ghost" className="mt-4">
               Voltar
-            </button>
+            </ToolButton>
           </div>
         )}
 

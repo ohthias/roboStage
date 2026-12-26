@@ -7,6 +7,8 @@ import { BellOff, CheckCheck, Circle, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { clearReadNotifications, saveNotificationPrefs, setNotificationsRead } from "../actions";
 import { NOTIFICATION_TYPES, notificationHref } from "../lib/notification-types";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolToggle } from "@/components/kit";
 
 export type CenterNotification = {
   id: string;
@@ -35,12 +37,12 @@ export function NotificationList({ items }: { items: CenterNotification[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-sm btn-ghost gap-1.5 border border-base-300" disabled={!unread.length || pending} onClick={() => run(() => setNotificationsRead(unread, true))}>
+        <ToolButton type="button" className="gap-1.5" disabled={!unread.length || pending} onClick={() => run(() => setNotificationsRead(unread, true))}>
           <CheckCheck size={14} /> Marcar todas como lidas
-        </button>
-        <button type="button" className="btn btn-sm btn-ghost gap-1.5 border border-base-300" disabled={pending} onClick={() => run(() => clearReadNotifications())}>
+        </ToolButton>
+        <ToolButton type="button" className="gap-1.5" disabled={pending} onClick={() => run(() => clearReadNotifications())}>
           <Trash2 size={14} /> Limpar lidas
-        </button>
+        </ToolButton>
         {pending && <Loader2 size={16} className="animate-spin self-center opacity-50" />}
       </div>
       {items.length === 0 ? (
@@ -68,14 +70,14 @@ export function NotificationList({ items }: { items: CenterNotification[] }) {
                 ) : (
                   <div className="min-w-0 flex-1">{body}</div>
                 )}
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-xs opacity-60 group-hover:opacity-100"
+                  variant="ghost" size="xs" className="opacity-60 group-hover:opacity-100"
                   disabled={pending}
                   onClick={() => run(() => setNotificationsRead([n.id], !n.readAt))}
                 >
                   {n.readAt ? "Marcar como não lida" : "Marcar como lida"}
-                </button>
+                </ToolButton>
               </li>
             );
           })}
@@ -107,7 +109,7 @@ export function NotificationPrefs({ muted }: { muted: string[] }) {
         const on = !value.includes(t.id);
         return (
           <li key={t.id} className="flex items-start gap-3">
-            <input type="checkbox" className="toggle toggle-sm toggle-success mt-0.5" checked={on} disabled={pending} onChange={() => toggle(t.id)} aria-label={t.label} id={`pref-${t.id}`} />
+            <ToolToggle size="sm" tone="success" className="mt-0.5" checked={on} disabled={pending} onChange={() => toggle(t.id)} aria-label={t.label} id={`pref-${t.id}`} />
             <label htmlFor={`pref-${t.id}`} className="min-w-0 cursor-pointer">
               <span className="flex items-center gap-1.5 text-sm font-medium">
                 {t.label} {!on && <BellOff size={12} className="text-base-content/40" />}

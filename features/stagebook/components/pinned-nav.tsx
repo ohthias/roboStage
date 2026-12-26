@@ -26,6 +26,7 @@ import { findPinCandidates, movePin, pinResource, unpinResource } from "@/featur
 import { useToast } from "@/components/providers/ToastContext";
 import { Modal } from "@/features/stagebook/components/modal";
 import { MAX_PINS, PIN_KINDS, PIN_KIND_LABEL, type PinCandidate, type PinDTO, type PinKind } from "@/features/stagebook/types/pins";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 export const PIN_KIND_META: Record<PinKind, { Icon: LucideIcon; tone: string }> = {
   labtest: { Icon: FlaskConical, tone: "bg-primary/12 text-primary" },
@@ -84,16 +85,16 @@ export function PinnedSection({
         <h2 id="pinned-title" className="text-[11px] font-medium text-base-content/45">
           Fixados
         </h2>
-        <button
+        <ToolButton
           type="button"
           onClick={() => setOpen(true)}
-          className="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 font-normal text-base-content/45 hover:text-primary"
+          variant="ghost" size="xs" className="h-6 gap-1 px-1.5 font-normal text-base-content/45 hover:text-primary"
           aria-label={pins.length ? "Gerenciar fixados" : "Fixar um item"}
           title={pins.length ? "Gerenciar fixados" : "Fixar um item"}
         >
           {pins.length > 0 && <span className="font-mono text-[10px]">{pins.length}/{MAX_PINS}</span>}
           <Plus size={13} />
-        </button>
+        </ToolButton>
       </div>
 
       <ul className="flex flex-col gap-0.5">
@@ -212,64 +213,31 @@ function PinManager({ pins, onClose }: { pins: PinDTO[]; onClose: () => void }) 
               <span className="w-3 font-mono text-[11px] text-base-content/40">{i + 1}</span>
               <KindTile kind={pin.kind} icon={pin.icon} size="size-7" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{pin.title}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs btn-square"
-                aria-label={`Subir ${pin.title}`}
-                disabled={isPending || i === 0}
-                onClick={() => act(() => movePin(pin.id, "up"))}
-              >
-                <ArrowUp size={12} />
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs btn-square"
-                aria-label={`Descer ${pin.title}`}
-                disabled={isPending || i === pins.length - 1}
-                onClick={() => act(() => movePin(pin.id, "down"))}
-              >
-                <ArrowDown size={12} />
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs btn-square hover:text-error"
-                aria-label={`Desafixar ${pin.title}`}
-                disabled={isPending}
-                onClick={() => act(() => unpinResource(pin.id))}
-              >
-                <PinOff size={12} />
-              </button>
+              <IconButton label={`Subir ${pin.title}`} icon={<ArrowUp size={12} />} size="xs" type="button" disabled={isPending || i === 0} onClick={() => act(() => movePin(pin.id, "up"))} />
+              <IconButton label={`Descer ${pin.title}`} icon={<ArrowDown size={12} />} size="xs" type="button" disabled={isPending || i === pins.length - 1} onClick={() => act(() => movePin(pin.id, "down"))} />
+              <IconButton label={`Desafixar ${pin.title}`} icon={<PinOff size={12} />} size="xs" className="hover:text-error" type="button" disabled={isPending} onClick={() => act(() => unpinResource(pin.id))} />
             </li>
           ))}
         </ol>
       )}
 
       {/* Buscar para fixar */}
-      <label className="input input-sm w-full">
-        <Search size={14} className="opacity-50" />
-        <input
-          autoFocus
-          type="search"
-          placeholder={full ? "Limite atingido — desafixe um acima" : "Buscar teste, quadro, caderno ou página"}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </label>
+      <ToolInput icon={<Search size={14} className="opacity-50" />} className="w-full" autoFocus type="search" placeholder={full ? "Limite atingido — desafixe um acima" : "Buscar teste, quadro, caderno ou página"} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="mt-2 flex flex-wrap gap-1">
-        <button type="button" className={`btn btn-xs ${kind === null ? "btn-neutral" : "btn-ghost"}`} onClick={() => setKind(null)}>
+        <ToolButton type="button" variant="ghost" size="xs" active={kind === null} onClick={() => setKind(null)}>
           Tudo
-        </button>
+        </ToolButton>
         {PIN_KINDS.map((k) => {
           const { Icon } = PIN_KIND_META[k];
           return (
-            <button
+            <ToolButton
               key={k}
               type="button"
-              className={`btn btn-xs gap-1 ${kind === k ? "btn-neutral" : "btn-ghost"}`}
+              variant="ghost" size="xs" active={kind === k} className="gap-1"
               onClick={() => setKind(k)}
             >
               <Icon size={11} /> {PIN_KIND_LABEL[k]}
-            </button>
+            </ToolButton>
           );
         })}
       </div>
@@ -291,14 +259,14 @@ function PinManager({ pins, onClose }: { pins: PinDTO[]; onClose: () => void }) 
                   <span className="block truncate text-sm">{item.title}</span>
                   <span className="block text-[11px] text-base-content/45">{PIN_KIND_LABEL[item.kind]}</span>
                 </span>
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-outline btn-xs gap-1"
+                  size="xs" className="gap-1"
                   disabled={isPending || full}
                   onClick={() => act(() => pinResource(item.kind, item.id), `“${item.title}” fixado.`)}
                 >
                   <Pin size={11} /> Fixar
-                </button>
+                </ToolButton>
               </li>
             ))
         )}

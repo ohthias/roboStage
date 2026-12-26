@@ -41,6 +41,7 @@ import {
 import { kit } from "@robostage/stageui/tool/kit-classes";
 import { groupPresets, type CalibraLibrary } from "@/features/labtest/lib/calibra-libraries";
 import { Note } from "./FormBits";
+import { ToolCheckbox } from "@/components/kit";
 
 const LIBRARY_ICON: Record<string, LucideIcon> = {
   "fll-challenge": Blocks,
@@ -217,9 +218,8 @@ export function LibrarySection({
                       checked ? "border-primary/50 bg-primary/5" : "border-base-300 hover:border-base-content/25"
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-primary checkbox-xs mt-0.5"
+                    <ToolCheckbox
+                      size="xs" className="mt-0.5"
                       checked={checked}
                       onChange={() => toggleParam(param.nome)}
                     />

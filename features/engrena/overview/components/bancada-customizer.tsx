@@ -7,6 +7,7 @@ import { Modal } from "@/features/stagebook/components/modal";
 import { useToast } from "@/components/providers/ToastContext";
 import { updateBancadaLayout } from "../actions";
 import { BANCADA_WIDGETS, DEFAULT_LAYOUT, ZONE_LABEL, type BancadaLayout, type WidgetId } from "../lib/widgets";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 
 const META = new Map(BANCADA_WIDGETS.map((w) => [w.id as WidgetId, w]));
 
@@ -63,9 +64,9 @@ export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
 
   return (
     <>
-      <button type="button" onClick={openDialog} className="btn btn-sm btn-ghost gap-1.5 border border-base-300">
+      <ToolButton type="button" onClick={openDialog} className="gap-1.5">
         <SlidersHorizontal size={15} /> Personalizar
-      </button>
+      </ToolButton>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -73,16 +74,16 @@ export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
         description="Escolha o que aparece e em que ordem. A ordem vale dentro de cada parte da bancada (largura toda, coluna principal e lateral). Widgets ocultos não são carregados."
         footer={
           <div className="flex w-full items-center gap-2">
-            <button type="button" className="btn btn-ghost btn-sm gap-1" onClick={() => setDraft(DEFAULT_LAYOUT)} disabled={pending}>
+            <ToolButton type="button" variant="ghost" className="gap-1" onClick={() => setDraft(DEFAULT_LAYOUT)} disabled={pending}>
               <RotateCcw size={14} /> Padrão
-            </button>
+            </ToolButton>
             <span className="flex-1" />
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)} disabled={pending}>
+            <ToolButton type="button" variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
               Cancelar
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={pending}>
+            </ToolButton>
+            <ToolButton type="button" variant="primary" onClick={save} disabled={pending}>
               {pending && <Loader2 size={14} className="animate-spin" />} Salvar
-            </button>
+            </ToolButton>
           </div>
         }
       >
@@ -111,33 +112,9 @@ export function BancadaCustomizer({ layout }: { layout: BancadaLayout }) {
                   </p>
                   <p className="truncate text-xs text-base-content/50">{meta.description}</p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square"
-                  onClick={() => move(id, -1)}
-                  disabled={i === 0}
-                  aria-label={`Subir ${meta.label}`}
-                >
-                  <ArrowUp size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs btn-square"
-                  onClick={() => move(id, 1)}
-                  disabled={i === draft.order.length - 1}
-                  aria-label={`Descer ${meta.label}`}
-                >
-                  <ArrowDown size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-xs btn-square ${hidden ? "btn-ghost" : "btn-ghost text-success"}`}
-                  onClick={() => toggle(id)}
-                  aria-pressed={!hidden}
-                  aria-label={hidden ? `Mostrar ${meta.label}` : `Ocultar ${meta.label}`}
-                >
-                  {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
+                <IconButton label={`Subir ${meta.label}`} icon={<ArrowUp size={14} />} size="xs" type="button" onClick={() => move(id, -1)} disabled={i === 0} />
+                <IconButton label={`Descer ${meta.label}`} icon={<ArrowDown size={14} />} size="xs" type="button" onClick={() => move(id, 1)} disabled={i === draft.order.length - 1} />
+                <IconButton label={hidden ? `Mostrar ${meta.label}` : `Ocultar ${meta.label}`} icon={hidden ? <EyeOff size={14} /> : <Eye size={14} />} size="xs" className={hidden ? "" : "text-success"} type="button" onClick={() => toggle(id)} aria-pressed={!hidden} />
               </li>
             );
           })}

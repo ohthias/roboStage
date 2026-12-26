@@ -10,6 +10,7 @@ import { GitCompareArrows, Loader2, Trophy } from "lucide-react";
 import { unwrapAction } from "@/lib/action-result";
 import { InlineAlert, Panel, ToolBadge } from "@robostage/stageui/tool/Tool";
 import { getStrategyComparison, type ComparisonData } from "@/features/labtest/actions/compare";
+import { ToolTable } from "@/components/kit";
 
 const num = (v: number | null, unit = "", digits = 1) =>
   v === null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: digits })}${unit ? ` ${unit}` : ""}`;
@@ -94,7 +95,7 @@ export default function StrategyComparisonView({ testId }: { testId: string }) {
 
       <Panel title="Planejado × observado" icon={<GitCompareArrows />} padded={false}>
         <div className="overflow-x-auto">
-          <table className="table table-sm">
+          <ToolTable>
             <thead>
               <tr>
                 <th>Indicador</th>
@@ -131,7 +132,7 @@ export default function StrategyComparisonView({ testId }: { testId: string }) {
                 );
               })}
             </tbody>
-          </table>
+          </ToolTable>
         </div>
         <p className="border-t border-base-300 px-4 py-2 text-[11px] text-base-content/50">
           “—” = sem dado suficiente naquela estratégia (não é zero). Só entram execuções válidas

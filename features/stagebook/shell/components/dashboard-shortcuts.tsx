@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { areShortcutsEnabled, setShortcutsEnabled } from "@robostage/stageui/core/a11y-prefs";
 import { ShortcutsDialog, isTyping, useShortcutKey, type ShortcutGroup } from "@robostage/stageui/tool/Shortcuts";
 import { GO_SHORTCUTS, SEQUENCE_MS, SHORTCUTS_EVENT, findGoShortcut } from "../lib/shortcuts";
+import { ToolToggle } from "@/components/kit";
 
 const GROUPS: ShortcutGroup[] = [
   { title: "Ir para", items: GO_SHORTCUTS.map((s) => ({ keys: ["G", s.key.toUpperCase()], label: s.label })) },
@@ -76,9 +77,8 @@ export function DashboardShortcuts() {
       footer={
         <label className="flex w-full cursor-pointer items-center justify-between gap-3 text-[13px]">
           <span>Usar os atalhos de uma tecla (? e G + letra) neste navegador</span>
-          <input
-            type="checkbox"
-            className="toggle toggle-primary toggle-sm"
+          <ToolToggle
+            size="sm"
             checked={enabled}
             onChange={(e) => {
               setShortcutsEnabled(e.target.checked);

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize, MoreVertical, Pause, RotateCcw, Type } from 'lucide-react';
 import { THEMES } from '@/features/timers/lib/themes';
+import { toolButton, toolMenuPanel } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const TOTAL_SECONDS = 2 * 60 + 30; // 2min30sQ
 const DEFAULT_WORD = 'LEGO!';
@@ -153,12 +156,12 @@ export default function RobotGame() {
           tabIndex={0}
           role="button"
           aria-label="Opções do cronômetro"
-          className="btn btn-circle btn-ghost text-[#F4F1EA] hover:bg-white/10"
+          className={toolButton({ variant: "ghost", size: "md", square: true, className: "text-[#F4F1EA] hover:bg-white/10" })}
         >
           <MoreVertical className="h-6 w-6" />
         </div>
         <ul
-          className="menu dropdown-content z-[1] mt-2 w-56 rounded-box bg-base-100 p-2 text-base-content shadow-xl"
+          className={cn(toolMenuPanel, "dropdown-content z-[1] mt-2 w-56 text-base-content")}
         >
           <li>
             <details>
@@ -262,32 +265,38 @@ export default function RobotGame() {
       </p>
 
       {/* Modal escolher palavra */}
-      <dialog ref={modalRef} aria-label="Escolher palavra" className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-box bg-base-100 text-base-content">
-          <h3 className="mb-4 text-lg font-bold">Escolher palavra</h3>
-          <input
-            type="text"
-            value={wordInput}
-            onChange={(e) => setWordInput(e.target.value)}
-            placeholder="Digite a palavra"
-            aria-label="Palavra da largada"
-            maxLength={20}
-            className="input input-bordered w-full bg-base-200"
-          />
-          <div className="modal-action">
-            <form method="dialog" className="flex gap-2">
-              <button className="btn btn-ghost">Cancelar</button>
-              <button
-                onClick={saveWord}
-                className="btn border-none bg-[#F5B942] text-[#0B0C10] hover:bg-[#F5B942]/90"
-              >
-                Salvar
-              </button>
-            </form>
+      {/* <dialog> nativo de propósito: em tela cheia, só a top layer aparece por cima do cronômetro. */}
+      <dialog
+        ref={modalRef}
+        aria-labelledby="round-word-title"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.target === e.currentTarget) modalRef.current?.close();
+        }}
+        className="m-auto w-[min(24rem,calc(100vw-1.5rem))] cursor-default overflow-hidden rounded-xl border border-base-300 bg-base-100 p-0 text-base-content shadow-2xl backdrop:bg-black/50"
+      >
+        <form method="dialog">
+          <h2 id="round-word-title" className="px-4 pb-2 pt-4 text-[15px] font-bold leading-tight">
+            Escolher palavra
+          </h2>
+          <div className="px-4 py-2">
+            <ToolInput
+              className="h-9 text-sm"
+              value={wordInput}
+              onChange={(e) => setWordInput(e.target.value)}
+              placeholder="Digite a palavra"
+              aria-label="Palavra da largada"
+              maxLength={20}
+            />
           </div>
-        </div>
-        <form method="dialog" className="modal-backdrop">
-          <button>fechar</button>
+          <div className="mt-2 flex flex-row-reverse justify-start gap-2 border-t border-base-300 bg-base-200/40 px-4 py-2.5">
+            <ToolButton variant="primary" type="submit" onClick={saveWord}>
+              Salvar
+            </ToolButton>
+            <ToolButton type="button" onClick={() => modalRef.current?.close()}>
+              Cancelar
+            </ToolButton>
+          </div>
         </form>
       </dialog>
     </main>

@@ -27,6 +27,7 @@ import {
   type FllMissionStat,
 } from "@/features/labtest/lib/fll-analysis";
 import { toCsv } from "@/features/labtest/anatix/lib/analysis";
+import { ToolTable } from "@/components/kit";
 
 const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
@@ -265,7 +266,7 @@ export function FllMissionTable({
         />
       </div>
       <div className="overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
-        <table className="table table-pin-rows table-sm text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
+        <ToolTable sticky className="text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
           <thead>
             <tr>
               {th("test", "Missão", "Ordem do teste", false)}
@@ -334,7 +335,7 @@ export function FllMissionTable({
               ))}
             </tr>
           </tfoot>
-        </table>
+        </ToolTable>
       </div>
       <p className="text-[11px] text-base-content/45">
         Totais sem inspeção, discos de precisão e bônus do Round 2:30 — esses entram no placar da execução.
@@ -395,7 +396,7 @@ export function FllMissionGrid({
         />
       </div>
       <div className="overflow-x-auto">
-        <table className="table table-xs [&_td]:border-2 [&_td]:border-base-100 [&_thead_th]:text-[11px] [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
+        <ToolTable dense className="[&_td]:border-2 [&_td]:border-base-100 [&_thead_th]:text-[11px] [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
           <thead>
             <tr>
               <th className="sticky left-0 z-10 bg-base-100">Missão</th>
@@ -434,7 +435,7 @@ export function FllMissionGrid({
               ))}
             </tr>
           </tfoot>
-        </table>
+        </ToolTable>
       </div>
     </div>
   );

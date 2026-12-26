@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { EMBED_LABELS, type EmbedKind } from "./embed-types";
+import { IconButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 
 /**
  * Moldura comum dos blocos embed: cabeçalho com tipo do item, atalhos
@@ -54,34 +56,18 @@ export function EmbedShell({
         <span className="flex-1" />
         <div className="no-print flex shrink-0 items-center gap-0.5">
           {toolbar}
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs btn-square"
-            title="Atualizar dados"
-            aria-label="Atualizar dados"
-            onClick={onRefresh}
-          >
-            <RefreshCw size={13} />
-          </button>
+          <IconButton label="Atualizar dados" icon={<RefreshCw size={13} />} size="xs" type="button" onClick={onRefresh} />
           {href && (
             <Link
               href={href}
-              className="btn btn-ghost btn-xs btn-square"
+              className={toolButton({ variant: "ghost", size: "xs", square: true })}
               title="Abrir no módulo"
               aria-label="Abrir no módulo"
             >
               <ExternalLink size={13} />
             </Link>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs btn-square hover:text-error"
-            title="Remover bloco"
-            aria-label="Remover bloco"
-            onClick={onRemove}
-          >
-            <Trash2 size={13} />
-          </button>
+          <IconButton label="Remover bloco" icon={<Trash2 size={13} />} size="xs" className="hover:text-error" type="button" onClick={onRemove} />
         </div>
       </div>
 

@@ -1,4 +1,6 @@
 import { CharCount, FieldLabel } from "./FormBits";
+import { ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolTextarea } from "@/components/kit";
 
 export function TestDetailsSection({
   testName,
@@ -20,10 +22,10 @@ export function TestDetailsSection({
         >
           Nome
         </FieldLabel>
-        <input
+        <ToolInput
           id="test-name"
           type="text"
-          className="input w-full"
+          className="h-9 text-sm w-full"
           placeholder="ex: Round completo — qualificatória"
           value={testName}
           maxLength={100}
@@ -41,10 +43,10 @@ export function TestDetailsSection({
           Descrição{" "}
           <span className="font-normal text-base-content/45">(opcional)</span>
         </FieldLabel>
-        <textarea
+        <ToolTextarea
           id="test-description"
           rows={2}
-          className="textarea w-full resize-none"
+          className="w-full resize-none"
           placeholder="ex: Testes antes da regional"
           value={testDescription}
           maxLength={200}

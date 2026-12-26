@@ -40,6 +40,9 @@ import {
 } from "@/features/leagues/ftc/lib/score";
 import { STORAGE_KEYS, downloadFile, usePersistentState } from "@/features/leagues/ftc/lib/storage";
 import Header from "@/components/layout/Header";
+import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { ToolTextarea } from "@/components/kit";
 
 type Mode = "treino" | "partida";
 type Color = "red" | "blue";
@@ -88,13 +91,9 @@ function Tally({
         {hint && <p className="text-[11px] leading-tight text-base-content/50">{hint}</p>}
       </div>
       {points != null && value > 0 && <span className="font-mono text-xs text-base-content/45">+{value * points}</span>}
-      <button type="button" onClick={() => onChange(Math.max(0, value - 1))} className="btn btn-circle btn-ghost btn-sm" aria-label={`Menos ${label}`}>
-        <Minus size={16} />
-      </button>
+      <IconButton label={`Menos ${label}`} icon={<Minus size={16} />} type="button" onClick={() => onChange(Math.max(0, value - 1))} />
       <span className="w-9 text-center font-mono text-2xl font-bold tabular-nums">{value}</span>
-      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} className="btn btn-circle btn-primary" aria-label={`Mais ${label}`}>
-        <Plus size={18} />
-      </button>
+      <IconButton label={`Mais ${label}`} icon={<Plus size={18} />} size="md" variant="primary" type="button" onClick={() => onChange(Math.min(max, value + 1))} />
     </div>
   );
 }
@@ -132,7 +131,7 @@ function Section({ title, subtitle, active, children }: { title: string; subtitl
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h3 className="font-mono text-[11px] font-bold tracking-[0.18em]">
           {title}
-          {active && <span className="badge badge-primary badge-xs ml-2 align-middle">AGORA</span>}
+          {active && <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-2 align-middle">AGORA</ToolBadge>}
         </h3>
         <span className="text-[11px] text-base-content/45">{subtitle}</span>
       </div>
@@ -212,10 +211,10 @@ function AllianceCard({
           ["POLLINATOR 1", result.rp.pollinator1, `${result.tips}/${RANKING_POINTS.pollinator1Tips} TIPs`],
           ["POLLINATOR 2", result.rp.pollinator2, `${result.tips}/${RANKING_POINTS.pollinator2Tips} TIPs`],
         ].map(([label, ok, detail]) => (
-          <span key={String(label)} className={`badge h-auto gap-1 py-1 font-mono text-[11px] ${ok ? "badge-success" : "badge-ghost text-base-content/55"}`}>
+          <ToolBadge key={String(label)} tone={ok ? "success" : "paper"} className={cn("h-auto gap-1 py-1 font-mono text-[11px]", ok ? "" : "text-base-content/55")}>
             {ok ? <Check size={11} /> : null}
             {label} <span className="opacity-70">· {detail}</span>
-          </span>
+          </ToolBadge>
         ))}
       </div>
 
@@ -339,16 +338,16 @@ export default function FtcScore() {
                 ["partida", "Partida completa"],
               ] as const
             ).map(([key, text]) => (
-              <button
+              <ToolButton
                 key={key}
                 role="radio"
                 aria-checked={mode === key}
                 type="button"
                 onClick={() => setStore((s) => ({ ...s, mode: key }))}
-                className={`btn btn-sm ${mode === key ? "btn-neutral" : ""}`}
+                variant={mode === key ? "primary" : "outline"}
               >
                 {text}
-              </button>
+              </ToolButton>
             ))}
           </div>
 
@@ -372,33 +371,26 @@ export default function FtcScore() {
                 <span className="w-12 text-center font-mono font-bold tabular-nums">
                   {clock.phase === "countdown" ? clock.timeLeft : clock.phase === "finished" ? "0:00" : formatClock(clock.timeLeft)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
+                <IconButton label={clock.isRunning ? "Pausar cronômetro" : "Iniciar cronômetro"} icon={clock.isRunning ? <Pause size={12} /> : <Play size={12} />} size="xs" variant="primary" type="button" onClick={() =>
                     dispatch({ type: clock.phase === "idle" || clock.phase === "finished" ? "START" : clock.isRunning ? "PAUSE" : "RESUME" })
-                  }
-                  className="btn btn-circle btn-primary btn-xs"
-                  aria-label={clock.isRunning ? "Pausar cronômetro" : "Iniciar cronômetro"}
-                >
-                  {clock.isRunning ? <Pause size={12} /> : <Play size={12} />}
-                </button>
-                <button
+                  } />
+                <ToolButton
                   type="button"
                   onClick={() => dispatch({ type: "TOGGLE_MUTE" })}
-                  className="btn btn-ghost btn-xs"
+                  variant="ghost" size="xs"
                   aria-label={clock.muted ? "Ativar som" : "Desativar som"}
                   title={clock.muted ? "Ativar som" : "Desativar som"}
                 >
                   {clock.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                </button>
+                </ToolButton>
               </div>
             )}
-            <button type="button" onClick={() => setShowClock((v) => !v)} className={`btn btn-sm ${showClock ? "btn-ghost" : ""}`}>
+            <ToolButton type="button" onClick={() => setShowClock((v) => !v)} variant={showClock ? "ghost" : "outline"}>
               <Timer size={15} /> {showClock ? "Ocultar relógio" : "Cronometrar"}
-            </button>
-            <button type="button" onClick={resetSheets} className="btn btn-ghost btn-sm">
+            </ToolButton>
+            <ToolButton type="button" onClick={resetSheets} variant="ghost">
               <RotateCcw size={15} /> Zerar
-            </button>
+            </ToolButton>
           </div>
         </div>
       </div>
@@ -446,17 +438,17 @@ export default function FtcScore() {
             <div className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
               <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-primary">SALVAR TENTATIVA</p>
               <div className="mt-3 grid gap-2">
-                <input aria-label="Nome da tentativa" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={`Tentativa ${runs.length + 1}`} className="input input-bordered input-sm w-full" />
-                <textarea aria-label="O que mudou nesta tentativa? (rota, piloto, mecanismo)"
+                <ToolInput aria-label="Nome da tentativa" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={`Tentativa ${runs.length + 1}`} className="w-full" />
+                <ToolTextarea aria-label="O que mudou nesta tentativa? (rota, piloto, mecanismo)"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
                   placeholder="O que mudou nesta tentativa? (rota, piloto, mecanismo)"
-                  className="textarea textarea-bordered text-sm w-full"
+                  className="text-sm w-full"
                 />
-                <button type="button" onClick={saveRun} className="btn btn-primary rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none">
+                <ToolButton type="button" onClick={saveRun} variant="primary" size="md">
                   {saved ? <Check size={16} /> : <Save size={16} />} {saved ? "Salva!" : `Salvar ${result.red.total} pts e zerar`}
-                </button>
+                </ToolButton>
               </div>
             </div>
 
@@ -464,9 +456,9 @@ export default function FtcScore() {
               <div className="flex items-center justify-between gap-2">
                 <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-base-content/50">EVOLUÇÃO DO TREINO</p>
                 {runs.length > 0 && (
-                  <button type="button" onClick={() => downloadFile("treino-ftc-biobuzz.csv", runsToCsv(runs), "text/csv;charset=utf-8")} className="btn btn-ghost btn-xs">
+                  <ToolButton type="button" onClick={() => downloadFile("treino-ftc-biobuzz.csv", runsToCsv(runs), "text/csv;charset=utf-8")} variant="ghost" size="xs">
                     <Download size={13} /> CSV
-                  </button>
+                  </ToolButton>
                 )}
               </div>
               {!loaded ? null : !summary ? (
@@ -510,14 +502,7 @@ export default function FtcScore() {
                         <span className="min-w-0 flex-1 truncate">{r.label}</span>
                         <span className="font-mono text-xs text-base-content/50">A{r.auto} · {r.tips}T</span>
                         <b className="w-10 text-right font-mono tabular-nums">{r.total}</b>
-                        <button
-                          type="button"
-                          onClick={() => setStore((s) => ({ ...s, runs: s.runs.filter((x) => x.id !== r.id) }))}
-                          className="btn btn-ghost btn-square btn-xs text-base-content/40 hover:text-error"
-                          aria-label={`Excluir ${r.label}`}
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        <IconButton label={`Excluir ${r.label}`} icon={<Trash2 size={13} />} size="xs" className="text-base-content/40 hover:text-error" type="button" onClick={() => setStore((s) => ({ ...s, runs: s.runs.filter((x) => x.id !== r.id) }))} />
                       </li>
                     ))}
                   </ul>

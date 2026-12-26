@@ -13,6 +13,9 @@ import { AssetUploader } from "@/features/engrena/assets/components/asset-upload
 import { AssetDetail } from "@/features/engrena/assets/components/asset-detail";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
 import { EmptyHint, relativeDay } from "@/features/engrena/shared/components/ui";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, toolButton, toolGroup } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 export const metadata = { title: "Acervo · Engrena" };
 
@@ -76,63 +79,63 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
         <input type="hidden" name="view" value={view} />
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Buscar</span>
-          <input name="q" defaultValue={sp.q ?? ""} className="input input-sm w-48" placeholder="Nome ou descrição" />
+          <ToolInput name="q" defaultValue={sp.q ?? ""} className="w-48" placeholder="Nome ou descrição" />
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Categoria</span>
-          <select name="categoria" defaultValue={category ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="categoria" defaultValue={category ?? ""} className="w-44">
             <option value="">Todas</option>
             {ASSET_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABEL[c]}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Origem</span>
-          <select name="origem" defaultValue={source ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="origem" defaultValue={source ?? ""} className="w-44">
             <option value="">Todas</option>
             {Object.entries(SOURCES).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Projeto</span>
-          <select name="projeto" defaultValue={sp.projeto ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="projeto" defaultValue={sp.projeto ?? ""} className="w-44">
             <option value="">Todos</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Temporada</span>
-          <select name="temporada" defaultValue={sp.temporada ?? ""} className="select select-sm w-32">
+          <ToolSelectBox name="temporada" defaultValue={sp.temporada ?? ""} className="w-32">
             <option value="">Todas</option>
             {seasons.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
-        <button type="submit" className="btn btn-sm btn-neutral">
+        <ToolButton type="submit" variant="secondary">
           Filtrar
-        </button>
-        <Link href="/dashboard/engrena/acervo" className="btn btn-sm btn-ghost">
+        </ToolButton>
+        <Link href="/dashboard/engrena/acervo" className={toolButton({ variant: "ghost" })}>
           Limpar
         </Link>
-        <div className="join ml-auto" role="tablist" aria-label="Visualização">
-          <Link role="tab" aria-selected={view === "grade"} href={href(sp, { view: "grade" })} className={`btn join-item btn-sm ${view === "grade" ? "btn-neutral" : "btn-ghost border border-base-300"}`} aria-label="Grade">
+        <div className={cn(toolGroup, "ml-auto")} role="tablist" aria-label="Visualização">
+          <Link role="tab" aria-selected={view === "grade"} href={href(sp, { view: "grade" })} className={toolButton({ variant: view === "grade" ? "primary" : "outline" })} aria-label="Grade">
             <LayoutGrid size={14} />
           </Link>
-          <Link role="tab" aria-selected={view === "lista"} href={href(sp, { view: "lista" })} className={`btn join-item btn-sm ${view === "lista" ? "btn-neutral" : "btn-ghost border border-base-300"}`} aria-label="Lista">
+          <Link role="tab" aria-selected={view === "lista"} href={href(sp, { view: "lista" })} className={toolButton({ variant: view === "lista" ? "primary" : "outline" })} aria-label="Lista">
             <List size={14} />
           </Link>
         </div>

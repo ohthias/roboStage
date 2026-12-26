@@ -7,6 +7,7 @@ import { projectMatch } from "@/features/quickscout/lib/calculations/projections
 import { teamsOf } from "@/features/quickscout/lib/matches";
 import type { AllianceScore, EventAnalytics, QsMatch } from "@/features/quickscout/lib/types";
 import { AllianceMark, DerivedBadge, OfficialBadge } from "../shared/Bits";
+import { IconButton } from "@robostage/stageui/tool/Tool";
 
 function TeamNums({ m, side, highlight, onOpen }: { m: QsMatch; side: "red" | "blue"; highlight?: number; onOpen?: (n: number) => void }) {
   return (
@@ -135,19 +136,13 @@ export function MatchDetail({
     <section aria-label={`Detalhes da partida ${m.key}`} className="rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={onPrev} disabled={!onPrev} className="btn btn-ghost btn-sm btn-square" aria-label="Partida anterior">
-            <ChevronLeft className="size-4" />
-          </button>
+          <IconButton label="Partida anterior" icon={<ChevronLeft className="size-4" />} type="button" onClick={onPrev} disabled={!onPrev} />
           <h3 className="font-mono text-lg font-black">{m.key}</h3>
-          <button type="button" onClick={onNext} disabled={!onNext} className="btn btn-ghost btn-sm btn-square" aria-label="Próxima partida">
-            <ChevronRight className="size-4" />
-          </button>
+          <IconButton label="Próxima partida" icon={<ChevronRight className="size-4" />} type="button" onClick={onNext} disabled={!onNext} />
         </div>
         <div className="flex items-center gap-2">
           {m.played ? <OfficialBadge /> : proj ? <DerivedBadge short /> : null}
-          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm btn-square" aria-label="Fechar detalhes">
-            <X className="size-4" />
-          </button>
+          <IconButton label="Fechar detalhes" icon={<X className="size-4" />} type="button" onClick={onClose} />
         </div>
       </div>
       <p className="mt-1 text-xs text-base-content/60">

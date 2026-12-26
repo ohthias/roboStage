@@ -22,6 +22,7 @@ import { useToast } from "@/components/providers/ToastContext";
 
 import type { PersonaType } from "@/features/stagebook/lib/persona";
 import { QUICK_CREATE_ORDER } from "@/features/stagebook/shell/nav-model";
+import { toolButton } from "@/components/kit";
 
 export type QuickCreateItem = {
   id: string;
@@ -121,7 +122,7 @@ export function QuickCreateMenu({ persona = null }: { persona?: PersonaType | nu
         role="button"
         aria-label="Criar"
         title="Criar (página, projeto, quadro, teste…)"
-        className="btn btn-sm btn-ghost gap-1 px-2 sm:px-3"
+        className={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
         <span className="hidden md:inline">Criar</span>

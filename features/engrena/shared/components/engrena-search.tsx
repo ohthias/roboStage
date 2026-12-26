@@ -9,6 +9,9 @@ import { RESOURCE_LABEL, RESOURCE_PLURAL, RESOURCE_TOOL, type ResourceKind } fro
 import { ResourceIcon } from "./resource-icon";
 import { QUICK_CREATE, useQuickCreate } from "./quick-create";
 import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 type Row =
   | { type: "result"; key: string; kind: ResourceKind; title: string; icon: string | null; context: string | null; href: string }
@@ -45,17 +48,17 @@ export function EngrenaSearch() {
 
   return (
     <>
-      <button
+      <ToolButton
         type="button"
         onClick={() => setOpen(true)}
-        className="btn btn-sm btn-ghost gap-2 border border-base-300 bg-base-100 px-2 font-normal text-base-content/55 hover:text-base-content sm:w-56 sm:justify-start sm:px-3"
+        className="gap-2 px-2 font-normal text-base-content/55 hover:text-base-content sm:w-56 sm:justify-start sm:px-3"
         aria-label="Buscar no Engrena (Ctrl + K)"
         title="Buscar no Engrena (Ctrl + K)"
       >
         <Search size={16} />
         <span className="hidden sm:inline">Buscar…</span>
-        <kbd className="kbd kbd-xs ml-auto hidden sm:inline-flex">Ctrl K</kbd>
-      </button>
+        <span className="ml-auto hidden sm:inline-flex"><Kbd>Ctrl K</Kbd></span>
+      </ToolButton>
       {open && <SearchDialog onClose={() => setOpen(false)} />}
     </>
   );
@@ -180,24 +183,21 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             aria-activedescendant={rows[active] ? `${listId}-${active}` : undefined}
             aria-autocomplete="list"
           />
-          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm btn-square" aria-label="Fechar">
-            <X size={16} />
-          </button>
+          <IconButton label="Fechar" icon={<X size={16} />} type="button" onClick={onClose} />
         </div>
         <div className="flex gap-1 overflow-x-auto border-b border-base-300 px-3 py-2" role="group" aria-label="Filtrar por tipo">
           {FILTERS.map((f) => (
-            <button
+            <ToolButton
               key={f.id}
               type="button"
-              aria-pressed={filter === f.id}
               onClick={() => {
                 setFilter(f.id);
                 inputRef.current?.focus();
               }}
-              className={`btn btn-xs shrink-0 ${filter === f.id ? "btn-neutral" : "btn-ghost text-base-content/60"}`}
+              variant="ghost" size="xs" active={filter === f.id} className={cn("shrink-0", filter === f.id ? "" : "text-base-content/60")}
             >
               {f.label}
-            </button>
+            </ToolButton>
           ))}
         </div>
 
@@ -258,9 +258,9 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           })}
         </ul>
         <div className="flex items-center gap-3 border-t border-base-300 px-4 py-2 text-[11px] text-base-content/45">
-          <span><kbd className="kbd kbd-xs">↑</kbd> <kbd className="kbd kbd-xs">↓</kbd> navegar</span>
-          <span><kbd className="kbd kbd-xs">Enter</kbd> abrir</span>
-          <span><kbd className="kbd kbd-xs">Esc</kbd> fechar</span>
+          <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> navegar</span>
+          <span><Kbd>Enter</Kbd> abrir</span>
+          <span><Kbd>Esc</Kbd> fechar</span>
           <span className="ml-auto">Busca no espaço ativo, inclusive no texto das páginas</span>
         </div>
       </div>

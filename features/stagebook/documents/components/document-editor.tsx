@@ -115,7 +115,9 @@ import { DocProperties, propertiesForExport } from "./doc-properties";
 import { DOC_FONTS, docFontFamily, isDocFontId, type DocFontId } from "@/features/stagebook/lib/doc-fonts";
 
 import { unwrapAction } from "@/lib/action-result";
-import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
+import { IconButton, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { ToolSelectBox, toolButton, toolMenuPanel, toolMenuTitle } from "@/components/kit";
 const FULL_WIDTH_KEY = "notebook:full-width";
 const fullWidthListeners = new Set<() => void>();
 
@@ -201,8 +203,6 @@ export function NotebookEditor({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showCoverPicker, setShowCoverPicker] = useState(false);
   const [showMoveDialog, setShowMoveDialog] = useState(false);
-  const moveDialogRef = useRef<HTMLDivElement>(null);
-  useDialogBehavior(showMoveDialog, () => setShowMoveDialog(false), moveDialogRef);
   const [showHistory, setShowHistory] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
@@ -643,43 +643,36 @@ export function NotebookEditor({
             meta={() => ({ title: title.trim() || "Sem título", icon, description, properties: propertiesForExport(properties) })}
           />
 
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm gap-1.5 px-2 text-base-content/60 hover:text-base-content"
+            variant="ghost" className="gap-1.5 px-2 text-base-content/60 hover:text-base-content"
             onClick={() => setShowPalette(true)}
             title="Paleta de comandos (Ctrl/⌘ + K)"
             aria-label="Abrir paleta de comandos"
           >
             <Command size={16} />
             <span className="hidden md:inline">Comandos</span>
-          </button>
+          </ToolButton>
 
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm gap-1.5 px-2 text-base-content/60 hover:text-base-content"
+            variant="ghost" className="gap-1.5 px-2 text-base-content/60 hover:text-base-content"
             onClick={() => setShowHistory(true)}
             title="Histórico de versões"
           >
             <History size={16} />
             <span className="hidden md:inline">Histórico</span>
-          </button>
+          </ToolButton>
 
           {/* Page actions */}
           <div className="dropdown dropdown-end">
-            <button
-              type="button"
-              tabIndex={0}
-              aria-label="Ações da página"
-              className="btn btn-ghost btn-sm btn-square text-base-content/60 hover:text-base-content"
-            >
-              <MoreHorizontal size={18} />
-            </button>
+            <IconButton label="Ações da página" icon={<MoreHorizontal size={18} />} className="text-base-content/60 hover:text-base-content" type="button" tabIndex={0} />
 
             <ul
               tabIndex={0}
-              className="menu dropdown-content z-50 mt-1 w-64 rounded-xl border border-base-300 bg-base-100 p-1 shadow-xl"
+              className={cn(toolMenuPanel, "dropdown-content z-50 mt-1 w-64")}
             >
-              <li className="menu-title px-2 pb-1 pt-1.5 text-[11px] uppercase tracking-wider">Fonte da página</li>
+              <li className={cn(toolMenuTitle, "px-2 pb-1 pt-1.5 text-[11px] uppercase tracking-wider")}>Fonte da página</li>
               <div className="grid grid-cols-5 gap-1 px-1 pb-1.5" role="radiogroup" aria-label="Fonte da página">
                 {DOC_FONTS.map((font) => (
                   <button
@@ -724,7 +717,7 @@ export function NotebookEditor({
 
               <div className="my-1 border-t border-base-300" />
 
-              <li className="menu-title px-2 pb-1 pt-1 text-[11px] uppercase tracking-wider">Exportar</li>
+              <li className={cn(toolMenuTitle, "px-2 pb-1 pt-1 text-[11px] uppercase tracking-wider")}>Exportar</li>
               <li>
                 <button type="button" onClick={handleExportPdf}>
                   <FileDown size={14} />
@@ -835,15 +828,15 @@ export function NotebookEditor({
             {/* Ações rápidas — aparecem ao passar o mouse no cabeçalho */}
             <div className="no-print mb-1 flex flex-wrap items-center gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
               <div className="relative">
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-xs gap-1.5 font-normal text-base-content/50"
+                  variant="ghost" size="xs" className="gap-1.5 font-normal text-base-content/50"
                   data-cover-trigger
                   onClick={() => setShowCoverPicker((visible) => !visible)}
                 >
                   <Palette size={13} />
                   {cover ? "Trocar capa" : "Adicionar capa"}
-                </button>
+                </ToolButton>
 
                 {showCoverPicker && (
                   <DocCoverPicker
@@ -854,9 +847,9 @@ export function NotebookEditor({
                 )}
               </div>
 
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost btn-xs gap-1.5 font-normal text-base-content/50"
+                variant="ghost" size="xs" className="gap-1.5 font-normal text-base-content/50"
                 onClick={() => setShowAdvancedOptions((visible) => !visible)}
                 aria-expanded={showAdvancedOptions}
               >
@@ -865,7 +858,7 @@ export function NotebookEditor({
                 {!showAdvancedOptions && filledProperties > 0 && (
                   <span className="rounded-full bg-base-200 px-1.5 text-[10px] tabular-nums text-base-content/60">{filledProperties}</span>
                 )}
-              </button>
+              </ToolButton>
             </div>
 
             {/* Title — textarea para quebrar linha em títulos longos (celular) */}
@@ -905,68 +898,53 @@ export function NotebookEditor({
                     initialTags={initialTags}
                     initialMilestone={initialMilestone}
                   />
-                  <PinToggle kind="stagebook" resourceId={documentId} className="btn btn-ghost btn-xs gap-1 text-base-content/50" />
+                  <PinToggle kind="stagebook" resourceId={documentId} className={toolButton({ variant: "ghost", size: "xs", className: "gap-1 text-base-content/50" })} />
                 </>
               }
             />
           </header>
 
-          {showMoveDialog && (
-            <div ref={moveDialogRef} tabIndex={-1} className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-labelledby="move-page-title">
-              <div className="modal-box max-w-sm">
-                <h2 id="move-page-title" className="text-lg font-semibold">Mover página</h2>
-                <select
-                  className="select select-bordered mt-4 w-full"
-                  aria-label="Destino da página"
-                  data-autofocus
-                  value={moveTarget}
-                  onChange={(event) => setMoveTarget(event.target.value)}
-                >
-                  <option value="root">Páginas (raiz)</option>
-                  {moveChoices.folders.length > 0 && (
-                    <optgroup label="Pastas">
-                      {moveChoices.folders.map((folder) => (
-                        <option key={folder.value} value={folder.value}>
-                          {"  ".repeat(folder.depth) + folder.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {moveChoices.pages.length > 0 && (
-                    <optgroup label="Dentro de outra página (subpage)">
-                      {moveChoices.pages.map((page) => (
-                        <option key={page.value} value={page.value}>
-                          {"  ".repeat(page.depth) + page.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-                <div className="modal-action">
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setShowMoveDialog(false)}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleMove}
-                  >
-                    Mover
-                  </button>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="modal-backdrop"
-                aria-label="Fechar"
-                onClick={() => setShowMoveDialog(false)}
-              />
-            </div>
-          )}
+          <ToolDialog
+            open={showMoveDialog}
+            onClose={() => setShowMoveDialog(false)}
+            title="Mover página"
+            footer={
+              <>
+                <ToolButton onClick={() => setShowMoveDialog(false)}>Cancelar</ToolButton>
+                <ToolButton variant="primary" onClick={handleMove}>
+                  Mover
+                </ToolButton>
+              </>
+            }
+          >
+            <ToolSelectBox
+              className="w-full"
+              aria-label="Destino da página"
+              data-autofocus
+              value={moveTarget}
+              onChange={(event) => setMoveTarget(event.target.value)}
+            >
+              <option value="root">Páginas (raiz)</option>
+              {moveChoices.folders.length > 0 && (
+                <optgroup label="Pastas">
+                  {moveChoices.folders.map((folder) => (
+                    <option key={folder.value} value={folder.value}>
+                      {"  ".repeat(folder.depth) + folder.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {moveChoices.pages.length > 0 && (
+                <optgroup label="Dentro de outra página (subpage)">
+                  {moveChoices.pages.map((page) => (
+                    <option key={page.value} value={page.value}>
+                      {"  ".repeat(page.depth) + page.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </ToolSelectBox>
+          </ToolDialog>
 
           {/* Editor */}
           {/* md:pl-14 reserva espaço à esquerda para o handle (+ / arrastar) dos

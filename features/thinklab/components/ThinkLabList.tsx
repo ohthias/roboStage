@@ -25,6 +25,7 @@ import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { deleteThinkLabAction, updateThinkLabDetails } from "@/features/thinklab/actions/thinklab";
 import { ThinkLabThumbnail } from "./ThinkLabThumbnail";
+import { ToolSpinner } from "@/components/kit";
 
 type Elements = ComponentProps<typeof ThinkLabThumbnail>["elements"];
 
@@ -88,7 +89,7 @@ export function ThinkLabList({ items, onCreate }: { items: ThinkLabListItem[]; o
   const createButton = (label: string) => (
     <ToolButton
       variant="primary"
-      icon={creating ? <span className="loading loading-spinner loading-xs" /> : <Plus />}
+      icon={creating ? <ToolSpinner size="xs" /> : <Plus />}
       disabled={creating}
       onClick={() => startCreate(onCreate)}
     >
@@ -292,7 +293,7 @@ function EditDialog({ item, onClose }: { item: ThinkLabListItem; onClose: () => 
           <ToolButton variant="ghost" onClick={onClose} disabled={pending}>
             Cancelar
           </ToolButton>
-          <ToolButton variant="primary" onClick={save} disabled={pending || !name.trim()} icon={pending ? <span className="loading loading-spinner loading-xs" /> : undefined}>
+          <ToolButton variant="primary" onClick={save} disabled={pending || !name.trim()} icon={pending ? <ToolSpinner size="xs" /> : undefined}>
             Salvar alterações
           </ToolButton>
         </>

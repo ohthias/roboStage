@@ -23,6 +23,7 @@ import {
 } from "../../lib/story-rules";
 import { toneVarOf } from "../Glyphs";
 import { StoryEditor } from "./StoryEditor";
+import { ToolCheckbox } from "@/components/kit";
 
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: Date } | { kind: "error"; message: string };
 
@@ -73,10 +74,9 @@ function Check2({
   return (
     <div>
       <label htmlFor={id} className={cn("flex cursor-pointer gap-3 rounded-tl-xl rounded-br-xl border p-4", error ? "border-error bg-error/5" : "border-base-300 bg-base-100")}>
-        <input
+        <ToolCheckbox
           id={id}
-          type="checkbox"
-          className="checkbox checkbox-primary mt-0.5 shrink-0"
+          className="mt-0.5 shrink-0"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           aria-invalid={Boolean(error)}

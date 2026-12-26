@@ -9,6 +9,8 @@ import type { Connection } from "../lib/links.server";
 import { RESOURCE_LABEL, type ResourceKind } from "../../shared/resources";
 import { ResourceIcon } from "../../shared/components/resource-icon";
 import { ResourcePicker } from "./resource-picker";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 
 /**
  * Painel da Trama dentro de uma ferramenta: o que este recurso conecta e o que
@@ -58,10 +60,10 @@ export function ConnectionsPanel({
         <h2 className="flex-1 text-sm font-semibold text-base-content/70">
           {items === null ? "Conexões" : visible.length === 0 ? "Nenhuma conexão ainda" : `${visible.length} ${visible.length === 1 ? "conexão" : "conexões"} na Trama`}
         </h2>
-        <button type="button" className="btn btn-ghost btn-xs gap-1" onClick={() => setPicking(true)}>
+        <ToolButton type="button" variant="ghost" size="xs" className="gap-1" onClick={() => setPicking(true)}>
           <Plus size={13} /> Conectar
-        </button>
-        <Link href="/dashboard/engrena/trama" className="btn btn-ghost btn-xs">
+        </ToolButton>
+        <Link href="/dashboard/engrena/trama" className={toolButton({ variant: "ghost", size: "xs" })}>
           Ver Trama
         </Link>
       </div>

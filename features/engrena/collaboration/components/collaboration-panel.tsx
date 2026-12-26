@@ -5,6 +5,9 @@ import { AtSign, Check, ChevronDown, Loader2, MessageSquare, Send, Trash2, UserC
 import { useToast } from "@/components/providers/ToastContext";
 import { answerReview, askReview, getCollaboration, postComment, removeComment, type CollaborationData } from "../actions";
 import type { ResourceKind } from "../../shared/resources";
+import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolTextarea } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 const REVIEW_LABEL = {
   pendente: { label: "Aguardando", tone: "badge-warning" },
@@ -152,9 +155,7 @@ export function CollaborationPanel({
                 </p>
               </div>
               {c.canDelete && (
-                <button type="button" className="btn btn-ghost btn-xs btn-square opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => run(() => removeComment(c.id))} aria-label="Apagar comentário">
-                  <Trash2 size={12} />
-                </button>
+                <IconButton label="Apagar comentário" icon={<Trash2 size={12} />} size="xs" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" type="button" onClick={() => run(() => removeComment(c.id))} />
               )}
             </li>
           ))}
@@ -173,9 +174,9 @@ export function CollaborationPanel({
           });
         }}
       >
-        <textarea
+        <ToolTextarea
           ref={area}
-          className="textarea textarea-sm w-full"
+          className="w-full"
           rows={2}
           maxLength={4000}
           value={text}
@@ -192,9 +193,9 @@ export function CollaborationPanel({
         <div className="flex items-center gap-2">
           {others.length > 0 && (
             <div className="relative">
-              <button type="button" className="btn btn-ghost btn-xs gap-1" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+              <ToolButton type="button" variant="ghost" size="xs" className="gap-1" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
                 <AtSign size={12} /> Citar
-              </button>
+              </ToolButton>
               {picking && (
                 <ul className="absolute bottom-full left-0 z-20 mb-1 max-h-48 w-56 overflow-y-auto rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg" role="listbox">
                   {others.map((p) => (
@@ -216,9 +217,9 @@ export function CollaborationPanel({
             </div>
           )}
           <span className="flex-1 text-[11px] text-base-content/40">Ctrl + Enter envia</span>
-          <button type="submit" className="btn btn-primary btn-xs gap-1" disabled={pending || !text.trim()}>
+          <ToolButton type="submit" variant="primary" size="xs" className="gap-1" disabled={pending || !text.trim()}>
             {pending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Comentar
-          </button>
+          </ToolButton>
         </div>
       </form>
 
@@ -235,25 +236,25 @@ export function CollaborationPanel({
                     <span>
                       <b>{r.requestedBy.name ?? "Alguém"}</b> pediu para <b>{r.reviewer.name ?? "Alguém"}</b>
                     </span>
-                    <span className={`badge badge-xs ${REVIEW_LABEL[r.status].tone}`}>{REVIEW_LABEL[r.status].label}</span>
+                    <ToolBadge className={cn("h-4 px-1 text-[10px]", REVIEW_LABEL[r.status].tone)}>{REVIEW_LABEL[r.status].label}</ToolBadge>
                   </p>
                   {r.message && <p className="mt-1 text-xs text-base-content/65">“{r.message}”</p>}
                   {r.response && <p className="mt-1 text-xs text-base-content/65">Resposta: {r.response}</p>}
                   {r.status === "pendente" && r.reviewer.id === data.me && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <input className="input input-xs min-w-40 flex-1" value={answer} maxLength={2000} onChange={(e) => setAnswer(e.target.value)} placeholder="Comentário da revisão (opcional)" aria-label="Comentário da revisão" />
-                      <button type="button" className="btn btn-success btn-xs gap-1" disabled={pending} onClick={() => run(() => answerReview(r.id, "aprovado", answer), () => setAnswer(""))}>
+                      <ToolInput className="h-7 text-xs min-w-40 flex-1" value={answer} maxLength={2000} onChange={(e) => setAnswer(e.target.value)} placeholder="Comentário da revisão (opcional)" aria-label="Comentário da revisão" />
+                      <ToolButton type="button" size="xs" className="border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1" disabled={pending} onClick={() => run(() => answerReview(r.id, "aprovado", answer), () => setAnswer(""))}>
                         <Check size={12} /> Aprovar
-                      </button>
-                      <button type="button" className="btn btn-warning btn-xs" disabled={pending} onClick={() => run(() => answerReview(r.id, "alteracoes", answer), () => setAnswer(""))}>
+                      </ToolButton>
+                      <ToolButton type="button" size="xs" className="border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25" disabled={pending} onClick={() => run(() => answerReview(r.id, "alteracoes", answer), () => setAnswer(""))}>
                         Pedir alterações
-                      </button>
+                      </ToolButton>
                     </div>
                   )}
                   {r.status === "pendente" && r.requestedBy.id === data.me && (
-                    <button type="button" className="btn btn-ghost btn-xs mt-1 gap-1" disabled={pending} onClick={() => run(() => answerReview(r.id, "cancelado", ""))}>
+                    <ToolButton type="button" variant="ghost" size="xs" className="mt-1 gap-1" disabled={pending} onClick={() => run(() => answerReview(r.id, "cancelado", ""))}>
                       <X size={12} /> Cancelar pedido
-                    </button>
+                    </ToolButton>
                   )}
                 </li>
               ))}
@@ -261,18 +262,18 @@ export function CollaborationPanel({
           )}
           {others.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              <select className="select select-xs w-44" value={reviewer} onChange={(e) => setReviewer(e.target.value)} aria-label="Revisor">
+              <ToolSelectBox className="h-7 text-xs w-44" value={reviewer} onChange={(e) => setReviewer(e.target.value)} aria-label="Revisor">
                 <option value="">Pedir revisão a…</option>
                 {others.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name ?? "Sem nome"}
                   </option>
                 ))}
-              </select>
-              <input className="input input-xs min-w-40 flex-1" value={reviewMsg} maxLength={1000} onChange={(e) => setReviewMsg(e.target.value)} placeholder="O que revisar? (opcional)" aria-label="Mensagem para o revisor" />
-              <button
+              </ToolSelectBox>
+              <ToolInput className="h-7 text-xs min-w-40 flex-1" value={reviewMsg} maxLength={1000} onChange={(e) => setReviewMsg(e.target.value)} placeholder="O que revisar? (opcional)" aria-label="Mensagem para o revisor" />
+              <ToolButton
                 type="button"
-                className="btn btn-xs btn-neutral"
+                variant="secondary" size="xs"
                 disabled={!reviewer || pending}
                 onClick={() =>
                   run(() => askReview(kind, id, reviewer, reviewMsg), () => {
@@ -283,7 +284,7 @@ export function CollaborationPanel({
                 }
               >
                 Pedir
-              </button>
+              </ToolButton>
             </div>
           ) : (
             <p className="text-xs text-base-content/45">Convide mais pessoas para a equipe para pedir revisões.</p>

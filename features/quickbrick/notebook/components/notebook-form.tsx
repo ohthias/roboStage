@@ -18,6 +18,8 @@ import {
   type NotebookDTO,
   type QuickbrickLeague,
 } from "@/features/quickbrick/notebook/lib/notebook";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolSpinner, toolButton } from "@/components/kit";
 
 type Values = { leagueId: string; name: string; robotName: string; description: string; season: string; coverColor: string };
 
@@ -126,17 +128,17 @@ export function NotebookFormModal({
         <>
           <span />
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={pending}>
+            <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={pending}>
               Cancelar
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               type="submit"
-              className="btn btn-primary gap-2 rounded-lg"
+              variant="primary" size="md" className="gap-2"
               disabled={pending || !values.name.trim() || !values.leagueId}
             >
-              {pending ? <span className="loading loading-spinner loading-sm" /> : !notebook && <BookPlus size={16} />}
+              {pending ? <ToolSpinner /> : !notebook && <BookPlus size={16} />}
               {notebook ? "Salvar" : "Criar caderno"}
-            </button>
+            </ToolButton>
           </div>
         </>
       }
@@ -148,7 +150,7 @@ export function NotebookFormModal({
             Por enquanto o QuickBrick Studio funciona na <b>FIRST LEGO League Challenge</b> e na <b>OBR Resgate</b>.
             Adicione uma delas em Ligas e Competições para criar cadernos.
           </p>
-          <Link href="/dashboard/leagues" className="btn btn-sm btn-primary mt-3 rounded-lg">
+          <Link href="/dashboard/leagues" className={toolButton({ variant: "primary", className: "mt-3" })}>
             Abrir Ligas e Competições
           </Link>
         </DialogNote>

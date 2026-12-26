@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -63,7 +64,7 @@ export default function DocsSearch({ total }: { total: number }) {
             <X size={16} />
           </button>
         ) : (
-          <kbd className="kbd kbd-sm hidden sm:inline-flex">/</kbd>
+          <span className="hidden sm:inline-flex"><Kbd>/</Kbd></span>
         )}
       </label>
       <p aria-live="polite" className="mt-2 font-mono text-[11px] text-base-content/45">

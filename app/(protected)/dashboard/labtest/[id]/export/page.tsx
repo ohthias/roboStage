@@ -48,6 +48,7 @@ function makeTotal(config: unknown, fields: FieldDefinition[]) {
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
 import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
+import { ToolSpinner } from "@/components/kit";
 
 function formatValue(field: FieldDefinition, value: unknown) {
   if (value === null || value === undefined || value === "") return "—";
@@ -345,7 +346,7 @@ export default function LabTestExportPage() {
                   className="w-full"
                   onClick={exportPdf}
                   disabled={exporting || nothing}
-                  icon={exporting ? <span className="loading loading-spinner loading-xs" /> : <Download />}
+                  icon={exporting ? <ToolSpinner size="xs" /> : <Download />}
                   aria-keyshortcuts="Control+Enter Meta+Enter"
                 >
                   {exporting ? "Gerando PDF…" : "Baixar PDF"}

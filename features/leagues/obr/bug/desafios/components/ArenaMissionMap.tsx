@@ -6,6 +6,7 @@ import { Button } from "@robostage/stageui/core/Button";
 import { cn } from "@robostage/stageui/lib";
 import { useAutoplay, useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { COLS, ROOM, ROUTE, ROWS, SECTION_LABEL, TILE, TILE_INFO, TILES, type MapSection, type TileKind } from "../lib/arena-map";
+import { ToolSelectBox } from "@/components/kit";
 
 const W = COLS * TILE;
 const H = ROWS * TILE;
@@ -305,13 +306,13 @@ export function ArenaMissionMap({ variant = "explorer" }: { variant?: "hero" | "
           </div>
           <label className="block text-sm font-semibold">
             Elemento
-            <select className="select select-sm mt-2 w-full" value={selected ?? ""} onChange={(e) => setSelected((e.target.value || null) as Sel)}>
+            <ToolSelectBox className="mt-2 w-full" value={selected ?? ""} onChange={(e) => setSelected((e.target.value || null) as Sel)}>
               <option value="">Escolha um elemento…</option>
               {[...new Set(TILES.map((t) => t.kind))].map((k) => (
                 <option key={k} value={k}>{TILE_INFO[k].name}</option>
               ))}
               <option value="room">{TILE_INFO.room.name}</option>
-            </select>
+            </ToolSelectBox>
           </label>
           <div className="rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/40 p-4" aria-live="polite">
             {info ? (

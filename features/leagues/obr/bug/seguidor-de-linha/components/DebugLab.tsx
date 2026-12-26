@@ -6,6 +6,7 @@ import { Button } from "@robostage/stageui/core/Button";
 import { cn } from "@robostage/stageui/lib";
 import { DEBUG_CASES } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/content";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
+import { ToolRadio, ToolSelectBox } from "@/components/kit";
 
 /** Ordem das alternativas fixa por caso (sem aleatoriedade: SSR = cliente). */
 const ORDER = [
@@ -69,13 +70,13 @@ export function DebugLab() {
         <div className="space-y-4">
           <label className="block text-sm font-semibold">
             Selecionar problema
-            <select className="select select-sm mt-2 w-full" value={caseIdx} onChange={(e) => select(Number(e.target.value))}>
+            <ToolSelectBox className="mt-2 w-full" value={caseIdx} onChange={(e) => select(Number(e.target.value))}>
               {DEBUG_CASES.map((d, i) => (
                 <option key={d.id} value={i}>
                   {d.title}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
           <fieldset disabled={checked}>
             <legend className="text-sm font-semibold">Escolher hipótese</legend>
@@ -88,7 +89,7 @@ export function DebugLab() {
                     choice === o ? "border-base-content bg-base-200" : "border-base-300 hover:border-base-content/40",
                   )}
                 >
-                  <input type="radio" name="bug-debug" className="radio radio-xs mt-0.5" checked={choice === o} onChange={() => setChoice(o)} />
+                  <ToolRadio name="bug-debug" size="xs" className="mt-0.5" checked={choice === o} onChange={() => setChoice(o)} />
                   <span>{o}</span>
                 </label>
               ))}

@@ -7,6 +7,7 @@ import { ChoiceGroup, LabFrame, RangeField, Readout } from "@/features/leagues/o
 import { useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { CAPTURE_HALF_WIDTH_CM, clampGapLength, distanceInTime, gapOutcome, isOfficialGap, maxGap, SEARCH_SWEEP_CM } from "../lib/gap";
 import { SPECS, type Level } from "../lib/rules-2026";
+import { ToolToggle } from "@/components/kit";
 
 const INITIAL = { level: 1 as Level, length: 12, angle: 6, speed: 1, extra: false };
 const V_REF = 20; // cm/s na velocidade relativa 1 (hipótese)
@@ -108,7 +109,7 @@ export function GapLab() {
           <RangeField label="Velocidade relativa" value={s.speed} min={0.5} max={2} step={0.25} onChange={(v) => setS({ ...s, speed: v })} format={(v) => `${fmt(v, 2)}×`} tone="accent" />
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Modo treino extra (acima do máximo)
-            <input type="checkbox" className="toggle toggle-sm toggle-warning" checked={s.extra} onChange={(e) => { setS({ ...s, extra: e.target.checked, length: clampGapLength(s.length, s.level, e.target.checked) }); reset(); }} />
+            <ToolToggle size="sm" tone="warning" checked={s.extra} onChange={(e) => { setS({ ...s, extra: e.target.checked, length: clampGapLength(s.length, s.level, e.target.checked) }); reset(); }} />
           </label>
           <div className="flex flex-wrap gap-2">
             <Button tone="ink" size="sm" iconLeft={playing ? <Pause size={14} /> : <Play size={14} />} aria-pressed={playing} onClick={() => { if (!playing && t >= 1) setT(0); setPlaying(!playing); }}>

@@ -7,7 +7,7 @@ import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@robostage/stage
 import { Field, Input, Select, Stepper, Textarea } from "@robostage/stageui/core/Form";
 import { StageImage } from "@robostage/stageui/core/Media";
 import { FactList } from "@robostage/stageui/core/Typography";
-import { ToolBadge, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { ToolBadge, ToolDialog, ToolButton } from "@robostage/stageui/tool/Tool";
 import { formatBytes } from "@/lib/format";
 import {
   confirmPhotoUpload,
@@ -29,6 +29,7 @@ import {
 } from "@/features/quickbrick/notebook/lib/notebook-profiles";
 import { DiagramIcon } from "./diagram-icon";
 import { fmtDelta, fmtFull, putToSignedUrl, toLocalInput } from "./upload";
+import { ToolProgress, ToolSpinner } from "@/components/kit";
 
 // ---------------------------------------------------------------------------
 // Nova versão (foto + data/hora + observações)
@@ -99,13 +100,13 @@ export function PhotoUploadModal({
         <>
           <span className="text-xs text-base-content/50">{file ? `${file.name} · ${formatBytes(file.size)}` : ""}</span>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={busy}>
+            <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={busy}>
               Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary gap-2 rounded-lg" disabled={busy || !takenAt}>
-              {busy ? <span className="loading loading-spinner loading-sm" /> : <ImagePlus className="size-4" />}
+            </ToolButton>
+            <ToolButton type="submit" variant="primary" size="md" className="gap-2" disabled={busy || !takenAt}>
+              {busy ? <ToolSpinner /> : <ImagePlus className="size-4" />}
               Salvar versão
-            </button>
+            </ToolButton>
           </div>
         </>
       }
@@ -161,7 +162,7 @@ export function PhotoUploadModal({
 
           {progress !== null && (
             <div className="flex items-center gap-3 text-xs font-semibold">
-              <progress className="progress progress-primary flex-1" value={Math.round(progress * 100)} max={100} />
+              <ToolProgress className="flex-1" value={Math.round(progress * 100)} max={100} />
               {Math.round(progress * 100)}%
             </div>
           )}
@@ -226,13 +227,13 @@ export function NewDiagramModal({
         <>
           <span />
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={pending}>
+            <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={pending}>
               Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary gap-2 rounded-lg" disabled={pending}>
-              {pending ? <span className="loading loading-spinner loading-sm" /> : <Plus size={16} />}
+            </ToolButton>
+            <ToolButton type="submit" variant="primary" size="md" className="gap-2" disabled={pending}>
+              {pending ? <ToolSpinner /> : <Plus size={16} />}
               Criar e abrir
-            </button>
+            </ToolButton>
           </div>
         </>
       }

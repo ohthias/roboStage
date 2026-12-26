@@ -5,6 +5,7 @@ import { PathPoint, RobotState, RobotConfig, Mission, Coordinate } from '@/featu
 import { cmToPct, pxToCm } from './engine.service';
 import MissionsLayer from './MissionsLayer';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { InfoTile } from "@robostage/stageui/tool/Tool";
 
 interface MatProps {
   trajectory: PathPoint[];
@@ -314,15 +315,9 @@ const Mat: React.FC<MatProps> = ({
              
              {/* Content */}
              <div className={`px-3 transition-all duration-300 ${isInfoCollapsed ? 'max-h-0 opacity-0 pb-0 overflow-hidden' : 'max-h-32 opacity-100 pb-3'}`}>
-                 <div className="stats stats-horizontal bg-base-200/40 border border-base-300/20 shadow-sm mt-1 w-full">
-                    <div className="stat py-2 px-3 min-w-0">
-                      <div className="stat-title text-[9px] uppercase tracking-wider text-base-content/50">POS X/Y</div>
-                      <div className="stat-value text-sm text-info font-mono leading-none break-words">{robotState.x.toFixed(1)} / {robotState.y.toFixed(1)}</div>
-                    </div>
-                    <div className="stat py-2 px-3 min-w-0">
-                      <div className="stat-title text-[9px] uppercase tracking-wider text-base-content/50">ÂNGULO</div>
-                      <div className="stat-value text-sm text-success font-mono leading-none">{(robotState.angle % 360).toFixed(1)}°</div>
-                    </div>
+                 <div className="mt-1 grid grid-cols-2 gap-2">
+                    <InfoTile label="Posição X/Y" value={<span className="font-mono text-sm text-info">{robotState.x.toFixed(1)} / {robotState.y.toFixed(1)}</span>} />
+                    <InfoTile label="Ângulo" value={<span className="font-mono text-sm text-success">{(robotState.angle % 360).toFixed(1)}°</span>} />
                  </div>
              </div>
            </div>

@@ -9,6 +9,7 @@ import { useToast } from "@/components/providers/ToastContext";
 import { unwrapAction } from "@/lib/action-result";
 import { trashDaysLeft } from "@/features/stagebook/lib/document-history";
 import { deleteDocumentForever, restoreDocument } from "../actions/history";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /** Mostrada quando alguém abre (por link ou histórico) uma página que está na lixeira. */
 export function TrashedDocumentNotice({
@@ -65,19 +66,19 @@ export function TrashedDocumentNotice({
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={restore} disabled={pending}>
+        <ToolButton type="button" variant="primary" className="gap-1.5" onClick={restore} disabled={pending}>
           {pending ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
           Restaurar página
-        </button>
-        <button
+        </ToolButton>
+        <ToolButton
           type="button"
-          className="btn btn-ghost btn-sm gap-1.5 text-error"
+          variant="ghost" className="gap-1.5 text-error"
           onClick={destroy}
           disabled={pending}
         >
           <Trash2 size={14} />
           Excluir para sempre
-        </button>
+        </ToolButton>
       </div>
 
       <Link

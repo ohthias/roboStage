@@ -6,6 +6,7 @@ import { LayoutTemplate, Loader2 } from "lucide-react";
 import { Modal } from "@/features/stagebook/components/modal";
 import { createBoardFromTemplate } from "../actions/card-extras";
 import { BOARD_TEMPLATES } from "../lib/board-extras";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 /** Novo quadro a partir de um modelo (colunas, automações e campos prontos). */
 export function BoardTemplateButton() {
@@ -17,11 +18,11 @@ export function BoardTemplateButton() {
   const [busy, setBusy] = useState<string | null>(null);
   return (
     <>
-      <button type="button" className="btn btn-sm btn-ghost gap-1.5 border border-base-300" onClick={() => setOpen(true)}>
+      <ToolButton type="button" className="gap-1.5" onClick={() => setOpen(true)}>
         <LayoutTemplate size={15} /> Modelos
-      </button>
+      </ToolButton>
       <Modal open={open} onClose={() => setOpen(false)} title="Novo quadro a partir de um modelo" description="Colunas, automações e campos já configurados. Tudo pode ser ajustado depois." size="lg">
-        <input className="input input-sm mb-3 w-full" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Nome do quadro (opcional)" aria-label="Nome do quadro" />
+        <ToolInput className="mb-3 w-full" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="Nome do quadro (opcional)" aria-label="Nome do quadro" />
         {error && <p className="mb-2 text-xs text-error">{error}</p>}
         <ul className="grid gap-2 sm:grid-cols-2">
           {BOARD_TEMPLATES.map((t) => (

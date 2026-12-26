@@ -5,6 +5,7 @@ import { IconButton, Segmented, ToolMenu, ToolSwitch, cn } from "@robostage/stag
 import { STRATEGY_PHASES, type StrategyPhaseKey } from "@/features/leagues/ftc/lib/biobuzz";
 import type { Scenario } from "../types";
 import { SPEEDS, type Speed } from "../hooks/usePlayback";
+import { ToolRange } from "@/components/kit";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -105,15 +106,14 @@ export default function Timeline({
           onClick={playback.playing ? playback.pause : playback.play}
         />
         <IconButton label="Próxima fase" icon={<ChevronRight />} disabled={!next} onClick={() => next && onPhase(next.key)} />
-        <input
-          type="range"
+        <ToolRange
           min={0}
           max={duration}
           step={0.1}
           value={playback.t}
           onChange={(e) => playback.seek(Number(e.target.value))}
           aria-label="Instante da reprodução"
-          className="range range-xs range-primary mx-1 min-w-24 flex-1"
+          className="mx-1 min-w-24 flex-1"
         />
         <span className="w-16 text-right font-mono text-[11px] tabular-nums text-base-content/60">
           {fmt(playback.t)} / {fmt(duration)}

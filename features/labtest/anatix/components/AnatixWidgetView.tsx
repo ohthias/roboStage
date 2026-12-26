@@ -58,6 +58,7 @@ import {
 import { STAT_LABEL, WIDGET_SPEC } from "@/features/labtest/anatix/lib/dashboard";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, legendText } from "./AnatixPanel";
+import { ToolTable } from "@/components/kit";
 
 export interface WidgetContext {
   store: AnatixStore;
@@ -753,7 +754,7 @@ function StatsTable({ widget, ctx, metrics }: WidgetProps) {
         />
       </div>
       <div className="overflow-x-auto">
-        <table className="table table-sm">
+        <ToolTable>
           <thead>
             <tr>
               {header("name", "Métrica", false)}
@@ -772,7 +773,7 @@ function StatsTable({ widget, ctx, metrics }: WidgetProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
     </div>
   );
@@ -809,7 +810,7 @@ function SamplesTable({ widget, ctx, metrics, height }: WidgetProps) {
         />
       </div>
       <div className="overflow-auto" style={{ maxHeight: height + 40 }}>
-        <table className="table table-pin-rows table-sm">
+        <ToolTable sticky>
           <thead>
             <tr>
               <th>Tempo</th>
@@ -828,7 +829,7 @@ function SamplesTable({ widget, ctx, metrics, height }: WidgetProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
     </div>
   );
@@ -857,7 +858,7 @@ function CorrelationTable({ widget, ctx, metrics }: WidgetProps) {
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-x-auto">
-        <table className="table table-xs">
+        <ToolTable dense>
           <thead>
             <tr>
               <th><span className="sr-only">Métrica</span></th>
@@ -883,7 +884,7 @@ function CorrelationTable({ widget, ctx, metrics }: WidgetProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
       <p className="flex flex-wrap items-center gap-3 text-[11px] text-base-content/50">
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-sm" style={{ background: theme.series[0] }} /> sobem juntas</span>
@@ -917,7 +918,7 @@ function TransitionsTable({ widget, ctx, height }: WidgetProps) {
   const longest = Math.max(...rows.map((r) => r.to - r.from), 1);
   return (
     <div className="overflow-auto" style={{ maxHeight: height + 40 }}>
-      <table className="table table-pin-rows table-sm">
+      <ToolTable sticky>
         <thead>
           <tr>
             <th>Início</th>
@@ -943,7 +944,7 @@ function TransitionsTable({ widget, ctx, height }: WidgetProps) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </ToolTable>
     </div>
   );
 }
@@ -977,7 +978,7 @@ function EventsTable({ widget, ctx }: WidgetProps) {
         />
       </div>
       <div className="overflow-x-auto">
-        <table className="table table-sm">
+        <ToolTable>
           <thead>
             <tr>
               <th>Evento</th>
@@ -1000,7 +1001,7 @@ function EventsTable({ widget, ctx }: WidgetProps) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
       <p className="text-[11px] text-base-content/50">Considera os últimos 500 eventos guardados na tela.</p>
     </div>

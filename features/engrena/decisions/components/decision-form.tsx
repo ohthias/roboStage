@@ -8,6 +8,9 @@ import { ConfirmDialog } from "@/features/stagebook/components/modal";
 import type { DecisionAlternative } from "@/db/schema";
 import { createDecision, deleteDecision, updateDecision } from "../actions";
 import { DECISION_STATUSES, DECISION_STATUS_META, MAX_ALTERNATIVES, type DecisionStatus } from "../lib/decision-core";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolTextarea } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 export type DecisionFormValues = {
   title: string;
@@ -102,19 +105,19 @@ export function DecisionForm({
     >
       <div className="grid gap-3 sm:grid-cols-[1fr_11rem_10rem]">
         <Field label="Título">
-          <input className="input input-sm w-full" required maxLength={160} value={v.title} onChange={(e) => set({ title: e.target.value })} placeholder="Ex.: Trocar a roda dianteira por omni" />
+          <ToolInput className="w-full" required maxLength={160} value={v.title} onChange={(e) => set({ title: e.target.value })} placeholder="Ex.: Trocar a roda dianteira por omni" />
         </Field>
         <Field label="Status">
-          <select className="select select-sm w-full" value={v.status} onChange={(e) => set({ status: e.target.value as DecisionStatus })}>
+          <ToolSelectBox className="w-full" value={v.status} onChange={(e) => set({ status: e.target.value as DecisionStatus })}>
             {DECISION_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {DECISION_STATUS_META[s].label}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </Field>
         <Field label="Data">
-          <input type="date" className="input input-sm w-full" value={v.decidedOn} onChange={(e) => set({ decidedOn: e.target.value })} />
+          <ToolInput type="date" className="w-full" value={v.decidedOn} onChange={(e) => set({ decidedOn: e.target.value })} />
         </Field>
       </div>
 
@@ -131,34 +134,32 @@ export function DecisionForm({
           {v.alternatives.map((a) => (
             <li key={a.id} className={`rounded-xl border p-3 ${a.chosen ? "border-success/60 bg-success/5" : "border-base-300"}`}>
               <div className="flex items-center gap-2">
-                <input className="input input-sm flex-1" value={a.title} maxLength={160} onChange={(e) => setAlt(a.id, { title: e.target.value })} placeholder="Alternativa" aria-label="Alternativa" />
-                <button
+                <ToolInput className="flex-1" value={a.title} maxLength={160} onChange={(e) => setAlt(a.id, { title: e.target.value })} placeholder="Alternativa" aria-label="Alternativa" />
+                <ToolButton
                   type="button"
-                  className={`btn btn-xs gap-1 ${a.chosen ? "btn-success" : "btn-ghost border border-base-300"}`}
+                  size="xs" className={cn("gap-1", a.chosen ? "border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content" : "")}
                   aria-pressed={a.chosen}
                   onClick={() => setAlt(a.id, { chosen: !a.chosen })}
                 >
                   <Check size={12} /> {a.chosen ? "Escolhida" : "Escolher"}
-                </button>
-                <button type="button" className="btn btn-ghost btn-xs btn-square" onClick={() => set({ alternatives: v.alternatives.filter((x) => x.id !== a.id) })} aria-label={`Remover ${a.title || "alternativa"}`}>
-                  <X size={12} />
-                </button>
+                </ToolButton>
+                <IconButton label={`Remover ${a.title || "alternativa"}`} icon={<X size={12} />} size="xs" type="button" onClick={() => set({ alternatives: v.alternatives.filter((x) => x.id !== a.id) })} />
               </div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <textarea className="textarea textarea-xs w-full" rows={2} value={a.pros} maxLength={1000} onChange={(e) => setAlt(a.id, { pros: e.target.value })} placeholder="Prós" aria-label="Prós" />
-                <textarea className="textarea textarea-xs w-full" rows={2} value={a.cons} maxLength={1000} onChange={(e) => setAlt(a.id, { cons: e.target.value })} placeholder="Contras" aria-label="Contras" />
+                <ToolTextarea className="h-7 text-xs w-full" rows={2} value={a.pros} maxLength={1000} onChange={(e) => setAlt(a.id, { pros: e.target.value })} placeholder="Prós" aria-label="Prós" />
+                <ToolTextarea className="h-7 text-xs w-full" rows={2} value={a.cons} maxLength={1000} onChange={(e) => setAlt(a.id, { cons: e.target.value })} placeholder="Contras" aria-label="Contras" />
               </div>
             </li>
           ))}
         </ul>
         {v.alternatives.length < MAX_ALTERNATIVES && (
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm mt-2 gap-1 border border-base-300"
+            className="mt-2 gap-1"
             onClick={() => set({ alternatives: [...v.alternatives, { id: crypto.randomUUID(), title: "", pros: "", cons: "", chosen: false }] })}
           >
             <Plus size={14} /> Alternativa
-          </button>
+          </ToolButton>
         )}
       </fieldset>
 
@@ -178,28 +179,27 @@ export function DecisionForm({
           {people.map((p) => {
             const on = v.participants.includes(p.id);
             return (
-              <button
+              <ToolButton
                 key={p.id}
                 type="button"
-                aria-pressed={on}
                 onClick={() => set({ participants: on ? v.participants.filter((x) => x !== p.id) : [...v.participants, p.id] })}
-                className={`btn btn-xs ${on ? "btn-neutral" : "btn-ghost border border-base-300"}`}
+                size="xs" active={on}
               >
                 {p.name ?? "Sem nome"}
-              </button>
+              </ToolButton>
             );
           })}
         </div>
       </fieldset>
 
       <div className="flex flex-wrap gap-2 border-t border-base-300 pt-4">
-        <button type="submit" className="btn btn-primary btn-sm gap-1.5" disabled={pending || !v.title.trim()}>
+        <ToolButton type="submit" variant="primary" className="gap-1.5" disabled={pending || !v.title.trim()}>
           {pending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {id ? "Salvar alterações" : "Registrar decisão"}
-        </button>
+        </ToolButton>
         {id && canDelete && (
-          <button type="button" className="btn btn-ghost btn-sm gap-1.5 text-error" onClick={() => setConfirming(true)}>
+          <ToolButton type="button" variant="ghost" className="gap-1.5 text-error" onClick={() => setConfirming(true)}>
             <Trash2 size={14} /> Excluir
-          </button>
+          </ToolButton>
         )}
       </div>
       {id && (

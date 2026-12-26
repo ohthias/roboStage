@@ -7,6 +7,8 @@ import { searchLinkable } from "../actions";
 import { RESOURCE_LABEL, type ResourceKind, type ResourceRef } from "../../shared/resources";
 import { ResourceIcon } from "../../shared/components/resource-icon";
 import { RELATION_PRESETS, MAX_RELATION_LENGTH } from "../relations";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox } from "@/components/kit";
 
 export type PickResult = { resource: ResourceRef; relation: string; note: string };
 
@@ -80,27 +82,17 @@ function PickerBody({
       footer={
         withRelation ? (
           <div className="flex w-full items-center justify-end gap-2">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={pending}>
+            <ToolButton type="button" variant="ghost" onClick={onClose} disabled={pending}>
               Cancelar
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" disabled={!selected || pending} onClick={() => selected && confirm(selected)}>
+            </ToolButton>
+            <ToolButton type="button" variant="primary" disabled={!selected || pending} onClick={() => selected && confirm(selected)}>
               {pending && <Loader2 size={14} className="animate-spin" />} Conectar
-            </button>
+            </ToolButton>
           </div>
         ) : undefined
       }
     >
-      <label className="input input-sm mb-3 flex w-full items-center gap-2">
-        {loading ? <Loader2 size={14} className="animate-spin opacity-50" /> : <Search size={14} className="opacity-50" />}
-        <input
-          autoFocus
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar pelo nome…"
-          className="grow"
-          aria-label="Buscar recurso"
-        />
-      </label>
+      <ToolInput icon={loading ? <Loader2 size={14} className="animate-spin opacity-50" /> : <Search size={14} className="opacity-50" />} className="mb-3 w-full" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar pelo nome…" aria-label="Buscar recurso" />
       <ul className="max-h-72 space-y-0.5 overflow-y-auto" role="listbox" aria-label="Recursos do espaço">
         {visible.length === 0 && !loading && (
           <li className="px-2 py-6 text-center text-sm text-base-content/50">{q ? "Nada encontrado neste espaço." : "Nenhum recurso para mostrar."}</li>
@@ -135,20 +127,20 @@ function PickerBody({
         <div className="mt-4 grid gap-3 border-t border-base-300 pt-4 sm:grid-cols-2">
           <label className="form-control">
             <span className="mb-1 text-xs font-medium text-base-content/60">Tipo de relação</span>
-            <select className="select select-sm w-full" value={relation} onChange={(e) => setRelation(e.target.value)}>
+            <ToolSelectBox className="w-full" value={relation} onChange={(e) => setRelation(e.target.value)}>
               {RELATION_PRESETS.filter((r) => r.id !== "contem").map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.label}
                 </option>
               ))}
               <option value="__custom">Outro (digitar)…</option>
-            </select>
+            </ToolSelectBox>
           </label>
           {relation === "__custom" ? (
             <label className="form-control">
               <span className="mb-1 text-xs font-medium text-base-content/60">Nome da relação</span>
-              <input
-                className="input input-sm w-full"
+              <ToolInput
+                className="w-full"
                 value={custom}
                 maxLength={MAX_RELATION_LENGTH}
                 onChange={(e) => setCustom(e.target.value)}
@@ -158,7 +150,7 @@ function PickerBody({
           ) : (
             <label className="form-control">
               <span className="mb-1 text-xs font-medium text-base-content/60">Nota (opcional)</span>
-              <input className="input input-sm w-full" value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder="Por que estão ligados?" />
+              <ToolInput className="w-full" value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder="Por que estão ligados?" />
             </label>
           )}
         </div>

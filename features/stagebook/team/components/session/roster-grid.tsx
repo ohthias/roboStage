@@ -11,6 +11,8 @@ import {
 } from "@/features/stagebook/actions/roster";
 import type { DutyAssignmentDTO, DutyRoleDTO } from "@/features/stagebook/types/training";
 import { useActionRunner } from "./use-action";
+import { ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolSelectBox, ToolTable, ToolTag, toolButton, toolGroup } from "@/components/kit";
 
 type Member = { userId: string; name: string | null; avatarUrl: string | null };
 
@@ -71,19 +73,19 @@ export function RosterGrid({
   const publishLabel = !rosterPublishedAt ? "Publicar escala" : rosterDirty ? "Publicar alterações" : "Publicada";
 
   return (
-    <section className="card border border-base-300 bg-base-100">
-      <div className="card-body gap-3 p-4">
+    <section className="rounded-lg border border-base-300 bg-base-100">
+      <div className="flex flex-col gap-2 gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <ListChecks size={15} className="text-primary" /> Escala
             {!rosterPublishedAt ? (
-              <span className="badge badge-ghost badge-sm">Rascunho</span>
+              <ToolBadge tone="paper">Rascunho</ToolBadge>
             ) : rosterDirty ? (
-              <span className="badge badge-warning badge-soft badge-sm">Alterações não publicadas</span>
+              <ToolBadge tone="warning">Alterações não publicadas</ToolBadge>
             ) : (
-              <span className="badge badge-success badge-soft badge-sm" suppressHydrationWarning>
+              <ToolTag tone="success" suppressHydrationWarning>
                 Publicada {new Date(rosterPublishedAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
-              </span>
+              </ToolTag>
             )}
           </h3>
 
@@ -91,8 +93,8 @@ export function RosterGrid({
             {status === "em_andamento" && roundCount > 0 && (
               <label className="flex items-center gap-1.5 text-xs text-base-content/60">
                 Rodada atual
-                <select
-                  className="select select-xs w-auto"
+                <ToolSelectBox
+                  className="h-7 text-xs w-auto"
                   value={currentRound ?? ""}
                   disabled={isPending}
                   onChange={(e) =>
@@ -107,38 +109,38 @@ export function RosterGrid({
                         R{r}
                       </option>
                     ))}
-                </select>
+                </ToolSelectBox>
               </label>
             )}
 
             {editable && (
               <>
-                <div className="join" aria-label="Rodadas">
-                  <button
+                <div className={toolGroup} aria-label="Rodadas">
+                  <ToolButton
                     type="button"
-                    className="btn btn-xs join-item"
+                    variant="ghost" size="xs"
                     title="Remover a última rodada"
                     disabled={isPending || roundCount === 0}
                     onClick={() => run(() => setRoundCount(teamId, sessionId, roundCount - 1))}
                   >
                     <Minus size={12} />
-                  </button>
-                  <span className="btn btn-xs join-item pointer-events-none no-animation">
+                  </ToolButton>
+                  <span className={toolButton({ variant: "ghost", size: "xs", className: "pointer-events-none" })}>
                     {roundCount === 0 ? "Sem rodadas" : `${roundCount} ${roundCount === 1 ? "rodada" : "rodadas"}`}
                   </span>
-                  <button
+                  <ToolButton
                     type="button"
-                    className="btn btn-xs join-item"
+                    variant="ghost" size="xs"
                     title="Adicionar rodada"
                     disabled={isPending || roundCount >= 12}
                     onClick={() => run(() => setRoundCount(teamId, sessionId, roundCount + 1))}
                   >
                     <Plus size={12} />
-                  </button>
+                  </ToolButton>
                 </div>
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-primary btn-xs gap-1"
+                  variant="primary" size="xs" className="gap-1"
                   disabled={isPending || (!!rosterPublishedAt && !rosterDirty) || (assignments.length === 0 && !rosterPublishedAt)}
                   onClick={() =>
                     run(() => publishRoster(teamId, sessionId), {
@@ -148,7 +150,7 @@ export function RosterGrid({
                 >
                   {rosterPublishedAt && !rosterDirty ? <Check size={12} /> : <Send size={12} />}
                   {publishLabel}
-                </button>
+                </ToolButton>
               </>
             )}
           </div>
@@ -165,9 +167,8 @@ export function RosterGrid({
 
         {editable && (
           <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-base-content/60">
-            <input
-              type="checkbox"
-              className="checkbox checkbox-xs"
+            <ToolCheckbox
+              size="xs"
               checked={onlyPresent}
               onChange={(e) => setOnlyPresent(e.target.checked)}
             />
@@ -181,7 +182,7 @@ export function RosterGrid({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="table table-sm">
+            <ToolTable>
               <thead>
                 <tr>
                   <th className="min-w-36">Função</th>
@@ -203,7 +204,7 @@ export function RosterGrid({
                       <p className="flex items-center gap-1.5 text-sm font-medium">
                         {role.color && <span className="size-2 rounded-full" style={{ backgroundColor: role.color }} />}
                         {role.label}
-                        {role.archived && <span className="badge badge-ghost badge-xs">arquivada</span>}
+                        {role.archived && <ToolBadge tone="paper" className="h-4 px-1 text-[10px]">arquivada</ToolBadge>}
                       </p>
                       {role.maxPerSlot !== null && (
                         <p className="text-[11px] text-base-content/45">até {role.maxPerSlot} por vaga</p>
@@ -217,7 +218,7 @@ export function RosterGrid({
                         <td key={r ?? "all"}>
                           <div className="flex flex-wrap gap-1">
                             {items.map((a) => (
-                              <span key={a.id} className="badge badge-soft badge-primary gap-1 pr-1">
+                              <ToolBadge key={a.id} tone="primary" className="gap-1 pr-1">
                                 {firstName(memberById.get(a.userId)?.name ?? null)}
                                 {editable && (
                                   <button
@@ -230,11 +231,11 @@ export function RosterGrid({
                                     <X size={11} />
                                   </button>
                                 )}
-                              </span>
+                              </ToolBadge>
                             ))}
                             {editable && !role.archived && !full && options.length > 0 && (
-                              <select
-                                className="select select-ghost select-xs w-28 text-base-content/50"
+                              <ToolSelectBox
+                                className="h-7 border-transparent bg-transparent w-28 text-base-content/50"
                                 value=""
                                 disabled={isPending}
                                 aria-label={`Escalar em ${role.label}${r ? ` na rodada ${r}` : ""}`}
@@ -252,7 +253,7 @@ export function RosterGrid({
                                     {attendeeIds.has(m.userId) ? " ✓" : ""}
                                   </option>
                                 ))}
-                              </select>
+                              </ToolSelectBox>
                             )}
                             {!editable && items.length === 0 && <span className="text-xs text-base-content/30">—</span>}
                           </div>
@@ -262,7 +263,7 @@ export function RosterGrid({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ToolTable>
           </div>
         )}
       </div>

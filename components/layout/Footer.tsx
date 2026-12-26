@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@robostage/stageui/layout/Brand";
 import { communities } from "@/features/institutional/lib/community";
 import { ArrowUpRight, Bug, Heart, LayoutDashboard, LogIn, Mail, SwatchBook, UserPlus } from "lucide-react";
+import { ButtonLink, buttonClasses } from "@robostage/stageui/core/Button";
 
 /* ------------------------------------------------------------------ */
 /*  Conteúdo do rodapé — edite aqui, o layout se monta sozinho.        */
@@ -159,17 +160,12 @@ export function Footer() {
 
             {/* Conta */}
             <div className="mt-6 flex flex-wrap gap-2">
-              <Link
-                href="/sign-up"
-                className="btn btn-primary btn-sm rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none"
-              >
-                <UserPlus size={15} aria-hidden />
+              <ButtonLink href="/sign-up" size="sm" iconLeft={<UserPlus size={15} aria-hidden />}>
                 Criar conta grátis
-              </Link>
-              <Link href="/sign-in" className="btn btn-ghost btn-sm">
-                <LogIn size={15} aria-hidden />
+              </ButtonLink>
+              <ButtonLink href="/sign-in" tone="ghost" size="sm" iconLeft={<LogIn size={15} aria-hidden />}>
                 Entrar
-              </Link>
+              </ButtonLink>
             </div>
             <Link
               href="/dashboard"
@@ -188,7 +184,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${s.label} (abre em nova aba)`}
-                    className="btn btn-circle btn-ghost btn-sm text-base-content/60 hover:text-base-content"
+                    className={buttonClasses({ tone: "ghost", size: "sm", shape: "circle", className: "px-0 text-base-content/60 hover:text-base-content" })}
                   >
                     <i className={`fi ${s.icon} text-base`} aria-hidden />
                   </a>

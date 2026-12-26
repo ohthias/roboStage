@@ -2,11 +2,11 @@
 
 import { FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
 import { IconButton, Segmented, ToolButton, ToolSwitch } from "@robostage/stageui";
-import { cn } from "@robostage/stageui/lib";
 import type { BoardId, RawValue, SensorConfig } from "../types";
 import { defaultRange } from "../lib/boards";
 import { COLOR_SWATCH } from "../lib/classify";
 import { DEMO_PRESETS, surfaceValue, type DemoPresetId, type DemoState, type DemoSurface } from "../lib/demo";
+import { ToolRange } from "@/components/kit";
 
 type Props = {
   demo: DemoState;
@@ -68,7 +68,7 @@ export function DemoControls({ demo, sensors, board, onPatch, onManual, onResetR
       {showOffset && (
         <label className="flex items-center gap-3 text-[12px]">
           <span className="w-36 shrink-0 text-base-content/70">Deslocamento da linha</span>
-          <input type="range" min={-60} max={60} step={1} value={demo.lineOffset} onChange={(e) => onPatch({ lineOffset: Number(e.target.value) })} className="range range-xs range-primary flex-1" aria-label="Deslocamento lateral da linha" />
+          <ToolRange min={-60} max={60} step={1} value={demo.lineOffset} onChange={(e) => onPatch({ lineOffset: Number(e.target.value) })} className="flex-1" aria-label="Deslocamento lateral da linha" />
           <span className="w-14 text-right font-mono tabular-nums">{demo.lineOffset} mm</span>
         </label>
       )}
@@ -81,7 +81,7 @@ export function DemoControls({ demo, sensors, board, onPatch, onManual, onResetR
           <IconButton size="xs" label="Voltar ao início do percurso" icon={<RotateCcw />} onClick={onResetRoute} />
           <label className="flex flex-1 items-center gap-2">
             <span className="shrink-0 text-base-content/70">Velocidade</span>
-            <input type="range" min={20} max={400} step={10} value={demo.speed} onChange={(e) => onPatch({ speed: Number(e.target.value) })} className="range range-xs range-primary min-w-24 flex-1" aria-label="Velocidade do percurso" />
+            <ToolRange min={20} max={400} step={10} value={demo.speed} onChange={(e) => onPatch({ speed: Number(e.target.value) })} className="min-w-24 flex-1" aria-label="Velocidade do percurso" />
             <span className="w-16 text-right font-mono tabular-nums">{demo.speed} mm/s</span>
           </label>
         </div>
@@ -117,14 +117,13 @@ export function DemoControls({ demo, sensors, board, onPatch, onManual, onResetR
                   <p className="pt-1 text-[11px] text-base-content/55">Sensor RGB: use os botões de cor.</p>
                 ) : (
                   <div className="flex items-center gap-2 pt-1">
-                    <input
-                      type="range"
+                    <ToolRange
                       min={s.readingType === "digital" ? 0 : r.min}
                       max={s.readingType === "digital" ? 1 : r.max}
                       step={1}
                       value={numeric}
                       onChange={(e) => onManual(s.id, Number(e.target.value))}
-                      className={cn("range range-xs flex-1", "range-primary")}
+                      className="flex-1"
                       aria-label={`Valor simulado de ${s.name}`}
                     />
                     <span className="w-11 text-right font-mono text-[12px] tabular-nums">{numeric}</span>

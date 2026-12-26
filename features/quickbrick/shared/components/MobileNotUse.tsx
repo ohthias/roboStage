@@ -1,6 +1,7 @@
 import { MonitorSmartphone } from "lucide-react";
 import { Footer } from "@/components/layout/Footer";
 import { useRouter } from "next/navigation";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export default function CardMobileNotUse({ competitionName = " FIRST LEGO League Challenge" }: { competitionName?: string }) {
   const router = useRouter();
@@ -37,9 +38,9 @@ export default function CardMobileNotUse({ competitionName = " FIRST LEGO League
             <span className="text-xs text-base-content/60">
               Recomendado: notebook ou desktop
             </span>
-            <button className="btn btn-soft" onClick={() => router.back()}>
+            <ToolButton size="md" onClick={() => router.back()}>
               Voltar
-            </button>
+            </ToolButton>
           </div>
         </div>
       </div>

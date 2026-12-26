@@ -16,6 +16,8 @@ import { describeRecurrence, type CardRecurrence } from "../lib/recurrence";
 import { BoardFieldsDialog } from "./board-fields-dialog";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 import { CollaborationPanel } from "@/features/engrena/collaboration/components/collaboration-panel";
+import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolProgress, ToolSelectBox } from "@/components/kit";
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -79,20 +81,20 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="form-control">
             <span className="mb-1 text-xs text-base-content/60">Início</span>
-            <input
+            <ToolInput
               type="date"
-              className="input input-sm w-full"
+              className="w-full"
               defaultValue={data.startAt?.slice(0, 10) ?? ""}
               onBlur={(e) => e.target.value !== (data.startAt?.slice(0, 10) ?? "") && run(() => updateCardPlanning(boardId, cardId, { startAt: e.target.value || null }))}
             />
           </label>
           <label className="form-control">
             <span className="mb-1 text-xs text-base-content/60">Estimativa (horas)</span>
-            <input
+            <ToolInput
               type="number"
               min={0}
               step={0.5}
-              className="input input-sm w-full"
+              className="w-full"
               defaultValue={data.estimate ?? ""}
               placeholder="opcional"
               onBlur={(e) => {
@@ -105,8 +107,8 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
             <span className="mb-1 flex items-center gap-1 text-xs text-base-content/60">
               <Repeat size={11} /> Repetição
             </span>
-            <select
-              className="select select-sm w-full"
+            <ToolSelectBox
+              className="w-full"
               value={rec ? `${rec.every}:${rec.interval}` : ""}
               onChange={(e) => {
                 if (!e.target.value) return setRec(null);
@@ -120,7 +122,7 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
               <option value="week:2">A cada 2 semanas</option>
               <option value="month:1">Todo mês</option>
               {rec && !["day:1", "week:1", "week:2", "month:1"].includes(`${rec.every}:${rec.interval}`) && <option value={`${rec.every}:${rec.interval}`}>{describeRecurrence(rec)}</option>}
-            </select>
+            </ToolSelectBox>
           </label>
         </div>
         {rec && (
@@ -128,7 +130,7 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
             {describeRecurrence(rec)} · ao concluir, nasce o próximo card com o prazo avançado.
             <label className="flex items-center gap-1">
               até
-              <input type="date" className="input input-xs" defaultValue={rec.until ?? ""} onBlur={(e) => setRec({ ...rec, until: e.target.value || null })} aria-label="Repetir até" />
+              <ToolInput type="date" className="h-7 text-xs max-w-xs" defaultValue={rec.until ?? ""} onBlur={(e) => setRec({ ...rec, until: e.target.value || null })} aria-label="Repetir até" />
             </label>
           </p>
         )}
@@ -138,9 +140,9 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
         title="Campos personalizados"
         icon={<Settings2 />}
         action={
-          <button type="button" className="btn btn-ghost btn-xs" onClick={() => setFieldsOpen(true)}>
+          <ToolButton type="button" variant="ghost" size="xs" onClick={() => setFieldsOpen(true)}>
             {data.fieldDefs.length ? "Gerenciar" : "Criar campos"}
-          </button>
+          </ToolButton>
         }
       >
         {data.fieldDefs.length === 0 ? (
@@ -154,18 +156,18 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
                 <label key={f.id} className="form-control">
                   <span className="mb-1 text-xs text-base-content/60">{f.name}</span>
                   {f.type === "select" ? (
-                    <select className="select select-sm w-full" value={typeof value === "string" ? value : ""} onChange={(e) => save(e.target.value || null)}>
+                    <ToolSelectBox className="w-full" value={typeof value === "string" ? value : ""} onChange={(e) => save(e.target.value || null)}>
                       <option value="">—</option>
                       {f.options?.map((o) => (
                         <option key={o} value={o}>
                           {o}
                         </option>
                       ))}
-                    </select>
+                    </ToolSelectBox>
                   ) : (
-                    <input
+                    <ToolInput
                       type={f.type === "number" ? "number" : f.type === "date" ? "date" : "text"}
-                      className="input input-sm w-full"
+                      className="w-full"
                       defaultValue={value === undefined || value === null ? "" : String(value)}
                       onBlur={(e) => e.target.value !== (value === undefined || value === null ? "" : String(value)) && save(e.target.value || null)}
                     />
@@ -178,15 +180,13 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
       </Section>
 
       <Section title={`Subtarefas${data.subtasks.length ? ` · ${done}/${data.subtasks.length}` : ""}`} icon={<ListChecks />}>
-        {data.subtasks.length > 0 && <progress className="progress progress-success h-1" value={done} max={data.subtasks.length} aria-label="Subtarefas concluídas" />}
+        {data.subtasks.length > 0 && <ToolProgress tone="success" className="h-1" value={done} max={data.subtasks.length} aria-label="Subtarefas concluídas" />}
         <ul className="space-y-0.5">
           {data.subtasks.map((s) => (
             <li key={s.id} className="group flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-base-200/60">
-              <input type="checkbox" className="checkbox checkbox-xs checkbox-success" checked={s.done} disabled={pending} onChange={() => run(() => toggleSubtask(boardId, cardId, s.id, !s.done))} aria-label={s.title} />
+              <ToolCheckbox size="xs" tone="success" checked={s.done} disabled={pending} onChange={() => run(() => toggleSubtask(boardId, cardId, s.id, !s.done))} aria-label={s.title} />
               <span className={`flex-1 text-sm ${s.done ? "text-base-content/45 line-through" : ""}`}>{s.title}</span>
-              <button type="button" className="btn btn-ghost btn-xs btn-square opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => run(() => deleteSubtask(boardId, cardId, s.id))} aria-label={`Remover ${s.title}`}>
-                <X size={12} />
-              </button>
+              <IconButton label={`Remover ${s.title}`} icon={<X size={12} />} size="xs" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" type="button" onClick={() => run(() => deleteSubtask(boardId, cardId, s.id))} />
             </li>
           ))}
         </ul>
@@ -197,10 +197,10 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
             if (newSub.trim()) run(() => addSubtask(boardId, cardId, newSub), () => setNewSub(""));
           }}
         >
-          <input className="input input-sm flex-1" value={newSub} maxLength={200} onChange={(e) => setNewSub(e.target.value)} placeholder="Nova subtarefa" aria-label="Nova subtarefa" />
-          <button type="submit" className="btn btn-sm btn-ghost border border-base-300" disabled={!newSub.trim() || pending} aria-label="Adicionar subtarefa">
+          <ToolInput className="flex-1" value={newSub} maxLength={200} onChange={(e) => setNewSub(e.target.value)} placeholder="Nova subtarefa" aria-label="Nova subtarefa" />
+          <ToolButton type="submit" disabled={!newSub.trim() || pending} aria-label="Adicionar subtarefa">
             <Plus size={14} />
-          </button>
+          </ToolButton>
         </form>
       </Section>
 
@@ -210,18 +210,16 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
           <ul className="space-y-1">
             {data.dependsOn.map((d) => (
               <li key={d.linkId} className="flex items-center gap-2 text-sm">
-                <span className={`badge badge-xs ${d.done ? "badge-success" : "badge-warning"}`}>{d.done ? "pronto" : "bloqueia"}</span>
+                <ToolBadge tone={d.done ? "success" : "warning"} className="h-4 px-1 text-[10px]">{d.done ? "pronto" : "bloqueia"}</ToolBadge>
                 <span className="flex-1 truncate">Depende de “{d.title}”</span>
-                <button type="button" className="btn btn-ghost btn-xs btn-square" onClick={() => run(() => removeDependency(boardId, cardId, d.linkId))} aria-label={`Remover dependência de ${d.title}`}>
-                  <Trash2 size={12} />
-                </button>
+                <IconButton label={`Remover dependência de ${d.title}`} icon={<Trash2 size={12} />} size="xs" type="button" onClick={() => run(() => removeDependency(boardId, cardId, d.linkId))} />
               </li>
             ))}
           </ul>
         )}
         {data.blocks.length > 0 && <p className="text-xs text-base-content/55">É pré-requisito de: {data.blocks.map((b) => `“${b.title}”`).join(", ")}</p>}
         <div className="flex gap-2">
-          <select className="select select-sm flex-1" value={dep} onChange={(e) => setDep(e.target.value)} aria-label="Depende de">
+          <ToolSelectBox className="flex-1" value={dep} onChange={(e) => setDep(e.target.value)} aria-label="Depende de">
             <option value="">Depende de…</option>
             {data.candidates
               .filter((c) => !depIds.has(c.id))
@@ -230,10 +228,10 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
                   {c.title}
                 </option>
               ))}
-          </select>
-          <button type="button" className="btn btn-sm btn-ghost border border-base-300" disabled={!dep || pending} onClick={() => run(() => addDependency(boardId, cardId, dep), () => setDep(""))} aria-label="Adicionar dependência">
+          </ToolSelectBox>
+          <ToolButton type="button" disabled={!dep || pending} onClick={() => run(() => addDependency(boardId, cardId, dep), () => setDep(""))} aria-label="Adicionar dependência">
             <Link2 size={14} />
-          </button>
+          </ToolButton>
         </div>
       </Section>
 
@@ -244,9 +242,9 @@ export function CardWorkPanel({ boardId, cardId, onChanged }: { boardId: string;
         title="Histórico"
         icon={<History />}
         action={
-          <button type="button" className="btn btn-ghost btn-xs" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory}>
+          <ToolButton type="button" variant="ghost" size="xs" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory}>
             {showHistory ? "Ocultar" : `Ver (${data.history.length})`}
-          </button>
+          </ToolButton>
         }
       >
         {showHistory && (

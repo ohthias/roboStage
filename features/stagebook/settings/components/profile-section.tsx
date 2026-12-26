@@ -6,6 +6,7 @@ import { useUser } from "@clerk/nextjs";
 import { useToast } from "@/components/providers/ToastContext";
 import { FieldRow, SettingsGroup } from "./settings-card";
 import { clerkErrorMessage } from "../lib/clerk-errors";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const USERNAME_RE = /^[a-zA-Z0-9_-]{4,64}$/;
@@ -65,14 +66,14 @@ function PhotoRow() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-outline btn-sm gap-2" onClick={() => inputRef.current?.click()} disabled={busy}>
+          <ToolButton type="button" className="gap-2" onClick={() => inputRef.current?.click()} disabled={busy}>
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
             Alterar foto
-          </button>
+          </ToolButton>
           {user.hasImage && (
-            <button type="button" className="btn btn-ghost btn-sm gap-2 text-error" onClick={() => void setImage(null)} disabled={busy}>
+            <ToolButton type="button" variant="ghost" className="gap-2 text-error" onClick={() => void setImage(null)} disabled={busy}>
               <Trash2 size={14} /> Remover
-            </button>
+            </ToolButton>
           )}
         </div>
         <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={pick} />
@@ -122,22 +123,22 @@ function NameRow() {
           void save();
         }}
       >
-        <label className="fieldset py-0">
-          <span className="fieldset-legend pt-0">Nome</span>
-          <input className="input w-full" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={60} autoComplete="given-name" />
+        <label className="flex min-w-0 flex-col py-0">
+          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60 pt-0">Nome</span>
+          <ToolInput className="h-9 text-sm w-full" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={60} autoComplete="given-name" />
         </label>
-        <label className="fieldset py-0">
-          <span className="fieldset-legend pt-0">Sobrenome</span>
-          <input className="input w-full" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={60} autoComplete="family-name" />
+        <label className="flex min-w-0 flex-col py-0">
+          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60 pt-0">Sobrenome</span>
+          <ToolInput className="h-9 text-sm w-full" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={60} autoComplete="family-name" />
         </label>
         <div className="flex items-center justify-between gap-3 sm:col-span-2">
           <p className="min-h-4 text-xs text-error" role="alert">
             {error}
           </p>
-          <button type="submit" className="btn btn-primary btn-sm" disabled={!dirty || saving}>
+          <ToolButton type="submit" variant="primary" disabled={!dirty || saving}>
             {saving && <Loader2 size={14} className="animate-spin" />}
             Salvar
-          </button>
+          </ToolButton>
         </div>
       </form>
     </FieldRow>
@@ -183,25 +184,14 @@ function UsernameRow() {
           void save();
         }}
       >
-        <label className={`input w-full ${invalid ? "input-error" : ""}`}>
-          <AtSign size={15} className="opacity-50" />
-          <input
-            className="grow"
-            value={username}
-            onChange={(e) => {
+        <ToolInput icon={<AtSign size={15} className="opacity-50" />} className="h-9 text-sm border-error w-full" value={username} onChange={(e) => {
               setUsername(e.target.value);
               setError(null);
-            }}
-            maxLength={65}
-            autoComplete="username"
-            placeholder="sua_equipe"
-            aria-invalid={invalid}
-          />
-        </label>
-        <button type="submit" className="btn btn-primary btn-sm sm:mt-1" disabled={!dirty || invalid || saving}>
+            }} maxLength={65} autoComplete="username" placeholder="sua_equipe" aria-invalid={invalid} />
+        <ToolButton type="submit" variant="primary" className="sm:mt-1" disabled={!dirty || invalid || saving}>
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salvar
-        </button>
+        </ToolButton>
       </form>
       <p className="mt-1.5 min-h-4 text-xs text-error" role="alert">
         {invalid ? "Use de 4 a 64 caracteres: letras, números, “_” e “-”." : error}

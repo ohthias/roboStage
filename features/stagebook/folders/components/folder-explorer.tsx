@@ -38,6 +38,7 @@ import { PAGE_SIZE, type Crumb, type EntryKind, type ExplorerEntry } from "../li
 import { useStoredView } from "../lib/use-stored-view";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox } from "@/components/kit";
 
 type TypeFilter = "all" | Exclude<EntryKind, "folder">;
 type SortKey = "name" | "updated";
@@ -364,9 +365,8 @@ export function FolderExplorer({
               </p>
               {availableTags.map((tag) => (
                 <label key={tag.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 hover:bg-base-200/60">
-                  <input
-                    type="checkbox"
-                    className="checkbox checkbox-primary checkbox-xs"
+                  <ToolCheckbox
+                    size="xs"
                     checked={selectedTags.includes(tag.id)}
                     onChange={() => toggleTag(tag.id)}
                   />

@@ -31,6 +31,9 @@ import {
   type LeagueSelectionInput,
   type PersonaValue,
 } from "../actions";
+import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { Button } from "@robostage/stageui/core/Button";
+import { Input } from "@robostage/stageui/core/Form";
 
 /* ============================================================ DADOS */
 
@@ -100,9 +103,6 @@ export type OnboardingInitial = {
 
 const cardShell =
   "relative rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100";
-const primaryBtn =
-  "btn btn-primary rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none shadow-[4px_4px_0_0_var(--color-base-content)] transition-all hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-base-content)] disabled:shadow-none disabled:translate-y-0";
-
 /* ============================================================ COMPONENTE */
 
 export function OnboardingForm({
@@ -308,7 +308,7 @@ export function OnboardingForm({
                 <div className="mt-4 flex items-center gap-4">
                   <Avatar url={initial.avatarUrl} name={name} />
                   <div className="min-w-0 flex-1">
-                    <input
+                    <Input
                       id="onboarding-name"
                       type="text"
                       autoComplete="name"
@@ -319,7 +319,7 @@ export function OnboardingForm({
                         setError(null);
                       }}
                       placeholder="Seu nome"
-                      className="input input-bordered input-lg w-full rounded-tl-xl rounded-br-xl"
+                      className="h-12 w-full text-lg"
                       aria-label="Seu nome"
                     />
                     {initial.email && (
@@ -468,13 +468,9 @@ export function OnboardingForm({
                                   : "Acompanhando"}
                               </p>
                             </div>
-                            <span
-                              className={`badge badge-sm ${
-                                state.relationType === "participante" ? "badge-primary" : "badge-ghost"
-                              }`}
-                            >
+                            <ToolBadge tone={state.relationType === "participante" ? "primary" : "paper"}>
                               {state.relationType === "participante" ? "Participo" : "Acompanho"}
-                            </span>
+                            </ToolBadge>
                           </li>
                         ))}
                       </ul>
@@ -510,35 +506,23 @@ export function OnboardingForm({
 
           <div className="flex shrink-0 items-center gap-2">
             {step > 0 && (
-              <button
-                type="button"
-                className="btn btn-ghost"
+              <Button
+                tone="ghost"
+                iconLeft={<ArrowLeft className="size-4" />}
                 onClick={() => goTo((step - 1) as Step)}
                 disabled={isPending}
               >
-                <ArrowLeft className="size-4" />
                 Voltar
-              </button>
+              </Button>
             )}
             {step < 2 ? (
-              <button type="button" className={primaryBtn} onClick={() => goTo((step + 1) as Step)}>
+              <Button onClick={() => goTo((step + 1) as Step)} iconRight={<ArrowRight className="size-4" />}>
                 Continuar
-                <ArrowRight className="size-4" />
-              </button>
+              </Button>
             ) : (
-              <button type="button" className={primaryBtn} onClick={handleSubmit} disabled={isPending}>
-                {isPending ? (
-                  <>
-                    <span className="loading loading-spinner loading-sm" />
-                    Preparando o palco…
-                  </>
-                ) : (
-                  <>
-                    Entrar no RoboStage
-                    <ArrowRight className="size-4" />
-                  </>
-                )}
-              </button>
+              <Button onClick={handleSubmit} loading={isPending} iconRight={isPending ? undefined : <ArrowRight className="size-4" />}>
+                {isPending ? "Preparando o palco…" : "Entrar no RoboStage"}
+              </Button>
             )}
           </div>
         </div>
@@ -686,22 +670,17 @@ function LeagueCard({
           {options.map((o) => {
             const on = state?.relationType === o.relation;
             return (
-              <button
+              <Button
                 key={o.relation}
-                type="button"
+                size="sm"
+                flat
+                tone={!on ? "outline" : o.relation === "participante" ? "primary" : "ink"}
                 aria-pressed={on}
                 onClick={() => onToggle(o.relation)}
-                className={`btn btn-sm rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none ${
-                  on
-                    ? o.relation === "participante"
-                      ? "btn-primary"
-                      : "btn-neutral"
-                    : "btn-outline border-base-300"
-                }`}
               >
                 {o.icon}
                 {o.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -710,7 +689,7 @@ function LeagueCard({
           <div className="mt-4 space-y-3 border-t border-dashed border-base-300 pt-4">
             <label className="block">
               <RequiredLabel text="EQUIPE" />
-              <input
+              <ToolInput
                 type="text"
                 required
                 maxLength={80}
@@ -718,13 +697,13 @@ function LeagueCard({
                 onChange={(e) => onField("teamName", e.target.value)}
                 placeholder="Nome ou número da equipe"
                 aria-invalid={teamMissing}
-                className={`input input-bordered input-sm mt-1 w-full ${teamMissing ? "input-error" : ""}`}
+                className={teamMissing ? "mt-1 border-error" : "mt-1"}
               />
               {teamMissing && <FieldError text="Informe a equipe." />}
             </label>
             <label className="block">
               <RequiredLabel text="TEMPORADA" />
-              <input
+              <ToolInput
                 type="text"
                 required
                 maxLength={40}
@@ -733,7 +712,7 @@ function LeagueCard({
                 value={state.season}
                 onChange={(e) => onField("season", e.target.value)}
                 placeholder={brand.seasons[0] ?? "ex.: 2026"}
-                className={`input input-bordered input-sm mt-1 w-full ${seasonMissing ? "input-error" : ""}`}
+                className={seasonMissing ? "mt-1 border-error" : "mt-1"}
               />
               {seasonMissing && <FieldError text="Informe a temporada." />}
               {brand.seasons.length > 0 && (
@@ -813,10 +792,9 @@ function SummaryRow({
         <span className="font-mono text-[10px] font-bold tracking-[0.15em] text-base-content/45">
           {label.toUpperCase()}
         </span>
-        <button type="button" onClick={onEdit} className="btn btn-ghost btn-xs gap-1 text-base-content/55">
-          <Pencil className="size-3" />
+        <ToolButton variant="ghost" size="xs" icon={<Pencil />} onClick={onEdit}>
           Editar
-        </button>
+        </ToolButton>
       </div>
       <div className="mt-0.5">{children}</div>
     </div>

@@ -19,6 +19,7 @@ import type {
   TableRowValue,
 } from "@/features/quickdoc/types";
 import { emptyRow, isFieldEmpty, newId } from "@/features/quickdoc/lib/values";
+import { ToolCheckbox } from "@/components/kit";
 
 type OnChange = (fieldId: string, value: FieldValue) => void;
 
@@ -67,10 +68,8 @@ function ChecklistInput({ field, value, onChange, inputId }: { field: ChecklistF
       <ul className={cn("grid gap-x-4 gap-y-0.5", (field.columns ?? 1) === 2 && "@md:grid-cols-2")}>
         {value.map((item) => (
           <li key={item.id} className="flex min-h-9 items-center gap-2 rounded-md px-1 hover:bg-base-content/[0.04]">
-            <input
+            <ToolCheckbox
               id={`${inputId}-${item.id}`}
-              type="checkbox"
-              className="checkbox checkbox-sm checkbox-primary rounded-[4px]"
               checked={item.checked}
               onChange={(e) => set(item.id, { checked: e.target.checked })}
               aria-label={item.custom ? item.label || "Item sem nome" : undefined}
@@ -141,7 +140,7 @@ function TableInput({ field, value, onChange, labelId }: { field: TableField; va
                   </label>
                   {c.type === "check" ? (
                     <span className="flex h-8 items-center">
-                      <input id={id} type="checkbox" className="checkbox checkbox-sm checkbox-primary rounded-[4px]" checked={v === true} onChange={(e) => setCell(row.id, c.id, e.target.checked)} />
+                      <ToolCheckbox id={id} checked={v === true} onChange={(e) => setCell(row.id, c.id, e.target.checked)} />
                     </span>
                   ) : (
                     <ToolInput

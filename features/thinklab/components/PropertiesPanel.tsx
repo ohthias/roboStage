@@ -17,6 +17,8 @@ import {
 import { CanvasElement, FillStyle, FontFamily, FontSize, StrokeStyle, TextAlign } from '@/features/thinklab/types';
 import { FieldLabel, PanelSection, Segmented, SuffixInput, cn } from './editor-ui';
 import { ELEMENT_TYPE_LABELS, elementDisplayName } from './LayersPanel';
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { ToolToggle } from "@/components/kit";
 
 export interface DefaultStyles {
   strokeColor: string;
@@ -202,7 +204,7 @@ export function PropertiesPanel({
         <h2 className="text-[15px] font-medium truncate" title={title}>
           {title}
         </h2>
-        <span className="badge badge-sm bg-base-200 border-transparent text-base-content/70 shrink-0">{badge}</span>
+        <ToolBadge className="bg-base-200 border-transparent text-base-content/70 shrink-0">{badge}</ToolBadge>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -368,9 +370,7 @@ export function PropertiesPanel({
           <PanelSection
             title="Cantos arredondados"
             action={
-              <input
-                type="checkbox"
-                className="toggle toggle-primary toggle-xs"
+              <ToolToggle
                 checked={roundness}
                 onChange={(e) => onChangeStyle('roundness', e.target.checked)}
                 aria-label="Cantos arredondados"

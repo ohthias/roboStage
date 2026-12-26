@@ -20,6 +20,7 @@ import {
 } from "../lib/diagnostics";
 import { BUTTON_INPUTS, buttonOf, inputDef, isStandard, stickOf } from "../lib/layout";
 import { StickPad, TriggerBar } from "./Readouts";
+import { ToolRange } from "@/components/kit";
 
 type Session = {
   tested: Set<number>;
@@ -166,7 +167,7 @@ export default function DiagnoseView({
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <label className="flex flex-1 items-center gap-3 text-[13px]">
                 <span className="shrink-0 font-semibold">Deadzone virtual</span>
-                <input type="range" min={0} max={0.3} step={0.01} value={deadzone} onChange={(e) => onDeadzone(Number(e.target.value))} className="range range-xs range-primary min-w-32 flex-1" aria-label="Deadzone virtual" />
+                <ToolRange min={0} max={0.3} step={0.01} value={deadzone} onChange={(e) => onDeadzone(Number(e.target.value))} className="min-w-32 flex-1" aria-label="Deadzone virtual" />
                 <span className="w-10 text-right font-mono tabular-nums">{Math.round(deadzone * 100)}%</span>
               </label>
               <ToolButton size="sm" icon={<Timer />} onClick={measureRest} disabled={measuring}>

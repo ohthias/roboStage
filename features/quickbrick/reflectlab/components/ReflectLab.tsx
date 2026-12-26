@@ -24,6 +24,7 @@ import { SensorCard } from "./SensorCard";
 import { SensorConfiguration } from "./SensorConfiguration";
 import { SerialConnectionPanel, type LinkHealth } from "./SerialConnectionPanel";
 import { SurfacesPanel } from "./SurfacesPanel";
+import { ToolSpinner } from "@/components/kit";
 
 const LiveReadingsChart = dynamic(() => import("./LiveReadingsChart"), {
   ssr: false,
@@ -39,7 +40,7 @@ export default function ReflectLab() {
     return (
       <div className="grid h-[480px] place-items-center rounded-xl border border-base-300 bg-base-100 text-[13px] text-base-content/55">
         <span className="flex items-center gap-2">
-          <span className="loading loading-spinner loading-sm" /> Carregando o ReflectLab…
+          <ToolSpinner /> Carregando o ReflectLab…
         </span>
       </div>
     );

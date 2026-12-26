@@ -36,6 +36,7 @@ import {
 } from "../nodes/callout-node";
 import { $getListMarker, markerToCss } from "../list-markers";
 import { Info, SquareCheckBig, TriangleAlert } from "lucide-react";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 type CalloutMenu = { key: string; top: number; left: number; variant: CalloutVariant };
 
@@ -365,14 +366,14 @@ function CalloutPopover({ state }: { state: RichBlocksState }) {
           if (seg) updateCallout((n) => n.setEmoji(seg));
         }}
       >
-        <input
-          className="input input-xs input-bordered flex-1"
+        <ToolInput
+          className="h-7 text-xs flex-1"
           placeholder="Colar outro emoji…"
           value={customEmoji}
           onChange={(e) => setCustomEmoji(e.target.value)}
           aria-label="Emoji personalizado"
         />
-        <button type="submit" className="btn btn-xs">OK</button>
+        <ToolButton type="submit" size="xs">OK</ToolButton>
       </form>
       <button
         type="button"

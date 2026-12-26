@@ -31,6 +31,7 @@ import {
   type NavGroup,
   type NavItem,
 } from "@/features/leagues/shared/lib/nav-model";
+import { IconButton } from "@robostage/stageui/tool/Tool";
 
 /*
   Navbar do site, na Stage UI.
@@ -114,15 +115,13 @@ export function Navbar() {
         <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">
           {/* Marca + contexto */}
           <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
-            <button
-              type="button"
+            <IconButton
+              label="Abrir menu principal"
+              icon={<Menu className="size-5!" />}
               onClick={() => setDrawerOpenAt(pathname)}
-              aria-label="Abrir menu principal"
               aria-expanded={drawerOpen}
-              className="btn btn-square btn-ghost btn-sm lg:hidden"
-            >
-              <Menu size={20} />
-            </button>
+              className="lg:hidden"
+            />
 
             <Logo logoSize="lg" redirectIndex />
 

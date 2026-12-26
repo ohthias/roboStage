@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Eraser, Loader2, Trash2 } from "lucide-react";
+import { Eraser, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { Modal } from "@/features/stagebook/components/modal";
 import { clearPersonalData, deleteMyAccount } from "@/features/stagebook/actions/account";
 import { CLEANUP_CATEGORIES, CLEANUP_META, type CleanupCategory } from "@/features/stagebook/lib/cleanup-categories";
 import { SettingRow, SettingsCard } from "./settings-card";
+import { ToolActions, ToolCheckbox } from "@/components/kit";
+import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 export function DataSection({
   counts,
@@ -85,9 +87,8 @@ export function DataSection({
                     selected.includes(category) ? "border-error/50 bg-error/5" : "border-base-300 hover:border-base-content/30"
                   } ${counts[category] === 0 ? "opacity-60" : ""}`}
                 >
-                  <input
-                    type="checkbox"
-                    className="checkbox checkbox-error checkbox-sm mt-0.5"
+                  <ToolCheckbox
+                    tone="error" className="mt-0.5"
                     checked={selected.includes(category)}
                     onChange={() => toggle(category)}
                     disabled={counts[category] === 0}
@@ -95,7 +96,7 @@ export function DataSection({
                   <span className="min-w-0">
                     <span className="flex items-center gap-2 text-sm font-medium">
                       {CLEANUP_META[category].label}
-                      <span className="badge badge-ghost badge-sm">{counts[category]}</span>
+                      <ToolBadge tone="paper">{counts[category]}</ToolBadge>
                     </span>
                     <span className="mt-0.5 block text-xs text-base-content/50">{CLEANUP_META[category].description}</span>
                   </span>
@@ -110,14 +111,14 @@ export function DataSection({
                 ? "Selecione o que deseja apagar."
                 : `${selectedTotal} ${selectedTotal === 1 ? "item será apagado" : "itens serão apagados"}.`}
             </p>
-            <button
+            <ToolButton
               type="button"
-              className="btn btn-error btn-outline btn-sm gap-2"
+              variant="danger" className="gap-2"
               disabled={selected.length === 0}
               onClick={() => setCleanOpen(true)}
             >
               <Eraser size={14} /> Limpar selecionados
-            </button>
+            </ToolButton>
           </div>
         </div>
       </SettingsCard>
@@ -127,9 +128,9 @@ export function DataSection({
           title="Excluir conta"
           description="Remove sua conta e todos os dados pessoais. Equipes em que você é o único membro são excluídas junto. Não pode ser desfeito."
         >
-          <button type="button" className="btn btn-error btn-outline btn-sm gap-2" onClick={() => setDeleteOpen(true)}>
+          <ToolButton type="button" variant="danger" className="gap-2" onClick={() => setDeleteOpen(true)}>
             <Trash2 size={14} /> Excluir conta
-          </button>
+          </ToolButton>
         </SettingRow>
       </SettingsCard>
 
@@ -138,12 +139,12 @@ export function DataSection({
           Serão apagados <strong>{selectedTotal}</strong> {selectedTotal === 1 ? "item" : "itens"} de:{" "}
           {selected.map((c) => CLEANUP_META[c].label).join(", ")}. Não pode ser desfeito.
         </p>
-        <label className="fieldset mt-4">
-          <span className="fieldset-legend">
+        <label className="flex min-w-0 flex-col mt-4">
+          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
             Digite <span className="font-mono text-error">limpar</span> para confirmar
           </span>
-          <input
-            className="input w-full"
+          <ToolInput
+            className="h-9 text-sm w-full"
             value={cleanConfirm}
             onChange={(e) => setCleanConfirm(e.target.value)}
             placeholder="limpar"
@@ -151,30 +152,30 @@ export function DataSection({
           />
         </label>
         {cleanError && (
-          <div role="alert" className="alert alert-error alert-soft mt-3 py-2 text-sm">
+          <InlineAlert type="error" className="mt-3">
             {cleanError}
-          </div>
+          </InlineAlert>
         )}
-        <div className="modal-action">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={closeClean} disabled={isPending}>
+        <ToolActions>
+          <ToolButton type="button" variant="ghost" onClick={closeClean} disabled={isPending}>
             Cancelar
-          </button>
-          <button
+          </ToolButton>
+          <ToolButton
             type="button"
-            className="btn btn-error btn-sm"
+            variant="danger"
             disabled={isPending || cleanConfirm.trim().toLowerCase() !== "limpar"}
             onClick={runClean}
           >
             {isPending && <Loader2 size={14} className="animate-spin" />}
             Apagar dados
-          </button>
-        </div>
+          </ToolButton>
+        </ToolActions>
       </Modal>
 
       <Modal open={deleteOpen} onClose={isPending ? () => {} : () => setDeleteOpen(false)} title="Excluir sua conta" size="sm">
         {blockers.length > 0 ? (
-          <div role="alert" className="alert alert-warning alert-soft text-sm">
-            <AlertTriangle size={18} />
+          <InlineAlert type="warning">
+            
             <div>
               <p className="font-medium">Você ainda é técnico de equipes com outros membros:</p>
               <ul className="mt-1 list-inside list-disc">
@@ -186,18 +187,18 @@ export function DataSection({
               </ul>
               <p className="mt-1">Passe o cargo de técnico para outra pessoa ou exclua a equipe antes.</p>
             </div>
-          </div>
+          </InlineAlert>
         ) : (
           <>
             <p className="text-sm text-base-content/70">
               Sua conta e todos os dados pessoais serão removidos permanentemente.
             </p>
-            <label className="fieldset mt-4">
-              <span className="fieldset-legend">
+            <label className="flex min-w-0 flex-col mt-4">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
                 Digite <span className="font-mono text-error">excluir</span> para confirmar
               </span>
-              <input
-                className="input w-full"
+              <ToolInput
+                className="h-9 text-sm w-full"
                 value={deleteConfirm}
                 onChange={(e) => setDeleteConfirm(e.target.value)}
                 placeholder="excluir"
@@ -207,24 +208,24 @@ export function DataSection({
           </>
         )}
         {deleteError && (
-          <div role="alert" className="alert alert-error alert-soft mt-3 py-2 text-sm">
+          <InlineAlert type="error" className="mt-3">
             {deleteError}
-          </div>
+          </InlineAlert>
         )}
-        <div className="modal-action">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleteOpen(false)} disabled={isPending}>
+        <ToolActions>
+          <ToolButton type="button" variant="ghost" onClick={() => setDeleteOpen(false)} disabled={isPending}>
             Cancelar
-          </button>
-          <button
+          </ToolButton>
+          <ToolButton
             type="button"
-            className="btn btn-error btn-sm"
+            variant="danger"
             disabled={isPending || blockers.length > 0 || deleteConfirm.trim().toLowerCase() !== "excluir"}
             onClick={runDelete}
           >
             {isPending && <Loader2 size={14} className="animate-spin" />}
             Excluir permanentemente
-          </button>
-        </div>
+          </ToolButton>
+        </ToolActions>
       </Modal>
     </div>
   );

@@ -7,6 +7,7 @@ import { NOTIFICATION_TYPES } from "@/features/engrena/collaboration/lib/notific
 import { NotificationList, NotificationPrefs } from "@/features/engrena/collaboration/components/notification-center";
 import { EmptyHint, ItemRow, Widget, relativeDay } from "@/features/engrena/shared/components/ui";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
+import { toolButton } from "@/components/kit";
 
 export const metadata = { title: "Notificações · Engrena" };
 
@@ -36,13 +37,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
               { id: "", label: "Não lidas" },
               { id: "todas", label: "Todas" },
             ].map((f) => (
-              <Link key={f.id} role="tab" aria-selected={(sp.filtro ?? "") === f.id} href={`/dashboard/engrena/notificacoes${f.id ? `?filtro=${f.id}` : ""}${type ? `${f.id ? "&" : "?"}tipo=${type}` : ""}`} className={`btn btn-sm ${(sp.filtro ?? "") === f.id ? "btn-neutral" : "btn-ghost border border-base-300"}`}>
+              <Link key={f.id} role="tab" aria-selected={(sp.filtro ?? "") === f.id} href={`/dashboard/engrena/notificacoes${f.id ? `?filtro=${f.id}` : ""}${type ? `${f.id ? "&" : "?"}tipo=${type}` : ""}`} className={toolButton({ variant: (sp.filtro ?? "") === f.id ? "primary" : "outline" })}>
                 {f.label}
               </Link>
             ))}
             <span className="mx-1 h-5 w-px bg-base-300" aria-hidden="true" />
             {NOTIFICATION_TYPES.map((t) => (
-              <Link key={t.id} href={`/dashboard/engrena/notificacoes?${unreadOnly ? "" : "filtro=todas&"}${type === t.id ? "" : `tipo=${t.id}`}`} className={`btn btn-xs ${type === t.id ? "btn-neutral" : "btn-ghost text-base-content/60"}`}>
+              <Link key={t.id} href={`/dashboard/engrena/notificacoes?${unreadOnly ? "" : "filtro=todas&"}${type === t.id ? "" : `tipo=${t.id}`}`} className={toolButton({ variant: type === t.id ? "primary" : "ghost", size: "xs", className: type === t.id ? "" : "text-base-content/60" })}>
                 {t.label}
               </Link>
             ))}

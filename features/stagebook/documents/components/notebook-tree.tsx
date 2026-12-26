@@ -38,6 +38,9 @@ import { IntentLink } from "./intent-link";
 import { openExportPages } from "./export-pages-dialog";
 
 import { unwrapAction } from "@/lib/action-result";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { toolButton, toolMenuPanel } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 export type { TreeNode };
 
 type DraggedItem = { type: "folder" | "document"; id: string };
@@ -272,23 +275,16 @@ export function NotebookTree({ tree, trashCount = 0 }: { tree: TreeNode[]; trash
           <Home size={15} strokeWidth={1.8} className="shrink-0 opacity-70" />
           Início
         </Link>
-        <button
+        <ToolButton
           type="button"
-          className="btn btn-ghost btn-sm btn-square hidden text-base-content/45 hover:text-base-content lg:inline-flex"
+          variant="ghost" className="size-8 px-0 hidden text-base-content/45 hover:text-base-content lg:inline-flex"
           title="Recolher menu (Ctrl+\)"
           aria-label="Recolher menu"
           onClick={toggleCollapsed}
         >
           <PanelLeftClose size={15} strokeWidth={1.8} />
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm btn-square text-base-content/45 hover:text-base-content lg:hidden"
-          aria-label="Fechar"
-          onClick={() => setMobileOpen(false)}
-        >
-          <X size={15} strokeWidth={1.8} />
-        </button>
+        </ToolButton>
+        <IconButton label="Fechar" icon={<X size={15} strokeWidth={1.8} />} className="text-base-content/45 hover:text-base-content lg:hidden" type="button" onClick={() => setMobileOpen(false)} />
       </div>
 
       <div
@@ -307,26 +303,8 @@ export function NotebookTree({ tree, trashCount = 0 }: { tree: TreeNode[]; trash
       >
         <span className="text-xs font-medium text-base-content/45">Páginas</span>
         <div className="flex items-center gap-0.5 transition-opacity lg:opacity-0 lg:group-hover/section:opacity-100 lg:group-focus-within/section:opacity-100">
-          <button
-            type="button"
-            className="tooltip tooltip-bottom btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-base-content"
-            data-tip="Nova pasta"
-            aria-label="Nova pasta"
-            onClick={handleNewFolder}
-            disabled={isPending}
-          >
-            <FolderPlus size={14} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className="tooltip tooltip-bottom btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-base-content"
-            data-tip="Nova página"
-            aria-label="Nova página"
-            onClick={handleNewDocument}
-            disabled={isPending}
-          >
-            <Plus size={15} strokeWidth={1.8} />
-          </button>
+          <IconButton label="Nova pasta" icon={<FolderPlus size={14} strokeWidth={1.8} />} size="xs" className="tooltip tooltip-bottom text-base-content/50 hover:text-base-content" type="button" data-tip="Nova pasta" onClick={handleNewFolder} disabled={isPending} />
+          <IconButton label="Nova página" icon={<Plus size={15} strokeWidth={1.8} />} size="xs" className="tooltip tooltip-bottom text-base-content/50 hover:text-base-content" type="button" data-tip="Nova página" onClick={handleNewDocument} disabled={isPending} />
         </div>
       </div>
 
@@ -335,13 +313,13 @@ export function NotebookTree({ tree, trashCount = 0 }: { tree: TreeNode[]; trash
           <div className="px-3 py-8 text-center">
             <FileText size={22} className="mx-auto mb-2 text-base-content/20" />
             <p className="text-xs text-base-content/45">Nenhuma página por aqui ainda.</p>
-            <button
+            <ToolButton
               type="button"
-              className="btn btn-ghost btn-xs mt-2 gap-1 text-base-content/70"
+              variant="ghost" size="xs" className="mt-2 gap-1 text-base-content/70"
               onClick={handleNewDocument}
             >
               <Plus size={13} /> Criar a primeira página
-            </button>
+            </ToolButton>
           </div>
         ) : (
           <>
@@ -394,15 +372,15 @@ export function NotebookTree({ tree, trashCount = 0 }: { tree: TreeNode[]; trash
   return (
     <>
       {/* Botão que abre a árvore em telas pequenas */}
-      <button
+      <ToolButton
         type="button"
-        className="btn btn-sm fixed bottom-4 left-4 z-30 gap-1.5 rounded-full border-base-300 bg-base-100 shadow-lg lg:hidden no-print"
+        className="fixed bottom-4 left-4 z-30 gap-1.5 lg:hidden no-print"
         onClick={() => setMobileOpen(true)}
         aria-label="Abrir lista de páginas"
       >
         <PanelLeftOpen size={15} />
         Páginas
-      </button>
+      </ToolButton>
 
       {mobileOpen && (
         <button
@@ -446,7 +424,7 @@ function RailButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="btn btn-ghost btn-sm btn-square shrink-0 text-base-content/60 hover:text-base-content"
+      className={toolButton({ variant: "ghost", square: true, className: "shrink-0 text-base-content/60 hover:text-base-content" })}
       {...rail.bind(label)}
     >
       {children}
@@ -657,9 +635,9 @@ function TreeItem({
         )}
 
         {editing ? (
-          <input aria-label="Novo nome"
+          <ToolInput aria-label="Novo nome"
             autoFocus
-            className="input input-xs input-bordered h-6 min-h-0 flex-1 px-1.5 text-xs"
+            className="h-6 min-h-0 flex-1 px-1.5 text-xs"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             onBlur={commitRename}
@@ -697,18 +675,11 @@ function TreeItem({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
-          <button
-            type="button"
-            tabIndex={0}
-            aria-label={`Ações para ${currentLabel()}`}
-            className="btn btn-ghost btn-xs btn-square h-6 w-6 min-h-0 text-base-content/40 hover:bg-base-content/10 hover:text-base-content"
-          >
-            <MoreHorizontal size={14} />
-          </button>
+          <IconButton label={`Ações para ${currentLabel()}`} icon={<MoreHorizontal size={14} />} size="xs" className="h-6 w-6 text-base-content/40 hover:text-base-content" type="button" tabIndex={0} />
 
           <ul
             tabIndex={0}
-            className="menu dropdown-content z-50 mt-1 w-48 rounded-lg border border-base-300 bg-base-100 p-1 shadow-xl"
+            className={cn(toolMenuPanel, "dropdown-content z-50 mt-1 w-48")}
           >
             <li>
               <button
@@ -771,15 +742,15 @@ function TreeItem({
             </li>
           </ul>
         </div>
-        <button
+        <ToolButton
           type="button"
           aria-label={node.type === "folder" ? `Nova página em ${currentLabel()}` : `Nova subpágina em ${currentLabel()}`}
           title={node.type === "folder" ? "Nova página aqui" : "Nova subpágina"}
-          className="btn btn-ghost btn-xs btn-square h-6 w-6 min-h-0 text-base-content/40 hover:bg-base-content/10 hover:text-base-content"
+          variant="ghost" size="xs" className="size-7 px-0 h-6 w-6 text-base-content/40 hover:text-base-content"
           onClick={handleNewChildDocument}
         >
           <Plus size={14} />
-        </button>
+        </ToolButton>
         </div>
       </div>
       {confirmDialog}

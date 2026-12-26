@@ -31,6 +31,7 @@ import {
   CONFERE_AI_COMPETITIONS,
   ConfereAICompetition,
 } from "@/features/leagues/fll/confere-ai/lib/types";
+import { ToolSpinner } from "@/components/kit";
 
 export default function ConfereAI({
   competicao = "fll",
@@ -66,7 +67,7 @@ export default function ConfereAI({
   if (status === "loading") {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center" role="status">
-        <span className="loading loading-spinner loading-lg text-primary" aria-hidden="true" />
+        <ToolSpinner size="lg" className="text-primary" aria-hidden="true" />
         <p className="text-base-content/70">Carregando suas checklists...</p>
       </div>
     );

@@ -545,7 +545,7 @@ export default function PathEditor(props: Props) {
                             width="30"
                             height="30"
                             fill="transparent"
-                            className={cn("no-export cursor-pointer hover:fill-sky-500/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
+                            className={cn("no-export cursor-pointer hover:fill-info/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
                             onPointerDown={(e) => {
                               rootRef.current?.focus();
                               if (e.altKey) return pickBrush(t);

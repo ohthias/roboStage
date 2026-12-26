@@ -6,6 +6,8 @@ import { TagChip } from "@/features/stagebook/components/labels/tag-chip";
 import { EmbedShell, EmbedSkeleton } from "./embed-shell";
 import { useEmbedData } from "./embed-data";
 import { EMBED_HREF } from "./embed-types";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
 
 const PRIORITY: Record<string, { label: string; cls: string }> = {
   baixa: { label: "Baixa", cls: "badge-ghost" },
@@ -68,10 +70,10 @@ export function KanbanCardEmbed({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {priority && (
-              <span className={`badge badge-sm gap-1 ${priority.cls}`}>
+              <ToolBadge className={cn("gap-1", priority.cls)}>
                 <Flag size={11} />
                 {priority.label}
-              </span>
+              </ToolBadge>
             )}
             {data.dueAt && (
               <span

@@ -26,6 +26,7 @@ import type { RadarMapHandle } from "./RadarMap";
 import { UniversalSearch } from "./UniversalSearch";
 import Header from "@/components/layout/Header";
 import { PageLoading } from "../shared/PageLoading";
+import { ToolSelectBox, toolButton } from "@/components/kit";
 
 const RadarMap = dynamic(() => import("./RadarMap"), {
   ssr: false,
@@ -145,13 +146,13 @@ export default function RadarApp() {
           <label className="sr-only" htmlFor="qs-season">
             Temporada
           </label>
-          <select id="qs-season" value={season} onChange={(e) => setSeason(Number(e.target.value))} className="select select-sm stage-corner-sm w-auto font-mono font-bold">
+          <ToolSelectBox id="qs-season" value={season} onChange={(e) => setSeason(Number(e.target.value))} className="stage-corner-sm w-auto font-mono font-bold">
             {SEASONS.map((s) => (
               <option key={s.season} value={s.season}>
                 {s.name} · {s.period}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
           <Chip onClick={focusBrazil} active={!!country && isBrazil(country)} tone="success" icon={<span aria-hidden>🇧🇷</span>}>
             Brasil {brCount > 0 && <span className="opacity-70">{brCount}</span>}
           </Chip>
@@ -188,27 +189,27 @@ export default function RadarApp() {
           <label className="sr-only" htmlFor="qs-country">
             País
           </label>
-          <select id="qs-country" value={country ?? ""} onChange={(e) => (setCountry(e.target.value || undefined), setRegion(undefined))} className="select select-sm w-44">
+          <ToolSelectBox id="qs-country" value={country ?? ""} onChange={(e) => (setCountry(e.target.value || undefined), setRegion(undefined))} className="w-44">
             <option value="">Todos os países</option>
             {countries.map((c) => (
               <option key={c} value={c}>
                 {countryLabel(c)}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
           {regions.length > 1 && (
             <>
               <label className="sr-only" htmlFor="qs-region">
                 Região
               </label>
-              <select id="qs-region" value={region ?? ""} onChange={(e) => setRegion(e.target.value || undefined)} className="select select-sm w-48 font-mono">
+              <ToolSelectBox id="qs-region" value={region ?? ""} onChange={(e) => setRegion(e.target.value || undefined)} className="w-48 font-mono">
                 <option value="">Todas as regiões</option>
                 {regions.map((r) => (
                   <option key={r} value={r}>
                     {r}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </>
           )}
           {anyFilter && (
@@ -319,7 +320,7 @@ function DisabledNotice() {
       title="QuickScout temporariamente desligado"
       description="A integração com o FTCScout está desativada neste ambiente. Enquanto isso, você pode explorar a ferramenta com dados simulados."
       action={
-        <a href="?demo=1" className="btn btn-primary btn-sm">
+        <a href="?demo=1" className={toolButton({ variant: "primary" })}>
           Ver demonstração
         </a>
       }

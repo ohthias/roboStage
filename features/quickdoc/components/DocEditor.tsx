@@ -29,6 +29,7 @@ import { FormRenderer } from "./FormRenderer";
 import { DocumentPaper, DocumentPreview } from "./DocumentRenderer";
 import { CustomizePanel } from "./CustomizePanel";
 import { CATEGORY_TONE, DOC_ICONS } from "./icons";
+import { ToolSpinner } from "@/components/kit";
 
 export type SaveState = "idle" | "saved" | "error";
 type Tab = "fill" | "customize";
@@ -216,7 +217,7 @@ export function DocEditor({
             Imprimir
           </ToolButton>
         </div>
-        <ToolButton variant="primary" icon={busy ? <span className="loading loading-spinner loading-xs" /> : <FileDown />} onClick={onPdf} disabled={busy}>
+        <ToolButton variant="primary" icon={busy ? <ToolSpinner size="xs" /> : <FileDown />} onClick={onPdf} disabled={busy}>
           PDF
         </ToolButton>
         <ToolMenu

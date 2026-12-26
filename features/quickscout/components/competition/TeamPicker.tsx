@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Sheet, cn } from "@robostage/stageui";
 import { fold } from "@/features/quickscout/lib/search";
 import { useHub } from "./context";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /** Lista filtrável das equipes do evento (número ou nome). */
 export function TeamPickerList({ onPick, autoFocus }: { onPick: (n: number, name?: string) => void; autoFocus?: boolean }) {
@@ -56,9 +57,9 @@ export function TeamPicker({ open, onClose }: { open: boolean; onClose: () => vo
         }}
       />
       {team && (
-        <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => (setTeam(undefined), onClose())}>
+        <ToolButton type="button" variant="ghost" className="mt-3" onClick={() => (setTeam(undefined), onClose())}>
           Remover equipe escolhida
-        </button>
+        </ToolButton>
       )}
     </Sheet>
   );

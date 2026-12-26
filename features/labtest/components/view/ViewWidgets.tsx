@@ -45,6 +45,8 @@ import {
 import { fmtDate } from "@/features/labtest/components/shared";
 import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
 import { FllMissionGrid, FllMissionRanking, FllMissionTable } from "@/features/labtest/components/fll/FllMissionViews";
+import { ToolProgress, ToolTable, ToolTag } from "@/components/kit";
+import { ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
 
 export interface ViewContext {
   rows: ViewRow[];
@@ -213,10 +215,10 @@ function TrendWidget({ widget, ctx, metrics, height }: Props) {
         </ResponsiveContainer>
       </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/60">
-        <span className={`badge badge-soft badge-sm gap-1 ${flat ? "badge-ghost" : improving ? "badge-success" : "badge-error"}`}>
+        <ToolTag tone={flat ? "paper" : improving ? "success" : "error"} className="gap-1">
           {flat ? <Minus size={11} /> : st.slope > 0 ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
           {flat ? "estável" : improving ? "melhorando" : "piorando"}
-        </span>
+        </ToolTag>
         <span>{fmt(st.slope * scale)} {m.kind === "boolean" ? "p.p." : (m.unit ?? "")} por execução</span>
         <span>· melhor {fmtMetric(m, st.best)}</span>
       </p>
@@ -240,10 +242,10 @@ function KpiWidget({ ctx, metrics }: Props) {
       <div className="flex items-end justify-between gap-2">
         <p className="truncate text-3xl font-black tracking-tight">{fmtMetric(m, m.kind === "boolean" ? st.avg : st.last)}</p>
         {m.kind === "number" && delta !== null && delta !== 0 && (
-          <span className={`badge badge-soft badge-sm gap-0.5 ${good ? "badge-success" : "badge-error"}`}>
+          <ToolTag tone={good ? "success" : "error"} className="gap-0.5">
             {delta > 0 ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
             {fmt(Math.abs(delta))}
-          </span>
+          </ToolTag>
         )}
       </div>
       <p className="-mt-1 text-[11px] text-base-content/50">
@@ -430,8 +432,8 @@ function SuccessWidget({ ctx, metrics }: Props) {
               {pct === null ? "—" : `${Math.round(pct)}%`} <span className="text-base-content/40">({yes}/{total})</span>
             </span>
           </div>
-          <progress
-            className={`progress h-2 ${pct === null ? "" : pct >= 80 ? "progress-success" : pct >= 50 ? "progress-warning" : "progress-error"}`}
+          <ToolProgress
+            tone={pct === null ? "primary" : pct >= 80 ? "success" : pct >= 50 ? "warning" : "error"} className="h-2"
             value={pct ?? 0}
             max={100}
           />
@@ -482,9 +484,9 @@ function TargetsWidget({ ctx, metrics }: Props) {
 
 function CsvButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="btn btn-ghost btn-xs border-base-300" onClick={onClick}>
+    <ToolButton type="button" size="xs" onClick={onClick}>
       <Download size={12} /> CSV
-    </button>
+    </ToolButton>
   );
 }
 
@@ -533,7 +535,7 @@ function EntriesTable({ ctx, metrics, height }: Props) {
         />
       </div>
       <div className="overflow-auto" style={{ maxHeight: height + 120 }}>
-        <table className="table table-pin-rows table-sm">
+        <ToolTable sticky>
           <thead>
             <tr>
               <SortTh label="#" active={sort.key === "__n"} dir={sort.dir} onClick={() => toggle("__n")} right={false} />
@@ -569,7 +571,7 @@ function EntriesTable({ ctx, metrics, height }: Props) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
     </div>
   );
@@ -621,7 +623,7 @@ function StatsTable({ ctx, metrics }: Props) {
         />
       </div>
       <div className="overflow-x-auto">
-        <table className="table table-sm">
+        <ToolTable>
           <thead>
             <tr>
               <th>Métrica</th>
@@ -636,7 +638,7 @@ function StatsTable({ ctx, metrics }: Props) {
                 <td className="font-semibold">
                   {m.label}
                   {m.unit && m.kind === "number" && <span className="ml-1 font-normal text-base-content/40">({m.unit})</span>}
-                  {m.kind === "boolean" && <span className="badge badge-ghost badge-xs ml-1.5">sim/não</span>}
+                  {m.kind === "boolean" && <ToolBadge tone="paper" className="h-4 px-1 text-[10px] ml-1.5">sim/não</ToolBadge>}
                 </td>
                 {STAT_COLS.map((c) => (
                   <td key={c.key} className="text-right font-mono">{st ? cell(m, st, c.key) : "—"}</td>
@@ -644,7 +646,7 @@ function StatsTable({ ctx, metrics }: Props) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
     </div>
   );
@@ -658,7 +660,7 @@ function CorrelationTable({ ctx, metrics }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <div className="overflow-x-auto">
-        <table className="table table-xs">
+        <ToolTable dense>
           <thead>
             <tr>
               <th><span className="sr-only">Métrica</span></th>
@@ -682,7 +684,7 @@ function CorrelationTable({ ctx, metrics }: Props) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
       <p className="text-[11px] text-base-content/50">Perto de 1: sobem juntas · perto de −1: uma sobe, a outra desce · precisa de 3+ execuções.</p>
     </div>

@@ -42,6 +42,7 @@ import type { NavContext } from "@/features/stagebook/shell/nav-model";
 import { DashboardTour } from "@/features/stagebook/shell/tour/dashboard-tour";
 import { resolveTourMode } from "@/features/stagebook/shell/tour/tour-model";
 import { getDashboardTourSeenVersion } from "@/features/stagebook/shell/tour/tour-state.server";
+import { toolButton } from "@/components/kit";
 
 export default async function DashboardLayout({
   children,
@@ -115,7 +116,7 @@ export default async function DashboardLayout({
         {/* Navbar (fixa: ver dashboard-shell.css) */}
         <div className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden" data-tour="menu-button">
-            <SidebarToggle label="Menu do painel" className="btn btn-square btn-ghost btn-sm sm:btn-md">
+            <SidebarToggle label="Menu do painel" className={toolButton({ variant: "ghost", square: true, className: "sm:btn-md" })}>
               <Menu size={20} />
             </SidebarToggle>
           </div>
@@ -196,7 +197,7 @@ export default async function DashboardLayout({
             </div>
 
             {/* Fechar (mobile) */}
-            <SidebarToggle label="Fechar menu" className="btn btn-square btn-ghost btn-sm lg:hidden">
+            <SidebarToggle label="Fechar menu" className={toolButton({ variant: "ghost", square: true, className: "lg:hidden" })}>
               <X className="size-4" />
             </SidebarToggle>
 
@@ -212,7 +213,7 @@ export default async function DashboardLayout({
               <SidebarToggle
                 label="Menu expandido"
                 data-tip="Expandir menu"
-                className="btn btn-square btn-ghost hidden transition-all duration-150 hover:bg-base-300/60 lg:inline-flex"
+                className={toolButton({ variant: "ghost", size: "md", square: true, className: "hidden transition-all duration-150 lg:inline-flex" })}
               >
                 <PanelLeft className="size-4" />
               </SidebarToggle>

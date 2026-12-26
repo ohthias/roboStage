@@ -22,6 +22,7 @@ import {
   type NavGroup,
   type NavItem,
 } from "../nav-model";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 /**
  * Fecha o drawer apenas no mobile. No desktop o checkbox controla
@@ -71,7 +72,7 @@ function NavRow({
         >
           <Icon className="size-[18px] shrink-0 text-base-content/45 group-hover:text-primary" strokeWidth={1.8} />
           <span className="min-w-0 truncate lg:is-drawer-close:hidden">{item.label}</span>
-          <span className="badge badge-primary badge-soft badge-xs ml-auto lg:is-drawer-close:hidden">ao vivo</span>
+          <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-auto lg:is-drawer-close:hidden">ao vivo</ToolBadge>
         </a>
       </li>
     );
@@ -247,9 +248,9 @@ export function NavLinks({
               <span className="min-w-0 truncate lg:is-drawer-close:hidden">
                 ShowLive
               </span>
-              <span className="badge badge-primary badge-soft badge-xs ml-auto lg:is-drawer-close:hidden">
+              <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-auto lg:is-drawer-close:hidden">
                 ao vivo
-              </span>
+              </ToolBadge>
             </a>
           </li>
         </ul>

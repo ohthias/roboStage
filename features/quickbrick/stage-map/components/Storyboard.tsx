@@ -12,6 +12,9 @@ import { fmtClock, isActor, isRobot, newAct, newScene, sceneStart, showDuration,
 import type { Participant, Scene, ShowDoc } from "@/features/quickbrick/stage-map/lib/show-types";
 import { ParticipantTop } from "@/features/quickbrick/stage-map/components/Stage2D";
 import { useStore } from "@/features/quickbrick/stage-map/hooks/store";
+import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { ToolProgress, ToolTag } from "@/components/kit";
 
 export const SceneThumb = memo(function SceneThumb({ spec, scene, participants, t = 0, svgRef }: { spec: StageSpec; scene: Scene; participants: Participant[]; t?: number; svgRef?: (el: SVGSVGElement | null) => void }) {
   const W = spec.stage.width;
@@ -137,27 +140,27 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
             <span className="font-mono text-xs opacity-70">{fmtClock(s.duration)}</span>
           </div>
           {act && !compact && <span className="text-[10px] uppercase tracking-wide opacity-50">{act.title}</span>}
-          <span className={`badge badge-xs ${STATUS_BADGE[s.status]}`}>{STATUS_LABEL[s.status]}</span>
+          <ToolBadge className={cn("h-4 px-1 text-[10px]", STATUS_BADGE[s.status])}>{STATUS_LABEL[s.status]}</ToolBadge>
           {!compact && (
             <>
               <p className="line-clamp-2 min-h-8 text-xs opacity-70">{s.description || "Sem descrição."}</p>
               <div className="flex flex-wrap gap-1">
                 {actors.map((p) => (
-                  <span key={p.id} className="badge badge-xs" style={{ background: `${p.color}22`, borderColor: p.color }} title={p.name}>
+                  <ToolTag key={p.id} className="h-4 px-1 text-[10px]" style={{ background: `${p.color}22`, borderColor: p.color }} title={p.name}>
                     🎭 {p.code}
-                  </span>
+                  </ToolTag>
                 ))}
                 {robots.map((p) => (
-                  <span key={p.id} className="badge badge-xs" style={{ background: `${p.color}22`, borderColor: p.color }} title={p.name}>
+                  <ToolTag key={p.id} className="h-4 px-1 text-[10px]" style={{ background: `${p.color}22`, borderColor: p.color }} title={p.name}>
                     🤖 {p.code}
-                  </span>
+                  </ToolTag>
                 ))}
               </div>
-              <progress className="progress progress-primary h-1" value={prog * 100} max={100} title={`Progresso estimado ${Math.round(prog * 100)}%`} />
+              <ToolProgress className="h-1" value={prog * 100} max={100} title={`Progresso estimado ${Math.round(prog * 100)}%`} />
               <div className="flex gap-1 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-xs"
+                  variant="ghost" size="xs"
                   disabled={i === 0}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -166,10 +169,10 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
                   aria-label={`Mover ${s.title} para antes`}
                 >
                   <ChevronLeft size={12} />
-                </button>
-                <button
+                </ToolButton>
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-xs"
+                  variant="ghost" size="xs"
                   disabled={i === doc.scenes.length - 1}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -178,9 +181,9 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
                   aria-label={`Mover ${s.title} para depois`}
                 >
                   <ChevronRight size={12} />
-                </button>
-                <button
-                  className="btn btn-ghost btn-xs"
+                </ToolButton>
+                <ToolButton
+                  variant="ghost" size="xs"
                   onClick={(e) => {
                     e.stopPropagation();
                     commit(duplicateScene(doc, i));
@@ -188,9 +191,9 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
                   title="Duplicar cena"
                 >
                   <Copy size={12} />
-                </button>
-                <button
-                  className="btn btn-ghost btn-xs text-error"
+                </ToolButton>
+                <ToolButton
+                  variant="ghost" size="xs" className="text-error"
                   disabled={doc.scenes.length <= 1}
                   onClick={async (e) => {
                     e.stopPropagation();
@@ -201,7 +204,7 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
                   title="Excluir cena"
                 >
                   <Trash2 size={12} />
-                </button>
+                </ToolButton>
               </div>
             </>
           )}
@@ -248,12 +251,11 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
     <div className="flex h-full flex-col gap-3 overflow-auto p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-bold">{doc.title}</h2>
-        <span className="badge badge-ghost">
+        <ToolBadge tone="paper">
           {doc.scenes.length} cenas · {fmtClock(total)}
-        </span>
+        </ToolBadge>
         <div className="flex-1" />
-        <button
-          className="btn btn-sm"
+        <ToolButton
           onClick={() => {
             const a = newAct(doc.acts.length + 1);
             commit({ ...doc, acts: [...doc.acts, a], scenes: doc.scenes.map((s, i) => (i === sceneIndex ? { ...s, actId: a.id } : s)) });
@@ -261,24 +263,24 @@ export default function Storyboard({ compact = false }: { compact?: boolean }) {
           title="Cria um ato e coloca a cena selecionada nele (atos são opcionais)"
         >
           <Layers size={14} /> Novo ato
-        </button>
+        </ToolButton>
       </div>
       {doc.synopsis && <p className="max-w-3xl text-sm opacity-70">{doc.synopsis}</p>}
       {groups.map((g, gi) => (
         <section key={gi} className="flex flex-col gap-2">
           {g.actId && (
             <div className="flex items-center gap-2">
-              <input
-                className="input input-ghost input-sm font-bold"
+              <ToolInput
+                className="max-w-xs border-transparent bg-transparent font-bold"
                 value={g.title}
                 onFocus={st.checkpoint}
                 onChange={(e) => st.live({ ...doc, acts: doc.acts.map((a) => (a.id === g.actId ? { ...a, title: e.target.value } : a)) })}
                 aria-label="Nome do ato"
               />
               <span className="text-xs opacity-60">{fmtClock(g.scenes.reduce((a, x) => a + x.s.duration, 0))}</span>
-              <button className="btn btn-ghost btn-xs" onClick={() => commit({ ...doc, acts: doc.acts.filter((a) => a.id !== g.actId), scenes: doc.scenes.map((s) => (s.actId === g.actId ? { ...s, actId: null } : s)) })}>
+              <ToolButton variant="ghost" size="xs" onClick={() => commit({ ...doc, acts: doc.acts.filter((a) => a.id !== g.actId), scenes: doc.scenes.map((s) => (s.actId === g.actId ? { ...s, actId: null } : s)) })}>
                 desfazer ato
-              </button>
+              </ToolButton>
             </div>
           )}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">

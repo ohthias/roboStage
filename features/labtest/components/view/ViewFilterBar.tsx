@@ -23,6 +23,8 @@ import {
   filterOption,
   filterPill as pill,
 } from "../filter-styles";
+import { ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox } from "@/components/kit";
 
 const shortDate = (v: string) => {
   const [, m, d] = v.split("-");
@@ -118,20 +120,20 @@ export function ViewFilterBar({
           {filters.range === "execs" && (
             <div className="mt-2 flex items-center gap-1.5 border-t border-base-300 px-1 pt-2.5 text-xs text-base-content/60">
               <span>de #</span>
-              <input type="number" min={1} className="input input-bordered input-xs w-16" value={filters.fromExec ?? ""} onChange={(e) => set({ fromExec: e.target.value ? Number(e.target.value) : null })} aria-label="Da execução" />
+              <ToolInput type="number" min={1} className="h-7 text-xs w-16" value={filters.fromExec ?? ""} onChange={(e) => set({ fromExec: e.target.value ? Number(e.target.value) : null })} aria-label="Da execução" />
               <span>até #</span>
-              <input type="number" min={1} className="input input-bordered input-xs w-16" value={filters.toExec ?? ""} onChange={(e) => set({ toExec: e.target.value ? Number(e.target.value) : null })} aria-label="Até a execução" />
+              <ToolInput type="number" min={1} className="h-7 text-xs w-16" value={filters.toExec ?? ""} onChange={(e) => set({ toExec: e.target.value ? Number(e.target.value) : null })} aria-label="Até a execução" />
             </div>
           )}
           {filters.range === "dates" && (
             <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-base-300 px-1 pt-2.5 text-[11px] text-base-content/60">
               <label className="flex flex-col gap-1">
                 De
-                <input type="date" className="input input-bordered input-xs w-full" value={filters.fromDate ?? ""} onChange={(e) => set({ fromDate: e.target.value || null })} />
+                <ToolInput type="date" className="h-7 text-xs w-full" value={filters.fromDate ?? ""} onChange={(e) => set({ fromDate: e.target.value || null })} />
               </label>
               <label className="flex flex-col gap-1">
                 Até
-                <input type="date" className="input input-bordered input-xs w-full" value={filters.toDate ?? ""} onChange={(e) => set({ toDate: e.target.value || null })} />
+                <ToolInput type="date" className="h-7 text-xs w-full" value={filters.toDate ?? ""} onChange={(e) => set({ toDate: e.target.value || null })} />
               </label>
             </div>
           )}
@@ -176,9 +178,8 @@ export function ViewFilterBar({
               {metrics.map((m) => (
                 <li key={m.key}>
                   <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-base-200">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-xs checkbox-primary"
+                    <ToolCheckbox
+                      size="xs"
                       checked={!hidden.has(m.key)}
                       disabled={!hidden.has(m.key) && hidden.size >= metrics.length - 1}
                       onChange={(e) => {

@@ -10,6 +10,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Square } from "lucide-react";
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 /** Cronômetro do campo de duração: iniciar e parar preenche o valor (s). */
 function Stopwatch({ label, onStop }: { label: string; onStop: (sec: number) => void }) {
@@ -26,10 +29,9 @@ function Stopwatch({ label, onStop }: { label: string; onStop: (sec: number) => 
   const running = startedAt !== null;
   const elapsed = running ? Math.max(0, now - startedAt) / 1000 : 0;
   return (
-    <button
+    <ToolButton
       type="button"
       aria-label={running ? `Parar cronômetro de ${label}` : `Cronometrar ${label}`}
-      aria-pressed={running}
       onClick={() => {
         if (running) {
           onStop(Math.round(((performance.now() - startedAt) / 1000) * 10) / 10);
@@ -40,11 +42,11 @@ function Stopwatch({ label, onStop }: { label: string; onStop: (sec: number) => 
           setStartedAt(t);
         }
       }}
-      className={`btn btn-sm gap-1.5 ${running ? "btn-primary" : "btn-outline border-base-300"}`}
+      variant={running ? "primary" : "outline"} className="gap-1.5"
     >
       {running ? <Square className="size-3.5" /> : <Play className="size-3.5" />}
       {running ? <span className="font-mono tabular-nums">{elapsed.toFixed(1)} s</span> : "Cronometrar"}
-    </button>
+    </ToolButton>
   );
 }
 
@@ -103,9 +105,9 @@ export function FieldValueInput({
 
     case "select":
       return (
-        <select
+        <ToolSelectBox
           id={id}
-          className={`select w-full ${invalid ? "select-error" : ""}`}
+          className={cn("h-9 text-sm border-error w-full", invalid ? "border-error" : "")}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -115,17 +117,17 @@ export function FieldValueInput({
               {o.label}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       );
 
     case "text":
       return (
-        <input
+        <ToolInput
           id={id}
           type="text"
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
-          className={`input w-full ${invalidCls}`}
+          className={cn("h-9 text-sm w-full", invalidCls)}
           placeholder="Escreva aqui"
         />
       );
@@ -138,27 +140,13 @@ export function FieldValueInput({
       const unit = field.unit ?? (field.type === "duration" ? "s" : null);
       return (
         <div className="flex flex-wrap items-center gap-2">
-          <label className={`input w-full max-w-56 ${invalidCls}`}>
-            <input
-              id={id}
-              type="number"
-              inputMode="decimal"
-              step="any"
-              min={min}
-              max={max}
-              placeholder={
-                min !== undefined && max !== undefined ? `${min} a ${max}` : "0"
-              }
-              value={typeof value === "number" ? value : ""}
-              onChange={(e) =>
-                onChange(e.target.value === "" ? null : Number(e.target.value))
-              }
-              className="grow tabular-nums"
-            />
-            {unit && (
+          <ToolInput suffix={unit && (
               <span className="text-xs text-base-content/45">{unit}</span>
-            )}
-          </label>
+            )} className={cn("h-9 text-sm w-full max-w-56", invalidCls)} id={id} type="number" inputMode="decimal" step="any" min={min} max={max} placeholder={
+                min !== undefined && max !== undefined ? `${min} a ${max}` : "0"
+              } value={typeof value === "number" ? value : ""} onChange={(e) =>
+                onChange(e.target.value === "" ? null : Number(e.target.value))
+              } />
           {field.type === "duration" && <Stopwatch label={field.label} onStop={(sec) => onChange(sec)} />}
           {field.targetValue != null && (
             <span className="font-mono text-xs text-base-content/50">

@@ -150,7 +150,7 @@ export default function ArenaMap({
                     width="30"
                     height="30"
                     fill="transparent"
-                    className="cursor-pointer hover:fill-red-500/15"
+                    className="cursor-pointer hover:fill-error/15"
                     role="button"
                     tabIndex={0}
                     aria-label={`Tablado ${b.id}, ladrilho ${i + 1}`}

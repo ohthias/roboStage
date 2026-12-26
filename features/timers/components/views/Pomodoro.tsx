@@ -18,6 +18,7 @@ import {
   pomodoroReducer,
   type PomoPhase,
 } from "@/features/timers/lib/pomodoro";
+import { ToolToggle } from "@/components/kit";
 
 const PREFS_KEY = "robostage:pomodoro:v1";
 
@@ -289,9 +290,8 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
             </div>
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 text-sm">
               <span className="text-base-content/75">Começar a próxima fase sozinho</span>
-              <input
-                type="checkbox"
-                className="toggle toggle-primary toggle-sm"
+              <ToolToggle
+                size="sm"
                 checked={state.autoStart}
                 onChange={(e) => dispatch({ type: "SET_AUTO", value: e.target.checked })}
               />

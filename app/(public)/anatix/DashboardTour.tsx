@@ -12,6 +12,7 @@ import {
   Radio,
 } from "lucide-react";
 import { Tabs, cn } from "@robostage/stageui";
+import { Button } from "@robostage/stageui/core/Button";
 
 /*
  * Tour pelo Anatix dentro do dashboard (LabTest → Anatix): cada aba tem o
@@ -334,22 +335,22 @@ export function DashboardTour() {
             ))}
           </ol>
           <div className="mt-6 flex gap-2">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
+            <Button
+              tone="ghost"
+              size="sm"
               disabled={index === 0}
               onClick={() => setActive(stops[index - 1].value)}
             >
               ← Anterior
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
+            </Button>
+            <Button
+              tone="outline"
+              size="sm"
               disabled={index === stops.length - 1}
               onClick={() => setActive(stops[index + 1].value)}
             >
               Próximo →
-            </button>
+            </Button>
           </div>
         </div>
         <div>{stop.mock}</div>

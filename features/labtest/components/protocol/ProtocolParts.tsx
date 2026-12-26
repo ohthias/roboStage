@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Flag, Minus, Pause, Play, Plus, RotateCcw, Timer, Trash2, X } from "lucide-react";
-import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { Kbd } from "@robostage/stageui/core/Typography";
 import type {
   CycleItem,
@@ -29,6 +29,8 @@ import {
 import { DEFAULT_CONFIG, formatClock } from "@/features/leagues/ftc/cycle-test/lib/presets";
 import type { LiveSession } from "@/features/leagues/ftc/cycle-test/types";
 import { cycleSessionToImport, listCycleTestSessions } from "@/features/labtest/integrations/cycle-test";
+import { cn } from "@robostage/stageui/lib";
+import { ToolCheckbox, ToolRange, ToolSelectBox, ToolTable } from "@/components/kit";
 
 const fmtSec = (v: number | null | undefined) =>
   v === null || v === undefined ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} s`;
@@ -54,20 +56,7 @@ export function NumberBox({
   className?: string;
 }) {
   return (
-    <label className={`input input-sm flex items-center gap-1 ${className}`}>
-      <input
-        type="number"
-        inputMode="decimal"
-        aria-label={label}
-        className="min-w-0 grow"
-        min={min}
-        max={max}
-        step={step}
-        value={value === null || value === undefined ? "" : value}
-        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-      />
-      {unit && <span className="text-[11px] text-base-content/45">{unit}</span>}
-    </label>
+    <ToolInput suffix={unit && <span className="text-[11px] text-base-content/45">{unit}</span>} className={cn("max-w-xs", className)} type="number" inputMode="decimal" aria-label={label} min={min} max={max} step={step} value={value === null || value === undefined ? "" : value} onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))} />
   );
 }
 
@@ -117,9 +106,7 @@ export function ItemsEditor({
         return (
           <li key={item.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-sm checkbox-primary"
+              <ToolCheckbox
                 checked={r.done}
                 onChange={(e) => patch(item.id, { done: e.target.checked })}
               />
@@ -141,9 +128,8 @@ export function ItemsEditor({
             )}
             {mode !== "checklist" && (
               <label className="flex items-center gap-1.5 text-xs text-base-content/65">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-xs checkbox-error"
+                <ToolCheckbox
+                  size="xs" tone="error"
                   checked={r.failure === true}
                   onChange={(e) => patch(item.id, { failure: e.target.checked })}
                 />
@@ -187,9 +173,9 @@ export function ScenesEditor({
   return (
     <div className="flex flex-col gap-3">
       {mode === "single" && (
-        <select
+        <ToolSelectBox
           aria-label="Cena ensaiada"
-          className="select select-sm w-full sm:w-80"
+          className="w-full sm:w-80"
           value={value[0]?.sceneId ?? ""}
           onChange={(e) => onChange(e.target.value ? [{ ...(value[0] ?? blank(e.target.value)), sceneId: e.target.value }] : [])}
         >
@@ -199,7 +185,7 @@ export function ScenesEditor({
               {String(s.name)}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       )}
       {shown.map((scene) => {
         const def = list.find((s) => s.id === scene.sceneId);
@@ -216,9 +202,7 @@ export function ScenesEditor({
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-sm checkbox-primary"
+                <ToolCheckbox
                   checked={scene.completed}
                   onChange={(e) => patch(scene.sceneId, { completed: e.target.checked })}
                 />
@@ -469,13 +453,11 @@ export function ScoresEditor({
                 <span className="ml-1.5 text-xs text-base-content/45">peso {String(c.weight)}</span>
               )}
             </span>
-            <input
-              type="range"
+            <ToolRange
               aria-label={`Nota de ${String(c.name)}`}
               min={0}
               max={max}
               step={max <= 10 ? 1 : 0.5}
-              className="range range-xs range-primary"
               value={v ?? 0}
               onChange={(e) => onChange({ ...value, [c.id]: Number(e.target.value) })}
             />
@@ -725,7 +707,7 @@ export function CyclesEditor({
         </InlineAlert>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-base-300 bg-base-100">
-          <table className="table table-sm">
+          <ToolTable>
             <thead>
               <tr>
                 <th>#</th>
@@ -746,19 +728,19 @@ export function CyclesEditor({
                   </td>
                   <td>
                     <div className="flex items-center gap-2">
-                      <select
+                      <ToolSelectBox
                         aria-label={`Resultado do ciclo ${i + 1}`}
-                        className="select select-xs"
+                        className="h-7 text-xs max-w-xs"
                         value={c.success ? "ok" : "fail"}
                         onChange={(e) => patch(i, { success: e.target.value === "ok", failure: e.target.value === "ok" ? null : c.failure })}
                       >
                         <option value="ok">Ok</option>
                         <option value="fail">Falhou</option>
-                      </select>
+                      </ToolSelectBox>
                       {!c.success && (
-                        <select
+                        <ToolSelectBox
                           aria-label={`Falha do ciclo ${i + 1}`}
-                          className="select select-xs"
+                          className="h-7 text-xs max-w-xs"
                           value={c.failure ?? ""}
                           onChange={(e) => patch(i, { failure: e.target.value || null })}
                         >
@@ -768,7 +750,7 @@ export function CyclesEditor({
                               {f.label}
                             </option>
                           ))}
-                        </select>
+                        </ToolSelectBox>
                       )}
                     </div>
                   </td>
@@ -789,7 +771,7 @@ export function CyclesEditor({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ToolTable>
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import { Camera, Loader2, Trash2, Upload } from "lucide-react";
 import { useEnsureActiveOrganization } from "@/features/stagebook/hooks/use-ensure-active-org";
 import { deleteTeamOrganization, updateTeamProfile } from "@/features/stagebook/team/actions";
 import { useToast } from "@/components/providers/ToastContext";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 export function GeneralSettingsPanel({
   teamId,
@@ -127,7 +128,7 @@ function PhotoSection({
   }
 
   return (
-    <section className="card card-border bg-base-100 p-5">
+    <section className="rounded-lg border border-base-300 bg-base-100 p-5">
       <h2 className="font-semibold">Foto da equipe</h2>
       <p className="mt-0.5 text-xs text-base-content/50">Aparece no seletor de equipe e nos convites.</p>
 
@@ -148,24 +149,24 @@ function PhotoSection({
 
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
-            <button
+            <ToolButton
               type="button"
-              className="btn btn-sm gap-1.5"
+              className="gap-1.5"
               onClick={() => inputRef.current?.click()}
               disabled={!isReady || isUploading}
             >
               <Upload size={13} />
               Enviar imagem
-            </button>
+            </ToolButton>
             {logoUrl && (
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost btn-sm text-error"
+                variant="ghost" className="text-error"
                 onClick={handleRemove}
                 disabled={!isReady || isUploading}
               >
                 Remover
-              </button>
+              </ToolButton>
             )}
           </div>
           <p className="text-[11px] text-base-content/40">PNG ou JPG, até 10MB.</p>
@@ -239,7 +240,7 @@ function ProfileSection({
   }
 
   return (
-    <section className="card card-border bg-base-100 p-5">
+    <section className="rounded-lg border border-base-300 bg-base-100 p-5">
       <h2 className="font-semibold">Perfil da equipe</h2>
       <p className="mt-0.5 text-xs text-base-content/50">Aparece em todo o Engrena, no seletor de equipes e nos convites.</p>
 
@@ -250,24 +251,24 @@ function ProfileSection({
           save();
         }}
       >
-        <label className="fieldset">
-          <span className="fieldset-legend">Nome da equipe</span>
-          <input className="input w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+        <label className="flex min-w-0 flex-col">
+          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Nome da equipe</span>
+          <ToolInput className="h-9 text-sm w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="fieldset">
-            <span className="fieldset-legend">Escola / organização</span>
-            <input
-              className="input w-full"
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Escola / organização</span>
+            <ToolInput
+              className="h-9 text-sm w-full"
               value={organizationName}
               onChange={(e) => setOrganizationName(e.target.value)}
               maxLength={120}
             />
           </label>
-          <label className="fieldset">
-            <span className="fieldset-legend">Temporada</span>
-            <input
-              className="input w-full"
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Temporada</span>
+            <ToolInput
+              className="h-9 text-sm w-full"
               placeholder="Ex.: 2026/27"
               value={season}
               onChange={(e) => setSeason(e.target.value)}
@@ -279,9 +280,9 @@ function ProfileSection({
         {error && <p className="text-xs text-error">{error}</p>}
 
         <div className="flex justify-end">
-          <button type="submit" className="btn btn-primary btn-sm" disabled={!dirty || isPending}>
+          <ToolButton type="submit" variant="primary" disabled={!dirty || isPending}>
             {isPending ? <Loader2 size={14} className="animate-spin" /> : "Salvar alterações"}
-          </button>
+          </ToolButton>
         </div>
       </form>
     </section>
@@ -326,39 +327,39 @@ function DangerZone({ teamId, teamName }: { teamId: string; teamName: string }) 
       </p>
 
       {!confirming ? (
-        <button
+        <ToolButton
           type="button"
-          className="btn btn-error btn-outline btn-sm mt-4 gap-1.5"
+          variant="danger" className="mt-4 gap-1.5"
           onClick={() => setConfirming(true)}
         >
           <Trash2 size={13} />
           Excluir esta equipe
-        </button>
+        </ToolButton>
       ) : (
         <div className="mt-4 flex flex-col gap-2">
           <label className="text-xs text-base-content/60">
             Pra confirmar, digite <strong>{teamName}</strong> abaixo:
           </label>
-          <input aria-label="Digite o nome da equipe para confirmar"
-            className="input input-bordered input-sm"
+          <ToolInput aria-label="Digite o nome da equipe para confirmar"
+            className="max-w-xs"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
             placeholder={teamName}
             autoFocus
           />
           <div className="flex gap-2">
-            <button
+            <ToolButton
               type="button"
-              className="btn btn-error btn-sm gap-1.5"
+              variant="danger" className="gap-1.5"
               onClick={handleDelete}
               disabled={!canDelete || isPending}
             >
               {isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={13} />}
               Excluir de vez
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               type="button"
-              className="btn btn-ghost btn-sm"
+              variant="ghost"
               onClick={() => {
                 setConfirming(false);
                 setConfirmText("");
@@ -367,7 +368,7 @@ function DangerZone({ teamId, teamName }: { teamId: string; teamName: string }) 
               disabled={isPending}
             >
               Cancelar
-            </button>
+            </ToolButton>
           </div>
         </div>
       )}

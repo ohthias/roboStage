@@ -9,6 +9,7 @@ import { updateColumnRules } from "../actions/board";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSelectBox } from "@/components/kit";
 export type ColumnRules = {
   maxCards?: number | null;
   allowedPriorities?: string[];
@@ -127,8 +128,8 @@ export function ColumnRulesModal({
           />
           <label className="mt-2 flex flex-col gap-1 text-sm">
             <span className="font-semibold text-base-content/80">Ao concluir um card daqui, mover para</span>
-            <select
-              className="select select-sm w-full"
+            <ToolSelectBox
+              className="w-full"
               value={rules.moveOnComplete ?? ""}
               onChange={(e) => setRules((prev) => ({ ...prev, moveOnComplete: e.target.value || null }))}
             >
@@ -140,7 +141,7 @@ export function ColumnRulesModal({
                     {c.name}
                   </option>
                 ))}
-            </select>
+            </ToolSelectBox>
           </label>
         </Panel>
 

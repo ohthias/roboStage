@@ -51,25 +51,14 @@ import { AnatixDashboard } from "./AnatixDashboard";
 import { AnatixMaps } from "./AnatixMaps";
 import { AnatixTables } from "./AnatixTables";
 import { AnatixLabForm } from "./AnatixLabForm";
-import { AnatixModal } from "./AnatixLabSlots";
 
 import { unwrapAction } from "@/lib/action-result";
-import {
-  IconButton,
-  InfoTile,
-  InlineAlert,
-  Panel,
-  ToolBadge,
-  ToolButton,
-  ToolDialog,
-  ToolSelect,
-  ToolSwitch,
-  ToolTabs,
-} from "@robostage/stageui/tool/Tool";
+import { IconButton, InfoTile, InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, ToolSelect, ToolSwitch, ToolTabs } from "@robostage/stageui/tool/Tool";
 import { kit } from "@robostage/stageui/tool/kit-classes";
 import { Code, Highlight, Kbd } from "@robostage/stageui/core/Typography";
 import type { Tone } from "@robostage/stageui/lib";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+import { ToolSpinner, ToolTable } from "@/components/kit";
 
 const FLUSH_MS = 2000;
 const BATCH_SIZE = 1500;
@@ -114,7 +103,7 @@ export function AnatixLabView({
   banner?: ReactNode;
 }) {
   const router = useRouter();
-  const settingsRef = useRef<HTMLDialogElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [config, setConfig] = useState<AnatixLabConfig>(lab.config);
 
   // Store ao vivo: objeto mutável, a UI lê com throttle via `version`.
@@ -394,7 +383,7 @@ export function AnatixLabView({
           {lab.description && <p className="mt-1 max-w-2xl text-sm text-base-content/60">{lab.description}</p>}
         </div>
         <div className="flex gap-1.5">
-          <ToolButton icon={<Settings2 />} onClick={() => settingsRef.current?.showModal()}>
+          <ToolButton icon={<Settings2 />} onClick={() => setSettingsOpen(true)}>
             Configurar
           </ToolButton>
           <IconButton label="Excluir laboratório" icon={<Trash2 />} variant="danger" onClick={() => setConfirmLab(true)} />
@@ -660,7 +649,7 @@ export function AnatixLabView({
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="table table-sm text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
+              <ToolTable className="text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
                 <thead>
                   <tr>
                     <th>Início</th>
@@ -702,7 +691,7 @@ export function AnatixLabView({
                               size="xs"
                               active={isOpen}
                               disabled={loadingSession === s.id}
-                              icon={loadingSession === s.id ? <span className="loading loading-spinner loading-xs" /> : <BarChart3 />}
+                              icon={loadingSession === s.id ? <ToolSpinner size="xs" /> : <BarChart3 />}
                               onClick={() => void openSession(s)}
                             >
                               Analisar
@@ -720,22 +709,22 @@ export function AnatixLabView({
                     );
                   })}
                 </tbody>
-              </table>
+              </ToolTable>
             </div>
           )}
         </Panel>
       </section>
 
-      <AnatixModal dialogRef={settingsRef} title="Configurar laboratório">
+      <ToolDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Configurar laboratório" size="md">
         <AnatixLabForm
           lab={{ ...lab, config }}
           onDone={(saved) => {
             if (saved.config.transport !== config.transport) void conn.disconnect();
             setConfig(saved.config);
-            settingsRef.current?.close();
+            setSettingsOpen(false);
           }}
         />
-      </AnatixModal>
+      </ToolDialog>
 
       <ToolDialog
         open={confirmSession !== null}
@@ -753,7 +742,7 @@ export function AnatixLabView({
             </ToolButton>
             <ToolButton
               variant="danger"
-              icon={removing ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              icon={removing ? <ToolSpinner size="xs" /> : <Trash2 />}
               disabled={removing}
               onClick={() => confirmSession && removeSession(confirmSession)}
             >
@@ -775,7 +764,7 @@ export function AnatixLabView({
             </ToolButton>
             <ToolButton
               variant="danger"
-              icon={removing ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              icon={removing ? <ToolSpinner size="xs" /> : <Trash2 />}
               disabled={removing}
               onClick={removeLab}
             >

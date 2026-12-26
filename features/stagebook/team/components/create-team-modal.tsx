@@ -7,6 +7,8 @@ import { createTeamAction, switchStagebookScope } from "@/features/stagebook/act
 import { updateTeamProfile } from "../actions";
 import { useToast } from "@/components/providers/ToastContext";
 import { DialogNote, Field, FieldGroup, FormDialog } from "@robostage/stageui/core/FormDialog";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSpinner } from "@/components/kit";
 
 /** Temporadas sugeridas: a atual (ago→jul, como na FLL) e a seguinte. */
 function seasonSuggestions(now = new Date()) {
@@ -81,20 +83,12 @@ export function CreateTeamButton({
   return (
     <>
       {variant === "icon" ? (
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm btn-square"
-          title="Criar equipe"
-          aria-label="Criar equipe"
-          onClick={() => setOpen(true)}
-        >
-          <Plus size={16} />
-        </button>
+        <IconButton label="Criar equipe" icon={<Plus size={16} />} type="button" onClick={() => setOpen(true)} />
       ) : (
-        <button type="button" className="btn btn-primary gap-2" onClick={() => setOpen(true)}>
+        <ToolButton type="button" variant="primary" size="md" className="gap-2" onClick={() => setOpen(true)}>
           <Plus size={16} />
           Criar equipe
-        </button>
+        </ToolButton>
       )}
 
       <FormDialog
@@ -109,21 +103,21 @@ export function CreateTeamButton({
           <>
             <span className="text-xs text-base-content/50">Tudo isso dá para mudar depois.</span>
             <div className="flex gap-2">
-              <button type="button" className="btn btn-ghost rounded-lg" onClick={close} disabled={isPending}>
+              <ToolButton type="button" variant="ghost" size="md" onClick={close} disabled={isPending}>
                 Cancelar
-              </button>
-              <button type="submit" className="btn btn-primary gap-2 rounded-lg" disabled={isPending || !name.trim()}>
-                {isPending ? <span className="loading loading-spinner loading-sm" /> : <Plus size={16} />}
+              </ToolButton>
+              <ToolButton type="submit" variant="primary" size="md" className="gap-2" disabled={isPending || !name.trim()}>
+                {isPending ? <ToolSpinner /> : <Plus size={16} />}
                 Criar equipe
-              </button>
+              </ToolButton>
             </div>
           </>
         }
       >
         <Field label="Nome da equipe">
-          <input
+          <ToolInput
             autoFocus
-            className="input input-bordered w-full"
+            className="h-9 text-sm w-full"
             placeholder="Ex.: Robôs do Sertão"
             maxLength={120}
             value={name}
@@ -146,8 +140,8 @@ export function CreateTeamButton({
             </span>
           </Field>
           <Field label="Temporada" optional>
-            <input
-              className="input input-bordered w-full"
+            <ToolInput
+              className="h-9 text-sm w-full"
               placeholder={`Ex.: ${suggestions[0]}`}
               maxLength={40}
               value={season}

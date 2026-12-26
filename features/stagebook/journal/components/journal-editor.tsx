@@ -75,6 +75,7 @@ import {
 } from "@/features/stagebook/types/journal";
 import { useClientToday } from "../hooks/use-client-value";
 import { AuthorChip, TemplateIcon, TEMPLATE_ICONS, categoryColor, categoryTone, relativeDay } from "./journal-ui";
+import { ToolCheckbox } from "@/components/kit";
 
 type Props = {
   scope: JournalScopeInfo;
@@ -776,10 +777,8 @@ function ItemList({
         {visible.map((item, index) => (
           <li key={item.id} className="group flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-base-content/[0.03]">
             {isChecklist ? (
-              <input
-                type="checkbox"
+              <ToolCheckbox
                 aria-label={item.done ? "Marcar como não feita" : "Marcar como feita"}
-                className="checkbox checkbox-primary checkbox-sm rounded"
                 checked={!!item.done}
                 disabled={readOnly}
                 onChange={(e) => patch(item.id, { done: e.target.checked })}

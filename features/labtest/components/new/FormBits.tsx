@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { InlineAlert, Segmented as KitSegmented } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox } from "@/components/kit";
 
 /** Um passo numerado do formulário. */
 export function Step({
@@ -129,9 +130,8 @@ export function CheckChip({
           : "border-base-300 hover:border-base-content/25"
       }`}
     >
-      <input
-        type="checkbox"
-        className="checkbox checkbox-primary checkbox-xs"
+      <ToolCheckbox
+        size="xs"
         checked={checked}
         onChange={onChange}
       />

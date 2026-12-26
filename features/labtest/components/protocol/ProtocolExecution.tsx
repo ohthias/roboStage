@@ -51,6 +51,7 @@ import {
   blankMissions,
   typingTarget,
 } from "./ProtocolLive";
+import { ToolTextarea } from "@/components/kit";
 
 type Draft = {
   outcome: Outcome | null;
@@ -584,9 +585,9 @@ export default function ProtocolExecution({
               <label htmlFor="attempt-notes" className="mb-1 block text-sm font-medium text-base-content/80">
                 Observações
               </label>
-              <textarea
+              <ToolTextarea
                 id="attempt-notes"
-                className="textarea w-full"
+                className="w-full"
                 rows={3}
                 maxLength={1000}
                 placeholder="O que aconteceu, o que mudar na próxima…"

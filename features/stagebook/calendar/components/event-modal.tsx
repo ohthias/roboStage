@@ -44,6 +44,9 @@ import { unwrapAction } from "@/lib/action-result";
 import { cleanEventRecurrence, REMINDER_OPTIONS } from "../lib/recurrence";
 import { createCalendarCategory, listCalendarCategories } from "../engrena-actions";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
+import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTextarea } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 const TYPE_ICON: Record<string, LucideIcon> = {
   treino: Dumbbell,
@@ -232,16 +235,16 @@ function EventModalContent({
   // no formato do datetime-local para o payload não mudar.
   const dateInput = (value: string, onChange: (v: string) => void, endOfDay = false) =>
     allDay ? (
-      <input
+      <ToolInput
         type="date"
-        className="input input-bordered w-full"
+        className="h-9 text-sm w-full"
         value={value.slice(0, 10)}
         onChange={(e) => onChange(e.target.value ? `${e.target.value}T${endOfDay ? "23:59" : "00:00"}` : "")}
       />
     ) : (
-      <input
+      <ToolInput
         type="datetime-local"
-        className="input input-bordered w-full"
+        className="h-9 text-sm w-full"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -283,29 +286,29 @@ function EventModalContent({
         footer={
           <>
             {mode === "edit" ? (
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost btn-sm gap-1.5 rounded-lg text-error"
+                variant="ghost" className="gap-1.5 text-error"
                 onClick={() => setConfirmDelete(true)}
                 disabled={isPending}
               >
                 <Trash2 size={14} /> Excluir
-              </button>
+              </ToolButton>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
-              <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={isPending}>
+              <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={isPending}>
                 Cancelar
-              </button>
-              <button
+              </ToolButton>
+              <ToolButton
                 type="submit"
-                className="btn btn-primary gap-2 rounded-lg"
+                variant="primary" size="md" className="gap-2"
                 disabled={isPending || !title.trim() || endBeforeStart}
               >
-                {isPending ? <span className="loading loading-spinner loading-sm" /> : mode === "create" && <Plus size={16} />}
+                {isPending ? <ToolSpinner /> : mode === "create" && <Plus size={16} />}
                 {mode === "edit" ? "Salvar" : "Criar evento"}
-              </button>
+              </ToolButton>
             </div>
           </>
         }
@@ -315,22 +318,20 @@ function EventModalContent({
             Título do evento
           </label>
           <div className="mt-1.5 flex gap-2">
-            <button
+            <ToolButton
               type="button"
               data-icon-trigger
               onClick={() => setIconPickerOpen((v) => !v)}
               aria-expanded={iconPickerOpen}
               aria-label={icon ? "Trocar ícone do evento" : "Escolher ícone do evento"}
               title={icon ? "Trocar ícone" : "Escolher ícone"}
-              className={`btn btn-square shrink-0 rounded-tl-xl rounded-br-xl rounded-tr-md rounded-bl-md border-base-300 bg-base-100 ${
-                iconPickerOpen ? "ring-1 ring-primary" : ""
-              }`}
+              size="md" className={cn("size-9 px-0 shrink-0", iconPickerOpen ? "ring-1 ring-primary" : "")}
             >
               {icon ? <DocIcon value={icon} size={22} fallback={null} /> : <Smile size={18} className="text-base-content/45" />}
-            </button>
-            <input
+            </ToolButton>
+            <ToolInput
               id="event-title"
-              className="input input-bordered w-full"
+              className="h-9 text-sm w-full"
               placeholder="Ex.: Treino de missões — mesa oficial"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -402,81 +403,70 @@ function EventModalContent({
         <FieldGroup legend="Repetição, lembrete e categoria" hint={mode === "edit" && event?.recurrence ? "Alterar um evento recorrente altera toda a série." : undefined}>
           <div className="grid gap-3 rounded-tl-xl rounded-br-xl border border-base-300 p-3 sm:grid-cols-3">
             <Field label="Repete">
-              <select className="select select-bordered w-full" value={recFreq} onChange={(e) => setRecFreq(e.target.value)}>
+              <ToolSelectBox className="h-9 text-sm w-full" value={recFreq} onChange={(e) => setRecFreq(e.target.value)}>
                 <option value="">Não repete</option>
                 <option value="daily">Diariamente</option>
                 <option value="weekly">Semanalmente</option>
                 <option value="monthly">Mensalmente</option>
-              </select>
+              </ToolSelectBox>
             </Field>
             <Field label="Lembrete" optional>
-              <select className="select select-bordered w-full" value={reminder} onChange={(e) => setReminder(e.target.value)}>
+              <ToolSelectBox className="h-9 text-sm w-full" value={reminder} onChange={(e) => setReminder(e.target.value)}>
                 <option value="">Sem lembrete</option>
                 {REMINDER_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </Field>
             <Field label="Categoria" optional>
-              <select className="select select-bordered w-full" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <ToolSelectBox className="h-9 text-sm w-full" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                 <option value="">Sem categoria</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </Field>
             {recFreq && (
               <div className="flex flex-wrap items-center gap-2 text-sm sm:col-span-3">
                 <span>A cada</span>
-                <input type="number" min={1} max={30} className="input input-bordered input-sm w-16" value={recInterval} onChange={(e) => setRecInterval(Math.max(1, Number(e.target.value) || 1))} aria-label="Intervalo" />
+                <ToolInput type="number" min={1} max={30} className="w-16" value={recInterval} onChange={(e) => setRecInterval(Math.max(1, Number(e.target.value) || 1))} aria-label="Intervalo" />
                 <span>{recFreq === "daily" ? "dia(s)" : recFreq === "weekly" ? "semana(s)" : "mês(es)"}</span>
                 {recFreq === "weekly" &&
                   ["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-pressed={recDays.includes(i)}
-                      aria-label={["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][i]}
-                      onClick={() => setRecDays((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]))}
-                      className={`btn btn-xs btn-circle ${recDays.includes(i) ? "btn-neutral" : "btn-ghost border border-base-300"}`}
-                    >
-                      {d}
-                    </button>
+                    <IconButton label={["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][i]} icon={d} size="xs" variant="outline" active={recDays.includes(i)} key={i} type="button" onClick={() => setRecDays((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]))} />
                   ))}
                 <label className="ml-auto flex items-center gap-1.5">
                   até
-                  <input type="date" className="input input-bordered input-sm" value={recUntil} onChange={(e) => setRecUntil(e.target.value)} aria-label="Repetir até" />
+                  <ToolInput type="date" className="max-w-xs" value={recUntil} onChange={(e) => setRecUntil(e.target.value)} aria-label="Repetir até" />
                 </label>
               </div>
             )}
             <div className="flex gap-2 sm:col-span-3">
-              <input className="input input-bordered input-sm flex-1" value={newCategory} maxLength={40} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nova categoria (ex.: Mentoria)" aria-label="Nova categoria" />
-              <button type="button" className="btn btn-sm btn-ghost border border-base-300" disabled={!newCategory.trim() || isPending} onClick={addCategory}>
+              <ToolInput className="flex-1" value={newCategory} maxLength={40} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nova categoria (ex.: Mentoria)" aria-label="Nova categoria" />
+              <ToolButton type="button" disabled={!newCategory.trim() || isPending} onClick={addCategory}>
                 Criar categoria
-              </button>
+              </ToolButton>
             </div>
           </div>
         </FieldGroup>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Local" optional>
-            <span className="input input-bordered flex w-full items-center gap-2">
-              <MapPin size={15} className="shrink-0 text-base-content/45" />
-              <input
-                className="grow"
-                placeholder="Ex.: Laboratório da escola"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              />
-            </span>
+            <ToolInput
+              className="h-9 text-sm"
+              icon={<MapPin />}
+              placeholder="Ex.: Laboratório da escola"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
           </Field>
           <Field label="Descrição" optional>
-            <textarea
-              className="textarea textarea-bordered min-h-10 w-full"
+            <ToolTextarea
+              className="min-h-10 w-full"
               placeholder="Pauta, o que levar, links…"
               rows={1}
               value={description}
@@ -516,7 +506,7 @@ function EventModalContent({
             legend="Páginas relacionadas"
             aside={
               linkedPageIds.length > 0 && (
-                <span className="badge badge-ghost badge-sm font-mono">{linkedPageIds.length}</span>
+                <ToolBadge tone="paper" className="font-mono">{linkedPageIds.length}</ToolBadge>
               )
             }
           >
@@ -529,9 +519,8 @@ function EventModalContent({
                     key={page.id}
                     className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-sm hover:bg-base-200"
                   >
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-xs checkbox-primary"
+                    <ToolCheckbox
+                      size="xs"
                       checked={linkedPageIds.includes(page.id)}
                       onChange={() => toggleLink(page.id)}
                     />
@@ -558,22 +547,22 @@ function EventModalContent({
               </span>
             </span>
             <div className="flex gap-1.5">
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost btn-sm rounded-lg"
+                variant="ghost"
                 disabled={isPending}
                 onClick={() => openSession(false)}
               >
                 Planejar
-              </button>
-              <button
+              </ToolButton>
+              <ToolButton
                 type="button"
-                className="btn btn-success btn-sm gap-1 rounded-lg"
+                className="border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1"
                 disabled={isPending}
                 onClick={() => openSession(true)}
               >
                 <Play size={13} /> Iniciar
-              </button>
+              </ToolButton>
             </div>
             {sessionError && <p className="w-full text-xs text-error">{sessionError}</p>}
           </div>

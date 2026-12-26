@@ -24,6 +24,7 @@ import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { CardWorkPanel } from "./card-work-panel";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox } from "@/components/kit";
 type Card = {
   id: string;
   title: string;
@@ -430,7 +431,7 @@ function LinkList({
         ) : (
           items.map((item) => (
             <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-base-content/[0.05]">
-              <input type="checkbox" className="checkbox checkbox-xs checkbox-primary" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} />
+              <ToolCheckbox size="xs" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} />
               {item.leading}
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.trailing}

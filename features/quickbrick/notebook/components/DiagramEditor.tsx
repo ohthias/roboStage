@@ -29,6 +29,7 @@ import {
 } from "@/features/quickbrick/notebook/lib/notebook";
 import type { Column, Mission } from "@/features/scoring/types";
 import { DiagramIcon } from "./diagram-icon";
+import { ToolInput } from "@robostage/stageui/tool/Tool";
 
 type SaveState = "idle" | "pending" | "saving" | "saved" | "error";
 
@@ -114,7 +115,7 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
               <DiagramIcon kind={diagram.kind} className="size-5" />
             </span>
             {editingTitle ? (
-              <input
+              <ToolInput
                 autoFocus
                 value={title}
                 maxLength={80}
@@ -127,7 +128,7 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
                     setEditingTitle(false);
                   }
                 }}
-                className="qb-serif input input-ghost h-auto px-1 text-2xl sm:text-3xl"
+                className="text-sm max-w-xs border-transparent bg-transparent qb-serif h-auto px-1 text-2xl sm:text-3xl"
                 aria-label="Título do diagrama"
               />
             ) : (

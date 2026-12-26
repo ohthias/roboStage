@@ -12,6 +12,7 @@ import type { PlanEstimate } from "../lib/score";
 import { usePlayback } from "../hooks/usePlayback";
 import Arena from "./Arena";
 import { RpBadges } from "./ScorePanel";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 
 /** Modo apresentação: tela cheia, sem ferramentas, para conversar com o parceiro na fila. */
 export default function Briefing({
@@ -78,12 +79,10 @@ export default function Briefing({
             <h2 className="truncate text-2xl font-black tracking-tight sm:text-3xl">{allies.map((r) => robotLabel(r)).join(" + ")}</h2>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={onPrint} className="btn btn-ghost btn-sm gap-1.5 text-white">
+            <ToolButton type="button" onClick={onPrint} variant="ghost" className="gap-1.5 text-white">
               <Printer size={16} /> Imprimir
-            </button>
-            <button type="button" onClick={onClose} className="btn btn-circle btn-ghost text-white" aria-label="Fechar briefing">
-              <X size={22} />
-            </button>
+            </ToolButton>
+            <IconButton label="Fechar briefing" icon={<X size={22} />} size="md" className="text-white" type="button" onClick={onClose} />
           </div>
         </header>
 
@@ -126,18 +125,10 @@ export default function Briefing({
               />
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" className="btn btn-circle btn-ghost btn-sm text-white" onClick={() => go(-1)} disabled={idx === 0} aria-label="Fase anterior">
-                <ChevronLeft size={18} />
-              </button>
-              <button type="button" className="btn btn-circle btn-ghost btn-sm text-white" onClick={pb.restart} aria-label="Reiniciar">
-                <RotateCcw size={16} />
-              </button>
-              <button type="button" className="btn btn-circle btn-primary" onClick={pb.playing ? pb.pause : pb.play} aria-label={pb.playing ? "Pausar" : "Reproduzir jogada"}>
-                {pb.playing ? <Pause size={18} /> : <Play size={18} />}
-              </button>
-              <button type="button" className="btn btn-circle btn-ghost btn-sm text-white" onClick={() => go(1)} disabled={idx === STRATEGY_PHASES.length - 1} aria-label="Próxima fase">
-                <ChevronRight size={18} />
-              </button>
+              <IconButton label="Fase anterior" icon={<ChevronLeft size={18} />} className="text-white" type="button" onClick={() => go(-1)} disabled={idx === 0} />
+              <IconButton label="Reiniciar" icon={<RotateCcw size={16} />} className="text-white" type="button" onClick={pb.restart} />
+              <IconButton label={pb.playing ? "Pausar" : "Reproduzir jogada"} icon={pb.playing ? <Pause size={18} /> : <Play size={18} />} size="md" variant="primary" type="button" onClick={pb.playing ? pb.pause : pb.play} />
+              <IconButton label="Próxima fase" icon={<ChevronRight size={18} />} className="text-white" type="button" onClick={() => go(1)} disabled={idx === STRATEGY_PHASES.length - 1} />
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full bg-white/80" style={{ width: `${(pb.t / Math.max(0.1, duration)) * 100}%` }} />
               </div>

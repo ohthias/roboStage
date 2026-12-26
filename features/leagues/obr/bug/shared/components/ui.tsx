@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { FlaskConical, Info, RotateCcw } from "lucide-react";
 import { Button } from "@robostage/stageui/core/Button";
 import { cn } from "@robostage/stageui/lib";
+import { ToolRange } from "@/components/kit";
 
 /** Moldura padrão de laboratório: título, objetivo, área, controles e legenda. */
 export function LabFrame({
@@ -96,9 +97,8 @@ export function RangeField({
         <span className="font-semibold text-base-content/85">{label}</span>
         <output className="font-mono text-xs font-bold tabular-nums">{format(value)}</output>
       </span>
-      <input
-        type="range"
-        className={cn("range range-xs mt-2 w-full", toneCls)}
+      <ToolRange
+        className={cn("mt-2 w-full", toneCls)}
         min={min}
         max={max}
         step={step}

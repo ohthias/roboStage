@@ -52,7 +52,9 @@ import Stage3DView from "@/features/quickbrick/stage-map/components/Stage3DView"
 import Storyboard, { SceneThumb } from "@/features/quickbrick/stage-map/components/Storyboard";
 import { StoreProvider, useClock, useStore, type WorkMode } from "@/features/quickbrick/stage-map/hooks/store";
 import Timeline from "@/features/quickbrick/stage-map/components/Timeline";
-import { InlineDialog } from "@/features/quickbrick/shared/components/stage/InlineDialog";
+import { ToolCheckbox, ToolSpinner, ToolTag, toolGroup, toolMenuPanel, toolMenuTitle } from "@/components/kit";
+import { InlineAlert, ToolBadge, ToolButton, ToolInput, Segmented, ToolTabs, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
 
 /* ------------------------------------------------------------------ */
 /*                             inicialização                          */
@@ -128,7 +130,7 @@ export default function StageMotion() {
   if (!boot)
     return (
       <div className="flex h-[60vh] items-center justify-center">
-        <span className="loading loading-spinner" />
+        <ToolSpinner size="md" />
       </div>
     );
   return (
@@ -407,7 +409,7 @@ function Workstation({ notice }: { notice: string | null }) {
     <div className="flex h-full min-h-0 flex-col">
       {showStageTools && (
         <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-300 px-2 py-1">
-          <div className="join">
+          <div className={toolGroup}>
             {(
               [
                 ["2d", <Square key="a" size={13} />, "2D"],
@@ -415,13 +417,13 @@ function Workstation({ notice }: { notice: string | null }) {
                 ["3d", <Box key="c" size={13} />, "3D"],
               ] as [CenterView, React.ReactNode, string][]
             ).map(([v, ic, l]) => (
-              <button key={v} className={`btn btn-xs join-item ${centerView === v ? "btn-active" : ""}`} onClick={() => setCenterView(v)}>
+              <ToolButton key={v} variant="ghost" size="xs" active={centerView === v} onClick={() => setCenterView(v)}>
                 {ic} {l}
-              </button>
+              </ToolButton>
             ))}
           </div>
           {centerView !== "3d" && (
-            <div className="join ml-1">
+            <div className={cn(toolGroup, "ml-1")}>
               {(
                 [
                   ["select", <MousePointer2 key="s" size={13} />, "Selecionar e mover (arraste o participante para gravar a pose no instante atual)"],
@@ -430,9 +432,9 @@ function Workstation({ notice }: { notice: string | null }) {
                   ["measure", <Ruler key="m" size={13} />, "Medir distâncias"],
                 ] as [ChoreoTool, React.ReactNode, string][]
               ).map(([t, ic, hint]) => (
-                <button key={t} className={`btn btn-xs join-item ${tool === t ? "btn-primary" : ""}`} onClick={() => setTool(t)} title={hint}>
+                <ToolButton key={t} variant="ghost" size="xs" active={tool === t} onClick={() => setTool(t)} title={hint}>
                   {ic}
-                </button>
+                </ToolButton>
               ))}
             </div>
           )}
@@ -451,7 +453,7 @@ function Workstation({ notice }: { notice: string | null }) {
             ] as [keyof typeof view, string][]
           ).map(([k, l]) => (
             <label key={k} className="flex cursor-pointer items-center gap-1 text-[11px]">
-              <input type="checkbox" className="checkbox checkbox-xs" checked={view[k]} onChange={(e) => setView({ ...view, [k]: e.target.checked })} />
+              <ToolCheckbox size="xs" checked={view[k]} onChange={(e) => setView({ ...view, [k]: e.target.checked })} />
               {l}
             </label>
           ))}
@@ -480,19 +482,19 @@ function Workstation({ notice }: { notice: string | null }) {
     ) : mode === "rehearsal" ? (
       <div className="relative flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-base-300 px-2 py-1 text-xs">
-          <div className="join">
+          <div className={toolGroup}>
             {(["3d", "split", "2d"] as CenterView[]).map((v) => (
-              <button key={v} className={`btn btn-xs join-item ${centerView === v ? "btn-active" : ""}`} onClick={() => setCenterView(v)}>
+              <ToolButton key={v} variant="ghost" size="xs" active={centerView === v} onClick={() => setCenterView(v)}>
                 {v === "split" ? "2D + 3D" : v.toUpperCase()}
-              </button>
+              </ToolButton>
             ))}
           </div>
-          <button className="btn btn-xs" onClick={() => setPresenting(true)} title="Visualizar só a encenação (F)">
+          <ToolButton size="xs" onClick={() => setPresenting(true)} title="Visualizar só a encenação (F)">
             <Eye size={12} /> Modo apresentação
-          </button>
-          <button className="btn btn-xs" disabled={recording || !videoSupport()} onClick={recordVideo} title="Grava a apresentação completa em vídeo (WebM)">
+          </ToolButton>
+          <ToolButton size="xs" disabled={recording || !videoSupport()} onClick={recordVideo} title="Grava a apresentação completa em vídeo (WebM)">
             <Video size={12} /> {recording ? "Gravando…" : "Gravar vídeo"}
-          </button>
+          </ToolButton>
           <span className="opacity-60">Espaço reproduz · ←/→ quadro a quadro · F tela de apresentação</span>
         </div>
         <div className={`grid min-h-0 flex-1 ${centerView === "split" ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -526,42 +528,36 @@ function Workstation({ notice }: { notice: string | null }) {
     <ToolScope className="flex w-full flex-col gap-2 bg-transparent">
       {/* barra superior */}
       <header className="flex flex-wrap items-center gap-2 rounded-box bg-base-100 px-3 py-2 shadow-sm">
-        <input className="input input-sm w-56 font-semibold" value={doc.title} aria-label="Título da apresentação" onFocus={st.checkpoint} onChange={(e) => st.live({ ...doc, title: e.target.value })} />
-        <span className={`badge badge-sm ${saved === "saved" ? "badge-success badge-soft" : "badge-ghost"}`} title="Salvo automaticamente neste navegador (IndexedDB)">
+        <ToolInput className="w-56 font-semibold" value={doc.title} aria-label="Título da apresentação" onFocus={st.checkpoint} onChange={(e) => st.live({ ...doc, title: e.target.value })} />
+        <ToolTag tone={saved === "saved" ? "success" : "paper"} title="Salvo automaticamente neste navegador (IndexedDB)">
           {saved === "saved" ? "Salvo" : saved === "saving" ? "Salvando…" : "Pendente"}
-        </span>
-        <span className="badge badge-ghost badge-sm font-mono">{fmtClock(total)}</span>
-        <button className={`badge badge-sm gap-1 ${seriousAlerts ? "badge-warning" : "badge-success badge-soft"}`} onClick={() => setRightTab("alerts")} title="Alertas espaciais e de movimento">
+        </ToolTag>
+        <ToolBadge tone="paper" className="font-mono">{fmtClock(total)}</ToolBadge>
+        <ToolButton size="xs" className="h-5 px-1.5 text-[11px] gap-1" onClick={() => setRightTab("alerts")} title="Alertas espaciais e de movimento">
           <AlertTriangle size={10} /> {seriousAlerts}
-        </button>
-        <div role="tablist" className="tabs tabs-box tabs-sm bg-base-200">
-          {MODES.map((m) => (
-            <button key={m.id} role="tab" className={`tab ${mode === m.id ? "tab-active" : ""}`} onClick={() => changeMode(m.id)} title={m.hint}>
-              {m.label}
-            </button>
-          ))}
-        </div>
+        </ToolButton>
+        <Segmented label="Modo de trabalho" value={mode} onChange={changeMode} options={MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />
         <div className="flex-1" />
-        <div className="join">
-          <button className="btn btn-sm join-item" onClick={undo} disabled={!canUndo} title="Desfazer (Ctrl+Z)">
+        <div className={toolGroup}>
+          <ToolButton variant="ghost" onClick={undo} disabled={!canUndo} title="Desfazer (Ctrl+Z)">
             <Undo2 size={15} />
-          </button>
-          <button className="btn btn-sm join-item" onClick={redo} disabled={!canRedo} title="Refazer (Ctrl+Shift+Z)">
+          </ToolButton>
+          <ToolButton variant="ghost" onClick={redo} disabled={!canRedo} title="Refazer (Ctrl+Shift+Z)">
             <Redo2 size={15} />
-          </button>
+          </ToolButton>
         </div>
-        <button className="btn btn-sm" onClick={() => setModal("projects")}>
+        <ToolButton onClick={() => setModal("projects")}>
           <FolderOpen size={14} /> Projetos
-        </button>
-        <button className="btn btn-sm" onClick={() => setModal("versions")} title="Versões locais">
+        </ToolButton>
+        <ToolButton onClick={() => setModal("versions")} title="Versões locais">
           <History size={14} />
-        </button>
+        </ToolButton>
         <div className="dropdown dropdown-end">
-          <button tabIndex={0} className={`btn btn-sm ${sourceNewer ? "btn-warning" : ""}`}>
+          <ToolButton tabIndex={0} className={sourceNewer ? "border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25" : ""}>
             <Building2 size={14} /> Palco
-          </button>
-          <ul tabIndex={0} className="menu dropdown-content z-40 mt-1 w-72 rounded-box bg-base-100 p-2 text-sm shadow-lg">
-            <li className="menu-title text-xs">{doc.stage.snapshot.name} · rev. {doc.stage.sourceRevision ?? "—"}</li>
+          </ToolButton>
+          <ul tabIndex={0} className={cn(toolMenuPanel, "dropdown-content z-40 mt-1 w-72")}>
+            <li className={cn(toolMenuTitle, "text-xs")}>{doc.stage.snapshot.name} · rev. {doc.stage.sourceRevision ?? "—"}</li>
             <li>
               <button onClick={editStageDesign}>
                 <Building2 size={14} /> Editar design do palco
@@ -583,11 +579,11 @@ function Workstation({ notice }: { notice: string | null }) {
           </ul>
         </div>
         <div className="dropdown dropdown-end">
-          <button tabIndex={0} className="btn btn-sm">
+          <ToolButton tabIndex={0}>
             <Download size={14} /> Exportar
-          </button>
-          <ul tabIndex={0} className="menu dropdown-content z-40 mt-1 max-h-[70vh] w-72 flex-nowrap overflow-auto rounded-box bg-base-100 p-2 text-sm shadow-lg">
-            <li className="menu-title text-xs">Projeto</li>
+          </ToolButton>
+          <ul tabIndex={0} className={cn(toolMenuPanel, "dropdown-content z-40 mt-1 max-h-[70vh] w-72 flex-nowrap overflow-auto")}>
+            <li className={cn(toolMenuTitle, "text-xs")}>Projeto</li>
             <li>
               <button onClick={() => exportShowJson(doc, false)}>
                 <FileJson size={14} /> JSON (.apresentacao.json)
@@ -598,13 +594,13 @@ function Workstation({ notice }: { notice: string | null }) {
                 <FileJson size={14} /> JSON com áudio e modelos
               </button>
             </li>
-            <li className="menu-title text-xs">PDF</li>
+            <li className={cn(toolMenuTitle, "text-xs")}>PDF</li>
             {(Object.keys(PDF_LABEL) as PdfKind[]).map((k) => (
               <li key={k}>
                 <button onClick={() => runWithSceneSvgs((svg) => exportPdf(k, docRef.current, alerts, svg))}>{PDF_LABEL[k]}</button>
               </li>
             ))}
-            <li className="menu-title text-xs">Imagens</li>
+            <li className={cn(toolMenuTitle, "text-xs")}>Imagens</li>
             <li>
               <button
                 onClick={() => {
@@ -625,7 +621,7 @@ function Workstation({ notice }: { notice: string | null }) {
                 Captura do palco 3D
               </button>
             </li>
-            <li className="menu-title text-xs">Vídeo</li>
+            <li className={cn(toolMenuTitle, "text-xs")}>Vídeo</li>
             <li>
               <button disabled={!videoSupport() || recording} onClick={() => { changeMode("rehearsal"); setTimeout(recordVideo, 400); }}>
                 <Video size={14} /> Gravação da simulação {videoSupport() ? "(WebM)" : "(não suportado aqui)"}
@@ -633,20 +629,24 @@ function Workstation({ notice }: { notice: string | null }) {
             </li>
           </ul>
         </div>
-        <button className="btn btn-sm" onClick={() => fileInput.current?.click()} title="Abrir .apresentacao.json ou .mapa-de-palco.json antigo">
+        <ToolButton onClick={() => fileInput.current?.click()} title="Abrir .apresentacao.json ou .mapa-de-palco.json antigo">
           <Upload size={14} /> Abrir
-        </button>
+        </ToolButton>
         <input ref={fileInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importShowFile(f); e.target.value = ""; }} />
         <input ref={stageInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importStageFile(f); e.target.value = ""; }} />
       </header>
 
       {sourceNewer && (
-        <div className="alert alert-soft alert-warning py-2 text-sm">
+        <InlineAlert
+          type="warning"
+          action={
+            <ToolButton size="xs" onClick={() => reviewStage(sourceNewer)}>
+              Revisar e atualizar
+            </ToolButton>
+          }
+        >
           O palco “{sourceNewer.name}” foi alterado no Design de Palcos (revisão {sourceNewer.revision}). A coreografia não muda sozinha.
-          <button className="btn btn-xs" onClick={() => reviewStage(sourceNewer)}>
-            Revisar e atualizar
-          </button>
-        </div>
+        </InlineAlert>
       )}
 
       <div className="flex flex-col overflow-hidden rounded-box border border-base-300 bg-base-100" style={{ height: mobile ? "auto" : "calc(100vh - 150px)", minHeight: 620 }}>
@@ -655,29 +655,27 @@ function Workstation({ notice }: { notice: string | null }) {
           {leftOpen && !mobile && (
             <>
               <aside className="flex shrink-0 flex-col overflow-hidden border-r border-base-300" style={{ width: leftW }}>
-                <div role="tablist" className="tabs tabs-border tabs-xs shrink-0 px-1 pt-1">
-                  {(
-                    [
-                      ["scenes", "Cenas"],
-                      ["cast", "Elenco"],
-                      ["audio", "Áudio"],
-                      ["cues", "Cues"],
-                    ] as const
-                  ).map(([k, l]) => (
-                    <button key={k} role="tab" className={`tab ${leftTab === k ? "tab-active" : ""}`} onClick={() => setLeftTab(k)}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
+                <ToolTabs
+                  label="Painel esquerdo"
+                  className="shrink-0 px-3 [&>button]:shrink-0"
+                  value={leftTab}
+                  onChange={setLeftTab}
+                  tabs={[
+                      { value: "scenes", label: "Cenas" },
+                      { value: "cast", label: "Elenco" },
+                      { value: "audio", label: "Áudio" },
+                      { value: "cues", label: "Cues" },
+                  ]}
+                />
                 <div className="min-h-0 flex-1 overflow-auto">
                   {leftTab === "scenes" && <Storyboard compact />}
                   {leftTab === "cast" && <ParticipantsPanel />}
                   {leftTab === "audio" && <AudioPanel />}
                   {leftTab === "cues" && <CuesPanel />}
                 </div>
-                <button className="btn btn-ghost btn-xs rounded-none border-t border-base-300" onClick={() => st.setSelection([{ kind: "show", id: doc.id }])}>
+                <ToolButton size="xs" className="border-t" onClick={() => st.setSelection([{ kind: "show", id: doc.id }])}>
                   <Clapperboard size={12} /> Dados da apresentação
-                </button>
+                </ToolButton>
               </aside>
               <ResizeHandle dir="x" value={leftW} label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
             </>
@@ -687,17 +685,17 @@ function Workstation({ notice }: { notice: string | null }) {
             <div className="absolute bottom-1 right-1 z-10 flex gap-1">
               {!mobile && (
                 <>
-                  <button className="btn btn-ghost btn-xs bg-base-100/70" onClick={() => setLeftOpen(!leftOpen)} title="Painel esquerdo">
+                  <ToolButton variant="ghost" size="xs" className="bg-base-100/70" onClick={() => setLeftOpen(!leftOpen)} title="Painel esquerdo">
                     ⟨
-                  </button>
-                  <button className="btn btn-ghost btn-xs bg-base-100/70" onClick={() => setRightOpen(!rightOpen)} title="Painel direito">
+                  </ToolButton>
+                  <ToolButton variant="ghost" size="xs" className="bg-base-100/70" onClick={() => setRightOpen(!rightOpen)} title="Painel direito">
                     ⟩
-                  </button>
+                  </ToolButton>
                 </>
               )}
-              <button className="btn btn-ghost btn-xs bg-base-100/70" onClick={() => setPresenting(true)} title="Modo apresentação (F)">
+              <ToolButton variant="ghost" size="xs" className="bg-base-100/70" onClick={() => setPresenting(true)} title="Modo apresentação (F)">
                 <Maximize2 size={12} />
-              </button>
+              </ToolButton>
             </div>
             {center}
           </div>
@@ -706,21 +704,19 @@ function Workstation({ notice }: { notice: string | null }) {
             <>
               {!mobile && <ResizeHandle dir="x" value={rightW} label="Redimensionar painel direito" onDelta={(d) => setRightW(rightW - d)} />}
               <aside className={`flex shrink-0 flex-col overflow-hidden ${mobile ? "max-h-[50vh] border-t" : "border-l"} border-base-300`} style={{ width: mobile ? "100%" : rightW }}>
-                <div role="tablist" className="tabs tabs-border tabs-xs shrink-0 px-1 pt-1">
-                  {(
-                    [
-                      ["props", "Propriedades"],
-                      ["alerts", `Alertas${seriousAlerts ? ` (${seriousAlerts})` : ""}`],
-                      ["tech", "Ensaio técnico"],
-                      ["rehearsals", "Ensaios"],
-                      ["analytics", "Análise"],
-                    ] as const
-                  ).map(([k, l]) => (
-                    <button key={k} role="tab" className={`tab ${rightTab === k ? "tab-active" : ""}`} onClick={() => setRightTab(k)}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
+                <ToolTabs
+                  label="Painel direito"
+                  className="shrink-0 overflow-x-auto px-3 [&>button]:shrink-0"
+                  value={rightTab}
+                  onChange={setRightTab}
+                  tabs={[
+                      { value: "props", label: "Propriedades" },
+                      { value: "alerts", label: "Alertas", count: seriousAlerts || undefined },
+                      { value: "tech", label: "Ensaio técnico" },
+                      { value: "rehearsals", label: "Ensaios" },
+                      { value: "analytics", label: "Análise" },
+                  ]}
+                />
                 <div className="min-h-0 flex-1 overflow-auto">
                   {rightTab === "props" && <Inspector />}
                   {rightTab === "alerts" && <AlertsPanel />}
@@ -751,9 +747,9 @@ function Workstation({ notice }: { notice: string | null }) {
       )}
       {exporting && (
         <div className="toast toast-center z-50">
-          <div className="alert alert-info">
-            <span className="loading loading-spinner loading-sm" /> Gerando exportação…
-          </div>
+          <InlineAlert>
+            <ToolSpinner /> Gerando exportação…
+          </InlineAlert>
         </div>
       )}
 
@@ -799,16 +795,16 @@ function PresenterBar({ onExit }: { onExit: () => void }) {
   const { t, playing } = useClock();
   return (
     <div className="flex items-center gap-3 bg-black/80 px-4 py-2 text-white">
-      <button className="btn btn-sm btn-primary" onClick={() => clock.toggle()}>
+      <ToolButton variant="primary" onClick={() => clock.toggle()}>
         {playing ? "Pausar" : "Reproduzir"}
-      </button>
+      </ToolButton>
       <span className="font-mono">
         {fmtClock(t)} / {fmtClock(showDuration(doc))}
       </span>
       <span className="flex-1 truncate opacity-70">{doc.title}</span>
-      <button className="btn btn-sm btn-ghost text-white" onClick={onExit}>
+      <ToolButton variant="ghost" className="text-white" onClick={onExit}>
         Sair (Esc)
-      </button>
+      </ToolButton>
     </div>
   );
 }
@@ -858,10 +854,14 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
     { label: "Exemplo comentado", description: "O exemplo do Mapa de palco migrado: seguidor de linha, dançarino e colisão proposital.", build: () => migrateV1(sampleDoc()) },
   ];
   return (
-    <InlineDialog label="Apresentações neste navegador" onClose={onClose}>
-      <div className="modal-box max-w-3xl">
-        <h3 className="text-lg font-bold">Apresentações neste navegador</h3>
-        <p className="text-sm opacity-70">Gratuito e sem conta: tudo fica salvo localmente. Exporte o JSON para levar a outro computador.</p>
+    <ToolDialog
+      open
+      size="xl"
+      onClose={onClose}
+      title="Apresentações neste navegador"
+      description="Gratuito e sem conta: tudo fica salvo localmente. Exporte o JSON para levar a outro computador."
+      footer={<ToolButton onClick={onClose}>Fechar</ToolButton>}
+    >
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {templates.map((t) => (
             <button
@@ -881,7 +881,7 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
         <ul className="mt-4 max-h-80 divide-y divide-base-300 overflow-auto">
           {list === null && (
             <li className="py-3 text-center">
-              <span className="loading loading-spinner loading-sm" />
+              <ToolSpinner />
             </li>
           )}
           {list?.map((s) => (
@@ -897,31 +897,31 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
                       refresh();
                     }}
                   >
-                    <input className="input input-xs flex-1" autoFocus value={renaming.title} onChange={(e) => setRenaming({ id: s.id, title: e.target.value })} aria-label="Novo nome" />
-                    <button className="btn btn-xs btn-primary">OK</button>
+                    <ToolInput className="h-7 text-xs flex-1" autoFocus value={renaming.title} onChange={(e) => setRenaming({ id: s.id, title: e.target.value })} aria-label="Novo nome" />
+                    <ToolButton variant="primary" size="xs" type="submit">OK</ToolButton>
                   </form>
                 ) : (
                   <div className="font-semibold">
-                    {s.title} {s.id === current.id && <span className="badge badge-primary badge-xs">aberta</span>}
+                    {s.title} {s.id === current.id && <ToolBadge tone="primary" className="h-4 px-1 text-[10px]">aberta</ToolBadge>}
                   </div>
                 )}
                 <div className="text-xs opacity-60">
                   {s.scenes.length} cenas · {fmtClock(showDuration(s))} · {s.participants.length} participantes · palco “{s.stage.snapshot.name}” · {new Date(s.updatedAt).toLocaleString("pt-BR")}
                 </div>
               </div>
-              <button className="btn btn-xs" onClick={() => open(s.id)}>
+              <ToolButton size="xs" onClick={() => open(s.id)}>
                 Abrir
-              </button>
-              <button
-                className="btn btn-xs"
+              </ToolButton>
+              <ToolButton
+                size="xs"
                 disabled={s.id === current.id}
                 title={s.id === current.id ? "Renomeie a apresentação aberta pelo campo de título" : undefined}
                 onClick={() => setRenaming({ id: s.id, title: s.title })}
               >
                 Renomear
-              </button>
-              <button
-                className="btn btn-xs"
+              </ToolButton>
+              <ToolButton
+                size="xs"
                 onClick={async () => {
                   const c = { ...structuredClone(s), id: uid("show-"), title: `${s.title} (cópia)` };
                   await idbPut("shows", c.id, c);
@@ -929,9 +929,9 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
                 }}
               >
                 Duplicar
-              </button>
-              <button
-                className="btn btn-ghost btn-xs text-error"
+              </ToolButton>
+              <ToolButton
+                variant="ghost" size="xs" className="text-error"
                 disabled={s.id === current.id}
                 onClick={async () => {
                   if (!(await confirm({ title: `Excluir “${s.title}”?`, message: "A apresentação some deste navegador. Exporte o JSON antes se quiser guardar uma cópia.", confirmLabel: "Excluir", intent: "danger" }))) return;
@@ -940,17 +940,11 @@ function ShowProjectsModal({ current, onClose }: { current: ShowDoc; onClose: ()
                 }}
               >
                 Excluir
-              </button>
+              </ToolButton>
             </li>
           ))}
         </ul>
-        <div className="modal-action">
-          <button className="btn btn-sm" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
-      </div>
-    </InlineDialog>
+    </ToolDialog>
   );
 }
 
@@ -960,10 +954,14 @@ function StagePickerModal({ onClose, onPick }: { onClose: () => void; onPick: (s
     listStages().then(setList);
   }, []);
   return (
-    <InlineDialog label="Escolher palco" onClose={onClose}>
-      <div className="modal-box max-w-2xl">
-        <h3 className="text-lg font-bold">Escolher palco</h3>
-        <p className="text-sm opacity-70">Palcos do Design de Palcos salvos neste navegador, ou um palco predefinido. Você revisa o impacto antes de confirmar.</p>
+    <ToolDialog
+      open
+      size="lg"
+      onClose={onClose}
+      title="Escolher palco"
+      description="Palcos do Design de Palcos salvos neste navegador, ou um palco predefinido. Você revisa o impacto antes de confirmar."
+      footer={<ToolButton onClick={onClose}>Cancelar</ToolButton>}
+    >
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {STAGE_PRESETS.map((p) => (
             <button key={p.id} className="rounded-box border border-base-300 p-3 text-left text-sm hover:border-primary" onClick={() => onPick(p.build())}>
@@ -982,19 +980,13 @@ function StagePickerModal({ onClose, onPick }: { onClose: () => void; onPick: (s
                   {s.stage.width} × {s.stage.depth} mm · {s.objects.length} objetos · rev. {s.revision}
                 </div>
               </div>
-              <button className="btn btn-xs btn-primary" onClick={() => onPick(s)}>
+              <ToolButton variant="primary" size="xs" onClick={() => onPick(s)}>
                 Usar
-              </button>
+              </ToolButton>
             </li>
           ))}
         </ul>
-        <div className="modal-action">
-          <button className="btn btn-sm" onClick={onClose}>
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </InlineDialog>
+    </ToolDialog>
   );
 }
 
@@ -1008,10 +1000,19 @@ function StageUpdateModal({ impact, next, onClose, onConfirm }: { impact: StageI
     return [...m.entries()];
   }, [impact]);
   return (
-    <InlineDialog label="Atualizar palco" onClose={onClose}>
-      <div className="modal-box max-w-2xl">
-        <h3 className="text-lg font-bold">Atualizar palco: {next.name}</h3>
-        <p className="text-sm opacity-70">Nada da coreografia é alterado automaticamente. Revise o que mudou e o que pode ser afetado.</p>
+    <ToolDialog
+      open
+      size="lg"
+      onClose={onClose}
+      title={`Atualizar palco: ${next.name}`}
+      description="Nada da coreografia é alterado automaticamente. Revise o que mudou e o que pode ser afetado."
+      footer={
+        <>
+          <ToolButton onClick={onClose}>Cancelar</ToolButton>
+          <ToolButton variant="primary" onClick={onConfirm}>Confirmar atualização</ToolButton>
+        </>
+      }
+    >
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <div className="mb-1 text-xs font-semibold uppercase opacity-60">Mudanças no palco ({impact.changes.length})</div>
@@ -1019,7 +1020,7 @@ function StageUpdateModal({ impact, next, onClose, onConfirm }: { impact: StageI
               {impact.changes.length === 0 && <li className="opacity-60">Nenhuma diferença.</li>}
               {impact.changes.map((c) => (
                 <li key={`${c.area}-${c.id}`} className="py-0.5">
-                  <span className={`badge badge-xs mr-1 ${c.kind === "added" ? "badge-success" : c.kind === "removed" ? "badge-error" : "badge-warning"}`}>{CHANGE_LABEL[c.kind]}</span>
+                  <ToolTag tone={c.kind === "added" ? "success" : c.kind === "removed" ? "error" : "warning"} className="h-4 px-1 text-[10px] mr-1">{CHANGE_LABEL[c.kind]}</ToolTag>
                   {c.area}: {c.name}
                   {c.fields.length ? <span className="opacity-50"> ({c.fields.slice(0, 4).join(", ")})</span> : null}
                 </li>
@@ -1044,15 +1045,6 @@ function StageUpdateModal({ impact, next, onClose, onConfirm }: { impact: StageI
             </ul>
           </div>
         </div>
-        <div className="modal-action">
-          <button className="btn btn-sm" onClick={onClose}>
-            Cancelar
-          </button>
-          <button className="btn btn-sm btn-primary" onClick={onConfirm}>
-            Confirmar atualização
-          </button>
-        </div>
-      </div>
-    </InlineDialog>
+    </ToolDialog>
   );
 }

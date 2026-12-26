@@ -21,6 +21,7 @@ import { useToast } from "@/components/providers/ToastContext";
 import { $getTopLevelBlock } from "../block-utils";
 import { $createImageNode, $isImageNode, OPEN_IMAGE_PICKER_COMMAND, type ImagePayload } from "../nodes/image-node";
 import { IMAGE_ACCEPT, ImageUploadError, isSupportedImage, safeImageUrl, uploadImageToAcervo } from "../images/image-upload";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 /**
  * Imagens no editor:
@@ -228,19 +229,19 @@ export function ImagePlugin() {
             <Link2 size={13} /> Ou cole o link de uma imagem
           </label>
           <div className="flex gap-2">
-            <input
+            <ToolInput
               id="image-url"
               type="url"
               inputMode="url"
               placeholder="https://…"
-              className="input input-sm w-full"
+              className="w-full"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               disabled={busy}
             />
-            <button type="submit" className="btn btn-primary btn-sm gap-1.5" disabled={busy || !url.trim()}>
+            <ToolButton type="submit" variant="primary" className="gap-1.5" disabled={busy || !url.trim()}>
               <ImagePlus size={14} /> Inserir
-            </button>
+            </ToolButton>
           </div>
         </form>
 

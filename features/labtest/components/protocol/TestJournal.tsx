@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink, GitBranch, Lightbulb, Link2, Loader2, Paperclip, Plus, Trash2 } from "lucide-react";
-import { IconButton, InlineAlert, Panel, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { IconButton, InlineAlert, Panel, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { useToast } from "@/components/providers/ToastContext";
 import { unwrapAction } from "@/lib/action-result";
 import {
@@ -23,6 +23,7 @@ import {
   type TestVersionDTO,
 } from "@/features/labtest/lib/versions";
 import { fmtDate } from "@/features/labtest/components/shared";
+import { ToolSelectBox, ToolTextarea } from "@/components/kit";
 
 const KIND_TONE: Record<ConclusionKind, "info" | "success" | "accent"> = {
   descoberta: "info",
@@ -102,35 +103,35 @@ function VersionForm({ testId, onCreated }: { testId: string; onCreated: (v: Tes
           <span className="font-medium text-base-content/80">
             Nome <span className="text-error">*</span>
           </span>
-          <input className="input input-sm w-full" maxLength={80} required placeholder="Garra com 3 dedos" value={name} onChange={(e) => setName(e.target.value)} />
+          <ToolInput className="w-full" maxLength={80} required placeholder="Garra com 3 dedos" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-base-content/80">Hipótese</span>
-          <input className="input input-sm w-full" maxLength={300} placeholder="Menos falhas na coleta" value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} />
+          <ToolInput className="w-full" maxLength={300} placeholder="Menos falhas na coleta" value={hypothesis} onChange={(e) => setHypothesis(e.target.value)} />
         </label>
       </div>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium text-base-content/80">Alterações (uma por linha)</span>
-        <textarea className="textarea textarea-sm w-full" rows={3} placeholder={"Kp 1.2 → 1.4\nRoda dianteira trocada"} value={changes} onChange={(e) => setChanges(e.target.value)} />
+        <ToolTextarea className="w-full" rows={3} placeholder={"Kp 1.2 → 1.4\nRoda dianteira trocada"} value={changes} onChange={(e) => setChanges(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium text-base-content/80">Descrição</span>
-        <textarea className="textarea textarea-sm w-full" rows={2} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <ToolTextarea className="w-full" rows={2} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       </label>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium text-base-content/80">Evidências e referências</span>
         {refs.map((r, i) => (
           <div key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[12rem_1fr_auto]">
-            <input
-              className="input input-sm col-span-2 w-full sm:col-span-1"
+            <ToolInput
+              className="col-span-2 w-full sm:col-span-1"
               placeholder="Vídeo do teste"
               maxLength={80}
               aria-label={`Nome da evidência ${i + 1}`}
               value={r.label}
               onChange={(e) => setRefs(refs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
             />
-            <input
-              className="input input-sm w-full"
+            <ToolInput
+              className="w-full"
               placeholder="https://…"
               type="url"
               aria-label={`Link da evidência ${i + 1}`}
@@ -187,25 +188,25 @@ function ConclusionForm({
       }}
     >
       <div className="grid gap-2 sm:grid-cols-2">
-        <select aria-label="Tipo" className="select select-sm w-full" value={kind} onChange={(e) => setKind(e.target.value as ConclusionKind)}>
+        <ToolSelectBox aria-label="Tipo" className="w-full" value={kind} onChange={(e) => setKind(e.target.value as ConclusionKind)}>
           {CONCLUSION_KINDS.map((k) => (
             <option key={k.value} value={k.value}>
               {k.label}
             </option>
           ))}
-        </select>
-        <select aria-label="Versão relacionada" className="select select-sm w-full" value={versionId} onChange={(e) => setVersionId(e.target.value)}>
+        </ToolSelectBox>
+        <ToolSelectBox aria-label="Versão relacionada" className="w-full" value={versionId} onChange={(e) => setVersionId(e.target.value)}>
           <option value="">Sem versão específica</option>
           {versions.map((v) => (
             <option key={v.id} value={v.id}>
               v{v.number} · {v.name}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       </div>
-      <textarea
+      <ToolTextarea
         aria-label="Conclusão"
-        className="textarea textarea-sm w-full"
+        className="w-full"
         rows={2}
         maxLength={1000}
         placeholder="O rolete reduziu as falhas de coleta; manter para o regional."

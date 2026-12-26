@@ -29,6 +29,7 @@ import { NavLink } from "./nav-link";
 import { teamToolHref } from "../lib/team-links";
 import { EVENT_TYPES } from "@/features/stagebook/calendar/lib/constants";
 import { Panel, PanelEmpty, PanelRow } from "./team-ui";
+import { toolButton } from "@/components/kit";
 
 // ---------------------------------------------------------------------------
 // Datas
@@ -188,7 +189,7 @@ export function OverviewTab({
                   ))}
               </div>
             )}
-            <NavLink href={`${base}/treinos/${activeSession.id}`} className="btn btn-success btn-sm gap-1.5">
+            <NavLink href={`${base}/treinos/${activeSession.id}`} className={toolButton({ className: "border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-1.5" })}>
               <Play size={13} /> Entrar na sessão
             </NavLink>
           </section>

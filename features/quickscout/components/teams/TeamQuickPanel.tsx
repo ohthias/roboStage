@@ -10,6 +10,7 @@ import { useHub } from "../competition/context";
 import { DerivedBadge, OfficialBadge, QsLink, ReliabilityTag } from "../shared/Bits";
 import { MatchRow } from "../matches/MatchRow";
 import { SeriesChart } from "../analytics/LazyCharts";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /** Consulta rápida de equipe sem sair da central (painel lateral / bottom sheet). */
 export function TeamQuickPanel({ team, onClose }: { team: number | null; onClose: () => void }) {
@@ -102,14 +103,14 @@ export function TeamQuickPanel({ team, onClose }: { team: number | null; onClose
           </section>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-outline btn-sm gap-1" onClick={() => toggleCompare(n)} disabled={!compare.includes(n) && compare.length >= 4}>
+            <ToolButton type="button" className="gap-1" onClick={() => toggleCompare(n)} disabled={!compare.includes(n) && compare.length >= 4}>
               <GitCompareArrows className="size-4" />
               {compare.includes(n) ? "Remover da comparação" : "Adicionar à comparação"}
-            </button>
+            </ToolButton>
             {mine && mine !== n && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => (onClose(), goto("aliancas", { partner: String(n) }))}>
+              <ToolButton type="button" variant="ghost" onClick={() => (onClose(), goto("aliancas", { partner: String(n) }))}>
                 Ver como parceira
-              </button>
+              </ToolButton>
             )}
           </div>
           <div className="flex flex-wrap gap-4 text-sm">

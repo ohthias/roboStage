@@ -3,6 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/providers/ToastContext";
+import { Button } from "@robostage/stageui/core/Button";
+import { IconButton } from "@robostage/stageui/tool/Tool";
 
 export type BrandColor = {
   name: string;
@@ -65,14 +67,12 @@ export default function ColorCard({ color, index }: { color: BrandColor; index: 
               <dt className="font-mono text-[10px] tracking-[0.15em] text-base-content/45">{label}</dt>
               <dd className="flex min-w-0 items-center gap-1">
                 <code className="truncate font-mono text-xs">{value}</code>
-                <button
-                  type="button"
+                <IconButton
+                  size="xs"
+                  label={`Copiar ${label} de ${color.name}`}
+                  icon={copied === value ? <Check size={13} className="text-success" /> : <Copy size={13} />}
                   onClick={() => copy(value, `${label} de ${color.name}`)}
-                  className="btn btn-ghost btn-xs btn-square"
-                  aria-label={`Copiar ${label} de ${color.name}`}
-                >
-                  {copied === value ? <Check size={13} className="text-success" /> : <Copy size={13} />}
-                </button>
+                />
               </dd>
             </div>
           ))}
@@ -86,13 +86,12 @@ export function CopyPaletteButton({ colors }: { colors: BrandColor[] }) {
   const { copied, copy } = useCopy();
   const css = `:root {\n${colors.map((c) => `  --robostage-${c.token}: ${c.value.toUpperCase()}; /* ${c.name} */`).join("\n")}\n}`;
   return (
-    <button
-      type="button"
+    <Button
+      tone="outline"
       onClick={() => copy(css, "Paleta em CSS")}
-      className="btn rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none border-base-300 bg-base-100"
     >
       {copied === css ? <Check size={16} className="text-success" /> : <Copy size={16} />}
       Copiar paleta em CSS
-    </button>
+    </Button>
   );
 }

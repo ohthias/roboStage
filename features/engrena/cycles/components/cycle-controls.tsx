@@ -10,6 +10,8 @@ import { disconnectResources } from "../../connections/actions";
 import { ResourcePicker } from "../../connections/components/resource-picker";
 import { CYCLE_PRESETS, CYCLE_STATUSES, CYCLE_STATUS_META, type CycleStatus } from "../lib/cycle-core";
 import type { ResourceKind } from "../../shared/resources";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolTextarea } from "@/components/kit";
 
 const day = (offset = 0) => {
   const d = new Date();
@@ -32,9 +34,9 @@ export function NewCycleButton() {
     });
   return (
     <>
-      <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={() => setOpen(true)}>
+      <ToolButton type="button" variant="primary" className="gap-1.5" onClick={() => setOpen(true)}>
         <Plus size={16} /> Novo ciclo
-      </button>
+      </ToolButton>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -42,43 +44,43 @@ export function NewCycleButton() {
         description="Um período com um objetivo. Depois você junta tarefas, testes, eventos e páginas."
         footer={
           <div className="flex w-full justify-end gap-2">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>
+            <ToolButton type="button" variant="ghost" onClick={() => setOpen(false)}>
               Cancelar
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" disabled={pending || !v.name.trim()} onClick={submit}>
+            </ToolButton>
+            <ToolButton type="button" variant="primary" disabled={pending || !v.name.trim()} onClick={submit}>
               {pending && <Loader2 size={14} className="animate-spin" />} Criar ciclo
-            </button>
+            </ToolButton>
           </div>
         }
       >
         <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Sugestões">
           {CYCLE_PRESETS.map((p) => (
-            <button key={p.name} type="button" className="btn btn-xs btn-ghost border border-base-300" onClick={() => setV({ ...v, name: p.name, goal: p.goal, endsOn: day(p.days - 1) })}>
+            <ToolButton key={p.name} type="button" size="xs" onClick={() => setV({ ...v, name: p.name, goal: p.goal, endsOn: day(p.days - 1) })}>
               {p.name}
-            </button>
+            </ToolButton>
           ))}
         </div>
         <div className="grid gap-2">
-          <input className="input input-sm w-full" placeholder="Nome do ciclo" value={v.name} maxLength={100} onChange={(e) => setV({ ...v, name: e.target.value })} aria-label="Nome" />
-          <textarea className="textarea textarea-sm w-full" rows={2} placeholder="Objetivo" value={v.goal} maxLength={1000} onChange={(e) => setV({ ...v, goal: e.target.value })} aria-label="Objetivo" />
+          <ToolInput className="w-full" placeholder="Nome do ciclo" value={v.name} maxLength={100} onChange={(e) => setV({ ...v, name: e.target.value })} aria-label="Nome" />
+          <ToolTextarea className="w-full" rows={2} placeholder="Objetivo" value={v.goal} maxLength={1000} onChange={(e) => setV({ ...v, goal: e.target.value })} aria-label="Objetivo" />
           <div className="grid grid-cols-3 gap-2">
             <label className="form-control">
               <span className="mb-1 text-[11px] text-base-content/55">Início</span>
-              <input type="date" className="input input-sm" value={v.startsOn} onChange={(e) => setV({ ...v, startsOn: e.target.value })} />
+              <ToolInput type="date" className="max-w-xs" value={v.startsOn} onChange={(e) => setV({ ...v, startsOn: e.target.value })} />
             </label>
             <label className="form-control">
               <span className="mb-1 text-[11px] text-base-content/55">Fim</span>
-              <input type="date" className="input input-sm" value={v.endsOn} onChange={(e) => setV({ ...v, endsOn: e.target.value })} />
+              <ToolInput type="date" className="max-w-xs" value={v.endsOn} onChange={(e) => setV({ ...v, endsOn: e.target.value })} />
             </label>
             <label className="form-control">
               <span className="mb-1 text-[11px] text-base-content/55">Status</span>
-              <select className="select select-sm" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as CycleStatus })}>
+              <ToolSelectBox className="max-w-xs" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as CycleStatus })}>
                 {CYCLE_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {CYCLE_STATUS_META[s].label}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </label>
           </div>
         </div>
@@ -106,30 +108,30 @@ export function CycleEditor({
     });
   return (
     <div className="grid gap-2">
-      <input className="input input-sm w-full" value={v.name} maxLength={100} onChange={(e) => setV({ ...v, name: e.target.value })} aria-label="Nome" />
-      <textarea className="textarea textarea-sm w-full" rows={2} value={v.goal} maxLength={1000} placeholder="Objetivo" onChange={(e) => setV({ ...v, goal: e.target.value })} aria-label="Objetivo" />
+      <ToolInput className="w-full" value={v.name} maxLength={100} onChange={(e) => setV({ ...v, name: e.target.value })} aria-label="Nome" />
+      <ToolTextarea className="w-full" rows={2} value={v.goal} maxLength={1000} placeholder="Objetivo" onChange={(e) => setV({ ...v, goal: e.target.value })} aria-label="Objetivo" />
       <div className="grid grid-cols-3 gap-2">
-        <input type="date" className="input input-sm" value={v.startsOn} onChange={(e) => setV({ ...v, startsOn: e.target.value })} aria-label="Início" />
-        <input type="date" className="input input-sm" value={v.endsOn} onChange={(e) => setV({ ...v, endsOn: e.target.value })} aria-label="Fim" />
-        <select className="select select-sm" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as CycleStatus })} aria-label="Status">
+        <ToolInput type="date" className="max-w-xs" value={v.startsOn} onChange={(e) => setV({ ...v, startsOn: e.target.value })} aria-label="Início" />
+        <ToolInput type="date" className="max-w-xs" value={v.endsOn} onChange={(e) => setV({ ...v, endsOn: e.target.value })} aria-label="Fim" />
+        <ToolSelectBox className="max-w-xs" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as CycleStatus })} aria-label="Status">
           {CYCLE_STATUSES.map((s) => (
             <option key={s} value={s}>
               {CYCLE_STATUS_META[s].label}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       </div>
       <label className="form-control">
         <span className="mb-1 text-xs font-semibold text-base-content/60">Retrospectiva</span>
-        <textarea className="textarea textarea-sm w-full" rows={4} maxLength={6000} value={v.retrospective} onChange={(e) => setV({ ...v, retrospective: e.target.value })} placeholder="O que funcionou, o que não funcionou e o que levar para o próximo ciclo." />
+        <ToolTextarea className="w-full" rows={4} maxLength={6000} value={v.retrospective} onChange={(e) => setV({ ...v, retrospective: e.target.value })} placeholder="O que funcionou, o que não funcionou e o que levar para o próximo ciclo." />
       </label>
       <div className="flex gap-2">
-        <button type="button" className="btn btn-neutral btn-sm gap-1.5" disabled={pending} onClick={save}>
+        <ToolButton type="button" variant="secondary" className="gap-1.5" disabled={pending} onClick={save}>
           {pending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Salvar
-        </button>
-        <button type="button" className="btn btn-ghost btn-sm gap-1.5 text-error" onClick={() => setConfirming(true)}>
+        </ToolButton>
+        <ToolButton type="button" variant="ghost" className="gap-1.5 text-error" onClick={() => setConfirming(true)}>
           <Trash2 size={14} /> Excluir ciclo
-        </button>
+        </ToolButton>
       </div>
       <ConfirmDialog
         open={confirming}
@@ -157,9 +159,9 @@ export function AddToCycle({ cycleId, existing }: { cycleId: string; existing: s
   const kinds: ResourceKind[] = ["card", "board", "test", "event", "milestone", "document", "thinklab", "quickbrick", "decision", "journal", "asset"];
   return (
     <>
-      <button type="button" className="btn btn-sm btn-ghost gap-1.5 border border-base-300" onClick={() => setOpen(true)}>
+      <ToolButton type="button" className="gap-1.5" onClick={() => setOpen(true)}>
         <Plus size={14} /> Adicionar ao ciclo
-      </button>
+      </ToolButton>
       <ResourcePicker
         open={open}
         onClose={() => setOpen(false)}
@@ -185,19 +187,11 @@ export function RemoveFromCycle({ linkId, title }: { linkId: string; title: stri
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <button
-      type="button"
-      className="btn btn-ghost btn-xs btn-square text-base-content/40 hover:text-error"
-      disabled={pending}
-      aria-label={`Tirar ${title} do ciclo`}
-      onClick={() =>
+    <IconButton label={`Tirar ${title} do ciclo`} icon={pending ? <Loader2 size={12} className="animate-spin" /> : <X size={13} />} size="xs" className="text-base-content/40 hover:text-error" type="button" disabled={pending} onClick={() =>
         start(async () => {
           await disconnectResources(linkId);
           router.refresh();
         })
-      }
-    >
-      {pending ? <Loader2 size={12} className="animate-spin" /> : <X size={13} />}
-    </button>
+      } />
   );
 }

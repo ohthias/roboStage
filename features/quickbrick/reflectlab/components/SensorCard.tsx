@@ -10,6 +10,7 @@ import { thresholdToRaw } from "../lib/normalize";
 import { typeLabel } from "../lib/sensors";
 import type { SensorView } from "../hooks/useSurfaceDetection";
 import { IntensityBar, MiniStat, SurfaceSwatch, fmtPct, formatRaw, reflectanceFill } from "./ui";
+import { ToolRange, ToolToggle } from "@/components/kit";
 
 type Props = {
   view: SensorView;
@@ -123,7 +124,7 @@ function SensorCardBase({ view, mode, source, running, onChange }: Props) {
           <span className="flex items-center gap-1.5 text-base-content/80">
             <FlipHorizontal2 size={14} className="text-base-content/50" /> Inverter leitura
           </span>
-          <input type="checkbox" className="toggle toggle-primary toggle-xs" checked={sensor.invert} onChange={(e) => onChange(sensor.id, { invert: e.target.checked })} />
+          <ToolToggle checked={sensor.invert} onChange={(e) => onChange(sensor.id, { invert: e.target.checked })} />
         </label>
         {!isDigital && (
           <label className="block">
@@ -133,14 +134,13 @@ function SensorCardBase({ view, mode, source, running, onChange }: Props) {
                 {sensor.threshold.toFixed(0)}% · bruto {Math.round(rawThreshold)}
               </span>
             </span>
-            <input
-              type="range"
+            <ToolRange
               min={1}
               max={99}
               step={1}
               value={sensor.threshold}
               onChange={(e) => onChange(sensor.id, { threshold: Number(e.target.value) })}
-              className="range range-primary range-xs mt-1 w-full"
+              className="mt-1 w-full"
               aria-label={`Limiar de ${sensor.name}`}
             />
           </label>

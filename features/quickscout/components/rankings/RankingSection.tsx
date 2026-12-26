@@ -7,6 +7,8 @@ import { int, num, pct } from "@/features/quickscout/lib/format";
 import { fold } from "@/features/quickscout/lib/search";
 import { useHub } from "../competition/context";
 import { DerivedBadge, OfficialBadge } from "../shared/Bits";
+import { ToolCheckbox } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 type Row = {
   team: number;
@@ -99,9 +101,8 @@ export function RankingSection() {
       header: "",
       width: "2.25rem",
       render: (r) => (
-        <input
-          type="checkbox"
-          className="checkbox checkbox-xs"
+        <ToolCheckbox
+          size="xs"
           aria-label={`Comparar equipe ${r.team}`}
           checked={compare.includes(r.team)}
           onClick={(e) => e.stopPropagation()}
@@ -162,16 +163,15 @@ export function RankingSection() {
           ]}
         />
         <div className="relative">
-          <button type="button" onClick={() => setChooser((v) => !v)} aria-expanded={chooser} className="btn btn-ghost btn-sm gap-1">
+          <ToolButton type="button" onClick={() => setChooser((v) => !v)} aria-expanded={chooser} variant="ghost" className="gap-1">
             <Columns3 className="size-4" /> Colunas
-          </button>
+          </ToolButton>
           {chooser && (
             <div className="absolute right-0 z-30 mt-1 w-56 rounded-lg border border-base-300 bg-base-100 p-2 shadow-xl">
               {OPTIONAL.filter((c) => hasComponent(c.key)).map((c) => (
                 <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-base-200">
-                  <input
-                    type="checkbox"
-                    className="checkbox checkbox-xs"
+                  <ToolCheckbox
+                    size="xs"
                     checked={visible.has(c.key)}
                     onChange={() => {
                       const next = new Set(visible);

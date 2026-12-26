@@ -6,6 +6,7 @@ import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { unwrapAction } from "@/lib/action-result";
 import { getBacklinks, type BacklinkItem, type UnlinkedMention } from "../actions/blocks";
 import { IntentLink } from "./intent-link";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 /**
  * Rodapé da página: quem aponta para ela (menções/links) e quem cita o título
@@ -39,7 +40,7 @@ export function BacklinksPanel({ documentId, title }: { documentId: string; titl
       </h2>
       {links.length === 0 && (
         <p className="text-xs text-base-content/50">
-          Em outra página, digite <kbd className="kbd kbd-xs">@</kbd> ou <kbd className="kbd kbd-xs">[[</kbd> e escolha esta para criar um link.
+          Em outra página, digite <Kbd>@</Kbd> ou <Kbd>[[</Kbd> e escolha esta para criar um link.
         </p>
       )}
       <ul className="space-y-1.5">

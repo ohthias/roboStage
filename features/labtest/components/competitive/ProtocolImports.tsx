@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { Clapperboard, Download, Layers3, Link2, Loader2, Map as MapIcon, Plus, Trash2, Users, X } from "lucide-react";
-import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import type { ProtocolDefinition, SourceRef } from "@/features/labtest/core/types";
 import {
   allianceRef,
@@ -23,6 +23,7 @@ import { unwrapAction } from "@/lib/action-result";
 import { listComparableTests } from "@/features/labtest/actions/compare";
 import { STAGE_DESIGN_PATH, STAGE_MOTION_PATH } from "@/features/quickbrick/shared/lib/stage-core/bridge";
 import { draftKey, toDraftItems, type DraftSettings } from "./ProtocolSetupForm";
+import { ToolCheckbox } from "@/components/kit";
 
 const TOOL_META: Record<SourceRef["tool"], { label: string; href: string; icon: React.ReactNode }> = {
   "stage-motion": { label: "Criador de cenas", href: STAGE_MOTION_PATH, icon: <Clapperboard className="size-4" /> },
@@ -298,9 +299,9 @@ export function CompareGroupsEditor({
         {groups.map((g, i) => (
           <li key={g._k} className="flex flex-col gap-2 rounded-lg border border-base-300 bg-base-100 p-3">
             <div className="flex items-center gap-2">
-              <input
+              <ToolInput
                 aria-label={`Nome da estratégia ${i + 1}`}
-                className="input input-sm min-w-0 flex-1 font-semibold"
+                className="min-w-0 flex-1 font-semibold"
                 maxLength={60}
                 value={g.name}
                 onChange={(e) => update(g._k, { name: e.target.value })}
@@ -313,18 +314,7 @@ export function CompareGroupsEditor({
                 onClick={() => onGroups(groups.filter((x) => x._k !== g._k))}
               />
             </div>
-            <label className="input input-sm flex items-center gap-2">
-              <span className="text-xs text-base-content/55">Pontuação planejada</span>
-              <input
-                type="number"
-                step="any"
-                min={0}
-                className="min-w-0 grow"
-                value={g.plannedScore}
-                onChange={(e) => update(g._k, { plannedScore: e.target.value })}
-              />
-              <span className="text-xs text-base-content/45">pts</span>
-            </label>
+            <ToolInput icon={<span className="text-xs text-base-content/55">Pontuação planejada</span>} suffix={<span className="text-xs text-base-content/45">pts</span>} className="max-w-xs" type="number" step="any" min={0} value={g.plannedScore} onChange={(e) => update(g._k, { plannedScore: e.target.value })} />
             {!tests ? (
               <p className="flex items-center gap-2 text-xs text-base-content/55">
                 <Loader2 className="size-3.5 animate-spin" /> Carregando testes…
@@ -336,9 +326,8 @@ export function CompareGroupsEditor({
                   const on = g.testIds.includes(t.id);
                   return (
                     <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-base-200">
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-xs checkbox-primary"
+                      <ToolCheckbox
+                        size="xs"
                         checked={on}
                         onChange={() => update(g._k, { testIds: on ? g.testIds.filter((x) => x !== t.id) : [...g.testIds, t.id].slice(0, 20) })}
                       />

@@ -29,6 +29,7 @@ import type {
   PersonaType,
   TestPerformance,
 } from "@/features/home/dashboard/lib/data";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 /* ------------------------------------------------------------------ */
 /*  Peças da home do dashboard (Stage UI, camada vitrine).             */
@@ -1213,7 +1214,7 @@ export function ProfileCard({
   const { currentUser, persona, activeTeamName } = data;
 
   return (
-    <div className="card overflow-hidden border border-base-300 bg-base-100">
+    <div className="stage-paper overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
       {/* Faixa institucional RoboStage */}
       <div className="group relative isolate h-20 overflow-hidden bg-linear-to-r from-primary to-error sm:h-24">
         {/* Luz suave para integrar as três cores */}
@@ -1278,11 +1279,11 @@ export function ProfileCard({
         />
         <p className="mt-3 text-base font-bold">{currentUser.name ?? "Você"}</p>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
-          <span className="badge badge-primary badge-sm badge-soft">
+          <ToolBadge tone="primary">
             {PERSONA_LABEL[persona]}
-          </span>
+          </ToolBadge>
           {activeTeamName && (
-            <span className="badge badge-ghost badge-sm">{activeTeamName}</span>
+            <ToolBadge tone="paper">{activeTeamName}</ToolBadge>
           )}
         </div>
 

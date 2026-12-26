@@ -29,6 +29,7 @@ import { TagList } from "@/features/stagebook/components/labels/tag-chip";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { IconButton, Segmented, ToolBadge, ToolButton, ToolEmpty, cn } from "@robostage/stageui";
+import { ToolCheckbox } from "@/components/kit";
 
 export type CalendarEventClient = {
   id: string;
@@ -311,9 +312,8 @@ export function CalendarView({
                       key={team.id}
                       className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 text-[13px] hover:bg-base-200/60"
                     >
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-primary checkbox-xs"
+                      <ToolCheckbox
+                        size="xs"
                         checked={selectedTeamIds.includes(team.id)}
                         onChange={() => toggleTeam(team.id)}
                       />
@@ -607,7 +607,7 @@ export function CalendarView({
               );
             })}
             <label className="ml-2 flex cursor-pointer items-center gap-1.5 text-xs text-base-content/65">
-              <input type="checkbox" className="checkbox checkbox-xs" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
+              <ToolCheckbox size="xs" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
               Prazos de tarefas, metas e ciclos
             </label>
             <span className="text-[11px] text-base-content/45">· Dois cliques num dia criam um evento.</span>

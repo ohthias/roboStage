@@ -10,6 +10,7 @@ import { getTeamMembers } from "@/features/stagebook/lib/team-queries";
 import { getTrainingSessionDetail } from "@/features/stagebook/lib/training-queries";
 import { LiveRefresh } from "@/features/stagebook/components/live-refresh";
 import { SessionView } from "@/features/stagebook/team/components/session/session-view";
+import { toolButton } from "@/components/kit";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -90,7 +91,7 @@ function NotFound({ teamId }: { teamId: string | null }) {
       <h1 className="text-lg font-bold">Sessão não encontrada</h1>
       <p className="mt-2 text-sm text-base-content/60">Ela pode ter sido excluída.</p>
       {teamId && (
-        <Link href={`/dashboard/team/${teamId}?tab=treinos`} className="btn btn-ghost btn-sm mt-4 gap-1.5">
+        <Link href={`/dashboard/team/${teamId}?tab=treinos`} className={toolButton({ variant: "ghost", className: "mt-4 gap-1.5" })}>
           <ArrowLeft size={14} /> Voltar aos treinos
         </Link>
       )}

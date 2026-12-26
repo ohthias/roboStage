@@ -5,6 +5,7 @@ import { Segmented, ToolBadge, ToolButton, ToolSelect, Toolbar, ToolbarDivider, 
 import type { BoardId, DataSource } from "../types";
 import { BAUD_RATES, BOARD_LIST, usbVendorName } from "../lib/boards";
 import type { AuthorizedPort, SerialStatus } from "../hooks/useSerialConnection";
+import { ToolSpinner } from "@/components/kit";
 
 export type LinkHealth =
   | { kind: "demo" }
@@ -47,7 +48,7 @@ function HealthBadge({ health }: { health: LinkHealth }) {
     case "busy":
       return (
         <ToolBadge tone="info">
-          <span className="loading loading-spinner loading-xs" /> {health.label}
+          <ToolSpinner size="xs" /> {health.label}
         </ToolBadge>
       );
     case "waiting":
@@ -153,7 +154,7 @@ export function SerialConnectionPanel(p: Props) {
                 Desconectar
               </ToolButton>
             ) : (
-              <ToolButton variant="primary" icon={busy ? <span className="loading loading-spinner loading-xs" /> : p.selectedPort != null ? <Plug /> : <PlugZap />} onClick={p.onConnect} disabled={!p.supported || busy}>
+              <ToolButton variant="primary" icon={busy ? <ToolSpinner size="xs" /> : p.selectedPort != null ? <Plug /> : <PlugZap />} onClick={p.onConnect} disabled={!p.supported || busy}>
                 Conectar
               </ToolButton>
             )}

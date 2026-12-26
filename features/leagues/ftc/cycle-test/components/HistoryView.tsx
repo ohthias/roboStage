@@ -10,6 +10,7 @@ import type { CycleSession, TestType } from "../types";
 import { LIMITS, TEST_TYPES, formatDuration, formatPercent, modeSummary, testTypeLabel } from "../lib/presets";
 import { sessionStats } from "../lib/stats";
 import { CompareView } from "./CompareView";
+import { ToolCheckbox } from "@/components/kit";
 
 export type HistoryActions = {
   open: (id: string) => void;
@@ -169,9 +170,8 @@ export function HistoryView({ history, actions, canRepeat }: { history: CycleSes
                   isSel ? "border-primary ring-2 ring-primary/15" : "border-base-300 hover:border-base-content/25",
                 )}
               >
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-primary checkbox-sm mt-1 sm:mt-0"
+                <ToolCheckbox
+                  className="mt-1 sm:mt-0"
                   checked={isSel}
                   onChange={() => toggleSelect(s.id)}
                   aria-label={`Selecionar ${s.name} para comparar`}

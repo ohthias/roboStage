@@ -28,6 +28,9 @@ import { MODALITY_LABEL, STATUS_META } from "../../projects/lib/project-core";
 import { splitByZone, type WidgetId } from "../lib/widgets";
 import type { AgendaItem, BancadaData, BancadaTask } from "../lib/bancada.server";
 import "./bancada.css";
+import { ToolProgress, toolButton } from "@/components/kit";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
 
 /* ------------------------------------------------------------------ */
 /*  Peças da bancada                                                   */
@@ -339,7 +342,7 @@ function TasksDrawer({ data, n, team }: DrawerProps) {
       {items.length === 0 ? (
         <EmptyHint
           action={
-            <Link href="/dashboard/kanban" className="btn btn-xs btn-outline">
+            <Link href="/dashboard/kanban" className={toolButton({ size: "xs" })}>
               Abrir o Kanban
             </Link>
           }
@@ -393,7 +396,7 @@ function AgendaDrawer({ data, n }: DrawerProps) {
       {items.length === 0 ? (
         <EmptyHint
           action={
-            <Link href="/dashboard/calendar" className="btn btn-xs btn-outline">
+            <Link href="/dashboard/calendar" className={toolButton({ size: "xs" })}>
               Marcar um evento
             </Link>
           }
@@ -433,7 +436,7 @@ function ProjectsDrawer({ data, n }: DrawerProps) {
       {items.length === 0 ? (
         <EmptyHint
           action={
-            <Link href="/dashboard/engrena/projetos?novo=1" className="btn btn-xs btn-outline">
+            <Link href="/dashboard/engrena/projetos?novo=1" className={toolButton({ size: "xs" })}>
               Criar um projeto
             </Link>
           }
@@ -459,11 +462,11 @@ function ProjectsDrawer({ data, n }: DrawerProps) {
                         {[MODALITY_LABEL[p.modality], p.season, `${p.total} ${p.total === 1 ? "recurso" : "recursos"}`].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    <span className={`badge badge-xs shrink-0 ${STATUS_META[p.status].tone}`}>{STATUS_META[p.status].label}</span>
+                    <ToolBadge className={cn("h-4 px-1 text-[10px] shrink-0", STATUS_META[p.status].tone)}>{STATUS_META[p.status].label}</ToolBadge>
                   </span>
                   {pct !== null && (
                     <span className="flex items-center gap-2">
-                      <progress className="progress progress-success h-1.5 flex-1" value={pct} max={100} aria-label={`${p.name}: ${done} de ${p.objectives.length} objetivos`} />
+                      <ToolProgress tone="success" className="h-1.5 flex-1" value={pct} max={100} aria-label={`${p.name}: ${done} de ${p.objectives.length} objetivos`} />
                       <span className="text-[11px] text-base-content/50">
                         {done}/{p.objectives.length}
                       </span>
@@ -513,7 +516,7 @@ function GoalsDrawer({ data, n }: DrawerProps) {
                   </div>
                   {pct !== null ? (
                     <div className="mt-1.5 flex items-center gap-2">
-                      <progress className="progress progress-success h-1.5 flex-1" value={pct} max={100} aria-label={`${g.name}: ${pct}%`} />
+                      <ToolProgress tone="success" className="h-1.5 flex-1" value={pct} max={100} aria-label={`${g.name}: ${pct}%`} />
                       <span className="w-16 text-right text-[11px] text-base-content/50">
                         {g.done}/{g.total} critérios
                       </span>

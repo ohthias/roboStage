@@ -24,6 +24,8 @@ import {
 } from "../lib/resource-meta";
 import { ConfirmDialog, Modal } from "@/features/stagebook/components/modal";
 import { teamToolHref } from "../lib/team-links";
+import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolActions, ToolSelectBox, ToolTextarea, toolButton } from "@/components/kit";
 
 export type ResourceItem = {
   id: string;
@@ -170,38 +172,30 @@ export function ResourceTab({
 
         <div className="flex items-center gap-2">
           {items.length > 5 && (
-            <label className="input input-sm w-52">
-              <Search size={14} className="opacity-50" />
-              <input
-                type="search"
-                placeholder="Buscar…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
+            <ToolInput icon={<Search size={14} className="opacity-50" />} className="w-52" type="search" placeholder="Buscar…" value={search} onChange={(e) => setSearch(e.target.value)} />
           )}
           {canCreate && (
-            <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={() => setCreating(true)}>
+            <ToolButton type="button" variant="primary" className="gap-1.5" onClick={() => setCreating(true)}>
               <Plus size={15} />
               {meta.newLabel}
-            </button>
+            </ToolButton>
           )}
         </div>
       </div>
 
       {items.length === 0 ? (
-        <div className="card border border-dashed border-base-300 bg-base-100">
-          <div className="card-body items-center py-12 text-center">
+        <div className="rounded-lg border border-base-300 border-dashed bg-base-100">
+          <div className="flex flex-col gap-2 p-4 items-center py-12 text-center">
             <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Icon size={22} />
             </span>
             <h3 className="font-semibold">{meta.emptyTitle}</h3>
             <p className="max-w-sm text-sm text-base-content/55">{meta.emptyText}</p>
             {canCreate && (
-              <button type="button" className="btn btn-primary btn-sm mt-2 gap-1.5" onClick={() => setCreating(true)}>
+              <ToolButton type="button" variant="primary" className="mt-2 gap-1.5" onClick={() => setCreating(true)}>
                 <Plus size={15} />
                 {meta.newLabel}
-              </button>
+              </ToolButton>
             )}
           </div>
         </div>
@@ -213,8 +207,8 @@ export function ResourceTab({
             const deletable = canDeleteResource(viewerRole, item.createdBy, viewerId);
             const status = item.status ? TEST_STATUS_META[item.status] : null;
             return (
-              <li key={item.id} className="card border border-base-300 bg-base-100 transition-shadow hover:shadow-md">
-                <div className="card-body gap-3 p-4">
+              <li key={item.id} className="rounded-lg border border-base-300 bg-base-100 transition-shadow hover:shadow-md">
+                <div className="flex flex-col gap-2 gap-3 p-4">
                   <div className="flex items-start gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <Icon size={18} />
@@ -231,17 +225,17 @@ export function ResourceTab({
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {kind === "kanban" && (
-                      <span className="badge badge-ghost badge-sm">
+                      <ToolBadge tone="paper">
                         {item.cardCount ?? 0} {item.cardCount === 1 ? "card" : "cards"}
-                      </span>
+                      </ToolBadge>
                     )}
                     {kind === "labtest" && item.mode && (
-                      <span className="badge badge-info badge-soft badge-sm">
+                      <ToolBadge tone="info">
                         {TEST_MODE_LABEL[item.mode] ?? item.mode}
-                      </span>
+                      </ToolBadge>
                     )}
-                    {status && <span className={`badge badge-soft badge-sm ${status.badgeClass}`}>{status.label}</span>}
-                    {item.season && <span className="badge badge-ghost badge-sm">{item.season}</span>}
+                    {status && <ToolBadge className={status.badgeClass}>{status.label}</ToolBadge>}
+                    {item.season && <ToolBadge tone="paper">{item.season}</ToolBadge>}
                     {item.milestone && <MilestoneChip milestone={item.milestone} size="xs" />}
                   </div>
 
@@ -254,17 +248,17 @@ export function ResourceTab({
                     </p>
                     <div className="flex shrink-0 items-center gap-1">
                       {deletable && (
-                        <button
+                        <ToolButton
                           type="button"
-                          className="btn btn-ghost btn-xs btn-square text-base-content/40 hover:bg-error/10 hover:text-error"
+                          variant="ghost" size="xs" className="size-7 px-0 text-base-content/40 hover:bg-error/10 hover:text-error"
                           title="Excluir"
                           aria-label={`Excluir ${item.name}`}
                           onClick={() => setToDelete(item)}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </ToolButton>
                       )}
-                      <a href={teamToolHref(teamId, meta.href(item.id))} className="btn btn-primary btn-soft btn-xs gap-1">
+                      <a href={teamToolHref(teamId, meta.href(item.id))} className={toolButton({ size: "xs", className: "gap-1" })}>
                         Abrir
                         <ExternalLink size={11} />
                       </a>
@@ -286,11 +280,11 @@ export function ResourceTab({
             submitCreate();
           }}
         >
-          <label className="fieldset">
-            <span className="fieldset-legend">{meta.nameLabel}</span>
-            <input
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">{meta.nameLabel}</span>
+            <ToolInput
               autoFocus
-              className="input w-full"
+              className="h-9 text-sm w-full"
               placeholder={meta.namePlaceholder}
               maxLength={100}
               value={name}
@@ -300,20 +294,20 @@ export function ResourceTab({
 
           {kind === "labtest" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="fieldset">
-                <span className="fieldset-legend">Modo</span>
-                <select className="select w-full" value={mode} onChange={(e) => setMode(e.target.value)}>
+              <label className="flex min-w-0 flex-col">
+                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Modo</span>
+                <ToolSelectBox className="h-9 text-sm w-full" value={mode} onChange={(e) => setMode(e.target.value)}>
                   {TEST_MODE_OPTIONS.map((m) => (
                     <option key={m} value={m}>
                       {TEST_MODE_LABEL[m]}
                     </option>
                   ))}
-                </select>
+                </ToolSelectBox>
               </label>
-              <label className="fieldset">
-                <span className="fieldset-legend">Temporada (opcional)</span>
-                <input
-                  className="input w-full"
+              <label className="flex min-w-0 flex-col">
+                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Temporada (opcional)</span>
+                <ToolInput
+                  className="h-9 text-sm w-full"
                   placeholder="Herda a da equipe"
                   maxLength={40}
                   value={season}
@@ -323,10 +317,10 @@ export function ResourceTab({
             </div>
           )}
 
-          <label className="fieldset">
-            <span className="fieldset-legend">Descrição (opcional)</span>
-            <textarea
-              className="textarea h-20 w-full"
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Descrição (opcional)</span>
+            <ToolTextarea
+              className="h-20 w-full"
               maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -334,9 +328,9 @@ export function ResourceTab({
           </label>
 
           {hasMilestone && milestones.length > 0 && (
-            <label className="fieldset">
-              <span className="fieldset-legend">Marco (opcional)</span>
-              <select className="select w-full" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Marco (opcional)</span>
+              <ToolSelectBox className="h-9 text-sm w-full" value={milestoneId} onChange={(e) => setMilestoneId(e.target.value)}>
                 <option value="">Sem marco</option>
                 {milestones.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -344,25 +338,25 @@ export function ResourceTab({
                     {m.dueAt ? ` — ${fmtDue(m.dueAt)}` : ""}
                   </option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </label>
           )}
 
           {error && (
-            <div role="alert" className="alert alert-error alert-soft py-2 text-sm">
+            <InlineAlert type="error">
               {error}
-            </div>
+            </InlineAlert>
           )}
 
-          <div className="modal-action">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={closeCreate} disabled={isPending}>
+          <ToolActions>
+            <ToolButton type="button" variant="ghost" onClick={closeCreate} disabled={isPending}>
               Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary btn-sm" disabled={isPending || !name.trim()}>
+            </ToolButton>
+            <ToolButton type="submit" variant="primary" disabled={isPending || !name.trim()}>
               {isPending && <Loader2 size={14} className="animate-spin" />}
               Criar
-            </button>
-          </div>
+            </ToolButton>
+          </ToolActions>
         </form>
       </Modal>
 

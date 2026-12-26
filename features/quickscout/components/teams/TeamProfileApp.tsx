@@ -2,7 +2,7 @@
 
 /** Perfil completo e compartilhável de uma equipe na temporada. */
 import { ExternalLink, Star, UserRound } from "lucide-react";
-import { EmptyState, InfoTile, SkeletonBlock, cn } from "@robostage/stageui";
+import { EmptyState, InfoTile, SkeletonBlock } from "@robostage/stageui";
 import { SEASONS, eventPath, officialTeamUrl } from "@/features/quickscout/lib/constants";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
 import { dateRange, num } from "@/features/quickscout/lib/format";
@@ -14,6 +14,8 @@ import { CalendarPill, DerivedBadge, OfficialBadge, QsLink, SectionLabel } from 
 import { DataNotice, SimulatedBanner } from "../shared/DataNotice";
 import { EvolutionChart } from "../analytics/LazyCharts";
 import { PageLoading } from "../shared/PageLoading";
+import { toolButton } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export default function TeamProfileApp({ season, team }: { season: number; team: number }) {
   const res = useQuickScout<TeamProfile>(`/api/quickscout/teams/${season}/${team}`, { offlineKey: `team:${season}:${team}`, refreshSec: 1800 });
@@ -27,7 +29,7 @@ export default function TeamProfileApp({ season, team }: { season: number; team:
           title={res.error.status === 404 ? "Equipe não encontrada" : "Não foi possível carregar"}
           description={res.error.status === 404 ? `A equipe ${team} não aparece na temporada ${season}.` : res.error.message}
           action={
-            <QsLink href="/ftc/scouting" className="btn btn-primary btn-sm">
+            <QsLink href="/ftc/scouting" className={toolButton({ variant: "primary" })}>
               Voltar ao radar
             </QsLink>
           }
@@ -62,11 +64,11 @@ export default function TeamProfileApp({ season, team }: { season: number; team:
           {t.school ? ` · ${t.school}` : ""}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => update((x) => ({ ...x, team: isMine ? undefined : team, teamName: isMine ? undefined : t.name }))} className={cn("btn btn-sm gap-1.5", isMine ? "btn-outline" : "btn-primary")}>
+          <ToolButton type="button" onClick={() => update((x) => ({ ...x, team: isMine ? undefined : team, teamName: isMine ? undefined : t.name }))} variant={isMine ? "outline" : "primary"} className="gap-1.5">
             {isMine ? <Star className="size-4 fill-current" /> : <UserRound className="size-4" />}
             {isMine ? "Minha equipe" : "Definir como minha equipe"}
-          </button>
-          <a href={officialTeamUrl(season, team)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm gap-1.5">
+          </ToolButton>
+          <a href={officialTeamUrl(season, team)} target="_blank" rel="noopener noreferrer" className={toolButton({ variant: "ghost", className: "gap-1.5" })}>
             Página oficial <ExternalLink className="size-4" />
           </a>
         </div>

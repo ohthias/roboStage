@@ -35,8 +35,8 @@ import {
 } from "@/features/home/components/shared";
 import {
   CtaBlock,
-  cornerBtn,
 } from "@/features/leagues/shared/components/CompetitionSections";
+import { buttonClasses } from "@robostage/stageui/core/Button";
 import "@/features/home/components/home.css";
 
 const SHOWLIVE_URL =
@@ -337,12 +337,12 @@ export default function ShowLivePage() {
               <div className="mt-9 flex flex-wrap items-center gap-3">
                 <a
                   href={SHOWLIVE_URL}
-                  className={`btn btn-primary btn-lg ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)] transition-all hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-base-content)]`}
+                  className={buttonClasses({ size: "lg" })}
                 >
                   <Radio size={20} />
                   Criar meu evento
                 </a>
-                <a href={JOIN_URL} className="btn btn-ghost btn-lg">
+                <a href={JOIN_URL} className={buttonClasses({ tone: "ghost", size: "lg" })}>
                   <KeyRound size={18} />
                   Entrar com código
                 </a>

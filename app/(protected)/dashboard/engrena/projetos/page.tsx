@@ -14,6 +14,8 @@ import {
 import { NewProjectButton } from "@/features/engrena/projects/components/project-form";
 import { ProjectCard } from "@/features/engrena/projects/components/project-card";
 import { EmptyHint } from "@/features/engrena/shared/components/ui";
+import { ToolSelectBox, toolButton } from "@/components/kit";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export const metadata = { title: "Projetos · Engrena" };
 
@@ -52,7 +54,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       <form action="/dashboard/engrena/projetos" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar projetos">
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Status</span>
-          <select name="status" defaultValue={sp.status ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="status" defaultValue={sp.status ?? ""} className="w-44">
             <option value="">Em andamento</option>
             <option value="todos">Todos</option>
             {PROJECT_STATUSES.map((s) => (
@@ -60,34 +62,34 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                 {STATUS_META[s].label}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Modalidade</span>
-          <select name="modalidade" defaultValue={sp.modalidade ?? ""} className="select select-sm w-44">
+          <ToolSelectBox name="modalidade" defaultValue={sp.modalidade ?? ""} className="w-44">
             <option value="">Todas</option>
             {PROJECT_MODALITIES.map((m) => (
               <option key={m} value={m}>
                 {MODALITY_LABEL[m]}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Temporada</span>
-          <select name="temporada" defaultValue={sp.temporada ?? ""} className="select select-sm w-36">
+          <ToolSelectBox name="temporada" defaultValue={sp.temporada ?? ""} className="w-36">
             <option value="">Todas</option>
             {seasons.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
-        <button type="submit" className="btn btn-sm btn-neutral">
+        <ToolButton type="submit" variant="secondary">
           Filtrar
-        </button>
-        <Link href="/dashboard/engrena/projetos" className="btn btn-sm btn-ghost">
+        </ToolButton>
+        <Link href="/dashboard/engrena/projetos" className={toolButton({ variant: "ghost" })}>
           Limpar
         </Link>
         <span className="ml-auto self-center text-xs text-base-content/50">

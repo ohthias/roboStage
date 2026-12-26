@@ -26,6 +26,7 @@ import {
   useToolConfirm,
 } from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+import { ToolSpinner } from "@/components/kit";
 
 type Board = {
   id: string;
@@ -315,7 +316,7 @@ function BoardDialog({
             variant="primary"
             onClick={() => void submit()}
             disabled={busy || !name.trim() || Boolean(unchanged)}
-            icon={busy ? <span className="loading loading-spinner loading-xs" /> : undefined}
+            icon={busy ? <ToolSpinner size="xs" /> : undefined}
           >
             {board ? "Salvar" : "Criar board"}
           </ToolButton>

@@ -25,6 +25,7 @@ import {
   openPdfPreview,
   getElementsBoundingBox,
 } from '@/features/thinklab/lib/svg-exporter';
+import { ToolCheckbox } from "@/components/kit";
 
 /* Controle segmentado no visual do kit (mesmo do <Segmented />). */
 const segWrap = "inline-flex gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5";
@@ -267,9 +268,8 @@ export function ExportModal({
                 </label>
                 <div className="flex items-center gap-3">
                   <label className="cursor-pointer flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-primary checkbox-xs rounded"
+                    <ToolCheckbox
+                      size="xs"
                       checked={transparentBg}
                       onChange={(e) => setTransparentBg(e.target.checked)}
                     />
@@ -431,9 +431,8 @@ export function ExportModal({
                 {/* PDF Header Checkbox & Title */}
                 <div className="space-y-1.5">
                   <label className="cursor-pointer flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-error checkbox-xs rounded"
+                    <ToolCheckbox
+                      size="xs" tone="error"
                       checked={pdfIncludeHeader}
                       onChange={(e) => setPdfIncludeHeader(e.target.checked)}
                     />

@@ -57,6 +57,7 @@ import { BoardAlternativeViews, VIEW_OPTIONS } from "./board-view-modes";
 import Link from "next/link";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSelectBox, ToolTag } from "@/components/kit";
 type Column = { id: string; name: string; position: number; color: string | null; rules: ColumnRules };
 type Card = {
   id: string;
@@ -368,21 +369,21 @@ export function BoardView({
     const out = [];
     if (sig.blocked > 0)
       out.push(
-        <span key="blocked" className="badge badge-warning badge-xs gap-0.5" title={`${sig.blocked} pré-requisito(s) aberto(s)`}>
+        <ToolTag key="blocked" tone="warning" className="h-4 px-1 text-[10px] gap-0.5" title={`${sig.blocked} pré-requisito(s) aberto(s)`}>
           <GitBranch size={9} /> bloqueado
-        </span>,
+        </ToolTag>,
       );
     if (sig.subtasks[1] > 0)
       out.push(
-        <span key="subs" className="badge badge-ghost badge-xs gap-0.5" title="Subtarefas concluídas">
+        <ToolTag key="subs" tone="paper" className="h-4 px-1 text-[10px] gap-0.5" title="Subtarefas concluídas">
           <ListChecks size={9} /> {sig.subtasks[0]}/{sig.subtasks[1]}
-        </span>,
+        </ToolTag>,
       );
     if (sig.recurring)
       out.push(
-        <span key="rec" className="badge badge-ghost badge-xs" title="Tarefa recorrente">
+        <ToolTag key="rec" tone="paper" className="h-4 px-1 text-[10px]" title="Tarefa recorrente">
           <Repeat size={9} />
-        </span>,
+        </ToolTag>,
       );
     return out;
   }
@@ -528,7 +529,7 @@ export function BoardView({
               </Chip>
             ))}
           </div>
-          <select className="select select-xs w-36" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} aria-label="Filtrar por responsável">
+          <ToolSelectBox className="h-7 text-xs w-36" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} aria-label="Filtrar por responsável">
             <option value="all">Responsável: todos</option>
             {currentUserId && <option value="me">Minhas tarefas</option>}
             <option value="none">Sem responsável</option>
@@ -537,30 +538,30 @@ export function BoardView({
                 {m.name ?? "Sem nome"}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
           {allTags.length > 0 && (
-            <select className="select select-xs w-32" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="Filtrar por tag">
+            <ToolSelectBox className="h-7 text-xs w-32" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="Filtrar por tag">
               <option value="all">Tag: todas</option>
               {allTags.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           )}
-          <select className="select select-xs w-32" value={dueFilter} onChange={(e) => setDueFilter(e.target.value)} aria-label="Filtrar por prazo">
+          <ToolSelectBox className="h-7 text-xs w-32" value={dueFilter} onChange={(e) => setDueFilter(e.target.value)} aria-label="Filtrar por prazo">
             <option value="all">Prazo: todos</option>
             <option value="late">Atrasadas</option>
             <option value="today">Hoje</option>
             <option value="week">Próximos 7 dias</option>
             <option value="none">Sem prazo</option>
-          </select>
-          <select className="select select-xs w-32" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar por status">
+          </ToolSelectBox>
+          <ToolSelectBox className="h-7 text-xs w-32" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar por status">
             <option value="all">Status: todos</option>
             <option value="open">Abertas</option>
             <option value="done">Concluídas</option>
             <option value="blocked">Bloqueadas</option>
-          </select>
+          </ToolSelectBox>
           {viewMode === "kanban" && (
             <ToolSwitch label="Ocultar concluídas" checked={hideDone} onChange={setHideDone} className="ml-auto" />
           )}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Play } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { createTrainingSession } from "@/features/stagebook/actions/training";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const defaultTitle = () =>
   `Treino de ${new Date().toLocaleDateString("pt-BR", { weekday: "long" }).replace("-feira", "")}`;
@@ -43,18 +44,18 @@ export function QuickStart({ teamId }: { teamId: string }) {
         start();
       }}
     >
-      <input
-        className="input input-sm h-9 min-w-0 flex-1 rounded-lg"
+      <ToolInput
+        className="h-9 min-w-0 flex-1"
         placeholder="Nome do treino (opcional)"
         maxLength={100}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         aria-label="Nome do treino"
       />
-      <button type="submit" className="btn btn-primary btn-sm h-9 gap-1.5 rounded-lg px-4" disabled={isPending}>
+      <ToolButton type="submit" variant="primary" className="h-9 gap-1.5 px-4" disabled={isPending}>
         {isPending ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
         Iniciar agora
-      </button>
+      </ToolButton>
     </form>
   );
 }

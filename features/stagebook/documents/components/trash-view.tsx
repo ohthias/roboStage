@@ -15,6 +15,7 @@ import {
   restoreDocument,
   type TrashedDocument,
 } from "../actions/history";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 
@@ -123,15 +124,15 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
         </div>
 
         {items.length > 0 && (
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm gap-1.5 text-error"
+            variant="ghost" className="gap-1.5 text-error"
             onClick={empty}
             disabled={busyId !== null}
           >
             {busyId === "__all__" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
             Esvaziar lixeira
-          </button>
+          </ToolButton>
         )}
       </header>
 
@@ -146,21 +147,11 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
       ) : (
         <>
           {items.length > 5 && (
-            <label className="input input-sm input-bordered mt-8 flex w-full items-center gap-2 sm:max-w-xs">
-              <Search size={14} className="text-base-content/40" />
-              <input
-                type="search"
-                className="grow"
-                placeholder="Buscar na lixeira"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {query && (
+            <ToolInput icon={<Search size={14} className="text-base-content/40" />} suffix={query && (
                 <button type="button" aria-label="Limpar busca" onClick={() => setQuery("")}>
                   <X size={13} />
                 </button>
-              )}
-            </label>
+              )} className="mt-8 w-full sm:max-w-xs" type="search" placeholder="Buscar na lixeira" value={query} onChange={(e) => setQuery(e.target.value)} />
           )}
 
           <ul className="mt-6 divide-y divide-base-200 overflow-hidden rounded-xl border border-base-300/80">
@@ -191,25 +182,25 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-auto">
-                    <button
+                    <ToolButton
                       type="button"
-                      className="btn btn-sm gap-1.5"
+                      className="gap-1.5"
                       onClick={() => restore(item)}
                       disabled={busyId !== null}
                     >
                       {busy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                       Restaurar
-                    </button>
-                    <button
+                    </ToolButton>
+                    <ToolButton
                       type="button"
-                      className="btn btn-ghost btn-sm btn-square text-base-content/50 hover:text-error"
+                      variant="ghost" className="size-8 px-0 text-base-content/50 hover:text-error"
                       onClick={() => destroy(item)}
                       disabled={busyId !== null}
                       aria-label={`Excluir ${item.title || "Sem título"} para sempre`}
                       title="Excluir para sempre"
                     >
                       <Trash2 size={15} />
-                    </button>
+                    </ToolButton>
                   </div>
                 </li>
               );

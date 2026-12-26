@@ -56,6 +56,7 @@ import {
   EMOJI_MARKERS,
   NUMBER_MARKERS,
 } from "../list-markers";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const TYPE_ICONS = (type: BlockType) => blockTypeIcon(type);
 const TURN_INTO = TURN_INTO_TYPES;
@@ -431,15 +432,15 @@ export function BlockSelectionPlugin({
                             if (value) setMarker(`c:${value.slice(0, 4)}`);
                           }}
                         >
-                          <input
-                            className="input input-xs input-bordered min-w-0 flex-1"
+                          <ToolInput
+                            className="h-7 text-xs min-w-0 flex-1"
                             placeholder="Outro (ex.: ▸, 🔧)"
                             maxLength={4}
                             value={customMarker}
                             onChange={(e) => setCustomMarker(e.target.value)}
                             aria-label="Marcador personalizado"
                           />
-                          <button type="submit" className="btn btn-xs">OK</button>
+                          <ToolButton type="submit" size="xs">OK</ToolButton>
                         </form>
                       </>
                     )}

@@ -31,6 +31,7 @@ import type { LegacyMission } from "@/features/labtest/hooks/useCreateTest";
 import FeMissionCard from "@/features/scoring/future-edition/components/MissionCard";
 import type { Mission as FeScoringMission } from "@/features/scoring/future-edition/types";
 import { NumberBox, type Clock } from "./ProtocolParts";
+import { ToolCheckbox } from "@/components/kit";
 
 const clockText = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
@@ -233,9 +234,7 @@ export function ParticipantsEditor({
                   return (
                     <li key={d.id}>
                       <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1.5 text-sm hover:bg-base-200">
-                        <input
-                          type="checkbox"
-                          className="checkbox checkbox-sm checkbox-primary"
+                        <ToolCheckbox
                           checked={on}
                           onChange={() => patch(r.participantId, { done: on ? r.done.filter((x) => x !== d.id) : [...r.done, d.id] })}
                         />
@@ -257,9 +256,8 @@ export function ParticipantsEditor({
                 <NumberBox label={`Pontos de ${String(person.name)}`} unit="pts" value={r.points} onChange={(v) => patch(r.participantId, { points: v })} />
               </span>
               <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-xs checkbox-error"
+                <ToolCheckbox
+                  size="xs" tone="error"
                   checked={r.failure === true}
                   onChange={(e) => patch(r.participantId, { failure: e.target.checked })}
                 />

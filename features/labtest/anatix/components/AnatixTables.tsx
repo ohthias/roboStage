@@ -6,6 +6,7 @@ import { fmtMs, fmtNum, metricsToCsv } from "@/features/labtest/anatix/lib/analy
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, AnatixPanel } from "./AnatixPanel";
 import { ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolTable } from "@/components/kit";
 
 function downloadText(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -66,7 +67,7 @@ export function AnatixTables({
           <AnatixEmpty>Nenhuma métrica recebida ainda.</AnatixEmpty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="table table-sm">
+            <ToolTable>
               <thead>
                 <tr>
                   <th>Métrica</th>
@@ -89,7 +90,7 @@ export function AnatixTables({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ToolTable>
           </div>
         )}
       </AnatixPanel>
@@ -98,7 +99,7 @@ export function AnatixTables({
         {sections.length === 0 ? (
           <AnatixEmpty>Nenhuma seção ainda.</AnatixEmpty>
         ) : (
-          <table className="table table-sm">
+          <ToolTable>
             <thead>
               <tr>
                 <th>Seção</th>
@@ -117,7 +118,7 @@ export function AnatixTables({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ToolTable>
         )}
       </AnatixPanel>
 
@@ -125,7 +126,7 @@ export function AnatixTables({
         {states.length === 0 ? (
           <AnatixEmpty>Nenhum estado ainda.</AnatixEmpty>
         ) : (
-          <table className="table table-sm">
+          <ToolTable>
             <thead>
               <tr>
                 <th>Máquina</th>
@@ -142,7 +143,7 @@ export function AnatixTables({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ToolTable>
         )}
       </AnatixPanel>
 
@@ -151,7 +152,7 @@ export function AnatixTables({
           <AnatixEmpty>Nenhum evento ainda.</AnatixEmpty>
         ) : (
           <div className="max-h-72 overflow-y-auto">
-            <table className="table table-pin-rows table-sm">
+            <ToolTable sticky>
               <thead>
                 <tr>
                   <th>Tempo</th>
@@ -168,7 +169,7 @@ export function AnatixTables({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ToolTable>
           </div>
         )}
       </AnatixPanel>

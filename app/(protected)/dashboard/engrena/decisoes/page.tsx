@@ -6,6 +6,8 @@ import { listDecisions } from "@/features/engrena/decisions/lib/decisions.server
 import { DECISION_STATUSES, DECISION_STATUS_META, type DecisionStatus } from "@/features/engrena/decisions/lib/decision-core";
 import { EmptyHint, relativeDay } from "@/features/engrena/shared/components/ui";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
+import { ToolSelectBox, toolButton } from "@/components/kit";
+import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 export const metadata = { title: "Decisões · Engrena" };
 
@@ -25,7 +27,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
         stickerTone="accent"
         description="Registros de decisão: o contexto, as alternativas, o que foi escolhido e por quê. Para que a equipe de hoje — e a do ano que vem — entenda o caminho."
         actions={
-          <Link href="/dashboard/engrena/decisoes/nova" className="btn btn-primary btn-sm gap-1.5">
+          <Link href="/dashboard/engrena/decisoes/nova" className={toolButton({ variant: "primary", className: "gap-1.5" })}>
             <Plus size={16} /> Registrar decisão
           </Link>
         }
@@ -33,21 +35,21 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
       <form action="/dashboard/engrena/decisoes" className="flex flex-wrap items-end gap-2" role="search">
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Buscar</span>
-          <input name="q" defaultValue={sp.q ?? ""} className="input input-sm w-56" placeholder="Título, problema, justificativa…" />
+          <ToolInput name="q" defaultValue={sp.q ?? ""} className="w-56" placeholder="Título, problema, justificativa…" />
         </label>
         <label className="form-control">
           <span className="mb-1 text-[11px] font-medium text-base-content/55">Status</span>
-          <select name="status" defaultValue={status ?? ""} className="select select-sm w-40">
+          <ToolSelectBox name="status" defaultValue={status ?? ""} className="w-40">
             <option value="">Todos</option>
             {DECISION_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {DECISION_STATUS_META[s].label}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </label>
-        <button className="btn btn-sm btn-neutral">Filtrar</button>
-        <Link href="/dashboard/engrena/decisoes" className="btn btn-sm btn-ghost">
+        <ToolButton variant="secondary" type="submit">Filtrar</ToolButton>
+        <Link href="/dashboard/engrena/decisoes" className={toolButton({ variant: "ghost" })}>
           Limpar
         </Link>
       </form>
@@ -64,7 +66,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-bold">{d.title}</h2>
-                    <span className={`badge badge-sm ${DECISION_STATUS_META[d.status].tone}`}>{DECISION_STATUS_META[d.status].label}</span>
+                    <ToolBadge className={DECISION_STATUS_META[d.status].tone}>{DECISION_STATUS_META[d.status].label}</ToolBadge>
                   </div>
                   {d.decision && <p className="mt-1 line-clamp-2 text-sm text-base-content/70">{d.decision}</p>}
                   <p className="mt-1 text-xs text-base-content/45">

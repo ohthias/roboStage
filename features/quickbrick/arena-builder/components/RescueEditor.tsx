@@ -19,6 +19,7 @@ import { findRoomSpot } from "@/features/quickbrick/arena-builder/lib/project";
 import type { Door, Project, Rescue, Wall } from "@/features/quickbrick/arena-builder/lib/types";
 import RescueArt from "./RescueArt";
 import { SvgDefs } from "./TileSvg";
+import { ToolRange } from "@/components/kit";
 
 interface Props {
   project: Project;
@@ -167,15 +168,14 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
           {doorControl("Saída (fita preta)", "exit")}
 
           <ToolSection title={`Largura do vão · ${String(r.doorWidth).replace(".", ",")} cm`}>
-            <input
-              type="range"
+            <ToolRange
               min={25}
               max={30}
               step={0.5}
               value={r.doorWidth}
               aria-label="Largura do vão em centímetros"
               onChange={(e) => setRescue({ ...r, doorWidth: Number(e.target.value) })}
-              className="range range-xs range-primary w-full"
+              className="w-full"
             />
             <p className="text-[11px] text-base-content/55">O manual prevê de 25 a 30 cm.</p>
           </ToolSection>

@@ -57,6 +57,7 @@ export type StageObjectKind =
   // equipamentos do evento
   | "screen"
   | "speaker"
+  | "truss"
   // áreas (sem volume físico)
   | "zone-entry"
   | "zone-exit"

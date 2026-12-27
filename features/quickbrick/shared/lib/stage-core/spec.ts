@@ -208,7 +208,7 @@ const vec3 = (v: unknown, d: Vec3): Vec3 => {
 
 const OBJECT_KINDS: StageObjectKind[] = [
   "floor", "platform", "wall", "divider", "curtain", "ramp", "stairs", "panel", "pedestal", "tunnel", "obstacle",
-  "tree", "rock", "building", "furniture", "decor", "box", "cylinder", "sphere", "prism", "tube", "plate", "screen", "speaker",
+  "tree", "rock", "building", "furniture", "decor", "box", "cylinder", "sphere", "prism", "tube", "plate", "screen", "speaker", "truss",
   "zone-entry", "zone-exit", "zone-restricted", "zone-circulation", "model",
 ];
 const MATERIALS: MaterialKind[] = ["matte", "wood", "metal", "plastic", "fabric", "glass", "emissive"];

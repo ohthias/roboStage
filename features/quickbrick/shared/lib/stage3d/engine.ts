@@ -10,14 +10,16 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import type { StageLight, StageObject, StageSpec, Vec2, Vec3 } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { objectFootprint } from "@/features/quickbrick/shared/lib/stage-core/geometry";
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
+import { contactShadow, studioEnvironment, studioRenderer } from "@/features/quickbrick/shared/lib/stage3d/studio";
 import { fitModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { meshVersion, onMeshes } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
-import { buildObject, buildParticipant, mat, mesh, MM, poseRig, releaseShared, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
+import type { PiecePart } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { partMeshes } from "@/features/quickbrick/shared/lib/stage3d/pieces3d";
+import { buildObject, buildParticipant, keep, mat, mesh, MM, poseRig, releaseShared, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
 export type ViewPreset = "top" | "front" | "side" | "back" | "iso" | "audience" | "free";
 export type Quality = "low" | "medium" | "high" | "auto";
@@ -82,6 +84,18 @@ export interface EngineCallbacks {
 }
 
 export type AssetResolver = (assetId: string) => Promise<THREE.Object3D | null>;
+
+const SEAT = { color: "#dcbd90", material: "wood", texture: "ply", ply: true } as const;
+const LEG = { color: "#232527", material: "metal", texture: "none" } as const;
+const JUDGE_STOOL: PiecePart[] = [
+  { name: "Assento", shape: "cyl", size: [330, 330, 24], at: [0, 0, 426], sides: 56, ...SEAT },
+  ...Array.from({ length: 4 }, (_, i): PiecePart => {
+    const a = ((i + 0.5) / 4) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    return { name: "Perna", shape: "bar", size: [18, 18, 430], at: [0, 0, 0], ends: [[c * 105, s * 105, 428], [c * 165, s * 165, 9]], ...LEG };
+  }),
+  { name: "Aro", shape: "cyl", size: [286, 286, 12], at: [0, 0, 130], wall: 12, sides: 48, ...LEG },
+];
 
 const toV = (x: number, y: number, z: number) => new THREE.Vector3(x * MM, z * MM, y * MM);
 
@@ -168,7 +182,7 @@ export class StageEngine {
     try {
       const probe = document.createElement("canvas");
       if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("WebGL indisponível");
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+      this.renderer = studioRenderer();
     } catch (e) {
       (this as { error: string | null }).error = e instanceof Error ? e.message : "WebGL indisponível";
       return;
@@ -180,10 +194,6 @@ export class StageEngine {
       this.meshTimer = setTimeout(() => this.setActors(this.lastActors), 80);
     });
     const r = this.renderer;
-    r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.domElement.style.display = "block";
     r.domElement.style.width = "100%";
     r.domElement.style.height = "100%";
@@ -470,24 +480,17 @@ export class StageEngine {
   setFloorplan(p: Floorplan | null) {
     if (!this.ok) return;
     this.plan = p;
-    if (!this.envTarget) {
-      // reflexos suaves no metal e no plástico, sem arquivo de imagem
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      const studio = new RoomEnvironment();
-      this.envTarget = pmrem.fromScene(studio, 0.04);
-      studio.dispose();
-      pmrem.dispose();
-    }
+    this.envTarget ??= studioEnvironment(this.renderer);
     this.scene.environment = this.envTarget.texture;
-    this.scene.environmentIntensity = p ? 0.3 : 0.38;
+    this.scene.environmentIntensity = p ? 0.4 : 0.5;
     // o chão do ginásio desce para a altura de quem cai do tablado
     if (this.ground) {
       this.ground.position.y = p ? -p.height * MM : -0.002;
-      (this.ground.material as THREE.MeshStandardMaterial).color.set(p ? "#3b4252" : "#2a3446");
+      (this.ground.material as THREE.MeshStandardMaterial).color.set(p ? "#3b4252" : "#35322f");
     }
-    this.scene.background = new THREE.Color("#222938");
+    this.scene.background = new THREE.Color(p ? "#222938" : "#211f1d");
     // o chão some no fundo, sem linha de horizonte
-    this.scene.fog = p ? new THREE.Fog("#222938", 5, 13) : new THREE.Fog("#222938", 9, 26);
+    this.scene.fog = p ? new THREE.Fog("#222938", 5, 13) : new THREE.Fog("#211f1d", 8, 21);
     this.buildFloor();
   }
 
@@ -559,24 +562,37 @@ export class StageEngine {
     if (!this.spec || this.plan || !this.showAround) return;
     const { width: W, depth: D } = this.spec.stage;
     const put = (kind: StageObject["kind"], x: number, y: number, w: number, d: number, h: number, color: string, rot = 0) => {
-      const g = buildObject({ id: "entorno", kind, w, d, h, thickness: 20, scale: 1, color, material: "matte", texture: "none" } as StageObject);
+      const g = buildObject({ id: "entorno", kind, w, d, h, thickness: 20, scale: 1, color, material: kind === "furniture" ? "wood" : "matte", texture: "none" } as StageObject);
       g.position.copy(toV(x, y, -2));
       g.rotation.y = (-rot * Math.PI) / 180;
       this.around.add(g);
       return g;
     };
     const screen = Math.min(W * 0.55, 3000);
-    put("screen", W / 2, -450, screen, 60, Math.max(1500, screen * 0.8), "#cbd5e1");
-    for (const k of [-1, 1]) put("speaker", W / 2 + k * (W / 2 + 350), -150, 350, 350, 1550, "#27303f", -k * 25);
-    put("furniture", W + 650, D * 0.55, 700, 450, 720, "#e2e8f0", 90);
+    put("screen", W / 2, -450, screen, 60, Math.max(1500, screen * 0.8), "#eeeae1");
+    for (const k of [-1, 1]) put("speaker", W / 2 + k * (W / 2 + 350), -150, 380, 380, 1650, "#232427", -k * 25);
+    put("furniture", W + 650, D * 0.55, 800, 450, 720, "#dcbd90", 90);
     const note = new THREE.Group();
-    const lid = mesh(unitBox(), mat("#1f2937", "plastic"), 0.33, 0.21, 0.008, 0, 0.015, -0.11);
+    const lid = mesh(unitBox(), mat("#a9adb2", "metal", "brushed"), 0.33, 0.21, 0.006, 0, 0.012, -0.11);
     lid.rotation.x = -0.3;
-    note.add(mesh(unitBox(), mat("#475569", "plastic"), 0.33, 0.015, 0.23), lid);
+    const glow = mesh(unitBox(), mat("#93b1bd", "emissive"), 0.31, 0.185, 0.001, 0, 0.024, -0.1055);
+    glow.rotation.x = -0.3;
+    note.add(mesh(unitBox(), mat("#a9adb2", "metal", "brushed"), 0.33, 0.012, 0.23), mesh(unitBox(), mat("#2a2c30", "plastic"), 0.28, 0.001, 0.1, 0, 0.012, -0.03), lid, glow);
     note.position.copy(toV(W + 650, D * 0.55, 718));
     note.rotation.y = -Math.PI / 2;
     this.around.add(note);
-    for (const k of [-1, 0, 1]) put("cylinder", W / 2 + k * 520, D + 900, 330, 330, 400, "#27303f");
+    // banquetas dos juízes: baixas, para não tapar o palco de quem olha da plateia
+    for (const k of [-1, 0, 1]) {
+      const stool = new THREE.Group();
+      for (const p of partMeshes(JUDGE_STOOL)) {
+        const m = new THREE.Mesh(p.geometry, mat(p.color, p.material, p.texture));
+        m.castShadow = m.receiveShadow = true;
+        stool.add(m);
+      }
+      stool.position.copy(toV(W / 2 + k * 620, D + 900, -2));
+      stool.rotation.y = k * 0.5;
+      this.around.add(stool);
+    }
     this.dirty = true;
   }
 
@@ -679,6 +695,11 @@ export class StageEngine {
           const built = buildObject(o, open);
           unscale(built, o.scale);
           group.add(built);
+          if (!o.kind.startsWith("zone-") && !o.plain && o.z < 5) {
+            const shade = contactShadow(o.w * o.scale * MM, o.d * o.scale * MM, keep);
+            unscale(shade, o.scale);
+            group.add(shade);
+          }
         }
         e = { hash: visualHash, group };
         this.objects.set(o.id, e);
@@ -863,6 +884,7 @@ export class StageEngine {
         ring.position.y = 0.003;
         ring.visible = false;
         group.add(ring);
+        if (a.kind !== "zone" && !this.plan) group.add(contactShadow(a.w * MM * 0.9, a.d * MM * 0.9, keep));
         e = { hash, group, rig };
         this.actors.set(a.id, e);
         this.actorsGroup.add(group);
@@ -966,7 +988,7 @@ export class StageEngine {
   private highlight(g: THREE.Group, on: boolean) {
     let box = g.getObjectByName("sel") as THREE.BoxHelper | undefined;
     if (on && !box) {
-      const inner = g.children.find((c) => c.name !== "sel");
+      const inner = g.children.find((c) => c.name !== "sel" && c.name !== "contact");
       if (!inner) return;
       box = new THREE.BoxHelper(inner, "#38bdf8");
       box.name = "sel";
@@ -979,7 +1001,7 @@ export class StageEngine {
       box.geometry.dispose();
     }
     if (on && box) {
-      const inner = g.children.find((c) => c.name !== "sel")!;
+      const inner = g.children.find((c) => c.name !== "sel" && c.name !== "contact")!;
       g.updateMatrixWorld(true);
       box.setFromObject(inner);
       box.matrix.copy(g.matrixWorld).invert();
@@ -1115,7 +1137,7 @@ export class StageEngine {
     root.name = this.spec?.name ?? "Palco";
     for (const g of [this.floor, this.deckGroup, this.objectsGroup, this.actorsGroup]) root.add(g.clone(true));
     root.traverse((o) => {
-      if (o.name === "sel" || o.name === "ring") o.visible = false;
+      if (o.name === "sel" || o.name === "ring" || o.name === "contact") o.visible = false;
     });
     const out = (await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true })) as ArrayBuffer;
     return new Blob([out], { type: "model/gltf-binary" });

@@ -1,8 +1,10 @@
 "use client";
 
 import type { ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
-import { buildPiece, isoView } from "@/features/quickbrick/shared/lib/stage-core/pieces";
-import { useMemo, type ReactNode } from "react";
+import type { StageObject } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import type { Object3D } from "three";
+import { PieceTop } from "./PlanArt";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Redo2, SlidersHorizontal, Undo2, X } from "lucide-react";
 import { IconButton, ToolScope } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
@@ -190,20 +192,58 @@ export function FloatingBar({ label, children, className }: { label: string; chi
 
 export const BarDivider = () => <span aria-hidden className="mx-1 h-5 w-px bg-base-300" />;
 
-/** Miniatura da biblioteca: a própria peça em vista isométrica. */
-export function ObjectThumb({ item }: { item: Pick<ObjectTemplate, "key" | "kind" | "w" | "d" | "h" | "thickness" | "color" | "material"> }) {
-  const { faces, box } = useMemo(() => {
-    const zone = item.kind.startsWith("zone-");
-    const piece = { id: item.key, scale: 1, thickness: item.thickness ?? 20, texture: "none" as const, ...item };
-    return isoView(buildPiece(zone ? { ...piece, kind: "plate", h: 4, w: 400, d: 400 } : piece).parts);
-  }, [item]);
-  const pad = Math.max(box[2], box[3]) * 0.04;
+/** Miniatura 3D de uma peça ou de alguém do elenco. Enquanto ela não chega, ou sem WebGL, fica a planta. */
+export function Thumb({ id, make, children }: { id: string; make: () => Promise<() => Object3D>; children: ReactNode }) {
+  const url = useSyncExternalStore(watchThumbs, () => thumbs?.thumbOf(id) ?? null, () => null);
+  useEffect(() => {
+    let alive = true;
+    // o three só é baixado aqui: a biblioteca abre antes dele
+    Promise.all([import("@/features/quickbrick/shared/lib/stage3d/thumbs"), make()]).then(([t, build]) => {
+      thumbs ??= t;
+      ready.forEach((fn) => fn());
+      if (alive) t.requestThumb(id, build);
+    }).catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img src={url} alt="" draggable={false} className="mx-auto h-20 w-full object-contain" /> : <span className="flex h-20 items-center justify-center opacity-70">{children}</span>;
+}
+
+let thumbs: typeof import("@/features/quickbrick/shared/lib/stage3d/thumbs") | null = null;
+const ready = new Set<() => void>();
+function watchThumbs(fn: () => void) {
+  let stop = thumbs?.onThumbs(fn);
+  const arm = () => {
+    stop ??= thumbs?.onThumbs(fn);
+    fn();
+  };
+  ready.add(arm);
+  return () => {
+    ready.delete(arm);
+    stop?.();
+  };
+}
+
+type ThumbItem = Pick<ObjectTemplate, "key" | "kind" | "w" | "d" | "h" | "thickness" | "color" | "material">;
+export function ObjectThumb({ item }: { item: ThumbItem }) {
+  if (item.kind.startsWith("zone-"))
+    return (
+      <svg viewBox="0 0 100 60" className="h-20 w-full" aria-hidden>
+        <path d="M50 8L92 30L50 52L8 30Z" fill={item.color} fillOpacity=".22" stroke={item.color} strokeWidth="2.5" strokeDasharray="7 4" strokeLinejoin="round" />
+      </svg>
+    );
+  const { key, ...rest } = item;
+  const piece = { id: key, scale: 1, texture: "none" as const, ...rest, thickness: item.thickness ?? 20 };
+  const pad = Math.max(item.w, item.d) * 0.1;
   return (
-    <svg viewBox={`${box[0] - pad} ${box[1] - pad} ${box[2] + pad * 2} ${box[3] + pad * 2}`} className="h-16 w-full" aria-hidden>
-      {faces.map((f, i) => (
-        <polygon key={i} points={f.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill={f.color} stroke={f.color} strokeWidth={pad / 12} strokeLinejoin="round" />
-      ))}
-    </svg>
+    <Thumb id={`item:${item.key}`} make={() => import("@/features/quickbrick/shared/lib/stage3d/procedural").then((m) => () => m.buildObject(piece as unknown as StageObject))}>
+      <svg viewBox={`${-item.w / 2 - pad} ${-item.d / 2 - pad} ${item.w + pad * 2} ${item.d + pad * 2}`} className="h-12 w-full" aria-hidden>
+        <PieceTop id={key} kind={item.kind} w={item.w} d={item.d} h={item.h} thickness={piece.thickness} color={item.color} material={item.material} texture="none" />
+      </svg>
+    </Thumb>
   );
 }
 

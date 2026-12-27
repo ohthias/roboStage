@@ -201,7 +201,7 @@ export const REHEARSAL_STATUS_LABEL: Record<RehearsalStatus, string> = {
 export const isRobot = (p: Participant) => p.kind === "robot-mobile" || p.kind === "robot-static";
 export const isActor = (p: Participant) => p.kind === "actor";
 
-export const PALETTE = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#ca8a04", "#4f46e5"];
+export const PALETTE = ["#a8432f", "#48697a", "#c08a3a", "#5f7a4c", "#7a4a63", "#2f5a72", "#b5763a", "#8d877c", "#3f5a4a", "#6d1f22"];
 
 /* ------------------------------------------------------------------ */
 /*                       biblioteca de participantes                  */

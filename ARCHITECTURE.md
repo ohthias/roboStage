@@ -148,8 +148,12 @@ O Design de palcos e o Criador de cenas usam a mesma moldura, `features/quickbri
 
 ### Peças do palco
 
-`stage-core/pieces.ts` é a única definição das peças. `buildPiece(o)` devolve partes em mm (degrau, prega, montante) e uma frase com o que se ajustou. Dali saem o 3D (`stage3d/pieces3d.ts`, uma malha por material), a planta (`PieceTop`), a miniatura (`ObjectThumb`), a lista de corte e o `.stl`.
+`stage-core/pieces.ts` é a única definição das peças. `buildPiece(o)` devolve partes em mm (degrau, prega, montante) e uma frase com o que se ajustou. Dali saem o 3D (`stage3d/pieces3d.ts`, uma malha por material), a planta (`PieceTop`), a miniatura, a lista de corte e o `.stl`.
 
+- Direção: **maquete de cenógrafo**. Compensado com o topo laminado à vista (`ply: true`), tinta fosca, lona, veludo, ferragem real. Nada de cor chapada saturada, forma primitiva solta ou boneco com rosto.
+- Acabamentos em `stage3d/surfaces.ts`: cor e relevo calculados, sem imagem baixada. Textura em medida real, então o veio não estica.
+- Elenco: `figures.ts` (manequim articulado) e `stock-robots.ts` (robôs montados com peças do catálogo do Criador de Robôs, no tamanho real).
+- Miniaturas (`thumbs.ts`): a peça de verdade, desenhada uma vez por visita. Sem WebGL, fica a planta.
 - Peça nova: um `case` em `buildPiece`, um tipo em `contract.ts` e um item em `library.ts`. A quantidade de partes muda com a medida; nada só estica.
 - Toda parte cabe em `w × d × h`, que é o volume da colisão. `tests/stage-pieces.test.ts` confere em seis tamanhos.
 - `plain: true` desliga as partes: é o que a arena do Resgate usa.

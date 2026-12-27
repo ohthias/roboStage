@@ -82,7 +82,7 @@ export function MarkingShape({ m }: { m: StageMarking }) {
 export const PieceTop = memo(function PieceTop({ id, kind, w, d, h, thickness, color, material, texture }: Omit<PieceInput, "scale">) {
   const shapes = useMemo(() => topView(buildPiece({ id, kind, w, d, h, thickness, scale: 1, color, material, texture }).parts), [id, kind, w, d, h, thickness, color, material, texture]);
   const line = Math.min(4, Math.min(w, d) / 30);
-  return shapes.map((s, i) => <polygon key={i} points={s.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill={s.color} stroke="#0f172a" strokeOpacity=".45" strokeWidth={line} strokeLinejoin="round" />);
+  return shapes.map((s, i) => s.line ? <polyline key={i} points={s.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill="none" stroke={s.color} strokeWidth={s.line} strokeLinejoin="round" /> : <polygon key={i} points={s.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill={s.color} stroke="#0f172a" strokeOpacity=".45" strokeWidth={line} strokeLinejoin="round" />);
 });
 
 /** objeto do palco visto de cima: as mesmas partes do 3D */

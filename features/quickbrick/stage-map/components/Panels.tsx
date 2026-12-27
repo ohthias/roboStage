@@ -35,7 +35,7 @@ import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/R
 import { robotBuilderUrl } from "@/features/quickbrick/shared/lib/robot-core/library";
 import type { Participant, Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
 import { ParticipantTop } from "@/features/quickbrick/stage-map/components/Stage2D";
-import { DRAG_TYPE } from "@/features/quickbrick/shared/components/stage/EditorShell";
+import { DRAG_TYPE, Thumb } from "@/features/quickbrick/shared/components/stage/EditorShell";
 import { TextLink } from "@/components/kit/TextLink";
 import { FEATURES } from "@/features/rubric/lib/obr-artistica";
 import { useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
@@ -51,6 +51,14 @@ import { textLink } from "@/components/kit/TextLink";
 /* ------------------------------------------------------------------ */
 /*                           participantes                            */
 /* ------------------------------------------------------------------ */
+
+/** cores de tinta de cenário: a biblioteca lê como um conjunto */
+const CAST_COLOR: Partial<Record<Participant["kind"], string>> = { actor: "#48697a", object: "#2d3b45", "robot-static": "#c08a3a" };
+const flat = (look: Participant) => (
+  <svg viewBox={`${-look.w * 0.75} ${-look.d * 0.75} ${look.w * 1.5} ${look.d * 1.5}`} className="h-14 w-full" aria-hidden>
+    <ParticipantTop p={look} x={0} y={0} angle={0} labels={false} />
+  </svg>
+);
 
 export function ParticipantsPanel() {
   const st = useStore();
@@ -96,9 +104,11 @@ export function ParticipantsPanel() {
               onClick={() => add(t.key)}
               className="cursor-grab rounded-lg border border-transparent bg-base-200/70 p-1.5 text-center text-xs font-semibold hover:border-base-content/25 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
             >
-              <svg viewBox={`${-look.w * 0.75} ${-look.d * 0.75} ${look.w * 1.5} ${look.d * 1.5}`} className="h-14 w-full" aria-hidden>
-                <ParticipantTop p={look} x={0} y={0} angle={0} labels={false} />
-              </svg>
+              {look.kind === "zone" || look.assetId ? flat(look) : (
+                <Thumb id={`cast:${t.key}`} make={() => import("@/features/quickbrick/shared/lib/stage3d/procedural").then((m) => () => m.buildParticipant({ ...look, color: CAST_COLOR[look.kind] ?? "#a8432f", robot: null }).root)}>
+                  {flat(look)}
+                </Thumb>
+              )}
               <span className="mt-1 block leading-tight">{t.label}</span>
             </button>
           );

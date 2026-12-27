@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPiece, cutList, isoView, partFaces, topView } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { buildPiece, cutList, partFaces, topView } from "@/features/quickbrick/shared/lib/stage-core/pieces";
 import { OBJECT_LIBRARY, isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { objectFromTemplate } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { buildObject } from "@/features/quickbrick/shared/lib/stage3d/procedural";
@@ -62,12 +62,11 @@ describe("peças que se ajustam ao tamanho", () => {
       const o = make(t.key);
       const { parts } = buildPiece(o);
       expect(topView(parts)).toHaveLength(parts.length);
-      expect(isoView(parts).faces.length, t.key).toBeGreaterThan(2);
       const g = buildObject(o);
       const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
       expect(size.x * 1000, t.key).toBeLessThan(o.w + 2);
-      expect(size.y * 1000, t.key).toBeCloseTo(o.h, -1);
-      expect(g.children.length, `${t.key}: desenhos por quadro`).toBeLessThan(12);
+      expect(Math.abs(size.y * 1000 - o.h), t.key).toBeLessThan(o.h * 0.01 + 1);
+      expect(g.children.length, `${t.key}: desenhos por quadro`).toBeLessThan(16);
     }
   });
 

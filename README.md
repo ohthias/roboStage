@@ -10,7 +10,7 @@ Planeje estratégias, registre testes, colete telemetria do robô, documente a t
 
 [**🌐 Acessar a plataforma**](https://www.robostage.com.br/) · [Documentação](https://www.docs.robostage.com.br/) · [Changelog](.github/CHANGELOG.md) · [Reportar bug](https://github.com/ohthias/roboStage/issues) · [Contribuir](.github/CONTRIBUTING.md)
 
-![Version](https://img.shields.io/badge/version-v2026.10-informational)
+![Version](https://img.shields.io/badge/version-v2027.1-informational)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![GitHub stars](https://img.shields.io/github/stars/ohthias/roboStage?style=social)
 ![Last commit](https://img.shields.io/github/last-commit/ohthias/roboStage)
@@ -57,18 +57,6 @@ Equipes de robótica costumam espalhar o trabalho da temporada entre planilhas, 
 A arquitetura de ligas permite adicionar novas competições.
 
 ## Novidades
-
-**v2026.10 (em preparação)**
-
-- **Modo leve da Stage UI**: em aparelhos com pouca memória, poucos núcleos, economia de dados ou rede 2g, a interface tira texturas, desfoques e enfeites animados e deixa de pré-carregar links. Dá para escolher em *Configurações → Preferências → Desempenho*
-- **404 de verdade**: endereços que não existem, páginas de uma competição abertas em outra e parâmetros inválidos respondem 404, em vez de ir para o login ou abrir conteúdo trocado
-- **Sitemap e links conferidos por teste** contra as páginas que existem
-
-**v2026.9**
-
-- **FTC** com arena, pontuador, scouting e timers da temporada BIOBUZZ
-- **Diário**, **Metas** com critérios e **Legado** da equipe
-- **Transferência** do espaço pessoal para a equipe
 
 [Ver o changelog completo →](.github/CHANGELOG.md)
 

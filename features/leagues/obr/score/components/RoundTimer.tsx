@@ -53,7 +53,8 @@ const PHASE_DOT: Record<RoundPhase, string> = {
  */
 export default function RoundTimer({ timer, falhas, onFalha, onResetScore, className }: RoundTimerProps) {
   const { state, dispatch, total, penalty, toggle } = timer;
-  const { phase, timeLeft, isRunning, giveUps, muted, elapsed } = state;
+  const { phase, timeLeft, isRunning, giveUps, muted, elapsed, etapa } = state;
+  const single = etapa === "nacional";
 
   const ratio = total > 0 ? timeLeft / total : 0;
   const inRound = phase === "round";
@@ -77,7 +78,7 @@ export default function RoundTimer({ timer, falhas, onFalha, onResetScore, class
           ? "bg-warning"
           : "bg-primary";
 
-  const mainLabel = phase === "idle" ? "Calibrar" : phase === "finished" ? "Novo round" : isRunning ? "Pausar" : "Retomar";
+  const mainLabel = phase === "idle" ? (single ? "Começar" : "Calibrar") : phase === "finished" ? "Novo round" : isRunning ? "Pausar" : "Retomar";
   const mainIcon = isRunning ? <Pause /> : phase === "finished" ? <RotateCcw /> : <Play />;
 
   return (
@@ -133,13 +134,13 @@ export default function RoundTimer({ timer, falhas, onFalha, onResetScore, class
             {mainLabel}
           </ToolButton>
 
-          {(phase === "idle" || phase === "calibration") && (
+          {!single && (phase === "idle" || phase === "calibration") && (
             <ToolButton size="md" icon={<SkipForward />} onClick={() => dispatch({ type: "SKIP_CALIBRATION" })}>
               {phase === "idle" ? "Round direto" : "Iniciar round"}
             </ToolButton>
           )}
 
-          {(inRound || phase === "finished") && (
+          {!single && (inRound || phase === "finished") && (
             <span className="inline-flex items-center">
               <ToolButton
                 size="md"

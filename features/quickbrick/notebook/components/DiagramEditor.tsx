@@ -13,6 +13,8 @@ import HeatmapPage from "@/features/quickbrick/heatmap/components/HeatmapPage";
 import { NotebookArenaBuilder } from "@/features/quickbrick/arena-builder/components/ArenaBuilder";
 import { FailureMap } from "@/features/quickbrick/obr-resgate/components/FailureMap";
 import { ChallengeTable } from "@/features/quickbrick/obr-resgate/components/ChallengeTable";
+import { NationalScoreboard } from "@/features/quickbrick/obr-resgate/components/NationalScoreboard";
+import { RoundPlanner } from "@/features/quickbrick/obr-resgate/components/RoundPlanner";
 import { readArena } from "@/features/quickbrick/obr-resgate/lib/arena";
 import Loader from "@robostage/stageui/core/Loader";
 import { INITIAL_COLUMNS } from "@/features/quickbrick/tabela-de-missoes/lib/constants";
@@ -247,6 +249,10 @@ function DiagramBody({ diagram, onChange }: { diagram: DiagramDetail; onChange: 
       return <FailureMap notebookId={diagram.notebookId} initial={raw} onChange={onChange} />;
     case "desafios-resgate":
       return <ChallengeTable notebookId={diagram.notebookId} initial={raw} onChange={onChange} />;
+    case "plano-rodada":
+      return <RoundPlanner title={diagram.title} initial={raw} onChange={onChange} />;
+    case "nota-nacional":
+      return <NationalScoreboard initial={raw} onChange={onChange} />;
   }
 }
 

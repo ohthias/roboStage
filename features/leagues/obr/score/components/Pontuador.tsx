@@ -7,6 +7,7 @@ import {
   IconButton,
   PillChoice,
   ScoreBar,
+  Segmented,
   Sparkle,
   Starburst,
   Stepper,
@@ -20,18 +21,17 @@ import {
   HAZARD_DEFS,
   MAX_MORTAS,
   MAX_VIVAS,
-  ROUND_MAX_SECONDS,
   START_TILE_POINTS,
   breakdown,
   checkpointRate,
   emptyRound,
   formatTime,
+  roundSeconds,
 } from "@/features/leagues/obr/score/lib/scoring";
-import type { Round } from "@/features/leagues/obr/score/lib/types";
+import type { Etapa, Round } from "@/features/leagues/obr/score/lib/types";
 import {
   OBR_CALIBRATION_SECONDS,
   OBR_CHECKPOINT_PENALTY,
-  OBR_ROUND_SECONDS,
   formatClock,
   useObrRoundTimer,
 } from "@/features/leagues/obr/score/lib/roundTimer";
@@ -50,18 +50,41 @@ export default function Pontuador() {
   const [r, setR] = useState<Round>(emptyRound);
   const patch = (p: Partial<Round>) => setR((cur) => ({ ...cur, ...p }));
   const timer = useObrRoundTimer();
-  // tempo real corrido no round (sem penalidades), limitado a 5:00
-  const timerElapsed = Math.min(ROUND_MAX_SECONDS, timer.state.elapsed);
+  const etapa: Etapa = r.etapa ?? "regional";
+  const nacional = etapa === "nacional";
+  const limite = roundSeconds(etapa);
+  // tempo real corrido no round (sem penalidades), limitado ao tempo da etapa
+  const timerElapsed = Math.min(limite, timer.state.elapsed);
   const hasTimerTime = timerElapsed > 0;
   const b = breakdown(r);
   const mm = Math.floor(r.tempo / 60);
   const ss = r.tempo % 60;
-  const resetScore = () => setR(emptyRound());
+  const resetScore = () => setR(emptyRound(etapa));
+  // o que foi marcado na arena continua: mudam o tempo e a conta das vítimas
+  const changeEtapa = (next: Etapa) => {
+    setR((cur) => ({ ...cur, etapa: next, invertidas: next === "nacional" ? 0 : cur.invertidas, tempo: cur.chegada ? Math.min(cur.tempo, roundSeconds(next)) : roundSeconds(next) }));
+    timer.dispatch({ type: "SET_ETAPA", etapa: next });
+  };
   const victims = r.vivasVerde + r.mortasVermelha + r.invertidas;
 
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
-      <ScoreHero />
+      <ScoreHero etapa={etapa} />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Segmented<Etapa>
+          label="Etapa da competição"
+          value={etapa}
+          onChange={changeEtapa}
+          options={[
+            { value: "regional", label: "Regional e Estadual" },
+            { value: "nacional", label: "Nacional" },
+          ]}
+        />
+        <p className="text-sm text-base-content/65">
+          {nacional ? "Manual Nacional 2026: 8 minutos com a calibração, e a vítima morta só conta depois das duas vivas." : "Manual Regional e Estadual 2026: 2 minutos de calibração e 5 de rodada."}
+        </p>
+      </div>
 
       <RoundTimer
         timer={timer}
@@ -190,7 +213,7 @@ export default function Pontuador() {
             scored={b.multiplier > 1}
             tone="secondary"
           >
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className={cn("grid gap-3", nacional ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
               <CountTile
                 label="Viva na área verde"
                 hint={`×1,3 · há ${MAX_VIVAS} vivas`}
@@ -202,13 +225,14 @@ export default function Pontuador() {
               />
               <CountTile
                 label="Morta na área vermelha"
-                hint={`×1,3 · há ${MAX_MORTAS} morta`}
+                hint={nacional ? "×1,3 · só depois das duas vivas" : `×1,3 · há ${MAX_MORTAS} morta`}
                 value={r.mortasVermelha}
                 max={MAX_MORTAS}
                 onChange={(n) => patch({ mortasVermelha: n })}
-                gained={r.mortasVermelha ? "×1,3" : 0}
+                gained={r.mortasVermelha && !(nacional && r.vivasVerde < MAX_VIVAS) ? "×1,3" : 0}
                 tone="primary"
               />
+              {!nacional && (
               <CountTile
                 label="Na área invertida"
                 hint="×1,1 · viva ou morta"
@@ -218,7 +242,11 @@ export default function Pontuador() {
                 gained={r.invertidas ? `×${fmtMult(Math.pow(1.1, r.invertidas))}` : 0}
                 tone="secondary"
               />
+              )}
             </div>
+            {nacional && r.mortasVermelha > 0 && r.vivasVerde < MAX_VIVAS && (
+              <p className="mt-3 text-sm text-error">A morta foi entregue antes das duas vivas: não multiplica.</p>
+            )}
             <p className="mt-3 font-mono text-[11px] text-base-content/50">
               {victims}/3 vítimas na sala de resgate
             </p>
@@ -227,7 +255,7 @@ export default function Pontuador() {
                 checked={r.surpresa}
                 onChange={(v) => patch({ surpresa: v })}
                 label="Desafio Surpresa demonstrado"
-                description="Só na fase Estadual, na 2ª e na 3ª rodada."
+                description={nacional ? "Sorteado 30 minutos antes de cada rodada. É opcional." : "Só na fase Estadual, na 2ª e na 3ª rodada."}
                 detail="×1,5"
                 tone="accent"
               />
@@ -276,7 +304,7 @@ export default function Pontuador() {
                   if (v) timer.dispatch({ type: "FINISH" });
                 }}
                 label="Capitão anunciou o fim da rodada"
-                description="O tempo considerado passa a ser 5:00."
+                description={`O tempo considerado passa a ser ${formatTime(limite)}.`}
                 tone="ink"
                 icon={<X size={16} />}
               />
@@ -293,11 +321,11 @@ export default function Pontuador() {
                   inputMode="numeric"
                   aria-label="Minutos"
                   min={0}
-                  max={5}
+                  max={limite / 60}
                   suffix="min"
                   className="w-24"
                   value={mm}
-                  onChange={(e) => patch({ tempo: Math.min(ROUND_MAX_SECONDS, Number(e.target.value) * 60 + ss) })}
+                  onChange={(e) => patch({ tempo: Math.min(limite, Number(e.target.value) * 60 + ss) })}
                 />
                 <ToolInput
                   type="number"
@@ -309,7 +337,7 @@ export default function Pontuador() {
                   className="w-24"
                   value={ss}
                   onChange={(e) =>
-                    patch({ tempo: Math.min(ROUND_MAX_SECONDS, mm * 60 + Math.min(59, Number(e.target.value))) })
+                    patch({ tempo: Math.min(limite, mm * 60 + Math.min(59, Number(e.target.value))) })
                   }
                 />
                 {hasTimerTime && (
@@ -319,7 +347,7 @@ export default function Pontuador() {
                 )}
               </div>
               <p className="mt-3 text-xs leading-5 text-base-content/55">
-                Sem chegada, com desistência ou passando dos 5 minutos, o tempo usado no desempate é o máximo (5:00).
+                {`Sem chegada, com desistência ou passando dos ${limite / 60} minutos, o tempo usado no desempate é o máximo (${formatTime(limite)}).`}
               </p>
             </fieldset>
           </ScoreSection>
@@ -341,10 +369,13 @@ export default function Pontuador() {
 
 /* ================================================================ HERO */
 
-function ScoreHero() {
-  const facts = [
+function ScoreHero({ etapa }: { etapa: Etapa }) {
+  const facts = etapa === "nacional" ? [
+    { value: formatClock(roundSeconds(etapa)), label: "com a calibração" },
+    { value: "3", label: "rodadas, valem as 2 maiores" },
+  ] : [
     { value: formatClock(OBR_CALIBRATION_SECONDS), label: "calibração" },
-    { value: formatClock(OBR_ROUND_SECONDS), label: "round" },
+    { value: formatClock(roundSeconds(etapa)), label: "round" },
     { value: `−${formatClock(OBR_CHECKPOINT_PENALTY)}`, label: "por desistência" },
   ];
   return (

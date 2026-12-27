@@ -15,6 +15,8 @@ import type { ChallengeRow } from "@/features/quickbrick/obr-resgate/lib/challen
 import { summarizeArena } from "@/features/quickbrick/obr-resgate/lib/arena";
 import { summarizeChallenges } from "@/features/quickbrick/obr-resgate/lib/challenges";
 import { summarizeFailures } from "@/features/quickbrick/obr-resgate/lib/failures";
+import { summarizeNational, type NationalScore } from "@/features/quickbrick/obr-resgate/lib/national-score";
+import { summarizePlan, type RoundPlan } from "@/features/quickbrick/obr-resgate/lib/round-plan";
 import {
   sanitizeContributions,
   sanitizeLinks,
@@ -57,6 +59,8 @@ export const DIAGRAM_KINDS = [
   "arena-resgate",
   "mapa-falhas",
   "desafios-resgate",
+  "plano-rodada",
+  "nota-nacional",
 ] as const;
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
 
@@ -127,6 +131,20 @@ export const DIAGRAM_META: Record<
     color: "#6d28d9",
     needsSeason: false,
   },
+  "plano-rodada": {
+    label: "Plano de Rodada",
+    short: "Rodada",
+    description: "Os 8 minutos repartidos, o procedimento de falha, a sala de resgate e a ficha do capitão para imprimir.",
+    color: "#1e459f",
+    needsSeason: false,
+  },
+  "nota-nacional": {
+    label: "Nota da Nacional",
+    short: "Nota",
+    description: "Três rodadas, desafio técnico, pôster e relatório na conta do manual, e onde ainda dá para somar.",
+    color: "#7a5a12",
+    needsSeason: false,
+  },
 };
 
 /** Temporadas da FLL (diagramas de missões). */
@@ -167,6 +185,8 @@ export type DiagramData = {
     labtest?: LabTestLink[];
     contributions?: Record<string, ChallengeCounts>;
   };
+  "plano-rodada": Partial<RoundPlan>;
+  "nota-nacional": Partial<NationalScore>;
 };
 
 const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
@@ -210,6 +230,10 @@ export function summarizeDiagram(kind: DiagramKind, raw: unknown): string {
       const text = summarizeChallenges(data.rows, synced);
       return links.length ? `${text} · ${links.length} do LabTest` : text;
     }
+    case "plano-rodada":
+      return summarizePlan(data);
+    case "nota-nacional":
+      return summarizeNational(data);
     case "mapa-falhas": {
       const links = sanitizeLinks(data.labtest);
       const text = summarizeFailures(data.failures);

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Blocks,
   Bot,
   Box,
   CircleAlert,
@@ -17,6 +18,7 @@ import {
   Plus,
   Puzzle,
   Redo2,
+  Ruler,
   Square,
   Theater,
   Trash2,
@@ -55,16 +57,21 @@ import {
   type ChassisShape,
   type DriveKind,
   type GripperKind,
+  type RobotPart,
   type RobotSensor,
   type RobotSpec,
   type SensorKind,
 } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { robotSize, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { assemble, KITS, planFrom, verifyParts, withParts, type KitId } from "@/features/quickbrick/shared/lib/robot-core/assembly";
+import { motorModels, sensorModels, wheelModels, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
+import { rampSpeed, robotSize, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { deleteRobot, lastRobotId, loadRobot, saveRobot } from "@/features/quickbrick/shared/lib/robot-core/library";
-import { DRIVES, duplicateRobot, GRIPPERS, LIMITS, MAX_SENSORS, newSensor, sameRobot, sanitizeRobot, SENSOR_KINDS, SHAPES } from "@/features/quickbrick/shared/lib/robot-core/spec";
+import { defaultRobot, DRIVES, duplicateRobot, GRIPPERS, LIMITS, MAX_SENSORS, newSensor, sameRobot, sanitizeRobot, SENSOR_KINDS, SHAPES } from "@/features/quickbrick/shared/lib/robot-core/spec";
 import { ROBOT_TEMPLATES, robotTemplate } from "@/features/quickbrick/shared/lib/robot-core/templates";
 import { verifyForRescue, verifyRobot, type RobotCheck } from "@/features/quickbrick/shared/lib/robot-core/verify";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
+import { AutoBuildDialog, PartsPanel } from "./PartsPanel";
+import PartsPlan2D from "./PartsPlan2D";
 import RobotPlan2D from "./RobotPlan2D";
 import { textLink } from "@/components/kit/TextLink";
 
@@ -105,7 +112,9 @@ export default function RobotBuilder() {
 
 type SaveState = "new" | "saved" | "saving" | "error";
 type ViewMode = "2d" | "split" | "3d";
-type Tab = "body" | "sensors" | "gripper" | "check";
+type Tab = "parts" | "body" | "sensors" | "gripper" | "look" | "check";
+/** arquivo de robô: um de 240 peças tem cerca de 60 kB */
+const MAX_FILE = 1_000_000;
 
 function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: boolean; onOpen: (o: Open) => void }) {
   const { value: robot, ref, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<RobotSpec>(initial);
@@ -113,11 +122,15 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   const { confirm, dialog } = useToolConfirm();
   const mobile = useIsMobile();
   const [view, setView] = useState<ViewMode>("split");
-  const [tab, setTab] = useState<Tab>("body");
+  const byParts = robot.parts.length > 0;
+  const [picking, setPicking] = useState(false);
+  /** montagem por peças: com peças no robô ou depois de a pessoa escolher esse modo */
+  const building = byParts || picking;
+  const [wanted, setTab] = useState<Tab>(byParts ? "parts" : "body");
   const [picked, setSelected] = useState<string | null>(null);
   const [beams, setBeams] = useState(true);
   const [state, setState] = useState<SaveState>(wasSaved ? "saved" : "new");
-  const [modal, setModal] = useState<null | "library" | "new">(null);
+  const [modal, setModal] = useState<null | "library" | "new" | "auto">(null);
   const file = useRef<HTMLInputElement>(null);
 
   useUndoShortcuts(undo, redo);
@@ -166,6 +179,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   }
 
   async function importJson(f: File) {
+    if (f.size > MAX_FILE) return addToast("Arquivo grande demais para ser um robô.", "error");
     try {
       const r = sanitizeRobot(JSON.parse(await f.text()));
       if (!r) throw new Error("inválido");
@@ -179,17 +193,60 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   }
 
   /* ------------------------------ edição ------------------------------ */
-  const selected = robot.sensors.some((s) => s.id === picked) ? picked : null;
-  const select = useCallback((id: string | null) => {
-    setSelected(id);
-    if (id) setTab("sensors");
-  }, []);
+  const tabs: { value: Tab; label: string; count?: number }[] = building
+    ? [
+        { value: "parts", label: "Peças", count: robot.parts.length || undefined },
+        { value: "look", label: "Detalhes" },
+        { value: "check", label: "Conferir" },
+      ]
+    : [
+        { value: "body", label: "Corpo" },
+        { value: "sensors", label: "Sensores", count: robot.sensors.length || undefined },
+        { value: "gripper", label: "Garra" },
+        { value: "check", label: "Conferir" },
+      ];
+  // trocar de modo (ou desfazer até o outro) nunca deixa uma aba que não existe
+  const tab = tabs.some((t) => t.value === wanted) ? wanted : tabs[0].value;
+  // sensor de uma peça tem o id dela no começo
+  const owner = building ? robot.parts.find((p) => picked === p.id || picked?.startsWith(`${p.id}-`))?.id : robot.sensors.find((s) => s.id === picked)?.id;
+  const selected = owner ?? null;
+  const select = useCallback(
+    (id: string | null) => {
+      setSelected(id);
+      if (id) setTab(building ? "parts" : "sensors");
+    },
+    [building],
+  );
+  const movePart = (id: string, q: Partial<RobotPart>) => live(withParts(ref.current, ref.current.parts.map((p) => (p.id === id ? { ...p, ...q } : p))));
+
+  /** troca o jeito de montar; as medidas atuais continuam valendo */
+  async function changeMode(next: "size" | "parts") {
+    if (next === "parts") {
+      setPicking(true);
+      setTab("parts");
+      if (!byParts) setModal("auto");
+      return;
+    }
+    if (byParts) {
+      const ok = await confirm({
+        title: "Soltar as peças?",
+        message: "O robô fica com as medidas, os sensores e o peso da montagem, mas sem as peças. Dá para desfazer.",
+        confirmLabel: "Soltar as peças",
+      });
+      if (!ok) return;
+      commit({ ...ref.current, parts: [] });
+    }
+    setPicking(false);
+    setTab("body");
+  }
   const patchSensor = (id: string, q: Partial<RobotSensor>) => live({ ...ref.current, sensors: ref.current.sensors.map((s) => (s.id === id ? { ...s, ...q } : s)) });
 
-  const checks = useMemo(() => verifyRobot(robot), [robot]);
+  const checks = useMemo(() => [...verifyParts(robot.parts).map((c): RobotCheck => ({ ...c, sensorId: c.partId })), ...verifyRobot(robot)], [robot]);
   const rescue = useMemo(() => verifyForRescue(robot), [robot]);
   const problems = checks.length;
   const size = robotSize(robot);
+
+  const ramp = rampSpeed(robot);
 
   const show2d = view !== "3d";
   const show3d = view !== "2d";
@@ -255,6 +312,15 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             { value: "3d", label: "3D", icon: <Box /> },
           ]}
         />
+        <Segmented<"size" | "parts">
+          label="Jeito de montar"
+          value={building ? "parts" : "size"}
+          onChange={(m) => void changeMode(m)}
+          options={[
+            { value: "size", label: "Por medidas", icon: <Ruler />, title: "Desenha o robô pelas medidas dele" },
+            { value: "parts", label: "Com peças", icon: <Blocks />, title: "Monta com placas, motores, sensores e peças LEGO" },
+          ]}
+        />
         <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={undo} disabled={!canUndo} />
         <IconButton label="Refazer (Ctrl+Shift+Z)" icon={<Redo2 />} onClick={redo} disabled={!canRedo} />
       </header>
@@ -269,13 +335,23 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             )}
             {(mode === "split" ? show2d : mode === "2d") && (
               <div className="h-[22rem] bg-base-100 sm:h-[30rem]">
-                <RobotPlan2D robot={robot} selected={selected} beams={beams} onSelect={select} onMoveStart={checkpoint} onMove={(id, x, y) => patchSensor(id, { x, y })} />
+                {building ? (
+                  <PartsPlan2D robot={robot} selected={selected} onSelect={select} onMoveStart={checkpoint} onMove={movePart} />
+                ) : (
+                  <RobotPlan2D robot={robot} selected={selected} beams={beams} onSelect={select} onMoveStart={checkpoint} onMove={(id, x, y) => patchSensor(id, { x, y })} />
+                )}
               </div>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <InfoTile label="Largura × comprimento" value={`${Math.round(size.width)} × ${Math.round(size.length)}`} unit="mm" />
             <InfoTile label="Altura" value={Math.round(size.height)} unit="mm" />
+            <InfoTile label="Peso" value={Math.round(robot.mass)} unit="g" hint={byParts ? "Soma das peças, sem cabos e parafusos" : "Informado em Corpo"} />
+            <InfoTile
+              label="Subida de 25°"
+              value={ramp >= 0.05 ? `${Math.round(ramp * 100)}%` : "Não sobe"}
+              hint={ramp >= 0.05 ? "da velocidade máxima que sobra na rampa" : "Falta força no motor ou aderência"}
+            />
             <InfoTile label="Velocidade máxima" value={(topSpeed(robot) / 10).toFixed(0)} unit="cm/s" hint="Estimada, sem carga" />
             <InfoTile label="Giro no lugar" value={topTurnRate(robot).toFixed(0)} unit="°/s" hint="Estimado, sem carga" />
           </div>
@@ -288,14 +364,26 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             className="px-2"
             value={tab}
             onChange={setTab}
-            tabs={[
-              { value: "body", label: "Corpo" },
-              { value: "sensors", label: "Sensores", count: robot.sensors.length || undefined },
-              { value: "gripper", label: "Garra" },
-              { value: "check", label: "Conferir", count: problems || undefined },
-            ]}
+            tabs={tabs.map((t) => (t.value === "check" ? { ...t, count: problems || undefined } : t))}
           />
           <div className="flex flex-col gap-4 p-3">
+            {tab === "parts" && (
+              <PartsPanel
+                robot={robot}
+                selected={selected}
+                onSelect={setSelected}
+                live={live}
+                commit={commit}
+                checkpoint={checkpoint}
+                onAuto={() => setModal("auto")}
+                onArrange={() => {
+                  const plan = planFrom(robot.parts);
+                  if (plan) commit(withParts(robot, assemble(plan)));
+                  setSelected(null);
+                }}
+              />
+            )}
+            {tab === "look" && <LookPanel robot={robot} live={live} commit={commit} checkpoint={checkpoint} />}
             {tab === "body" && <BodyPanel robot={robot} live={live} commit={commit} checkpoint={checkpoint} />}
             {tab === "sensors" && (
               <SensorsPanel robot={robot} commit={commit} checkpoint={checkpoint} selected={selected} onSelect={setSelected} patch={patchSensor} />
@@ -321,6 +409,17 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
           if (ok) await deleteRobot(r.id);
         }}
       />
+      <AutoBuildDialog
+        open={modal === "auto"}
+        onClose={() => setModal(null)}
+        onBuild={(parts, name) => {
+          const generic = /^(Meu robô|LEGO |Arduino com|ESP32 com)/.test(robot.name);
+          commit({ ...withParts(robot, parts), name: generic ? name : robot.name });
+          setSelected(null);
+          setTab("parts");
+          setModal(null);
+        }}
+      />
       <ToolDialog open={modal === "new"} onClose={() => setModal(null)} title="Novo robô" description="Escolha um ponto de partida. Dá para mudar tudo depois." size="md">
         <ul className="grid gap-2 pb-2">
           {ROBOT_TEMPLATES.map((t) => (
@@ -335,6 +434,21 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
               </button>
             </li>
           ))}
+          {(Object.keys(KITS) as KitId[]).map((k) => (
+            <li key={k}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 rounded-lg border border-base-300 px-3 py-2 text-left transition hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+                onClick={() => void openRobot(duplicateRobot(withParts(defaultRobot(), assemble(KITS[k].plan("resgate"))), KITS[k].label), false)}
+              >
+                <Blocks className="size-4 shrink-0 text-base-content/50" />
+                <span>
+                  <span className="block text-sm font-semibold">{KITS[k].label}</span>
+                  <span className="block text-xs text-base-content/60">Montado com peças. {KITS[k].description}</span>
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
       </ToolDialog>
     </ToolScope>
@@ -344,6 +458,56 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
 /* ------------------------------------------------------------------ */
 /*                                painéis                             */
 /* ------------------------------------------------------------------ */
+
+/** cores e anotações: valem nos dois jeitos de montar */
+function LookPanel({ robot: r, live, checkpoint }: PanelProps) {
+  const look = (q: Partial<RobotSpec["appearance"]>) => live({ ...r, appearance: { ...r.appearance, ...q } });
+  return (
+    <>
+      {r.parts.length === 0 && (
+        <section className="flex flex-col gap-2">
+          <Title>Cores</Title>
+          <div className="grid grid-cols-4 gap-2">
+            <ColorField label="Corpo" value={r.appearance.body} onFocus={checkpoint} onChange={(body) => look({ body })} />
+            <ColorField label="Detalhe" value={r.appearance.accent} onFocus={checkpoint} onChange={(accent) => look({ accent })} />
+            <ColorField label="Rodas" value={r.appearance.wheels} onFocus={checkpoint} onChange={(wheels) => look({ wheels })} />
+            <ColorField label="LED" value={r.appearance.led} onFocus={checkpoint} onChange={(led) => look({ led })} />
+          </div>
+        </section>
+      )}
+      {r.sensors.length > 0 && r.parts.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <Title>Sensores no programa</Title>
+          <ul className="text-xs">
+            {SENSOR_KINDS.flatMap((k) =>
+              r.sensors
+                .filter((s) => s.kind === k)
+                .map((s, i) => (
+                  <li key={s.id} className="flex justify-between gap-2 border-b border-base-300/60 py-1">
+                    <span className="truncate">{s.name}</span>
+                    <code className="shrink-0">{k === "gyro" ? "robo.giro()" : `robo.${{ line: "linha", color: "cor", distance: "distancia", touch: "toque" }[k]}(${i + 1})`}</code>
+                  </li>
+                )),
+            )}
+          </ul>
+        </section>
+      )}
+      <TextField label="Anotações" multiline rows={4} value={r.notes} onFocus={checkpoint} onChange={(notes) => live({ ...r, notes: notes.slice(0, 4000) })} />
+    </>
+  );
+}
+
+/** escolhe uma peça real e aplica os números da ficha dela */
+function Model({ label, value, models, onPick }: { label: string; value: string | null; models: PartDef[]; onPick: (d: PartDef | null) => void }) {
+  return (
+    <Choice
+      label={label}
+      value={value ?? ""}
+      options={[{ value: "", label: "Medidas próprias" }, ...models.map((m) => ({ value: m.id, label: m.name }))]}
+      onChange={(id) => onPick(models.find((m) => m.id === id) ?? null)}
+    />
+  );
+}
 
 type PanelProps = { robot: RobotSpec; live: (r: RobotSpec) => void; commit: (r: RobotSpec) => void; checkpoint: () => void };
 
@@ -372,10 +536,10 @@ function BodyPanel({ robot: r, live, commit, checkpoint }: PanelProps) {
   const chassis = (q: Partial<RobotSpec["chassis"]>) => live({ ...r, chassis: { ...r.chassis, ...q } });
   const drive = (q: Partial<RobotSpec["drive"]>) => live({ ...r, drive: { ...r.drive, ...q } });
   const motors = (q: Partial<RobotSpec["motors"]>) => live({ ...r, motors: { ...r.motors, ...q } });
-  const look = (q: Partial<RobotSpec["appearance"]>) => live({ ...r, appearance: { ...r.appearance, ...q } });
   const f = { onFocus: checkpoint, unit: "mm" };
   const d = r.drive;
   const moves = d.kind !== "static";
+  const perSide = d.kind === "four-wheel" || d.kind === "omni" ? 2 : 1;
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -392,11 +556,20 @@ function BodyPanel({ robot: r, live, commit, checkpoint }: PanelProps) {
         <Title>Rodas</Title>
         <Choice<DriveKind> label="Locomoção" value={d.kind} options={opts(DRIVES, DRIVE_LABEL)} onChange={(kind) => commit({ ...r, drive: { ...d, kind } })} />
         {moves && (
+          <Model
+            label="Roda real"
+            value={wheelModels().find((w) => w.wheel!.diameter === d.wheelDiameter && w.wheel!.width === d.wheelWidth)?.id ?? null}
+            models={wheelModels()}
+            onPick={(m) => m && commit({ ...r, drive: { ...d, wheelDiameter: m.wheel!.diameter, wheelWidth: m.wheel!.width, grip: m.wheel!.grip } })}
+          />
+        )}
+        {moves && (
           <Grid>
             <NumField label="Diâmetro" {...f} {...range(LIMITS.wheelDiameter)} value={d.wheelDiameter} onChange={(wheelDiameter) => drive({ wheelDiameter })} />
             <NumField label="Largura da roda" {...f} {...range(LIMITS.wheelWidth)} value={d.wheelWidth} onChange={(wheelWidth) => drive({ wheelWidth })} />
             <NumField label="Entre esq. e dir." {...f} {...range(LIMITS.trackWidth)} value={d.trackWidth} onChange={(trackWidth) => drive({ trackWidth })} />
             {d.kind !== "two-wheel" && <NumField label="Entre eixos" {...f} {...range(LIMITS.wheelBase)} value={d.wheelBase} onChange={(wheelBase) => drive({ wheelBase })} />}
+            <NumField label="Aderência" onFocus={checkpoint} {...range(LIMITS.grip)} step={0.05} digits={2} value={d.grip} onChange={(grip) => drive({ grip })} />
             <NumField label="Eixo à frente" {...f} {...range(LIMITS.offset)} value={d.axleY} onChange={(axleY) => drive({ axleY })} />
             {d.kind === "two-wheel" && d.casterY !== null && <NumField label="Roda boba à frente" {...f} {...range(LIMITS.offset)} value={d.casterY} onChange={(casterY) => drive({ casterY })} />}
           </Grid>
@@ -405,23 +578,22 @@ function BodyPanel({ robot: r, live, commit, checkpoint }: PanelProps) {
       </section>
       {moves && (
         <section className="flex flex-col gap-2">
-          <Title>Motores</Title>
+          <Title>Motores e peso</Title>
+          <Model
+            label="Motor real"
+            value={motorModels().find((m) => m.motor!.rpm === r.motors.maxRpm && Math.abs(m.motor!.torque * perSide - r.motors.torque) < 0.1)?.id ?? null}
+            models={motorModels()}
+            onPick={(m) => m && commit({ ...r, motors: { maxRpm: m.motor!.rpm, responseMs: m.motor!.responseMs, torque: m.motor!.torque * perSide } })}
+          />
           <Grid>
             <NumField label="Rotação máxima" unit="rpm" onFocus={checkpoint} {...range(LIMITS.maxRpm)} value={r.motors.maxRpm} onChange={(maxRpm) => motors({ maxRpm })} />
             <NumField label="Tempo de resposta" unit="ms" onFocus={checkpoint} {...range(LIMITS.responseMs)} value={r.motors.responseMs} onChange={(responseMs) => motors({ responseMs })} />
+            <NumField label="Força por lado" unit="N·cm" onFocus={checkpoint} {...range(LIMITS.torque)} digits={1} value={r.motors.torque} onChange={(torque) => motors({ torque })} />
+            <NumField label="Peso do robô" unit="g" onFocus={checkpoint} {...range(LIMITS.mass)} step={10} value={r.mass} onChange={(mass) => live({ ...r, mass })} />
           </Grid>
         </section>
       )}
-      <section className="flex flex-col gap-2">
-        <Title>Cores</Title>
-        <div className="grid grid-cols-4 gap-2">
-          <ColorField label="Corpo" value={r.appearance.body} onFocus={checkpoint} onChange={(body) => look({ body })} />
-          <ColorField label="Detalhe" value={r.appearance.accent} onFocus={checkpoint} onChange={(accent) => look({ accent })} />
-          <ColorField label="Rodas" value={r.appearance.wheels} onFocus={checkpoint} onChange={(wheels) => look({ wheels })} />
-          <ColorField label="LED" value={r.appearance.led} onFocus={checkpoint} onChange={(led) => look({ led })} />
-        </div>
-      </section>
-      <TextField label="Anotações" multiline rows={2} value={r.notes} onFocus={checkpoint} onChange={(notes) => live({ ...r, notes: notes.slice(0, 4000) })} />
+      <LookPanel robot={r} live={live} commit={commit} checkpoint={checkpoint} />
     </>
   );
 }
@@ -483,6 +655,16 @@ function SensorsPanel({
         <section className="flex flex-col gap-2">
           <Title>{s.name || SENSOR_LABEL[s.kind]}</Title>
           <TextField label="Nome" value={s.name} onFocus={checkpoint} onChange={(v) => patch(s.id, { name: v.slice(0, 60) })} />
+          <Model
+            label="Sensor real"
+            value={s.model}
+            models={sensorModels(s.kind)}
+            onPick={(m) => {
+              checkpoint();
+              const { range: reach, fov, spot, best } = m?.sensor ?? {};
+              patch(s.id, { model: m?.id ?? null, ...(reach ? { range: reach } : {}), ...(fov ? { fov } : {}), ...(spot ? { spot } : {}), ...(best && s.z > best[1] ? { z: Math.round((best[0] + best[1]) / 2) } : {}) });
+            }}
+          />
           <Grid>
             <NumField label="Para a direita" unit="mm" {...range(LIMITS.offset)} value={s.x} onFocus={checkpoint} onChange={(x) => patch(s.id, { x })} />
             <NumField label="Para a frente" unit="mm" {...range(LIMITS.offset)} value={s.y} onFocus={checkpoint} onChange={(y) => patch(s.id, { y })} />

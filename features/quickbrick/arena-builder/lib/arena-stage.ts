@@ -69,6 +69,13 @@ function bumpStrips(t: Tile) {
 }
 const BUMP_COLOR = "#f59e0b";
 
+/**
+ * O que está impresso no ladrilho em 3D: linha, falhas, fitas e marcações
+ * verdes. Rampa, gangorra, lombada, obstáculo e passagem já aparecem como peças,
+ * sem as setas e faixas que os identificam no mapa 2D.
+ */
+const printed = (t: Tile): Tile => ({ ...t, over: undefined, hazards: t.hazards.filter((h) => h === "gap") });
+
 /** peças só de desenho: o simulador as ignora */
 const DETAIL = "Detalhe";
 
@@ -322,10 +329,10 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
           pillars(id, x, y, TRACK_CELL_MM, TRACK_CELL_MM, flat);
         }
         objects.push(part(`${id}-pivot`, "Eixo da gangorra", "box", { x: x + 150, y: y + 150, z, w: 280, d: 16, h: SEESAW_RISE_MM / 2 - DECK_MM, rot: from % 2 ? 90 : 0, color: "#0369a1" }));
-        addDeck(id, x, y, tilted(z, high, SEESAW_RISE_MM), t);
+        addDeck(id, x, y, tilted(z, high, SEESAW_RISE_MM), printed(t));
       } else {
         const top = isRamp(t) ? tilted(z, rampSide(t), STEP_MM) : ([z, z, z, z] as Tops);
-        addDeck(id, x, y, top, t, {
+        addDeck(id, x, y, top, printed(t), {
           bumps: bumpStrips(t).map((b) => ({ x: b.x * CM, y: b.y * CM, rot: b.rot, w: 20, d: b.len * CM, h: SPECS.bump.maxHeightCm * CM, color: BUMP_COLOR })),
         });
         pillars(id, x, y, TRACK_CELL_MM, TRACK_CELL_MM, top);
@@ -368,7 +375,7 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
     col: b.col - minCol + shift,
     row: b.row - minRow + shift,
     // só o que está no chão entra na textura do piso
-    tiles: b.tiles.map((t, i): Tile => (t.shape === "empty" || raised.has(`${b.col + (i % 3)},${b.row + Math.floor(i / 3)},0`) ? emptyTile() : { ...t, over: undefined })),
+    tiles: b.tiles.map((t, i): Tile => (t.shape === "empty" || raised.has(`${b.col + (i % 3)},${b.row + Math.floor(i / 3)},0`) ? emptyTile() : printed(t))),
   }));
 
   const base = defaultStageSpec(p.name);

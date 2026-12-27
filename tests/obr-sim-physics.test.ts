@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ridePose } from "@/features/quickbrick/arena-builder/lib/arena-stage";
-import { checkpointIndexes, tileKey, withCheckpoints } from "@/features/quickbrick/arena-builder/lib/checkpoints";
+import { arenaToStage, ridePose } from "@/features/quickbrick/arena-builder/lib/arena-stage";
+import { canBeCheckpoint, checkpointIndexes, MAX_CHECKPOINTS, tileKey, withCheckpoints } from "@/features/quickbrick/arena-builder/lib/checkpoints";
 import { arenaGraph, greenSign, mainRoute } from "@/features/quickbrick/arena-builder/lib/elevation";
 import { defaultProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { linePath, TILE_PATHS } from "@/features/quickbrick/arena-builder/lib/tile-lines";
@@ -96,15 +96,35 @@ describe("marcações verdes", () => {
 describe("checkpoints", () => {
   const p = EXAMPLES[0].arena();
   const ride = new World(p).ride!;
-  it("automáticos: a cada quatro ladrilhos e o último antes da chegada", () => {
-    expect(checkpointIndexes(p, ride)).toEqual([4, 7]);
+  it("automáticos: espalhados por igual, até o último ladrilho antes da chegada", () => {
+    expect(checkpointIndexes(p, ride)).toEqual([3, 7]);
+  });
+  it("são no máximo três por arena, nos dois modos", () => {
+    for (const e of EXAMPLES) {
+      const q = e.arena();
+      const r = new World(q).ride!;
+      expect(checkpointIndexes(q, r).length, e.id).toBeLessThanOrEqual(MAX_CHECKPOINTS);
+      const all = withCheckpoints(q, r.tiles.filter((t) => canBeCheckpoint(t.at.tile)).map((t) => tileKey(t.at)));
+      expect(checkpointIndexes(all, new World(all).ride!).length, e.id).toBeLessThanOrEqual(MAX_CHECKPOINTS);
+    }
+    // arquivo com marcas demais também respeita o limite
+    const many = withCheckpoints(p, []);
+    many.boards.forEach((b) => b.tiles.forEach((t) => (t.checkpoint = true)));
+    expect(checkpointIndexes(sanitizeProject(JSON.parse(JSON.stringify(many)))!, new World(many).ride!)).toHaveLength(3);
+  });
+  it("rampas e gangorras em 3D saem só com a linha", () => {
+    for (const h of ["ramp", "seesaw"] as const) {
+      const { atlas } = arenaToStage(straight(2, h));
+      expect(atlas.art.some((a) => typeof a.tile === "object" && a.tile.hazards.includes(h))).toBe(false);
+      expect(atlas.art.some((a) => typeof a.tile === "object" && a.tile.shape === "straight")).toBe(true);
+    }
   });
   it("manuais: só os marcados, na ordem do trajeto, e sobrevivem ao arquivo", () => {
     const keys = [ride.tiles[6], ride.tiles[2]].map((t) => tileKey(t.at));
     const m = withCheckpoints(p, keys);
     const back = sanitizeProject(JSON.parse(JSON.stringify(m)))!;
     expect(checkpointIndexes(back, new World(back).ride!)).toEqual([2, 6]);
-    expect(checkpointIndexes(withCheckpoints(m, null), ride)).toEqual([4, 7]);
+    expect(checkpointIndexes(withCheckpoints(m, null), ride)).toEqual([3, 7]);
   });
   it("sem nenhum marcado, só a partida vale; partida, chegada e perigo não aceitam", () => {
     expect(checkpointIndexes(withCheckpoints(p, []), ride)).toEqual([]);

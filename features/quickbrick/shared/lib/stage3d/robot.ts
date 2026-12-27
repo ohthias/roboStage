@@ -9,15 +9,16 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { RobotSensor, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { robotWheels } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { buildParts } from "@/features/quickbrick/shared/lib/stage3d/parts";
 import { geo, mat, mesh, MM, pivot, unitBox, unitCone, unitCyl, unitSphere, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
 /** opções do editor; nas cenas e arenas ficam desligadas */
 export interface RobotDetail {
   /** feixe dos sensores de distância e área lida no chão */
   beams?: boolean;
-  /** sensor destacado */
+  /** sensor ou peça em destaque */
   highlight?: string | null;
-  /** cada sensor responde ao clique com o próprio id (`sensor:<id>`) */
+  /** cada sensor (`sensor:<id>`) ou peça (`part:<id>`) responde ao clique */
   pickParts?: boolean;
 }
 
@@ -318,6 +319,12 @@ export function buildRobot(r: RobotSpec, detail: RobotDetail = {}): RigParts {
   const body = new THREE.Group();
   root.add(body);
   const rig: RigParts = { root, body, wheels: [], ledColor: r.appearance.led };
+  if (r.parts.length) {
+    buildParts(body, r, rig, detail);
+    buildGripper(body, r, rig);
+    if (detail.beams) for (const s of r.sensors) for (const o of beam(s, false)) body.add(o);
+    return rig;
+  }
   rig.led = buildChassis(body, r);
   buildDrive(body, r, rig.wheels);
   buildSensors(body, r, detail);

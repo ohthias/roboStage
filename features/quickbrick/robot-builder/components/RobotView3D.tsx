@@ -14,6 +14,7 @@ import type { DynamicActor } from "@/features/quickbrick/shared/lib/stage3d/engi
 
 const SIDE = 900;
 const C = SIDE / 2;
+const BENCH = { platforms: [{ x: 0, y: 0, w: SIDE, d: SIDE }], height: 40 };
 
 /** bancada: um tablado de 90 cm com uma linha reta passando sob o robô */
 function benchSpec(): StageSpec {
@@ -119,7 +120,8 @@ export default function RobotView3D({
         actors={actors}
         bare
         cameraRequest={cam}
-        onPick={(id) => onSelect(id?.startsWith("sensor:") ? id.slice(7) : null)}
+        floorplan={BENCH}
+        onPick={(id) => onSelect(/^(sensor|part):/.test(id ?? "") ? id!.slice(id!.indexOf(":") + 1) : null)}
       />
       <div className="absolute left-2 top-2 flex flex-wrap gap-1">
         <div className={toolGroup} role="group" aria-label="Câmera">

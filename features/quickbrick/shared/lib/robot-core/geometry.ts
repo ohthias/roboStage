@@ -142,3 +142,11 @@ export const climbForce = (r: RobotSpec) => {
   const force = (2 * r.motors.torque * 10) / (r.drive.wheelDiameter / 2); // N
   return force / Math.max(0.01, (r.mass / 1000) * 9.81);
 };
+
+/** parte da velocidade máxima que sobra na rampa mais íngreme do manual (25°); 0 = não sobe */
+export function rampSpeed(r: RobotSpec) {
+  if (r.drive.kind === "static") return 0;
+  const slope = Math.sin((25 * Math.PI) / 180);
+  const hold = r.drive.grip * Math.cos((25 * Math.PI) / 180) * (r.drive.kind === "two-wheel" ? 0.75 : 1);
+  return hold <= slope ? 0 : Math.max(0, 1 - slope / Math.max(0.05, climbForce(r)));
+}

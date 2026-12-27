@@ -19,7 +19,13 @@
       "category": "geral"
     },
     {
-      "title": "Manual de Regras e Instruções - Artística",
+      "title": "Manual de Regras e Instruções - Artística (Estadual)",
+      "description": "Regras da etapa Regional/Estadual 2026: robôs, palco de 2,70 × 2,70 m, entrevista, fichas e pesos.",
+      "url": "https://obr.robocup.org.br/wp-content/uploads/2026/03/2026-Manual-de-Regras-e-Instrucoes-Regional_Estadual-Robotica-Artistica.pptx.pdf",
+      "category": "geral"
+    },
+    {
+      "title": "Manual de Regras e Instruções - Artística (Nacional)",
       "description": "Contém todas as regras oficiais da temporada, incluindo pontuação e restrições dos robôs para a modalidade artística.",
       "url": "https://obr.robocup.org.br/wp-content/uploads/2026/10/OBR2026_-Manual-de-Regras-e-Instrucoes-_Etapa-Nacional_-Robotica-Artistica.pptx-1.pdf",
       "category": "geral"

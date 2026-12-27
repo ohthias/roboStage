@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSchedule, DEFAULT_SCHEDULE, parseTeams, rankTeams, rankingCsv, toMinutes, type RankInput } from "@/features/leagues/obr/artistica/lib/event";
-import { ETAPA_SHEETS, SHEETS, biggestGains, disagreements, evaluateSheet, finalMax, finalScore, type Draft, type SheetId, type SheetSet } from "@/features/leagues/obr/artistica/lib/sheets";
+import { ETAPA_SHEETS, SHEETS, biggestGains, disagreements, evaluateSheet, finalMax, finalScore, sheetCriteria, type Draft, type SheetId, type SheetSet } from "@/features/leagues/obr/artistica/lib/sheets";
 import { emptyState, eventFile, mergeTeam, newEvent, newProject, nextStep, readEventFile, readTeamFile, sanitizeState, teamFile } from "@/features/leagues/obr/artistica/lib/store";
 import { artisticaReducer, artisticaSummary, initialArt } from "@/features/timers/lib/artistica";
 import { buildNavModel, isLinkActive } from "@/features/leagues/shared/lib/nav-model";
@@ -34,11 +34,17 @@ describe("fichas da Artística 2026", () => {
     expect(finalScore("nacional", sheets).total).toBe(98.5);
   });
 
-  it("dá o mesmo resultado do exemplo do pontuador oficial da Estadual", () => {
-    const f = finalScore("estadual", {
-      entrevista: sheet("entrevista", 80, { sustentabilidade: 10 }), palco1: sheet("palco1", 70), palco2: sheet("palco2", 90, { reinicios: 0 }),
-    });
-    expect(f).toMatchObject({ total: 96, stageSum: 160 });
+  it("dá o mesmo resultado dos exemplos do manual da Estadual, p. 41", () => {
+    const team = (interview: number, stage: number, extra: number) =>
+      finalScore("estadual", { entrevista: sheet("entrevista", interview, { sustentabilidade: extra }), palco1: sheet("palco1", stage) }).total;
+    expect([team(90, 80, 2), team(70, 30, 0), team(60, 30, 5)]).toEqual([86, 46, 47]);
+  });
+
+  it("a sustentabilidade vale até 5 na Estadual e até 10 na Nacional", () => {
+    const e = { entrevista: sheet("entrevista", 80, { sustentabilidade: 10 }), palco1: sheet("palco1", 90) };
+    expect(finalScore("estadual", e).total).toBe(80 * 0.4 + 90 * 0.6 + 5);
+    expect(sheetCriteria("entrevista", "estadual").find((c) => c.id === "sustentabilidade")?.max).toBe(5);
+    expect(sheetCriteria("entrevista", "nacional").find((c) => c.id === "sustentabilidade")?.max).toBe(10);
   });
 
   it("tudo no máximo chega ao teto da etapa", () => {
@@ -171,6 +177,14 @@ describe("cronômetro de palco", () => {
     s = artisticaReducer(s, { type: "INTERVENTION" });
     expect(artisticaSummary(s)).toMatchObject({ overtimeBlocks: 1, penalty: 9 });
     expect(artisticaSummary(artisticaReducer(s, { type: "UNDO_INTERVENTION" })).penalty).toBe(6);
+  });
+
+  it("o reinício zera as intervenções de antes, e desfazer o reinício as traz de volta", () => {
+    let s = play(100_000);
+    s = artisticaReducer(s, { type: "INTERVENTION" });
+    s = artisticaReducer(s, { type: "RESTART" });
+    expect(artisticaSummary(s)).toMatchObject({ interventions: 0, penalty: 3 });
+    expect(artisticaSummary(artisticaReducer(s, { type: "UNDO_RESTART" }))).toMatchObject({ interventions: 1, penalty: 3 });
   });
 
   it("não cobra duas vezes o mesmo atraso", () => {

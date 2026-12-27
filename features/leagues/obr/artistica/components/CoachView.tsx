@@ -84,11 +84,11 @@ export default function CoachView() {
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
           <li>Pode orientar, fazer perguntas, organizar ensaios e dar retorno.</li>
           <li>Não pode construir, consertar nem programar o robô, antes ou durante a competição.</li>
-          <li>Interferir no robô ou na decisão dos juízes rende advertência. Repetir pode desclassificar a equipe.</li>
-          <li>Recurso é registrado pela equipe, no formulário da organização, em até 1 hora depois do fato.</li>
+          <li>Adulto visto programando ou montando pode desclassificar a equipe.</li>
+          <li>Recurso é da própria equipe, no formulário oficial. Na Estadual, em até 1 hora depois do fato.</li>
         </ul>
         <p className="mt-2 text-xs text-base-content/60">
-          Do código de conduta e do capítulo de recursos do manual da OBR Nacional 2026 (Resgate). Confirme no manual da Artística.
+          Manuais da Artística 2026: Nacional, p. 6, 44 e 57; Estadual, p. 6, 38 e 52.
         </p>
       </Panel>
       <RulesPanel etapa={current?.etapa ?? "nacional"} />

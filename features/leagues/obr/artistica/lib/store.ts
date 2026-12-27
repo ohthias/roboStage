@@ -4,7 +4,7 @@
  * passa por `sanitize*`.
  */
 import { FEATURES, type FeatureId } from "@/features/rubric/lib/obr-artistica";
-import { FEATURE_COUNT, type Etapa, type Nivel } from "./rules";
+import { FEATURE_COUNT, INTERVIEW_MINUTES, type Etapa, type Nivel } from "./rules";
 import { DEFAULT_SCHEDULE, type ScheduleConfig, type Slot } from "./event";
 import { SHEETS, biggestGains, cleanPoints, evaluateSheet, finalScore, fmtPts, type Draft, type SheetId, type SheetSet } from "./sheets";
 
@@ -72,7 +72,7 @@ export const newProject = (name: string, nivel: Nivel, etapa: Etapa): Project =>
 });
 
 export const newEvent = (name: string, date: string, etapa: Etapa): ArtEvent => ({
-  name, date, etapa, teams: [], schedule: { ...DEFAULT_SCHEDULE }, slots: [], area: {},
+  name, date, etapa, teams: [], schedule: { ...DEFAULT_SCHEDULE, interviewMin: INTERVIEW_MINUTES[etapa] + 5 }, slots: [], area: {},
 });
 
 /* ------------------------------------------------------------- limpeza */

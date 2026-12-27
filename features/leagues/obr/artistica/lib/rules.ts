@@ -1,14 +1,10 @@
 /**
  * Regras da OBR Robótica Artística 2026: fonte única da Central da Artística,
- * do cronômetro de palco e do ensaio da entrevista.
- *
- * De onde vem cada número:
- * - fichas, pesos, extras e desempate: pontuador oficial da OBR
- *   (github.com/ivanseidel/tournamenter-obr, versão de nov/2026), que cita o
- *   Manual Nacional 2026;
- * - palco e estrutura da Estadual: "Área de Competição", v1.1, mar/2026;
- * - itens com `confirm: true`: só conferidos no Manual Nacional v1.2 (set/2025).
- *   A tela mostra "confirmar" ao lado deles.
+ * do cronômetro de palco e do ensaio da entrevista. Conferidas em:
+ * - Manual Nacional v1.1 (set/2026) → "N" nas referências de página;
+ * - Manual Regional/Estadual v1.0 (mar/2026) → "E";
+ * - Fichas de pontuação da Nacional v2 → "F";
+ * - "Área de Competição" da Estadual v1.1 (mar/2026).
  */
 import { ART_SHOW_MAX_MS, ART_SHOW_MIN_MS, ART_STAGE_MS } from "@/features/timers/lib/artistica";
 
@@ -24,17 +20,19 @@ const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms
 export interface Fact {
   label: string;
   value: string;
-  /** Não foi possível conferir no manual de 2026. */
-  confirm?: boolean;
 }
+
+/** Duração da entrevista (N p. 30, E p. 24). */
+export const INTERVIEW_MINUTES: Record<Etapa, number> = { nacional: 25, estadual: 10 };
 
 export function stageFacts(etapa: Etapa): Fact[] {
   return [
     { label: "Apresentação", value: `${clock(ART_SHOW_MIN_MS)} a ${clock(ART_SHOW_MAX_MS)}` },
-    { label: "Tempo total no palco", value: clock(ART_STAGE_MS), confirm: etapa === "nacional" },
+    { label: "Tempo total no palco", value: clock(ART_STAGE_MS) },
     etapa === "nacional"
-      ? { label: "Palco", value: "5,0 × 4,0 m", confirm: true }
+      ? { label: "Palco", value: "5,0 × 4,0 m" }
       : { label: "Palco", value: "2,70 × 2,70 m" },
+    { label: "Entrevista", value: `${INTERVIEW_MINUTES[etapa]} min` },
     { label: "Vale a melhor de", value: "2 apresentações" },
     { label: "Cada ocorrência", value: "−3 pontos" },
   ];
@@ -53,27 +51,42 @@ export interface CheckItem {
   id: string;
   label: string;
   hint?: string;
-  confirm?: boolean;
   /** Só aparece nesta etapa. */
   only?: Etapa;
 }
 
 /** O que a equipe entrega e leva. */
 export const PREP_LIST: CheckItem[] = [
-  { id: "video", label: "Vídeo técnico enviado", hint: "Até 5 min, com os quatro recursos funcionando.", confirm: true, only: "nacional" },
-  { id: "poster", label: "Pôster enviado", hint: "A3 na horizontal, em PDF. Mostra os quatro recursos.", only: "nacional" },
-  { id: "stand", label: "Stand combinado", hint: "Participar e apresentar no stand vale 5 pontos.", only: "nacional" },
-  { id: "sustentabilidade", label: "Práticas sustentáveis prontas para contar", hint: "Vale até 10 pontos extras na entrevista." },
-  { id: "demonstracao", label: "Cada recurso demonstrado ao vivo", hint: "Os juízes pedem para ver o recurso funcionando." },
-  { id: "robos", label: "Robôs, programas e diagramas separados", hint: "Todos vão para a entrevista." },
-  { id: "trilha", label: "Trilha e imagens testadas", hint: "No formato pedido pela organização, com uma cópia." },
-  { id: "seguranca", label: "Baterias, cabos e parada de emergência conferidos", hint: "Sem chumbo-ácido, fumaça, chamas ou líquidos.", confirm: true },
+  { id: "video", label: "Vídeo técnico enviado", hint: "Até 5 min, robôs sem fantasia, link não listado no YouTube.", only: "nacional" },
+  { id: "poster", label: "Pôster enviado em PDF", hint: "Até 10 MB, no modelo oficial da OBR.", only: "nacional" },
+  { id: "poster-impresso", label: "Pôster impresso", hint: "Retrato, 120 cm de altura por 90 cm de largura.", only: "nacional" },
+  { id: "stand", label: "Stand combinado", hint: "Espaço de 2 × 2 m com mesa e energia. Participar vale 5 pontos.", only: "nacional" },
+  { id: "documentacao", label: "Evolução do projeto registrada", hint: "Não é obrigatório nesta etapa, mas a Nacional pede pôster e vídeo.", only: "estadual" },
+  { id: "sustentabilidade", label: "Práticas sustentáveis prontas para contar", hint: "Reaproveitar robôs e materiais do dia a dia rende pontos extras." },
+  { id: "demonstracao", label: "Cada recurso é uma ação que dá para ver", hint: "Câmera e garra não são recursos; reconhecer um gesto e mover um objeto são." },
+  { id: "robos", label: "Robôs, programas e diagramas separados", hint: "Todos vão para a entrevista, com as estruturas usadas no palco." },
+  { id: "novidades", label: "O que mudou desde a última apresentação", hint: "Avisem os juízes do que já foi usado antes e mostrem as mudanças." },
+  { id: "midia", label: "Pen drive com o nome da equipe", hint: "Só o arquivo da apresentação: MP3 ou, com imagem, um MP4 único. Levem uma cópia." },
+  { id: "energia", label: "Tudo a bateria", hint: "Não dá para usar a tomada do local. Até 48 V CC, sem chumbo-ácido, com pontos de medição acessíveis." },
+  { id: "seguranca", label: "Nada de voo, líquido, fogo, fumaça ou explosão", hint: "Confiram também bordas, pontos de esmagamento e parada de emergência." },
+  { id: "radio", label: "Sem Wi-Fi", hint: "Vale infravermelho, Bluetooth e ZigBee, só entre aparelhos que estão no palco." },
 ];
+
+/** Combinados do dia, na ordem em que acontecem (N p. 33 e 38 a 40, E p. 33 a 35). */
+export const STAGE_DAY = [
+  "Estejam na fila do palco 5 minutos antes.",
+  "O relógio de 7 minutos começa quando a equipe é chamada.",
+  "Na montagem, contem aos juízes quais são os quatro recursos e quando aparecem.",
+  "Avisem o início com “3-2-1”.",
+  "Para reiniciar, alguém no palco avisa em voz alta.",
+  "Marquem o fim: todos à frente, agradecendo.",
+  "O relógio só para com o palco totalmente limpo.",
+] as const;
 
 /** Montagem da área, a partir do documento da Estadual de 2026. */
 export const AREA_LIST: CheckItem[] = [
   { id: "palco", label: "Palco de 2,70 × 2,70 m, plano e branco fosco", hint: "MDF de 15 mm ou lona impressa, sem vãos entre as placas.", only: "estadual" },
-  { id: "palco-nac", label: "Palco de 5,0 × 4,0 m, plano", confirm: true, only: "nacional" },
+  { id: "palco-nac", label: "Palco de 5,0 × 4,0 m, branco e sem brilho", hint: "MDF ou lona.", only: "nacional" },
   { id: "fita", label: "Contorno do palco com fita preta de 5 cm" },
   { id: "separacao", label: "Área separada do público" },
   { id: "som", label: "Caixa de som, microfone e cabo de áudio até o palco" },

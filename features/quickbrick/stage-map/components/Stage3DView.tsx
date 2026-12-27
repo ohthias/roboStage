@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Viewport3D, { type CameraRequest } from "@/features/quickbrick/shared/components/stage/Viewport3D";
 import type { DynamicActor, Overlay, StageEngine, ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import { pieceSources } from "@/features/quickbrick/stage-map/lib/model";
 import { evaluateScene } from "@/features/quickbrick/stage-map/lib/evaluate";
 import { trackPath } from "@/features/quickbrick/stage-map/lib/interp";
 import { useLocalTime, useStore } from "@/features/quickbrick/stage-map/hooks/store";
@@ -16,6 +17,9 @@ export default function Stage3DView({ onEngine, bare, hideHint, initialView = "a
   const selP = selection.find((s) => s.kind === "participant")?.id ?? selection.find((s) => s.kind === "keyframe")?.owner ?? null;
   const alertNow = useMemo(() => new Set(alerts.filter((a) => a.sceneId === scene.id && a.cls === "collision" && local >= a.t0 - 0.2 && local <= a.t1 + 0.2).flatMap((a) => a.participants)), [alerts, scene.id, local]);
 
+  // quem veio do palco continua com o desenho da peça original
+  const objects = doc.stage.snapshot.objects;
+  const sources = useMemo(() => new Map(pieceSources(objects)), [objects]);
   const actors: DynamicActor[] = useMemo(
     () =>
       state.actors
@@ -38,10 +42,11 @@ export default function Stage3DView({ onEngine, bare, hideHint, initialView = "a
           opacity: s.opacity,
           assetId: p.assetId,
           robot: p.robot,
+          piece: sources.get(p.sourceObjectId ?? "") ?? null,
           alert: alertNow.has(p.id),
           pose: { anim, phase: anim ? animPhase : local, speed: s.speed, arm, claw, turret, led },
         })),
-    [state, alertNow, local, st.laneState],
+    [state, alertNow, local, st.laneState, sources],
   );
 
   const overlay: Overlay = useMemo(() => {
@@ -76,6 +81,7 @@ export default function Stage3DView({ onEngine, bare, hideHint, initialView = "a
     <Viewport3D
       spec={doc.stage.snapshot}
       actors={actors}
+      studio
       overlay={overlay}
       lightOverrides={state.lights}
       selection={selP ? [selP] : []}

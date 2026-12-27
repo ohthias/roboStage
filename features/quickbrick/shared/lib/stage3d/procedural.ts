@@ -4,8 +4,11 @@
  * frente do modelo apontando para +Z local.
  */
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { MaterialKind, StageObject, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { castPiece, type CastPiece, type PieceInput } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { pieceMeshes } from "@/features/quickbrick/shared/lib/stage3d/pieces3d";
 import { buildRobot, type RobotDetail } from "@/features/quickbrick/shared/lib/stage3d/robot";
 
 export const MM = 0.001;
@@ -54,9 +57,14 @@ function proceduralTexture(kind: TextureKind): THREE.Texture | null {
   g.fillStyle = "#ffffff";
   g.fillRect(0, 0, 128, 128);
   if (kind === "wood") {
+    // veio que fecha nas quatro bordas: a repetição não aparece
+    const turn = (Math.PI * 2) / 128;
     for (let y = 0; y < 128; y += 2) {
-      g.fillStyle = `rgba(0,0,0,${0.05 + 0.08 * Math.abs(Math.sin(y * 0.21) + Math.sin(y * 0.047))})`;
-      g.fillRect(0, y, 128, 2);
+      g.strokeStyle = `rgba(60,30,0,${0.05 + 0.13 * Math.abs(Math.sin(y * turn * 5) * Math.sin(y * turn * 2 + 1))})`;
+      g.lineWidth = 1.6;
+      g.beginPath();
+      for (let x = 0; x <= 128; x += 8) g.lineTo(x, y + 2.4 * Math.sin(x * turn + Math.sin(y * turn) * 2));
+      g.stroke();
     }
   } else if (kind === "checker") {
     g.fillStyle = "rgba(0,0,0,.18)";
@@ -133,123 +141,32 @@ export function mesh(g: THREE.BufferGeometry, m: THREE.Material, sx: number, sy:
 /*                           objetos do palco                         */
 /* ------------------------------------------------------------------ */
 
-/** grupo com a base no chão (y = 0), centrado em x/z, já no tamanho real (sem a escala do objeto) */
-export function buildObject(o: StageObject): THREE.Group {
+/** grupo com a base no chão (y = 0), centrado em x/z, já no tamanho real (com a escala do objeto) */
+export function buildObject(o: StageObject, explode = 0): THREE.Group {
   const g = new THREE.Group();
-  const w = o.w * MM;
-  const d = o.d * MM;
-  const h = Math.max(o.h, 1) * MM;
-  const t = Math.max(o.thickness, 1) * MM;
-  const m = mat(o.color, o.material, o.texture);
-  switch (o.kind) {
-    case "ramp": {
-      const shape = new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(-d / 2, h)]);
-      const eg = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
-      eg.rotateY(Math.PI / 2);
-      eg.translate(-w / 2, 0, 0);
-      const r = new THREE.Mesh(eg, m);
-      r.castShadow = r.receiveShadow = true;
-      g.add(r);
-      break;
-    }
-    case "stairs": {
-      const n = Math.max(2, Math.round(o.h / Math.max(80, Math.min(200, o.thickness))));
-      for (let i = 0; i < n; i++) {
-        const sh = (h * (i + 1)) / n;
-        const sd = d / n;
-        g.add(mesh(unitBox(), m, w, sh, sd, 0, 0, d / 2 - sd * (i + 0.5)));
-      }
-      break;
-    }
-    case "tunnel":
+  const [w, d, h, t] = [o.w, o.d, Math.max(o.h, 1), Math.max(o.thickness, 1)].map((v) => v * o.scale * MM);
+  if (o.kind.startsWith("zone-")) {
+    // áreas ficam pintadas no piso; aqui só um volume translúcido de referência
+    const area = mesh(unitBox(), mat(o.color, "matte", "none", 0.12), w, 0.004, d);
+    area.castShadow = false;
+    g.add(area);
+  } else if (o.plain || o.kind === "model") {
+    const m = mat(o.color, o.material, o.texture);
+    if (o.kind === "tunnel") {
       g.add(mesh(unitBox(), m, t, h, d, -w / 2 + t / 2));
       g.add(mesh(unitBox(), m, t, h, d, w / 2 - t / 2));
       g.add(mesh(unitBox(), m, w, t, d, 0, h - t));
-      break;
-    case "tree":
-      g.add(mesh(unitCyl(10), mat("#78350f", "wood", "wood"), w * 0.16, h * 0.45, w * 0.16));
-      g.add(mesh(unitCone(), m, w, h * 0.65, d, 0, h * 0.35));
-      break;
-    case "rock": {
-      const r = new THREE.Mesh(geo("rock", () => new THREE.DodecahedronGeometry(0.5, 0).translate(0, 0.5, 0)), m);
-      r.scale.set(w, h, d);
-      r.castShadow = r.receiveShadow = true;
-      g.add(r);
-      break;
-    }
-    case "building":
-      g.add(mesh(unitBox(), m, w, h * 0.75, d));
-      {
-        // prisma triangular deitado ao longo de x, base em y = 0 e altura 0,75
-        const roof = new THREE.Mesh(
-          geo("roof", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, 0.25, 0)),
-          mat("#b91c1c"),
-        );
-        roof.scale.set(w * 1.02, (h * 0.25) / 0.75, (d * 1.02) / 0.866);
-        roof.position.y = h * 0.75;
-        roof.castShadow = true;
-        g.add(roof);
-      }
-      g.add(mesh(unitBox(), mat("#1e293b"), w * 0.2, h * 0.35, 0.01, 0, 0, d / 2 + 0.003));
-      break;
-    case "furniture":
-      g.add(mesh(unitBox(), m, w, Math.min(0.04, h * 0.1), d, 0, h - Math.min(0.04, h * 0.1)));
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(mesh(unitBox(), m, 0.04, h, 0.04, sx * (w / 2 - 0.03), 0, sz * (d / 2 - 0.03)));
-      break;
-    case "decor":
-      g.add(mesh(unitCyl(12), mat("#334155", "metal"), w * 0.3, h * 0.35, w * 0.3));
-      {
-        const ico = new THREE.Mesh(geo("ico", () => new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.5, 0)), m);
-        ico.scale.set(w, h * 0.65, d);
-        ico.position.y = h * 0.35;
-        ico.castShadow = true;
-        g.add(ico);
-      }
-      break;
-    case "cylinder":
-    case "pedestal":
-      if (o.kind === "pedestal") g.add(mesh(unitBox(), m, w, h, d));
-      else g.add(mesh(unitCyl(), m, w, h, d));
-      break;
-    case "sphere":
-      g.add(mesh(unitSphere(), m, w, h, d));
-      break;
-    case "prism": {
-      const pr = new THREE.Mesh(geo("prism", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 3).translate(0, 0.5, 0)), m);
-      pr.scale.set(w, h, d);
-      pr.castShadow = pr.receiveShadow = true;
-      g.add(pr);
-      break;
-    }
-    case "tube": {
-      const tb = new THREE.Mesh(geo("tube", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24, 1, true).translate(0, 0.5, 0)), m.clone());
-      (tb.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-      tb.scale.set(w, h, d);
-      tb.castShadow = true;
-      g.add(tb);
-      break;
-    }
-    case "curtain": {
-      // dobras simples
-      const folds = Math.max(3, Math.round(o.w / 150));
-      for (let i = 0; i < folds; i++) {
-        const fx = -w / 2 + (w * (i + 0.5)) / folds;
-        g.add(mesh(unitCyl(8), m, w / folds, h, Math.max(d, 0.02), fx));
-      }
-      break;
-    }
-    case "zone-entry":
-    case "zone-exit":
-    case "zone-restricted":
-    case "zone-circulation":
-      // áreas ficam pintadas no piso; aqui só um volume translúcido de referência
-      g.add(mesh(unitBox(), mat(o.color, "matte", "none", 0.12), w, 0.004, d));
-      g.children.forEach((c) => ((c as THREE.Mesh).castShadow = false));
-      break;
-    default:
-      g.add(mesh(unitBox(), m, w, h, d));
-  }
+    } else g.add(mesh(o.kind === "sphere" ? unitSphere() : o.kind === "cylinder" ? unitCyl() : unitBox(), m, w, h, d));
+  } else addPiece(g, o, explode);
   return g;
+}
+
+function addPiece(g: THREE.Object3D, o: PieceInput, explode = 0) {
+  for (const p of pieceMeshes(o, explode)) {
+    const m = new THREE.Mesh(p.geometry, mat(p.color, p.material, p.texture));
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -287,6 +204,8 @@ export interface ParticipantVisual {
   /** robô do Criador de Robôs; sem ele, vale o desenho genérico de `robotModel` */
   robot?: RobotSpec | null;
   detail?: RobotDetail;
+  /** peça do palco que virou participante: continua com o desenho dela */
+  piece?: CastPiece | null;
 }
 
 export function pivot(x: number, y: number, z: number) {
@@ -308,33 +227,73 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
   const rig: RigParts = { root, body, wheels: [] };
 
   if (v.kind === "actor") {
-    const skin = mat("#f2c79b");
-    const legs = mat("#1f2937", "fabric");
+    // medidas do corpo pela altura; a roupa muda com o papel
+    const skin = mat("#e0ac84", "matte");
+    const hair = mat("#3b2417", "matte");
+    const pants = mat("#334155", "fabric");
+    const shoe = mat("#f8fafc", "plastic");
+    const shirt = mat(v.color, "fabric");
+    const wide = Math.min(w, h * 0.32);
     const hip = h * 0.48;
-    const shoulder = h * 0.82;
-    const lw = w * 0.16;
-    rig.legL = pivot(-w * 0.13, hip, 0);
-    rig.legR = pivot(w * 0.13, hip, 0);
+    const shoulder = h * 0.81;
+    const limb = (len: number, r: number, m: THREE.Material) => {
+      const k = Math.round((len / r) * 4);
+      const l = new THREE.Mesh(geo(`limb${k}`, () => new THREE.CapsuleGeometry(1, Math.max(0.1, k / 4 - 2), 5, 14)), m);
+      l.scale.setScalar(r);
+      l.position.y = -len / 2;
+      l.castShadow = l.receiveShadow = true;
+      return l;
+    };
+    const legR = wide * 0.115;
+    rig.legL = pivot(-wide * 0.16, hip, 0);
+    rig.legR = pivot(wide * 0.16, hip, 0);
     for (const L of [rig.legL, rig.legR]) {
-      const leg = mesh(unitBox(), legs, lw, hip, lw, 0, -hip, 0);
-      L.add(leg);
+      L.add(limb(hip - 0.02, legR, pants), mesh(unitSphere(), shoe, legR * 2.1, legR * 1.3, legR * 4, 0, -hip, legR * 0.8));
       body.add(L);
     }
-    const torso = mesh(unitBox(), c, w * 0.55, shoulder - hip, d * 0.7, 0, hip);
+    const torso = new THREE.Mesh(geo("torso", () => new THREE.CapsuleGeometry(0.5, 1.6, 8, 20).scale(1, 1 / 2.6, 1)), shirt);
+    torso.scale.set(wide * 0.6, (shoulder - hip) * 1.02, Math.min(d * 0.75, wide * 0.42));
+    torso.position.y = (hip + shoulder) / 2 + h * 0.005;
+    torso.castShadow = torso.receiveShadow = true;
     body.add(torso);
-    rig.armL = pivot(-w * 0.36, shoulder - 0.02, 0);
-    rig.armR = pivot(w * 0.36, shoulder - 0.02, 0);
+    const depth = Math.min(d * 0.75, wide * 0.42);
+    body.add(mesh(unitSphere(), pants, wide * 0.57, h * 0.13, depth * 0.96, 0, hip - h * 0.055));
+    const armR = wide * 0.075;
+    rig.armL = pivot(-wide * 0.35, shoulder - armR, 0);
+    rig.armR = pivot(wide * 0.35, shoulder - armR, 0);
     for (const A of [rig.armL, rig.armR]) {
-      A.add(mesh(unitBox(), c, lw * 0.8, h * 0.36, lw * 0.8, 0, -h * 0.36, 0));
+      A.add(limb(h * 0.18, armR * 1.15, shirt), mesh(unitSphere(), skin, armR * 2.2, armR * 2.4, armR * 2.2, 0, -h * 0.37, 0));
+      const fore = limb(h * 0.2, armR * 0.9, skin);
+      fore.position.y = -h * 0.25;
+      A.add(fore);
       body.add(A);
     }
-    const head = mesh(unitSphere(), skin, h * 0.13, h * 0.14, h * 0.13, 0, shoulder + 0.01);
-    body.add(head);
-    // nariz para indicar a frente
-    body.add(mesh(unitBox(), skin, 0.02, 0.025, 0.04, 0, shoulder + h * 0.06, h * 0.06));
-    if (v.avatar === "narrator") body.add(mesh(unitCyl(8), dark, 0.025, 0.12, 0.025, w * 0.3, shoulder - 0.15, d * 0.3));
-    if (v.avatar === "operator") body.add(mesh(unitBox(), dark, 0.14, 0.08, 0.04, 0, hip + 0.25, d * 0.4));
-    if (v.avatar === "dancer") body.add(mesh(unitCyl(16), mat(v.color, "fabric"), w * 0.75, h * 0.14, d * 0.9, 0, hip - h * 0.1));
+    const hh = h * 0.13;
+    body.add(mesh(unitCyl(12), skin, hh * 0.45, h * 0.05, hh * 0.45, 0, shoulder - 0.01));
+    body.add(mesh(unitSphere(), skin, hh * 0.78, hh, hh * 0.88, 0, h - hh * 1.06));
+    body.add(mesh(unitSphere(), hair, hh * 0.86, hh * 0.72, hh * 0.92, 0, h - hh * 0.72, -hh * 0.08));
+    // olhos e nariz mostram para onde a pessoa olha
+    for (const sx of [-1, 1]) body.add(mesh(unitSphere(), dark, hh * 0.09, hh * 0.1, hh * 0.05, sx * hh * 0.17, h - hh * 0.62, hh * 0.41));
+    body.add(mesh(unitSphere(), skin, hh * 0.13, hh * 0.16, hh * 0.16, 0, h - hh * 0.77, hh * 0.44));
+    const band = mat(v.color, "plastic");
+    if (v.avatar === "narrator") {
+      const m = pivot(wide * 0.16, shoulder - h * 0.02, d * 0.36);
+      m.add(mesh(unitCyl(12), dark, 0.022, 0.12, 0.022), mesh(unitSphere(), mat("#94a3b8", "metal"), 0.045, 0.05, 0.045, 0, 0.11));
+      body.add(m);
+    }
+    if (v.avatar === "operator") {
+      body.add(mesh(unitBox(), dark, 0.24, 0.012, 0.17, 0, hip + h * 0.1, d * 0.5));
+      const lid = mesh(unitBox(), dark, 0.24, 0.16, 0.01, 0, hip + h * 0.1, d * 0.5 + 0.09);
+      lid.rotation.x = 0.35;
+      body.add(lid, mesh(unitCyl(20), band, hh * 0.95, hh * 0.1, hh, 0, h - hh * 0.5));
+    }
+    if (v.avatar === "dancer") {
+      const skirt = new THREE.Mesh(geo("skirt", () => new THREE.CylinderGeometry(0.33, 0.5, 1, 26, 1).translate(0, 0.5, 0)), shirt);
+      skirt.scale.set(wide * 0.98, h * 0.19, Math.min(d * 1.1, wide * 0.95));
+      skirt.position.y = hip - h * 0.1;
+      skirt.castShadow = true;
+      body.add(skirt, mesh(unitSphere(), hair, hh * 0.36, hh * 0.36, hh * 0.36, 0, h - hh * 0.3, -hh * 0.4));
+    }
     return rig;
   }
 
@@ -384,7 +343,17 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
     // chassis com rodas
     const ch = m === "line" ? h * 0.45 : h * 0.55;
     const lift = Math.min(0.03, h * 0.15);
-    body.add(mesh(unitBox(), c, w * 0.82, ch, d * 0.9, 0, lift));
+    const shell = (m: THREE.Material, sw: number, sh: number, sd: number, y: number, z = 0) => {
+      const r = Math.min(sw, sh, sd) * 0.18;
+      const o = new THREE.Mesh(new RoundedBoxGeometry(sw, sh, sd, 3, r), m);
+      o.position.set(0, y + sh / 2, z);
+      o.castShadow = o.receiveShadow = true;
+      return o;
+    };
+    body.add(shell(dark, w * 0.8, ch * 0.4, d * 0.9, lift), shell(c, w * 0.76, ch * 0.66, d * 0.84, lift + ch * 0.34));
+    // visor com dois olhos: a frente do robô se reconhece de longe
+    body.add(shell(dark, w * 0.56, ch * 0.32, d * 0.05, lift + ch * 0.48, d * 0.42));
+    for (const sx of [-1, 1]) body.add(mesh(unitSphere(), mat("#67e8f9", "emissive"), w * 0.09, ch * 0.16, d * 0.03, sx * w * 0.13, lift + ch * 0.56, d * 0.445));
     const wheelR = Math.min(h * 0.32, d * 0.25, 0.05);
     const wheel = geo("wheel", () => new THREE.CylinderGeometry(1, 1, 1, 18).rotateZ(Math.PI / 2));
     const addWheel = (x: number, z: number, wd: number, rotY = 0) => {
@@ -393,6 +362,14 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
       wm.position.set(x, wheelR, z);
       wm.rotation.y = rotY;
       wm.castShadow = true;
+      // calota com raios, para ver a roda girar
+      for (const rz of [0, Math.PI / 2]) {
+        const spoke = new THREE.Mesh(unitBox(), mat("#cbd5e1", "metal"));
+        spoke.scale.set(1.12, 1.3, 0.22);
+        spoke.rotation.x = rz;
+        spoke.position.set(0, rz ? 0 : -0.65, rz ? -0.65 : 0);
+        wm.add(spoke);
+      }
       body.add(wm);
       rig.wheels.push(wm);
     };
@@ -435,7 +412,8 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
     return rig;
   }
   // objetos e cenários móveis
-  body.add(mesh(unitBox(), mat(v.color, v.kind === "object" ? "plastic" : "wood", v.kind === "object" ? "none" : "wood"), w, h, d));
+  const own = castPiece(v.kind, v.piece);
+  addPiece(body, { id: "cast", w: v.w, d: v.d, h: v.h, scale: 1, color: v.color, ...own });
   return rig;
 }
 

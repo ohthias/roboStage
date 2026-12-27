@@ -3,10 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink } from "lucide-react";
-import { ChunkyProgress, Panel, ToolBadge, ToolInput, Segmented, cn } from "@robostage/stageui";
+import { ChunkyProgress, Panel, ToolInput, Segmented, cn } from "@robostage/stageui";
 import { TextLink } from "@/components/kit/TextLink";
 import { ToolCheckbox } from "@/components/kit";
-import { DOCS, ETAPA_LABEL, forEtapa, stageFacts, type CheckItem, type Etapa, type Nivel } from "../lib/rules";
+import { DOCS, ETAPA_LABEL, STAGE_DAY, forEtapa, stageFacts, type CheckItem, type Etapa, type Nivel } from "../lib/rules";
 import { finalMax, finalScore, fmtPts, type SheetSet } from "../lib/sheets";
 import "./print.css";
 
@@ -98,19 +98,10 @@ export function CheckList({ items, etapa, done, onToggle }: { items: CheckItem[]
               <span className={cn("font-semibold", done[i.id] && "text-base-content/60 line-through")}>{i.label}</span>
               {i.hint && <span className="block text-xs text-base-content/60">{i.hint}</span>}
             </span>
-            {i.confirm && <ConfirmTag />}
           </label>
         </li>
       ))}
     </ul>
-  );
-}
-
-export function ConfirmTag() {
-  return (
-    <span title="Conferido no manual de 2025. Confirme no manual da sua etapa em 2026." className="shrink-0">
-      <ToolBadge tone="warning">confirmar</ToolBadge>
-    </span>
   );
 }
 
@@ -122,24 +113,24 @@ export function RulesPanel({ etapa }: { etapa: Etapa }) {
     : [["Manual da Estadual", DOCS.manualEstadual], ["Área de competição", DOCS.areaEstadual]];
   const formula = etapa === "nacional"
     ? "Vídeo 15% + Pôster 15% + Entrevista 30% + melhor Palco 40% + Sustentabilidade (até 10) + Stand (até 5)"
-    : "Entrevista 40% + melhor Palco 60% + Sustentabilidade (até 10)";
+    : "Entrevista 40% + melhor Palco 60% + Sustentabilidade (até 5)";
   return (
     <Panel title={`Regras usadas · ${ETAPA_LABEL[etapa]} 2026`} collapsible defaultOpen={false}>
       <dl className="grid gap-x-6 sm:grid-cols-2">
         {facts.map((f) => (
           <div key={f.label} className="flex items-center justify-between gap-2 border-b border-base-300 py-2 text-[13px]">
             <dt className="text-base-content/70">{f.label}</dt>
-            <dd className="flex items-center gap-2 font-semibold">{f.value}{f.confirm && <ConfirmTag />}</dd>
+            <dd className="flex items-center gap-2 font-semibold">{f.value}</dd>
           </div>
         ))}
       </dl>
       <p className="mt-3 text-[13px] leading-relaxed"><b>Nota final:</b> {formula}.</p>
       <p className="mt-1 text-[13px] leading-relaxed"><b>Empate:</b> maior soma dos dois palcos; depois, menos pontos descontados; depois, nova apresentação.</p>
-      {etapa === "estadual" && (
-        <p className="mt-1 text-[13px] leading-relaxed text-base-content/70">
-          As fichas por critério são as da Nacional. Confirme com a organização do seu estado se ela usa as mesmas.
-        </p>
-      )}
+      <p className="mt-1 text-[13px] leading-relaxed"><b>Reinício:</b> as notas e os descontos daquela passagem voltam a zero, e cada reinício tira 3 pontos no fim.</p>
+      <p className="mt-3 text-[13px] font-bold">No dia</p>
+      <ol className="mt-1 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed">
+        {STAGE_DAY.map((t) => <li key={t}>{t}</li>)}
+      </ol>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
         {links.map(([label, href]) => (
           <TextLink key={href} href={href}>{label} <ExternalLink className="inline size-3" aria-hidden /></TextLink>

@@ -8,7 +8,7 @@ import { toolButton } from "@/components/kit/classes";
 import { downloadBlob } from "@/features/quickbrick/shared/lib/svgExport";
 import { AREA_LIST, ETAPA_LABEL, forEtapa, type Etapa, type Nivel } from "../lib/rules";
 import { buildSchedule, fromMinutes, parseTeams, rankTeams, rankingCsv, shuffle, type RankRow, type ScheduleConfig, type Slot } from "../lib/event";
-import { ETAPA_SHEETS, SHEETS, emptyDraft, evaluateSheet, finalScore, fmtPts, type Draft, type SheetId } from "../lib/sheets";
+import { ETAPA_SHEETS, SHEETS, emptyDraft, evaluateSheet, finalScore, fmtPts, sheetCriteria, type Draft, type SheetId } from "../lib/sheets";
 import { eventFile, fileSlug, newEvent, newId, readEventFile, scheduleIsStale, type ArtEvent, type EventTeam } from "../lib/store";
 import { useArtistica } from "../hooks/useArtistica";
 import SheetForm from "./SheetForm";
@@ -327,7 +327,7 @@ function Scoreboard({ event, patchTeam, onAdd, onScreen }: { event: ArtEvent; pa
               {run.restarts} reinício(s), {run.interventions} intervenção(ões), {run.overtime} bloco(s) de 10 s. Retire o que não for culpa da equipe.
             </InlineAlert>
           )}
-          <SheetForm key={`${team.id}-${open.sheet}`} sheet={open.sheet} draft={team.sheets[open.sheet]} onChange={(d) => setSheet(open.sheet, d)} />
+          <SheetForm key={`${team.id}-${open.sheet}`} sheet={open.sheet} etapa={event.etapa} draft={team.sheets[open.sheet]} onChange={(d) => setSheet(open.sheet, d)} />
         </ToolDialog>
       )}
       {printed}
@@ -348,7 +348,7 @@ function Feedback({ event, team }: { event: ArtEvent; team: EventTeam }) {
             {d.belowMinimum && <p>Apresentação abaixo de 1:30: nota zero.</p>}
             <table>
               <tbody>
-                {SHEETS[id].criteria.filter((c) => d.points[c.id] != null || d.notes[c.id]).map((c) => (
+                {sheetCriteria(id, event.etapa).filter((c) => d.points[c.id] != null || d.notes[c.id]).map((c) => (
                   <tr key={c.id}>
                     <td>{c.label}{d.notes[c.id] && <><br /><small>{d.notes[c.id]}</small></>}</td>
                     <td>{d.points[c.id] ?? "–"}{c.kind === "occurrence" ? " × −3" : c.kind === "deduction" ? " de desconto" : ` / ${c.max}`}</td>

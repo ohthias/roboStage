@@ -17,6 +17,7 @@ import {
 } from "@robostage/stageui";
 import { TextLink } from "@/components/kit/TextLink";
 import { updateArtistica, useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
+import { INTERVIEW_MINUTES } from "@/features/leagues/obr/artistica/lib/rules";
 import RubricSheet from "@/features/rubric/components/RubricSheet";
 import ArtisticaPrepSheet from "./ArtisticaPrepSheet";
 import ArtisticaScorePanel from "./ArtisticaScorePanel";
@@ -160,13 +161,13 @@ export default function ArtisticaInterviewRubric() {
         type="OBR · Robótica Artística"
         name="Ensaio da"
         highlight="Entrevista"
-        description="Uma rubrica para a equipe se autoavaliar antes da entrevista técnica: escolha os quatro recursos, marque o nível de preparo em cada linha (1 a 4) e ensaie com o cronômetro de 10 minutos."
+        description="Uma rubrica para a equipe se autoavaliar antes da entrevista técnica: escolha os quatro recursos, marque o nível de preparo em cada linha (1 a 4) e ensaie com o cronômetro da sua etapa."
       >
         <StickerTag tone="accent" rotate={-2} size="sm">
           Simulação · não oficial
         </StickerTag>
         <span className="font-mono text-xs text-base-content/60">
-          até {INTERVIEW_FACTS.minutes} min · {INTERVIEW_FACTS.maxPoints} pts ({INTERVIEW_FACTS.weightPct}% da nota na Nacional) ·{" "}
+          {INTERVIEW_MINUTES.estadual} min na Estadual, {INTERVIEW_MINUTES.nacional} na Nacional · {INTERVIEW_FACTS.maxPoints} pts ({INTERVIEW_FACTS.weightPct}% da nota na Nacional) ·{" "}
           {INTERVIEW_FACTS.judges} juízes · {INTERVIEW_FACTS.features} recursos
         </span>
       </Header>
@@ -271,7 +272,7 @@ export default function ArtisticaInterviewRubric() {
               onReset={handleReset}
               onPrint={() => window.print()}
             />
-            <InterviewTimer minutes={INTERVIEW_FACTS.minutes} />
+            <InterviewTimer key={team?.etapa} minutes={INTERVIEW_MINUTES[team?.etapa ?? "estadual"]} />
           </aside>
         </div>
       </ToolScope>

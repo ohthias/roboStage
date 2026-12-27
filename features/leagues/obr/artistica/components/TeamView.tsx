@@ -264,7 +264,7 @@ export function SheetsPanel({
       <div className="mb-3 overflow-x-auto">
         <ToolTabs label="Fichas" className="min-w-max" value={sheet} onChange={setPicked} tabs={ids.map((id) => ({ value: id, label: <span className="inline-flex items-center gap-1.5">{SHEETS[id].label} <SheetStatus sheet={id} draft={sheets[id]} /></span> }))} />
       </div>
-      <SheetForm key={sheet} sheet={sheet} draft={sheets[sheet]} featureNames={names} onChange={(d) => onSheet(sheet, d)} />
+      <SheetForm key={`${sheet}-${etapa}`} sheet={sheet} etapa={etapa} draft={sheets[sheet]} featureNames={names} onChange={(d) => onSheet(sheet, d)} />
     </Panel>
   );
 }

@@ -58,7 +58,7 @@ import { base64ToBlob, fmtBytes, putBlob, saveVersion } from "@/features/quickbr
 import VersionsModal from "@/features/quickbrick/shared/components/stage/VersionsModal";
 import { verifyStage } from "@/features/quickbrick/shared/lib/stage-core/verify";
 import { ChecksPanel, LayersPanel, LibraryPanel, PropertiesPanel } from "@/features/quickbrick/stage-design/components/DesignPanels";
-import { exportPlanPdf, exportPlanPng, exportStageJson } from "@/features/quickbrick/stage-design/lib/exports";
+import { exportCutCsv, exportPlanPdf, exportPlanPng, exportStageJson } from "@/features/quickbrick/stage-design/lib/exports";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import PlanEditor2D, { translateSel, type DesignTool, type Sel } from "@/features/quickbrick/stage-design/components/PlanEditor2D";
 import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTag, ToolToggle, toolGroup, toolMenuPanel } from "@/components/kit";
@@ -500,6 +500,9 @@ function Designer({ initial }: { initial: StageSpec }) {
               <button onClick={() => { const s = ensurePlan(); if (s) exportPlanPdf(s, spec, checks, engine.current?.screenshot() ?? null).catch(() => addToast("Falha ao gerar PDF.")); }}>Planta técnica em PDF</button>
             </li>
             <li>
+              <button onClick={() => exportCutCsv(spec.objects, spec.name)} disabled={!spec.objects.length}>Lista de corte (.csv)</button>
+            </li>
+            <li>
               <button
                 disabled={!show3d}
                 onClick={() => {
@@ -730,6 +733,7 @@ function Designer({ initial }: { initial: StageSpec }) {
                     selection={valid.map((s) => s.id)}
                     gizmo={gizmo}
                     lightHelpers
+                    studio
                     onPick={(id, kind, add) => {
                       if (!id || !kind) return setSelection([]);
                       const k: Sel["kind"] = kind === "light" ? "light" : kind === "participant" ? "start" : "object";

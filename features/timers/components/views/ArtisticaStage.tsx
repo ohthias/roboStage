@@ -124,7 +124,7 @@ export function ArtisticaStage({ backHref: menuHref = "/obr/timers" }: Props) {
       showSec: sec(showMs),
       stageSec: sec(stageMs),
       restarts: restarts.length,
-      interventions: interventions.length,
+      interventions: artisticaSummary(state).interventions,
       overtime: artisticaSummary(state).overtimeBlocks,
     });
   }, [phase, target, showMs, stageMs, restarts, interventions, state]);
@@ -254,7 +254,7 @@ export function ArtisticaStage({ backHref: menuHref = "/obr/timers" }: Props) {
             value: `${fmt(showMs)}${sum.showUnder ? " · abaixo de 1:30" : sum.showOver ? " · acima de 5:00" : " · ok"}`,
           },
           { label: "Desmontagem", value: fmt(state.teardownMs) },
-          { label: "Reinícios e intervenções", value: `${restarts.length} e ${interventions.length}` },
+          { label: "Reinícios e intervenções", value: `${restarts.length} e ${sum.interventions}` },
           { label: "Descontos no palco", value: sum.showUnder || showMs === 0 ? "nota zero" : sum.penalty ? `−${sum.penalty} pts` : "nenhum" },
         ]}
         onReset={reset}
@@ -361,7 +361,7 @@ export function ArtisticaStage({ backHref: menuHref = "/obr/timers" }: Props) {
                 Reinício{restarts.length ? ` · ${restarts.length}` : ""}
               </Button>
               <Button tone="outline" iconLeft={<Hand size={18} />} onClick={() => dispatch({ type: "INTERVENTION" })} disabled={phase !== "show"}>
-                Intervenção{interventions.length ? ` · ${interventions.length}` : ""}
+                Intervenção{sum.interventions ? ` · ${sum.interventions}` : ""}
               </Button>
             </div>
           )}
@@ -426,6 +426,7 @@ export function ArtisticaStage({ backHref: menuHref = "/obr/timers" }: Props) {
               <li>7 min no palco, do chamado da equipe até o palco limpo.</li>
               <li>Apresentação de 1:30 a 5:00, contando os reinícios. Abaixo de 1:30, nota zero.</li>
               <li>−{ART_RESTART_PENALTY} pontos por reinício, por intervenção não planejada e por bloco completo de 10 s além do tempo.</li>
+              <li>O reinício zera as intervenções anteriores e é avisado em voz alta por alguém no palco.</li>
               <li>Não conte o que não for responsabilidade da equipe: use Desfazer.</li>
               <li>Início indicado com a contagem 3-2-1 ({ART_COUNTDOWN_MS / 1000} s).</li>
             </ul>

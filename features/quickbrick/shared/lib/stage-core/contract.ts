@@ -54,6 +54,9 @@ export type StageObjectKind =
   | "prism"
   | "tube"
   | "plate"
+  // equipamentos do evento
+  | "screen"
+  | "speaker"
   // áreas (sem volume físico)
   | "zone-entry"
   | "zone-exit"
@@ -100,6 +103,8 @@ export interface StageObject {
   /** referência a um modelo importado em `assets` */
   assetId: string | null;
   notes: string;
+  /** volume simples, sem se ajustar: marcadores e paredes da arena do Resgate. Não é gravado. */
+  plain?: boolean;
 }
 
 export type StageMarkingKind = "tape" | "rect" | "circle" | "cross" | "text";

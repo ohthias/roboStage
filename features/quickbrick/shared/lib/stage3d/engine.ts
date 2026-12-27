@@ -131,6 +131,12 @@ export class StageEngine {
   private assetCache = new Map<string, Promise<THREE.Object3D | null>>();
 
   private floor = new THREE.Group();
+  private around = new THREE.Group();
+  private dims = new THREE.Group();
+  private showAround = false;
+  private showDims = true;
+  private explode = 0;
+  private specOpts: { hiddenObjects?: Set<string> } = {};
   private objectsGroup = new THREE.Group();
   private actorsGroup = new THREE.Group();
   private lightsGroup = new THREE.Group();
@@ -185,7 +191,7 @@ export class StageEngine {
     host.appendChild(r.domElement);
 
     this.scene.background = new THREE.Color("#0f172a");
-    this.scene.add(this.floor, this.objectsGroup, this.actorsGroup, this.lightsGroup, this.overlayGroup, this.techGroup, this.deckGroup);
+    this.scene.add(this.floor, this.around, this.dims, this.objectsGroup, this.actorsGroup, this.lightsGroup, this.overlayGroup, this.techGroup, this.deckGroup);
     // chão de referência ao redor do palco
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 1 }));
     ground.rotation.x = -Math.PI / 2;
@@ -464,7 +470,7 @@ export class StageEngine {
   setFloorplan(p: Floorplan | null) {
     if (!this.ok) return;
     this.plan = p;
-    if (p && !this.envTarget) {
+    if (!this.envTarget) {
       // reflexos suaves no metal e no plástico, sem arquivo de imagem
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const studio = new RoomEnvironment();
@@ -472,15 +478,16 @@ export class StageEngine {
       studio.dispose();
       pmrem.dispose();
     }
-    this.scene.environment = p ? this.envTarget!.texture : null;
-    this.scene.environmentIntensity = 0.3;
+    this.scene.environment = this.envTarget.texture;
+    this.scene.environmentIntensity = p ? 0.3 : 0.38;
     // o chão do ginásio desce para a altura de quem cai do tablado
     if (this.ground) {
       this.ground.position.y = p ? -p.height * MM : -0.002;
-      (this.ground.material as THREE.MeshStandardMaterial).color.set(p ? "#3b4252" : "#1e293b");
+      (this.ground.material as THREE.MeshStandardMaterial).color.set(p ? "#3b4252" : "#2a3446");
     }
-    this.scene.background = new THREE.Color(p ? "#222938" : "#0f172a");
-    this.scene.fog = p ? new THREE.Fog("#222938", 5, 13) : null;
+    this.scene.background = new THREE.Color("#222938");
+    // o chão some no fundo, sem linha de horizonte
+    this.scene.fog = p ? new THREE.Fog("#222938", 5, 13) : new THREE.Fog("#222938", 9, 26);
     this.buildFloor();
   }
 
@@ -524,26 +531,104 @@ export class StageEngine {
       this.dirty = true;
       return;
     }
-    // tablado com espessura
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.03, D), new THREE.MeshStandardMaterial({ color: "#475569", roughness: 0.9 }));
-    deck.position.set(W / 2, -0.015 - 0.0005, D / 2);
-    deck.receiveShadow = true;
+    const deck = mesh(unitBox(), mat("#c8a675", "wood", "wood"), W, 0.018, D, W / 2, -0.0185, D / 2);
     this.floor.add(deck);
     const top = new THREE.Mesh(
       new THREE.PlaneGeometry(W, D),
-      new THREE.MeshStandardMaterial({ color: this.floorTex ? "#ffffff" : this.spec.floor.color, map: this.floorTex, roughness: 0.85 }),
+      new THREE.MeshStandardMaterial({ color: this.floorTex ? "#ffffff" : this.spec.floor.color, map: this.floorTex, roughness: 0.9, envMapIntensity: 0.5 }),
     );
     top.rotation.x = -Math.PI / 2;
     top.position.set(W / 2, 0, D / 2);
     top.receiveShadow = true;
     top.userData.floor = true;
     this.floor.add(top);
-    // fundo (tela de projeção) como referência
-    if (this.spec.stage.height > 0) {
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.76, Math.min(1.2, this.spec.stage.height * MM * 0.6)), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 1 }));
-      back.position.set(W / 2, Math.min(1.2, this.spec.stage.height * MM * 0.6) / 2 + 0.4, -0.35);
-      this.floor.add(back);
+    this.buildSurroundings();
+    this.dirty = true;
+  }
+
+  /**
+   * O entorno do desenho do manual (Nacional p. 32): tela, caixas de som, mesa do
+   * cronômetro e lugar dos juízes. Fica fora do palco, acompanha a medida dele e
+   * não entra no projeto nem nas exportações.
+   */
+  private buildSurroundings() {
+    for (const c of [...this.around.children]) {
+      this.around.remove(c);
+      disposeTree(c);
     }
+    if (!this.spec || this.plan || !this.showAround) return;
+    const { width: W, depth: D } = this.spec.stage;
+    const put = (kind: StageObject["kind"], x: number, y: number, w: number, d: number, h: number, color: string, rot = 0) => {
+      const g = buildObject({ id: "entorno", kind, w, d, h, thickness: 20, scale: 1, color, material: "matte", texture: "none" } as StageObject);
+      g.position.copy(toV(x, y, -2));
+      g.rotation.y = (-rot * Math.PI) / 180;
+      this.around.add(g);
+      return g;
+    };
+    const screen = Math.min(W * 0.55, 3000);
+    put("screen", W / 2, -450, screen, 60, Math.max(1500, screen * 0.8), "#cbd5e1");
+    for (const k of [-1, 1]) put("speaker", W / 2 + k * (W / 2 + 350), -150, 350, 350, 1550, "#27303f", -k * 25);
+    put("furniture", W + 650, D * 0.55, 700, 450, 720, "#e2e8f0", 90);
+    const note = new THREE.Group();
+    const lid = mesh(unitBox(), mat("#1f2937", "plastic"), 0.33, 0.21, 0.008, 0, 0.015, -0.11);
+    lid.rotation.x = -0.3;
+    note.add(mesh(unitBox(), mat("#475569", "plastic"), 0.33, 0.015, 0.23), lid);
+    note.position.copy(toV(W + 650, D * 0.55, 718));
+    note.rotation.y = -Math.PI / 2;
+    this.around.add(note);
+    for (const k of [-1, 0, 1]) put("cylinder", W / 2 + k * 520, D + 900, 330, 330, 400, "#27303f");
+    this.dirty = true;
+  }
+
+  setSurroundings(on: boolean) {
+    this.showAround = on;
+    this.buildSurroundings();
+    this.dirty = true;
+  }
+
+  /** afasta as partes dos objetos selecionados (0 = montado) */
+  setExplode(amount: number) {
+    if (this.explode === amount) return;
+    this.explode = amount;
+    this.refreshExplode();
+  }
+
+  private refreshExplode() {
+    if (this.spec) this.setSpec(this.spec, this.specOpts);
+  }
+
+  /** cotas da peça selecionada, em medida real, viradas para quem olha */
+  private rebuildDims() {
+    for (const c of [...this.dims.children]) {
+      this.dims.remove(c);
+      ((c as THREE.Sprite).material as THREE.SpriteMaterial | undefined)?.map?.dispose();
+      disposeTree(c, true);
+    }
+    const id = this.selection.size === 1 ? [...this.selection][0] : null;
+    const o = this.showDims && !this.plan ? this.spec?.objects.find((x) => x.id === id && x.visible) : null;
+    if (!o) return;
+    const { w, d, h } = objectSize(o);
+    const off = 70;
+    const a = (o.rot * Math.PI) / 180;
+    const at = (x: number, y: number, z: number) => toV(o.x + x * Math.cos(a) - y * Math.sin(a), o.y + x * Math.sin(a) + y * Math.cos(a), o.z + z);
+    const line = new THREE.LineBasicMaterial({ color: "#7dd3fc", depthTest: false, transparent: true });
+    const dim = (p: [number, number, number], q: [number, number, number], tick: [number, number, number], value: number) => {
+      if (value < 1) return;
+      const seg = [p, q, ...[p, q].flatMap((e) => [-1, 1].map((k) => e.map((v, i) => v + tick[i] * k) as typeof p))];
+      const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg.map((e) => at(...e))), line);
+      l.renderOrder = 9;
+      const label = dimLabel(`${Math.round(value).toLocaleString("pt-BR")} mm`);
+      label.position.copy(at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2));
+      this.dims.add(l, label);
+    };
+    dim([-w / 2, d / 2 + off, 5], [w / 2, d / 2 + off, 5], [0, 20, 0], w);
+    dim([w / 2 + off, -d / 2, 5], [w / 2 + off, d / 2, 5], [20, 0, 0], d);
+    dim([-w / 2 - off, d / 2, 0], [-w / 2 - off, d / 2, h], [20, 0, 0], h);
+  }
+
+  setDims(on: boolean) {
+    this.showDims = on;
+    this.rebuildDims();
     this.dirty = true;
   }
 
@@ -551,6 +636,7 @@ export class StageEngine {
   setSpec(spec: StageSpec, opts: { hiddenObjects?: Set<string> } = {}) {
     const resized = !this.spec || this.spec.stage.width !== spec.stage.width || this.spec.stage.depth !== spec.stage.depth || this.spec.floor.color !== spec.floor.color || this.spec.stage.height !== spec.stage.height;
     this.spec = spec;
+    this.specOpts = opts;
     this.stageSize = { w: spec.stage.width * MM, d: spec.stage.depth * MM };
     if (resized) {
       this.buildFloor();
@@ -561,9 +647,12 @@ export class StageEngine {
     for (const o of spec.objects) {
       if (!o.visible || layerVisible.get(o.layerId) === false || opts.hiddenObjects?.has(o.id)) continue;
       seen.add(o.id);
-      const visualHash = JSON.stringify([o.kind, o.w, o.d, o.h, o.thickness, o.color, o.material, o.texture, o.assetId]);
+      const open = this.explode && this.selection.has(o.id) ? this.explode : 0;
+      const visualHash = JSON.stringify([o.kind, o.w, o.d, o.h, o.thickness, o.color, o.material, o.texture, o.assetId, o.scale, open]);
       let e = this.objects.get(o.id);
-      if (!e || e.hash !== visualHash) {
+      // no meio do arrasto a peça só estica; ao soltar, ela se refaz na medida nova
+      const held = !!e && this.dragging && this.gizmoTarget?.id === o.id;
+      if (!e || (e.hash !== visualHash && !held)) {
         if (e) {
           this.objectsGroup.remove(e.group);
           disposeTree(e.group);
@@ -573,15 +662,24 @@ export class StageEngine {
         group.userData.pickKind = "object";
         if (o.kind === "model" && o.assetId) {
           const placeholder = buildObject({ ...o, kind: "box", color: "#64748b" });
+          unscale(placeholder, o.scale);
           group.add(placeholder);
           this.loadAsset(o.assetId).then((proto) => {
             if (!proto || this.objects.get(o.id)?.group !== group) return;
             group.remove(placeholder);
             disposeTree(placeholder);
-            group.add(fitModel(proto, o.w * MM, o.d * MM, Math.max(o.h, 1) * MM));
+            const real = objectSize(o);
+            const model = fitModel(proto, real.w * MM, real.d * MM, Math.max(real.h, 1) * MM);
+            unscale(model, o.scale);
+            group.add(model);
             this.dirty = true;
           });
-        } else group.add(buildObject(o));
+        } else {
+          // a peça já nasce no tamanho final: a escala do grupo só serve ao arrasto
+          const built = buildObject(o, open);
+          unscale(built, o.scale);
+          group.add(built);
+        }
         e = { hash: visualHash, group };
         this.objects.set(o.id, e);
         this.objectsGroup.add(group);
@@ -600,6 +698,7 @@ export class StageEngine {
       }
     this.syncLights(spec.lights);
     this.rebuildTechnical();
+    this.rebuildDims();
     this.dirty = true;
   }
 
@@ -733,7 +832,7 @@ export class StageEngine {
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
-      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0]);
+      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0, a.piece ?? 0]);
       let e = this.actors.get(a.id);
       if (!e || e.hash !== hash) {
         if (e) {
@@ -854,6 +953,8 @@ export class StageEngine {
 
   setSelection(ids: string[]) {
     this.selection = new Set(ids);
+    if (this.explode) this.refreshExplode();
+    this.rebuildDims();
     for (const [id, e] of this.objects) this.highlight(e.group, this.selection.has(id));
     for (const [id, e] of this.actors) {
       const ring = e.group.getObjectByName("ring");
@@ -903,6 +1004,8 @@ export class StageEngine {
         this.dragging = v;
         this.orbit.enabled = !v;
         if (!v) this.emitTransform(true);
+        // refaz a peça já na medida em que ela foi solta
+        if (!v && this.spec) this.setSpec(this.spec, this.specOpts);
       });
       this.gizmo.addEventListener("objectChange", () => this.emitTransform(false));
       this.gizmo.addEventListener("change", () => (this.dirty = true));
@@ -1131,6 +1234,35 @@ function setOpacity(g: THREE.Object3D, a: number) {
     }
     (m.userData.fadeMat as THREE.MeshStandardMaterial).opacity = a;
   });
+}
+
+/** desfaz a escala do grupo numa peça já construída no tamanho final */
+function unscale(o: THREE.Object3D, scale: number) {
+  o.scale.multiplyScalar(1 / scale);
+}
+
+function dimLabel(text: string) {
+  const c = document.createElement("canvas");
+  const g = c.getContext("2d")!;
+  const font = "600 44px system-ui, sans-serif";
+  g.font = font;
+  c.width = Math.ceil(g.measureText(text).width) + 40;
+  c.height = 68;
+  g.font = font;
+  g.fillStyle = "#0f172a";
+  g.beginPath();
+  g.roundRect(0, 0, c.width, c.height, 16);
+  g.fill();
+  g.fillStyle = "#e0f2fe";
+  g.textBaseline = "middle";
+  g.fillText(text, 20, c.height / 2 + 2);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  // mesmo tamanho na tela em qualquer distância
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false, fog: false }));
+  s.scale.set((c.width / c.height) * 0.034, 0.034, 1);
+  s.renderOrder = 10;
+  return s;
 }
 
 /** libera geometrias/materiais que não são compartilhados pelos caches */

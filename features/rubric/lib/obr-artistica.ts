@@ -4,17 +4,18 @@
  * NÃO é a Folha de Pontuação oficial (essa está na Central da Artística, em
  * features/leagues/obr/artistica/lib/sheets.ts, com os máximos e pesos de 2026).
  * Os critérios daqui foram organizados pelo RoboStage a partir do "Manual de Regras e Instruções — Etapa Nacional —
- * Robótica Artística" (v1.2, set/2025), para que as equipes ensaiem a
+ * Robótica Artística" (v1.1, set/2026), para que as equipes ensaiem a
  * entrevista. O manual não traz perguntas padronizadas.
  */
 import type { LevelKey, RubricCategory, RubricCriterion } from "./fll";
 
 export type { LevelKey, RubricCategory } from "./fll";
 
-export const MANUAL_REF = "Manual de Regras · Etapa Nacional · Robótica Artística · v1.2 (set/2025)";
+export const MANUAL_REF = "Manual de Regras · Etapa Nacional · Robótica Artística · v1.1 (set/2026)";
 
 /** Fatos da entrevista segundo o manual. */
 export const INTERVIEW_FACTS = {
+  /** Estadual; na Nacional são 25. */
   minutes: 10,
   /** Ficha de 2026: até 100 pontos, com peso de 30% na Nacional. */
   maxPoints: 100,
@@ -41,7 +42,9 @@ export type FeatureId =
   | "interacao"
   | "manipulacao"
   | "reconhecimento"
-  | "localizacao";
+  | "localizacao"
+  | "cooperacao"
+  | "outro";
 
 export interface Feature {
   id: FeatureId;
@@ -53,24 +56,27 @@ export interface Feature {
   ruleNote?: string;
 }
 
-/** As seis características listadas no manual; a equipe escolhe quatro. */
+/**
+ * Recurso é uma ação do robô que dá para ver, não um sensor (Estadual p. 22 e
+ * 23; Nacional p. 23). O manual dá exemplos e não limita: por isso o "outro".
+ */
 export const FEATURES: Feature[] = [
   {
     id: "locomocao",
-    name: "Locomoção",
+    name: "Mover-se com precisão",
     short: "LOC",
     question:
       "Como o robô se desloca pelo palco e mantém a trajetória mesmo com juntas e irregularidades no piso?",
   },
   {
     id: "obstaculos",
-    name: "Detecção ou desvio de obstáculos",
+    name: "Evitar colisões",
     short: "OBS",
     question: "Quais sensores percebem os obstáculos e como o programa decide desviar, parar ou reagir?",
   },
   {
     id: "interacao",
-    name: "Interação robô com cenário ou humanos",
+    name: "Seguir gestos ou movimentos",
     short: "INT",
     question:
       "Como o robô percebe pessoas ou o cenário (gestos, som, proximidade, sensores) e muda o próprio comportamento?",
@@ -79,24 +85,36 @@ export const FEATURES: Feature[] = [
   },
   {
     id: "manipulacao",
-    name: "Manipulação (pegar/agarrar)",
+    name: "Pegar e mover objetos",
     short: "MAN",
     question: "Que mecanismo pega ou agarra os objetos e como vocês controlam força, posição e precisão?",
   },
   {
     id: "reconhecimento",
-    name: "Reconhecimento visual / áudio",
+    name: "Reconhecer imagens ou voz",
     short: "REC",
     question:
       "Como o robô reconhece imagem ou som e como vocês calibram para a iluminação e o ruído do local?",
   },
   {
     id: "localizacao",
-    name: "Localização e mapeamento",
+    name: "Saber onde está no palco",
     short: "LMA",
     question: "Como o robô sabe onde está no palco e como lida com erros acumulados ou leituras ruins?",
     ruleNote:
       "Marcadores de posição precisam ficar dentro do palco, e estruturas metálicas do local podem afetar os sensores.",
+  },
+  {
+    id: "cooperacao",
+    name: "Agir em conjunto com outro robô",
+    short: "COO",
+    question: "Como os robôs se avisam e se ajudam em cena, e o que acontece se a comunicação falhar?",
+  },
+  {
+    id: "outro",
+    name: "Outro, criado pela equipe",
+    short: "OUT",
+    question: "Que ação do robô o público vê, e o que torna isso possível?",
   },
 ];
 
@@ -410,7 +428,7 @@ export const FIXED_CATEGORIES: RubricCategory[] = [
         id: "eq-tempo",
         code: "Clareza e tempo",
         title: "Clareza e tempo",
-        question: "A explicação é objetiva e cabe nos 10 minutos, deixando espaço para perguntas?",
+        question: "A explicação é objetiva e cabe no tempo da entrevista, deixando espaço para perguntas?",
         indicators: [
           {
             id: "eq-tempo-1",
@@ -456,7 +474,7 @@ export const BRING_LIST: ChecklistItem[] = [
   { id: "programas", label: "Programas", hint: "Código aberto e pronto para navegar." },
   { id: "cad", label: "Projetos CAD/CAM", hint: "Se houver." },
   { id: "pcb", label: "Projetos de PCB", hint: "Se houver." },
-  { id: "poster", label: "Pôster de Descrição Técnica", hint: "Impresso ou digital (A3)." },
+  { id: "poster", label: "Pôster de Descrição Técnica", hint: "Impresso, 120 × 90 cm em retrato, ou digital." },
   { id: "diagramas", label: "Diagramas dos sistemas", hint: "Ligações, fluxos, comunicação." },
   { id: "evidencias", label: "Evidências de testes e de mudanças", hint: "Inclui o que mudou em componentes de edições anteriores." },
 ];

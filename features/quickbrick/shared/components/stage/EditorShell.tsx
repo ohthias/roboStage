@@ -1,6 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
+import { buildPiece, isoView } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { useMemo, type ReactNode } from "react";
 import { Redo2, SlidersHorizontal, Undo2, X } from "lucide-react";
 import { IconButton, ToolScope } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
@@ -188,28 +190,19 @@ export function FloatingBar({ label, children, className }: { label: string; chi
 
 export const BarDivider = () => <span aria-hidden className="mx-1 h-5 w-px bg-base-300" />;
 
-/** Desenho em perspectiva simples, com as proporções e a cor do objeto. */
-export function ObjectThumb({ w, d, h, color, flat }: { w: number; d: number; h: number; color: string; flat?: boolean }) {
-  const H = flat ? 0 : h;
-  const cos = 0.87;
-  const width = (w + d) * cos;
-  const height = (w + d) / 2 + H;
-  const pad = Math.max(width, height) * 0.08;
-  const pt = (x: number, y: number, z: number) => `${(x - y) * cos + d * cos},${(x + y) / 2 + H - z}`;
-  const top = [pt(0, 0, H), pt(w, 0, H), pt(w, d, H), pt(0, d, H)].join(" ");
-  const front = [pt(0, d, H), pt(w, d, H), pt(w, d, 0), pt(0, d, 0)].join(" ");
-  const side = [pt(w, 0, H), pt(w, d, H), pt(w, d, 0), pt(w, 0, 0)].join(" ");
+/** Miniatura da biblioteca: a própria peça em vista isométrica. */
+export function ObjectThumb({ item }: { item: Pick<ObjectTemplate, "key" | "kind" | "w" | "d" | "h" | "thickness" | "color" | "material"> }) {
+  const { faces, box } = useMemo(() => {
+    const zone = item.kind.startsWith("zone-");
+    const piece = { id: item.key, scale: 1, thickness: item.thickness ?? 20, texture: "none" as const, ...item };
+    return isoView(buildPiece(zone ? { ...piece, kind: "plate", h: 4, w: 400, d: 400 } : piece).parts);
+  }, [item]);
+  const pad = Math.max(box[2], box[3]) * 0.04;
   return (
-    <svg viewBox={`${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`} className="h-14 w-full" aria-hidden>
-      {!flat && (
-        <>
-          <polygon points={front} fill={color} />
-          <polygon points={front} fill="#000" opacity="0.18" />
-          <polygon points={side} fill={color} />
-          <polygon points={side} fill="#000" opacity="0.32" />
-        </>
-      )}
-      <polygon points={top} fill={color} stroke="#0002" strokeWidth={pad / 6} />
+    <svg viewBox={`${box[0] - pad} ${box[1] - pad} ${box[2] + pad * 2} ${box[3] + pad * 2}`} className="h-16 w-full" aria-hidden>
+      {faces.map((f, i) => (
+        <polygon key={i} points={f.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill={f.color} stroke={f.color} strokeWidth={pad / 12} strokeLinejoin="round" />
+      ))}
     </svg>
   );
 }

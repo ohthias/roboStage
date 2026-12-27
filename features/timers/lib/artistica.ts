@@ -1,6 +1,6 @@
 /**
- * Timer da OBR Robótica Artística (fichas de 2026; tempo total de palco do
- * manual da Estadual 2026 e do Nacional v1.2, set/2025):
+ * Timer da OBR Robótica Artística (fichas e
+ * manuais de 2026, Nacional p. 38 e Estadual p. 33):
  * - 7 min no palco, do chamado da equipe até o palco limpo (montagem,
  *   apresentação com reinícios e desmontagem);
  * - apresentação de 1:30 a 5:00, contando os reinícios;
@@ -40,6 +40,8 @@ export interface ArtState {
   countdownMs: number;
   /** Momento (showMs) de cada reinício. */
   restarts: number[];
+  /** Quantas intervenções já existiam em cada reinício: essas deixam de descontar. */
+  cleared: number[];
   /** Momento de cada intervenção não planejada. */
   interventions: number[];
   /** Tempo de palco gasto em cada parte. */
@@ -69,6 +71,7 @@ export const initialArt = (): ArtState => ({
   showMs: 0,
   countdownMs: ART_COUNTDOWN_MS,
   restarts: [],
+  cleared: [],
   interventions: [],
   setupMs: 0,
   teardownMs: 0,
@@ -113,11 +116,13 @@ export function artisticaReducer(state: ArtState, action: ArtAction): ArtState {
 
     case "RESTART":
       if (state.phase !== "show") return state;
-      return { ...state, restarts: [...state.restarts, state.showMs] };
+      // "Pontuações e deduções são redefinidas para 0" a cada reinício (ficha do
+      // palco): só as intervenções da última passagem contam.
+      return { ...state, restarts: [...state.restarts, state.showMs], cleared: [...state.cleared, state.interventions.length] };
 
     case "UNDO_RESTART":
       if (!state.restarts.length) return state;
-      return { ...state, restarts: state.restarts.slice(0, -1) };
+      return { ...state, restarts: state.restarts.slice(0, -1), cleared: state.cleared.slice(0, -1) };
 
     case "INTERVENTION":
       if (state.phase !== "show") return state;
@@ -154,7 +159,8 @@ export function artisticaSummary(state: ArtState) {
   // Passar do tempo de palco e do de apresentação é, em geral, o mesmo atraso:
   // conta o maior dos dois, não a soma. Quem avalia pode corrigir na ficha.
   const overtimeBlocks = Math.floor(Math.max(stageOverMs, state.showMs - ART_SHOW_MAX_MS, 0) / ART_OVERTIME_BLOCK_MS);
-  const penalties = state.restarts.length + state.interventions.length + overtimeBlocks;
+  const interventions = Math.max(0, state.interventions.length - (state.cleared.at(-1) ?? 0));
+  const penalties = state.restarts.length + interventions + overtimeBlocks;
   const showStarted = state.showMs > 0 || state.phase === "show";
   return {
     stageLeftMs: ART_STAGE_MS - state.stageMs,
@@ -162,6 +168,8 @@ export function artisticaSummary(state: ArtState) {
     showUnder: showStarted && state.showMs < ART_SHOW_MIN_MS,
     showOver: state.showMs > ART_SHOW_MAX_MS,
     overtimeBlocks,
+    /** Intervenções depois do último reinício: as que descontam. */
+    interventions,
     penalty: penalties * ART_RESTART_PENALTY,
   };
 }

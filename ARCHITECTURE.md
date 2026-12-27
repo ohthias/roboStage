@@ -128,7 +128,7 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 
 | Onde | O quê |
 |---|---|
-| `lib/rules.ts` | regras, listas e documentos por etapa. `confirm: true` = só conferido no manual de 2025; a tela mostra "confirmar" |
+| `lib/rules.ts` | regras, listas e documentos por etapa, com a página do manual de 2026 no comentário |
 | `lib/sheets.ts` | fichas, pesos, nota final, onde ganhar mais e diferenças equipe × técnico |
 | `lib/event.ts` | classificação, planilha e cronograma |
 | `lib/store.ts` + `hooks/useArtistica.ts` | dados, limpeza, arquivos e o estado compartilhado entre telas e abas |
@@ -145,6 +145,16 @@ O Design de palcos e o Criador de cenas usam a mesma moldura, `features/quickbri
 
 - Painel novo: um item em `rail`. Ferramenta nova: `TOOLS` (palco) ou `CHOREO_TOOLS` (cenas).
 - Arrastar da biblioteca para a tela: `DRAG_TYPE` + `svgPoint()`, que converte o ponto da tela em mm.
+
+### Peças do palco
+
+`stage-core/pieces.ts` é a única definição das peças. `buildPiece(o)` devolve partes em mm (degrau, prega, montante) e uma frase com o que se ajustou. Dali saem o 3D (`stage3d/pieces3d.ts`, uma malha por material), a planta (`PieceTop`), a miniatura (`ObjectThumb`), a lista de corte e o `.stl`.
+
+- Peça nova: um `case` em `buildPiece`, um tipo em `contract.ts` e um item em `library.ts`. A quantidade de partes muda com a medida; nada só estica.
+- Toda parte cabe em `w × d × h`, que é o volume da colisão. `tests/stage-pieces.test.ts` confere em seis tamanhos.
+- `plain: true` desliga as partes: é o que a arena do Resgate usa.
+- Troca de medida do palco: `refitStage()`. O que atravessa o palco cresce, o resto fica no tamanho real.
+- O entorno do 3D (tela, som, mesa, juízes) é só desenho do motor: não entra no projeto nem nas exportações.
 
 ## Simulador do Resgate
 

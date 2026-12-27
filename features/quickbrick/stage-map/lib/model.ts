@@ -1,3 +1,5 @@
+import type { CastPiece } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { robotFootprint, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
@@ -448,6 +450,10 @@ export function defaultShow(stage?: StageSpec): ShowDoc {
     updatedAt: now,
   };
 }
+
+/** desenho de cada peça do palco, para quem dela virou participante */
+export const pieceSources = (objects: StageObject[]): [string, CastPiece][] =>
+  objects.filter((o) => !isZone(o.kind) && o.kind !== "model").map(({ id, kind, thickness, scale, material, texture }) => [id, { id, kind, thickness: thickness * scale, material, texture }]);
 
 /** cria participantes a partir das posições iniciais e dos objetos móveis de um palco */
 export function participantsFromStage(doc: ShowDoc, spec: StageSpec): { participants: Participant[]; keyframes: Record<string, Keyframe> } {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Box, Camera, Expand, Eye, Focus, Grid3x3, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
+import { Armchair, Box, Camera, Expand, Eye, Focus, Grid3x3, Layers, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt";
 import { svgToCanvas } from "@/features/quickbrick/shared/lib/stage-core/raster";
@@ -44,6 +44,8 @@ interface Props {
   floorplan?: Floorplan;
   /** esconde a barra de ferramentas (modo apresentação) */
   bare?: boolean;
+  /** mostra o entorno do evento e as opções de peça (editores de palco e de cenas) */
+  studio?: boolean;
   /** Esconde a dica de uso do rodapé (a barra do editor fica ali). */
   hideHint?: boolean;
   initialView?: ViewPreset;
@@ -68,6 +70,9 @@ export default function Viewport3D(props: Props) {
   const deckSvg = useRef<SVGSVGElement>(null);
   const engineRef = useRef<StageEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [around, setAround] = useState(true);
+  const [open, setOpen] = useState(false);
+  const { studio } = props;
   const [ortho, setOrtho] = useState(false);
   const [quality, setQuality] = useState<Quality>("auto");
   const [technical, setTechnical] = useState(false);
@@ -192,6 +197,12 @@ export default function Viewport3D(props: Props) {
     engineRef.current?.setLightHelpers(!!lightHelpers);
   }, [lightHelpers]);
   useEffect(() => {
+    engineRef.current?.setSurroundings(!!studio && around);
+  }, [studio, around]);
+  useEffect(() => {
+    engineRef.current?.setExplode(open ? 1 : 0);
+  }, [open]);
+  useEffect(() => {
     engineRef.current?.setTechnical(technical);
   }, [technical]);
   useEffect(() => {
@@ -308,6 +319,16 @@ export default function Viewport3D(props: Props) {
                 </option>
               ))}
             </ToolSelectBox>
+          )}
+          {studio && (
+            <ToolButton size="xs" active={around} className="bg-base-100/90 hover:bg-base-100" onClick={() => setAround(!around)} title="Tela, som, mesa do cronômetro e juízes em volta do palco, como no manual">
+              <Armchair size={12} /> Entorno
+            </ToolButton>
+          )}
+          {studio && selection?.length === 1 && spec.objects.some((o) => o.id === selection[0] && !o.kind.startsWith("zone-") && o.kind !== "model") && (
+            <ToolButton size="xs" active={open} className="bg-base-100/90 hover:bg-base-100" onClick={() => setOpen(!open)} title="Separa as partes da peça selecionada">
+              <Layers size={12} /> {open ? "Montar" : "Ver as partes"}
+            </ToolButton>
           )}
           <ToolButton size="xs" active={technical} className="bg-base-100/90" onClick={() => setTechnical(!technical)} title="Modo técnico: volumes de colisão">
             <ScanLine size={12} />

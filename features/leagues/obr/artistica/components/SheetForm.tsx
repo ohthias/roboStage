@@ -5,10 +5,12 @@ import { MessageSquarePlus } from "lucide-react";
 import { InlineAlert, ToolBadge, ToolButton, ToolInput, ToolSwitch, cn } from "@robostage/stageui";
 import { ToolRange, ToolTextarea } from "@/components/kit";
 import Counter from "@/features/leagues/obr/score/components/Counter";
-import { OCCURRENCE_PENALTY, SHEETS, cleanPoints, emptyDraft, evaluateSheet, fmtPts, type Criterion, type Draft, type SheetId } from "../lib/sheets";
+import type { Etapa } from "../lib/rules";
+import { OCCURRENCE_PENALTY, SHEETS, cleanPoints, emptyDraft, evaluateSheet, fmtPts, sheetCriteria, type Criterion, type Draft, type SheetId } from "../lib/sheets";
 
 interface SheetFormProps {
   sheet: SheetId;
+  etapa: Etapa;
   draft?: Draft;
   onChange: (draft: Draft) => void;
   /** Nomes dos recursos da equipe, no lugar de "Recurso 1", "Recurso 2"… */
@@ -22,11 +24,12 @@ export function criterionLabel(c: Criterion, featureNames?: string[]) {
 }
 
 /** A ficha de avaliação. A mesma para a equipe, o técnico e a organização. */
-export default function SheetForm({ sheet, draft = emptyDraft(), onChange, featureNames }: SheetFormProps) {
+export default function SheetForm({ sheet, etapa, draft = emptyDraft(), onChange, featureNames }: SheetFormProps) {
   const def = SHEETS[sheet];
   const result = evaluateSheet(sheet, draft);
-  const scores = def.criteria.filter((c) => c.kind === "score");
-  const others = def.criteria.filter((c) => c.kind !== "score");
+  const criteria = sheetCriteria(sheet, etapa);
+  const scores = criteria.filter((c) => c.kind === "score");
+  const others = criteria.filter((c) => c.kind !== "score");
   const row = (c: Criterion) => (
     <CriterionRow
       key={c.id}

@@ -22,6 +22,11 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * Design de palcos e Criador de cenas com interface nova: painéis num trilho de ícones, tela ocupando a janela, barra de ferramentas flutuante e propriedades do que está selecionado. Itens e elenco são arrastados para o palco; a biblioteca ganhou busca e miniaturas. Os painéis agora abrem no celular.
 * Design de palcos: medida oficial da Nacional. Criador de cenas: recursos da equipe com um toque.
 * Corrigido: o excesso de tempo desconta só blocos completos de 10 s.
+* **Peças que se ajustam ao tamanho** no Design de palcos e no Criador de cenas: a escada ganha degraus, a cortina ganha pregas, a parede ganha módulos. Desenho próprio para cada item, igual no 3D, na planta e na miniatura. Novos: tela de exibição e caixa de som.
+* 3D refeito: entorno do palco como no manual, cotas na peça selecionada, "Ver as partes", pessoas e robôs com cara própria.
+* Lista de corte (.csv e no PDF) e modelo 3D (.stl) de cada peça.
+* Trocar entre as medidas da Estadual e da Nacional leva os itens junto.
+* Regras conferidas nos manuais de 2026: sustentabilidade até 5 na Estadual, entrevista de 25 min na Nacional, pôster de 120 × 90 cm em retrato, reinício zera os descontos anteriores e recursos descritos como ações.
 
 ### Migrações
 

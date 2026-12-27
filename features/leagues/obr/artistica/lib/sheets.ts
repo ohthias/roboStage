@@ -1,7 +1,7 @@
 /**
  * As fichas de avaliação da Artística 2026 e a conta da nota final.
- * Critérios, máximos e pesos iguais aos do pontuador oficial da OBR; as
- * explicações são do RoboStage. Uma ficha só, usada pela equipe, pelo técnico
+ * Critérios, máximos e pesos das fichas oficiais (Nacional v2; Estadual, manual
+ * p. 25 a 28); as explicações são do RoboStage. Uma ficha só, usada pela equipe, pelo técnico
  * e pela organização.
  */
 import { FEATURE_COUNT, type Etapa } from "./rules";
@@ -62,7 +62,7 @@ export const SHEETS: Record<SheetId, SheetDef> = {
     criteria: [
       score("descricao", "Descrição, resumo e desempenho", 40, "A ideia da apresentação, os recursos escolhidos e a autoria da equipe."),
       score("tecnologia", "Tecnologia da inovação", 40, "Textos, diagramas e imagens que explicam as escolhas técnicas e a evolução entre versões."),
-      score("design", "Design do pôster", 20, "A3 horizontal, estilo de pôster de pesquisa, fácil de ler."),
+      score("design", "Design do pôster", 20, "Retrato, no modelo oficial da OBR, com bom contraste e fácil de ler."),
     ],
   },
   entrevista: {
@@ -75,9 +75,9 @@ export const SHEETS: Record<SheetId, SheetDef> = {
       score("complexidade", "Dificuldade e escolha da tecnologia", 10, "Nível do desafio e escolhas que dão confiança e durabilidade."),
       score("engenharia", "Engenharia e processo", 20, "Versões, calibração, testes e correções, com evidências."),
       score("equipe", "Trabalho em equipe", 8, "O que cada um fez e como resolveram problemas juntos."),
-      ...features(3, "Demonstração ao vivo deste recurso funcionando."),
+      ...features(3, "3 funciona perfeitamente, 2 com alguns problemas, 1 em parte, 0 não funciona."),
       { id: "deducao", label: "Dedução dos juízes", help: "Pontos descontados por dúvida de autoria ou por alguém não explicar a própria parte.", kind: "deduction", max: 100 },
-      { id: "sustentabilidade", label: "Extra de sustentabilidade", help: "Práticas sustentáveis no projeto. Soma direto na nota final.", kind: "bonus", max: 10 },
+      { id: "sustentabilidade", label: "Extra de sustentabilidade", help: "Reaproveitar robôs, usar materiais sustentáveis ou do dia a dia. Soma direto na nota final.", kind: "bonus", max: 10 },
     ],
   },
   palco1: { id: "palco1", label: "Palco 1", max: 100, stage: true, criteria: STAGE },
@@ -101,7 +101,14 @@ export const ETAPA_SHEETS: Record<Etapa, SheetId[]> = {
   estadual: ["entrevista", "palco1", "palco2"],
 };
 
-export const finalMax = (etapa: Etapa) => (etapa === "nacional" ? 115 : 110);
+/** Teto do extra de sustentabilidade: 10 na Nacional (F p. 6), 5 na Estadual (E p. 28). */
+export const SUSTAINABILITY_MAX: Record<Etapa, number> = { nacional: 10, estadual: 5 };
+
+export const finalMax = (etapa: Etapa) => (etapa === "nacional" ? 115 : 105);
+
+/** Os critérios da ficha com os máximos da etapa. */
+export const sheetCriteria = (id: SheetId, etapa: Etapa): Criterion[] =>
+  SHEETS[id].criteria.map((c) => (c.kind === "bonus" ? { ...c, max: SUSTAINABILITY_MAX[etapa] } : c));
 
 export function sheetWeight(etapa: Etapa, id: SheetId): number {
   if (id === "stand") return 1;
@@ -178,6 +185,7 @@ export function finalScore(etapa: Etapa, sheets: SheetSet): FinalScore {
   const r = (id: SheetId) => evaluateSheet(id, sheets[id]);
   const started = (id: SheetId) => r(id).filled > 0 || !!sheets[id]?.belowMinimum;
   const interview = r("entrevista");
+  const bonus = Math.min(interview.bonus, SUSTAINABILITY_MAX[etapa]);
   const p1 = r("palco1");
   const p2 = r("palco2");
   // Ficha vazia vale zero, como no pontuador oficial.
@@ -192,7 +200,7 @@ export function finalScore(etapa: Etapa, sheets: SheetSet): FinalScore {
       : []),
     part("entrevista", "Entrevista", interview.total, 100, w.entrevista, started("entrevista")),
     part("palco", "Melhor palco", best, 100, w.palco, started("palco1") || started("palco2")),
-    part("sustentabilidade", "Sustentabilidade", interview.bonus, 10, 1, sheets.entrevista?.points.sustentabilidade != null),
+    part("sustentabilidade", "Sustentabilidade", bonus, SUSTAINABILITY_MAX[etapa], 1, sheets.entrevista?.points.sustentabilidade != null),
     ...(etapa === "nacional" ? [part("stand", "Stand", r("stand").total, 5, 1, started("stand"))] : []),
   ];
 
@@ -222,7 +230,7 @@ export function biggestGains(etapa: Etapa, sheets: SheetSet, limit = 3): Gain[] 
   const out: Gain[] = [];
   for (const id of ETAPA_SHEETS[etapa]) {
     if ((id === "palco1" || id === "palco2") && id !== better) continue;
-    for (const c of SHEETS[id].criteria) {
+    for (const c of sheetCriteria(id, etapa)) {
       const p = cleanPoints(c, sheets[id]?.points[c.id]);
       if (p === null) continue;
       const lost = c.kind === "score" || c.kind === "bonus" ? (c.max ?? 0) - p : p * (c.kind === "occurrence" ? OCCURRENCE_PENALTY : 1);
@@ -244,7 +252,7 @@ export interface Gap {
 export function disagreements(etapa: Etapa, team: SheetSet, coach: SheetSet): Gap[] {
   const out: (Gap & { rel: number })[] = [];
   for (const id of ETAPA_SHEETS[etapa])
-    for (const c of SHEETS[id].criteria) {
+    for (const c of sheetCriteria(id, etapa)) {
       if (!c.max || c.kind === "deduction") continue;
       const a = cleanPoints(c, team[id]?.points[c.id]);
       const b = cleanPoints(c, coach[id]?.points[c.id]);

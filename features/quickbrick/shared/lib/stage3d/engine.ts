@@ -80,6 +80,13 @@ export interface EngineCallbacks {
   /** durante o arraste do gizmo (patch em mm/graus) */
   onTransform?: (id: string, kind: PickKind, patch: { x?: number; y?: number; z?: number; rot?: number; scale?: number }, final: boolean) => void;
   onCamera?: () => void;
+  /** a pessoa pode arrastar esta peça? Sem resposta, o gesto gira a câmera */
+  canGrab?: (id: string) => boolean;
+  /**
+   * peça arrastada na tela: quanto o ponteiro andou no mundo desde o começo do
+   * gesto, em mm. Com Shift, só para cima e para baixo.
+   */
+  onGrab?: (id: string, move: { x: number; y: number; z: number }, phase: "start" | "move" | "end") => void;
 }
 
 export type AssetResolver = (assetId: string) => Promise<THREE.Object3D | null>;
@@ -150,6 +157,8 @@ export class StageEngine {
   private selection = new Set<string>();
   private gizmoTarget: { id: string; kind: PickKind } | null = null;
   private dragging = false;
+  private hovered = 0;
+  private grab: { id: string; from: THREE.Vector3; flat: THREE.Plane; upright: THREE.Plane; moved: boolean } | null = null;
   private showLightHelpers = false;
   private technical = false;
   private follow: string | null = null;
@@ -209,6 +218,8 @@ export class StageEngine {
 
     r.domElement.addEventListener("pointerdown", this.onPointerDown);
     r.domElement.addEventListener("pointerup", this.onPointerUp);
+    r.domElement.addEventListener("pointermove", this.onPointerMove);
+    r.domElement.addEventListener("pointercancel", this.onPointerUp);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
     this.resize();
@@ -944,37 +955,90 @@ export class StageEngine {
     this.cb.onTransform?.(t.id, t.kind, patch, final);
   }
 
+  private rayAt(clientX: number, clientY: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), this.camera);
+    return ray;
+  }
+
+  /** o que está sob o ponteiro, com o ponto tocado */
+  private hitAt(clientX: number, clientY: number): { target: THREE.Object3D; point: THREE.Vector3 } | null {
+    for (const h of this.rayAt(clientX, clientY).intersectObjects([this.actorsGroup, this.objectsGroup, this.lightsGroup], true)) {
+      let o: THREE.Object3D | null = h.object;
+      while (o && !o.userData.pickId) o = o.parent;
+      if (o && o.visible) return { target: o, point: h.point };
+    }
+    return null;
+  }
+
   private onPointerDown = (e: PointerEvent) => {
     this.pointerDown = { x: e.clientX, y: e.clientY };
+    if (e.button !== 0 || !e.isPrimary || !this.cb.canGrab) return;
+    const hit = this.hitAt(e.clientX, e.clientY);
+    const id = hit?.target.userData.pickId as string | undefined;
+    if (!hit || !id || !this.cb.canGrab(id)) return;
+    const face = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    this.grab = {
+      id,
+      from: hit.point,
+      flat: new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), hit.point),
+      upright: new THREE.Plane().setFromNormalAndCoplanarPoint(face.lengthSq() > 0.1 ? face : new THREE.Vector3(0, 0, 1), hit.point),
+      moved: false,
+    };
+    // o gesto é da peça: a câmera fica parada até soltar
+    this.orbit.enabled = false;
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    const g = this.grab;
+    if (!g) {
+      // procurar a peça sob o ponteiro custa caro num robô cheio: poucas vezes por segundo
+      if (this.cb.canGrab && e.pointerType === "mouse" && !e.buttons && e.timeStamp - this.hovered > 80) {
+        this.hovered = e.timeStamp;
+        const id = this.hitAt(e.clientX, e.clientY)?.target.userData.pickId as string | undefined;
+        this.renderer.domElement.style.cursor = id && this.cb.canGrab(id) ? "grab" : "";
+      }
+      return;
+    }
+    const start = this.pointerDown;
+    if (!g.moved) {
+      if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5) return;
+      g.moved = true;
+      this.renderer.domElement.style.cursor = "grabbing";
+      this.cb.onGrab?.(g.id, { x: 0, y: 0, z: 0 }, "start");
+    }
+    const at = this.rayAt(e.clientX, e.clientY).ray.intersectPlane(e.shiftKey ? g.upright : g.flat, new THREE.Vector3());
+    // perto do horizonte o plano foge: ignora saltos
+    if (!at || at.distanceTo(g.from) > 1) return;
+    const d = at.sub(g.from).divideScalar(MM);
+    this.cb.onGrab?.(g.id, e.shiftKey ? { x: 0, y: 0, z: d.y } : { x: d.x, y: d.z, z: 0 }, "move");
   };
 
   private onPointerUp = (e: PointerEvent) => {
+    const g = this.grab;
+    if (g) {
+      this.grab = null;
+      this.orbit.enabled = true;
+      this.renderer.domElement.style.cursor = "";
+      if (g.moved) {
+        this.pointerDown = null;
+        this.cb.onGrab?.(g.id, { x: 0, y: 0, z: 0 }, "end");
+        return;
+      }
+    }
     if (!this.pointerDown || this.dragging) return;
     const moved = Math.hypot(e.clientX - this.pointerDown.x, e.clientY - this.pointerDown.y);
     this.pointerDown = null;
     if (moved > 4 || e.button !== 0) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
-    const hits = ray.intersectObjects([this.actorsGroup, this.objectsGroup, this.lightsGroup], true);
-    for (const h of hits) {
-      let o: THREE.Object3D | null = h.object;
-      while (o && !o.userData.pickId) o = o.parent;
-      if (o && o.visible) {
-        this.cb.onPick?.(o.userData.pickId, o.userData.pickKind, e.shiftKey || e.ctrlKey || e.metaKey);
-        return;
-      }
-    }
-    this.cb.onPick?.(null, null, false);
+    const hit = this.hitAt(e.clientX, e.clientY);
+    if (hit) this.cb.onPick?.(hit.target.userData.pickId, hit.target.userData.pickKind, e.shiftKey || e.ctrlKey || e.metaKey);
+    else this.cb.onPick?.(null, null, false);
   };
 
   /** ponto do piso (mm) sob a posição de tela */
   floorPoint(clientX: number, clientY: number): Vec2 | null {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
+    const ray = this.rayAt(clientX, clientY);
     const hit = new THREE.Vector3();
     if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null;
     return { x: hit.x / MM, y: hit.z / MM };
@@ -1027,6 +1091,8 @@ export class StageEngine {
     clearTimeout(this.meshTimer);
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
+    this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
+    this.renderer.domElement.removeEventListener("pointercancel", this.onPointerUp);
     this.gizmo?.detach();
     this.gizmo?.dispose();
     this.orbit.dispose();

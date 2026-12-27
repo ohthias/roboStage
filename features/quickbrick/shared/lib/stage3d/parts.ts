@@ -11,7 +11,7 @@ import { MODULE, type PartDef } from "@/features/quickbrick/shared/lib/robot-cor
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
 import { partMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
-import { geo, mat, mesh, MM, unitBox, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
+import { geo, keep, mat, mesh, MM, unitBox, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 import { sheetParts, sheetSilk } from "@/features/quickbrick/shared/lib/stage3d/solids";
 
 type Finish = Parameters<typeof mat>[1];
@@ -297,9 +297,26 @@ function drawPlaced(p: Placed, rig: RigParts, hi: boolean) {
   return g;
 }
 
-export function buildParts(body: THREE.Group, r: RobotSpec, rig: RigParts, detail: { highlight?: string | null; pickParts?: boolean }) {
+const outline = ([w, l, h]: PartDef["size"]) => {
+  const pad = 2.4;
+  const size = [w + pad, h + pad, l + pad] as const;
+  const box = new THREE.LineSegments(
+    geo(`part-outline-${size.join()}`, () => new THREE.EdgesGeometry(new THREE.BoxGeometry(size[0] * MM, size[1] * MM, size[2] * MM))),
+    lineMaterial(),
+  );
+  box.renderOrder = 5;
+  box.raycast = () => {};
+  return box;
+};
+let line: THREE.LineBasicMaterial | null = null;
+const lineMaterial = () => (line ??= keep(new THREE.LineBasicMaterial({ color: "#e0241b", depthTest: false, transparent: true })));
+
+export function buildParts(body: THREE.Group, r: RobotSpec, rig: RigParts, detail: { highlight?: string | readonly string[] | null; pickParts?: boolean }) {
   for (const p of placeParts(r.parts)) {
-    const g = drawPlaced(p, rig, detail.highlight === p.part.id);
+    const g = drawPlaced(p, rig, false);
+    const { highlight } = detail;
+    // selecionada: contorno em volta, para a peça continuar com a cor dela
+    if (typeof highlight === "string" ? highlight === p.part.id : highlight?.includes(p.part.id)) g.add(outline(p.def.size));
     if (detail.pickParts) {
       g.userData.pickId = `part:${p.part.id}`;
       g.userData.pickKind = "participant";

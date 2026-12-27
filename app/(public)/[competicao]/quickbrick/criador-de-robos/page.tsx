@@ -8,10 +8,11 @@ export default function CriadorDeRobosPage() {
     <div className="px-4 md:px-8">
       <HeaderTool
         NameTool="Criador de Robôs"
-        DescriptionTool="Monte seu robô uma vez, em 2D e 3D, com as medidas reais, e use o mesmo robô na arena do Resgate, no palco e nas cenas da Artística. Fica salvo neste navegador, sem conta."
+        DescriptionTool="Monte com peças reais, teste na rampa e leve o mesmo robô para o simulador, a arena e o palco. Fica salvo neste navegador."
         IconTool={Bot}
+        compact
       />
-      <div className="mt-8 mb-16">
+      <div className="mt-4 mb-16">
         <RobotBuilder />
       </div>
     </div>

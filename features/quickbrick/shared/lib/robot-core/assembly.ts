@@ -66,7 +66,7 @@ const at = (p: Placed, local: Vec): Vec => {
 export const partMasses = (r: RobotSpec) => placeParts(r.parts).map((p) => ({ ...p.center, mass: p.def.mass }));
 
 /** eixo de saída do motor no robô */
-const shaft = (p: Placed) => at(p, { x: 0, y: p.def.motor!.shaft.y, z: p.def.motor!.shaft.z - p.def.size[2] / 2 });
+export const shaft = (p: Placed) => at(p, { x: 0, y: p.def.motor!.shaft.y, z: p.def.motor!.shaft.z - p.def.size[2] / 2 });
 
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 const limit = (v: number, [lo, hi]: readonly [number, number]) => Math.max(lo, Math.min(hi, Math.round(v * 10) / 10));

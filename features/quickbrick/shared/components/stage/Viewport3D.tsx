@@ -33,6 +33,9 @@ interface Props {
   lightHelpers?: boolean;
   onPick?: EngineCallbacks["onPick"];
   onTransform?: EngineCallbacks["onTransform"];
+  /** peças que se arrastam direto no 3D */
+  canGrab?: EngineCallbacks["canGrab"];
+  onGrab?: EngineCallbacks["onGrab"];
   onSaveCamera?: (pose: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">) => void;
   cameraRequest?: CameraRequest | null;
   onEngine?: (e: StageEngine | null) => void;
@@ -79,6 +82,7 @@ export default function Viewport3D(props: Props) {
     if (!host.current) return;
     const e = new StageEngine(host.current, {
       onPick: (id, kind, add) => cbRef.current.onPick?.(id, kind, add),
+      ...(props.canGrab ? { canGrab: (id: string) => !!cbRef.current.canGrab?.(id), onGrab: (...a: Parameters<NonNullable<EngineCallbacks["onGrab"]>>) => cbRef.current.onGrab?.(...a) } : {}),
       onTransform: (id, kind, patch, final) => cbRef.current.onTransform?.(id, kind, patch, final),
     });
     if (!e.ok) {

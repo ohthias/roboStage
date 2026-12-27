@@ -21,7 +21,7 @@ export interface RobotDetail {
   /** feixe dos sensores de distância e área lida no chão */
   beams?: boolean;
   /** sensor ou peça em destaque */
-  highlight?: string | null;
+  highlight?: string | readonly string[] | null;
   /** cada sensor (`sensor:<id>`) ou peça (`part:<id>`) responde ao clique */
   pickParts?: boolean;
 }

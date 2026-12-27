@@ -25,7 +25,8 @@ const MARGIN = 300; // um ladrilho
 /** altura dos tablados sobre o chão do ginásio, mm: quem passa da borda cai */
 export const BOARD_MM = 40;
 
-function part(id: string, name: string, kind: StageObjectKind, q: Partial<StageObject>): StageObject {
+/** objeto de arena com os campos que ela não usa já preenchidos */
+export function part(id: string, name: string, kind: StageObjectKind, q: Partial<StageObject>): StageObject {
   return {
     id,
     name,
@@ -210,7 +211,7 @@ const SIDE_CORNERS = [
 ];
 
 /** luz de ginásio: principal alta e lateral, para as rampas e os obstáculos terem volume */
-function arenaLights(w: number, d: number): StageLight[] {
+export function arenaLights(w: number, d: number): StageLight[] {
   const [ambient, key] = defaultLights(w, d);
   const target = { x: w / 2, y: d / 2, z: 0 };
   return [

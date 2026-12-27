@@ -11,11 +11,11 @@ import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import { requireCapability, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { nextPosition } from "@/features/stagebook/lib/position";
 import { scopeOwnership, type StagebookScope } from "@/features/stagebook/lib/scope";
-import { ValidationError, optionalDate, optionalText, requireOneOf, requireText, requireUuid } from "@/features/stagebook/lib/validation";
+import { ValidationError, cleanText, optionalDate, optionalText, requireOneOf, requireText, requireUuid } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import { randomInt } from "node:crypto";
 import { bankById, drawBank, filterBank, fromBank, fromMock, fromQuestion } from "../lib/bank";
-import { MAX_ITEMS, REVEALS, cleanQuestion, examPhase, pct, publishProblems, questionProblem, toCsv, weakThemes, type QuestionInput } from "../lib/exam-core";
+import { MAX_IMPORT, MAX_ITEMS, REVEALS, cleanQuestion, examPhase, pct, publishProblems, questionProblem, toCsv, weakThemes, type QuestionInput } from "../lib/exam-core";
 import { modelById } from "../lib/exam-models";
 import { closeOverdue, examResults, findQuestion, freshCode, listQuestions, managerScope, requireManagedExam } from "../lib/exams.server";
 
@@ -34,7 +34,7 @@ async function creatorScope(): Promise<StagebookScope> {
 
 /* --------------------------------------------------------------------- criar */
 
-export async function createExam(input: { kind?: ExamKind; model?: string; mock?: string } = {}) {
+export async function createExam(input: { kind?: ExamKind; model?: string; mock?: string; title?: string; questions?: unknown } = {}) {
   return runAction(async () => {
     const scope = await creatorScope();
     await limitAction("createExam", scope.userId);
@@ -49,14 +49,16 @@ export async function createExam(input: { kind?: ExamKind; model?: string; mock?
         ]
       : input.mock
         ? fromMock(input.mock)
-        : [];
+        : input.questions === undefined
+          ? []
+          : importable(input.questions, MAX_ITEMS).map((q) => fromQuestion(q));
     const [row] = await db
       .insert(exams)
       .values({
         ...scopeOwnership(scope),
         createdBy: scope.userId,
         kind,
-        title: model?.title ?? (kind === "simulado" ? "Novo simulado" : "Nova prova"),
+        title: (model?.title ?? cleanText(input.title, { maxLength: 160 })) || (kind === "simulado" ? "Novo simulado" : "Nova prova"),
         items,
         durationMinutes: model ? model.durationMinutes : null,
         maxAttempts: kind === "simulado" ? 3 : 1,
@@ -395,6 +397,35 @@ export async function saveQuestion(id: string | null, raw: QuestionInput, folder
     const [row] = await db.insert(examQuestions).values({ ...scopeOwnership(scope), createdBy: scope.userId, ...values }).returning({ id: examQuestions.id });
     refresh();
     return row;
+  });
+}
+
+/**
+ * Questões lidas de um arquivo no navegador. Aqui não se confia em nada do que
+ * veio: cada uma passa pela mesma limpeza das escritas à mão, e sem gabarito
+ * válido a importação inteira para, em vez de marcar uma qualquer.
+ */
+function importable(raw: unknown, max: number): QuestionInput[] {
+  if (!Array.isArray(raw) || !raw.length) throw new ValidationError("Nenhuma questão para importar.");
+  if (raw.length > max) throw new ValidationError(`Importe até ${max} questões por vez.`);
+  return raw.map((r, i) => {
+    const q = cleanQuestion(r);
+    const given = (r as { correct?: unknown } | null)?.correct;
+    const problem = Number.isInteger(given) && given === q.correct ? questionProblem(q) : "falta marcar a alternativa certa";
+    if (problem) throw new ValidationError(`Questão ${i + 1}: ${problem}.`);
+    return q;
+  });
+}
+
+export async function importQuestions(raw: unknown, folder?: string | null) {
+  return runAction(async () => {
+    const scope = await creatorScope();
+    await limitAction("importFile", scope.userId);
+    const list = importable(raw, MAX_IMPORT);
+    const folderId = await folderIn(scope, folder);
+    await db.insert(examQuestions).values(list.map((q) => ({ ...scopeOwnership(scope), createdBy: scope.userId, folderId, ...q, code: q.code ?? null })));
+    refresh();
+    return { added: list.length };
   });
 }
 

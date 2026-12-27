@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Library, Pencil, Plus, Save, Send, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileUp, Library, Pencil, Plus, Save, Send, Trash2 } from "lucide-react";
 import { IconButton, InlineAlert, Panel, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolSwitch } from "@robostage/stageui";
 import { ToolCheckbox, ToolSelectBox, ToolTag, ToolTextarea } from "@/components/kit";
 import { useToast } from "@/components/providers/ToastContext";
 import type { ExamItem, ExamKind } from "@/db/schema";
-import { publishExam, saveExam, saveQuestion, type ExamSettings } from "../actions/exams";
+import { importQuestions, publishExam, saveExam, saveQuestion, type ExamSettings } from "../actions/exams";
 import { MAX_ITEMS, REVEALS, publishProblems, questionProblem, type QuestionInput } from "../lib/exam-core";
 import QuestionForm, { EMPTY_QUESTION, LEVELS } from "./QuestionForm";
+import ImportDialog from "./ImportDialog";
 import QuestionPicker from "./QuestionPicker";
 import { Labeled } from "./ui";
 
@@ -28,6 +29,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
   const [items, setItems] = useState(firstItems);
   const [dirty, setDirty] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<{ index: number | null; q: QuestionInput } | null>(null);
   const [keep, setKeep] = useState(true);
   const [problems, setProblems] = useState<string[]>([]);
@@ -91,6 +93,22 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
       setEditing(null);
     });
 
+  const addImported = (list: QuestionInput[]) =>
+    run(async () => {
+      if (keep) {
+        const r = await importQuestions(list).catch(() => null);
+        if (!r?.ok) addToast(r?.error ?? "As questões entraram na prova, mas não foram para o seu banco.", "error");
+      }
+      change([...items, ...list.map((q): ExamItem => ({ ...q, id: crypto.randomUUID().replace(/-/g, "").slice(0, 10) }))]);
+      setImporting(false);
+      addToast(`${list.length === 1 ? "1 questão adicionada" : `${list.length} questões adicionadas`}. Salve para guardar.`, "success");
+    });
+  const keepBox = (
+    <label className="flex items-center gap-2 text-sm">
+      <ToolCheckbox checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Guardar também no meu banco de questões
+    </label>
+  );
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="space-y-4">
@@ -107,7 +125,10 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
               <h2 className="text-lg font-bold">
                 Questões <span className="font-mono text-sm font-normal text-base-content/60">{items.length}</span>
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <ToolButton icon={<FileUp />} disabled={items.length >= MAX_ITEMS} onClick={() => setImporting(true)}>
+                  Importar arquivo
+                </ToolButton>
                 <ToolButton icon={<Library />} onClick={() => setPicking(true)}>
                   Escolher do banco
                 </ToolButton>
@@ -116,7 +137,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
                 </ToolButton>
               </div>
             </div>
-            {!items.length && <ToolEmpty icon={<Library />} title="Nenhuma questão ainda" description="Escolha do banco, sorteie por nível e tema ou escreva as suas." />}
+            {!items.length && <ToolEmpty icon={<Library />} title="Nenhuma questão ainda" description="Importe um arquivo, escolha do banco, sorteie por nível e tema ou escreva as suas." />}
             <ol className="space-y-2">
               {items.map((q, i) => {
                 const problem = questionProblem(q);
@@ -215,6 +236,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
       </div>
 
       {picking && <QuestionPicker open onClose={() => setPicking(false)} items={items} room={MAX_ITEMS - items.length} onAdd={(more) => change([...items, ...more])} />}
+      {importing && <ImportDialog open what="questions" busy={busy} max={MAX_ITEMS - items.length} onClose={() => setImporting(false)} extra={keepBox} submitLabel={(n) => (n === 1 ? "Adicionar 1 questão" : `Adicionar ${n} questões`)} onImport={addImported} />}
       {editing && (
         <ToolDialog open onClose={() => setEditing(null)} title={editing.index === null ? "Nova questão" : `Questão ${editing.index + 1}`} size="lg">
           <QuestionForm
@@ -224,11 +246,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
             onCancel={() => setEditing(null)}
             onSave={saveItem}
             extra={
-              editing.index === null ? (
-                <label className="flex items-center gap-2 text-sm">
-                  <ToolCheckbox checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Guardar também no meu banco de questões
-                </label>
-              ) : null
+              editing.index === null ? keepBox : null
             }
           />
         </ToolDialog>

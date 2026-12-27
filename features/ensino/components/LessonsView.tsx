@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Copy, EyeOff, NotebookText, Presentation, Send } from "lucide-react";
+import { Copy, EyeOff, FileUp, NotebookText, Presentation, Send } from "lucide-react";
 import { ToolButton, ToolEmpty, ToolMenu } from "@robostage/stageui";
 import { ToolTag } from "@/components/kit";
 import { useToast } from "@/components/providers/ToastContext";
@@ -11,11 +11,14 @@ import { createDocument, renameDocument, updateDocumentContent, updateDocumentIc
 import { unwrapAction } from "@/lib/action-result";
 import { markTeachingDoc, publishLesson, unpublishLesson } from "../actions/lessons";
 import type { TeachingDoc } from "../lib/lessons.server";
+import type { Activity } from "../import/parse-activities";
+import ImportDialog from "./ImportDialog";
 import { when } from "./ui";
 
 /** Aulas e planos são páginas do Engrena; aqui só se cria, encontra e publica. */
 export default function LessonsView({ docs, canPublish, startOpen }: { docs: TeachingDoc[]; canPublish: boolean; startOpen: boolean }) {
   const [busy, run] = useTransition();
+  const [importing, setImporting] = useState(false);
   const [hint, setHint] = useState(startOpen);
   const { addToast } = useToast();
   const router = useRouter();
@@ -34,6 +37,26 @@ export default function LessonsView({ docs, canPublish, startOpen }: { docs: Tea
       } catch (e) {
         addToast(e instanceof Error ? e.message : "Não foi possível criar.", "error");
       }
+    });
+  const importAll = (list: Activity[]) =>
+    run(async () => {
+      let done = 0;
+      try {
+        const { activityToEditorState } = await import("../import/lesson");
+        for (const a of list) {
+          const doc = unwrapAction(await createDocument(null, null));
+          unwrapAction<unknown>(await updateDocumentContent(doc.id, activityToEditorState(a)));
+          unwrapAction<unknown>(await renameDocument(doc.id, a.title));
+          unwrapAction<unknown>(await updateDocumentIcon(doc.id, "🎓"));
+          unwrapAction<unknown>(await markTeachingDoc(doc.id, "aula"));
+          done++;
+        }
+        addToast(done === 1 ? "1 aula criada, em rascunho." : `${done} aulas criadas, em rascunho.`, "success");
+      } catch (e) {
+        addToast(`${e instanceof Error && e.message ? e.message : "A importação parou."} ${done} de ${list.length} foram criadas.`, "error");
+      }
+      setImporting(false);
+      router.refresh();
     });
   const link = (slug: string) => `${window.location.origin}/aula/${slug}`;
   const copy = (slug: string) => navigator.clipboard.writeText(link(slug)).then(() => addToast("Link copiado.", "success"), () => addToast(link(slug), "info"));
@@ -108,7 +131,11 @@ export default function LessonsView({ docs, canPublish, startOpen }: { docs: Tea
         <ToolButton icon={<Presentation />} disabled={busy} onClick={() => create("aula")}>
           Nova aula
         </ToolButton>
+        <ToolButton icon={<FileUp />} disabled={busy} onClick={() => setImporting(true)}>
+          Importar atividades
+        </ToolButton>
       </div>
+      {importing && <ImportDialog open what="activities" busy={busy} onClose={() => setImporting(false)} onImport={importAll} />}
       {group("plano", "Planos de aula", "Nenhum plano ainda")}
       {group("aula", "Aulas para os alunos", "Nenhuma aula ainda")}
     </div>

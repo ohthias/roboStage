@@ -6,7 +6,7 @@ import { exportUserData } from "@/features/account/lib/export.server";
 import { applyRetention } from "@/features/account/lib/retention.server";
 import { myExams } from "@/features/ensino/lib/answer.server";
 import { beginExam, finishExam, openExam, saveAnswers } from "@/features/ensino/actions/answer";
-import { closeExam, createExam, createReviewTask, deleteAttempt, drawQuestions, duplicateExam, exportResults, publishExam, rotateCode, saveExam, saveQuestion, scheduleExam, searchQuestions, unpublishExam, type ExamSettings } from "@/features/ensino/actions/exams";
+import { closeExam, createExam, createReviewTask, deleteAttempt, drawQuestions, duplicateExam, exportResults, importQuestions, publishExam, rotateCode, saveExam, saveQuestion, scheduleExam, searchQuestions, unpublishExam, type ExamSettings } from "@/features/ensino/actions/exams";
 import { markTeachingDoc, publishLesson, unpublishLesson } from "@/features/ensino/actions/lessons";
 import { CODE_ALPHABET, attemptDeadline, cleanQuestion, examPhase, feedbackFor, grade, makeCode, orderFor, parseCode, publishProblems, toCsv, toSeen, toStored, toStudentItems, weakThemes } from "@/features/ensino/lib/exam-core";
 import { EXAM_MODELS } from "@/features/ensino/lib/exam-models";
@@ -27,6 +27,9 @@ import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import type { PersonaType } from "@/features/stagebook/lib/persona";
 import { templateToEditorState } from "@/features/stagebook/editor/template-state";
 import { LESSON, LESSON_PLAN } from "@/features/stagebook/editor/teaching-templates";
+import { activityToEditorState } from "@/features/ensino/import/lesson";
+import { ACTIVITIES_MD } from "@/features/ensino/import/models";
+import { activitiesFromText, resolveActivities } from "@/features/ensino/import/parse-activities";
 import { call } from "./helpers/actions";
 import { actAs, requestContext } from "./helpers/context";
 import { applySchema, createTeam, createUser } from "./helpers/db";
@@ -529,6 +532,59 @@ describe("aulas e planos", () => {
     expect(await getPublicLesson(slug)).not.toBeNull();
     await db.update(documents).set({ deletedAt: new Date() }).where(eq(documents.id, aula.id));
     expect(await getPublicLesson(slug)).toBeNull();
+  });
+});
+
+describe("importação de arquivo", () => {
+  const good = Array.from({ length: 3 }, (_, i) => ({ ...Q(100 + i), theme: "Importadas" }));
+  it("vai para o banco ou direto para uma prova, passando pela limpeza do servidor", async () => {
+    actAs("prof");
+    expect(await call(importQuestions(good))).toEqual({ added: 3 });
+    expect((await call(searchQuestions({ source: "own", theme: "Importadas" }))).total).toBe(3);
+    const { id } = await call(createExam({ kind: "simulado", title: "Prova do PDF", questions: [{ ...good[0], bank: "n3-01", id: "x", extra: "<script>" }] }));
+    const [row] = await db.select().from(exams).where(eq(exams.id, id));
+    expect(row).toMatchObject({ title: "Prova do PDF", kind: "simulado", status: "draft", items: [{ statement: "Pergunta 100?", correct: 0 }] });
+    expect(row.items[0]).not.toHaveProperty("bank");
+    expect(row.items[0]).not.toHaveProperty("extra");
+  });
+  it("sem gabarito válido, em branco ou acima do teto: nada entra", async () => {
+    actAs("prof");
+    const before = (await db.select().from(examQuestions)).length;
+    for (const [bad, why] of [
+      [[good[0], { ...good[1], correct: null }], /Questão 2: falta marcar/],
+      [[{ ...good[0], correct: 7 }], /falta marcar/],
+      [[{ ...good[0], options: ["a", ""] }], /em branco/],
+      [Array(201).fill(good[0]), /até 200/],
+      [[], /Nenhuma/],
+      ["x", /Nenhuma/],
+    ] as const) await expect(call(importQuestions(bad))).rejects.toThrow(why);
+    await expect(call(createExam({ questions: Array(61).fill(good[0]) }))).rejects.toThrow(/até 60/);
+    expect((await db.select().from(examQuestions)).length).toBe(before);
+  });
+  it("quem não cria provas não importa; na equipe, só técnico e mentor", async () => {
+    actAs("ana");
+    expect((await importQuestions(good)).ok).toBe(false);
+    await persona("tec_imp", "mentor_tecnico", true);
+    const team = await createTeam("Imp", [{ userId: "tec_imp", role: "owner" }, { userId: "ent", role: "competidor" }]);
+    actAs("ent", team);
+    await expect(call(importQuestions(good))).rejects.toThrow(/Só técnicos/);
+    actAs("tec_imp", team);
+    await call(importQuestions(good));
+    actAs("ent", team);
+    expect(await call(searchLinkable("Pergunta 100"))).toEqual([]);
+  });
+  it("atividade vira aula com o desafio e publica como as outras", async () => {
+    actAs("prof_aula");
+    const [a] = resolveActivities(activitiesFromText(`${ACTIVITIES_MD}\n[clique](javascript:alert(1)) <img src=x onerror=alert(1)>`, "x.md"));
+    const content = activityToEditorState(a);
+    const [doc] = await db.insert(documents).values({ userId: "prof_aula", title: a.title, content, createdBy: "prof_aula" } as never).returning();
+    await call(markTeachingDoc(doc.id, "aula"));
+    const { slug } = await call(publishLesson(doc.id));
+    const { html } = (await getPublicLesson(slug))!;
+    expect(html).toContain('href="/obr/simulador?arena=ex:iniciante"');
+    expect(html).toMatch(/<h2[^>]*>Objetivo/);
+    expect(html).toContain("<ol");
+    expect(html).not.toMatch(/javascript:|<img/);
   });
 });
 

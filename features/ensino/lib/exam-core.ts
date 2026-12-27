@@ -181,6 +181,7 @@ export function questionStats(items: readonly ExamItem[], answers: readonly Reco
 /* --------------------------------------------------------- questões e validação */
 
 export const MAX_ITEMS = 60;
+export const MAX_IMPORT = 200;
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 5;
 const DIFFICULTIES: Difficulty[] = ["facil", "medio", "dificil"];
@@ -209,6 +210,7 @@ export function questionProblem(q: QuestionInput): string | null {
   if (!q.statement) return "falta o enunciado";
   if (q.options.some((o) => !o)) return "há alternativa em branco";
   if (new Set(q.options.map((o) => o.toLowerCase())).size !== q.options.length) return "há alternativas repetidas";
+  if (!q.options[q.correct]) return "falta marcar a alternativa certa";
   return null;
 }
 

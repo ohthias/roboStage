@@ -13,6 +13,12 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Importar questões e atividades
+
+* Questões em PDF, Markdown, Excel (.xlsx) ou CSV entram no banco, em uma prova em rascunho ou criam uma prova ou simulado. Dá para conferir, corrigir e marcar o gabarito antes de importar.
+* Atividades do simulador da OBR em PDF, Markdown, Excel ou CSV viram aulas em rascunho, já com o link do desafio.
+* Modelos em Excel e Markdown para baixar. O arquivo é lido no navegador e não é guardado. Figuras e PDFs digitalizados não são lidos.
+
 ### Segurança e LGPD, parte 3
 
 * Limite geral de uso por minuto e limites próprios para arquivos, convites, e-mails, buscas, comentários, exportações e criação de provas. Uma turma na mesma rede responde prova sem travar.

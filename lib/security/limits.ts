@@ -79,6 +79,7 @@ export const ACTION_LIMITS = {
   transfer: [30, HOUR, "Muitas transferências na última hora. Tente de novo mais tarde."],
   createExam: [60, HOUR, "Muitas provas criadas na última hora. Tente de novo mais tarde."],
   createQuestion: [300, HOUR, "Muitas questões criadas na última hora. Tente de novo mais tarde."],
+  importFile: [30, HOUR, "Muitas importações na última hora. Tente de novo mais tarde."],
   publish: [60, HOUR, "Muitas publicações na última hora. Tente de novo mais tarde."],
 } as const satisfies Record<string, readonly [number, number, string]>;
 export type LimitedAction = keyof typeof ACTION_LIMITS;

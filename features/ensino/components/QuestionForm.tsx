@@ -73,7 +73,7 @@ export default function QuestionForm({ initial, onSave, onCancel, saveLabel = "S
               label={`Remover alternativa ${LETTERS[i]}`}
               icon={<X />}
               disabled={q.options.length <= MIN_OPTIONS}
-              onClick={() => set({ options: q.options.filter((_, j) => j !== i), correct: q.correct === i ? 0 : q.correct > i ? q.correct - 1 : q.correct })}
+              onClick={() => set({ options: q.options.filter((_, j) => j !== i), correct: q.correct === i ? -1 : q.correct > i ? q.correct - 1 : q.correct })}
             />
           </div>
         ))}

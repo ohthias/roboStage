@@ -9,6 +9,8 @@ import { useToast } from "@/components/providers/ToastContext";
 import type { ExamKind } from "@/db/schema";
 import { createExam } from "../actions/exams";
 import { showCode } from "../lib/exam-core";
+import { MAX_ITEMS } from "../lib/exam-core";
+import ImportDialog from "./ImportDialog";
 import type { ExamListItem } from "../lib/exams.server";
 import { PhaseTag, when } from "./ui";
 
@@ -26,6 +28,7 @@ function Choice({ title, text, busy, onPick }: { title: string; text: string; bu
 
 export default function ExamList({ kind, exams, canCreate, startOpen, mocks, models }: { kind: ExamKind; exams: ExamListItem[]; canCreate: boolean; startOpen: boolean; mocks: Mock[]; models: Model[] }) {
   const [creating, setCreating] = useState(startOpen && canCreate);
+  const [importing, setImporting] = useState(false);
   const [filter, setFilter] = useState<"todas" | "rascunho" | "aberta" | "encerrada">("todas");
   const [busy, run] = useTransition();
   const { addToast } = useToast();
@@ -91,9 +94,29 @@ export default function ExamList({ kind, exams, canCreate, startOpen, mocks, mod
         </ul>
       )}
 
+      {importing && (
+        <ImportDialog
+          open
+          what="questions"
+          busy={busy}
+          max={MAX_ITEMS}
+          onClose={() => setImporting(false)}
+          submitLabel={(n) => `Criar ${noun} com ${n === 1 ? "1 questão" : `${n} questões`}`}
+          onImport={(questions, title) => make({ questions, title })}
+        />
+      )}
       <ToolDialog open={creating} onClose={() => setCreating(false)} title={mock ? "Novo simulado" : "Nova prova"} description="Tudo pode ser mudado antes de abrir." size="lg" bodyClassName="max-h-[70vh]">
         <div className="space-y-5">
           <Choice busy={busy} title="Em branco" text="Escolha do banco, sorteie ou escreva as questões." onPick={() => make({})} />
+          <Choice
+            busy={busy}
+            title="A partir de um arquivo"
+            text="PDF, Markdown, Excel ou CSV. Você confere as questões antes."
+            onPick={() => {
+              setCreating(false);
+              setImporting(true);
+            }}
+          />
           <section className="space-y-2">
             <h3 className="text-sm font-bold">Modelos rápidos</h3>
             <div className="grid gap-2 sm:grid-cols-2">

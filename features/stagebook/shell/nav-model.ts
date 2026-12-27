@@ -189,7 +189,7 @@ function competitionLinks(c: NavCompetition) {
     c.key === "fll"
       ? { href: "/fll/rubric", label: "Rubricas", Icon: ClipboardCheck }
       : c.key === "obr"
-        ? { href: "/obr/artistica/rubric", label: "Rubrica da Artística", Icon: ClipboardCheck }
+        ? { href: "/obr/artistica", label: "Central da Artística", Icon: ClipboardCheck }
         : { href: "/ftc/arena", label: "Arena e regras", Icon: LayoutGrid };
   return {
     page: { href: `/${c.key}`, label: `Página da ${c.label}`, Icon: Trophy, exact: true },

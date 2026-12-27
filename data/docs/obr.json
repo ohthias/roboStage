@@ -25,9 +25,15 @@
       "category": "geral"
     },
     {
-      "title": "Manual de Regras e InstruçõeÁrea de Competição - Artística",
+      "title": "Área de Competição - Artística (Estadual)",
       "description": "Guia detalhado sobre a área de competição para a modalidade artística, incluindo dimensões e posicionamento de desafios.",
       "url": "https://obr.robocup.org.br/wp-content/uploads/2026/03/OBR2026_Area-de-competicao-_-robotica-artistica.pptx.pdf",
+      "category": "geral"
+    },
+    {
+      "title": "Fichas de Pontuação - Artística (Nacional)",
+      "description": "Critérios e pontos de vídeo, pôster, entrevista, apresentação e stand da etapa Nacional.",
+      "url": "https://obr.robocup.org.br/wp-content/uploads/2026/10/Pontuacao-OBR-Pratica-Artisica-NACIONAL-2026_v2-1.pdf",
       "category": "geral"
     }
   ]

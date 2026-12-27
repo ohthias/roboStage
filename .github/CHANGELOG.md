@@ -13,6 +13,15 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### OBR Robótica Artística
+
+* **Central da Artística** (`/obr/artistica`), com três visões: competidor (próximo passo, recursos, ensaios, fichas e nota estimada), técnico (várias equipes, avaliação com a mesma ficha, comparação e recado) e organizador (equipes, área, cronograma, notas, classificação e impressão).
+* Fichas, pesos, extras e desempate de 2026, para a Estadual e a Nacional.
+* Cronômetro de palco: registra intervenções, calcula os descontos e guarda a passagem na equipe ou na etapa.
+* Ensaio da entrevista: painéis recolhíveis, ficha de 100 pontos e os mesmos quatro recursos da Central.
+* QuickBrick: palco da Nacional no Design de palcos; no Criador de cenas, recursos da equipe com um toque, opções de vista recolhidas e três abas à direita em vez de cinco.
+* Corrigido: o excesso de tempo desconta só blocos completos de 10 s.
+
 ### Migrações
 
 * `npm run db:migrate` agora aplica as migrações de verdade: confere o que existe no banco e roda só os arquivos que faltam, um por transação. `npm run db:status` mostra sem mudar nada. O `drizzle-kit migrate` parava na 0002.

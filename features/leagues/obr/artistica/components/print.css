@@ -1,0 +1,40 @@
+/* Folhas impressas da Central da Artística: filhas diretas do <body>, só no papel. */
+.art-print-root {
+  display: none;
+}
+
+@media print {
+  body:has(> .art-print-root) > :not(.art-print-root) {
+    display: none !important;
+  }
+  .art-print-root {
+    display: block;
+    color: #2b241d;
+    background: #fff;
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+  .art-print-root h1 {
+    font-size: 17pt;
+    font-weight: 900;
+  }
+  .art-print-root h2 {
+    margin: 14pt 0 4pt;
+    font-size: 12pt;
+    font-weight: 800;
+    break-after: avoid;
+  }
+  .art-print-root table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .art-print-root :is(th, td) {
+    border-bottom: 0.5pt solid #b9b1a2;
+    padding: 4pt 6pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  .art-print-root tr {
+    break-inside: avoid;
+  }
+}

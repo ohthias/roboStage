@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { Check, Drama, Flag, Hammer, PackageOpen, RotateCcw, Sparkles, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Drama, Flag, Hammer, Hand, PackageOpen, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 
+import { TextLink } from "@/components/kit/TextLink";
 import { playSound } from "@/lib/audio";
 import { CompletionModal } from "@/features/timers/components/CompletionModal";
 import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@robostage/stageui";
+import { Button, Kbd, Panel, cn } from "@robostage/stageui";
 import {
   ART_COUNTDOWN_MS,
   ART_PHASE_LABEL,
@@ -21,6 +22,8 @@ import {
   initialArt,
   type ArtPhase,
 } from "@/features/timers/lib/artistica";
+import { updateArtistica, useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
+import { newId, type StageRun } from "@/features/leagues/obr/artistica/lib/store";
 
 const sec = (ms: number) => Math.floor(ms / 1000);
 const fmt = (ms: number) => formatTimer(sec(ms));
@@ -33,11 +36,34 @@ const STEPS: { phase: ArtPhase; label: string; icon: typeof Hammer }[] = [
 const ORDER: ArtPhase[] = ["idle", "setup", "countdown", "show", "teardown", "done"];
 const stepOf = (p: ArtPhase): ArtPhase => (p === "countdown" ? "show" : p);
 
+/** De quem é esta passagem: ensaio de uma equipe ou apresentação de uma etapa. */
+function useTarget() {
+  const query = useSyncExternalStore(() => () => {}, () => window.location.search, () => "");
+  const { state } = useArtistica();
+  const q = new URLSearchParams(query);
+  const project = state.projects.find((p) => p.id === q.get("equipe"));
+  if (project) return { kind: "ensaio" as const, id: project.id, name: project.name || "Equipe sem nome", back: "/obr/artistica?papel=competidor" };
+  const team = state.event?.teams.find((t) => t.id === q.get("etapa"));
+  if (!team) return null;
+  const stage = q.get("palco") === "2" ? ("palco2" as const) : ("palco1" as const);
+  return { kind: "etapa" as const, id: team.id, stage, name: `${team.name} · Palco ${stage === "palco2" ? 2 : 1}`, back: "/obr/artistica?papel=organizador" };
+}
+
+function saveRun(target: NonNullable<ReturnType<typeof useTarget>>, run: StageRun) {
+  updateArtistica((s) =>
+    target.kind === "ensaio"
+      ? { ...s, projects: s.projects.map((p) => (p.id === target.id ? { ...p, rehearsals: [...p.rehearsals, { ...run, id: newId() }] } : p)) }
+      : { ...s, event: s.event && { ...s.event, teams: s.event.teams.map((t) => (t.id === target.id ? { ...t, runs: { ...t.runs, [target.stage]: run } } : t)) } },
+  );
+}
+
 interface Props {
   backHref?: string;
 }
 
-export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
+export function ArtisticaStage({ backHref: menuHref = "/obr/timers" }: Props) {
+  const target = useTarget();
+  const backHref = target?.back ?? menuHref;
   const [state, dispatch] = useReducer(artisticaReducer, undefined, initialArt);
   const [muted, setMuted] = useState(false);
   const [showExit, setShowExit] = useState(false);
@@ -45,7 +71,7 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const prevPhase = useRef<ArtPhase>(state.phase);
 
-  const { phase, running, stageMs, showMs, restarts } = state;
+  const { phase, running, stageMs, showMs, restarts, interventions } = state;
   const sum = artisticaSummary(state);
   const stageSec = sec(stageMs);
   const showSec = sec(showMs);
@@ -85,6 +111,23 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
     if (stageSec === sec(ART_STAGE_MS) - 60) playSound("warning");
     if (stageSec === sec(ART_STAGE_MS)) playSound("end");
   }, [stageSec, running, muted]);
+
+  /* ================= REGISTRO ================= */
+  // Uma gravação por passagem: ao liberar o palco, e só se houve apresentação.
+  const saved = useRef(false);
+  useEffect(() => {
+    if (phase === "idle") saved.current = false;
+    if (phase !== "done" || saved.current || !target || showMs === 0) return;
+    saved.current = true;
+    saveRun(target, {
+      at: Date.now(),
+      showSec: sec(showMs),
+      stageSec: sec(stageMs),
+      restarts: restarts.length,
+      interventions: interventions.length,
+      overtime: artisticaSummary(state).overtimeBlocks,
+    });
+  }, [phase, target, showMs, stageMs, restarts, interventions, state]);
 
   /* ================= AÇÕES ================= */
   const goBack = useCallback(() => {
@@ -132,6 +175,8 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
         dispatch({ type: "RESTART" });
       } else if (e.key.toLowerCase() === "z") {
         dispatch({ type: "UNDO_RESTART" });
+      } else if (e.key.toLowerCase() === "i") {
+        dispatch({ type: "INTERVENTION" });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -164,7 +209,7 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
   return (
     <TimerShell
       containerRef={containerRef}
-      kicker="Robótica Artística"
+      kicker={target?.name ?? "Robótica Artística"}
       status={{
         tone: running ? "running" : phase === "done" ? "finished" : phase === "idle" ? "idle" : "paused",
         label: `${ART_PHASE_LABEL[phase]}${!running && phase !== "idle" && phase !== "done" ? " · pausado" : ""}`,
@@ -193,7 +238,7 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
       <CompletionModal
         isOpen={phase === "done" && !dismissed}
         title="Palco liberado"
-        kicker="Fim do ensaio"
+        kicker={target && showMs > 0 ? `Salvo em ${target.name}` : "Fim do ensaio"}
         bannerLabel="Tempo de palco"
         bannerValue={fmt(stageMs)}
         subTitle={
@@ -209,7 +254,8 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
             value: `${fmt(showMs)}${sum.showUnder ? " · abaixo de 1:30" : sum.showOver ? " · acima de 5:00" : " · ok"}`,
           },
           { label: "Desmontagem", value: fmt(state.teardownMs) },
-          { label: "Reinícios", value: restarts.length ? `${restarts.length} (−${sum.restartPenalty} pts)` : "0" },
+          { label: "Reinícios e intervenções", value: `${restarts.length} e ${interventions.length}` },
+          { label: "Descontos no palco", value: sum.showUnder || showMs === 0 ? "nota zero" : sum.penalty ? `−${sum.penalty} pts` : "nenhum" },
         ]}
         onReset={reset}
         onMenu={goBack}
@@ -256,10 +302,8 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
           <div className="stage-ink stage-shadow-lg w-full max-w-xl rounded-tl-[2rem] rounded-br-[2rem] rounded-tr-lg rounded-bl-lg bg-base-100 px-6 pb-6 pt-6">
             <div className="flex items-baseline justify-between">
               <p className="stage-kicker text-base-content/50">/ Apresentação · 1:30 a 5:00</p>
-              {restarts.length > 0 && (
-                <span className="font-mono text-[11px] font-bold text-primary">
-                  {restarts.length} reinício(s) · −{sum.restartPenalty} pts
-                </span>
+              {sum.penalty > 0 && (
+                <span className="font-mono text-[11px] font-bold text-primary">−{sum.penalty} pts</span>
               )}
             </div>
             <div className={cn("stage-display mt-2 text-center text-[5.5rem] leading-none tabular-nums transition-colors sm:text-9xl", showTone)} aria-live="off">
@@ -310,12 +354,17 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
             >
               {nextLabel[phase]}
             </Button>
-            {(phase === "show" || phase === "countdown") && (
-              <Button tone="outline" size="lg" iconLeft={<RotateCcw size={20} />} onClick={() => dispatch({ type: "RESTART" })} disabled={phase !== "show"}>
-                Reinício (−{ART_RESTART_PENALTY})
-              </Button>
-            )}
           </div>
+          {(phase === "show" || phase === "countdown") && (
+            <div className="mt-3 grid w-full max-w-xl grid-cols-2 gap-3">
+              <Button tone="outline" iconLeft={<RotateCcw size={18} />} onClick={() => dispatch({ type: "RESTART" })} disabled={phase !== "show"}>
+                Reinício{restarts.length ? ` · ${restarts.length}` : ""}
+              </Button>
+              <Button tone="outline" iconLeft={<Hand size={18} />} onClick={() => dispatch({ type: "INTERVENTION" })} disabled={phase !== "show"}>
+                Intervenção{interventions.length ? ` · ${interventions.length}` : ""}
+              </Button>
+            </div>
+          )}
         </section>
 
         {/* ===== PALCO ===== */}
@@ -347,37 +396,43 @@ export function ArtisticaStage({ backHref = "/obr/timers" }: Props) {
               ))}
             </dl>
 
-            {restarts.length > 0 && (
-              <div className="mt-4">
-                <p className="stage-kicker mb-2 text-base-content/50">/ Reinícios</p>
-                <ul className="max-h-32 space-y-1 overflow-y-auto text-sm">
-                  {restarts.map((at, i) => (
-                    <li key={i} className="flex items-center justify-between rounded-md border border-base-300 bg-base-200/60 px-3 py-1.5">
-                      <span>#{i + 1}</span>
-                      <span className="font-mono tabular-nums text-base-content/60">em {fmt(at)} · −{ART_RESTART_PENALTY} pts</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button tone="ghost" size="sm" className="mt-2 w-full" iconLeft={<Undo2 size={16} />} onClick={() => dispatch({ type: "UNDO_RESTART" })}>
-                  Desfazer último reinício
-                </Button>
-              </div>
+            {[
+              { label: "Reinícios", list: restarts, undo: "UNDO_RESTART" as const },
+              { label: "Intervenções", list: interventions, undo: "UNDO_INTERVENTION" as const },
+            ].map(({ label, list, undo }) =>
+              list.length > 0 ? (
+                <div key={label} className="mt-3 flex items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0">
+                    <b>{label}</b>{" "}
+                    <span className="font-mono text-xs text-base-content/60">{list.map((at) => fmt(at)).join(", ")}</span>
+                  </span>
+                  <Button tone="ghost" size="sm" iconLeft={<Undo2 size={16} />} onClick={() => dispatch({ type: undo })} aria-label={`Desfazer: ${label}`}>
+                    Desfazer
+                  </Button>
+                </div>
+              ) : null,
             )}
           </div>
 
-          <div className="rounded-tl-[1.25rem] rounded-br-[1.25rem] border border-base-300 bg-base-100 p-4 text-[13px] leading-relaxed text-base-content/70">
-            <p className="stage-kicker mb-2 text-base-content/50">/ Regras usadas</p>
-            <ul className="list-disc space-y-1 pl-4">
+          {!target && (
+            <p className="text-sm text-base-content/70">
+              Esta passagem não será guardada.{" "}
+              <TextLink href="/obr/artistica">Abra pela Central da Artística</TextLink> para salvar o ensaio.
+            </p>
+          )}
+
+          <Panel title="Regras e atalhos" collapsible defaultOpen={false}>
+            <ul className="list-disc space-y-1 pl-4 text-[13px] leading-relaxed">
               <li>7 min no palco, do chamado da equipe até o palco limpo.</li>
-              <li>Apresentação de 1:30 a 5:00, contando os reinícios.</li>
-              <li>Cada reinício por responsabilidade da equipe: −{ART_RESTART_PENALTY} pontos.</li>
+              <li>Apresentação de 1:30 a 5:00, contando os reinícios. Abaixo de 1:30, nota zero.</li>
+              <li>−{ART_RESTART_PENALTY} pontos por reinício, por intervenção não planejada e por bloco completo de 10 s além do tempo.</li>
+              <li>Não conte o que não for responsabilidade da equipe: use Desfazer.</li>
               <li>Início indicado com a contagem 3-2-1 ({ART_COUNTDOWN_MS / 1000} s).</li>
             </ul>
-            <p className="mt-2 text-[11px] text-base-content/45">Manual Nacional · Robótica Artística · v1.2 (set/2025).</p>
-            <p className="mt-3 text-[11px] text-base-content/40 [&_kbd]:text-base-content">
-              <Kbd>Enter</Kbd> próxima etapa · <Kbd>Espaço</Kbd> pausar · <Kbd>R</Kbd> reinício · <Kbd>Z</Kbd> desfazer
+            <p className="mt-3 text-xs text-base-content/60 [&_kbd]:text-base-content">
+              <Kbd>Enter</Kbd> próxima etapa · <Kbd>Espaço</Kbd> pausar · <Kbd>R</Kbd> reinício · <Kbd>Z</Kbd> desfaz reinício · <Kbd>I</Kbd> intervenção
             </p>
-          </div>
+          </Panel>
         </aside>
       </div>
     </TimerShell>

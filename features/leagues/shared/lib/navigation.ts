@@ -158,10 +158,29 @@ export const NAVIGATION = {
       icon: Theater,
       items: [
         {
-          nome: "Rubrica de Avaliação",
+          nome: "Central da Artística",
+          path: "artistica",
+          icon: Theater,
+          description: "Fichas, ensaios, cronograma e classificação para equipe, técnico e organização.",
+          new: true,
+        },
+        {
+          nome: "Criador de Cenas",
+          path: "quickbrick/mapa-de-palco",
+          icon: Clapperboard,
+          description: "Planeje a coreografia dos robôs e da equipe no palco.",
+        },
+        {
+          nome: "Design de Palcos",
+          path: "quickbrick/design-de-palcos",
+          icon: Cuboid,
+          description: "Monte o palco e o cenário em 2D e 3D.",
+        },
+        {
+          nome: "Ensaio da Entrevista",
           path: "artistica/rubric",
           icon: NotepadText,
-          description: "Avalie sua apresentação e identifique melhorias.",
+          description: "Perguntas, material e relógio para treinar a conversa com os juízes.",
         },
       ],
     },

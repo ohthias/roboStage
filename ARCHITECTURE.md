@@ -122,6 +122,22 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - O servidor recebe todas as tentativas, refaz as marcas e só devolve a resposta com acerto ou seis tentativas. Nada é guardado.
 - Tentativas aceitas: `data/torque/palavras-pt.txt.gz`, gerado a partir do dicionário VERO.
 
+## Central da Artística
+
+`features/leagues/obr/artistica/`, página `/obr/artistica?papel=competidor|tecnico|organizador`. Sem servidor: tudo em `localStorage` (`robostage:obr-artistica:v1`) e em arquivos `.json`.
+
+| Onde | O quê |
+|---|---|
+| `lib/rules.ts` | regras, listas e documentos por etapa. `confirm: true` = só conferido no manual de 2025; a tela mostra "confirmar" |
+| `lib/sheets.ts` | fichas, pesos, nota final, onde ganhar mais e diferenças equipe × técnico |
+| `lib/event.ts` | classificação, planilha e cronograma |
+| `lib/store.ts` + `hooks/useArtistica.ts` | dados, limpeza, arquivos e o estado compartilhado entre telas e abas |
+| `components/SheetForm.tsx` | a ficha, uma só para os três papéis |
+
+- Regra ou peso novo muda só em `rules.ts` ou `sheets.ts`. Os ids dos critérios vão nos dados salvos: não renomear.
+- O cronômetro (`/obr/timers/artistica`) recebe `?equipe=<id>` ou `?etapa=<id da equipe>&palco=1|2` e nunca escreve na ficha: quem avalia decide se usa.
+- Guarda nomes de equipes, nunca de estudantes.
+
 ## Simulador do Resgate
 
 `features/leagues/obr/simulador/`, página `/obr/simulador`. Tudo roda no navegador.

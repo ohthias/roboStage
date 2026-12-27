@@ -27,6 +27,7 @@ import {
   buildNavModel,
   competitionOptions,
   isActivePath,
+  isLinkActive,
   isGroupActive,
   mostSpecificActive,
   type NavGroup,
@@ -173,7 +174,7 @@ export function Navbar() {
               }
               const { item } = entry;
               const Icon = item.icon;
-              const active = isActivePath(pathname, item.href);
+              const active = isLinkActive(pathname, item.href, model.entries);
               const badge = navBadgeOf(item);
               return (
                 <Link

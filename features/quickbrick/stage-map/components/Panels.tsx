@@ -32,6 +32,9 @@ import {
 import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotBuilderUrl } from "@/features/quickbrick/shared/lib/robot-core/library";
 import type { Participant, Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { TextLink } from "@/components/kit/TextLink";
+import { FEATURES } from "@/features/rubric/lib/obr-artistica";
+import { useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
 import { OBR_DOCS } from "@/features/quickbrick/stage-map/lib/stage";
 import { obrRules } from "@/features/quickbrick/stage-map/lib/rules";
 import { computePeaks, decodeFile, detectBeats } from "@/features/quickbrick/stage-map/lib/audio";
@@ -439,6 +442,39 @@ const ALERT_ICON: Record<AlertClass, React.ReactNode> = {
   interaction: <CheckCircle2 size={14} className="text-success" />,
 };
 
+/** Ponte com a Central da Artística: recursos da equipe e ensaio com o relógio. */
+function TeamLink() {
+  const { doc, commit } = useStore();
+  const { current: team } = useArtistica();
+  if (!team)
+    return (
+      <p className="px-2 py-1 text-xs">
+        <TextLink href="/obr/artistica">Criem a equipe na Central da Artística</TextLink> para usar os mesmos recursos aqui.
+      </p>
+    );
+  const names = team.features.map((id) => FEATURES.find((f) => f.id === id)?.name ?? "");
+  const synced = names.length > 0 && names.every((n) => doc.resources.some((r) => r.name === n));
+  /** Mantém o recurso que já tem este nome (com robô e cenas) e troca só o que falta. */
+  const fill = () => {
+    const missing = names.filter((n) => !doc.resources.some((r) => r.name === n));
+    const free = doc.resources.filter((r) => !names.includes(r.name));
+    const swap = new Map(missing.map((n, i) => [free[i]?.id, n]));
+    const extra = missing.slice(free.length).map((name) => ({ id: uid("res-"), name, participantId: null }));
+    commit({ ...doc, resources: [...doc.resources.map((r) => (swap.has(r.id) ? { ...r, name: swap.get(r.id)! } : r)), ...extra] });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-base-300 px-2 py-1.5 text-xs">
+      <span className="min-w-0 flex-1 truncate font-semibold">{team.name || "Equipe sem nome"}</span>
+      {names.length > 0 && (
+        <ToolButton size="xs" disabled={synced} onClick={fill} title="Copia os recursos escolhidos na Central da Artística">
+          {synced ? "Recursos em dia" : "Usar os recursos da equipe"}
+        </ToolButton>
+      )}
+      <a href={`/obr/timers/artistica?equipe=${team.id}`} className={textLink()}>Ensaiar no cronômetro</a>
+    </div>
+  );
+}
+
 export function AlertsPanel() {
   const st = useStore();
   const { doc, alerts, alertsBusy, commit } = st;
@@ -490,6 +526,7 @@ export function AlertsPanel() {
           </div>
         </div>
       </details>
+      <TeamLink />
       <p className="rounded bg-base-200 p-1.5 text-[10px] leading-snug opacity-70">{SAFETY_DISCLAIMER}</p>
       {list.length === 0 && <p className="p-2 text-xs text-success">Nenhum alerta neste filtro.</p>}
       {list.slice(0, 200).map((a) => (

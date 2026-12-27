@@ -53,7 +53,7 @@ import Storyboard, { SceneThumb } from "@/features/quickbrick/stage-map/componen
 import { StoreProvider, useClock, useStore, type WorkMode } from "@/features/quickbrick/stage-map/hooks/store";
 import Timeline from "@/features/quickbrick/stage-map/components/Timeline";
 import { ToolCheckbox, ToolSpinner, ToolTag, toolGroup, toolMenuPanel, toolMenuTitle } from "@/components/kit";
-import { InlineAlert, ToolBadge, ToolButton, ToolInput, Segmented, ToolTabs, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { InlineAlert, Panel, ToolBadge, ToolButton, ToolInput, Segmented, ToolTabs, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 
 /* ------------------------------------------------------------------ */
@@ -144,6 +144,17 @@ export default function StageMotion() {
 /*                           estação de trabalho                      */
 /* ------------------------------------------------------------------ */
 
+const VIEW_OPTIONS = [
+  ["trajectories", "Trajetórias"],
+  ["onion", "Poses vizinhas"],
+  ["labels", "Nomes"],
+  ["alerts", "Alertas"],
+  ["grid", "Grade"],
+  ["heatmap", "Mapa de calor"],
+  ["collisionShapes", "Áreas de colisão"],
+  ["snapSpace", "Ímã 50 mm"],
+] as const;
+
 const MODES: { id: WorkMode; label: string; hint: string }[] = [
   { id: "direction", label: "Direção", hint: "Organização narrativa e storyboard" },
   { id: "choreo", label: "Coreografia", hint: "Trajetórias e movimentações" },
@@ -163,7 +174,8 @@ function Workstation({ notice }: { notice: string | null }) {
   const [centerView, setCenterView] = useState<CenterView>("2d");
   const [tool, setTool] = useState<ChoreoTool>("select");
   const [leftTab, setLeftTab] = useState<"scenes" | "cast" | "audio" | "cues">("scenes");
-  const [rightTab, setRightTab] = useState<"props" | "alerts" | "tech" | "analytics" | "rehearsals">("props");
+  const [showView, setShowView] = useState(false);
+  const [rightTab, setRightTab] = useState<"props" | "alerts" | "tech">("props");
   const [leftW, setLeftW] = usePanelSize("motion-left", 250, 190, 420);
   const [rightW, setRightW] = usePanelSize("motion-right", 320, 250, 520);
   const [bottomH, setBottomH] = usePanelSize("motion-bottom", 270, 120, 700);
@@ -439,24 +451,23 @@ function Workstation({ notice }: { notice: string | null }) {
             </div>
           )}
           <div className="flex-1" />
-          {(
-            [
-              ["trajectories", "Trajetórias"],
-              ["onion", "Onion skin"],
-              ["labels", "Nomes"],
-              ["alerts", "Alertas"],
-              ["grid", "Grade"],
-              ["heatmap", "Mapa de calor"],
-              ["collisionShapes", "Áreas de colisão"],
-              ["autoKey", "Auto-keyframe"],
-              ["snapSpace", "Ímã 50 mm"],
-            ] as [keyof typeof view, string][]
-          ).map(([k, l]) => (
-            <label key={k} className="flex cursor-pointer items-center gap-1 text-[11px]">
-              <ToolCheckbox size="xs" checked={view[k]} onChange={(e) => setView({ ...view, [k]: e.target.checked })} />
-              {l}
-            </label>
-          ))}
+          <label className="flex cursor-pointer items-center gap-1 text-[11px]" title="Grava um keyframe sempre que você move alguém">
+            <ToolCheckbox size="xs" checked={view.autoKey} onChange={(e) => setView({ ...view, autoKey: e.target.checked })} />
+            Auto-keyframe
+          </label>
+          <ToolButton variant="ghost" size="xs" aria-expanded={showView} aria-controls="opcoes-de-vista" active={showView} onClick={() => setShowView((v) => !v)}>
+            <Eye size={13} /> Exibir
+          </ToolButton>
+          {showView && (
+            <div id="opcoes-de-vista" className="flex w-full flex-wrap gap-x-4 gap-y-1.5 border-t border-base-300 px-1 py-1.5">
+              {VIEW_OPTIONS.map(([k, l]) => (
+                <label key={k} className="flex cursor-pointer items-center gap-1 text-xs">
+                  <ToolCheckbox size="xs" checked={view[k]} onChange={(e) => setView({ ...view, [k]: e.target.checked })} />
+                  {l}
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <div className={`grid min-h-0 flex-1 ${centerView === "split" && !mobile ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -712,17 +723,19 @@ function Workstation({ notice }: { notice: string | null }) {
                   tabs={[
                       { value: "props", label: "Propriedades" },
                       { value: "alerts", label: "Alertas", count: seriousAlerts || undefined },
-                      { value: "tech", label: "Ensaio técnico" },
-                      { value: "rehearsals", label: "Ensaios" },
-                      { value: "analytics", label: "Análise" },
+                      { value: "tech", label: "Ensaio" },
                   ]}
                 />
                 <div className="min-h-0 flex-1 overflow-auto">
                   {rightTab === "props" && <Inspector />}
                   {rightTab === "alerts" && <AlertsPanel />}
-                  {rightTab === "tech" && <TechDisplay />}
-                  {rightTab === "rehearsals" && <RehearsalLog />}
-                  {rightTab === "analytics" && <AnalyticsPanel />}
+                  {rightTab === "tech" && (
+                    <div className="space-y-2 p-2">
+                      <Panel title="Ao vivo" collapsible padded={false}><TechDisplay /></Panel>
+                      <Panel title="Registro de ensaios" collapsible defaultOpen={false} padded={false}><RehearsalLog /></Panel>
+                      <Panel title="Análise" collapsible defaultOpen={false} padded={false}><AnalyticsPanel /></Panel>
+                    </div>
+                  )}
                 </div>
               </aside>
             </>

@@ -1,10 +1,11 @@
 /**
  * Rubrica de preparação para a Entrevista da OBR — Robótica Artística.
  *
- * NÃO é a Folha de Pontuação oficial. Os critérios foram organizados pelo
- * RoboStage a partir do "Manual de Regras e Instruções — Etapa Nacional —
+ * NÃO é a Folha de Pontuação oficial (essa está na Central da Artística, em
+ * features/leagues/obr/artistica/lib/sheets.ts, com os máximos e pesos de 2026).
+ * Os critérios daqui foram organizados pelo RoboStage a partir do "Manual de Regras e Instruções — Etapa Nacional —
  * Robótica Artística" (v1.2, set/2025), para que as equipes ensaiem a
- * entrevista. O manual não publica a folha nem perguntas padronizadas.
+ * entrevista. O manual não traz perguntas padronizadas.
  */
 import type { LevelKey, RubricCategory, RubricCriterion } from "./fll";
 
@@ -15,7 +16,8 @@ export const MANUAL_REF = "Manual de Regras · Etapa Nacional · Robótica Artí
 /** Fatos da entrevista segundo o manual. */
 export const INTERVIEW_FACTS = {
   minutes: 10,
-  maxPoints: 30,
+  /** Ficha de 2026: até 100 pontos, com peso de 30% na Nacional. */
+  maxPoints: 100,
   weightPct: 30,
   judges: "2+",
   features: 4,

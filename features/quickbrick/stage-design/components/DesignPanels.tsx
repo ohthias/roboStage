@@ -24,6 +24,7 @@ import {
 import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { ColorField, NumField, Section, TextField } from "@/features/quickbrick/shared/components/stage/fields";
+import { OBR_STAGE_SIZES, officialStage } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { LightKind, MaterialKind, StageObject, StageSpec, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { LIBRARY_CATEGORIES, MATERIAL_LABEL, OBJECT_KIND_LABEL, OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { objectSize, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
@@ -383,7 +384,20 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
           <NumField label="Fita borda" unit="mm" value={spec.floor.borderTape} min={0} onFocus={checkpoint} onChange={(v) => live({ ...spec, floor: { ...spec.floor, borderTape: v } })} />
           <ColorField label="Cor da fita" value={spec.floor.borderColor} onFocus={checkpoint} onChange={(v) => live({ ...spec, floor: { ...spec.floor, borderColor: v } })} />
         </div>
-        <p className="text-[11px] opacity-60">Palco oficial OBR Artística: 2700 × 2700 mm com fita preta de 50 mm.</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs">Medida oficial:</span>
+          {OBR_STAGE_SIZES.map((s) => (
+            <ToolButton
+              key={s.etapa}
+              size="xs"
+              active={officialStage(spec.stage.width, spec.stage.depth)?.etapa === s.etapa}
+              title={s.etapa === "nacional" ? "5,0 × 4,0 m, do manual de 2025. Confirme no de 2026." : "2,70 × 2,70 m"}
+              onClick={() => commit({ ...spec, stage: { ...spec.stage, width: s.width, depth: s.depth }, floor: { ...spec.floor, borderTape: 50 } })}
+            >
+              {s.label}
+            </ToolButton>
+          ))}
+        </div>
         <label className="flex items-center gap-2 text-xs">
           <ToolCheckbox size="xs" checked={spec.trackVisible} onChange={(e) => commit({ ...spec, trackVisible: e.target.checked })} />
           Mostrar pista de seguidor de linha

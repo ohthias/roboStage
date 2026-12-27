@@ -10,7 +10,6 @@ import {
   Bot,
   BrainCircuit,
   Bug,
-  Clapperboard,
   Clock,
   Cuboid,
   FlaskConical,
@@ -23,7 +22,6 @@ import {
   MapPin,
   MessageSquare,
   Mountain,
-  NotepadText,
   Palette,
   Play,
   Radar,
@@ -31,7 +29,6 @@ import {
   ShieldAlert,
   Spline,
   Theater,
-  Timer,
   Trophy,
   UserPlus,
   type LucideIcon,
@@ -96,7 +93,7 @@ const modalities: {
     text: "Teatro, dança, mágica ou show em que robôs autônomos dividem o palco e interagem com a equipe.",
     who: "Equipes de até 4 estudantes, por nível escolar",
     tone: "accent",
-    tools: ["Mapa de palco", "Rubrica de avaliação", "Timers"],
+    tools: ["Central da Artística", "Criador de cenas", "Design de palcos"],
     isNew: true,
   },
   {
@@ -185,9 +182,9 @@ const resgateTools: ToolItem[] = [
   },
 ];
 
-/** Regras da Robótica Artística usadas pelo Mapa de palco (features/quickbrick/stage-map/lib/stage.ts). */
+/** Regras da Robótica Artística (features/leagues/obr/artistica/lib/rules.ts). */
 const stageFacts = [
-  { value: "2,70 m", label: "palco quadrado" },
+  { value: "2", label: "apresentações, vale a melhor" },
   { value: "1:30–5:00", label: "de apresentação" },
   { value: "7 min", label: "janela no palco" },
   { value: "4", label: "recursos a demonstrar" },
@@ -761,8 +758,8 @@ function ArtisticaSection() {
           </h2>
           <p className="mt-6 max-w-lg text-base leading-7 text-accent-content">
             Teatro, dança, mágica ou show: a equipe cria uma apresentação em que robôs autônomos contracenam com
-            ela. Planeje cada cena no palco, ensaie com o relógio e avalie a apresentação pelos critérios da
-            rubrica.
+            ela. Planeje cada cena no palco, ensaie com o relógio e avalie a apresentação com as fichas dos
+            juízes.
           </p>
           <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-tl-xl rounded-br-xl border border-accent-content/15 bg-accent-content/15 sm:grid-cols-4">
             {stageFacts.map(({ value, label }) => (
@@ -773,34 +770,13 @@ function ArtisticaSection() {
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[11px] text-accent-content">Regras de 2026 usadas pelo Mapa de palco.</p>
+          <p className="mt-2 text-[11px] text-accent-content">Regras de 2026 usadas em todas as ferramentas da Artística.</p>
 
           <ul className="mt-8 grid gap-3">
             {[
-              {
-                icon: Clapperboard,
-                title: "Mapa de palco",
-                text: "Cenas quadro a quadro, trajetórias dos robôs e modo ensaio em tela cheia.",
-                href: "/obr/quickbrick/mapa-de-palco",
-              },
-              {
-                icon: NotepadText,
-                title: "Rubrica de avaliação",
-                text: "Avalie a apresentação critério a critério, como a banca.",
-                href: "/obr/artistica/rubric",
-              },
-              {
-                icon: BrainCircuit,
-                title: "Recall da Artística",
-                text: "Flashcards com perguntas de entrevista sobre recursos, palco e processo.",
-                href: "/obr/recall?tema=robotica-artistica",
-              },
-              {
-                icon: Timer,
-                title: "Timer de palco",
-                text: "Cronometre a apresentação e a janela de montagem nos ensaios.",
-                href: "/obr/timers/artistica",
-              },
+              { icon: Theater, title: "Sou competidor", text: "O próximo passo, os ensaios e a nota estimada.", href: "/obr/artistica?papel=competidor" },
+              { icon: GraduationCap, title: "Sou técnico", text: "Avalie com a mesma ficha e compare com a equipe.", href: "/obr/artistica?papel=tecnico" },
+              { icon: ListCheck, title: "Sou organizador", text: "Equipes, cronograma, notas e classificação.", href: "/obr/artistica?papel=organizador" },
             ].map(({ icon: Icon, title, text, href }) => (
               <li key={href}>
                 <Link
@@ -819,6 +795,12 @@ function ArtisticaSection() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm text-accent-content">
+            Para criar a apresentação:{" "}
+            <Link className="font-bold underline underline-offset-4" href="/obr/quickbrick/mapa-de-palco">Criador de cenas</Link>
+            {" e "}
+            <Link className="font-bold underline underline-offset-4" href="/obr/quickbrick/design-de-palcos">Design de palcos</Link>.
+          </p>
         </Reveal>
 
         <Reveal delay={100} effect="pop" className="relative">

@@ -32,8 +32,26 @@ export const uid = (prefix = "") =>
     ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
     : Math.random().toString(36).slice(2, 14));
 
-/** palco oficial da OBR Robótica Artística: 2,70 × 2,70 m com fita preta de 5 cm */
+/** palco oficial da OBR Robótica Artística na Estadual 2026: 2,70 × 2,70 m com fita preta de 5 cm */
 export const OBR_STAGE = { width: 2700, depth: 2700, height: 2000, borderTape: 50 } as const;
+
+/** Medidas oficiais por etapa. A da Nacional vem do manual de 2025; confirme no de 2026. */
+export const OBR_STAGE_SIZES = [
+  { etapa: "estadual", label: "Estadual", width: 2700, depth: 2700 },
+  { etapa: "nacional", label: "Nacional", width: 5000, depth: 4000 },
+] as const;
+
+/** Etapa cujo palco oficial tem exatamente esta medida. */
+export const officialStage = (width: number, depth: number) => OBR_STAGE_SIZES.find((s) => s.width === width && s.depth === depth) ?? null;
+
+/** Palco vazio na medida pedida, com luzes e câmeras no lugar. */
+function sizedStage(name: string, width: number, depth: number, height: number): StageSpec {
+  const s = defaultStageSpec(name);
+  s.stage = { width, depth, height };
+  s.lights = defaultLights(width, depth);
+  s.cameras = defaultCameras(width, depth);
+  return s;
+}
 
 export const DEFAULT_LAYERS: StageLayer[] = [
   { id: "layer-base", name: "Estrutura", visible: true, locked: false },
@@ -125,10 +143,11 @@ export function objectFromTemplate(t: ObjectTemplate, at: Vec2, layerId?: string
 /* ------------------------------------------------------------------ */
 
 export const STAGE_PRESETS: { id: string; label: string; description: string; build: () => StageSpec }[] = [
-  { id: "obr-empty", label: "Palco OBR vazio", description: "2,70 × 2,70 m, fita preta de 5 cm, sem cenografia.", build: () => defaultStageSpec() },
+  { id: "obr-empty", label: "Palco da Estadual", description: "2,70 × 2,70 m, fita preta de 5 cm, sem cenografia.", build: () => defaultStageSpec() },
+  { id: "obr-nacional", label: "Palco da Nacional", description: "5,0 × 4,0 m, medida do manual de 2025. Confirme no de 2026.", build: () => sizedStage("Palco da Nacional", 5000, 4000, 2500) },
   {
     id: "obr-backdrop",
-    label: "Palco OBR com painéis de fundo",
+    label: "Palco da Estadual com painéis",
     description: "Três painéis de 90 cm ao fundo, áreas de entrada nas laterais e um pedestal.",
     build: () => {
       const s = defaultStageSpec("Palco com painéis de fundo");
@@ -161,13 +180,7 @@ export const STAGE_PRESETS: { id: string; label: string; description: string; bu
     id: "rehearsal",
     label: "Sala de ensaio 4 × 3 m",
     description: "Área retangular maior, para ensaiar fora do palco oficial.",
-    build: () => {
-      const s = defaultStageSpec("Sala de ensaio");
-      s.stage = { width: 4000, depth: 3000, height: 2500 };
-      s.lights = defaultLights(4000, 3000);
-      s.cameras = defaultCameras(4000, 3000);
-      return s;
-    },
+    build: () => sizedStage("Sala de ensaio", 4000, 3000, 2500),
   },
 ];
 

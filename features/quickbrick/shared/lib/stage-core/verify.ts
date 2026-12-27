@@ -3,6 +3,7 @@
  * objetos fora dos limites, elementos suspensos sem apoio, obstáculos em áreas
  * de circulação, pontas soltas de pista e posições iniciais bloqueadas.
  */
+import { officialStage } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { StageSpec, Vec2 } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { objectFootprint, outsideAmount, shapeCenter, shapeGap, trackCenterlines, trackLooseEnds } from "@/features/quickbrick/shared/lib/stage-core/geometry";
 import { isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
@@ -105,8 +106,8 @@ export function verifyStage(spec: StageSpec): StageCheck[] {
   const marksOut = spec.markings.filter((m) => m.points.some((p) => p.x < 0 || p.y < 0 || p.x > W || p.y > D));
   if (marksOut.length) out.push({ id: "marks-out", level: "warn", title: `${marksOut.length} marcação(ões) fora do palco`, detail: "Marcadores precisam ficar dentro dos limites.", ids: marksOut.map((m) => m.id), at: marksOut[0].points[0] });
 
-  if (W !== 2700 || D !== 2700)
-    out.push({ id: "size", level: "info", title: `Palco de ${W} × ${D} mm`, detail: "O palco oficial da OBR Artística tem 2700 × 2700 mm. Use outra medida para ensaios.", ids: [] });
+  if (!officialStage(W, D))
+    out.push({ id: "size", level: "info", title: `Palco de ${W} × ${D} mm`, detail: "O palco da OBR Artística tem 2700 × 2700 mm na Estadual e 5000 × 4000 mm na Nacional. Use outra medida para ensaios.", ids: [] });
 
   const rank: Record<CheckLevel, number> = { error: 0, warn: 1, info: 2 };
   return out.sort((a, b) => rank[a.level] - rank[b.level]);

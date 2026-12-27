@@ -8,7 +8,7 @@ export default function DesignDePalcosPage() {
     <div className="px-4 md:px-8">
       <HeaderTool
         NameTool="Design de palcos"
-        DescriptionTool="Monte o palco da OBR Robótica Artística em 2D e 3D: plataformas, paredes, painéis, rampas, cenografia, pistas de seguidor de linha (ou importadas do Criador de Arenas), marcações, áreas de entrada e saída, iluminação e posições iniciais. Tudo fica salvo neste navegador, sem conta, e o palco abre direto no Criador de cenas e apresentações."
+        DescriptionTool="Monte o palco da OBR Artística em 2D e 3D, nas medidas da Estadual ou da Nacional: cenário, marcações, pistas e luz. Fica salvo neste navegador e abre direto no Criador de cenas."
         IconTool={Building2}
       />
       <div className="mt-8 mb-16">

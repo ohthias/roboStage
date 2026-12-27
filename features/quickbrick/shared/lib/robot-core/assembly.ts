@@ -230,7 +230,7 @@ export const KITS: Record<KitId, { label: string; system: PartSystem; descriptio
   spike: {
     label: "LEGO SPIKE Prime",
     system: "lego",
-    description: "Hub com seis portas, motores angulares e vigas Technic.",
+    description: "Peças do conjunto 45678, que traz um sensor de cor: o segundo é à parte, como as rodas grandes.",
     plan: (g) =>
       g === "linha"
         ? { controller: "spike-hub", motor: "spike-motor-m", wheel: "lego-roda-56", wheels: 2, sensors: ["spike-cor", "spike-cor"], gripper: null }
@@ -308,7 +308,7 @@ export function assemble(plan: Plan): RobotPart[] {
   const [mw, ml, mh] = motor.size;
   const R = wheel.wheel!.diameter / 2;
   const W = wheel.wheel!.width;
-  const { shaft: s } = motor.motor!;
+  const { shaft: s, oneSided } = motor.motor!;
   const parts: RobotPart[] = [];
   const put = (ref: string, q: Partial<RobotPart>) => {
     parts.push(newPart(ref, q));
@@ -328,7 +328,7 @@ export function assemble(plan: Plan): RobotPart[] {
   for (const y of axles)
     for (const side of [-1, 1]) {
       const back = y < 0 && four;
-      put(plan.motor, { x: side * motorX, y: y - (back ? -1 : 1) * s.y, z: motorZ, yaw: back ? 180 : 0, name: `Motor ${side < 0 ? "esquerdo" : "direito"}${four ? (back ? " de trás" : " da frente") : ""}` });
+      put(plan.motor, { x: side * motorX, y: y - (back ? -1 : 1) * s.y, z: motorZ, yaw: back ? 180 : 0, roll: oneSided && side < 0 !== back ? 180 : 0, name: `Motor ${side < 0 ? "esquerdo" : "direito"}${four ? (back ? " de trás" : " da frente") : ""}` });
       put(plan.wheel, { x: side * wheelX, y, z: 0 });
       if (lego) put("lego-eixo-5", { x: side * (motorX + mw / 2), y, z: R - 2.4, yaw: 90 });
     }
@@ -375,8 +375,12 @@ export function assemble(plan: Plan): RobotPart[] {
   const hang = (d: PartDef, x: number, at: number) => {
     const z = low(d);
     put(d.id, { x, y: at, z });
-    if (lego) put("lego-viga-5", { x, y: front + 4, z: Math.max(z + d.size[2], deckZ - 16) });
-    else column(x, at, z + d.size[2], deckZ);
+    if (lego) {
+      put("lego-viga-5", { x, y: front + 4, z: z + d.size[2] });
+      // vigas em pé, encostadas no quadro, quando ele fica mais alto que o sensor
+      let foot = z + d.size[2] + MODULE;
+      for (const n of [9, 7, 5, 3, 2]) for (; foot + n * MODULE <= deckZ + MODULE; foot += n * MODULE) put(`lego-viga-${n}`, { x, y: front + 4, z: foot, pitch: 90 });
+    } else column(x, at, z + d.size[2], deckZ);
   };
   for (const d of bars) {
     hang(d, 0, lego ? y + d.size[1] / 2 : y - d.size[1] / 2);
@@ -407,10 +411,11 @@ export function assemble(plan: Plan): RobotPart[] {
   defs.filter((d) => d.sensor!.kinds.includes("touch")).forEach((d, i) => put(d.id, { x: (i ? 1 : 0) * (d.size[0] + 4), y: -front - d.size[1] / 2, z: deckZ, yaw: 180, name: "Toque traseiro" }));
 
   /* o que sobrou fica sobre a eletrônica, em fila */
-  let x = -deckW / 2;
-  for (const id of plan.extras ?? []) {
-    const d = partDef(id)!;
-    const spot = newPart(id, { x: x + d.size[0] / 2, y: -front + d.size[1] / 2 });
+  const rest = (plan.extras ?? []).map((id) => partDef(id)!);
+  // no LEGO o hub toma o quadro: centrados em cima dele, para não ficarem pendurados
+  let x = lego ? -(rest.reduce((n, d) => n + d.size[0] + 4, -4) / 2) : -deckW / 2;
+  for (const d of rest) {
+    const spot = newPart(d.id, { x: x + d.size[0] / 2, y: -front + d.size[1] / 2 });
     parts.push(dropPart(parts, spot));
     x += d.size[0] + 4;
   }

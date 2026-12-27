@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { ArrowDownToLine, Copy, FlipHorizontal2, Plus, RotateCw, Search, Trash2, Wand2 } from "lucide-react";
 import { Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@robostage/stageui";
@@ -7,6 +8,7 @@ import { ToolSelectBox } from "@/components/kit";
 import { ColorField, NumField, TextField } from "@/features/quickbrick/shared/components/stage/fields";
 import { assemble, dropPart, KITS, newPart, planFrom, withParts, type Goal, type KitId } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { GROUP_LABEL, GROUPS, PARTS, partDef, SYSTEM_LABEL, type PartDef, type PartGroup, type PartSystem } from "@/features/quickbrick/shared/lib/robot-core/catalog";
+import { COLOR_NAME } from "@/features/quickbrick/shared/lib/robot-core/lego-parts";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { LIMITS, MAX_PARTS } from "@/features/quickbrick/shared/lib/robot-core/spec";
 
@@ -24,8 +26,14 @@ function facts(d: PartDef): string {
   if (d.driver) out.push(`${d.driver.channels} canais`);
   if (d.battery && !d.controller) out.push(`${num(d.battery.volts)} V`);
   if (!out.length) out.push(d.size.map(num).join(" × ") + " mm");
+  if (d.design && d.group === "technic") out.push(`nº ${d.design}`);
   return `${out.join(", ")}, ${num(d.mass)} g`;
 }
+
+const Thumb = ({ id }: { id: string }) => <Image src={`/models/pecas/${id}.webp`} alt="" width={40} height={40} unoptimized className="size-10 shrink-0 rounded bg-white object-contain p-0.5" />;
+
+/** `kit`: só o que vem no conjunto SPIKE Prime */
+type Source = PartSystem | "all" | "kit";
 
 export function PartsPanel({
   robot,
@@ -48,7 +56,7 @@ export function PartsPanel({
   onArrange: () => void;
 }) {
   const [group, setGroup] = useState<PartGroup>("controlador");
-  const [system, setSystem] = useState<PartSystem | "all">("all");
+  const [system, setSystem] = useState<Source>("all");
   const [query, setQuery] = useState("");
   const { parts } = robot;
   const full = parts.length >= MAX_PARTS;
@@ -56,8 +64,15 @@ export function PartsPanel({
 
   const found = useMemo(() => {
     const q = plain(query.trim());
-    return PARTS.filter((d) => (q ? plain(`${d.name} ${d.note ?? ""}`).includes(q) : d.group === group) && (system === "all" || d.system === system || d.system === "geral"));
+    const from = (d: PartDef) => (system === "kit" ? !!d.kit : system === "all" || d.system === system || d.system === "geral");
+    return PARTS.filter((d) => (q ? plain(`${d.name} ${d.design ?? ""} ${d.note ?? ""}`).includes(q) : d.group === group) && from(d));
   }, [query, group, system]);
+
+  const used = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of parts) n.set(p.ref, (n.get(p.ref) ?? 0) + 1);
+    return n;
+  }, [parts]);
 
   const set = (list: RobotPart[]) => commit(withParts(robot, list));
   function add(d: PartDef) {
@@ -87,7 +102,7 @@ export function PartsPanel({
 
       <section className="flex flex-col gap-2">
         <h2 className="text-xs font-bold">Adicionar peça</h2>
-        <ToolInput icon={<Search />} aria-label="Buscar peça" placeholder="Buscar: hub, ultrassom, viga…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <ToolInput icon={<Search />} aria-label="Buscar peça" placeholder="Buscar: hub, ultrassom, 32524…" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="grid grid-cols-2 gap-2">
           <ToolSelectBox className="h-8 w-full text-xs" aria-label="Tipo de peça" value={group} disabled={!!query.trim()} onChange={(e) => setGroup(e.target.value as PartGroup)}>
             {GROUPS.map((g) => (
@@ -96,13 +111,14 @@ export function PartsPanel({
               </option>
             ))}
           </ToolSelectBox>
-          <ToolSelectBox className="h-8 w-full text-xs" aria-label="Sistema" value={system} onChange={(e) => setSystem(e.target.value as PartSystem | "all")}>
+          <ToolSelectBox className="h-8 w-full text-xs" aria-label="Sistema" value={system} onChange={(e) => setSystem(e.target.value as Source)}>
             <option value="all">Todos os sistemas</option>
             <option value="lego">{SYSTEM_LABEL.lego}</option>
+            <option value="kit">SPIKE Prime 45678</option>
             <option value="arduino">{SYSTEM_LABEL.arduino}</option>
           </ToolSelectBox>
         </div>
-        <ul className="max-h-72 overflow-auto rounded-md border border-base-300" aria-label="Peças do catálogo">
+        <ul className="max-h-96 overflow-auto rounded-md border border-base-300" aria-label="Peças do catálogo">
           {found.map((d) => (
             <li key={d.id} className="border-b border-base-300/70 last:border-0">
               <button
@@ -112,10 +128,11 @@ export function PartsPanel({
                 className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-base-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
                 onClick={() => add(d)}
               >
-                <span className="size-3 shrink-0 rounded-sm border border-base-content/20" style={{ background: d.color }} />
+                <Thumb id={d.id} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold">{d.name}</span>
                   <span className="block truncate text-[11px] text-base-content/60">{facts(d)}</span>
+                  {system === "kit" && <span className={`block text-[11px] ${(used.get(d.id) ?? 0) > d.kit! ? "font-semibold text-error" : "text-base-content/60"}`}>{`${used.get(d.id) ?? 0} de ${d.kit} usadas`}</span>}
                 </span>
                 <Plus className="size-3.5 shrink-0 text-base-content/50" />
               </button>
@@ -128,7 +145,7 @@ export function PartsPanel({
 
       <PartList parts={parts} selected={selected} onSelect={onSelect} />
       <p className="text-[11px] leading-relaxed text-base-content/55">
-        Medidas das fichas dos fabricantes. As de LEGO e as de peças vendidas por várias marcas são aproximadas: confira a sua. LEGO®, SPIKE™ e MINDSTORMS® são marcas do LEGO Group, que não patrocina nem apoia este site.
+        Medidas das fichas dos fabricantes; as de peças vendidas por várias marcas são aproximadas, então confira a sua. Formas das peças LEGO: biblioteca LDraw.org, CC BY 2.0. LEGO®, SPIKE™ e MINDSTORMS® são marcas do LEGO Group, que não patrocina nem apoia este site.
       </p>
     </>
   );
@@ -191,12 +208,15 @@ function PartEditor({
   const turn = (k: "yaw" | "pitch" | "roll") => set(swap({ [k]: (part[k] + 90) % 360 }));
   return (
     <section className="flex flex-col gap-2 rounded-md border border-primary/40 bg-primary/5 p-2">
-      <div>
-        <h2 className="text-xs font-bold">{part.name || d.name}</h2>
-        <p className="text-[11px] leading-relaxed text-base-content/65">
-          {facts(d)}
-          {d.note ? `. ${d.note}` : ""}
-        </p>
+      <div className="flex gap-2">
+        <Thumb id={d.id} />
+        <div className="min-w-0">
+          <h2 className="text-xs font-bold">{part.name || d.name}</h2>
+          <p className="text-[11px] leading-relaxed text-base-content/65">
+            {facts(d)}
+            {d.note ? `. ${d.note}` : ""}
+          </p>
+        </div>
       </div>
       <TextField label="Nome" value={part.name} placeholder={d.name} onFocus={checkpoint} onChange={(name) => patch({ name: name.slice(0, 60) })} />
       <div className="grid grid-cols-3 gap-2">
@@ -206,6 +226,22 @@ function PartEditor({
         <NumField label="Giro" unit="°" min={0} max={359} step={15} value={part.yaw} onFocus={checkpoint} onChange={(yaw) => patch({ yaw })} />
         <ColorField label="Cor" value={part.color ?? d.color} onFocus={checkpoint} onChange={(color) => patch({ color })} />
       </div>
+      {d.colors && d.colors.length > 1 && (
+        <div className="flex items-center gap-1.5" role="group" aria-label="Cores desta peça">
+          {d.colors.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={`Cor: ${COLOR_NAME[c]}`}
+              title={COLOR_NAME[c]}
+              aria-pressed={(part.color ?? d.color) === c}
+              className="size-6 rounded-full border border-base-content/25 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-1 focus-visible:outline-2 focus-visible:outline-primary"
+              style={{ background: c }}
+              onClick={() => set(swap({ color: c === d.color ? null : c }))}
+            />
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1">
         <ToolButton size="xs" icon={<RotateCw />} onClick={() => turn("yaw")}>
           Girar

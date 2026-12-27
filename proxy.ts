@@ -100,7 +100,7 @@ export default clerkMiddleware(async (auth, req) => {
 export const config = {
   matcher: [
     // Ignora internos do Next.js e arquivos estáticos (por extensão).
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|mp3|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|mp3|csv|docx?|xlsx?|zip|gz|webmanifest)).*)",
     // Sempre roda para rotas de API.
     "/(api|trpc)(.*)",
   ],

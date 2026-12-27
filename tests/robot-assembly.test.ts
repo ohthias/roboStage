@@ -1,8 +1,14 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { assemble, driveTrain, dropPart, KITS, newPart, partBox, placeParts, planFrom, turnPoint, verifyParts, withParts, type Goal, type KitId } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { PARTS, partDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import { rampSpeed } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { defaultRobot, MAX_PARTS, sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
+import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
+import { readMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
+import { sheetParts } from "@/features/quickbrick/shared/lib/stage3d/solids";
 import { verifyForRescue, verifyRobot } from "@/features/quickbrick/shared/lib/robot-core/verify";
 
 const build = (k: KitId, g: Goal) => withParts(defaultRobot(), assemble(KITS[k].plan(g)));
@@ -23,10 +29,45 @@ describe("catálogo", () => {
   });
 });
 
+describe("desenho das peças", () => {
+  const folder = "public/models/pecas";
+  const size = (list: THREE.BufferGeometry[]) => {
+    const box = new THREE.Box3();
+    for (const g of list) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute));
+    const s = box.getSize(new THREE.Vector3()).multiplyScalar(1000);
+    return [s.x, s.z, s.y];
+  };
+  it("toda peça tem miniatura, e não sobra arquivo de peça que saiu", () => {
+    const known = new Set(PARTS.flatMap((p) => [`${p.id}.webp`, ...(p.design ? [`${p.id}.bin.gz`] : [])]));
+    expect(readdirSync(folder).filter((f) => !known.has(f))).toEqual([]);
+    for (const p of PARTS) expect(existsSync(`${folder}/${p.id}.webp`), p.id).toBe(true);
+  });
+  it.each(PARTS.filter((p) => p.design).map((p) => [p.id, p] as const))("%s: a malha LEGO tem o tamanho do catálogo", (id, def) => {
+    const raw = gunzipSync(readFileSync(`${folder}/${id}.bin.gz`));
+    const { parts } = readMesh(new Uint8Array(raw).buffer);
+    for (const { geometry: g } of parts) {
+      const last = g.attributes.position.count;
+      expect(Array.from(g.index!.array).every((i) => i < last)).toBe(true);
+    }
+    size(parts.map((p) => p.geometry)).forEach((v, i) => expect(Math.abs(v - def.size[i]), `${id} eixo ${i}: ${v}`).toBeLessThan(2.2));
+  });
+  it.each(PARTS.filter((p) => SHEETS[p.id]).map((p) => [p.id, p] as const))("%s: a ficha cabe na peça, fora conectores e fios", (id, def) => {
+    const parts = sheetParts(id, SHEETS[id].pose === "stand" ? def.size[1] : def.size[2]);
+    expect(parts.length).toBeGreaterThan(0);
+    size(parts.map((p) => p.geometry)).forEach((v, i) => {
+      expect(v, `${id} eixo ${i}`).toBeGreaterThan(def.size[i] * 0.7);
+      expect(v, `${id} eixo ${i}`).toBeLessThan(def.size[i] + 26);
+    });
+  });
+  it("toda peça de Arduino tem ficha detalhada, menos rodas e garras", () => {
+    expect(PARTS.filter((p) => p.system === "arduino" && !SHEETS[p.id] && !p.wheel && !p.gripper).map((p) => p.id)).toEqual([]);
+  });
+});
+
 describe("montagem automática", () => {
   it.each(every)("%s, %s: sem erro de ligação, com rodas acopladas e dentro das medidas do Resgate", (k, g) => {
     const r = build(k, g);
-    expect(verifyParts(r.parts).filter((c) => c.level === "error")).toEqual([]);
+    expect(verifyParts(r.parts).filter((c) => c.id !== "i2c")).toEqual([]);
     expect(verifyRobot(r)).toEqual([]);
     expect(verifyForRescue(r).filter((c) => c.level !== "ok")).toEqual([]);
     const wheels = r.parts.filter((p) => partDef(p.ref)!.wheel).length;
@@ -34,6 +75,11 @@ describe("montagem automática", () => {
     expect(rampSpeed(r)).toBeGreaterThan(0.3);
     expect(r.sensors.some((s) => s.kind === "line")).toBe(true);
     if (g === "resgate") expect(r.gripper).not.toBeNull();
+  });
+  it("o SPIKE de linha sai do conjunto 45678, menos o segundo sensor de cor", () => {
+    const used = new Map<string, number>();
+    for (const p of build("spike", "linha").parts) used.set(p.ref, (used.get(p.ref) ?? 0) + 1);
+    expect([...used].filter(([ref, n]) => n > (partDef(ref)!.kit ?? 0)).map(([ref]) => ref)).toEqual(["spike-cor"]);
   });
   it("organiza as peças que a pessoa escolheu e avisa quando falta o essencial", () => {
     const loose = ["spike-hub", "spike-motor-m", "spike-motor-m", "lego-roda-56", "lego-roda-56", "spike-cor"].map((ref) => newPart(ref));

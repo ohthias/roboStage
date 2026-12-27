@@ -1,14 +1,18 @@
 /**
- * Peças do catálogo em 3D. Cada desenho é esquemático e cabe na caixa da peça
- * (`PartDef.size`); a posição e os giros vêm da montagem. Eixos do modelo iguais
- * aos do robô em 3D: frente = +Z, direita do robô = −X, cima = +Y.
+ * Peças do catálogo em 3D. LEGO usa as malhas de `part-meshes.ts`; a eletrônica,
+ * as fichas de `electronics.ts`; o resto, e o LEGO cuja malha ainda não chegou, um
+ * desenho esquemático do tamanho da peça (`PartDef.size`). A posição e os giros vêm
+ * da montagem. Eixos do modelo: frente = +Z, direita do robô = −X, cima = +Y.
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { placeParts, turnPoint, type Placed } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { MODULE, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
+import { partMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
 import { geo, mat, mesh, MM, unitBox, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
+import { sheetParts, sheetSilk } from "@/features/quickbrick/shared/lib/stage3d/solids";
 
 type Finish = Parameters<typeof mat>[1];
 /** cor da peça, ou o destaque quando ela está selecionada */
@@ -133,115 +137,35 @@ const wheel =
     rig.wheels.push(spin);
   };
 
-const board: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  const base = -h / 2;
-  g.add(box(paint(d.color), w, 1.8, l, 0, base + 0.9));
-  const rest = h - 1.8;
-  const top = (hh: number) => base + 1.8 + hh / 2;
-  g.add(box(mat(DARK, "plastic"), w * 0.3, Math.min(rest, 3), l * 0.26, 0, top(Math.min(rest, 3)), 0));
-  if (rest < 3) return;
-  // fileiras de pinos dos dois lados
-  const pins = Math.min(rest, 8);
-  for (const s of [-1, 1]) g.add(box(mat("#1f2937", "plastic"), 2.6, pins, l * 0.72, s * (w / 2 - 2.5), top(pins), -l * 0.06));
-  if (d.driver) {
-    g.add(box(mat("#1f2937", "metal"), w * 0.6, rest, l * 0.2, 0, top(rest), l * 0.12));
-    for (const s of [-1, 1]) g.add(box(mat("#2563eb", "plastic"), w * 0.2, rest * 0.4, l * 0.2, s * w * 0.28, top(rest * 0.4), -l * 0.36));
-  } else if (d.controller) {
-    g.add(box(mat(METAL, "metal"), w * 0.24, Math.min(rest, 11), l * 0.2, w * 0.2, top(Math.min(rest, 11)), l * 0.4));
+/** eletrônica e motores: a ficha de `electronics.ts` */
+const sheet: Draw = (g, d, paint) => {
+  const height = SHEETS[d.id].pose === "stand" ? d.size[1] : d.size[2];
+  for (const p of sheetParts(d.id, height)) g.add(whole(p.geometry, paint(p.color, p.finish)));
+  const print = sheetSilk(d.id, height);
+  if (print) g.add(print);
+};
+
+/** peça LEGO com malha própria; `false` enquanto ela não chega */
+function legoMesh(g: THREE.Group, d: PartDef, paint: Paint, rig: RigParts) {
+  const found = partMesh(d.id);
+  if (!found) return false;
+  const m = new THREE.Group();
+  for (const p of found.parts) m.add(whole(p.geometry, paint(p.color ?? d.color)));
+  if (d.wheel) {
+    m.userData.radiusMm = d.wheel.diameter / 2;
+    rig.wheels.push(m);
+  } else m.position.y = ((found.height - d.size[2]) / 2) * MM; // a base encosta; os pinos passam para cima
+  g.add(m);
+  if (d.id === "spike-hub") {
+    // matriz de luz 5 × 5, que na malha fica escondida atrás da tampa
+    const lit = mat("#ffc94d", "emissive");
+    for (const x of range(5)) for (const z of range(5)) if (Math.abs(x - 2) + Math.abs(z - 2) <= 2) g.add(box(lit, 5, 0.3, 5, (x - 2) * 7.6, d.size[2] / 2 + 0.1, 5 + (z - 2) * 7.6));
   }
-};
+  return true;
+}
 
-const hub: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  g.add(box(paint("#f1f5f9"), w, h * 0.7, l, 0, -h * 0.15), box(paint(d.color), w * 0.98, h * 0.3, l * 0.98, 0, h * 0.35));
-  const face = h / 2 + 0.3;
-  if (d.bus === "ev3") {
-    g.add(box(mat("#94a3b8", "plastic"), w * 0.74, 1, l * 0.36, 0, face, l * 0.2), box(mat("#334155", "plastic"), w * 0.4, 2, l * 0.26, 0, face, -l * 0.2));
-  } else {
-    g.add(box(mat(DARK, "plastic"), w * 0.62, 1, w * 0.62, 0, face, l * 0.12));
-    for (const x of range(5)) for (const z of range(5)) if ((x + z) % 2 === 0) g.add(box(mat("#f8fafc", "emissive"), 3.6, 0.8, 3.6, (x - 2) * 5.8, face + 0.5, l * 0.12 + (z - 2) * 5.8));
-    g.add(rod(mat("#f8fafc", "plastic"), "y", 11, 2, 0, face, -l * 0.32));
-  }
-  // portas dos dois lados
-  for (const s of [-1, 1]) for (const i of [-1, 0, 1]) g.add(box(mat(DARK, "plastic"), 1.2, h * 0.3, l * 0.16, (s * w) / 2, -h * 0.12, i * l * 0.28));
-};
-
-const motor: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  const { y, z } = d.motor!.shaft;
-  const up = z - h / 2;
-  g.add(box(paint(d.color), w * 0.82, h * 0.86, l * 0.62, 0, 0, -l * 0.17));
-  g.add(rod(paint("#94a3b8"), "x", Math.min(h, l * 0.4) * 0.92, w * 0.9, 0, up * 0.6, y));
-  g.add(rod(paint("#1d4ed8"), "x", 22, w, 0, up, y), rod(mat(DARK, "plastic"), "x", 6, w * 1.04, 0, up, y, 8));
-};
-
-const gearmotor: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  const { y, z } = d.motor!.shaft;
-  if (w > l) {
-    // motorredutor cilíndrico: o eixo sai pela ponta
-    g.add(rod(paint("#94a3b8", "metal"), "x", h * 0.94, w * 0.6, -w * 0.2), rod(paint(d.color, "metal"), "x", h, w * 0.4, w * 0.3));
-    g.add(rod(mat(METAL, "metal"), "x", 4, w * 1.16, 0, z - h / 2));
-    return;
-  }
-  g.add(box(paint(d.color), w, h, l * 0.62, 0, 0, l * 0.19), rod(paint(METAL, "metal"), "z", h * 0.86, l * 0.38, 0, 0, -l * 0.31));
-  g.add(rod(mat("#f8fafc", "plastic"), "x", 5.4, w * 1.7, 0, z - h / 2, y));
-};
-
-const eyes: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  g.add(box(paint(d.color), w, h * 0.92, l, 0, h * 0.04));
-  const under = -h / 2 + 0.6;
-  g.add(rod(mat(DARK, "plastic"), "y", Math.min(w, l) * 0.76, 1.2, 0, under));
-  ["#ef4444", "#22c55e", "#3b82f6"].forEach((c, i) => {
-    const a = (i / 3) * Math.PI * 2;
-    g.add(rod(mat(c, "emissive"), "y", 3, 1.6, Math.cos(a) * 5, under - 0.2, Math.sin(a) * 5, 10));
-  });
-};
-
-const irBar: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  g.add(box(paint(d.color), w, 1.8, l, 0, h / 2 - 0.9));
-  for (const x of d.sensor!.offsets ?? [0]) {
-    const z = d.sensor!.offsets ? 0 : l * 0.36;
-    g.add(box(mat(DARK, "plastic"), 5.6, h - 1.8, 5, -x, -0.9, z), rod(mat("#fb7185", "emissive"), "y", 2, 0.8, -x + 1.4, -h / 2 + 0.2, z, 8));
-  }
-};
-
-const sonar: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  const lego = d.system === "lego";
-  g.add(box(paint(d.color), w, h, lego ? l * 0.7 : 2, 0, 0, lego ? -l * 0.15 : -l / 2 + 1));
-  const r = Math.min(h * 0.82, w * 0.4);
-  for (const s of [-1, 1]) g.add(rod(paint(lego ? "#1f2937" : METAL, lego ? "plastic" : "metal"), "z", r, l * (lego ? 0.3 : 0.86), s * w * 0.27, 0, lego ? l * 0.35 : l * 0.06), rod(mat("#0f172a", "matte"), "z", r * 0.72, 1, s * w * 0.27, 0, l / 2));
-};
-
-const emitter: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  g.add(box(paint(d.color), w, h, l * 0.8, 0, 0, -l * 0.1));
-  for (const s of [-1, 1]) g.add(rod(mat("#0f172a", "plastic"), "z", Math.min(h * 0.5, w * 0.3), l * 0.2, s * w * 0.22, 0, l * 0.4));
-};
-
-const button: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  g.add(box(paint(d.color), w, h, l * 0.78, 0, 0, -l * 0.11), rod(paint("#ef4444"), "z", Math.min(w, h) * 0.55, l * 0.24, 0, 0, l * 0.38));
-};
-
-const servo: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  g.add(box(paint(d.color), w * 0.96, h * 0.82, l * 0.74, 0, -h * 0.09), box(paint(d.color), w * 0.96, 2, l, 0, h * 0.18), rod(mat("#f8fafc", "plastic"), "y", w * 0.5, h * 0.2, 0, h * 0.4, l * 0.16));
-};
-
-const battery: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  if (d.id === "lipo-3s") g.add(box(paint(d.color), w, h, l), box(mat("#f8fafc", "plastic"), w * 0.7, 0.6, l * 0.5, 0, h / 2));
-  else {
-    const n = d.id === "pilhas-aa" ? 4 : 2;
-    g.add(box(paint(DARK), w, h * 0.45, l, 0, -h * 0.27));
-    range(n).forEach((i) => g.add(rod(paint(n === 4 ? "#b45309" : "#0e7490"), "z", Math.min(h, w / n) * 0.9, l * 0.9, (i - (n - 1) / 2) * (w / n), h * 0.02)));
-  }
-};
+/** caixa simples no lugar da peça LEGO cuja malha não veio */
+const block: Draw = (g, d, paint) => g.add(box(paint(d.color), ...([d.size[0], d.size[2], d.size[1]] as const)));
 
 const plate: Draw = (g, d, paint) => {
   const [w, l, h] = d.size;
@@ -283,11 +207,7 @@ const holes =
     g.add(whole(technic(d.id, cols, rows, cells, d.size[2] - 0.4), paint(d.color)));
   };
 
-const DRAW: Record<PartDef["look"], Draw> = {
-  board,
-  hub,
-  motor,
-  gearmotor,
+const DRAW: Partial<Record<PartDef["look"], Draw>> = {
   wheel: wheel(false),
   omni: wheel(true),
   caster: (g, d, paint) => {
@@ -322,16 +242,9 @@ const DRAW: Record<PartDef["look"], Draw> = {
       rig.wheels.push(spin);
     }
   },
-  "eye-down": eyes,
-  "ir-bar": irBar,
-  sonar,
-  emitter,
-  switch: button,
-  servo,
   // garra e pá são desenhadas com movimento por `buildGripper`
   claw: () => {},
   scoop: () => {},
-  battery,
   plate,
   standoff: (g, d, paint) => g.add(rod(paint(d.color, d.group === "estrutura" ? "metal" : "plastic"), "y", d.size[0], d.size[2], 0, 0, 0, d.group === "estrutura" ? 6 : 16)),
   beam: holes(() => true),
@@ -353,11 +266,6 @@ const DRAW: Record<PartDef["look"], Draw> = {
   },
   gear: (g, d, paint) => g.add(whole(gear(Math.round(d.size[1] - 2), d.size[0] * 0.5), paint(d.color))),
   brick,
-  display: (g, d, paint) => {
-    const [w, l, h] = d.size;
-    g.add(box(paint("#1d4ed8"), w, h * 0.5, l, 0, -h * 0.25), box(paint(DARK), w * 0.92, h * 0.5, l * 0.62, 0, h * 0.25), box(mat("#38bdf8", "emissive"), w * 0.7, 0.4, l * 0.12, 0, h / 2, l * 0.1));
-  },
-  light: (g, d, paint) => g.add(rod(paint(d.color, "emissive"), "y", d.size[0], d.size[2])),
 };
 
 /** leva a peça à posição e ao giro dela no robô */
@@ -380,7 +288,7 @@ export function buildParts(body: THREE.Group, r: RobotSpec, rig: RigParts, detai
       return mat(p.part.color && color === p.def.color ? p.part.color : color, kind);
     };
     const g = new THREE.Group();
-    DRAW[p.def.look](g, p.def, paint, rig);
+    if (!(p.def.design && legoMesh(g, p.def, paint, rig))) (SHEETS[p.def.id] ? sheet : (DRAW[p.def.look] ?? block))(g, p.def, paint, rig);
     placeGroup(g, p);
     if (detail.pickParts) {
       g.userData.pickId = `part:${p.part.id}`;

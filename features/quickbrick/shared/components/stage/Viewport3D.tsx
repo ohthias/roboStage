@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Box, Camera, Expand, Eye, Focus, Grid3x3, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt";
@@ -89,13 +89,19 @@ export default function Viewport3D(props: Props) {
     engineRef.current = e;
     e.setView(initialView);
     cbRef.current.onEngine?.(e);
-    return () => {
-      cbRef.current.onEngine?.(null);
-      e.dispose();
-      engineRef.current = null;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // encerra com o canvas ainda na página: depois disso o OrbitControls não acha o
+  // `document` para tirar o ouvinte de teclado, e a tela fechada fica na memória
+  useLayoutEffect(
+    () => () => {
+      if (!engineRef.current) return;
+      cbRef.current.onEngine?.(null);
+      engineRef.current.dispose();
+      engineRef.current = null;
+    },
+    [],
+  );
 
   // modelos importados
   const assetsKey = spec.assets.map((a) => a.id + a.blobKey + a.unitScale).join("|");

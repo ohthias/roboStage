@@ -14,12 +14,25 @@ export const MM = 0.001;
 /*                       caches de geometria/material                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * O three guarda, em cada geometria, material e textura, um aviso para cada tela
+ * que os usou. Como os caches vivem mais que as telas, quem fecha uma chama
+ * `releaseShared`: a memória de vídeo e a tela antiga são soltas, e o que ainda
+ * estiver em uso volta sozinho no próximo quadro.
+ */
+const shared = new Set<{ dispose(): void }>();
+export function keep<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(o: T): T {
+  o.userData.shared = true;
+  shared.add(o);
+  return o;
+}
+export const releaseShared = () => shared.forEach((o) => o.dispose());
+
 const geoCache = new Map<string, THREE.BufferGeometry>();
 export function geo<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
   let g = geoCache.get(key) as T | undefined;
   if (!g) {
-    g = make();
-    g.userData.shared = true;
+    g = keep(make());
     geoCache.set(key, g);
   }
   return g;
@@ -68,7 +81,7 @@ function proceduralTexture(kind: TextureKind): THREE.Texture | null {
       g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
     }
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = keep(new THREE.CanvasTexture(c));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   texCache.set(kind, t);
@@ -94,14 +107,14 @@ export function mat(color: string, kind: MaterialKind = "matte", texture: Textur
       params.emissive = new THREE.Color(color);
       params.emissiveIntensity = 0.9;
     }
-    m = new THREE.MeshStandardMaterial(params);
-    m.userData.shared = true;
+    m = keep(new THREE.MeshStandardMaterial(params));
     matCache.set(k, m);
     if (matCache.size > MAX_MATERIALS) {
       const [oldest, old] = matCache.entries().next().value!;
       matCache.delete(oldest);
       // pode estar em uso: quem ainda o tem passa a descartá-lo junto com a peça
       old.userData.shared = false;
+      shared.delete(old);
     }
   }
   return m;

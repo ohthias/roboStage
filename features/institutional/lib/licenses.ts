@@ -280,6 +280,10 @@ export const VISUAL_DESCRIPTIONS: { match: RegExp; text: string }[] = [
     text: "Ilustrações usadas na interface e nos materiais do RoboStage, conforme a licença e os Termos de Uso da Storyset / Freepik. Usar as ilustrações não transfere a propriedade delas ao RoboStage.",
   },
   {
+    match: /LDraw/i,
+    text: "Formas das peças LEGO no Criador de Robôs, derivadas da biblioteca de peças da LDraw.org (CC BY 2.0), convertidas para milímetros e compactadas pelo RoboStage. LEGO® é marca do LEGO Group, que não patrocina nem apoia este site.",
+  },
+  {
     match: /Magnific/i,
     text: "Ferramenta de terceiros usada para gerar, aprimorar e processar algumas ilustrações. O uso do Magnific não transfere, por si só, a propriedade de todo resultado: os direitos de cada recurso dependem dos termos do Magnific, do material de origem e de direitos de terceiros.",
   },

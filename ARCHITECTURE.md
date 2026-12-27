@@ -81,6 +81,9 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 |---|---|
 | `features/quickbrick/shared/lib/robot-core/` | contrato `RobotSpec` (mm, versionado), validação, medidas, modelos prontos, conferência e biblioteca do navegador |
 | `shared/lib/stage3d/robot.ts` | o robô em 3D, no mesmo motor dos palcos |
+| `robot-core/catalog.ts` e `lego-parts.ts` | catálogo de peças reais: medida, peso, ligação, e o que vem no conjunto SPIKE Prime 45678 |
+| `robot-core/assembly.ts` | robô montado com peças: posição, montagem automática, conferência das ligações; `deriveRobot` tira das peças as medidas do `RobotSpec` |
+| `shared/lib/stage3d/parts.ts` | desenha as peças: malha LEGO (`part-meshes.ts`), ficha da eletrônica (`electronics.ts` + `solids.ts`) ou desenho simples |
 | `shared/components/stage/RobotArt.tsx` e `RobotPicker.tsx` | o robô visto de cima e a escolha de robô para qualquer ferramenta |
 | `arena-builder/lib/arena-stage.ts` | arena do Resgate → `StageSpec`, para abrir no 3D |
 
@@ -90,6 +93,8 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 
 - No robô, x é a direita e y é a frente; `toWorld()` leva para o palco ou a arena. Não refaça essa conta.
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
+- Peça nova: linha no catálogo, desenho (ficha em `electronics.ts`, ou entrada em `scripts/lego-parts.json` e `python3 scripts/lego-meshes.py <id>`) e miniatura (`scripts/part-thumbs.mjs <id>`). O teste `robot-assembly` cobra os três. Não renomeie ids: robôs salvos usam.
+- Geometria, material ou textura que fica em cache passa por `keep()` (`procedural.ts`), para a tela fechada soltar a memória.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
 
 ## Tipos de conta e o que cada um usa
@@ -124,13 +129,14 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 | Onde | O quê |
 |---|---|
 | `lib/lang/` | a API do robô (`api.ts`), o compilador do C++ reduzido, a máquina que executa e os blocos → C++ |
-| `lib/sim/` | pista e obstáculos (`world`), robô e sensores (`robot`), falhas e pontos (`referee`), rodada (`runner`) |
+| `lib/sim/` | pista e obstáculos (`world`), robô, sensores e queda (`robot`), falhas com regra e página (`failures`), árbitro e pontos (`referee`), rodada (`runner`) |
 | `lib/sim/sim.worker.ts` + `hooks/useSimulation.ts` | a rodada num Web Worker; a tela lê uma loja, sem redesenhar a página a cada quadro |
 | `lib/examples.ts` | as três arenas de treino e seus programas |
 
 - Blocos e C++ usam o **mesmo** caminho: os blocos viram C++ e passam pelo mesmo compilador. Função nova entra em `API`; a ajuda da página sai dali.
 - O passo é fixo (5 ms) e o sorteio tem semente: mesma arena, robô e programa dão o mesmo resultado.
 - Os pontos vêm do Pontuador (`scoring.ts`) e das regras da Nacional (`rules-2026.ts`, `score.ts`). Não refaça a conta no simulador.
+- Checkpoints: no máximo 3 por arena, automáticos ou marcados pela pessoa (`arena-builder/lib/checkpoints.ts`).
 - O programa do usuário nunca é executado com `eval` nem enviado ao servidor.
 
 ## lib/

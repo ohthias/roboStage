@@ -54,3 +54,4 @@ drizzle/
 
 # clerk configuration
 /.clerk/
+.cache/

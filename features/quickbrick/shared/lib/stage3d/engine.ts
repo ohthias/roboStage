@@ -16,7 +16,8 @@ import type { StageLight, StageObject, StageSpec, Vec2, Vec3 } from "@/features/
 import { objectFootprint } from "@/features/quickbrick/shared/lib/stage-core/geometry";
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { fitModel } from "@/features/quickbrick/shared/lib/stage3d/models";
-import { buildObject, buildParticipant, mat, mesh, MM, poseRig, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
+import { meshVersion, onMeshes } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
+import { buildObject, buildParticipant, mat, mesh, MM, poseRig, releaseShared, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
 export type ViewPreset = "top" | "front" | "side" | "back" | "iso" | "audience" | "free";
 export type Quality = "low" | "medium" | "high" | "auto";
@@ -118,6 +119,9 @@ export class StageEngine {
   private ro: ResizeObserver | null = null;
   private raf = 0;
   private dirty = true;
+  private lastActors: DynamicActor[] = [];
+  private stopMeshes = () => {};
+  private meshTimer?: ReturnType<typeof setTimeout>;
   private continuous = false;
   private quality: Quality = "medium";
   private effectiveQuality: Exclude<Quality, "auto"> = "medium";
@@ -164,6 +168,11 @@ export class StageEngine {
       return;
     }
     (this as { ok: boolean }).ok = true;
+    // as malhas das peças chegam em rajada: redesenha o robô uma vez por rajada
+    this.stopMeshes = onMeshes(() => {
+      clearTimeout(this.meshTimer);
+      this.meshTimer = setTimeout(() => this.setActors(this.lastActors), 80);
+    });
     const r = this.renderer;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -720,10 +729,11 @@ export class StageEngine {
   /* ------------------------------------------------------------------ */
 
   setActors(list: DynamicActor[]) {
+    this.lastActors = list;
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
-      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.detail ?? 0]);
+      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0]);
       let e = this.actors.get(a.id);
       if (!e || e.hash !== hash) {
         if (e) {
@@ -1012,17 +1022,28 @@ export class StageEngine {
     cancelAnimationFrame(this.raf);
     this.ro?.disconnect();
     if (!this.ok) return;
+    this.stopMeshes();
+    clearTimeout(this.meshTimer);
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
     this.gizmo?.detach();
     this.gizmo?.dispose();
     this.orbit.dispose();
+    // tabela de reflexos que o three divide entre todas as telas e não solta ao fechar uma
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      const { uniforms } = (m && !Array.isArray(m) ? this.renderer.properties.get(m) : {}) as { uniforms?: Record<string, THREE.IUniform> };
+      (uniforms?.dfgLUT?.value as THREE.Texture | undefined)?.dispose();
+    });
     this.scene.traverse((o) => disposeTree(o, false, true));
+    releaseShared();
     this.floorTex?.dispose();
     this.envTarget?.dispose();
     this.deckMat.map?.dispose();
     this.deckMat.dispose();
     this.renderer.dispose();
+    // devolve a memória de vídeo na hora; o navegador só aguenta 16 contextos
+    this.renderer.forceContextLoss();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }

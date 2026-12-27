@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useImperativeHandle, useRef, useState } from "react";
 import { Box, ImageOff, Loader2 } from "lucide-react";
 
 /**
@@ -62,7 +62,8 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
   // Valores iniciais lidos uma vez pelo efeito de montagem.
   const initial = useRef({ autoRotate, showEdges, notebookId });
 
-  useEffect(() => {
+  // `layout`: o OrbitControls só tira o ouvinte do `document` com o canvas ainda na página
+  useLayoutEffect(() => {
     let disposed = false;
     let thumbnailUrl: string | null = null;
     let cleanup: (() => void) | null = null;
@@ -217,6 +218,7 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
             mesh.geometry?.dispose();
           });
           renderer.dispose();
+          renderer.forceContextLoss();
           renderer.domElement.remove();
           api.current = {};
         };

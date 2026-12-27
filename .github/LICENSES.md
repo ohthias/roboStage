@@ -16,10 +16,12 @@ The following dependencies are identified as distributed under the MIT License, 
 
 ### Application dependencies
 
+- `@codemirror/autocomplete` — Marijn Haverbeke and contributors
 - `@codemirror/commands` — Marijn Haverbeke and contributors
 - `@codemirror/lang-cpp` — Marijn Haverbeke and contributors
 - `@codemirror/language` — Marijn Haverbeke and contributors
 - `@codemirror/lint` — Marijn Haverbeke and contributors
+- `@codemirror/search` — Marijn Haverbeke and contributors
 - `@codemirror/state` — Marijn Haverbeke and contributors
 - `@codemirror/view` — Marijn Haverbeke and contributors
 - `@lezer/highlight` — Marijn Haverbeke and contributors
@@ -268,6 +270,24 @@ The use of these illustrations does not transfer ownership of the original illus
 
 ---
 
+## LDraw Parts Library Visual Assets
+
+The LEGO® part shapes used by the robot builder (`public/models/pecas/*.bin.gz` and their thumbnails) are derived from the LDraw Parts Library, © the LDraw.org part authors, licensed under the Creative Commons Attribution License 2.0 (CC BY 2.0).
+
+Changes made by RoboStage: sub-parts merged, coordinates converted to millimetres, normals recalculated and files repackaged by `scripts/lego-meshes.py`. The list of source files is in `scripts/lego-parts.json`; the author of each part is named in its LDraw file.
+
+Official website:
+
+https://www.ldraw.org/
+
+License:
+
+https://creativecommons.org/licenses/by/2.0/
+
+LEGO®, SPIKE™ and MINDSTORMS® are trademarks of the LEGO Group, which does not sponsor, authorize or endorse RoboStage.
+
+---
+
 ## Magnific-Assisted Visual Assets
 
 RoboStage uses Magnific as a third-party creative tool for generating, enhancing, transforming, and processing selected visual assets and illustrations.
@@ -389,6 +409,7 @@ The following upstream repositories provide starting points for reviewing packag
 - Storyset: https://storyset.com/
 - Flaticon UIcons: https://www.flaticon.com/uicons
 - Magnific: https://magnific.ai/
+- LDraw: https://www.ldraw.org/
 
 ---
 

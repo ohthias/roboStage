@@ -8,7 +8,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const IGNORE = new Set(["README.md", ".DS_Store"]);
+// "pecas": malhas e miniaturas pedidas pelo id da peça, conferidas em tests/robot-assembly.test.ts
+const IGNORE = new Set(["README.md", ".DS_Store", "pecas"]);
 
 export function listPublicFiles(dir = path.join(root, "public"), base = "") {
   return readdirSync(dir)

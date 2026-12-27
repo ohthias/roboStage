@@ -157,6 +157,8 @@ export async function mergeTags(fromId: string, intoId: string): Promise<ActionR
       ["test_tags", "test_id"],
       ["quickbrick_notebook_tags", "notebook_id"],
       ["journal_entry_tags", "entry_id"],
+      ["exam_tags", "exam_id"],
+      ["exam_question_tags", "question_id"],
     ] as const;
     for (const [table, col] of links) {
       const t = sql.identifier(table);

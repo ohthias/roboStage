@@ -1,8 +1,9 @@
 import { getAccountAccess } from "@/features/account/lib/capabilities.server";
 import { notFound } from "next/navigation";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { documents, folders } from "@/db/schema";
+import { documents, examQuestions, exams, folders } from "@/db/schema";
+import { managesExams } from "@/features/ensino/lib/exams.server";
 import { tests } from "@/db/schema/labtest";
 import { thinklab } from "@/db/schema/thinklab";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
@@ -60,7 +61,7 @@ export default async function FolderPage({
     cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
   }
 
-  const [childFolders, pages, savedTests, savedDiagrams] = await Promise.all([
+  const [childFolders, pages, savedTests, savedDiagrams, savedExams, savedQuestions] = await Promise.all([
     db
       .select({
         id: folders.id,
@@ -103,10 +104,22 @@ export default async function FolderPage({
       .from(thinklab)
       .where(and(thinkLabScope, eq(thinklab.folderId, folder.id)))
       .orderBy(asc(thinklab.name)),
+    db
+      .select({ id: exams.id, name: exams.title, updatedAt: exams.updatedAt })
+      .from(exams)
+      .where(and(scopeWhere(scope, { userId: exams.userId, teamId: exams.teamId }), eq(exams.folderId, folder.id), managesExams(scope) ? undefined : ne(exams.status, "draft")))
+      .orderBy(asc(exams.title)),
+    managesExams(scope)
+      ? db
+          .select({ id: examQuestions.id, name: sql<string>`left(${examQuestions.statement}, 80)`, updatedAt: examQuestions.updatedAt })
+          .from(examQuestions)
+          .where(and(scopeWhere(scope, { userId: examQuestions.userId, teamId: examQuestions.teamId }), eq(examQuestions.folderId, folder.id)))
+          .orderBy(desc(examQuestions.updatedAt))
+      : [],
   ]);
 
   // Tags universais de cada tipo de recurso (um lote por tipo).
-  const [docTags, testTags, diagramTags] = await Promise.all([
+  const [docTags, testTags, diagramTags, examTagMap, questionTagMap] = await Promise.all([
     getResourcesTags("document", pages.map((p) => p.id)).catch(
       () => ({}) as Record<string, TagDTO[]>,
     ),
@@ -116,6 +129,8 @@ export default async function FolderPage({
     getResourcesTags("thinklab", savedDiagrams.map((d) => d.id)).catch(
       () => ({}) as Record<string, TagDTO[]>,
     ),
+    getResourcesTags("exam", savedExams.map((e) => e.id)).catch(() => ({}) as Record<string, TagDTO[]>),
+    getResourcesTags("question", savedQuestions.map((q) => q.id)).catch(() => ({}) as Record<string, TagDTO[]>),
   ]);
 
   const { capabilities } = await getAccountAccess(scope.userId);
@@ -168,6 +183,8 @@ export default async function FolderPage({
         tags: diagramTags[diagram.id] ?? [],
       }),
     ),
+    ...savedExams.map((exam): ExplorerEntry => ({ id: exam.id, kind: "exam", name: exam.name, icon: null, href: `/dashboard/ensino/provas/${exam.id}`, updatedAt: iso(exam.updatedAt), tags: examTagMap[exam.id] ?? [] })),
+    ...savedQuestions.map((q): ExplorerEntry => ({ id: q.id, kind: "question", name: q.name, icon: null, href: `/dashboard/ensino/questoes?questao=${q.id}`, updatedAt: iso(q.updatedAt), tags: questionTagMap[q.id] ?? [] })),
   ];
 
   // Tags realmente usadas por itens desta pasta (sem duplicatas, em ordem alfabética).

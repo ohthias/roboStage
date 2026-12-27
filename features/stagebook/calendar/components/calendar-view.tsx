@@ -59,7 +59,7 @@ export type CalendarEventClient = {
 };
 
 /** Prazo de outra ferramenta (tarefa, meta, ciclo): só aparece, não se edita aqui. */
-export type CalendarDeadline = { id: string; kind: "card" | "milestone" | "cycle"; title: string; at: string; href: string; context: string | null };
+export type CalendarDeadline = { id: string; kind: "card" | "milestone" | "cycle" | "exam"; title: string; at: string; href: string; context: string | null };
 
 type View = "month" | "week" | "day" | "agenda";
 

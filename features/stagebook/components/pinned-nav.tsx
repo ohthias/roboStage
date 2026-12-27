@@ -12,6 +12,8 @@ import {
   Cuboid,
   FileText,
   FlaskConical,
+  CircleHelp,
+  ClipboardCheck,
   FolderKanban,
   Lightbulb,
   Loader2,
@@ -34,6 +36,8 @@ export const PIN_KIND_META: Record<PinKind, { Icon: LucideIcon; tone: string }> 
   quickbrick: { Icon: Cuboid, tone: "bg-secondary/12 text-secondary" },
   stagebook: { Icon: FileText, tone: "bg-success/15 text-success" },
   project: { Icon: FolderKanban, tone: "bg-[#D96936]/15 text-[#B4532A]" },
+  exam: { Icon: ClipboardCheck, tone: "bg-primary/12 text-primary" },
+  question: { Icon: CircleHelp, tone: "bg-secondary/12 text-secondary" },
 };
 
 // Mesmas medidas das linhas de ferramentas (nav-links.tsx).

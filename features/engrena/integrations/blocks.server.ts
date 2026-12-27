@@ -10,11 +10,15 @@ import {
   calendarEvents,
   documents,
   engrenaAssets,
+  examQuestions,
+  exams,
   milestones,
   testConclusions,
   testExecutions,
 } from "@/db/schema";
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
+import { PHASE_LABEL, examPhase } from "@/features/ensino/lib/exam-core";
+import { roleCan } from "@/features/stagebook/lib/team-permissions";
 import { isR2Configured } from "@/lib/r2";
 import { createFileLink } from "@/lib/security/file-links";
 import { RESOURCE_LABEL, isResourceKind, type ResourceKind, type ResourceRef } from "../shared/resources";
@@ -163,6 +167,29 @@ export async function getBlock(scope: StagebookScope, kind: string, id: string):
     case "document": {
       const [d] = await db.select({ description: documents.description }).from(documents).where(and(eq(documents.id, id), isNotNull(documents.id))).limit(1);
       b.body = d?.description ?? null;
+      return b;
+    }
+    // Prova e simulado: situação e tamanho. Código, nota e gabarito nunca entram num bloco,
+    // porque a página pode ser lida por quem vai responder.
+    case "exam":
+    case "mock": {
+      const [e] = await db.select().from(exams).where(eq(exams.id, id)).limit(1);
+      if (!e) return null;
+      b.status = PHASE_LABEL[examPhase(e, new Date())];
+      b.body = e.description;
+      if (scope.type === "team" && !roleCan(scope.role, "exam.manage")) b.href = `/dashboard/minhas-provas/${id}`;
+      const when = (d: Date | null) => d?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      b.fields = [...field("Questões", e.items.length), ...field("Duração", e.durationMinutes ? `${e.durationMinutes} min` : "Sem limite"), ...field("Abre", when(e.opensAt)), ...field("Encerra", when(e.closesAt))];
+      return b;
+    }
+    // Só chega aqui quem pode ver a questão; mesmo assim, sem marcar a correta.
+    case "question": {
+      const [q] = await db.select().from(examQuestions).where(eq(examQuestions.id, id)).limit(1);
+      if (!q) return null;
+      b.title = q.statement;
+      b.body = q.code;
+      b.fields = field("Tema", q.theme);
+      b.items = q.options.map((o, i) => ({ title: `${"ABCDE"[i]}) ${o}` }));
       return b;
     }
     default:

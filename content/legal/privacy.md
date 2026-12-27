@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização: 24 de dezembro de 2026**
+**Última atualização: 26 de dezembro de 2026**
 
 A privacidade dos usuários é importante para o **RoboStage**.
 
@@ -70,6 +70,12 @@ Algumas ferramentas do RoboStage podem permitir o registro de informações rela
 Essas informações poderão ser armazenadas e processadas para permitir o funcionamento das respectivas funcionalidades.
 
 Quando essas informações estiverem associadas a uma pessoa identificável, elas poderão ser consideradas dados pessoais e estarão sujeitas às disposições desta Política.
+
+#### Provas e simulados
+
+Quem responde uma prova pelo código **não precisa de conta**. Nesse caso guardamos só o nome que a pessoa digita, as respostas, a nota e os horários de início e entrega. Não pedimos e-mail, idade nem escola, e um apelido combinado com o professor basta.
+
+Quem vê o nome, as respostas e a nota é **quem aplicou a prova** e, em prova de equipe, os técnicos e mentores dela. Outros professores e alunos não veem. O professor pode apagar a entrega de um aluno a qualquer momento.
 
 ### 2.5. Dados sensíveis
 
@@ -198,6 +204,8 @@ Se um incidente de segurança puder causar risco ou dano relevante a você, vamo
 | Conteúdo criado em uma equipe | Enquanto a equipe existir |
 | Notificações e lista de itens recentes | 1 ano |
 | Registro de lembretes enviados | 90 dias |
+| Respostas de prova feitas sem login | 1 ano |
+| Respostas de prova feitas com login | Até a prova ou a conta ser excluída |
 | Códigos de limite de uso (calculados a partir do IP) | Até 2 dias |
 | Pedido ao responsável sem resposta | 14 dias. O relato volta a ser rascunho |
 | Pedido ao responsável recusado ou retirado | 30 dias |

@@ -223,3 +223,15 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - animação em laço fora da Stage UI: pause fora da tela (`useInView({ once: false })` ou
   `usePauseOffscreen()`) e com a aba escondida;
 - não importe `package.json` em componentes que possam ir para o navegador (o arquivo inteiro vai junto): a versão está em `process.env.NEXT_PUBLIC_APP_VERSION`.
+
+## Ensino
+
+`features/ensino/`. Páginas do autor em `/dashboard/ensino/*`, do aluno em `/prova`, `/prova/r/[id]` e `/dashboard/minhas-provas`; aula publicada em `/aula/[slug]`.
+
+- `lib/exam-core.ts`: regras puras (código, ordem, correção, prazo, o que o aluno vê). Regra nova começa aqui, com teste.
+- `lib/exams.server.ts`: lado do autor. `findManagedExam` confere espaço e cargo; é o que basta para encerrar, ver e exportar. Criar e editar pedem também `exams.create` (`creatorScope` nas actions).
+- `lib/answer.server.ts`: lado do aluno. `findExam` + `ownAttempt` são a porteira; o que vai ao navegador passa por `toStudentItems`. Não devolva `exam.items` direto.
+- A prova guarda uma **foto** das questões (`exams.items`) com ids sorteados. A resposta é salva pelo índice original da alternativa; a tela só conhece a posição.
+- A ordem de cada aluno sai do id da tentativa, então não é guardada.
+- Aula e plano são documentos; `teaching_docs` guarda o tipo e a versão publicada, sem blocos vivos (`publicContent`).
+- No Engrena, prova em rascunho e questão são `staffOnly`: competidor não vê nem o título. Blocos nunca levam código, nota ou gabarito.

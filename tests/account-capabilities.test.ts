@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -77,10 +78,15 @@ describe("menu, criar, atalhos, tour e estações", () => {
     const [station] = buildStations([{ id: "l", code: "OBR Resgate", name: "Olimpíada Brasileira de Robótica- Resgate", relation: "participo" } as never]).map((s) => stationFor(s, caps));
     expect(JSON.stringify([station.platform, station.primary])).not.toMatch(/labtest|quickbrick/);
   });
-  it("nenhum link para área de ensino que ainda não existe", () => {
+  it("todo link de ensino tem página, e desligar a área tira o link", () => {
+    const OFF = Object.fromEntries(Object.keys(TEACHING_AREAS).map((k) => [k, false])) as TeachingAreas;
     for (const p of [...PERSONA_TYPES, null]) {
-      const hrefs = [...navGroups(ctx(p, { examsEnabled: true })).flatMap((g) => g.items), ...navbarShortcuts(ctx(p, { examsEnabled: true }))].map((i) => i.href);
-      expect(hrefs.filter((h) => /ensino|provas/.test(h))).toEqual([]);
+      const links = (teaching: TeachingAreas) => {
+        const c = ctx(p, { examsEnabled: true, teaching });
+        return [...navGroups(c).flatMap((g) => g.items), ...navbarShortcuts(c)].map((i) => i.href).filter((h) => /ensino|provas/.test(h));
+      };
+      expect(links(OFF)).toEqual([]);
+      for (const h of links(TEACHING_AREAS)) expect(existsSync(`app/(protected)${h}/page.tsx`), h).toBe(true);
     }
   });
   it("com as áreas publicadas, cada conta vê a sua", () => {

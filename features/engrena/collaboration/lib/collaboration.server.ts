@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { engrenaComments, engrenaReviewRequests, notifications, teamMembers, userPreferences, users } from "@/db/schema";
 import { requireCapability, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { StagebookAuthError, scopeOwnership, type StagebookScope } from "@/features/stagebook/lib/scope";
-import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
+import { STAFF_ROLES, canDeleteResource } from "@/features/stagebook/lib/team-permissions";
 import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { ValidationError, optionalText, requireOneOf, requireText } from "@/features/stagebook/lib/validation";
@@ -34,9 +34,21 @@ export async function spacePeople(scope: StagebookScope) {
     .where(eq(teamMembers.teamId, scope.teamId));
 }
 
+const EXAM_KINDS: ReadonlySet<string> = new Set(["exam", "mock", "question"]);
+/** Quem pode ser citado, avisado ou chamado para revisar este recurso. */
+export async function audience(scope: StagebookScope, kind: string) {
+  const people = await spacePeople(scope);
+  if (scope.type !== "team" || !EXAM_KINDS.has(kind)) return people;
+  const staff = await db.select({ id: teamMembers.userId }).from(teamMembers).where(and(eq(teamMembers.teamId, scope.teamId), inArray(teamMembers.role, [...STAFF_ROLES])));
+  const ids = new Set(staff.map((s) => s.id));
+  return people.filter((p) => ids.has(p.id));
+}
+
 async function requireResource(scope: StagebookScope, kind: ResourceKind, id: string) {
   const ref = await resolveRef(scope, kind, id);
   if (!ref) throw new StagebookAuthError("Recurso não encontrado neste espaço.");
+  // Comentário de revisão pode citar a resposta: em prova, só quem monta lê e escreve.
+  if (EXAM_KINDS.has(kind) && scope.type === "team") requireCapability(scope, "exam.manage");
   return ref;
 }
 
@@ -89,7 +101,7 @@ export async function addComment(scope: StagebookScope, kind: ResourceKind, id: 
   requireCapability(scope, "tool.create");
   const ref = await requireResource(scope, kind, id);
   const body = requireText(input.body, "o comentário", { maxLength: 4000 }).slice(0, 4000);
-  const people = new Set((await spacePeople(scope)).map((p) => p.id));
+  const people = new Set((await audience(scope, kind)).map((p) => p.id));
   const mentions = Array.isArray(input.mentions)
     ? [...new Set(input.mentions.filter((m): m is string => typeof m === "string" && people.has(m) && m !== scope.userId))]
     : [];
@@ -216,9 +228,9 @@ export async function requestReview(scope: StagebookScope, kind: ResourceKind, i
   const ref = await requireResource(scope, kind, id);
   const reviewerId = typeof input.reviewerId === "string" ? input.reviewerId : "";
   if (reviewerId === scope.userId) throw new ValidationError("Peça a revisão para outra pessoa da equipe.");
-  const people = await spacePeople(scope);
+  const people = await audience(scope, kind);
   const reviewer = people.find((p) => p.id === reviewerId);
-  if (!reviewer) throw new ValidationError("O revisor precisa ser membro da equipe.");
+  if (!reviewer) throw new ValidationError(EXAM_KINDS.has(kind) ? "Só técnicos e mentores revisam provas, porque a revisão mostra o gabarito." : "O revisor precisa ser membro da equipe.");
   const [pending] = await db
     .select({ id: engrenaReviewRequests.id })
     .from(engrenaReviewRequests)
@@ -244,7 +256,7 @@ export async function requestReview(scope: StagebookScope, kind: ResourceKind, i
     message: row.message,
     data: { href: ref.href, kind, id, reviewId: row.id },
   });
-  await recordTeamActivity({
+  if (!EXAM_KINDS.has(kind)) await recordTeamActivity({
     teamId: scope.teamId,
     actorId: scope.userId,
     verb: "review.requested",

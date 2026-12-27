@@ -36,11 +36,16 @@ beforeAll(applySchema);
 /* ------------------------------------------------ toda ação tem porteira */
 
 const GUARD =
-  /requireAuthenticatedUser|resolveStagebookScope|resolveToolScope|requireStagebookAccess|requireTeamAccess|requireModerator|requireUser\(|await auth\(|currentUser\(/;
+  /requireAuthenticatedUser|resolveStagebookScope|resolveToolScope|requireStagebookAccess|requireTeamAccess|requireModerator|managerScope|requireUser\(|await auth\(|currentUser\(/;
 
 /** Ações sem login, de propósito. Cada uma diz como se protege. */
 const PUBLIC_ACTIONS: Record<string, string> = {
   "features/emotions/actions/guardian.ts:answerGuardianRequest": "código de 256 bits do link enviado ao responsável",
+  // Prova sem login: o código (com limite de erros) ou a tentativa deste aparelho/conta, em ensino/lib/answer.server.ts.
+  "features/ensino/actions/answer.ts:openExam": "findExam",
+  "features/ensino/actions/answer.ts:beginExam": "findExam + limite por rede",
+  "features/ensino/actions/answer.ts:saveAnswers": "findExam + ownAttempt",
+  "features/ensino/actions/answer.ts:finishExam": "findExam + ownAttempt",
 };
 /** Só repassam para uma função que confere o acesso em outro arquivo. */
 const DELEGATES: Record<string, string> = {

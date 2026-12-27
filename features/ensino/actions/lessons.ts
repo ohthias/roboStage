@@ -1,0 +1,67 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db/client";
+import { documents, teachingDocs } from "@/db/schema";
+import { requireAccountCapability } from "@/features/account/lib/capabilities.server";
+import { liveDocumentWhere } from "@/features/stagebook/documents/lib/history-core";
+import { requireCapability } from "@/features/stagebook/lib/permissions";
+import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
+import { ValidationError, requireOneOf, requireUuid } from "@/features/stagebook/lib/validation";
+import { runAction } from "@/lib/action-result";
+import { publicContent } from "../lib/lessons.server";
+
+const PATH = "/dashboard/ensino/planos";
+
+async function planningScope() {
+  const scope = await resolveStagebookScope();
+  await requireAccountCapability(scope.userId, "planning");
+  return scope;
+}
+async function requirePage(id: string) {
+  const scope = await planningScope();
+  const [doc] = await db.select({ id: documents.id, title: documents.title, content: documents.content }).from(documents).where(and(eq(documents.id, requireUuid(id, "página")), liveDocumentWhere(scope))).limit(1);
+  if (!doc) throw new ValidationError("Página não encontrada neste espaço.");
+  return { scope, doc };
+}
+
+/** Marca uma página do Engrena como aula ou plano, para aparecer em Ensino. */
+export async function markTeachingDoc(id: string, kind: "aula" | "plano") {
+  return runAction(async () => {
+    const { doc } = await requirePage(id);
+    const k = requireOneOf(kind, ["aula", "plano"] as const, "Tipo");
+    await db.insert(teachingDocs).values({ documentId: doc.id, kind: k }).onConflictDoNothing();
+    revalidatePath(PATH, "layout");
+  });
+}
+
+/** Publica (ou atualiza) a aula. Quem tem o link lê; na equipe, só técnico e mentor publicam. */
+export async function publishLesson(id: string) {
+  return runAction(async () => {
+    const { scope, doc } = await requirePage(id);
+    requireCapability(scope, "exam.manage");
+    const [row] = await db.select().from(teachingDocs).where(eq(teachingDocs.documentId, doc.id)).limit(1);
+    if (row?.kind !== "aula") throw new ValidationError("Só aulas podem ser publicadas. O plano fica com você.");
+    if (!doc.content) throw new ValidationError("A aula está vazia.");
+    const slug = row.slug ?? randomBytes(12).toString("base64url");
+    await db
+      .update(teachingDocs)
+      .set({ slug, publishedTitle: doc.title, publishedContent: publicContent(doc.content as Record<string, unknown>), publishedAt: new Date() })
+      .where(eq(teachingDocs.documentId, doc.id));
+    revalidatePath(PATH, "layout");
+    revalidatePath(`/aula/${slug}`);
+    return { slug };
+  });
+}
+
+/** Tira do ar. O endereço antigo para de abrir e não volta. */
+export async function unpublishLesson(id: string) {
+  return runAction(async () => {
+    const { scope, doc } = await requirePage(id);
+    requireCapability(scope, "exam.manage");
+    await db.update(teachingDocs).set({ slug: null, publishedTitle: null, publishedContent: null, publishedAt: null }).where(eq(teachingDocs.documentId, doc.id));
+    revalidatePath(PATH, "layout");
+  });
+}

@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   { id: "review.responded", label: "Respostas de revisão", hint: "Quando respondem a um pedido seu." },
   { id: "board_card_assigned", label: "Tarefas atribuídas", hint: "Quando atribuem um cartão a você." },
   { id: "event.reminder", label: "Lembretes de eventos", hint: "Antes dos eventos com lembrete." },
+  { id: "exam", label: "Provas da equipe", hint: "Quando abrem uma prova para a sua equipe." },
   { id: "roster", label: "Escalas de treino e competição", hint: "Funções atribuídas a você nas sessões." },
 ] as const;
 

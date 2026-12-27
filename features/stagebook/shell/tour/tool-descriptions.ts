@@ -30,6 +30,11 @@ const BY_HREF: Record<string, string> = {
     "testes do robô: escolha um modo, registre cada execução e acompanhe a evolução. Com o Anatix, a telemetria chega ao vivo.",
   "/dashboard/quickbrick":
     "o caderno do robô: cada versão com fotos e anotações, o projeto 3D do Studio 2.0 e as estratégias, riscos e missões.",
+  "/dashboard/ensino/provas": "provas com código para a turma ou direto para a equipe, com correção na hora e resultado por aluno, questão e tema.",
+  "/dashboard/ensino/simulados": "simulados prontos da OBR Teórica ou montados por você, com várias tentativas.",
+  "/dashboard/ensino/questoes": "as suas questões, com gabarito, para usar em quantas provas quiser.",
+  "/dashboard/ensino/planos": "planos de aula para você e aulas para publicar à turma, escritos no editor de Documentos.",
+  "/dashboard/minhas-provas": "as provas da sua equipe, o que você começou e os resultados liberados. Aqui também entra o código do professor.",
   "/dashboard/diario": "o registro do dia: o que você fez, resolveu e aprendeu, em branco ou a partir de um template.",
   "/dashboard/leagues": "as competições de que você participa ou acompanha e o que cada liga libera nas ferramentas.",
   "/news": "notícias das competições e do RoboStage.",

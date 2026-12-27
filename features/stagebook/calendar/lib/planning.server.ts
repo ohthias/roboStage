@@ -9,16 +9,18 @@ import {
   calendarEvents,
   calendarRemindersSent,
   engrenaCycles,
+  exams,
   milestones,
   teamMembers,
 } from "@/db/schema";
 import { scopeWhere } from "@/features/stagebook/lib/permissions";
+import { roleCan } from "@/features/stagebook/lib/team-permissions";
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
 import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import { cleanEventRecurrence, occurrencesBetween } from "./recurrence";
 
 /** Prazo vindo de outra ferramenta (não é um evento: não se edita no calendário). */
-export type Deadline = { id: string; kind: "card" | "milestone" | "cycle"; title: string; at: string; href: string; context: string | null };
+export type Deadline = { id: string; kind: "card" | "milestone" | "cycle" | "exam"; title: string; at: string; href: string; context: string | null };
 
 /**
  * Prazos de tarefas, metas e ciclos no intervalo — o calendário mostra o
@@ -27,7 +29,7 @@ export type Deadline = { id: string; kind: "card" | "milestone" | "cycle"; title
 export async function deadlinesInRange(scope: StagebookScope, from: Date, to: Date): Promise<Deadline[]> {
   const fromDay = from.toISOString().slice(0, 10);
   const toDay = to.toISOString().slice(0, 10);
-  const [cards, goals, cycles] = await Promise.all([
+  const [cards, goals, cycles, tests] = await Promise.all([
     db
       .select({ id: boardCards.id, title: boardCards.title, at: boardCards.dueAt, boardId: boards.id, boardName: boards.name })
       .from(boardCards)
@@ -44,11 +46,18 @@ export async function deadlinesInRange(scope: StagebookScope, from: Date, to: Da
       .from(engrenaCycles)
       .where(and(scopeWhere(scope, { userId: engrenaCycles.userId, teamId: engrenaCycles.teamId }), gte(engrenaCycles.endsOn, fromDay), lte(engrenaCycles.endsOn, toDay)))
       .limit(50),
+    db
+      .select({ id: exams.id, title: exams.title, at: exams.closesAt })
+      .from(exams)
+      .where(and(scopeWhere(scope, { userId: exams.userId, teamId: exams.teamId }), eq(exams.status, "open"), gte(exams.closesAt, from), lte(exams.closesAt, to)))
+      .limit(50),
   ]);
+  const manages = scope.type === "personal" || roleCan(scope.role, "exam.manage");
   return [
     ...cards.map((c) => ({ id: c.id, kind: "card" as const, title: c.title, at: c.at!.toISOString(), href: `/dashboard/kanban/${c.boardId}`, context: `Tarefa · ${c.boardName}` })),
     ...goals.map((g) => ({ id: g.id, kind: "milestone" as const, title: g.title, at: g.at!.toISOString(), href: "/dashboard/labels", context: "Prazo da meta" })),
     ...cycles.map((c) => ({ id: c.id, kind: "cycle" as const, title: c.title, at: `${c.ends}T12:00:00.000Z`, href: `/dashboard/engrena/ciclos/${c.id}`, context: "Fim do ciclo" })),
+    ...tests.map((e) => ({ id: e.id, kind: "exam" as const, title: e.title, at: e.at!.toISOString(), href: manages ? `/dashboard/ensino/provas/${e.id}` : `/dashboard/minhas-provas/${e.id}`, context: "Prova encerra" })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 }
 

@@ -1,6 +1,6 @@
 /** Itens fixados na barra lateral (tipos compartilhados servidor ↔ UI). */
 
-export const PIN_KINDS = ["labtest", "thinklab", "quickbrick", "stagebook", "project"] as const;
+export const PIN_KINDS = ["labtest", "thinklab", "quickbrick", "stagebook", "project", "exam", "question"] as const;
 export type PinKind = (typeof PIN_KINDS)[number];
 
 /** Quantos itens cabem nos fixados de cada espaço. */
@@ -12,6 +12,8 @@ export const PIN_KIND_LABEL: Record<PinKind, string> = {
   quickbrick: "QuickBrick",
   stagebook: "Documentos",
   project: "Projeto",
+  exam: "Provas",
+  question: "Questões",
 };
 
 export function pinHref(kind: PinKind, id: string): string {
@@ -26,6 +28,10 @@ export function pinHref(kind: PinKind, id: string): string {
       return `/dashboard/documents/${id}`;
     case "project":
       return `/dashboard/engrena/projetos/${id}`;
+    case "exam":
+      return `/dashboard/ensino/provas/${id}`;
+    case "question":
+      return `/dashboard/ensino/questoes?questao=${id}`;
   }
 }
 

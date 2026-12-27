@@ -1,11 +1,12 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { canSeeKind } from "@/features/account/lib/capabilities";
 import { getAccountAccess } from "@/features/account/lib/capabilities.server";
-import { documents, engrenaProjects, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
-import { creatorScopeWhere, isOwnedByScope } from "./permissions";
+import { documents, engrenaProjects, examQuestions, exams, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
+import { creatorScopeWhere, isOwnedByScope, scopeWhere } from "./permissions";
+import { roleCan } from "./team-permissions";
 import type { StagebookScope } from "./scope";
 import { pinHref, type PinCandidate, type PinDTO, type PinKind } from "@/features/stagebook/types/pins";
 
@@ -22,6 +23,8 @@ type Row = {
   userId: string | null;
   teamId: string | null;
   updatedAt: Date;
+  /** Na equipe, só técnico e mentor veem (questão, prova em rascunho). */
+  staffOnly?: boolean;
 };
 
 type Source = {
@@ -34,7 +37,33 @@ type Source = {
 const like = (column: AnyColumn, q: string): SQL | undefined =>
   q ? sql`${column} ilike ${`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}` : undefined;
 
+const managesExams = (scope: StagebookScope) => scope.type === "personal" || roleCan(scope.role, "exam.manage");
+const examColumns = { id: exams.id, title: exams.title, icon: sql<null>`null`, userId: exams.userId, teamId: exams.teamId, updatedAt: exams.updatedAt, staffOnly: sql<boolean>`${exams.status} = 'draft'` };
+const questionColumns = { id: examQuestions.id, title: sql<string>`left(${examQuestions.statement}, 120)`, icon: sql<null>`null`, userId: examQuestions.userId, teamId: examQuestions.teamId, updatedAt: examQuestions.updatedAt, staffOnly: sql<boolean>`true` };
+
 const SOURCES: Record<PinKind, Source> = {
+  exam: {
+    byIds: (ids) => db.select(examColumns).from(exams).where(inArray(exams.id, ids)),
+    search: (scope, q, limit) =>
+      db
+        .select(examColumns)
+        .from(exams)
+        .where(and(scopeWhere(scope, { userId: exams.userId, teamId: exams.teamId }), managesExams(scope) ? undefined : ne(exams.status, "draft"), like(exams.title, q)))
+        .orderBy(desc(exams.updatedAt))
+        .limit(limit),
+  },
+  question: {
+    byIds: (ids) => db.select(questionColumns).from(examQuestions).where(inArray(examQuestions.id, ids)),
+    search: async (scope, q, limit) =>
+      managesExams(scope)
+        ? db
+            .select(questionColumns)
+            .from(examQuestions)
+            .where(and(scopeWhere(scope, { userId: examQuestions.userId, teamId: examQuestions.teamId }), like(examQuestions.statement, q)))
+            .orderBy(desc(examQuestions.updatedAt))
+            .limit(limit)
+        : [],
+  },
   project: {
     byIds: (ids) =>
       db
@@ -177,7 +206,7 @@ export async function getPinsForScope(scope: StagebookScope): Promise<PinDTO[]> 
       continue;
     }
     // ferramenta fora do tipo de conta: o fixado continua salvo e volta se o acesso voltar
-    if (!canSeeKind(capabilities, kind)) continue;
+    if (!canSeeKind(capabilities, kind) || (row.staffOnly && !managesExams(scope))) continue;
     out.push({
       id: p.id,
       kind,

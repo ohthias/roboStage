@@ -161,6 +161,7 @@ export function PracticalHome({
   tools,
   next,
   aside,
+  lead,
 }: {
   data: DashboardData;
   /** Complemento da saudação ("A equipe tem 2 treinos marcados esta semana."). */
@@ -181,6 +182,8 @@ export function PracticalHome({
   };
   /** Coluna de estatísticas à direita (a partir de xl; abaixo do conteúdo em telas menores). */
   aside?: ReactNode;
+  /** Seções próprias da persona, logo depois do banner. */
+  lead?: ReactNode;
 }) {
   const teamId = data.scope.type === "team" ? data.scope.teamId : null;
   const members = teamId ? data.teamMembers.map((m) => m.name ?? "Membro") : [data.currentUser.name ?? "Você"];
@@ -214,6 +217,8 @@ export function PracticalHome({
         />
 
         {data.activeSession && teamId && <LiveSessionStrip session={data.activeSession} teamId={teamId} />}
+
+        {lead}
 
         <Block title={workTitle} kicker={data.activeTeamName ?? "Espaço pessoal"}>
           {work.length === 0 ? (

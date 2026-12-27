@@ -6,7 +6,7 @@ import { ArrowDownLeft, ArrowUpRight, Network, Plus, X } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { connectResources, disconnectResources, getConnections } from "../actions";
 import type { Connection } from "../lib/links.server";
-import { RESOURCE_LABEL, type ResourceKind } from "../../shared/resources";
+import { type ResourceKind } from "../../shared/resources";
 import { ResourceIcon } from "../../shared/components/resource-icon";
 import { ResourcePicker } from "./resource-picker";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -70,7 +70,7 @@ export function ConnectionsPanel({
 
       {visible.length === 0 && items !== null && (
         <p className="text-xs text-base-content/50">
-          Ligue esta {RESOURCE_LABEL[kind].toLowerCase()} a testes, tarefas, ideias ou decisões para entender o processo inteiro depois.
+          Ligue a testes, tarefas, ideias ou decisões para entender o processo inteiro depois.
         </p>
       )}
 

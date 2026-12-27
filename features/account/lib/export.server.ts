@@ -6,6 +6,7 @@ import { db } from "@/db/client";
 import * as s from "@/db/schema";
 import { AUTHOR_COLUMNS, CHILD_CREATOR_COLUMNS, CREATOR_COLUMNS, OWNED_COLUMNS } from "@/features/stagebook/lib/person-columns";
 import { SITE_URL } from "@/features/leagues/shared/lib/site";
+import { feedbackFor } from "@/features/ensino/lib/exam-core";
 import { isR2Configured } from "@/lib/r2";
 import { createFileLink } from "@/lib/security/file-links";
 
@@ -57,6 +58,14 @@ export async function exportUserData(userId: string) {
   for (const { parent, table, fk } of CHILDREN) {
     const ids = (personal[getTableName(parent)] ?? []).map((r) => r.id as string);
     if (ids.length) add(personal, table, (await db.select().from(table).where(inArray(fk, ids))) as Row[]);
+  }
+
+  // Nota de prova que ainda não foi liberada não sai por aqui antes da hora.
+  for (const row of personal.exam_attempts ?? []) {
+    const [exam] = await db.select().from(s.exams).where(eq(s.exams.id, String(row.examId))).limit(1);
+    const sent = (personal.exam_attempts ?? []).filter((r) => r.examId === row.examId && r.submittedAt).length;
+    if (!exam || !row.submittedAt || !feedbackFor(exam, sent, new Date()).score) for (const k of ["correct", "byTheme"]) delete row[k];
+    row.exam = exam?.title ?? null;
   }
 
   // Em equipes. As linhas pessoais já saíram acima.

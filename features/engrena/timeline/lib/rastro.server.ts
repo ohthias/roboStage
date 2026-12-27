@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, gte, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   boardCards,
@@ -10,6 +10,7 @@ import {
   engrenaDecisions,
   engrenaLinks,
   engrenaProjects,
+  exams,
   journalEntries,
   milestones,
   teamActivity,
@@ -31,7 +32,7 @@ import { hydrateLinks, linkScopeWhere, projectMemberIds } from "../../connection
  * Nada é gravado em duplicidade: o Rastro só lê.
  */
 
-export const RASTRO_TOOLS = ["documentos", "decisoes", "labtest", "kanban", "metas", "trama", "projetos", "diario", "equipe"] as const;
+export const RASTRO_TOOLS = ["documentos", "decisoes", "labtest", "kanban", "metas", "trama", "projetos", "diario", "provas", "equipe"] as const;
 export type RastroTool = (typeof RASTRO_TOOLS)[number];
 
 export const RASTRO_TOOL_LABEL: Record<RastroTool, string> = {
@@ -43,6 +44,7 @@ export const RASTRO_TOOL_LABEL: Record<RastroTool, string> = {
   trama: "Trama",
   projetos: "Projetos",
   diario: "Diário",
+  provas: "Provas",
   equipe: "Equipe",
 };
 
@@ -128,6 +130,24 @@ export async function loadRastro(scope: StagebookScope, filters: RastroFilters):
           ),
         )
         .orderBy(desc(engrenaDecisions.createdAt))
+        .limit(LIMIT)
+    : [];
+
+  // Abertura e encerramento de provas. Rascunho, nota e resposta ficam de fora.
+  const tested = want("provas")
+    ? await db
+        .select({ id: exams.id, title: exams.title, kind: exams.kind, actor: exams.createdBy, opened: exams.publishedAt, closed: exams.closedAt })
+        .from(exams)
+        .where(
+          and(
+            scopeWhere(scope, { userId: exams.userId, teamId: exams.teamId }),
+            ne(exams.status, "draft"),
+            gte(exams.updatedAt, since),
+            byPerson(exams.createdBy),
+            or(restrict("exam", exams.id), restrict("mock", exams.id)),
+          ),
+        )
+        .orderBy(desc(exams.updatedAt))
         .limit(LIMIT)
     : [];
 
@@ -362,6 +382,19 @@ export async function loadRastro(scope: StagebookScope, filters: RastroFilters):
       verb: "criou o projeto",
       resource: { title: p.title, href: resourceHref("project", p.id) },
     })),
+    ...tested.flatMap((e) =>
+      ([["opened", e.opened, "abriu"], ["closed", e.closed, "encerrou"]] as const)
+        .filter(([, at]) => at && at >= since)
+        .map(([key, at, verb]) => ({
+          id: `e:${key}:${e.id}`,
+          at: at!.toISOString(),
+          tool: "provas" as const,
+          kind: e.kind === "simulado" ? ("mock" as const) : ("exam" as const),
+          ...who(e.actor),
+          verb: `${verb} ${e.kind === "simulado" ? "o simulado" : "a prova"}`,
+          resource: { title: e.title, href: resourceHref("exam", e.id) },
+        })),
+    ),
     ...journal.map((j) => ({
       id: `j:${j.id}`,
       at: j.at.toISOString(),

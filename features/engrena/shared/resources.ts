@@ -4,7 +4,8 @@
  * Um "recurso" é qualquer coisa que o Engrena sabe listar, buscar, abrir e
  * conectar: páginas, pastas, quadros, cartões, eventos, marcos, ThinkLabs,
  * testes do LabTest, cadernos do QuickBrick, entradas do diário, projetos,
- * registros de decisão, ciclos, arquivos do Acervo e sessões do Anatix.
+ * registros de decisão, ciclos, arquivos do Acervo, sessões do Anatix, provas,
+ * simulados e questões.
  *
  * Ferramenta nova na Trama/busca/Bancada: acrescente o tipo aqui (rótulo e
  * link) e uma fonte em `lib/resources.server.ts`. Nada mais precisa mudar.
@@ -26,6 +27,9 @@ export const RESOURCE_KINDS = [
   "cycle",
   "asset",
   "anatix",
+  "exam",
+  "mock",
+  "question",
 ] as const;
 
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
@@ -50,6 +54,9 @@ export const RESOURCE_LABEL: Record<ResourceKind, string> = {
   cycle: "Ciclo",
   asset: "Arquivo",
   anatix: "Sessão do Anatix",
+  exam: "Prova",
+  mock: "Simulado",
+  question: "Questão",
 };
 
 export const RESOURCE_PLURAL: Record<ResourceKind, string> = {
@@ -68,6 +75,9 @@ export const RESOURCE_PLURAL: Record<ResourceKind, string> = {
   cycle: "Ciclos",
   asset: "Arquivos",
   anatix: "Sessões do Anatix",
+  exam: "Provas",
+  mock: "Simulados",
+  question: "Questões",
 };
 
 /** Ferramenta de origem (para filtros e para o Rastro). */
@@ -87,6 +97,9 @@ export const RESOURCE_TOOL: Record<ResourceKind, string> = {
   cycle: "Metas",
   asset: "Acervo",
   anatix: "Anatix",
+  exam: "Ensino",
+  mock: "Ensino",
+  question: "Ensino",
 };
 
 /**
@@ -127,6 +140,11 @@ export function resourceHref(kind: ResourceKind, id: string, extra?: { parentId?
       return `/dashboard/engrena/acervo?arquivo=${id}&fonte=acervo`;
     case "anatix":
       return extra?.parentId ? `/dashboard/labtest/anatix/${extra.parentId}` : "/dashboard/labtest/anatix";
+    case "exam":
+    case "mock":
+      return `/dashboard/ensino/provas/${id}`;
+    case "question":
+      return `/dashboard/ensino/questoes?questao=${id}`;
   }
 }
 
@@ -140,6 +158,8 @@ export type ResourceRef = {
   /** Contexto curto: quadro do cartão, data do evento, status do teste… */
   context: string | null;
   updatedAt: string;
+  /** Só técnico e mentor veem (prova em rascunho, questão): não registre em histórico aberto à equipe. */
+  staffOnly?: true;
 };
 
 export function refKey(kind: string, id: string) {

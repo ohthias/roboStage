@@ -60,6 +60,8 @@ export const AUTHOR_COLUMNS: readonly PersonColumn[] = [
   col(s.engrenaComments, s.engrenaComments.createdBy),
   col(s.engrenaReviewRequests, s.engrenaReviewRequests.requestedBy),
   col(s.engrenaReviewRequests, s.engrenaReviewRequests.reviewerId),
+  col(s.exams, s.exams.createdBy),
+  col(s.examQuestions, s.examQuestions.createdBy),
   // Quem modera o Faz Parte.
   col(s.eetStories, s.eetStories.reviewerId),
   col(s.eetStoryEvents, s.eetStoryEvents.actorId),
@@ -117,6 +119,9 @@ export const OWNED_COLUMNS: readonly PersonColumn[] = [
   col(s.eetStoryRequests, s.eetStoryRequests.requesterId),
   col(s.eetReflections, s.eetReflections.userId),
   col(s.quizAttempts, s.quizAttempts.userId),
+  col(s.exams, s.exams.userId),
+  col(s.examQuestions, s.examQuestions.userId),
+  col(s.examAttempts, s.examAttempts.userId),
 ];
 
 /** Colunas JSON que podem citar o id de uma pessoa (participantes, menções, escala…). */

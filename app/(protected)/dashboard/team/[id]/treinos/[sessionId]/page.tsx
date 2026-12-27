@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { PageShell } from "@robostage/stageui/platform/PageHeader";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { ArrowLeft, SearchX, ShieldAlert } from "lucide-react";
 import { db } from "@/db/client";
-import { teams } from "@/db/schema";
+import { exams, teams } from "@/db/schema";
+import { PhaseTag } from "@/features/ensino/components/ui";
+import { examPhase } from "@/features/ensino/lib/exam-core";
 import { requireStagebookAccess, StagebookAuthError } from "@/features/stagebook/lib/scope";
 import { canEditRoster, roleCan } from "@/features/stagebook/lib/team-permissions";
 import { getTeamMembers } from "@/features/stagebook/lib/team-queries";
@@ -32,7 +34,7 @@ export default async function TrainingSessionPage({
   }
   if (scope.type !== "team") return <NoAccess />;
 
-  const [detail, members, team] = await Promise.all([
+  const [detail, members, team, sessionExams] = await Promise.all([
     getTrainingSessionDetail(scope.teamId, sessionId),
     getTeamMembers(scope.teamId, scope.role),
     db
@@ -41,6 +43,10 @@ export default async function TrainingSessionPage({
       .where(eq(teams.id, scope.teamId))
       .limit(1)
       .then((rows) => rows[0]),
+    db
+      .select({ id: exams.id, title: exams.title, status: exams.status, opensAt: exams.opensAt, closesAt: exams.closesAt })
+      .from(exams)
+      .where(and(eq(exams.sessionId, sessionId), eq(exams.teamId, scope.teamId), roleCan(scope.role, "exam.manage") ? undefined : ne(exams.status, "draft"))),
   ]);
   if (!detail) return <NotFound teamId={scope.teamId} />;
 
@@ -58,6 +64,21 @@ export default async function TrainingSessionPage({
           <li className="max-w-[16rem] truncate">{detail.session.title}</li>
         </ul>
       </div>
+      {sessionExams.length > 0 && (
+        <section aria-label="Provas deste treino" className="mb-4 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-4">
+          <h2 className="font-bold">Provas deste treino</h2>
+          <ul className="mt-2 space-y-2">
+            {sessionExams.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
+                <Link href={`/dashboard/ensino/provas/${e.id}`} className="font-medium hover:text-primary">
+                  {e.title}
+                </Link>
+                <PhaseTag phase={examPhase(e, new Date())} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <SessionView
         detail={detail}
         members={members.map((m) => ({ userId: m.userId, name: m.name, avatarUrl: m.avatarUrl }))}

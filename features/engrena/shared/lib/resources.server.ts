@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { canSeeKind } from "@/features/account/lib/capabilities";
 import { getAccountAccess } from "@/features/account/lib/capabilities.server";
@@ -10,6 +10,8 @@ import {
   engrenaAssets,
   engrenaCycles,
   engrenaDecisions,
+  examQuestions,
+  exams,
   boardCards,
   boards,
   calendarEvents,
@@ -24,6 +26,8 @@ import {
 } from "@/db/schema";
 import { creatorScopeWhere, isOwnedByScope, scopeWhere } from "@/features/stagebook/lib/permissions";
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
+import { roleCan } from "@/features/stagebook/lib/team-permissions";
+import type { ExamKind } from "@/db/schema";
 import {
   RESOURCE_KINDS,
   refKey,
@@ -54,12 +58,16 @@ export type SourceRow = {
   /** Data relevante (início do evento, prazo do marco). */
   date?: Date | string | null;
   context?: string | null;
+  /** Na equipe, só técnico e mentor podem saber que existe. */
+  staffOnly?: boolean;
 };
 
 type Source = {
   byIds(ids: string[]): Promise<SourceRow[]>;
   search(scope: StagebookScope, q: string, limit: number): Promise<SourceRow[]>;
 };
+
+const managesExams = (scope: StagebookScope) => scope.type === "personal" || roleCan(scope.role, "exam.manage");
 
 function escapeLike(q: string) {
   return `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
@@ -82,6 +90,8 @@ const STATUS_LABEL: Record<string, string> = {
   draft: "Rascunho",
   active: "Em andamento",
   completed: "Concluído",
+  open: "Aberta",
+  closed: "Encerrada",
   // decisões e ciclos
   proposta: "Proposta",
   decidida: "Decidida",
@@ -104,7 +114,57 @@ const ASSET_LABEL: Record<string, string> = {
   outro: "Arquivo",
 };
 
+/** Prova e simulado: título e situação. Nota, resposta e gabarito nunca passam por aqui. */
+function examSource(kind: ExamKind): Source {
+  const columns = {
+    id: exams.id,
+    title: exams.title,
+    icon: sql<null>`null`,
+    userId: exams.userId,
+    teamId: exams.teamId,
+    updatedAt: exams.updatedAt,
+    date: exams.closesAt,
+    context: exams.status,
+    staffOnly: sql<boolean>`${exams.status} = 'draft'`,
+  };
+  return {
+    byIds: (ids) => db.select(columns).from(exams).where(and(eq(exams.kind, kind), inArray(exams.id, ids))),
+    search: (scope, q, limit) =>
+      db
+        .select(columns)
+        .from(exams)
+        .where(and(eq(exams.kind, kind), scopeWhere(scope, { userId: exams.userId, teamId: exams.teamId }), managesExams(scope) ? undefined : ne(exams.status, "draft"), like(exams.title, q)))
+        .orderBy(desc(exams.updatedAt))
+        .limit(limit),
+  };
+}
+
+const questionColumns = {
+  id: examQuestions.id,
+  title: sql<string>`left(${examQuestions.statement}, 120)`,
+  icon: sql<null>`null`,
+  userId: examQuestions.userId,
+  teamId: examQuestions.teamId,
+  updatedAt: examQuestions.updatedAt,
+  context: examQuestions.theme,
+  staffOnly: sql<boolean>`true`,
+};
+
 const SOURCES: Record<ResourceKind, Source> = {
+  exam: examSource("prova"),
+  mock: examSource("simulado"),
+  question: {
+    byIds: (ids) => db.select(questionColumns).from(examQuestions).where(inArray(examQuestions.id, ids)),
+    search: async (scope, q, limit) =>
+      managesExams(scope)
+        ? db
+            .select(questionColumns)
+            .from(examQuestions)
+            .where(and(scopeWhere(scope, { userId: examQuestions.userId, teamId: examQuestions.teamId }), q ? or(like(examQuestions.statement, q), like(examQuestions.theme, q)) : undefined))
+            .orderBy(desc(examQuestions.updatedAt))
+            .limit(limit)
+        : [],
+  },
   project: {
     byIds: (ids) =>
       db
@@ -609,6 +669,8 @@ function contextFor(kind: ResourceKind, row: SourceRow): string | null {
       return row.context ? (STATUS_LABEL[row.context] ?? row.context) : null;
     case "decision":
       return [row.context ? (STATUS_LABEL[row.context] ?? row.context) : null, date ? fmtDay(date) : null].filter(Boolean).join(" · ") || null;
+    case "exam":
+    case "mock":
     case "cycle":
       return [row.context ? (STATUS_LABEL[row.context] ?? row.context) : null, date ? `até ${fmtDay(date)}` : null].filter(Boolean).join(" · ") || null;
     case "asset":
@@ -635,6 +697,7 @@ export function toRef(kind: ResourceKind, row: SourceRow): ResourceRef {
     href: resourceHref(kind, row.id, { parentId: row.parentId ?? null, date: isoDate(row.date) }),
     context: contextFor(kind, row),
     updatedAt: row.updatedAt.toISOString(),
+    ...(row.staffOnly && row.teamId ? { staffOnly: true as const } : {}),
   };
 }
 
@@ -659,7 +722,7 @@ export async function resolveRefs(
     [...byKind.entries()].map(async ([kind, ids]) => {
       const rows = await SOURCES[kind].byIds([...ids]);
       for (const row of rows) {
-        if (isOwnedByScope(scope, row)) out.set(refKey(kind, row.id), toRef(kind, row));
+        if (isOwnedByScope(scope, row) && (!row.staffOnly || managesExams(scope))) out.set(refKey(kind, row.id), toRef(kind, row));
       }
     }),
   );

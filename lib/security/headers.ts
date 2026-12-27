@@ -105,7 +105,7 @@ export function securityHeaders(options: SecurityHeaderOptions) {
  * de regra própria, depois da geral: com a CSP do site, um SVG aberto direto
  * rodaria script no nosso domínio. Rota nova que devolva arquivo entra aqui.
  */
-export const FILE_ROUTES = ["/api/arquivos/:path*", "/api/faz-parte/cover/:path*", "/api/every-emotions-together/cover/:path*"];
+export const FILE_ROUTES = ["/api/arquivos/:path*", "/api/faz-parte/cover/:path*", "/api/aula/:path*", "/api/every-emotions-together/cover/:path*"];
 
 /** Nenhum script, nem externo nem inline. */
 export const FILE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; frame-ancestors 'self'";

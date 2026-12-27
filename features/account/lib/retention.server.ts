@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { calendarRemindersSent, eetGuardianRequests, eetStories, engrenaRecentItems, notifications, quickscoutRateLimits } from "@/db/schema";
+import { calendarRemindersSent, eetGuardianRequests, eetStories, engrenaRecentItems, examAttempts, notifications, quickscoutRateLimits } from "@/db/schema";
 
 /**
  * Prazos de guarda (LGPD, arts. 15 e 16). São os mesmos da seção 10 da
@@ -13,6 +13,7 @@ export const RETENTION_DAYS = {
   recentItems: 365,
   remindersSent: 90,
   rateLimits: 1,
+  guestAttempts: 365,
 } as const;
 
 const daysAgo = (days: number, now: Date) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
@@ -23,6 +24,7 @@ export async function applyRetention(now = new Date()) {
     recentes: (await db.delete(engrenaRecentItems).where(lt(engrenaRecentItems.visitedAt, daysAgo(RETENTION_DAYS.recentItems, now))).returning({ id: engrenaRecentItems.id })).length,
     lembretes: (await db.delete(calendarRemindersSent).where(lt(calendarRemindersSent.sentAt, daysAgo(RETENTION_DAYS.remindersSent, now))).returning({ id: calendarRemindersSent.id })).length,
     limites: (await db.delete(quickscoutRateLimits).where(lt(quickscoutRateLimits.windowStart, daysAgo(RETENTION_DAYS.rateLimits, now))).returning({ key: quickscoutRateLimits.key })).length,
+    provasSemLogin: (await db.delete(examAttempts).where(and(isNotNull(examAttempts.tokenHash), lt(examAttempts.startedAt, daysAgo(RETENTION_DAYS.guestAttempts, now)))).returning({ id: examAttempts.id })).length,
     pedidosAoResponsavel: 0,
   };
 

@@ -14,6 +14,8 @@ import {
   Clock,
   FileText,
   FilterX,
+  CircleHelp,
+  ClipboardCheck,
   FlaskConical,
   Folder,
   FolderPlus,
@@ -50,6 +52,16 @@ const KIND_META: Record<EntryKind, { label: string; Icon: typeof Folder; tone: s
   document: { label: "Página", Icon: FileText, tone: "bg-base-200 text-base-content/65" },
   labtest: { label: "LabTest", Icon: FlaskConical, tone: "bg-info/10 text-info" },
   thinklab: { label: "ThinkLab", Icon: Network, tone: "bg-secondary/10 text-secondary" },
+  exam: { label: "Prova", Icon: ClipboardCheck, tone: "bg-primary/10 text-primary" },
+  question: { label: "Questão", Icon: CircleHelp, tone: "bg-secondary/10 text-secondary" },
+};
+const COUNT_LABEL: Record<EntryKind, [string, string]> = {
+  folder: ["subpasta", "subpastas"],
+  document: ["página", "páginas"],
+  labtest: ["teste", "testes"],
+  thinklab: ["diagrama", "diagramas"],
+  exam: ["prova", "provas"],
+  question: ["questão", "questões"],
 };
 
 /** Trigger do menu "Personalizar" no padrão do kit (o menu ainda é um dropdown daisyUI). */
@@ -135,7 +147,7 @@ export function FolderExplorer({
   const headerColor = folderColorStyles(appearance.color);
 
   const counts = useMemo(() => {
-    const base = { all: entries.length, folder: 0, document: 0, labtest: 0, thinklab: 0 };
+    const base = { all: entries.length, folder: 0, document: 0, labtest: 0, thinklab: 0, exam: 0, question: 0 };
     for (const entry of entries) base[entry.kind] += 1;
     return base;
   }, [entries]);
@@ -218,9 +230,9 @@ export function FolderExplorer({
 
   const SortIcon = sortDir === "asc" ? ArrowDownAZ : ArrowUpAZ;
   const backHref = parentId ? `/dashboard/folders/${parentId}` : "/dashboard/folders";
-  const summary = (["folder", "document", "labtest", "thinklab"] as const)
+  const summary = (Object.keys(COUNT_LABEL) as EntryKind[])
     .filter((k) => counts[k] > 0)
-    .map((k) => `${counts[k]} ${k === "folder" ? (counts[k] === 1 ? "subpasta" : "subpastas") : k === "document" ? (counts[k] === 1 ? "página" : "páginas") : k === "labtest" ? (counts[k] === 1 ? "teste" : "testes") : counts[k] === 1 ? "diagrama" : "diagramas"}`)
+    .map((k) => `${counts[k]} ${COUNT_LABEL[k][counts[k] === 1 ? 0 : 1]}`)
     .join(" · ");
 
   return (
@@ -340,6 +352,9 @@ export function FolderExplorer({
                 { value: "document", label: `Páginas · ${counts.document}`, icon: <FileText /> },
                 { value: "labtest", label: `LabTest · ${counts.labtest}`, icon: <FlaskConical /> },
                 { value: "thinklab", label: `ThinkLab · ${counts.thinklab}`, icon: <Network /> },
+                // Só aparecem na pasta que tem alguma.
+                ...(counts.exam ? [{ value: "exam" as const, label: `Provas · ${counts.exam}`, icon: <ClipboardCheck /> }] : []),
+                ...(counts.question ? [{ value: "question" as const, label: `Questões · ${counts.question}`, icon: <CircleHelp /> }] : []),
               ]}
             />
           </div>

@@ -43,6 +43,7 @@ Sem esses cookies não é possível entrar na conta nem usar as áreas que exige
 | Cookie | Para que serve | Duração |
 |---|---|---|
 | `stagebook_team_id` | Lembra qual espaço está ativo no painel: o seu pessoal ou o de uma equipe da qual você é membro. Não é lido por scripts da página (`HttpOnly`). | 1 ano, ou até você trocar de espaço |
+| `rs_prova_` seguido de um código | Criado quando alguém começa uma prova sem login. Serve para continuar a prova e ver o resultado neste aparelho. Não guarda nome nem respostas. | 30 dias |
 | `confere-ai-state` e variações por competição (como `confere-ai-state-obr` e `confere-ai-state-ftc`) | Guarda o progresso do checklist do **Confere Aí** sem precisar de login. Quando a lista fica grande demais para um cookie, o conteúdo passa para o armazenamento local e o cookie guarda só uma marca leve. | 1 ano |
 
 ## 4. Armazenamento no navegador
@@ -66,6 +67,7 @@ Muitas ferramentas guardam o que você cria **apenas neste navegador e neste apa
 
 * ferramentas do **QuickBrick Studio** (por exemplo: construtor de arena, estratégia da aliança, mapa de calor, matriz de risco, simuladores, ReflectLab, Stage Map);
 * timers, Partiu Mesa e Cycle Test;
+* respostas de uma prova em andamento, só até chegarem ao servidor;
 * quizzes e históricos de estudo, como a OBR Teórica (com login, o histórico da Teórica fica na sua conta);
 * programas do Simulador do Resgate, com a arena e o robô escolhidos (`obr-simulador:v1`);
 * o jogo do dia e as estatísticas do **Torque** (`torque:v1`). As tentativas são enviadas ao servidor só para conferir as letras, sem identificar você, e não são guardadas;

@@ -51,6 +51,7 @@ export const SITE_PAGES = [
   "/legal",
   "/licences",
   "/news",
+  "/prova",
   "/roadmap",
   "/robostage-canopy",
   "/roboticar",
@@ -273,6 +274,8 @@ export const PROTECTED_PREFIXES: readonly string[] = ["/dashboard"];
 
 /** APIs abertas; as demais rotas em `/api` exigem login. */
 export const PUBLIC_API_PREFIXES: readonly string[] = [
+  // Imagens de aula: a rota só entrega as que estão na versão publicada.
+  "/api/aula",
   "/api/cron", // protegida pelo segredo CRON_SECRET
   "/api/data",
   // Capa dos relatos: a rota confere se o relato está publicado (ou se é de quem pede).

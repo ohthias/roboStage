@@ -14,6 +14,9 @@ import {
   RefreshCcw,
   Paperclip,
   Activity,
+  ClipboardCheck,
+  ListChecks,
+  CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import type { ResourceKind } from "../resources";
@@ -35,6 +38,9 @@ export const RESOURCE_ICON: Record<ResourceKind, LucideIcon> = {
   cycle: RefreshCcw,
   asset: Paperclip,
   anatix: Activity,
+  exam: ClipboardCheck,
+  mock: ListChecks,
+  question: CircleHelp,
 };
 
 /** Cor por ferramenta: tokens do tema + as cores do Engrena (laranja e verde-acinzentado). */
@@ -54,6 +60,9 @@ export const RESOURCE_TONE: Record<ResourceKind, string> = {
   cycle: "bg-info/12 text-info",
   asset: "bg-base-300/70 text-base-content/70",
   anatix: "bg-error/12 text-error",
+  exam: "bg-primary/12 text-primary",
+  mock: "bg-info/15 text-info",
+  question: "bg-secondary/12 text-secondary",
 };
 
 /** Ladrilho com o ícone do recurso (emoji ou ícone escolhido) ou, sem ele, o do tipo. */

@@ -60,6 +60,8 @@ import {
   Network,
   Paperclip,
   Puzzle,
+  CircleHelp,
+  Gamepad2,
 } from "lucide-react";
 import { $insertLayout } from "./nodes/layout-nodes";
 import { OPEN_EMBED_PICKER_COMMAND } from "./plugins/embed-plugin";
@@ -69,6 +71,8 @@ import { openBora } from "./bora/bora";
 import type { EmbedKind } from "./embeds/embed-types";
 import { $insertTemplateAt, TEMPLATES, type DocTemplate } from "./templates";
 import { DocIcon } from "./doc-icon";
+import { $challengeLink } from "./teaching-templates";
+import { SIMULATOR_CHALLENGES } from "@/features/leagues/obr/simulador/lib/challenges";
 import { $getTopLevelBlock, $transformBlock, type BlockType } from "./block-utils";
 import { $insertCollapsible, type ToggleLevel } from "./nodes/collapsible-nodes";
 import { $insertCallout, type CalloutVariant } from "./nodes/callout-node";
@@ -261,6 +265,18 @@ function createBlockCommandCatalog(editor: LexicalEditor, leagueTemplates: reado
     { id: "engrena-decision", title: "Registro de decisão", description: "Decisão, justificativa e alternativas", icon: <Gavel size={18} />, keywords: ["decisao", "decision", "registro", "justificativa", "adr"], group: "Engrena", run: engrena(["decision"], "Inserir decisão") },
     { id: "engrena-asset", title: "Arquivo do Acervo", description: "Imagem, PDF, código, CAD ou dados com prévia", icon: <Paperclip size={18} />, keywords: ["arquivo", "acervo", "evidencia", "pdf", "imagem", "anexo", "file"], group: "Engrena", run: engrena(["asset"], "Inserir arquivo") },
     { id: "engrena-anatix", title: "Sessão do Anatix", description: "Telemetria: robô, quadros e duração da sessão", icon: <Activity size={18} />, keywords: ["anatix", "telemetria", "sensor", "sessao", "dados"], group: "Engrena", run: engrena(["anatix"], "Inserir sessão do Anatix") },
+    { id: "engrena-exam", title: "Prova", description: "Situação, duração e prazo de uma prova, sempre atualizados", icon: <ClipboardCheck size={18} />, keywords: ["prova", "avaliacao", "teste", "exame", "ensino"], group: "Engrena", run: engrena(["exam"], "Inserir prova") },
+    { id: "engrena-mock", title: "Simulado", description: "Situação, duração e prazo de um simulado", icon: <ListChecks size={18} />, keywords: ["simulado", "treino", "obr", "teorica", "ensino"], group: "Engrena", run: engrena(["mock"], "Inserir simulado") },
+    { id: "engrena-question", title: "Questão", description: "Enunciado e alternativas do seu banco, sem o gabarito", icon: <CircleHelp size={18} />, keywords: ["questao", "pergunta", "exercicio", "ensino"], group: "Engrena", run: engrena(["question"], "Inserir questão") },
+    ...SIMULATOR_CHALLENGES.map((c) => ({
+      id: `sim-${c.id}`,
+      title: `Desafio: ${c.label}`,
+      description: `${c.level} · ${c.goal}`,
+      icon: <Gamepad2 size={18} />,
+      keywords: ["desafio", "simulador", "obr", "resgate", "robo", "aula", c.id],
+      group: "Engrena",
+      run: () => editor.update(() => { const s = $getSelection(); if ($isRangeSelection(s)) s.insertNodes([$challengeLink(c)]); }),
+    })),
     { id: "engrena-any", title: "Qualquer recurso", description: "Página, tarefa, evento, diário, quadro… como bloco vivo", icon: <Puzzle size={18} />, keywords: ["recurso", "bloco", "conectado", "vivo", "engrena"], group: "Engrena", run: engrena(["document", "journal", "card", "board", "event", "thinklab", "quickbrick", "folder"], "Inserir recurso conectado") },
     { id: "engrena-related", title: "Documentos relacionados", description: "Lista viva das conexões da Trama desta página", icon: <Network size={18} />, keywords: ["relacionados", "trama", "conexoes", "links", "backlinks", "related"], group: "Engrena", run: openEmbedPicker("engrena-related") },
     { id: "embed-diagram", title: "Diagrama do QuickBrick", description: "Estratégia, SWOT, riscos, missões ou mapa de calor como imagem", icon: <MapIcon size={18} />, keywords: ["diagrama", "quickbrick", "estrategia", "swot", "risco", "missoes", "heatmap", "calor", "imagem", "mesa"], group: "Integrações", run: openEmbedPicker("quickbrick-diagram") },

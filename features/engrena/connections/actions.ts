@@ -52,7 +52,9 @@ export async function connectResources(input: {
         { kind: sourceKind, id: sourceId },
         { kind: targetKind, id: targetId },
       ]);
-      await recordTeamActivity({
+      // Título de prova em rascunho ou de questão não vai para o histórico da equipe.
+      const hidden = [...refs.values()].some((r) => r.staffOnly);
+      if (!hidden) await recordTeamActivity({
         teamId: scope.teamId,
         actorId: scope.userId,
         verb: "connection.created",

@@ -16,7 +16,7 @@ import {
   requestReview,
   respondReview,
   setMutedTypes,
-  spacePeople,
+  audience,
   type CommentDTO,
   type ReviewDTO,
 } from "./lib/collaboration.server";
@@ -40,7 +40,7 @@ export async function getCollaboration(kind: string, id: string): Promise<Action
     const scope = await resolveStagebookScope();
     const k = kindOf(kind);
     const rid = requireUuid(id);
-    const [comments, reviews, people] = await Promise.all([listComments(scope, k, rid), listReviews(scope, k, rid), spacePeople(scope)]);
+    const [comments, reviews, people] = await Promise.all([listComments(scope, k, rid), listReviews(scope, k, rid), audience(scope, k)]);
     return { comments, reviews, people, me: scope.userId, team: scope.type === "team" };
   });
 }

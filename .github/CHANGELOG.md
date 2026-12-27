@@ -13,6 +13,17 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Ensino: provas, simulados, planos e aulas
+
+* **Provas e simulados** com questões do banco da OBR Teórica, próprias ou de um modelo rápido. O autor define tempo, tentativas, embaralhamento, período e quando mostrar nota e gabarito.
+* **Código para a turma** em `/prova`. O aluno responde sem conta (ou com login, se o autor pedir), retoma se a conexão cair e vê o resultado quando o autor escolheu.
+* **Equipe:** técnicos e mentores aplicam direto, sem código. Só eles veem o resultado de cada pessoa; cada competidor vê o próprio. Tema fraco vira tarefa no Kanban.
+* **Resultados** por aluno, questão e tema, com CSV.
+* **Planos e aulas** são páginas do Engrena com modelo pronto. A aula pode ser publicada em `/aula/…`, com desafios do simulador da OBR.
+* Provas, simulados e questões entram na busca, Trama, Rastro, pastas, tags, metas, fixados, comentários, revisões, calendário e nos blocos do "/".
+* Correção, tempo e gabarito ficam no servidor. Quem perde a criação de provas ainda encerra, vê e exporta as que tem.
+* **Antes do deploy:** rode `drizzle/0025_provas.sql`. A Política de Privacidade mudou, então todos confirmam a versão nova no próximo acesso.
+
 ### OBR Teórica
 
 * O banco passou de 70 para 183 questões autorais: 30 ou mais por nível, com pelo menos 6 de cada tema, e agora com dificuldade.

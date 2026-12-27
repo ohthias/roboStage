@@ -1,6 +1,6 @@
 import type { TagDTO } from "@/features/stagebook/types/labels";
 
-export type EntryKind = "folder" | "document" | "labtest" | "thinklab";
+export type EntryKind = "folder" | "document" | "labtest" | "thinklab" | "exam" | "question";
 
 /** Item unificado exibido no explorador (subpasta, página, teste ou diagrama). */
 export type ExplorerEntry = {

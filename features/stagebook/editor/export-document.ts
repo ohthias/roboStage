@@ -786,6 +786,19 @@ ${meta.description ? `<p class="sb-desc">${esc(meta.description)}</p>\n` : ""}${
   }${body}`;
 }
 
+/**
+ * Só os blocos da página, para mostrar dentro do site (aula publicada). O
+ * estilo sai com escopo, sem mexer no resto da tela.
+ */
+export function documentToFragment(state: unknown, opts: HtmlOptions = {}): string {
+  syncedForExport = opts.synced ?? {};
+  imagesForExport = opts.images ?? {};
+  const nodes = rootChildren(state);
+  return htmlBlocks(nodes, opts, { headings: collectHeadings(nodes), next: 0 });
+}
+export const fragmentCss = (scope: string) =>
+  `${scope}{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;color:var(--fg);line-height:1.7;overflow-wrap:anywhere;${HTML_CSS.slice(HTML_CSS.indexOf("h1,h2,h3"))}}`;
+
 function htmlShell(title: string, main: string, opts: HtmlOptions, hasMath: boolean): string {
   const font = opts.fontFamily ? `body{font-family:${opts.fontFamily.replace(/[<>{}]/g, "")}}` : "";
   return `<!DOCTYPE html>

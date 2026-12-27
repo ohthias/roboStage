@@ -11,7 +11,9 @@ export type LabelableKind =
   | "thinklab"
   | "labtest"
   | "quickbrick"
-  | "journal";
+  | "journal"
+  | "exam"
+  | "question";
 
 export const LABELABLE_KINDS: LabelableKind[] = [
   "kanban-card",
@@ -21,6 +23,8 @@ export const LABELABLE_KINDS: LabelableKind[] = [
   "labtest",
   "quickbrick",
   "journal",
+  "exam",
+  "question",
 ];
 
 export const LABELABLE_LABELS: Record<LabelableKind, string> = {
@@ -31,6 +35,8 @@ export const LABELABLE_LABELS: Record<LabelableKind, string> = {
   labtest: "Testes do LabTest",
   quickbrick: "Cadernos do QuickBrick",
   journal: "Entradas do Diário",
+  exam: "Provas e simulados",
+  question: "Questões",
 };
 
 export type TagDTO = {

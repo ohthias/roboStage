@@ -24,3 +24,4 @@ export * from "./engrena-work";
 export * from "./emotions";
 export * from "./relations";
 export * from "./quiz";
+export * from "./exams";

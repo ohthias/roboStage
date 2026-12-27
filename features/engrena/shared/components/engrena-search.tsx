@@ -25,6 +25,7 @@ const FILTERS: Array<{ id: string; label: string; kinds: ResourceKind[] }> = [
   { id: "docs", label: "Documentos", kinds: ["document", "folder", "journal"] },
   { id: "tarefas", label: "Tarefas", kinds: ["board", "card"] },
   { id: "plano", label: "Agenda e metas", kinds: ["event", "milestone"] },
+  { id: "ensino", label: "Provas e questões", kinds: ["exam", "mock", "question"] },
   { id: "lab", label: "Experimentos", kinds: ["test", "thinklab", "quickbrick"] },
 ];
 

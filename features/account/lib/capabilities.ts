@@ -90,13 +90,12 @@ export const personasWith = (c: Capability) => PERSONA_TYPES.filter((p) => RULES
 /* ------------------------------------------------------------------ */
 
 /**
- * Provas, simulados, questões e planos ainda não têm página. Enquanto uma área
- * estiver `false`, nenhum menu, atalho ou "Criar" aponta para ela. Ao publicar
- * a página, vire a chave: o menu de cada conta já está pronto.
+ * Páginas de ensino que existem. Com `false`, nenhum menu, atalho ou "Criar"
+ * aponta para a área; as páginas em si são protegidas no servidor.
  */
 export type TeachingArea = "exams" | "mocks" | "questions" | "plans" | "myExams";
 export type TeachingAreas = Record<TeachingArea, boolean>;
-export const TEACHING_AREAS: TeachingAreas = { exams: false, mocks: false, questions: false, plans: false, myExams: false };
+export const TEACHING_AREAS: TeachingAreas = { exams: true, mocks: true, questions: true, plans: true, myExams: true };
 
 /** Nome do recurso; avisa quando ele ainda não tem página, para ninguém procurar o que não existe. */
 export function capabilityLabel(c: Capability): string {

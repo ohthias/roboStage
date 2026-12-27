@@ -232,7 +232,7 @@ function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
         teamGroup,
         { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["kanban", "calendario", "tags", "ciclos", "tarefas"] },
         { id: "ferramentas", label: "Ferramentas", Icon: Cuboid, items: ["labtest", "quickbrick", "diario"] },
-        teaching,
+        { ...teaching, items: [...teaching.items, "minhas-provas"] },
         { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["bancada", "projetos", "documentos", "thinklab", "acervo"] },
         { id: "conhecimento", label: "Conhecimento", Icon: Network, items: ["trama", "rastro", "decisoes"] },
       ];
@@ -339,7 +339,7 @@ export function navbarShortcuts(input: NavContext | string | null): NavItem[] {
 /** Ordem do menu "Criar" por persona (ids de QUICK_CREATE). O que não está na lista vem depois. */
 export const QUICK_CREATE_ORDER: Record<PersonaType, string[]> = {
   competidor: ["journal", "test", "document", "thinklab"],
-  professor: ["document", "event", "project", "board"],
+  professor: ["exam", "mock", "question", "plan", "document", "event", "project", "board"],
   mentor_tecnico: ["milestone", "board", "event", "test", "document"],
   organizador: ["event", "board", "document", "project"],
   entusiasta: ["document", "thinklab", "test", "journal"],

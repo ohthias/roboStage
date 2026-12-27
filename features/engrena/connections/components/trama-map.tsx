@@ -23,6 +23,9 @@ const NODE_COLOR: Record<ResourceKind, string> = {
   cycle: "var(--color-info)",
   asset: "color-mix(in oklab, var(--color-base-content) 45%, var(--color-base-100))",
   anatix: "var(--color-error)",
+  exam: "var(--color-primary)",
+  mock: "var(--color-info)",
+  question: "var(--color-secondary)",
 };
 
 const W = 960;

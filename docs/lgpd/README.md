@@ -13,7 +13,7 @@ Não existe tela para isso, de propósito. Depois de confirmar o pedido (de meno
 
 ```sql
 BEGIN;
-SET LOCAL robostage.corrige_idade = 'pedido por e-mail em 26/12/2026';
+SET LOCAL robostage.corrigir_idade = 'sim';
 UPDATE users SET age_band = '18_plus' WHERE id = 'user_…';
 COMMIT;
 ```

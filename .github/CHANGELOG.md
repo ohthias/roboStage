@@ -13,6 +13,10 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Migrações
+
+* `npm run db:migrate` agora aplica as migrações de verdade: confere o que existe no banco e roda só os arquivos que faltam, um por transação. `npm run db:status` mostra sem mudar nada. O `drizzle-kit migrate` parava na 0002.
+
 ### NECTA em uma página
 
 * Notícias e calendário de eventos agora são uma página só: `/news`, com filtro por Notícias, Eventos, Comunidade, Tutoriais e Atualizações. Em Eventos ficam o calendário (Mês e Lista), os filtros e as publicações sem data.

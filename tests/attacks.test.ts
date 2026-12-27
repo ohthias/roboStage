@@ -20,7 +20,7 @@ import { actAs } from "./helpers/context";
 import { applySchema, createTeam, createUser } from "./helpers/db";
 
 const { db } = client;
-const { pglite } = client as never as { pglite: { exec(s: string): Promise<unknown> } };
+const { pglite } = client as never as { pglite: { exec(s: string): Promise<unknown>; query(s: string): Promise<{ rows: unknown[] }> } };
 const migration = readFileSync("drizzle/0020_banco_protegido.sql", "utf8");
 
 beforeAll(async () => {
@@ -214,13 +214,13 @@ describe("travas do banco", () => {
     await db.update(users).set({ ageBand: "12_17" }).where(eq(users.id, "ana"));
     expect(await reason(db.update(users).set({ ageBand: "18_plus" }).where(eq(users.id, "ana")))).toMatch(/faixa de idade/);
     expect(await reason(db.update(users).set({ ageBand: null }).where(eq(users.id, "ana")))).toMatch(/faixa de idade/);
-    expect(await reason(db.update(users).set({ ageBand: "30" as never }).where(eq(users.id, "bia")))).toMatch(/users_age_band_valida/);
+    expect(await reason(db.update(users).set({ ageBand: "30" as never }).where(eq(users.id, "bia")))).toMatch(/users_age_band_check/);
     await db.update(users).set({ ageBand: "12_17", name: "Ana" }).where(eq(users.id, "ana"));
     expect(await band("ana")).toBe("12_17");
   });
   it("correção pedida pela pessoa segue o caminho do docs/lgpd", async () => {
-    expect(readFileSync("docs/lgpd/README.md", "utf8")).toContain("SET LOCAL robostage.corrige_idade");
-    await pglite.exec(`BEGIN; SET LOCAL robostage.corrige_idade = 'pedido'; UPDATE users SET age_band = '18_plus' WHERE id = 'ana'; COMMIT;`);
+    expect(readFileSync("docs/lgpd/README.md", "utf8")).toContain("SET LOCAL robostage.corrigir_idade");
+    await pglite.exec(`BEGIN; SET LOCAL robostage.corrigir_idade = 'sim'; UPDATE users SET age_band = '18_plus' WHERE id = 'ana'; COMMIT;`);
     expect(await band("ana")).toBe("18_plus");
     // a permissão acaba com a transação
     expect(await reason(db.update(users).set({ ageBand: "12_17" }).where(eq(users.id, "ana")))).toMatch(/faixa de idade/);
@@ -238,7 +238,11 @@ describe("travas do banco", () => {
   it("papel mínimo: lê e grava, mas não mexe na estrutura", async () => {
     await pglite.exec(readFileSync("drizzle/manual/papel_minimo.sql", "utf8"));
     await pglite.exec(readFileSync("drizzle/manual/papel_minimo.sql", "utf8"));
+    // Em produção várias tabelas têm RLS ligado e nenhuma política: sem a do arquivo, o papel não veria nada.
+    await pglite.exec("ALTER TABLE users ENABLE ROW LEVEL SECURITY");
+    await pglite.exec(readFileSync("drizzle/manual/papel_minimo.sql", "utf8"));
     await pglite.exec("SET ROLE robostage_app");
+    expect((await pglite.query("SELECT 1 FROM users WHERE id = 'bia'")).rows).toHaveLength(1);
     try {
       await pglite.exec("UPDATE users SET name = 'Bia' WHERE id = 'bia'; SELECT 1 FROM exams");
       for (const s of ["DROP TABLE users", "ALTER TABLE users DROP COLUMN age_band", "CREATE TABLE x (a int)", "TRUNCATE users CASCADE", "ALTER TABLE users DISABLE TRIGGER ALL"]) expect(await reason(pglite.exec(s)), s).not.toBeNull();

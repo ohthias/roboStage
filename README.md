@@ -86,7 +86,8 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Ambiente de desenvolvimento |
 | `npm test` | Testes (Vitest + PGlite), incluindo rotas, sitemap e links internos |
-| `npm run db:migrate` | Migrações do banco (Drizzle) |
+| `npm run db:migrate` | Aplica no banco os arquivos de `drizzle/` que faltam |
+| `npm run db:status` | Mostra o que falta no banco, sem mudar nada |
 | `npm run data:mission-images` | Regenera imagens das missões após editar `missions.json` |
 | `npm run perf:first-load` | Mede o JS de primeira carga (build local) |
 | `npm run perf:lighthouse` | Mediana das métricas do Lighthouse (build local) |

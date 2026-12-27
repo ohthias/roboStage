@@ -288,13 +288,13 @@ Gera as migrações necessárias a partir do schema.
 npm run db:migrate
 ```
 
-Executa as migrações.
+Aplica os arquivos de `drizzle/` que ainda faltam no banco do `.env.local`. O script confere o próprio banco (tabelas, colunas, gatilhos), então pode rodar de novo sem risco. `npm run db:status` só mostra o que falta. Não use `drizzle-kit migrate`: o registro dele parou na 0002.
 
 ```bash
 npm run db:push
 ```
 
-Sincroniza o schema com o banco configurado.
+Sincroniza o schema com o banco configurado. **Só em banco de teste:** o de produção é dividido com outros apps (admin, e-mails, privacidade, Anatix) e o `push` propõe apagar as tabelas deles.
 
 ```bash
 npm run db:studio

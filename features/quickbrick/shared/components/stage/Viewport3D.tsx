@@ -7,7 +7,7 @@ import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt
 import { svgToCanvas } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import type { CameraPreset, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { base64ToBlob, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
-import { StageEngine, type Deck, type DynamicActor, type EngineCallbacks, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import { StageEngine, type Deck, type DynamicActor, type EngineCallbacks, type Floorplan, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { parseModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { ToolSelectBox, toolGroup } from "@/components/kit";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -17,6 +17,8 @@ export interface CameraRequest {
   preset?: ViewPreset;
   pose?: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">;
   follow?: string | null;
+  /** enquadra a cena toda vista desta direção, em qualquer tamanho de tela */
+  fit?: { x: number; y: number; z: number };
 }
 
 interface Props {
@@ -38,6 +40,8 @@ interface Props {
   decks?: { list: Deck[]; key: string; art: ReactNode; width: number; height: number };
   /** desenho extra na textura do piso (mm); troque `key` quando ele mudar */
   floorArt?: { key: string; node: ReactNode };
+  /** tablados soltos no lugar do palco inteiro (arena do Resgate) */
+  floorplan?: Floorplan;
   /** esconde a barra de ferramentas (modo apresentação) */
   bare?: boolean;
   initialView?: ViewPreset;
@@ -113,6 +117,10 @@ export default function Viewport3D(props: Props) {
   useEffect(() => {
     engineRef.current?.setSpec(spec, { hiddenObjects });
   }, [spec, hiddenObjects]);
+  const { floorplan } = props;
+  useEffect(() => {
+    engineRef.current?.setFloorplan(floorplan ?? null);
+  }, [floorplan]);
 
   // textura do piso a partir da planta 2D
   const floorKey = useMemo(
@@ -120,18 +128,19 @@ export default function Viewport3D(props: Props) {
     [spec],
   );
   useEffect(() => {
+    let alive = true;
     const id = setTimeout(async () => {
       const svg = floorSvg.current;
-      const e = engineRef.current;
-      if (!svg || !e) return;
-      try {
-        const max = Math.max(spec.stage.width, spec.stage.depth) > 5000 ? 4096 : 2048;
-        e.setFloorTexture(await svgToCanvas(svg, max, null));
-      } catch {
-        e.setFloorTexture(null);
-      }
+      if (!svg) return;
+      const max = Math.max(spec.stage.width, spec.stage.depth) > (cbRef.current.floorplan ? 3000 : 5000) ? 4096 : 2048;
+      const canvas = await svgToCanvas(svg, max, null).catch(() => null);
+      // a tela pode ter fechado (ou mudado) enquanto o desenho era feito
+      if (alive) engineRef.current?.setFloorTexture(canvas);
     }, 120);
-    return () => clearTimeout(id);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floorKey, props.floorArt?.key]);
 
@@ -181,7 +190,8 @@ export default function Viewport3D(props: Props) {
     const e = engineRef.current;
     if (!e || !cameraRequest) return;
     if (cameraRequest.follow !== undefined) e.setFollow(cameraRequest.follow);
-    if (cameraRequest.pose) e.setCameraPose(cameraRequest.pose);
+    if (cameraRequest.fit) e.fitStage(cameraRequest.fit);
+    else if (cameraRequest.pose) e.setCameraPose(cameraRequest.pose);
     else if (cameraRequest.preset) {
       if (cameraRequest.preset === "top") e.setOrtho(true);
       e.setView(cameraRequest.preset);

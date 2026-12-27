@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { ArenaStage } from "../lib/arena-stage";
+import { BOARD_MM, type ArenaStage } from "../lib/arena-stage";
 import { cornerTriangle, doorStrip, roomH, roomW } from "../lib/rescue";
 import type { Project, Rescue } from "../lib/types";
 import { TileArt } from "./TileSvg";
@@ -14,8 +14,8 @@ export function RoomFloor({ r }: { r: Rescue }) {
   return (
     <g>
       <rect width={roomW(r)} height={roomH(r)} fill="#ffffff" />
-      <path d={tri(r.green)} fill="#22c55e" />
-      <path d={tri(r.red)} fill="#ef4444" />
+      <path d={tri(r.green)} fill="#16a34a" />
+      <path d={tri(r.red)} fill="#dc2626" />
       {[
         { ...doorStrip(r, r.entrance), fill: "#94a3b8" },
         { ...doorStrip(r, r.exit), fill: "#0f172a" },
@@ -26,9 +26,12 @@ export function RoomFloor({ r }: { r: Rescue }) {
   );
 }
 
+/** emenda entre os ladrilhos de 30 cm */
+const SEAM = "#cbd5e1";
+
 /** desenhos que o 3D recorta: placas elevadas e o piso da sala */
 export function useArenaScene(project: Project, stage: ArenaStage) {
-  const { room, hasRoom, decks, atlas } = stage;
+  const { room, hasRoom, decks, atlas, platforms } = stage;
   const deckSheet = useMemo(
     () => ({
       list: decks,
@@ -41,7 +44,7 @@ export function useArenaScene(project: Project, stage: ArenaStage) {
             <RoomFloor r={project.rescue} />
           ) : (
             <>
-              <rect width="30" height="30" fill="#ffffff" />
+              <rect x=".1" y=".1" width="29.8" height="29.8" fill="#ffffff" stroke={SEAM} strokeWidth=".2" />
               {a.tile !== "blank" && <TileArt tile={a.tile} />}
             </>
           )}
@@ -52,15 +55,25 @@ export function useArenaScene(project: Project, stage: ArenaStage) {
   );
   const floorArt = useMemo(
     () => ({
-      key: JSON.stringify([project.rescue, room]),
-      node:
-        !hasRoom || room.z > 0 ? null : (
-          <g transform={`translate(${room.x} ${room.y}) scale(10)`}>
-            <RoomFloor r={project.rescue} />
-          </g>
-        ),
+      key: JSON.stringify([project.rescue, room, platforms]),
+      node: (
+        <>
+          <path
+            d={platforms.map((p) => [1, 2].map((i) => `M${p.x + (i * p.w) / 3} ${p.y}v${p.d}M${p.x} ${p.y + (i * p.d) / 3}h${p.w}`).join("")).join("")}
+            stroke={SEAM}
+            strokeWidth="2"
+            style={{ mixBlendMode: "multiply" }}
+          />
+          {hasRoom && room.z === 0 && (
+            <g transform={`translate(${room.x} ${room.y}) scale(10)`}>
+              <RoomFloor r={project.rescue} />
+            </g>
+          )}
+        </>
+      ),
     }),
-    [project.rescue, room, hasRoom],
+    [project.rescue, room, hasRoom, platforms],
   );
-  return { decks: deckSheet, floorArt };
+  const floorplan = useMemo(() => ({ platforms, height: BOARD_MM }), [platforms]);
+  return { decks: deckSheet, floorArt, floorplan };
 }

@@ -8,12 +8,13 @@
  */
 import { SPECS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
 import type { RobotPose } from "@/features/quickbrick/shared/lib/robot-core/geometry";
-import type { StageObject, StageObjectKind, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import type { StageLight, StageObject, StageObjectKind, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { TRACK_CELL_MM } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { defaultCameras, defaultLights, defaultStageSpec } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { cornerTriangle, doorCenter, roomH, roomW, VICTIM_R, wallLength, WALL_T } from "./rescue";
 import { arenaGraph, DECK_MM, isRamp, mainRoute, placedKey, rampSide, STEP_MM, type ArenaGraph, type Placed, type RouteStep } from "./elevation";
-import { linePath, resample, rotateInTile, type Sign } from "./tile-lines";
+import { checkpointIndexes } from "./checkpoints";
+import { flattenPath, linePath, resample, rotateInTile, TILE_PATHS, type Sign } from "./tile-lines";
 import { emptyTile, HAZARD_SPOTS, terminalSide } from "./tiles";
 import type { Door, Project, Rescue, Tile, Wall } from "./types";
 import type { Deck } from "@/features/quickbrick/shared/lib/stage3d/engine";
@@ -68,12 +69,19 @@ function bumpStrips(t: Tile) {
 }
 const BUMP_COLOR = "#f59e0b";
 
+/** peças só de desenho: o simulador as ignora */
+const DETAIL = "Detalhe";
+
 function hazardParts(t: Tile, key: string, ox: number, oy: number, z: number): StageObject[] {
   const out: StageObject[] = [];
   const center = { x: ox + TRACK_CELL_MM / 2, y: oy + TRACK_CELL_MM / 2, z };
   const turn = t.rot * 90;
-  if (t.hazards.includes("obstacle"))
-    out.push(part(`${key}-obstacle`, "Obstáculo", "box", { ...center, w: 100, d: 100, h: SPECS.obstacle.minHeightCm * CM, rot: turn, color: "#b45309", material: "wood", texture: "wood" }));
+  if (t.hazards.includes("obstacle")) {
+    const h = SPECS.obstacle.minHeightCm * CM;
+    out.push(part(`${key}-obstacle`, "Obstáculo", "box", { ...center, w: 100, d: 100, h, rot: turn, color: "#c98a4b", material: "wood", texture: "wood" }));
+    // ripas do caixote: só desenho, andam junto com ele
+    for (const [i, up] of [0, h - 16].entries()) out.push(part(`${key}-obstacle-ripa${i}`, DETAIL, "box", { ...center, z: z + up, w: 106, d: 106, h: 16, rot: turn, color: "#7c4a1e", material: "wood", texture: "wood" }));
+  }
   if (t.hazards.includes("passage")) {
     const t0 = 20;
     // vão interno igual ao mínimo do manual
@@ -129,8 +137,20 @@ function wallParts(r: Rescue, ox: number, oy: number): StageObject[] {
           y: oy + c.y * CM,
           w: (horizontal ? b - a : WALL_T) * CM,
           d: (horizontal ? WALL_T : b - a) * CM,
-          h,
-          color: "#f1f5f9",
+          z: -BOARD_MM,
+          h: h + BOARD_MM,
+          color: "#f8fafc",
+          material: "plastic",
+        }),
+        part(`room-rail-${wall}-${i}`, DETAIL, "box", {
+          x: ox + c.x * CM,
+          y: oy + c.y * CM,
+          z: h,
+          w: (horizontal ? b - a : WALL_T) * CM + 4,
+          d: (horizontal ? WALL_T : b - a) * CM + 4,
+          h: 6,
+          color: "#334155",
+          material: "plastic",
         }),
       );
     });
@@ -190,6 +210,17 @@ const SIDE_CORNERS = [
   [2, 3],
   [3, 0],
 ];
+
+/** luz de ginásio: principal alta e lateral, para as rampas e os obstáculos terem volume */
+function arenaLights(w: number, d: number): StageLight[] {
+  const [ambient, key] = defaultLights(w, d);
+  const target = { x: w / 2, y: d / 2, z: 0 };
+  return [
+    { ...ambient, intensity: 0.75 },
+    { ...key, position: { x: w * 0.1 - 900, y: d + 1300, z: 3200 }, target, color: "#fff4e6", intensity: 2.1 },
+    { ...key, id: "light-rim", name: "Contraluz", position: { x: w + 1200, y: -1600, z: 1800 }, target, color: "#bfdbfe", intensity: 0.7, castShadow: false },
+  ];
+}
 
 type Tops = [number, number, number, number];
 const tilted = (z: number, highSide: number, rise: number): Tops => [0, 1, 2, 3].map((c) => z + (SIDE_CORNERS[highSide].includes(c) ? rise : 0)) as Tops;
@@ -323,6 +354,12 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
     pillars("deck-room", room.x, room.y, rw, rd, top);
     height += rd;
   }
+  const ride = buildRide(p, g, route, at, room);
+  if (ride)
+    for (const i of checkpointIndexes(p, ride)) {
+      const m = markerSpot(ride.tiles[i]);
+      objects.push(part(`checkpoint-${i}`, "Checkpoint", "cylinder", { ...m, w: MARKER_MM, d: MARKER_MM, h: 5, color: "#f97316", material: "plastic", collision: "none" }));
+    }
   const sheet = { width: ATLAS_COLS * TRACK_CELL_MM, height: Math.max(TRACK_CELL_MM, height) };
   for (const k of decks) k.uv = { x: k.uv.x / sheet.width, y: k.uv.y / sheet.height, w: k.uv.w / sheet.width, h: k.uv.h / sheet.height };
 
@@ -343,7 +380,7 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
       floor: { color: "#ffffff", borderTape: 0, borderColor: "#111827" },
       objects,
       track: { ...p, boards },
-      lights: defaultLights(width, depth),
+      lights: arenaLights(width, depth),
       cameras: defaultCameras(width, depth),
     },
     start,
@@ -356,8 +393,26 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
     origin: { col: minCol - shift, row: minRow - shift },
     decks,
     atlas: { ...sheet, art },
-    ride: buildRide(p, g, route, at, room),
+    ride,
   };
+}
+
+/** marcador laranja de checkpoint (30 mm, p. 46), aumentado para dar para ver de longe */
+const MARKER_MM = 40;
+
+/** canto do ladrilho mais longe da linha, em mm na arena */
+export function markerSpot(t: RideTile): { x: number; y: number; z: number } {
+  const side = TRACK_CELL_MM / CM;
+  const lines = flattenPath(TILE_PATHS[t.at.tile.shape] ?? "").map((l) => l.map(([x, y]) => rotateInTile(x, y, t.at.tile.rot)));
+  const away = (p: { x: number; y: number }) => Math.min(...lines.flat().map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+  const inset = 5;
+  const best = [
+    { x: inset, y: inset },
+    { x: side - inset, y: inset },
+    { x: side - inset, y: side - inset },
+    { x: inset, y: side - inset },
+  ].reduce((a, b) => (away(b) > away(a) + 0.01 ? b : a));
+  return { x: t.x + best.x * CM, y: t.y + best.y * CM, z: t.z };
 }
 
 /* ------------------------------------------------------------------ */

@@ -76,6 +76,8 @@ function proceduralTexture(kind: TextureKind): THREE.Texture | null {
 }
 
 const matCache = new Map<string, THREE.Material>();
+/** arrastar um seletor de cor cria um material por tom: os mais antigos saem do cache */
+const MAX_MATERIALS = 300;
 export function mat(color: string, kind: MaterialKind = "matte", texture: TextureKind = "none", opacity = 1): THREE.MeshStandardMaterial {
   const k = `${color}|${kind}|${texture}|${opacity.toFixed(2)}`;
   let m = matCache.get(k) as THREE.MeshStandardMaterial | undefined;
@@ -95,6 +97,12 @@ export function mat(color: string, kind: MaterialKind = "matte", texture: Textur
     m = new THREE.MeshStandardMaterial(params);
     m.userData.shared = true;
     matCache.set(k, m);
+    if (matCache.size > MAX_MATERIALS) {
+      const [oldest, old] = matCache.entries().next().value!;
+      matCache.delete(oldest);
+      // pode estar em uso: quem ainda o tem passa a descartá-lo junto com a peça
+      old.userData.shared = false;
+    }
   }
   return m;
 }

@@ -18,6 +18,7 @@ import { useArenaScene } from "./ArenaScene";
 
 /** velocidade do passeio em 1×, mm/s */
 const RIDE_SPEED = 300;
+const OVERVIEW = { x: 0.3, y: 0.75, z: 0.65 };
 
 /** A arena em 3D, com rampas, pontes e o robô do Criador de Robôs percorrendo o trajeto. */
 export default function Arena3D({ project }: { project: Project }) {
@@ -33,15 +34,10 @@ export default function Arena3D({ project }: { project: Project }) {
   const tipped = ride ? ride.seesaws.filter((x) => s > x.s).map((x) => x.id).join("|") : "";
   const stage = useMemo(() => (tipped ? arenaToStage(project, new Set(tipped.split("|"))) : rest), [project, rest, tipped]);
   const { spec, start } = stage;
-  const { decks: deckSheet, floorArt } = useArenaScene(project, stage);
+  const { decks: deckSheet, floorArt, floorplan } = useArenaScene(project, stage);
 
   const nonce = useRef(1);
-  const overview = () => {
-    const { width: w, depth: d } = rest.spec.stage;
-    const r = Math.max(w, d);
-    return { position: { x: w / 2 + r * 0.45, y: d / 2 + r * 0.85, z: r * 0.75 }, target: { x: w / 2, y: d / 2, z: 0 }, fov: 45, ortho: false };
-  };
-  const [cam, setCam] = useState<CameraRequest>(() => ({ nonce: 0, pose: overview() }));
+  const [cam, setCam] = useState<CameraRequest>({ nonce: 0, fit: OVERVIEW });
 
   const length = ride?.length ?? 0;
   useEffect(() => {
@@ -94,7 +90,7 @@ export default function Arena3D({ project }: { project: Project }) {
 
   function follow(on: boolean) {
     setChase(on);
-    setCam({ nonce: ++nonce.current, ...(on ? { follow: "robot" } : { follow: null, pose: overview() }) });
+    setCam({ nonce: ++nonce.current, ...(on ? { follow: "robot" } : { follow: null, fit: OVERVIEW }) });
   }
 
   return (
@@ -176,7 +172,7 @@ export default function Arena3D({ project }: { project: Project }) {
         </InlineAlert>
       )}
       <div className="h-[48vh] min-h-72 overflow-hidden rounded-lg">
-        <Viewport3D spec={spec} actors={actors} decks={deckSheet} floorArt={floorArt} cameraRequest={cam} continuous={running} initialView="iso" />
+        <Viewport3D spec={spec} actors={actors} decks={deckSheet} floorArt={floorArt} floorplan={floorplan} cameraRequest={cam} continuous={running} initialView="iso" />
       </div>
       <p className="text-xs text-base-content/60">O robô segue o desenho do trajeto para mostrar alturas e vãos. Ainda não é a simulação do programa dele.</p>
     </div>

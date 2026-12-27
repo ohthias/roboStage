@@ -15,7 +15,7 @@ import {
   TEST_REOPEN_DELAY_MS,
 } from "@/features/labtest/lib/catalog";
 import { createTestExecution as createTestExecutionAction } from "./create";
-import { ValidationError } from "@/features/stagebook/lib/validation";
+import { ValidationError, isUuid } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import type { FolderOption } from "@/features/stagebook/types/folders";
 import { loadLabTestViewData } from "@/features/labtest/lib/view-data.server";
@@ -40,6 +40,10 @@ export async function getLabTestViewData(testId: string) {
 // Edição dos dados do teste (/dashboard/labtest/[id]/edit): nome, descrição e
 // pasta. Tags e marco são salvos pelas actions universais de etiquetas.
 // ---------------------------------------------------------------------------
+
+function assertTestId(testId: unknown) {
+  if (!isUuid(testId)) throw new ValidationError("Teste não encontrado ou sem permissão.");
+}
 
 /** Pastas do scope atual, com o caminho completo ("Pai / Filho") e em ordem. */
 async function listFolderOptions(
@@ -81,6 +85,7 @@ async function listFolderOptions(
 }
 
 export async function getTestEditData(testId: string) {
+  if (!isUuid(testId)) return null;
   const scope = await resolveToolScope("labtest");
 
   const [test] = await db
@@ -153,6 +158,7 @@ export async function getTestEditData(testId: string) {
  */
 export async function updateTestPlan(testId: string, draft: PlanDraft) {
   return runAction(async () => {
+    assertTestId(testId);
     const scope = await resolveToolScope("labtest");
     const whereScope = creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
 
@@ -198,6 +204,7 @@ export async function updateTestCompletion(
     if (action !== "complete" && action !== "reopen") {
       throw new ValidationError("Ação de estado inválida.");
     }
+    assertTestId(testId);
 
     const scope = await resolveToolScope("labtest");
     const whereScope = creatorScopeWhere(scope, {
@@ -290,6 +297,7 @@ export async function updateTestDetails(
   input: { name: string; description?: string | null; folderId?: string | null },
 ) {
   return runAction(async () => {
+    assertTestId(testId);
     const scope = await resolveToolScope("labtest");
 
     const name = String(input.name ?? "").trim();
@@ -303,6 +311,7 @@ export async function updateTestDetails(
     }
 
     if (folderId) {
+      if (!isUuid(folderId)) throw new ValidationError("Pasta inválida ou sem permissão.");
       const [folder] = await db
         .select({ id: folders.id })
         .from(folders)

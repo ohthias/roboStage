@@ -383,7 +383,8 @@ export default function FutureEditionMatch({
         operatorId,
       }));
       if (matchNumber === 1) {
-        unwrapAction(await updateLabTestStatus({ testId, status: "em_andamento" }));
+        // Melhor esforço: a partida já está salva; um erro aqui faria salvar de novo.
+        await updateLabTestStatus({ testId, status: "em_andamento" }).catch(() => undefined);
       }
       setSavedNumber(matchNumber);
     } catch (err) {

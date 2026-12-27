@@ -987,6 +987,7 @@ export default function LabTestView() {
   // Diálogos do kit (no lugar de confirm()): excluir o teste e trocar o painel.
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pendingPreset, setPendingPreset] = useState<string | null>(null);
 
   // Enquanto carrega, a página mostra só o spinner (igual no servidor e no
@@ -1200,13 +1201,14 @@ export default function LabTestView() {
 
   const handleDelete = async () => {
     setDeleting(true);
+    setDeleteError(null);
     try {
       unwrapAction(await deleteTest(test.id));
       router.push("/dashboard/labtest");
     } catch (err) {
       setDeleting(false);
-      setConfirmDelete(false);
-      setError(err instanceof Error ? err.message : "Não foi possível excluir o teste.");
+      const raw = err instanceof Error ? err.message : "";
+      setDeleteError(!raw || /failed to fetch|network/i.test(raw) ? "Sem conexão com o servidor. Tente de novo." : raw);
     }
   };
 
@@ -1714,7 +1716,9 @@ export default function LabTestView() {
           </>
         }
       >
-        <InlineAlert type="warning">Essa ação não pode ser desfeita. Exporte os dados antes, se precisar deles.</InlineAlert>
+        <InlineAlert type={deleteError ? "error" : "warning"}>
+          {deleteError ?? "Essa ação não pode ser desfeita. Exporte os dados antes, se precisar deles."}
+        </InlineAlert>
       </ToolDialog>
 
       <ToolDialog

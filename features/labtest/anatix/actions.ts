@@ -18,7 +18,9 @@ import type {
   AnatixSessionRecord,
   AnatixSessionSummary,
 } from "@/features/labtest/anatix/types";
-import { ValidationError } from "@/features/stagebook/lib/validation";
+import { ValidationError, isUuid } from "@/features/stagebook/lib/validation";
+import { StagebookAuthError, type StagebookScope } from "@/features/stagebook/lib/scope";
+import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
 import { runAction } from "@/lib/action-result";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { activeSessionIdFor } from "@/features/stagebook/lib/training-core";
@@ -26,6 +28,7 @@ import { activeSessionIdFor } from "@/features/stagebook/lib/training-core";
 const BASE_PATH = "/dashboard/labtest/anatix";
 const MAX_FRAMES_PER_BATCH = 2000;
 const MAX_BATCHES_PER_SESSION = 5000;
+const MAX_SUMMARY_CHARS = 200_000;
 const FRAME_KINDS = new Set(["H", "V", "E", "S", "T", "L", "M"]);
 
 // ---------------------------------------------------------------------------
@@ -39,6 +42,7 @@ async function scopeFilter() {
 }
 
 async function requireLab(labId: string) {
+  if (!isUuid(labId)) throw new ValidationError("Laboratório Anatix não encontrado.");
   const { scope, where } = await scopeFilter();
   const [lab] = await db
     .select()
@@ -50,6 +54,7 @@ async function requireLab(labId: string) {
 }
 
 async function requireSession(sessionId: string) {
+  if (!isUuid(sessionId)) throw new ValidationError("Sessão Anatix não encontrada.");
   const [session] = await db
     .select()
     .from(anatixSessions)
@@ -59,6 +64,19 @@ async function requireSession(sessionId: string) {
   const { scope, lab } = await requireLab(session.labId);
   return { scope, lab, session };
 }
+
+/** Na equipe, membros excluem só o que criaram; técnicos e mentores, tudo. */
+function assertCanDelete(scope: StagebookScope, creatorId: string, message: string) {
+  if (scope.type === "team" && !canDeleteResource(scope.role, creatorId, scope.userId)) {
+    throw new StagebookAuthError(message);
+  }
+}
+
+/** Inteiro que cabe na coluna `integer`; fora disso, null. */
+const smallInt = (value: unknown) => {
+  const n = Number(value);
+  return value !== null && Number.isFinite(n) && Math.abs(n) <= 2_147_483_647 ? Math.trunc(n) : null;
+};
 
 function cleanText(value: unknown, max: number) {
   if (typeof value !== "string") return null;
@@ -77,7 +95,8 @@ function sanitizeFrames(raw: unknown): AnatixFrame[] {
     const obj = item as Record<string, unknown>;
     if (typeof obj.k !== "string" || !FRAME_KINDS.has(obj.k)) return [];
     const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(obj)) {
+    // O maior frame do protocolo tem 8 campos.
+    for (const [key, value] of Object.entries(obj).slice(0, 12)) {
       if (typeof value === "number") out[key] = Number.isFinite(value) ? value : null;
       else if (typeof value === "string") out[key] = value.slice(0, 200);
     }
@@ -213,7 +232,8 @@ export async function updateAnatixLab(input: {
 
 export async function deleteAnatixLab(labId: string) {
   return runAction(async () => {
-    const { lab } = await requireLab(labId);
+    const { scope, lab } = await requireLab(labId);
+    assertCanDelete(scope, lab.userId, "Só técnicos e mentores podem excluir laboratórios criados por outras pessoas.");
     await db.delete(anatixLabs).where(eq(anatixLabs.id, lab.id));
     revalidatePath(BASE_PATH);
   });
@@ -221,15 +241,18 @@ export async function deleteAnatixLab(labId: string) {
 
 export async function getAnatixLab(labId: string) {
   const { lab } = await requireLab(labId);
-  const sessions = await db
-    .select()
-    .from(anatixSessions)
-    .where(eq(anatixSessions.labId, lab.id))
-    .orderBy(desc(anatixSessions.startedAt))
-    .limit(20);
+  const [sessions, [{ total }]] = await Promise.all([
+    db
+      .select()
+      .from(anatixSessions)
+      .where(eq(anatixSessions.labId, lab.id))
+      .orderBy(desc(anatixSessions.startedAt))
+      .limit(20),
+    db.select({ total: count() }).from(anatixSessions).where(eq(anatixSessions.labId, lab.id)),
+  ]);
 
   return {
-    lab: toLabRecord(lab, sessions.length),
+    lab: toLabRecord(lab, Number(total)),
     sessions: sessions.map(toSessionRecord),
   };
 }
@@ -262,10 +285,8 @@ export async function startAnatixSession(input: {
         trainingSessionId,
         robotName,
         board,
-        protocolVersion: Number.isFinite(input.protocolVersion)
-          ? Number(input.protocolVersion)
-          : null,
-        baudRate: Number.isFinite(input.baudRate) ? Number(input.baudRate) : null,
+        protocolVersion: smallInt(input.protocolVersion),
+        baudRate: smallInt(input.baudRate),
         startedAt: now,
       })
       .returning();
@@ -300,6 +321,14 @@ export async function appendAnatixFrames(input: {
     const frames = sanitizeFrames(input.frames);
     if (frames.length === 0) return { saved: 0 };
 
+    // Reenvio do mesmo lote (a resposta se perdeu na rede): não grava duas vezes.
+    const [sent] = await db
+      .select({ id: anatixFrames.id })
+      .from(anatixFrames)
+      .where(and(eq(anatixFrames.sessionId, session.id), eq(anatixFrames.batch, batch)))
+      .limit(1);
+    if (sent) return { saved: frames.length };
+
     await db.insert(anatixFrames).values({ sessionId: session.id, batch, frames });
     return { saved: frames.length };
   });
@@ -314,8 +343,8 @@ export async function endAnatixSession(input: {
 }) {
   return runAction(async () => {
     const { scope, lab, session } = await requireSession(input.sessionId);
-    const int = (v: unknown) =>
-      Number.isFinite(Number(v)) ? Math.max(0, Math.trunc(Number(v))) : 0;
+    if (session.endedAt) return;
+    const int = (v: unknown) => Math.max(0, smallInt(v) ?? 0);
 
     // Passa o resumo pelo JSON para descartar NaN/Infinity.
     const summary = JSON.parse(
@@ -323,6 +352,8 @@ export async function endAnatixSession(input: {
         typeof v === "number" && !Number.isFinite(v) ? null : v,
       ),
     );
+
+    if (JSON.stringify(summary).length > MAX_SUMMARY_CHARS) throw new ValidationError("Resumo da sessão grande demais.");
 
     await db
       .update(anatixSessions)
@@ -335,7 +366,7 @@ export async function endAnatixSession(input: {
       })
       .where(eq(anatixSessions.id, session.id));
 
-    if (lab.teamId && !session.endedAt) {
+    if (lab.teamId) {
       await recordTeamActivity({
         teamId: lab.teamId,
         actorId: scope.userId,
@@ -359,22 +390,25 @@ export async function endAnatixSession(input: {
 
 /** Recarrega os frames de uma sessão salva para reanalisar nos gráficos. */
 export async function getAnatixSessionFrames(sessionId: string) {
-  const { session } = await requireSession(sessionId);
-  const rows = await db
-    .select({ frames: anatixFrames.frames })
-    .from(anatixFrames)
-    .where(eq(anatixFrames.sessionId, session.id))
-    .orderBy(asc(anatixFrames.batch));
+  return runAction(async () => {
+    const { session } = await requireSession(sessionId);
+    const rows = await db
+      .select({ frames: anatixFrames.frames })
+      .from(anatixFrames)
+      .where(eq(anatixFrames.sessionId, session.id))
+      .orderBy(asc(anatixFrames.batch));
 
-  return {
-    session: toSessionRecord(session),
-    frames: rows.flatMap((r) => (Array.isArray(r.frames) ? r.frames : [])) as AnatixFrame[],
-  };
+    return {
+      session: toSessionRecord(session),
+      frames: rows.flatMap((r) => (Array.isArray(r.frames) ? r.frames : [])) as AnatixFrame[],
+    };
+  });
 }
 
 export async function deleteAnatixSession(sessionId: string) {
   return runAction(async () => {
-    const { lab, session } = await requireSession(sessionId);
+    const { scope, lab, session } = await requireSession(sessionId);
+    assertCanDelete(scope, session.userId, "Só técnicos e mentores podem excluir sessões gravadas por outras pessoas.");
     await db.delete(anatixSessions).where(eq(anatixSessions.id, session.id));
     revalidatePath(`${BASE_PATH}/${lab.id}`);
   });

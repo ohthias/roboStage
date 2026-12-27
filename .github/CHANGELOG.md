@@ -24,6 +24,16 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Acessibilidade:** contraste nos dois temas, nomes de botões, calendário e Kanban pelo teclado, títulos nas telas de edição.
 * **Desempenho:** páginas das competições prontas no deploy, imagens dos timers e do QuickBrick em WebP, bibliotecas de PDF e 3D só quando usadas, tema escuro sem piscar claro.
 
+### LabTest: revisão, contraste e testes
+
+* **Round 2:30 da FLL:** se o salvamento falhava, a tela voltava ao teste como se tivesse dado certo e o round se perdia. Agora ela fica aberta e avisa. O cronômetro segue o relógio: com o celular lento ou a aba em segundo plano ele atrasava.
+* **Placar da FLL e da Future Edition:** o servidor refaz a conta e grava o resultado dele.
+* **Relatório:** runs da FLL e rodadas da OBR saíam sem pontuação. O PDF não corta mais linha nem gráfico no meio, e não sai mais com cartão em branco. O CSV usa vírgula decimal (o Excel lia `1.5` como data) e não executa fórmula escrita num comentário. Calibração não ganha mais um "Total" que somava leituras.
+* **Anatix:** lote que não chega ao servidor é reenviado, sem duplicar. Antes ele era descartado.
+* **Equipe:** membro apaga só as conclusões, os laboratórios e as sessões do Anatix que criou. Técnicos e mentores apagam tudo.
+* **Contraste:** no tema escuro, o vermelho e o azul dos botões ficaram um pouco mais escuros (4,6:1 com o texto; eram 3,8:1).
+* **Testes:** `security` e `exams` reescritos, e `isolamento` chama todas as Server Actions sem login e com a conta de outra pessoa.
+
 ### Carro autônomo, RoboSports e um só visual nos pontuadores
 
 * `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).

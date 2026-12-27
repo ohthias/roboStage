@@ -62,7 +62,7 @@ function BumpArt({ shape }: { shape: Shape }) {
 }
 
 /** Desenha um ladrilho em coordenadas locais de 30 x 30 (cm). */
-export function TileArt({ tile }: { tile: Tile }) {
+export function TileArt({ tile, labels = true }: { tile: Tile; /** nomes e marcas que só existem no mapa; no 3D, o ladrilho é o de verdade */ labels?: boolean }) {
   const { shape, rot, hazards } = tile;
   if (shape === "empty") return null;
   const has = (h: string) => hazards.includes(h as never);
@@ -88,7 +88,7 @@ export function TileArt({ tile }: { tile: Tile }) {
 
         <LineArt shape={shape} />
 
-        {shape === "start" && (
+        {labels && shape === "start" && (
           <rect
             x="8.5"
             y="14"
@@ -128,7 +128,7 @@ export function TileArt({ tile }: { tile: Tile }) {
         )}
       </g>
 
-      {(shape === "start" || shape === "finish" || shape === "silver" || shape === "black") && (
+      {labels && (shape === "start" || shape === "finish" || shape === "silver" || shape === "black") && (
         <text
           x={shape === "start" ? 2 : 28}
           y={shape === "start" ? 5.5 : 5.5}
@@ -151,9 +151,9 @@ export function TileArt({ tile }: { tile: Tile }) {
  * Posição do mapa: o ladrilho de baixo e, se houver, o que passa por cima.
  * O de cima aparece como uma ponte estreita, para os dois caminhos ficarem visíveis.
  */
-export function CellArt({ tile, dim = null }: { tile: Tile; /** andar apagado enquanto o outro é editado */ dim?: 0 | 1 | null }) {
+export function CellArt({ tile, dim = null, labels }: { tile: Tile; labels?: boolean; /** andar apagado enquanto o outro é editado */ dim?: 0 | 1 | null }) {
   const { over } = tile;
-  if (!over) return <TileArt tile={tile} />;
+  if (!over) return <TileArt tile={tile} labels={labels} />;
   return (
     <g>
       <g opacity={dim === 0 ? 0.35 : 1}>

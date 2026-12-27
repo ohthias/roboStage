@@ -230,7 +230,7 @@ export default function Viewport3D(props: Props) {
       {/* planta escondida que vira textura do piso */}
       <svg ref={floorSvg} viewBox={`0 0 ${spec.stage.width} ${spec.stage.depth}`} width="1" height="1" className="pointer-events-none absolute -left-[9999px] top-0" aria-hidden>
         <SvgDefs />
-        <PlanFloor spec={spec} />
+        <PlanFloor spec={spec} options={floorplan ? { tileLabels: false } : undefined} />
         {props.floorArt?.node}
       </svg>
       {props.decks && (

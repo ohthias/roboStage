@@ -11,7 +11,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
     id: "tpl-seguidor",
     label: "Seguidor de linha",
     description: "Duas rodas, roda boba e dois sensores de linha. Bom para começar.",
-    build: () => ({ ...defaultRobot("Seguidor de linha"), id: "tpl-seguidor" }),
+    build: () => ({ ...defaultRobot("Seguidor de linha"), id: "tpl-seguidor", appearance: { body: "#c99f63", accent: "#e8b52f", wheels: "#1d1e20", led: "#22c55e" } }),
   },
   {
     id: "tpl-resgate",
@@ -34,7 +34,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
         newSensor("gyro", { id: "s-giro", name: "Giroscópio", x: 0, y: -40, z: 94 }),
       ],
       gripper: { kind: "claw", y: 84, z: 62, reach: 75, opening: 90 },
-      appearance: { body: "#dc2626", accent: "#facc15", wheels: "#1f2937", led: "#22c55e" },
+      appearance: { body: "#2a2c2f", accent: "#cf2a2a", wheels: "#1d1e20", led: "#22c55e" },
     }),
   },
   {
@@ -54,7 +54,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
         newSensor("touch", { id: "s-toque", name: "Toque traseiro", x: 0, y: -84, z: 34, angle: 180 }),
       ],
       gripper: { kind: "scoop", y: 80, z: 44, reach: 70, opening: 110 },
-      appearance: { body: "#16a34a", accent: "#f97316", wheels: "#111827", led: "#facc15" },
+      appearance: { body: "#b9bcb8", accent: "#d9691f", wheels: "#1d1e20", led: "#facc15" },
     }),
   },
   {
@@ -72,7 +72,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
         newSensor("distance", { id: "s-dist-frente", name: "Distância frontal", x: 0, y: 98, z: 90 }),
         newSensor("gyro", { id: "s-giro", name: "Giroscópio", x: 0, y: 0, z: 172 }),
       ],
-      appearance: { body: "#7c3aed", accent: "#f472b6", wheels: "#1f2937", led: "#facc15" },
+      appearance: { body: "#ece8df", accent: "#1e459f", wheels: "#1d1e20", led: "#facc15" },
     }),
   },
 ];

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { placeParts, turnPoint, type Placed } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { MODULE, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
-import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
 import { partMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
 import { geo, mat, mesh, MM, unitBox, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
@@ -280,16 +280,26 @@ function placeGroup(g: THREE.Group, p: Placed) {
   g.position.set(-p.center.x * MM, p.center.z * MM, p.center.y * MM);
 }
 
+/** desenha uma peça do catálogo no lugar dela; `null` se a peça não existe mais */
+export function drawPart(part: RobotPart, rig: RigParts, highlight = false): THREE.Group | null {
+  const [p] = placeParts([part]);
+  return p ? drawPlaced(p, rig, highlight) : null;
+}
+
+function drawPlaced(p: Placed, rig: RigParts, hi: boolean) {
+  const paint: Paint = (color, kind = "plastic") => {
+    if (hi) return mat("#38bdf8", "emissive");
+    return mat(p.part.color && color === p.def.color ? p.part.color : color, kind);
+  };
+  const g = new THREE.Group();
+  if (!(p.def.design && legoMesh(g, p.def, paint, rig))) (SHEETS[p.def.id] ? sheet : (DRAW[p.def.look] ?? block))(g, p.def, paint, rig);
+  placeGroup(g, p);
+  return g;
+}
+
 export function buildParts(body: THREE.Group, r: RobotSpec, rig: RigParts, detail: { highlight?: string | null; pickParts?: boolean }) {
   for (const p of placeParts(r.parts)) {
-    const hi = detail.highlight === p.part.id;
-    const paint: Paint = (color, kind = "plastic") => {
-      if (hi) return mat("#38bdf8", "emissive");
-      return mat(p.part.color && color === p.def.color ? p.part.color : color, kind);
-    };
-    const g = new THREE.Group();
-    if (!(p.def.design && legoMesh(g, p.def, paint, rig))) (SHEETS[p.def.id] ? sheet : (DRAW[p.def.look] ?? block))(g, p.def, paint, rig);
-    placeGroup(g, p);
+    const g = drawPlaced(p, rig, detail.highlight === p.part.id);
     if (detail.pickParts) {
       g.userData.pickId = `part:${p.part.id}`;
       g.userData.pickKind = "participant";

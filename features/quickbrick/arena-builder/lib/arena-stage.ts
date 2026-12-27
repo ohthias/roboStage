@@ -67,7 +67,6 @@ function bumpStrips(t: Tile) {
     rot: (b.a + t.rot * 90) % 360,
   }));
 }
-const BUMP_COLOR = "#f59e0b";
 
 /**
  * O que está impresso no ladrilho em 3D: linha, falhas, fitas e marcações
@@ -76,18 +75,17 @@ const BUMP_COLOR = "#f59e0b";
  */
 const printed = (t: Tile): Tile => ({ ...t, over: undefined, hazards: t.hazards.filter((h) => h === "gap") });
 
-/** peças só de desenho: o simulador as ignora */
-const DETAIL = "Detalhe";
+/** as lombadas e as paredes são brancas (p. 29 e 38) */
+const WHITE = "#efece4";
 
 function hazardParts(t: Tile, key: string, ox: number, oy: number, z: number): StageObject[] {
   const out: StageObject[] = [];
   const center = { x: ox + TRACK_CELL_MM / 2, y: oy + TRACK_CELL_MM / 2, z };
   const turn = t.rot * 90;
   if (t.hazards.includes("obstacle")) {
-    const h = SPECS.obstacle.minHeightCm * CM;
-    out.push(part(`${key}-obstacle`, "Obstáculo", "box", { ...center, w: 100, d: 100, h, rot: turn, color: "#c98a4b", material: "wood", texture: "wood" }));
-    // ripas do caixote: só desenho, andam junto com ele
-    for (const [i, up] of [0, h - 16].entries()) out.push(part(`${key}-obstacle-ripa${i}`, DETAIL, "box", { ...center, z: z + up, w: 106, d: 106, h: 16, rot: turn, color: "#7c4a1e", material: "wood", texture: "wood" }));
+    // o manual cita tijolo, pedra, garrafa e caixa cheia (p. 28): aqui, tijolos ou bloco, conforme o lugar
+    const prop = (Math.round(ox / TRACK_CELL_MM) + 2 * Math.round(oy / TRACK_CELL_MM)) % 3 === 2 ? "concrete" : "bricks";
+    out.push(part(`${key}-obstacle`, "Obstáculo", "box", { ...center, prop, w: 100, d: 100, h: SPECS.obstacle.minHeightCm * CM, rot: turn, color: "#a9573a" }));
   }
   if (t.hazards.includes("passage")) {
     const t0 = 20;
@@ -100,8 +98,8 @@ function hazardParts(t: Tile, key: string, ox: number, oy: number, z: number): S
         h: SPECS.passage.minHeightCm * CM + t0,
         thickness: t0,
         rot: turn,
-        color: "#f97316",
-        material: "wood",
+        prop: "passage",
+        color: "#e06a1c",
       }),
     );
   }
@@ -146,18 +144,8 @@ function wallParts(r: Rescue, ox: number, oy: number): StageObject[] {
           d: (horizontal ? WALL_T : b - a) * CM,
           z: -BOARD_MM,
           h: h + BOARD_MM,
-          color: "#f8fafc",
-          material: "plastic",
-        }),
-        part(`room-rail-${wall}-${i}`, DETAIL, "box", {
-          x: ox + c.x * CM,
-          y: oy + c.y * CM,
-          z: h,
-          w: (horizontal ? b - a : WALL_T) * CM + 4,
-          d: (horizontal ? WALL_T : b - a) * CM + 4,
-          h: 6,
-          color: "#334155",
-          material: "plastic",
+          prop: "room-wall",
+          color: WHITE,
         }),
       );
     });
@@ -169,9 +157,9 @@ function roomParts(p: Project, ox: number, oy: number): StageObject[] {
   const r = p.rescue;
   const out = wallParts(r, ox, oy);
   const leg = SPECS.room.areaLegCm;
-  for (const [corner, color, name] of [
-    [r.green, "#16a34a", "Barreira da área verde"],
-    [r.red, "#dc2626", "Barreira da área vermelha"],
+  for (const [corner, prop, name] of [
+    [r.green, "area-green", "Barreira da área verde"],
+    [r.red, "area-red", "Barreira da área vermelha"],
   ] as const) {
     const t = cornerTriangle(r, corner);
     out.push(
@@ -181,8 +169,10 @@ function roomParts(p: Project, ox: number, oy: number): StageObject[] {
         w: leg * Math.SQRT2 * CM,
         d: 12,
         h: SPECS.room.barrier[p.level].heightMm,
-        rot: (Math.atan2(t.b[1] - t.a[1], t.b[0] - t.a[0]) * 180) / Math.PI,
-        color,
+        // o desenho espera o canto da sala atrás da barreira
+        rot: ((Math.atan2(t.corner[0] - (t.a[0] + t.b[0]) / 2, (t.a[1] + t.b[1]) / 2 - t.corner[1]) * 180) / Math.PI + 360) % 360,
+        prop,
+        color: prop === "area-green" ? "#2b8a4b" : "#b9322b",
       }),
     );
   }
@@ -194,7 +184,8 @@ function roomParts(p: Project, ox: number, oy: number): StageObject[] {
         w: 2 * VICTIM_R * CM,
         d: 2 * VICTIM_R * CM,
         h: 2 * VICTIM_R * CM,
-        color: v.kind === "alive" ? "#e2e8f0" : "#111827",
+        prop: v.kind === "alive" ? "victim-alive" : "victim-dead",
+        color: v.kind === "alive" ? "#d5d8db" : "#1c1c1b",
         material: v.kind === "alive" ? "metal" : "matte",
         collision: "cylinder",
         movable: true,
@@ -223,9 +214,9 @@ function arenaLights(w: number, d: number): StageLight[] {
   const [ambient, key] = defaultLights(w, d);
   const target = { x: w / 2, y: d / 2, z: 0 };
   return [
-    { ...ambient, intensity: 0.75 },
-    { ...key, position: { x: w * 0.1 - 900, y: d + 1300, z: 3200 }, target, color: "#fff4e6", intensity: 2.1 },
-    { ...key, id: "light-rim", name: "Contraluz", position: { x: w + 1200, y: -1600, z: 1800 }, target, color: "#bfdbfe", intensity: 0.7, castShadow: false },
+    { ...ambient, intensity: 0.62 },
+    { ...key, position: { x: w * 0.1 - 1100, y: d + 900, z: 2600 }, target, color: "#fff1dc", intensity: 2.5 },
+    { ...key, id: "light-rim", name: "Contraluz", position: { x: w + 1200, y: -1600, z: 1800 }, target, color: "#e8eef4", intensity: 0.5, castShadow: false },
   ];
 }
 
@@ -301,7 +292,7 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
       ] as const
     ).forEach(([px, py], c) => {
       const h = top[c] - DECK_MM;
-      if (h > 5) objects.push(part(`${id}-pillar-${c}`, "Pilar", "box", { x: x + px, y: y + py, w: PILLAR, d: PILLAR, h, color: "#a16207", material: "wood" }));
+      if (h > 5) objects.push(part(`${id}-pillar-${c}`, "Pilar", "box", { x: x + px, y: y + py, w: PILLAR, d: PILLAR, h, prop: "pillar", color: "#dcbc8a" }));
     });
   const addDeck = (id: string, x: number, y: number, top: Tops, tile: DeckArt["tile"], extra: Partial<Deck> = {}) => {
     const c = cell(art.length);
@@ -328,19 +319,19 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
           addDeck(`${id}-base`, x, y, flat, "blank");
           pillars(id, x, y, TRACK_CELL_MM, TRACK_CELL_MM, flat);
         }
-        objects.push(part(`${id}-pivot`, "Eixo da gangorra", "box", { x: x + 150, y: y + 150, z, w: 280, d: 16, h: SEESAW_RISE_MM / 2 - DECK_MM, rot: from % 2 ? 90 : 0, color: "#0369a1" }));
+        objects.push(part(`${id}-pivot`, "Eixo da gangorra", "box", { x: x + 150, y: y + 150, z, w: 280, d: 16, h: SEESAW_RISE_MM / 2 - DECK_MM, rot: from % 2 ? 90 : 0, prop: "pillar", color: "#dcbc8a" }));
         addDeck(id, x, y, tilted(z, high, SEESAW_RISE_MM), printed(t));
       } else {
         const top = isRamp(t) ? tilted(z, rampSide(t), STEP_MM) : ([z, z, z, z] as Tops);
         addDeck(id, x, y, top, printed(t), {
-          bumps: bumpStrips(t).map((b) => ({ x: b.x * CM, y: b.y * CM, rot: b.rot, w: 20, d: b.len * CM, h: SPECS.bump.maxHeightCm * CM, color: BUMP_COLOR })),
+          bumps: bumpStrips(t).map((b) => ({ x: b.x * CM, y: b.y * CM, rot: b.rot, w: 20, d: b.len * CM, h: SPECS.bump.maxHeightCm * CM, color: WHITE })),
         });
         pillars(id, x, y, TRACK_CELL_MM, TRACK_CELL_MM, top);
       }
     } else {
       bumpStrips(t).forEach((b, i) =>
         objects.push(
-          part(`${id}-bump${i}`, "Lombada", "box", { x: x + b.x * CM, y: y + b.y * CM, w: 20, d: b.len * CM, h: SPECS.bump.maxHeightCm * CM, rot: b.rot, color: BUMP_COLOR, walkable: true }),
+          part(`${id}-bump${i}`, "Lombada", "box", { x: x + b.x * CM, y: y + b.y * CM, w: 20, d: b.len * CM, h: SPECS.bump.maxHeightCm * CM, rot: b.rot, prop: "bump", color: WHITE, walkable: true }),
         ),
       );
     }
@@ -365,7 +356,7 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
   if (ride)
     for (const i of checkpointIndexes(p, ride)) {
       const m = markerSpot(ride.tiles[i]);
-      objects.push(part(`checkpoint-${i}`, "Checkpoint", "cylinder", { ...m, w: MARKER_MM, d: MARKER_MM, h: 5, color: "#f97316", material: "plastic", collision: "none" }));
+      objects.push(part(`checkpoint-${i}`, "Checkpoint", "cylinder", { ...m, w: MARKER_MM, d: MARKER_MM, h: 5, prop: "marker", color: "#ec7420", collision: "none" }));
     }
   const sheet = { width: ATLAS_COLS * TRACK_CELL_MM, height: Math.max(TRACK_CELL_MM, height) };
   for (const k of decks) k.uv = { x: k.uv.x / sheet.width, y: k.uv.y / sheet.height, w: k.uv.w / sheet.width, h: k.uv.h / sheet.height };

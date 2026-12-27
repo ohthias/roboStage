@@ -17,6 +17,7 @@ import { objectFootprint } from "@/features/quickbrick/shared/lib/stage-core/geo
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { fitModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { meshVersion, onMeshes } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
+import { buildArenaProp, plyPanel, surface } from "@/features/quickbrick/shared/lib/stage3d/arena-props";
 import { buildObject, buildParticipant, mat, mesh, MM, poseRig, releaseShared, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
 export type ViewPreset = "top" | "front" | "side" | "back" | "iso" | "audience" | "free";
@@ -137,7 +138,7 @@ export class StageEngine {
   private overlayGroup = new THREE.Group();
   private techGroup = new THREE.Group();
   private deckGroup = new THREE.Group();
-  private deckMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 });
+  private deckMat = new THREE.MeshStandardMaterial({ color: "#f5f2ea", roughness: 0.62 });
   private objects = new Map<string, Entry>();
   private actors = new Map<string, ActorEntry>();
   private lights = new Map<string, { hash: string; light: THREE.Light; helper: THREE.Object3D | null }>();
@@ -473,27 +474,33 @@ export class StageEngine {
       pmrem.dispose();
     }
     this.scene.environment = p ? this.envTarget!.texture : null;
-    this.scene.environmentIntensity = 0.3;
+    this.scene.environmentIntensity = 0.42;
     // o chão do ginásio desce para a altura de quem cai do tablado
     if (this.ground) {
       this.ground.position.y = p ? -p.height * MM : -0.002;
-      (this.ground.material as THREE.MeshStandardMaterial).color.set(p ? "#3b4252" : "#1e293b");
+      const old = this.ground.material as THREE.MeshStandardMaterial;
+      this.ground.material = p ? surface("court", [40, 40]) : new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 1 });
+      if (!old.userData.shared) old.dispose();
     }
-    this.scene.background = new THREE.Color(p ? "#222938" : "#0f172a");
-    this.scene.fog = p ? new THREE.Fog("#222938", 5, 13) : null;
+    this.scene.background = new THREE.Color(p ? "#77756e" : "#0f172a");
+    this.scene.fog = p ? new THREE.Fog("#77756e", 4, 14) : null;
     this.buildFloor();
   }
 
-  /** tablados de MDF com a planta impressa em cima e a borda de madeira à vista */
+  /** tablados: chapa de compensado com a planta em cima, sobre um quadro de pinho recuado */
   private buildPlatforms(p: Floorplan, W: number, D: number) {
     const h = p.height * MM;
-    const top = new THREE.MeshStandardMaterial({ color: this.floorTex ? "#ffffff" : this.spec!.floor.color, map: this.floorTex, roughness: 0.7 });
-    const side = mat("#c8a675", "wood", "wood");
+    const top = new THREE.MeshStandardMaterial({ color: this.floorTex ? "#f5f2ea" : this.spec!.floor.color, map: this.floorTex, roughness: 0.62 });
+    const sheet = Math.min(0.015, h);
     for (const b of p.platforms) {
       const [x, z, w, d] = [b.x * MM, b.y * MM, b.w * MM, b.d * MM];
       const gap = 0.0008; // a junção entre dois tablados aparece como uma linha fina
-      const board = mesh(unitBox(), side, w - gap * 2, h - 0.0005, d - gap * 2, x + w / 2, -h, z + d / 2);
-      board.userData.floor = true;
+      const [slab, faces] = plyPanel(w - gap * 2, sheet, d - gap * 2, surface("board"));
+      const board = new THREE.Mesh(slab, faces);
+      board.position.set(x + w / 2, -sheet - 0.0005, z + d / 2);
+      const frame = mesh(unitBox(), surface("pine"), w - 0.03, h - sheet, d - 0.03, x + w / 2, -h, z + d / 2);
+      board.castShadow = board.receiveShadow = true;
+      board.userData.floor = frame.userData.floor = true;
       const g = new THREE.PlaneGeometry(w - gap * 2, d - gap * 2).rotateX(-Math.PI / 2);
       const uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / W, 1 - (z + (1 - uv.getY(i)) * d) / D);
@@ -501,14 +508,8 @@ export class StageEngine {
       face.position.set(x + w / 2, 0, z + d / 2);
       face.receiveShadow = true;
       face.userData.floor = true;
-      this.floor.add(board, face);
+      this.floor.add(frame, board, face);
     }
-    // piso do ginásio com malha de 30 cm, para dar escala
-    const grid = new THREE.GridHelper(12, 40, "#64748b", "#56657a");
-    grid.position.set(W / 2, -h + 0.0006, D / 2);
-    (grid.material as THREE.Material).transparent = true;
-    (grid.material as THREE.Material).opacity = 0.35;
-    this.floor.add(grid);
   }
 
   private buildFloor() {
@@ -561,7 +562,7 @@ export class StageEngine {
     for (const o of spec.objects) {
       if (!o.visible || layerVisible.get(o.layerId) === false || opts.hiddenObjects?.has(o.id)) continue;
       seen.add(o.id);
-      const visualHash = JSON.stringify([o.kind, o.w, o.d, o.h, o.thickness, o.color, o.material, o.texture, o.assetId]);
+      const visualHash = JSON.stringify([o.kind, o.prop, o.w, o.d, o.h, o.thickness, o.color, o.material, o.texture, o.assetId]);
       let e = this.objects.get(o.id);
       if (!e || e.hash !== visualHash) {
         if (e) {
@@ -733,7 +734,7 @@ export class StageEngine {
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
-      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0]);
+      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.victim, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0]);
       let e = this.actors.get(a.id);
       if (!e || e.hash !== hash) {
         if (e) {
@@ -1082,11 +1083,12 @@ function buildDeck(k: Deck, topMat: THREE.Material): THREE.Group {
     ]),
     topMat,
   );
-  const wood = mat("#c8a675", "wood", "wood");
-  g.add(top, new THREE.Mesh(quad([B[1], B[0], B[3], B[2]]), wood));
+  const edge = surface("ply-edge");
+  g.add(top, new THREE.Mesh(quad([B[1], B[0], B[3], B[2]]), surface("board")));
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    g.add(new THREE.Mesh(quad([T[j], T[i], B[i], B[j]]), wood));
+    const run = T[i].distanceTo(T[j]) / 0.12;
+    g.add(new THREE.Mesh(quad([T[j], T[i], B[i], B[j]], [[run, 1], [0, 1], [0, 0], [run, 0]]), edge));
   }
   g.traverse((o) => {
     o.castShadow = o.receiveShadow = true;
@@ -1101,7 +1103,8 @@ function buildDeck(k: Deck, topMat: THREE.Material): THREE.Group {
     const sx = T[1].distanceTo(T[0]) / k.w;
     const sz = T[3].distanceTo(T[0]) / k.d;
     for (const b of k.bumps) {
-      const m = mesh(unitBox(), mat(b.color), b.w * MM, b.h * MM, b.d * MM, b.x * sx, 0, b.y * sz);
+      const m = buildArenaProp("bump", b);
+      m.position.set(b.x * sx, 0, b.y * sz);
       m.rotation.y = (-b.rot * Math.PI) / 180;
       plane.add(m);
     }

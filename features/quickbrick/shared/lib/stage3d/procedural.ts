@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import type { MaterialKind, StageObject, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { buildArenaProp, victim } from "@/features/quickbrick/shared/lib/stage3d/arena-props";
 import { buildRobot, type RobotDetail } from "@/features/quickbrick/shared/lib/stage3d/robot";
 
 export const MM = 0.001;
@@ -135,6 +136,7 @@ export function mesh(g: THREE.BufferGeometry, m: THREE.Material, sx: number, sy:
 
 /** grupo com a base no chão (y = 0), centrado em x/z, já no tamanho real (sem a escala do objeto) */
 export function buildObject(o: StageObject): THREE.Group {
+  if (o.prop) return buildArenaProp(o.prop, o);
   const g = new THREE.Group();
   const w = o.w * MM;
   const d = o.d * MM;
@@ -287,6 +289,8 @@ export interface ParticipantVisual {
   /** robô do Criador de Robôs; sem ele, vale o desenho genérico de `robotModel` */
   robot?: RobotSpec | null;
   detail?: RobotDetail;
+  /** vítima do Resgate, no lugar da bola lisa */
+  victim?: "alive" | "dead";
 }
 
 export function pivot(x: number, y: number, z: number) {
@@ -426,6 +430,10 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
   }
 
   if (v.kind === "ball") {
+    if (v.victim) {
+      body.add(victim(`victim-${v.victim}`, w, h, d));
+      return rig;
+    }
     body.add(mesh(unitSphere(), mat(v.color, v.color === "#111827" ? "matte" : "metal"), w, h, d));
     return rig;
   }

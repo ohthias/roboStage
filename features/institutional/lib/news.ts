@@ -36,7 +36,7 @@ export type NewsArticle = { content: string; data: NewsSummary };
 
 export type NewsHeading = { id: string; text: string; level: 2 | 3 };
 
-type NewsRow = {
+export type NewsRow = {
   slug: string;
   title: string;
   description: string | null;
@@ -51,7 +51,7 @@ type NewsRow = {
   content?: string | null;
 };
 
-const SUMMARY_COLUMNS = "slug,title,description,date,category,author,cover_url,tags,featured,draft,updated_at";
+export const SUMMARY_COLUMNS = "slug,title,description,date,category,author,cover_url,tags,featured,draft,updated_at";
 
 /*
  * Slugs: o site usa o slug EXATAMENTE como o editor do NECTA salvou.
@@ -123,28 +123,40 @@ function supabaseConfig() {
   return { url, key };
 }
 
-async function queryNews(params: Record<string, string>): Promise<NewsRow[]> {
+/**
+ * `off`: sem configuração. `error`: o NECTA não respondeu. `columns`: a tabela
+ * ainda não tem uma coluna pedida (os campos de evento dependem de migração lá).
+ */
+export type NewsQuery<T> = { state: "ok"; rows: T[] } | { state: "off" | "error" | "columns"; rows: [] };
+
+/** Consulta publicações sem rascunho. Quem lista eventos precisa saber se "vazio" é vazio mesmo ou falha. */
+export async function fetchNews<T = NewsRow>(params: Record<string, string>, fresh = false): Promise<NewsQuery<T>> {
   const cfg = supabaseConfig();
-  if (!cfg) return [];
+  if (!cfg) return { state: "off", rows: [] };
 
   const qs = new URLSearchParams({ draft: "eq.false", ...params });
   try {
     const res = await fetch(`${cfg.url}/rest/v1/news?${qs}`, {
       headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
-      next: { revalidate: NEWS_REVALIDATE_SECONDS, tags: [NEWS_CACHE_TAG] },
+      ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: NEWS_REVALIDATE_SECONDS, tags: [NEWS_CACHE_TAG] } }),
     });
     if (!res.ok) {
-      console.error(`[news] Supabase respondeu ${res.status}: ${await res.text()}`);
-      return [];
+      const body = await res.text();
+      // 42703: "column does not exist" no Postgres.
+      if (res.status === 400 && body.includes("42703")) return { state: "columns", rows: [] };
+      console.error(`[news] Supabase respondeu ${res.status}: ${body}`);
+      return { state: "error", rows: [] };
     }
-    return (await res.json()) as NewsRow[];
+    return { state: "ok", rows: (await res.json()) as T[] };
   } catch (err) {
     console.error("[news] Falha ao buscar notícias no Supabase:", describeError(err));
-    return [];
+    return { state: "error", rows: [] };
   }
 }
 
-function toSummary(row: NewsRow): NewsSummary {
+const queryNews = async (params: Record<string, string>): Promise<NewsRow[]> => (await fetchNews(params)).rows;
+
+export function toSummary(row: NewsRow): NewsSummary {
   return {
     slug: row.slug,
     title: row.title,

@@ -43,6 +43,7 @@ import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { unwrapAction } from "@/lib/action-result";
 import { cleanEventRecurrence, REMINDER_OPTIONS } from "../lib/recurrence";
 import { createCalendarCategory, listCalendarCategories } from "../engrena-actions";
+import NectaChange from "@/features/events/components/NectaChange";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTextarea } from "@/components/kit";
@@ -497,6 +498,7 @@ function EventModalContent({
           )}
         </FieldGroup>
 
+        {mode === "edit" && event?.nectaSlug && <NectaChange eventId={event.id} onDone={onClose} />}
         {mode === "edit" && event && (
           <ConnectionsPanel kind="event" id={event.id} className="rounded-tl-xl rounded-br-xl border border-base-300 px-3 py-2.5" />
         )}

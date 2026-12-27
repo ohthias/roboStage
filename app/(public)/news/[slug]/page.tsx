@@ -60,6 +60,10 @@ import {
   readingMinutes,
 } from "@/features/institutional/lib/news";
 import { ToolTable } from "@/components/kit";
+import { EventPanel } from "@/features/events/components/EventBits";
+import { brasiliaToday, jsonLdText, toJsonLd } from "@/features/events/lib/event-core";
+import { getEvent } from "@/features/events/lib/events.server";
+import { SITE_URL } from "@/features/leagues/shared/lib/site";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -231,7 +235,7 @@ export default async function Article({ params }: Params) {
   if (!article) notFound();
 
   const { content, data } = article;
-  const all = await getPublishedNews();
+  const [all, event] = await Promise.all([getPublishedNews(), getEvent(data.slug)]);
   const body = await renderBody(content);
   const minutes = readingMinutes(content);
   const headings = extractHeadings(content);
@@ -325,6 +329,12 @@ export default async function Article({ params }: Params) {
 
         {/* ====================================================== CORPO */}
         <Section innerClassName="pt-8 pb-16">
+          {event && (
+            <div className="px-6">
+              <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(toJsonLd(event, SITE_URL)) }} />
+              <EventPanel event={event} today={brasiliaToday()} />
+            </div>
+          )}
           {data.cover && (
             <div className="px-6 mb-12">
               <div className="mx-auto max-w-6xl">

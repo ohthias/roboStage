@@ -1,4 +1,5 @@
 import { categoriesOf, deadlinesInRange } from "@/features/stagebook/calendar/lib/planning.server";
+import { leagueEventsInRange } from "@/features/events/lib/calendar.server";
 import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { listEventsInRange } from "@/features/stagebook/calendar/actions";
 import { CalendarView } from "@/features/stagebook/calendar/components/calendar-view";
@@ -68,7 +69,11 @@ export default async function CalendarPage({
     listMilestones(),
   ]);
   const milestoneById = new Map(milestoneList.map((m) => [m.id, m]));
-  const [deadlines, categories] = await Promise.all([deadlinesInRange(scope, gridStart, gridEnd), categoriesOf(scope)]);
+  const [deadlines, categories, leagueEvents] = await Promise.all([
+    deadlinesInRange(scope, gridStart, gridEnd),
+    categoriesOf(scope),
+    leagueEventsInRange(scope.userId, dateKey(gridStart), dateKey(gridEnd)),
+  ]);
   const labelsFor = (e: (typeof events)[number]) => ({
     tags: tagsByEvent[e.id] ?? [],
     milestone: e.milestoneId ? (milestoneById.get(e.milestoneId) ?? null) : null,
@@ -122,6 +127,7 @@ export default async function CalendarPage({
         selectedTeamIds={selectedTeamIds}
         activeTeamId={scope.type === "team" ? scope.teamId : null}
         deadlines={deadlines}
+        leagueEvents={leagueEvents}
         categories={categories}
       />
     </PageShell>

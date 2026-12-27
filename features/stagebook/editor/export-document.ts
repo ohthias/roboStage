@@ -797,7 +797,8 @@ export function documentToFragment(state: unknown, opts: HtmlOptions = {}): stri
   return htmlBlocks(nodes, opts, { headings: collectHeadings(nodes), next: 0 });
 }
 export const fragmentCss = (scope: string) =>
-  `${scope}{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;color:var(--fg);line-height:1.7;overflow-wrap:anywhere;${HTML_CSS.slice(HTML_CSS.indexOf("h1,h2,h3"))}}`;
+  // O site zera listas, títulos e links: aqui eles voltam.
+  `${scope}{:is(h1,h2,h3,h4,h5,h6){font-weight:700}ul:not(.sb-checklist){list-style:disc}ol:not(.sb-timeline,.sb-toc ol){list-style:decimal}a{text-decoration:underline;text-underline-offset:3px}--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;color:var(--fg);line-height:1.7;overflow-wrap:anywhere;${HTML_CSS.slice(HTML_CSS.indexOf("h1,h2,h3"))}}`;
 
 function htmlShell(title: string, main: string, opts: HtmlOptions, hasMath: boolean): string {
   const font = opts.fontFamily ? `body{font-family:${opts.fontFamily.replace(/[<>{}]/g, "")}}` : "";

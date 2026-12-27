@@ -13,6 +13,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Calendário de eventos
+
+* `/eventos`: torneios, etapas, seletivas, festivais e prazos publicados no NECTA, em Mês ou Lista, com filtros na URL e destaque para inscrições terminando.
+* Cada evento tem link oficial, `.ics` e "Adicionar ao meu calendário" (pessoal ou da equipe, sem duplicar).
+* Se a data, o local ou a situação mudar, quem adicionou recebe um aviso e decide se atualiza o compromisso.
+* No calendário do painel, a camada "Eventos das minhas ligas" mostra os eventos sem copiar nada.
+* **Antes do deploy:** rode `drizzle/0026_eventos_necta.sql`. A página fica vazia até os campos de evento existirem no NECTA (proposta em `docs/necta/`).
+
 ### Ensino: provas, simulados, planos e aulas
 
 * **Provas e simulados** com questões do banco da OBR Teórica, próprias ou de um modelo rápido. O autor define tempo, tentativas, embaralhamento, período e quando mostrar nota e gabarito.

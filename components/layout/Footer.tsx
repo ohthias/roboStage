@@ -53,6 +53,7 @@ const GROUPS: FooterGroup[] = [
     links: [
       { label: "Sobre o RoboStage", href: "/about" },
       { label: "Notícias", href: "/news" },
+      { label: "Calendário de eventos", href: "/eventos" },
       { label: "Changelog", href: "/changelog" },
       { label: "Roadmap 2027", href: "/roadmap" },
       { label: "Roboticar", href: "/roboticar" },

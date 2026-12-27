@@ -17,6 +17,7 @@ import {
   Archive,
   Bell,
   CalendarDays,
+  CalendarSearch,
   Cog,
   Compass,
   Cuboid,
@@ -133,7 +134,7 @@ type ItemKey =
   | "trama" | "rastro" | "decisoes"
   | "equipe" | "legado" | "notificacoes"
   | "labtest" | "quickbrick" | "diario"
-  | "provas" | "simulados" | "questoes" | "planos" | "minhas-provas";
+  | "eventos" | "provas" | "simulados" | "questoes" | "planos" | "minhas-provas";
 
 function catalog(ctx: NavContext): Record<ItemKey, NavItem | null> {
   const can = contextCapabilities(ctx);
@@ -148,6 +149,7 @@ function catalog(ctx: NavContext): Record<ItemKey, NavItem | null> {
     kanban: { href: "/dashboard/kanban", label: "Kanban", Icon: KanbanSquare },
     tarefas: { href: "/dashboard/engrena/tarefas", label: "Minhas tarefas", Icon: ListTodo },
     calendario: { href: "/dashboard/calendar", label: "Calendário", Icon: CalendarDays },
+    eventos: { href: "/eventos", label: "Eventos de robótica", Icon: CalendarSearch },
     tags: { href: "/dashboard/labels", label: "Tags e metas", Icon: Flag },
     ciclos: { href: "/dashboard/engrena/ciclos", label: "Ciclos", Icon: RefreshCcw },
     trama: { href: "/dashboard/engrena/trama", label: "Trama", Icon: Network },
@@ -175,7 +177,7 @@ type GroupSpec = Omit<NavGroup, "items"> & { items: (ItemKey | NavItem)[] };
 /** Barra padrão (conta sem persona): a mesma de antes. */
 const DEFAULT_LAYOUT: GroupSpec[] = [
   { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["bancada", "projetos", "documentos", "thinklab", "acervo"] },
-  { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["kanban", "tarefas", "calendario", "tags", "ciclos"] },
+  { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["kanban", "tarefas", "calendario", "eventos", "tags", "ciclos"] },
   { id: "conhecimento", label: "Conhecimento", Icon: Network, items: ["trama", "rastro", "decisoes"] },
   { id: "equipe", label: "Equipe", Icon: Users, items: ["equipe", "legado", "notificacoes"] },
   { id: "ferramentas", label: "Ferramentas", Icon: Cuboid, items: ["labtest", "quickbrick", "diario"] },
@@ -213,7 +215,7 @@ function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
       return [
         teaching,
         { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["documentos", "projetos", "bancada", "thinklab", "acervo"] },
-        { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["calendario", "tarefas"] },
+        { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["calendario", "eventos", "tarefas"] },
         ...(ctx.activeTeamId ? [teamGroup] : []),
       ];
 
@@ -230,7 +232,7 @@ function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
     case "mentor_tecnico":
       return [
         teamGroup,
-        { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["kanban", "calendario", "tags", "ciclos", "tarefas"] },
+        { id: "planejamento", label: "Planejamento", Icon: CalendarDays, items: ["kanban", "calendario", "tags", "ciclos", "tarefas", "eventos"] },
         { id: "ferramentas", label: "Ferramentas", Icon: Cuboid, items: ["labtest", "quickbrick", "diario"] },
         { ...teaching, items: [...teaching.items, "minhas-provas"] },
         { id: "engrena", label: "Engrena", Icon: Cog, accent: true, items: ["bancada", "projetos", "documentos", "thinklab", "acervo"] },
@@ -246,6 +248,7 @@ function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {
           Icon: Radio,
           items: [
             ...(ctx.showliveUrl ? [{ href: ctx.showliveUrl, label: "ShowLive", Icon: Radio, external: true }] : []),
+            "eventos",
             "calendario",
             ...(comp ? [comp.score, comp.timers, comp.rubric] : [LEAGUES_LINK]),
           ],

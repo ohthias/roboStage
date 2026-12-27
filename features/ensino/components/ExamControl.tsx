@@ -240,7 +240,7 @@ export function ExamResultsView({ exam, items, results: r, boards }: { exam: Inf
                 Baixar CSV
               </ToolButton>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+            <div className="relative overflow-x-auto rounded-xl border border-base-300 bg-base-100">
               <ToolTable>
                 <thead>
                   <tr>

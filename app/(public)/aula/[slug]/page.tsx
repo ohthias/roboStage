@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import "katex/dist/katex.min.css";
+import "@/features/stagebook/editor/editor-palette.css";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { fragmentCss } from "@/features/stagebook/editor/export-document";
@@ -24,7 +25,7 @@ export default async function LessonPage({ params }: Props) {
       <Navbar />
       <main id="conteudo" className="bg-base-200/40 px-4 pb-20 pt-8">
         <style>{fragmentCss(".aula")}</style>
-        <article data-theme="light" className="mx-auto max-w-3xl rounded-tl-3xl rounded-br-3xl border border-base-300 bg-white px-5 py-8 text-neutral-900 sm:px-12 sm:py-12">
+        <article data-theme="light" className="mx-auto max-w-3xl rounded-tl-3xl rounded-br-3xl border border-base-300 bg-white [color-scheme:light] px-5 py-8 text-neutral-900 sm:px-12 sm:py-12">
           <h1 className="stage-display break-words text-4xl leading-tight sm:text-5xl">{lesson.title}</h1>
           <p className="mb-8 mt-3 text-sm text-neutral-600">
             {lesson.by ? `Por ${lesson.by}. ` : ""}Atualizada em {lesson.publishedAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric", month: "long", year: "numeric" })}.

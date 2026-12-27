@@ -235,3 +235,11 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - A ordem de cada aluno sai do id da tentativa, então não é guardada.
 - Aula e plano são documentos; `teaching_docs` guarda o tipo e a versão publicada, sem blocos vivos (`publicContent`).
 - No Engrena, prova em rascunho e questão são `staffOnly`: competidor não vê nem o título. Blocos nunca levam código, nota ou gabarito.
+
+## Eventos
+
+`features/events/`, página `/eventos`. O NECTA (tabela `news`) é a única fonte; não há cadastro de evento aqui.
+
+- `lib/event-core.ts`: regras puras (datas em Brasília, filtros, `.ics`, JSON-LD, o que conta como mudança).
+- `lib/events.server.ts`: lê as publicações do tipo Evento. O estado separa "vazio" de "NECTA fora do ar" e de "colunas ainda não criadas" (`docs/necta/`).
+- Adicionar grava `necta_slug` e uma foto (`necta_snapshot`) em `calendar_events`. `notifyEventChanges` compara com o NECTA quando o editor chama `/api/revalidate/news` e uma vez por dia (`/api/cron/eventos`). O compromisso só muda com a confirmação da pessoa.

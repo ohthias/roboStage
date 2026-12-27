@@ -18,6 +18,7 @@ const BY_HREF: Record<string, string> = {
   "/dashboard/kanban": "quadros de cards com responsável, prazo, subtarefas e dependências.",
   "/dashboard/engrena/tarefas": "tudo o que está com você, de todos os quadros, em ordem de prazo.",
   "/dashboard/calendar": "treinos, reuniões, prazos e competições, com lembretes e eventos que se repetem.",
+  "/eventos": "torneios, etapas e prazos de inscrição das ligas, para colocar no seu calendário.",
   "/dashboard/labels": "um catálogo único para o painel todo: as tags dizem do que um item trata, e as metas, para onde ele leva.",
   "/dashboard/engrena/ciclos":
     "fases da equipe, como a preparação para o regional, com objetivo, progresso e retrospectiva.",

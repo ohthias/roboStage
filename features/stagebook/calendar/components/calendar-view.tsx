@@ -1,5 +1,6 @@
 "use client";
 
+import { storeFlag, useStoredFlag } from "../lib/use-stored-flag";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -53,13 +54,15 @@ export type CalendarEventClient = {
   recurrence?: unknown;
   reminderMinutes?: number | null;
   categoryId?: string | null;
+  /** Veio do calendário público do NECTA. */
+  nectaSlug?: string | null;
   seriesStartAt?: string;
   seriesEndAt?: string | null;
   occurrence?: boolean;
 };
 
 /** Prazo de outra ferramenta (tarefa, meta, ciclo): só aparece, não se edita aqui. */
-export type CalendarDeadline = { id: string; kind: "card" | "milestone" | "cycle" | "exam"; title: string; at: string; href: string; context: string | null };
+export type CalendarDeadline = { id: string; kind: "card" | "milestone" | "cycle" | "exam" | "necta"; title: string; at: string; href: string; context: string | null };
 
 type View = "month" | "week" | "day" | "agenda";
 
@@ -100,7 +103,8 @@ export function CalendarView({
   teams,
   selectedTeamIds,
   activeTeamId,
-  deadlines = [],
+  deadlines: ownDeadlines = [],
+  leagueEvents = [],
   categories = [],
 }: {
   monthStart: string;
@@ -111,6 +115,8 @@ export function CalendarView({
   selectedTeamIds: string[];
   activeTeamId: string | null;
   deadlines?: CalendarDeadline[];
+  /** Eventos do NECTA das ligas da pessoa: só leitura, ligados por ela. */
+  leagueEvents?: CalendarDeadline[];
   categories?: Array<{ id: string; name: string; color: string }>;
 }) {
   const router = useRouter();
@@ -145,15 +151,16 @@ export function CalendarView({
     () => events.filter((e) => !hidden.includes(`type:${e.type}`) && !(e.categoryId && hidden.includes(`cat:${e.categoryId}`))),
     [events, hidden],
   );
+  const showLeagues = useStoredFlag("robostage:calendar-leagues");
+  const deadlines = useMemo(() => [...(showDeadlines ? ownDeadlines : []), ...(showLeagues ? leagueEvents : [])], [ownDeadlines, leagueEvents, showDeadlines, showLeagues]);
   const deadlinesByDay = useMemo(() => {
     const map = new Map<string, CalendarDeadline[]>();
-    if (!showDeadlines) return map;
     for (const d of deadlines) {
       const key = toDateKey(d.at);
       map.set(key, [...(map.get(key) ?? []), d]);
     }
     return map;
-  }, [deadlines, showDeadlines]);
+  }, [deadlines]);
   const toggleHidden = (key: string) => setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]));
   /** Editar uma ocorrência edita a série: o modal recebe o início/fim da série. */
   const seriesOf = (event: CalendarEventClient): CalendarEventClient =>
@@ -350,7 +357,7 @@ export function CalendarView({
           {calendarView === "agenda" ? (
             <AgendaList
               events={shownEvents}
-              deadlines={showDeadlines ? deadlines : []}
+              deadlines={deadlines}
               colorFor={colorFor}
               canEdit={canEdit}
               onOpen={openEvent}
@@ -608,7 +615,11 @@ export function CalendarView({
             })}
             <label className="ml-2 flex cursor-pointer items-center gap-1.5 text-xs text-base-content/65">
               <ToolCheckbox size="xs" checked={showDeadlines} onChange={(e) => setShowDeadlines(e.target.checked)} />
-              Prazos de tarefas, metas e ciclos
+              Prazos de tarefas, metas, ciclos e provas
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/65">
+              <ToolCheckbox size="xs" checked={showLeagues} onChange={(e) => storeFlag("robostage:calendar-leagues", e.target.checked)} />
+              Eventos das minhas ligas
             </label>
             <span className="text-[11px] text-base-content/45">· Dois cliques num dia criam um evento.</span>
           </div>

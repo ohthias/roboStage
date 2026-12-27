@@ -1,5 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { notifyEventChanges } from "@/features/events/lib/calendar.server";
+import { describeError } from "@/lib/security/log";
 import { NEWS_CACHE_TAG, isNewsSlug, newsHref } from "@/features/institutional/lib/news";
 
 /**
@@ -35,12 +38,16 @@ export async function POST(req: Request) {
   // Páginas que listam notícias
   revalidatePath("/");
   revalidatePath("/news");
+  revalidatePath("/eventos");
   revalidatePath("/[competicao]", "page");
   revalidatePath("/sitemap.xml");
   // Todas as páginas de notícia (barato e não depende de como o slug foi escrito)…
   revalidatePath("/news/[slug]", "page");
   // …e a da notícia salva, pelo endereço exato.
   if (slug) revalidatePath(newsHref(slug));
+
+  // Depois da resposta: o editor não espera os avisos.
+  after(() => notifyEventChanges().catch((e) => console.error("[eventos] avisos de mudança falharam:", describeError(e))));
 
   return Response.json({ ok: true, slug: slug || null, revalidatedAt: new Date().toISOString() });
 }

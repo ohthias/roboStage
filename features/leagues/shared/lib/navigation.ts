@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -62,6 +62,7 @@ export const NAVIGATION = {
           { nome: "Guia de Missões", path: "docs/missions-guide", icon: BookCopy, description: "Guia de missões da FLL Challenge", new: false },
           { nome: "Iniciantes da Challenge", path: "begins", icon: School, description: "FLL para equipes iniciantes" },
           { nome: "Iniciantes da Explore", path: "explore", icon: Telescope, description: "FLL Explore para equipes iniciantes" },
+          { nome: "Calendário de eventos", path: "/eventos?liga=FLL", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FLL" },
         ],
       },
     ] satisfies NavMenuGroup[],
@@ -98,6 +99,7 @@ export const NAVIGATION = {
         items: [
           { nome: "Arena BIOBUZZ", path: "arena", icon: Flower2, description: "Elementos da arena desta temporada e como pontuar em cada um",},
           { nome: "Documentações", path: "docs", icon: BookCopy, description: "Consulte manuais, regras, especificações da arena e atualizações oficiais da temporada." },
+          { nome: "Calendário de eventos", path: "/eventos?liga=FTC", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FTC." },
           { nome: "Award Explorer", path: "awards", icon: Trophy, description: "Conheça os prêmios, compreenda seus critérios e descubra como destacar o trabalho da sua equipe.", new: false },
           { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Crie fichas, relatórios e documentos personalizados para sua equipe em poucos cliques.", new: false },
         ],
@@ -214,6 +216,12 @@ export const NAVIGATION = {
           icon: BookOpen,
           description: "Consulte regras, manuais e materiais de apoio.",
         },
+        {
+          nome: "Calendário de eventos",
+          path: "/eventos?liga=OBR",
+          icon: CalendarDays,
+          description: "Etapas, festivais e prazos de inscrição da OBR.",
+        },
       ],
     },
   ] satisfies NavMenuGroup[],
@@ -236,6 +244,7 @@ export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
     label: "Plataforma",
     icon: LayoutGrid,
     items: [
+      { nome: "Calendário de eventos", href: "/eventos", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição das ligas", new: true },
       { nome: "Anatix", href: "/anatix", icon: ChartLine, description: "Análise e visualização de dados em tempo real" },
       { nome: "LabTest", href: "/labtest", icon: MonitorDot, description: "Transforme seus testes em resultados concretos com gráficos e análises" },
       { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },

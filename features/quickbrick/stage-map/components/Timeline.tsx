@@ -367,7 +367,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
           </ToolButton>
         </div>
         <span className="min-w-28 rounded bg-base-200 px-2 py-0.5 font-mono text-xs tabular-nums" title="Tempo global · tempo na cena">
-          {fmtTime(now, 2)} <span className="opacity-50">· {fmtTime(Math.max(0, now - s0), 1)}</span>
+          {fmtTime(now, 2)} <span className="opacity-75">· {fmtTime(Math.max(0, now - s0), 1)}</span>
         </span>
         <ToolSelectBox className="h-7 text-xs w-20" value={rate} onChange={(e) => clock.setRate(Number(e.target.value))} aria-label="Velocidade de reprodução">
           {[0.25, 0.5, 1, 1.5, 2].map((r) => (

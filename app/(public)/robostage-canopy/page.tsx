@@ -82,7 +82,7 @@ const programs = [
     image:
       "https://www.ftcbenelux.eu/wp-content/themes/yootheme/cache/a3/FTC-Championship-2024-door-Thomas-Vugs-2024-02-24-LR067.jpg_compressed-a3c55c3f.jpeg",
     icon: Bot,
-    color: "#C98C02",
+    color: "#8F6200",
     href: "/ftc",
   },
   {
@@ -394,14 +394,14 @@ export default function Page() {
                       </div>
 
                       <div className="flex flex-1 flex-col p-6 pt-2">
-                        <p className="stage-kicker text-white/75">{subtitle}</p>
+                        <p className="stage-kicker text-white/90">{subtitle}</p>
                         <h3 className="stage-display mt-1 text-3xl italic">{title}</h3>
                         <p className="mt-3 flex-1 text-sm leading-6 text-white/90">
                           {description}
                         </p>
 
                         <div className="mt-8 flex items-center justify-between gap-3 border-t border-white/20 pt-4">
-                          <span className="flex items-center gap-1.5 font-mono text-xs text-white/80">
+                          <span className="flex items-center gap-1.5 font-mono text-xs text-white/90">
                             <CalendarDays size={14} aria-hidden />
                             {release}
                           </span>

@@ -49,10 +49,10 @@ export default function RobotPicker({
   const newer = own && value && own.revision !== value.revision ? own : null;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[10px] font-medium uppercase tracking-wide opacity-60">{label}</span>
+      <label className="flex min-w-0 flex-col gap-1">
+        <span className="truncate text-[11px] font-semibold text-base-content/60">{label}</span>
         <ToolSelectBox
-          className="h-7 w-full text-xs"
+          className="h-8 w-full text-xs"
           aria-label={label}
           value={value?.id ?? ""}
           onChange={(e) => {

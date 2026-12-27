@@ -408,7 +408,7 @@ const HARD_BLOCKS = workspace(
     ),
     at(
       24,
-      430,
+      640,
       define(
         "desviar",
         ...go(-30, 300),
@@ -422,9 +422,9 @@ const HARD_BLOCKS = workspace(
         call(RIGHT),
       ),
     ),
-    at(420, 430, define("atravessar a sala", ...go(35, 3000), call(RIGHT), ...go(35, 5000), call(RIGHT), until(cmp("GT", line(3), num(40)), motors(num(30), num(30))), ...go(30, 400))),
-    at(420, 1000, spin(RIGHT, 1)),
-    at(420, 1250, spin(LEFT, -1)),
+    at(560, 640, define("atravessar a sala", ...go(35, 3000), call(RIGHT), ...go(35, 5000), call(RIGHT), until(cmp("GT", line(3), num(40)), motors(num(30), num(30))), ...go(30, 400))),
+    at(24, 1420, spin(RIGHT, 1)),
+    at(560, 1420, spin(LEFT, -1)),
   ],
 );
 

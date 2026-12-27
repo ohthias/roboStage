@@ -1,5 +1,7 @@
 /** Programas e escolhas do simulador neste navegador. */
+import { MAX_CHECKPOINTS } from "@/features/quickbrick/arena-builder/lib/checkpoints";
 import type { WorkspaceJson } from "./lang/blocks";
+import { MAX_SOURCE } from "./lang/compiler";
 import type { Stage } from "./sim/referee";
 
 export type Mode = "blocks" | "cpp";
@@ -7,6 +9,9 @@ export interface SavedProgram {
   cpp?: string;
   blocks?: WorkspaceJson;
 }
+/** o que aparece na tela: os dois lados, só o programa ou só a arena */
+export type Layout = "split" | "program" | "arena";
+export const FONT_SIZES = [11, 12, 13, 14, 16, 18, 20] as const;
 export interface SimState {
   /** exemplo (`ex:<id>`) ou arena da biblioteca (`my:<id>`) */
   arena: string;
@@ -15,20 +20,36 @@ export interface SimState {
   mode: Mode;
   noise: boolean;
   programs: Record<string, SavedProgram>;
+  /** checkpoints por arena: lista de ladrilhos, "auto" ou, sem entrada, os que a arena já traz */
+  checkpoints: Record<string, string[] | "auto">;
+  layout: Layout;
+  fontSize: number;
 }
 
 const KEY = "obr-simulador:v1";
 const MAX_PROGRAMS = 30;
-export const DEFAULT_STATE: SimState = { arena: "ex:iniciante", robot: null, stage: "regional", mode: "blocks", noise: false, programs: {} };
+export const DEFAULT_STATE: SimState = { arena: "ex:iniciante", robot: null, stage: "regional", mode: "blocks", noise: false, programs: {}, checkpoints: {}, layout: "split", fontSize: 13 };
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** entradas por arena: só chaves de arena entram, para um arquivo estragado não virar outra coisa */
+const byArena = (v: unknown) =>
+  Object.entries(obj(v))
+    .filter(([k]) => /^(ex|my):.{1,80}$/.test(k))
+    .slice(-MAX_PROGRAMS);
+const TILE = /^\d{1,2}:[0-8]:[01]$/;
 
 export function sanitizeState(raw: unknown): SimState {
   const r = obj(raw);
   const programs: SimState["programs"] = {};
-  for (const [k, v] of Object.entries(obj(r.programs)).slice(-MAX_PROGRAMS)) {
+  for (const [k, v] of byArena(r.programs)) {
     const p = obj(v);
-    programs[k] = { ...(typeof p.cpp === "string" ? { cpp: p.cpp } : {}), ...(p.blocks && typeof p.blocks === "object" ? { blocks: p.blocks as WorkspaceJson } : {}) };
+    programs[k] = { ...(typeof p.cpp === "string" ? { cpp: p.cpp.slice(0, MAX_SOURCE) } : {}), ...(p.blocks && typeof p.blocks === "object" ? { blocks: p.blocks as WorkspaceJson } : {}) };
+  }
+  const checkpoints: SimState["checkpoints"] = {};
+  for (const [k, v] of byArena(r.checkpoints)) {
+    if (v === "auto") checkpoints[k] = v;
+    else if (Array.isArray(v)) checkpoints[k] = v.filter((x): x is string => typeof x === "string" && TILE.test(x)).slice(0, MAX_CHECKPOINTS);
   }
   return {
     arena: typeof r.arena === "string" ? r.arena : DEFAULT_STATE.arena,
@@ -37,6 +58,9 @@ export function sanitizeState(raw: unknown): SimState {
     mode: r.mode === "cpp" ? "cpp" : "blocks",
     noise: r.noise === true,
     programs,
+    checkpoints,
+    layout: r.layout === "program" || r.layout === "arena" ? r.layout : "split",
+    fontSize: (FONT_SIZES as readonly unknown[]).includes(r.fontSize) ? (r.fontSize as number) : DEFAULT_STATE.fontSize,
   };
 }
 

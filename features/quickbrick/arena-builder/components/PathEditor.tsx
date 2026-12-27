@@ -26,9 +26,10 @@ import {
   withLayer,
   type Layer,
 } from "@/features/quickbrick/arena-builder/lib/tiles";
+import { canBeCheckpoint, markedTiles, MAX_CHECKPOINTS, tileKey, withCheckpoints } from "@/features/quickbrick/arena-builder/lib/checkpoints";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
 import { heightsCm, isRamp } from "@/features/quickbrick/arena-builder/lib/elevation";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Eraser, Flag, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { StatusBar, StatusItem } from "@/features/quickbrick/shared/components/LocalLibrary";
 import type { CellRef } from "@/features/quickbrick/arena-builder/lib/analysis";
 import { IconButton, Kbd, Segmented, ToolBadge, ToolButton, ToolSelect, cn } from "@robostage/stageui";
@@ -117,6 +118,9 @@ export default function PathEditor(props: Props) {
       ),
     });
   }
+
+  const marked = useMemo(() => markedTiles(project), [project]);
+  const tileId = selection && tileKey({ ...selection, layer: project.boards.find((b) => b.id === selection.boardId)?.tiles[selection.idx].over ? layer : 0 });
 
   /** muda a posição inteira, com os dois andares */
   function patchCell(fn: (cell: Tile) => Tile) {
@@ -559,6 +563,12 @@ export default function PathEditor(props: Props) {
                       return (
                         <g key={i} transform={`translate(${c * CELL} ${r * CELL})`}>
                           <CellArt tile={t} dim={selected && t.over ? (layer === 1 ? 0 : 1) : null} />
+                          {[0, 1].some((l) => marked.includes(tileKey({ boardId: b.id, idx: i, layer: l as 0 | 1 }))) && (
+                            <g pointerEvents="none">
+                              <circle cx="25.5" cy="4.5" r="2.6" fill="#f97316" stroke="#fff" strokeWidth=".6" />
+                              <path d="M24.6 5.9V3L26.8 3.8L24.6 4.7" fill="#fff" stroke="#fff" strokeWidth=".3" />
+                            </g>
+                          )}
                           <HeightBadge cm={heights?.get(`${b.id}:${i}:${t.over ? 1 : 0}`) ?? 0} ramp={isRamp(layerTile(t, 1))} />
                           <rect
                             width="30"
@@ -822,6 +832,32 @@ export default function PathEditor(props: Props) {
                       })}
                     </div>
                     {MARK_HINT[target.shape] && <p className="mt-1 text-[11px] leading-4 text-base-content/55">{MARK_HINT[target.shape]}</p>}
+                  </div>
+                )}
+
+                {showRoom && mode === "select" && tileId && canBeCheckpoint(target) && (
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Checkpoint</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <ToolButton
+                        size="xs"
+                        icon={<Flag />}
+                        active={marked.includes(tileId)}
+                        aria-pressed={marked.includes(tileId)}
+                        disabled={!marked.includes(tileId) && marked.length >= MAX_CHECKPOINTS}
+                        onClick={() => commit(withCheckpoints(project, marked.includes(tileId) ? marked.filter((k) => k !== tileId) : [...marked, tileId]))}
+                      >
+                        {marked.includes(tileId) ? "Desmarcar" : "Marcar aqui"}
+                      </ToolButton>
+                      {project.checkpoints === "manual" && (
+                        <ToolButton size="xs" onClick={() => commit(withCheckpoints(project, null))}>
+                          Voltar ao automático
+                        </ToolButton>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] leading-4 text-base-content/55">
+                      {project.checkpoints === "manual" ? `${marked.length} de ${MAX_CHECKPOINTS} marcados. O simulador usa estes.` : `Automáticos: o simulador espalha até ${MAX_CHECKPOINTS} pelo trajeto. Marque um para escolher você.`}
+                    </p>
                   </div>
                 )}
 

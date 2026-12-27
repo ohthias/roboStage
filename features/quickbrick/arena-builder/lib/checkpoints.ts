@@ -48,6 +48,12 @@ export function checkpointIndexes(p: Project, ride: Ride): number[] {
   return marked.slice(0, MAX_CHECKPOINTS);
 }
 
+/** ladrilhos marcados à mão que ainda podem ser checkpoint, no trajeto ou não */
+export const markedTiles = (p: Project): string[] =>
+  p.checkpoints !== "manual"
+    ? []
+    : p.boards.flatMap((b) => b.tiles.flatMap((t, idx) => ([t, t.over] as const).flatMap((x, layer) => (x?.checkpoint && canBeCheckpoint(x) ? [tileKey({ boardId: b.id, idx, layer: layer as Layer })] : []))));
+
 /** a mesma arena com estes checkpoints marcados; `null` volta ao automático */
 export function withCheckpoints(p: Project, keys: readonly string[] | null): Project {
   const on = new Set(keys);

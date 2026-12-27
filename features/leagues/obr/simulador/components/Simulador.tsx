@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, Code2, Copy, Download, FolderOpen, Map as MapIcon, Pause, Play, Puzzle, RotateCcw, StepForward, Upload } from "lucide-react";
-import { InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, ToolSwitch, ToolTabs, useToolConfirm } from "@robostage/stageui";
+import { AArrowDown, AArrowUp, Box, Code2, Columns2, Copy, Download, Flag, FolderOpen, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Puzzle, Redo2, RotateCcw, Search, StepForward, Undo2, Upload } from "lucide-react";
+import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, ToolSwitch, ToolTabs, useToolConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { ToolSelectBox, ToolSpinner, toolButton } from "@/components/kit";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
+import { arenaToStage } from "@/features/quickbrick/arena-builder/lib/arena-stage";
+import { checkpointIndexes, MAX_CHECKPOINTS, tileKey, withCheckpoints } from "@/features/quickbrick/arena-builder/lib/checkpoints";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import { ARENA_LIBRARY } from "@/features/quickbrick/obr-resgate/lib/arena";
 import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
@@ -21,9 +23,10 @@ import { useSim, useSimulation } from "../hooks/useSimulation";
 import { EMPTY_CPP, EXAMPLES } from "../lib/examples";
 import { blocksToCpp, type WorkspaceJson } from "../lib/lang/blocks";
 import { compile, MAX_SOURCE, type CompileError } from "../lib/lang/compiler";
-import { readState, writeState, type Mode, type SavedProgram, type SimState } from "../lib/programs";
+import { FONT_SIZES, readState, writeState, type Layout, type Mode, type SavedProgram, type SimState } from "../lib/programs";
 import { STAGES, type Stage } from "../lib/sim/referee";
 import { cannotRun } from "../lib/sim/runner";
+import type { CodeEditorHandle } from "./CodeEditor";
 import { clock, HelpPanel, MessagesPanel, ResultPanel, SensorsPanel } from "./Panels";
 import SimMap2D from "./SimMap2D";
 import type { Camera } from "./SimView3D";
@@ -42,6 +45,8 @@ const SimView3D = dynamic(() => import("./SimView3D"), { ssr: false, loading: wa
 
 const SPEEDS = ["0.25", "1", "2", "5", "20"] as const;
 type Speed = (typeof SPEEDS)[number];
+/** espera a pessoa parar de digitar antes de conferir o programa, ms */
+const CHECK_DELAY = 700;
 type Tab = "result" | "sensors" | "messages" | "help";
 const EMPTY_BLOCKS: WorkspaceJson = { blocks: { blocks: [{ type: "obr_sempre", id: "inicio", x: 24, y: 24 } as never] } };
 
@@ -90,18 +95,34 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const [beams, setBeams] = useState(false);
   const [tab, setTab] = useState<Tab>("result");
   const [cppOpen, setCppOpen] = useState(false);
+  /** escolhendo os checkpoints no mapa */
+  const [choosing, setChoosing] = useState(false);
+  const [full, setFull] = useState(false);
+  /** erros da última vez que tentou rodar; os de digitação só aparecem no texto */
   const [errors, setErrors] = useState<CompileError[]>([]);
+  const [typing, setTyping] = useState<CompileError[]>([]);
   /** muda quando o editor de blocos precisa recarregar o conteúdo */
   const [load, setLoad] = useState(0);
   const [mine, setMine] = useState<LibraryItem[]>([]);
   const file = useRef<HTMLInputElement>(null);
+  const editor = useRef<CodeEditorHandle>(null);
   const sim = useSimulation();
   const { store, status } = sim;
   const { addToast } = useToast();
   const { confirm, dialog } = useToolConfirm();
-  const shown = view ?? (mobile ? "2d" : "3d");
+  const shown = choosing ? "2d" : (view ?? (mobile ? "2d" : "3d"));
+  const layout: Layout = mobile ? "split" : state.layout;
 
-  const { arena, example } = useMemo(() => openArena(state.arena) ?? { arena: EXAMPLES[0].arena(), example: EXAMPLES[0] }, [state.arena]);
+  const { arena: original, example } = useMemo(() => openArena(state.arena) ?? { arena: EXAMPLES[0].arena(), example: EXAMPLES[0] }, [state.arena]);
+  // sem escolha aqui, valem os checkpoints que a arena já traz
+  const chosen = state.checkpoints[state.arena];
+  const arena = useMemo(() => (chosen === undefined ? original : withCheckpoints(original, chosen === "auto" ? null : chosen)), [original, chosen]);
+  const manual = arena.checkpoints === "manual";
+  const marks = useMemo(() => {
+    const { ride } = arenaToStage(arena);
+    return ride ? checkpointIndexes(arena, ride).map((i) => tileKey(ride.tiles[i].at)) : [];
+  }, [arena]);
+
   const saved: SavedProgram = state.programs[state.arena] ?? {};
   const cpp = saved.cpp ?? example?.cpp ?? EMPTY_CPP;
   const blocks = saved.blocks ?? example?.blocks ?? EMPTY_BLOCKS;
@@ -124,6 +145,30 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     window.addEventListener("focus", read);
     return () => window.removeEventListener("focus", read);
   }, []);
+  // confere o C++ enquanto a pessoa escreve, sem interromper
+  useEffect(() => {
+    if (state.mode !== "cpp") return;
+    const id = setTimeout(() => {
+      const r = compile(cpp);
+      setTyping(r.ok ? [] : r.errors);
+    }, CHECK_DELAY);
+    return () => clearTimeout(id);
+  }, [cpp, state.mode]);
+  // tela cheia: a página de trás não rola, e Esc sai (se o editor não o usou)
+  useEffect(() => {
+    if (!full) return;
+    const before = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const leave = (e: KeyboardEvent) => {
+      const inside = e.target instanceof Element && e.target.closest(".cm-editor, .blocklySvg, dialog, [role=dialog]");
+      if (e.key === "Escape" && !e.defaultPrevented && !inside) setFull(false);
+    };
+    window.addEventListener("keydown", leave);
+    return () => {
+      document.documentElement.style.overflow = before;
+      window.removeEventListener("keydown", leave);
+    };
+  }, [full]);
 
   /** mudou algo que a simulação carregou: volta ao começo */
   const { stop } = sim;
@@ -139,20 +184,32 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     else if (errors.length) setErrors([]);
   };
 
+  /* ---------------------------- checkpoints ---------------------------- */
+  const setCheckpoints = (list: string[] | "auto") => {
+    setState((s) => ({ ...s, checkpoints: { ...s.checkpoints, [s.arena]: list } }));
+    if (status !== "idle") reset();
+  };
+  function pickCheckpoint(key: string) {
+    if (marks.includes(key)) return setCheckpoints(marks.filter((k) => k !== key));
+    if (marks.length >= MAX_CHECKPOINTS) return addToast(`São no máximo ${MAX_CHECKPOINTS} checkpoints por arena. Desmarque um para trocar.`, "error");
+    setCheckpoints([...marks, key]);
+  }
+
   /* ------------------------------ execução ------------------------------ */
   function prepare(): boolean {
     if (why) return false;
     const b = state.mode === "blocks" ? blocksToCpp(blocks) : null;
-    if (b?.errors.length) {
-      setErrors(b.errors);
-      return false;
-    }
-    const r = compile(b?.source ?? cpp);
-    if (!r.ok) {
-      setErrors(r.errors);
+    const r = b?.errors.length ? null : compile(b?.source ?? cpp);
+    if (!r?.ok) {
+      const list = r?.errors ?? b!.errors;
+      setErrors(list);
+      if (state.mode === "cpp" && list[0]) editor.current?.goTo(list[0].line, list[0].col);
+      // o erro está no programa: não adianta ele ficar escondido
+      if (layout === "arena") patch({ layout: "split" });
       return false;
     }
     setErrors([]);
+    setChoosing(false);
     sim.load({ arena, robot, program: r.program, stage: state.stage, noise: state.noise ? 1 : 0, seed: 20260 });
     return true;
   }
@@ -178,6 +235,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     const next = openArena(key);
     if (!next) return;
     reset();
+    setChoosing(false);
     patch({ arena: key });
     setLoad((n) => n + 1);
     if (next.example) {
@@ -225,8 +283,13 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   }
 
   const source = fromBlocks?.source ?? "";
+  const size = FONT_SIZES.indexOf(state.fontSize as (typeof FONT_SIZES)[number]);
+  const problems = errors.length ? errors : typing;
+  const panel = "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100";
+  const bar = "flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-base-300 px-2 py-1.5";
+  const label = "text-[11px] font-semibold text-base-content/60";
   return (
-    <ToolScope className="flex w-full flex-col gap-3 bg-transparent">
+    <ToolScope className={full ? "fixed inset-0 z-[45] flex flex-col gap-2 bg-base-200 p-2" : "flex w-full flex-col gap-3 bg-transparent"}>
       {dialog}
       <input
         ref={file}
@@ -241,224 +304,326 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
         }}
       />
 
-      <section aria-label="Preparação" className="grid items-start gap-3 rounded-lg border border-base-300 bg-base-100 p-3 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_auto]">
-        <div className="flex min-w-0 flex-col gap-1">
-          <label className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[11px] font-semibold text-base-content/60">Arena</span>
-            <ToolSelectBox className="h-8 w-full text-sm" aria-label="Arena" value={state.arena} onChange={(e) => changeArena(e.target.value)}>
-              <optgroup label="Para treinar">
-                {EXAMPLES.map((e) => (
-                  <option key={e.id} value={`ex:${e.id}`}>
-                    {`${e.level}: ${e.label}`}
-                  </option>
-                ))}
-              </optgroup>
-              {mine.length > 0 && (
-                <optgroup label="Minhas arenas">
-                  {mine.map((a) => (
-                    <option key={a.id} value={`my:${a.id}`}>
-                      {a.name}
+      {!full && (
+        <section aria-label="Preparação" className="grid items-start gap-x-4 gap-y-3 rounded-lg border border-base-300 bg-base-100 p-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_auto_auto]">
+          <div className="flex min-w-0 flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
+              <span className={label}>Arena</span>
+              <ToolSelectBox className="h-8 w-full text-xs" value={state.arena} onChange={(e) => changeArena(e.target.value)}>
+                <optgroup label="Para treinar">
+                  {EXAMPLES.map((e) => (
+                    <option key={e.id} value={`ex:${e.id}`}>
+                      {`${e.level}: ${e.label}`}
                     </option>
                   ))}
                 </optgroup>
-              )}
-            </ToolSelectBox>
-          </label>
-          <p className="text-xs leading-relaxed text-base-content/65">{example?.goal ?? "Arena feita no Criador de Arenas deste navegador."}</p>
-          <Link href="/obr/quickbrick/criador-de-arenas" className={toolButton({ variant: "ghost", size: "xs", className: "self-start" })}>
-            <Puzzle /> Criar uma arena
-          </Link>
-        </div>
-        <RobotPicker
-          value={robot}
-          emptyLabel={null}
-          label="Robô"
-          onChange={(r) => {
-            if (!r) return;
-            setRobot(r);
-            patch({ robot: r.id });
-            reset();
-          }}
-        />
-        <div className="flex flex-col gap-2">
-          <Segmented<Stage>
-            label="Etapa"
-            value={state.stage}
-            onChange={(stage) => {
-              patch({ stage });
-              reset();
-            }}
-            options={(Object.keys(STAGES) as Stage[]).map((s) => ({ value: s, label: STAGES[s].label, title: STAGES[s].note }))}
-          />
-          <ToolSwitch
-            label="Ruído nos sensores"
-            checked={state.noise}
-            onChange={(noise) => {
-              patch({ noise });
-              reset();
-            }}
-          />
-        </div>
-      </section>
-
-      {why && <InlineAlert type="warning">{why}</InlineAlert>}
-
-      <div className="grid items-start gap-3 lg:grid-cols-2">
-        {/* ------------------------------ programa ------------------------------ */}
-        <section aria-label="Programa" className="order-2 flex min-w-0 flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:order-1">
-          <div className="flex flex-wrap items-center gap-2 border-b border-base-300 p-2">
-            <Segmented<Mode>
-              label="Linguagem"
-              value={state.mode}
-              onChange={(mode) => {
-                patch({ mode });
-                reset();
-              }}
-              options={[
-                { value: "blocks", label: "Blocos", icon: <Puzzle /> },
-                { value: "cpp", label: "C++", icon: <Code2 /> },
-              ]}
-            />
-            <span className="flex-1" />
-            {state.mode === "blocks" && (
-              <ToolButton size="xs" icon={<Code2 />} onClick={() => setCppOpen(true)}>
-                Ver em C++
-              </ToolButton>
-            )}
-            <ToolMenu
-              label="Programa"
-              icon={<FolderOpen />}
-              align="end"
-              items={[
-                { label: "Abrir arquivo…", icon: <Upload />, onSelect: () => file.current?.click() },
-                { label: "Salvar arquivo", icon: <Download />, onSelect: save },
-                "divider",
-                { label: "Voltar ao inicial", icon: <RotateCcw />, danger: true, onSelect: () => void restore() },
-              ]}
-            />
-          </div>
-          {mobile ? (
-            <div className="p-3">
-              <p className="mb-2 text-xs text-base-content/65">Para montar e editar programas, use um computador ou tablet. Aqui dá para executar este:</p>
-              <pre className="max-h-72 overflow-auto rounded-md bg-base-200/60 p-2 text-[11px] leading-relaxed" tabIndex={0}>
-                {state.mode === "cpp" ? cpp : source}
-              </pre>
-            </div>
-          ) : (
-            <div className="h-[34rem]">
-              {state.mode === "blocks" ? (
-                <BlockEditor key={`${state.arena}:${load}`} initial={blocks} onChange={(b) => editing({ blocks: b })} running={(current && fromBlocks?.blocks[current - 1]) || null} />
-              ) : (
-                <CodeEditor label="Programa em C++" value={cpp} onChange={(v) => editing({ cpp: v })} errors={errors} line={current} />
-              )}
-            </div>
-          )}
-          {errors.length > 0 && (
-            <div role="alert" className="border-t border-error/40 bg-error/5 p-3 text-xs">
-              <p className="mb-1 font-bold">{errors.length === 1 ? "Há um erro no programa" : `Há ${errors.length} erros no programa`}</p>
-              <ul className="flex flex-col gap-1">
-                {errors.map((e, i) => (
-                  <li key={i}>
-                    {state.mode === "cpp" && <b>Linha {e.line}: </b>}
-                    {e.message}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-
-        {/* ------------------------------ simulação ------------------------------ */}
-        <section aria-label="Simulação" className="order-1 flex min-w-0 flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:order-2">
-          <div className="flex flex-wrap items-center gap-2 border-b border-base-300 p-2">
-            <ToolButton variant="primary" icon={status === "running" ? <Pause /> : <Play />} disabled={!!why} onClick={play}>
-              {status === "running" ? "Pausar" : status === "paused" ? "Continuar" : status === "ended" ? "Rodar de novo" : "Iniciar"}
-            </ToolButton>
-            <ToolButton icon={<StepForward />} disabled={!!why || status === "running"} onClick={step} title="Executa um comando do programa por vez">
-              Passo
-            </ToolButton>
-            <ToolButton icon={<RotateCcw />} disabled={status === "idle"} onClick={reset}>
-              Reiniciar
-            </ToolButton>
-            <label className="flex items-center gap-1.5 text-xs">
-              Velocidade
-              <ToolSelectBox
-                className="h-8 w-20 text-xs"
-                aria-label="Velocidade"
-                value={speed}
-                onChange={(e) => {
-                  setSpeed(e.target.value as Speed);
-                  sim.setSpeed(Number(e.target.value));
-                }}
-              >
-                {SPEEDS.map((s) => (
-                  <option key={s} value={s}>
-                    {s.replace("0.25", "¼")}×
-                  </option>
-                ))}
+                {mine.length > 0 && (
+                  <optgroup label="Minhas arenas">
+                    {mine.map((a) => (
+                      <option key={a.id} value={`my:${a.id}`}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </ToolSelectBox>
             </label>
-            <Clock store={store} stage={state.stage} />
+            <p className="text-xs leading-relaxed text-base-content/65">{example?.goal ?? "Arena feita no Criador de Arenas deste navegador."}</p>
+            <Link href="/obr/quickbrick/criador-de-arenas" className={toolButton({ variant: "ghost", size: "xs", className: "-ml-2 self-start" })}>
+              <Puzzle /> Criar uma arena
+            </Link>
           </div>
-          {sim.crash && (
-            <div className="p-2">
-              <InlineAlert type="error">{sim.crash}</InlineAlert>
-            </div>
-          )}
-          <div className="relative h-72 bg-slate-900 sm:h-96">
-            {shown === "3d" ? (
-              <SimView3D key={state.arena} arena={arena} robot={robot} store={store} camera={camera} beams={beams} running={status === "running"} />
-            ) : (
-              <SimMap2D arena={arena} robot={robot} store={store} />
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-base-300 p-2">
-            <Segmented
-              label="Vista"
-              size="xs"
-              value={shown}
-              onChange={setView}
+          <RobotPicker
+            value={robot}
+            emptyLabel={null}
+            label="Robô"
+            onChange={(r) => {
+              if (!r) return;
+              setRobot(r);
+              patch({ robot: r.id });
+              reset();
+            }}
+          />
+          <div className="flex flex-col items-start gap-1">
+            <span className={label}>{`Checkpoints: ${marks.length} de ${MAX_CHECKPOINTS}`}</span>
+            <Segmented<"auto" | "manual">
+              label="Checkpoints"
+              value={manual ? "manual" : "auto"}
+              onChange={(m) => {
+                setCheckpoints(m === "auto" ? "auto" : marks);
+                setChoosing(m === "manual");
+              }}
               options={[
-                { value: "3d", label: "3D", icon: <Box /> },
-                { value: "2d", label: "2D", icon: <MapIcon /> },
+                { value: "auto", label: "Automáticos", title: "O simulador espalha os checkpoints pelo trajeto" },
+                { value: "manual", label: "Escolher", title: "Você marca os ladrilhos no mapa" },
               ]}
             />
-            {shown === "3d" && (
-              <>
-                <Segmented<Camera>
-                  label="Câmera"
-                  size="xs"
-                  value={camera}
-                  onChange={setCamera}
-                  options={[
-                    { value: "arena", label: "Arena" },
-                    { value: "robot", label: "Seguir o robô" },
-                    { value: "top", label: "De cima" },
-                  ]}
-                />
-                <ToolSwitch label="Feixes" checked={beams} onChange={setBeams} />
-              </>
+            {manual && !choosing && (
+              <ToolButton size="xs" variant="ghost" className="-ml-2" icon={<Flag />} onClick={() => setChoosing(true)}>
+                Mudar no mapa
+              </ToolButton>
             )}
           </div>
-          <ToolTabs<Tab>
-            label="Informações da rodada"
-            className="border-t border-base-300 px-3"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { value: "result", label: "Resultado" },
-              { value: "sensors", label: "Sensores" },
-              { value: "messages", label: "Mensagens" },
-              { value: "help", label: "Ajuda" },
-            ]}
-          />
-          <div className="max-h-[26rem] min-h-40 overflow-auto p-3">
-            {tab === "result" && <ResultPanel store={store} arena={arena} stage={state.stage} />}
-            {tab === "sensors" && <SensorsPanel store={store} robot={robot} />}
-            {tab === "messages" && <MessagesPanel store={store} />}
-            {tab === "help" && <HelpPanel />}
+          <div className="flex flex-col items-start gap-1">
+            <span className={label}>Etapa</span>
+            <Segmented<Stage>
+              label="Etapa"
+              value={state.stage}
+              onChange={(stage) => {
+                patch({ stage });
+                reset();
+              }}
+              options={(Object.keys(STAGES) as Stage[]).map((s) => ({ value: s, label: STAGES[s].label, title: STAGES[s].note }))}
+            />
+            <ToolSwitch
+              label="Ruído nos sensores"
+              className="gap-3"
+              checked={state.noise}
+              onChange={(noise) => {
+                patch({ noise });
+                reset();
+              }}
+            />
           </div>
         </section>
+      )}
+
+      {why && <InlineAlert type="warning">{why}</InlineAlert>}
+      {sim.crash && <InlineAlert type="error">{sim.crash}</InlineAlert>}
+
+      {/* controles da rodada: os mesmos em qualquer disposição da tela */}
+      <section aria-label="Rodada" className={`flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-2 py-1.5 ${full || mobile ? "" : "sticky top-[calc(var(--stage-nav-h,4rem)+.5rem)] z-20 shadow-sm"}`}>
+        <ToolButton variant="primary" icon={status === "running" ? <Pause /> : <Play />} disabled={!!why} onClick={play}>
+          {status === "running" ? "Pausar" : status === "paused" ? "Continuar" : status === "ended" ? "Rodar de novo" : "Iniciar"}
+        </ToolButton>
+        <ToolButton icon={<StepForward />} disabled={!!why || status === "running"} onClick={step} title="Executa um comando do programa por vez">
+          Passo
+        </ToolButton>
+        <ToolButton icon={<RotateCcw />} disabled={status === "idle"} onClick={reset}>
+          Reiniciar
+        </ToolButton>
+        <ToolButton icon={<Flag />} disabled={status !== "running"} onClick={sim.declareFailure} title="O capitão declara a falha: o robô volta ao último checkpoint">
+          Declarar falha
+        </ToolButton>
+        <ToolSelectBox
+          className="h-8 w-24 text-xs"
+          aria-label="Velocidade da simulação"
+          title="Velocidade da simulação"
+          value={speed}
+          onChange={(e) => {
+            setSpeed(e.target.value as Speed);
+            sim.setSpeed(Number(e.target.value));
+          }}
+        >
+          {SPEEDS.map((s) => (
+            <option key={s} value={s}>
+              {`${s.replace("0.25", "¼")}×`}
+            </option>
+          ))}
+        </ToolSelectBox>
+        <Scoreboard store={store} stage={state.stage} />
+        <span className="flex-1" />
+        {!mobile && (
+          <>
+            <Segmented<Layout>
+              label="Disposição da tela"
+              value={layout}
+              onChange={(next) => patch({ layout: next })}
+              options={[
+                { value: "program", label: "Programa", icon: <Code2 />, title: "Só o editor" },
+                { value: "split", label: "Lado a lado", icon: <Columns2 /> },
+                { value: "arena", label: "Arena", icon: <Box />, title: "Só a simulação" },
+              ]}
+            />
+            <IconButton variant="outline" label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} icon={full ? <Minimize2 /> : <Maximize2 />} active={full} onClick={() => setFull(!full)} />
+          </>
+        )}
+      </section>
+
+      <div className={`relative grid min-h-0 gap-3 ${full ? "flex-1 grid-rows-1" : mobile ? "" : "h-[max(36rem,calc(100dvh-var(--stage-nav-h,4rem)-5.5rem))]"} ${layout === "split" ? "lg:grid-cols-2" : ""}`}>
+        {/* ------------------------------ programa ------------------------------ */}
+        {layout !== "arena" && (
+          <section aria-label="Programa" className={`order-2 lg:order-1 ${panel}`}>
+            <div className={bar}>
+              <Segmented<Mode>
+                label="Linguagem"
+                value={state.mode}
+                onChange={(mode) => {
+                  patch({ mode });
+                  reset();
+                }}
+                options={[
+                  { value: "blocks", label: "Blocos", icon: <Puzzle /> },
+                  { value: "cpp", label: "C++", icon: <Code2 /> },
+                ]}
+              />
+              <span className="flex-1" />
+              {state.mode === "cpp" && !mobile && (
+                <div className="flex items-center" role="group" aria-label="Editor">
+                  <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={() => editor.current?.undo()} />
+                  <IconButton label="Refazer (Ctrl+Y)" icon={<Redo2 />} onClick={() => editor.current?.redo()} />
+                  <IconButton label="Buscar e trocar (Ctrl+F)" icon={<Search />} onClick={() => editor.current?.search()} />
+                  <IconButton label="Diminuir a letra" icon={<AArrowDown />} disabled={size <= 0} onClick={() => patch({ fontSize: FONT_SIZES[size - 1] })} />
+                  <IconButton label="Aumentar a letra" icon={<AArrowUp />} disabled={size >= FONT_SIZES.length - 1} onClick={() => patch({ fontSize: FONT_SIZES[size + 1] })} />
+                </div>
+              )}
+              {state.mode === "blocks" && (
+                <ToolButton icon={<Code2 />} onClick={() => setCppOpen(true)}>
+                  Ver em C++
+                </ToolButton>
+              )}
+              <ToolMenu
+                label="Arquivo"
+                icon={<FolderOpen />}
+                align="end"
+                items={[
+                  { label: "Abrir arquivo…", icon: <Upload />, onSelect: () => file.current?.click() },
+                  { label: "Salvar arquivo", icon: <Download />, onSelect: save },
+                  "divider",
+                  { label: "Voltar ao inicial", icon: <RotateCcw />, danger: true, onSelect: () => void restore() },
+                ]}
+              />
+            </div>
+            {mobile ? (
+              <div className="p-3">
+                <p className="mb-2 text-xs text-base-content/65">Para montar e editar programas, use um computador ou tablet. Aqui dá para executar este:</p>
+                <pre className="max-h-72 overflow-auto rounded-md bg-base-200/60 p-2 text-[11px] leading-relaxed" tabIndex={0}>
+                  {state.mode === "cpp" ? cpp : source}
+                </pre>
+              </div>
+            ) : (
+              <div className="min-h-0 flex-1">
+                {state.mode === "blocks" ? (
+                  <BlockEditor key={`${state.arena}:${load}`} initial={blocks} onChange={(b) => editing({ blocks: b })} running={(current && fromBlocks?.blocks[current - 1]) || null} />
+                ) : (
+                  <CodeEditor
+                    ref={editor}
+                    label="Programa em C++"
+                    value={cpp}
+                    onChange={(v) => editing({ cpp: v })}
+                    errors={problems}
+                    line={current}
+                    fontSize={state.fontSize}
+                    status={
+                      problems.length ? (
+                        <button type="button" className="font-semibold text-error underline-offset-2 hover:underline" onClick={() => editor.current?.goTo(problems[0].line, problems[0].col)}>
+                          {problems.length === 1 ? "1 erro" : `${problems.length} erros`}
+                        </button>
+                      ) : (
+                        "Sem erros"
+                      )
+                    }
+                  />
+                )}
+              </div>
+            )}
+            {errors.length > 0 && (
+              <div role="alert" className="max-h-40 shrink-0 overflow-auto border-t border-error/40 bg-error/5 p-3 text-xs">
+                <p className="mb-1 font-bold">{errors.length === 1 ? "Há um erro no programa" : `Há ${errors.length} erros no programa`}</p>
+                <ul className="flex flex-col gap-1">
+                  {errors.map((e, i) => (
+                    <li key={i}>
+                      {state.mode === "cpp" ? (
+                        <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => editor.current?.goTo(e.line, e.col)}>
+                          <b>{`Linha ${e.line}: `}</b>
+                          {e.message}
+                        </button>
+                      ) : (
+                        e.message
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ------------------------------ simulação ------------------------------ */}
+        {layout !== "program" && (
+          <section aria-label="Simulação" className={`order-1 lg:order-2 ${panel} ${layout === "arena" ? "lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)]" : ""}`}>
+            <div className={`${bar} ${layout === "arena" ? "lg:col-span-2" : ""}`}>
+              {choosing ? (
+                <>
+                  <p className="text-xs">
+                    <b>{`${marks.length} de ${MAX_CHECKPOINTS} checkpoints.`}</b> Clique nos ladrilhos tracejados para marcar ou desmarcar.
+                  </p>
+                  <span className="flex-1" />
+                  <ToolButton size="xs" variant="primary" onClick={() => setChoosing(false)}>
+                    Pronto
+                  </ToolButton>
+                </>
+              ) : (
+                <>
+                  <Segmented
+                    label="Vista"
+                    value={shown}
+                    onChange={setView}
+                    options={[
+                      { value: "3d", label: "3D", icon: <Box /> },
+                      { value: "2d", label: "2D", icon: <MapIcon /> },
+                    ]}
+                  />
+                  {shown === "3d" && (
+                    <>
+                      <Segmented<Camera>
+                        label="Câmera"
+                        value={camera}
+                        onChange={setCamera}
+                        options={[
+                          { value: "arena", label: "Arena" },
+                          { value: "robot", label: "Seguir o robô" },
+                          { value: "top", label: "De cima" },
+                        ]}
+                      />
+                      <ToolSwitch label="Feixes" className="gap-2" checked={beams} onChange={setBeams} />
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            <div className={`relative bg-slate-900 ${mobile ? "h-72" : layout === "split" ? "min-h-0 flex-[1.35]" : "min-h-0"}`}>
+              {shown === "3d" ? (
+                <SimView3D key={state.arena} arena={arena} robot={robot} store={store} camera={camera} beams={beams} running={status === "running"} />
+              ) : (
+                <SimMap2D arena={arena} robot={robot} store={store} onPick={choosing ? pickCheckpoint : undefined} />
+              )}
+            </div>
+            <div className={`flex min-h-0 flex-col ${mobile ? "" : layout === "split" ? "flex-1" : "border-l border-base-300"}`}>
+              <ToolTabs<Tab>
+                label="Informações da rodada"
+                className="shrink-0 border-t border-base-300 px-3"
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  { value: "result", label: "Resultado" },
+                  { value: "sensors", label: "Sensores" },
+                  { value: "messages", label: "Mensagens" },
+                  { value: "help", label: "Ajuda" },
+                ]}
+              />
+              <div className="min-h-40 flex-1 overflow-auto p-3">
+                {tab === "result" && <ResultPanel store={store} arena={arena} stage={state.stage} />}
+                {tab === "sensors" && <SensorsPanel store={store} robot={robot} />}
+                {tab === "messages" && <MessagesPanel store={store} />}
+                {tab === "help" && <HelpPanel />}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* só o editor na tela: o robô continua à vista num quadro pequeno */}
+        {layout === "program" && status !== "idle" && (
+          <button
+            type="button"
+            className="absolute bottom-10 right-3 z-10 h-40 w-72 overflow-hidden rounded-lg border-2 border-base-300 bg-slate-300 shadow-lg focus-visible:outline-2 focus-visible:outline-primary"
+            aria-label="Mostrar a arena ao lado do programa"
+            title="Mostrar a arena ao lado do programa"
+            onClick={() => patch({ layout: "split" })}
+          >
+            <SimMap2D arena={arena} robot={robot} store={store} />
+          </button>
+        )}
       </div>
 
       <ToolDialog
@@ -500,12 +665,23 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   );
 }
 
-function Clock({ store, stage }: { store: ReturnType<typeof useSimulation>["store"]; stage: Stage }) {
-  const t = useSim(store, (s) => Math.floor(s.frame?.t ?? 0));
+/** tempo, pontos e falhas, sempre à vista */
+function Scoreboard({ store, stage }: { store: ReturnType<typeof useSimulation>["store"]; stage: Stage }) {
+  const time = useSim(store, (s) => Math.floor(s.frame?.t ?? 0));
   const points = useSim(store, (s) => s.frame?.score.total ?? 0);
+  const failures = useSim(store, (s) => s.frame?.failures.length ?? 0);
   return (
-    <span className="ml-auto font-mono text-sm font-bold tabular-nums" title={`Rodada de ${clock(STAGES[stage].seconds)}`}>
-      {`${clock(t)}  ${points} pts`}
-    </span>
+    <dl className="flex items-center gap-4 border-l border-base-300 pl-3 text-xs">
+      {[
+        ["Tempo", clock(time), `Rodada de ${clock(STAGES[stage].seconds)}`],
+        ["Pontos", String(points), "Pontos até agora"],
+        ["Falhas", String(failures), "Falhas de Progresso"],
+      ].map(([name, value, title]) => (
+        <div key={name} className="flex items-baseline gap-1.5" title={title}>
+          <dt className="text-base-content/60">{name}</dt>
+          <dd className="font-mono text-sm font-bold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

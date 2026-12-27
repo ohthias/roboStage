@@ -83,7 +83,14 @@ describe("rodada", () => {
       expect(s.frame().score.multiplier, stage).toBeGreaterThan(before);
     }
   });
+  it("estado salvo por outra pessoa não passa dos limites", () => {
+    const s = sanitizeState(JSON.parse(`{"programs":{"__proto__":{"cpp":"x"},"constructor":{"cpp":"x"},"ex:a":{"cpp":"${"a".repeat(70000)}"}},"checkpoints":{"ex:a":["1:0:0","1:9:0","<b>",3,"1:1:0","1:2:0","1:3:0"],"x":"auto"},"layout":"tudo","fontSize":900}`));
+    expect(Object.keys(s.programs)).toEqual(["ex:a"]);
+    expect(s.programs["ex:a"].cpp).toHaveLength(60000);
+    expect(s.checkpoints).toEqual({ "ex:a": ["1:0:0", "1:1:0", "1:2:0"] });
+    expect(s).toMatchObject({ layout: "split", fontSize: 13 });
+  });
   it("estado salvo estragado volta ao padrão", () => {
-    expect(sanitizeState({ arena: 3, stage: "x", mode: null, programs: { a: { cpp: 1, blocks: "x" }, b: { cpp: "ok" } } })).toMatchObject({ arena: "ex:iniciante", stage: "regional", mode: "blocks", programs: { a: {}, b: { cpp: "ok" } } });
+    expect(sanitizeState({ arena: 3, stage: "x", mode: null, programs: { "ex:a": { cpp: 1, blocks: "x" }, "my:b": { cpp: "ok" } } })).toMatchObject({ arena: "ex:iniciante", stage: "regional", mode: "blocks", programs: { "ex:a": {}, "my:b": { cpp: "ok" } } });
   });
 });

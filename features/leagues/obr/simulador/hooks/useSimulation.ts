@@ -8,6 +8,9 @@ export type SimStatus = "idle" | "running" | "paused" | "ended" | "crashed";
 /** sem resposta por este tempo, o worker é encerrado */
 const HANG_MS = 5000;
 const MAX_LOG = 300;
+/** rastro guardado: as voltas mais recentes, e o começo de uma volta longa sai quando ela enche */
+const MAX_LAPS = 12;
+const MAX_TRAIL = 3000;
 
 export interface TrailPoint {
   x: number;
@@ -41,12 +44,12 @@ export class SimStore {
   push(frame: Frame) {
     this.frame = frame;
     // cada volta ao checkpoint começa um traço novo
-    if (!this.trail.length || frame.failures.length > this.failures) this.trail = [...this.trail, []];
+    if (!this.trail.length || frame.failures.length > this.failures) this.trail = [...this.trail, []].slice(-MAX_LAPS);
     this.failures = frame.failures.length;
     const cur = this.trail[this.trail.length - 1];
     const last = cur[cur.length - 1];
     const { x, y, z } = frame.pose;
-    if (!last || Math.hypot(last.x - x, last.y - y) > 12) this.trail = [...this.trail.slice(0, -1), [...cur, { x, y, z }]];
+    if (!last || Math.hypot(last.x - x, last.y - y) > 12) this.trail = [...this.trail.slice(0, -1), [...cur.slice(-MAX_TRAIL + 1), { x, y, z }]];
     if (frame.messages.length) this.log = [...this.log, ...frame.messages.map((m) => ({ ...m, id: ++this.seq }))].slice(-MAX_LOG);
     this.emit();
   }
@@ -159,6 +162,8 @@ export function useSimulation() {
       setStatus("paused");
       send({ type: "step" });
     },
+    /** falha declarada pelo capitão */
+    declareFailure: () => send({ type: "fail" }),
     stop: () => {
       kill();
       store.reset();

@@ -42,7 +42,7 @@ export default function PartsPlan2D({
   const ordered = useMemo(() => [...placed].sort((a, b) => a.center[depth] - b.center[depth]), [placed, depth]);
 
   const reach = Math.max(70, ...placed.flatMap((p) => [h, v].map((k) => Math.abs(p.center[k]) + p.box[NUM[k]] / 2)));
-  const half = Math.ceil((reach + 20) / 40) * 40;
+  const half = Math.ceil((reach + 36) / 40) * 40;
   const u = half / 150;
   // nas vistas de pé, o chão fica perto da base do quadro
   const top = view === "top" ? -half : -half * 1.6;
@@ -92,7 +92,7 @@ export default function PartsPlan2D({
           ))}
         </g>
         {v === "z" && <path d={`M${-half} 0h${2 * half}`} className="stroke-base-content/60" strokeWidth={1.4 * u} />}
-        {ordered.map((p) => (
+        {ordered.map((p, i) => (
           <PartShape
             key={p.part.id}
             p={p}
@@ -100,6 +100,8 @@ export default function PartsPlan2D({
             v={v}
             u={u}
             on={p.part.id === selected}
+            // o nome só aparece se nenhuma peça desenhada depois cobre o meio desta
+            named={!ordered.slice(i + 1).some((q) => [h, v].every((k) => Math.abs(q.center[k] - p.center[k]) < q.box[NUM[k]] / 2 + 6))}
             onDown={(e) => {
               e.stopPropagation();
               const q = point(e);
@@ -134,6 +136,7 @@ function PartShape({
   v,
   u,
   on,
+  named,
   onDown,
   onFocus,
   onKey,
@@ -143,6 +146,7 @@ function PartShape({
   v: "y" | "z";
   u: number;
   on: boolean;
+  named: boolean;
   onDown: (e: React.PointerEvent) => void;
   onFocus: () => void;
   onKey: (e: React.KeyboardEvent) => void;
@@ -164,7 +168,7 @@ function PartShape({
     >
       <title>{name}</title>
       <rect x={x} y={y} width={w} height={t} rx={round ? w / 2 : Math.min(3, w / 4, t / 4)} fill={p.part.color ?? p.def.color} fillOpacity={on ? 0.95 : 0.78} stroke={on ? "#f59e0b" : "#0f172a"} strokeWidth={(on ? 2 : 0.6) * u} />
-      {Math.min(w, t) > 14 * u && w > name.length * 3 * u && (
+      {named && Math.min(w, t) > 14 * u && w > name.length * 3 * u && (
         <text x={p.center[h]} y={-p.center[v] + 2 * u} textAnchor="middle" fontSize={5.4 * u} fontWeight={700} fill="#fff" stroke="#0f172a" strokeWidth={1.4 * u} paintOrder="stroke" pointerEvents="none">
           {name}
         </text>

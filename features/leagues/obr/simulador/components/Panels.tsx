@@ -7,6 +7,7 @@ import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { useSim, type SimStore } from "../hooks/useSimulation";
 import { API, COLOR_LABEL, UNSUPPORTED } from "../lib/lang/api";
+import { FAILURES } from "../lib/sim/failures";
 import type { FailureLog, Stage } from "../lib/sim/referee";
 import { STAGES } from "../lib/sim/referee";
 import type { EndReason } from "../lib/sim/runner";
@@ -108,7 +109,7 @@ const END: Record<EndReason, { type: "success" | "warning" | "error"; title: str
   finish: { type: "success", title: "Chegou!", text: "O robô parou no ladrilho de chegada por 5 segundos." },
   time: { type: "warning", title: "O tempo acabou", text: "A rodada terminou antes de o robô parar na chegada." },
   error: { type: "error", title: "O programa parou com um erro", text: "" },
-  failures: { type: "warning", title: "Fim da rodada", text: "Foram três falhas no último trecho, e não há outro checkpoint para avançar." },
+  failures: { type: "warning", title: "Fim da rodada", text: "As tentativas do último trecho acabaram, e não há outro checkpoint para avançar." },
 };
 
 export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: Project; stage: Stage }) {
@@ -167,9 +168,9 @@ export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: P
                   <MapPin className="mt-0.5 size-3.5 shrink-0 text-error" />
                   <span>
                     <b>{name}</b> <ToolBadge>{list.length}×</ToolBadge>
-                    {[...new Set(list.map((f) => f.reason))].map((r) => (
-                      <span key={r} className="block text-base-content/70">
-                        {r}
+                    {[...new Map(list.map((f) => [f.reason, f])).values()].map((f) => (
+                      <span key={f.reason} className="block text-base-content/70" title={FAILURES[f.kind].rule}>
+                        {`${f.reason} (${FAILURES[f.kind].page})`}
                       </span>
                     ))}
                   </span>
@@ -180,7 +181,7 @@ export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: P
         </section>
       </div>
       <p className="text-xs leading-relaxed text-base-content/60">
-        {STAGES[stage].note} Os checkpoints do treino são escolhidos pelo simulador, em ladrilhos sem elemento pontuável. Não substitui a arbitragem: {pts(score.total)} aqui servem para comparar programas.
+        {STAGES[stage].note} No evento, quem escolhe os checkpoints é a organização. Não substitui a arbitragem: {pts(score.total)} aqui servem para comparar programas.
       </p>
     </div>
   );
@@ -219,8 +220,20 @@ export function HelpPanel() {
         </p>
       </section>
       <section>
+        <h3 className="mb-1 text-xs font-bold">O que é Falha de Progresso</h3>
+        <dl className="flex flex-col gap-1.5">
+          {Object.values(FAILURES).map((f) => (
+            <div key={f.label}>
+              <dt className="font-semibold">{f.label}</dt>
+              <dd className="text-base-content/70">{`${f.rule} (${f.page})`}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-base-content/70">Páginas do manual da etapa Regional e Estadual de 2026, versão 1.2. Depois da falha, gangorras e obstáculos voltam ao lugar, e a vítima que estava na garra volta para a sala.</p>
+      </section>
+      <section>
         <h3 className="mb-1 text-xs font-bold">O que a simulação não faz</h3>
-        <p>As rodas não derrapam, a bateria não acaba e a luz do ambiente não muda. Ligue o ruído para ver se o programa aguenta leituras imperfeitas, e sempre teste no robô de verdade.</p>
+        <p>As rodas não deslizam de lado, a bateria não acaba e a luz do ambiente não muda. Ligue o ruído para ver se o programa aguenta leituras imperfeitas, e sempre teste no robô de verdade.</p>
       </section>
     </div>
   );

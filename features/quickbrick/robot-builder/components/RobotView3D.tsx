@@ -5,55 +5,18 @@ import { Eye, Pause, Play, ScanEye } from "lucide-react";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
 import { toolGroup } from "@/components/kit";
 import Viewport3D, { type CameraRequest } from "@/features/quickbrick/shared/components/stage/Viewport3D";
-import { arenaLights } from "@/features/quickbrick/arena-builder/lib/arena-stage";
-import { emptyBoard } from "@/features/quickbrick/arena-builder/lib/project";
 import { magnet } from "@/features/quickbrick/shared/lib/robot-core/bench";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
-import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
-import { defaultStageSpec } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { DynamicActor } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import { BENCH, BENCH_CENTER as C, benchCamera as camera, benchSpec, type View } from "./bench-scene";
 
-const SIDE = 900;
-const C = SIDE / 2;
-const BENCH = { platforms: [{ x: 0, y: 0, w: SIDE, d: SIDE }], height: 40 };
-
-/** bancada: um tablado de 90 cm da arena, com a linha passando sob o robô */
-function benchSpec(): StageSpec {
-  const s = defaultStageSpec("Bancada");
-  const b = emptyBoard(1, 0, 0);
-  for (const i of [1, 4, 7]) b.tiles[i] = { ...b.tiles[i], shape: "straight" };
-  return {
-    ...s,
-    id: "bench",
-    stage: { width: SIDE, depth: SIDE, height: 500 },
-    floor: { color: "#ffffff", borderTape: 0, borderColor: "#111827" },
-    track: { ...s.track, boards: [b, emptyBoard(2, 3, 0), emptyBoard(3, 6, 0)] },
-    lights: arenaLights(SIDE, SIDE),
-    cameras: [],
-  };
-}
-
-type View = "iso" | "front" | "side" | "top";
 const VIEWS: { id: View; label: string }[] = [
   { id: "iso", label: "Perspectiva" },
   { id: "front", label: "Frente" },
   { id: "side", label: "Lado" },
   { id: "top", label: "De cima" },
 ];
-
-function camera(view: View, r: RobotSpec): NonNullable<CameraRequest["pose"]> {
-  const f = robotFootprint(r);
-  const s = Math.max(f.w, f.d, f.h);
-  const z = f.h * 0.42;
-  const at = {
-    iso: { x: C + s * 1.05, y: C + s * 1.45, z: z + s * 0.95 },
-    front: { x: C, y: C + s * 2, z: z + s * 0.12 },
-    side: { x: C - s * 2, y: C, z: z + s * 0.12 },
-    top: { x: C, y: C + 1, z: s * 2.3 },
-  }[view];
-  return { position: at, target: { x: C, y: C, z: view === "top" ? 0 : z }, fov: 40, ortho: false };
-}
 
 export default function RobotView3D({
   robot,

@@ -21,6 +21,7 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
+import { ArenaRoundOpener } from "@/features/quickdoc/components/OpenInQuickDoc";
 import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import { analyzePath, analyzeRescue, gapLimitCm, type Check } from "@/features/quickbrick/arena-builder/lib/analysis";
@@ -130,6 +131,7 @@ export default function ArenaBuilder() {
     resetRef.current = (p) => commit(p);
   }, [commit]);
   useLibraryAutosave(library, undoable.value);
+  const [recording, setRecording] = useState(false);
 
   return (
     <ArenaWorkspace
@@ -141,17 +143,21 @@ export default function ArenaBuilder() {
       fileMenu={[
         { label: "Minhas arenas…", icon: <FolderOpen />, onSelect: () => setLibraryOpen(true) },
         { label: "Nova arena", icon: <FilePlus2 />, onSelect: () => library.create({ ...defaultProject(), name: "Nova arena" }) },
+        { label: "Registrar rodada nesta arena", icon: <ClipboardList />, onSelect: () => setRecording(true) },
         ...COMMON_FILE_ACTIONS,
       ]}
       dialogs={
-        <LibraryDialog
-          open={libraryOpen}
-          onClose={() => setLibraryOpen(false)}
-          library={library}
-          noun={{ one: "arena", many: "arenas", gender: "a" }}
-          icon={<MapIcon />}
-          onNew={() => library.create({ ...defaultProject(), name: "Nova arena" })}
-        />
+        <>
+          <LibraryDialog
+            open={libraryOpen}
+            onClose={() => setLibraryOpen(false)}
+            library={library}
+            noun={{ one: "arena", many: "arenas", gender: "a" }}
+            icon={<MapIcon />}
+            onNew={() => library.create({ ...defaultProject(), name: "Nova arena" })}
+          />
+          {recording && <ArenaRoundOpener arena={undoable.value} onFail={() => setRecording(false)} />}
+        </>
       }
     />
   );

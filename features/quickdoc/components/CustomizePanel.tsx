@@ -28,7 +28,7 @@ function Field({ label, children, htmlFor }: { label: string; children: ReactNod
   );
 }
 
-export function CustomizePanel({ settings, onChange, actions }: { settings: DocSettings; onChange: (patch: Partial<DocSettings>) => void; actions: ExportActions }) {
+export function CustomizePanel({ settings, clean, onChange, actions }: { settings: DocSettings; /** estilo em uso neste documento */ clean: boolean; onChange: (patch: Partial<DocSettings>) => void; actions: ExportActions }) {
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -124,6 +124,17 @@ export function CustomizePanel({ settings, onChange, actions }: { settings: DocS
         </div>
 
         <div className="mt-3 divide-y divide-base-300">
+          <PropertyRow label="Estilo">
+            <Segmented
+              label="Estilo da folha"
+              value={clean ? "clean" : "stage"}
+              onChange={(v) => onChange({ style: v })}
+              options={[
+                { value: "stage", label: "RoboStage" },
+                { value: "clean", label: "Limpo", title: "Sem a marca do RoboStage, para entregar aos juízes" },
+              ]}
+            />
+          </PropertyRow>
           <PropertyRow label="Tamanho">
             <Segmented
               label="Tamanho do papel"

@@ -71,6 +71,8 @@ export interface Deck {
 export interface Floorplan {
   /** cantos e tamanhos dos tablados, mm */
   platforms: { x: number; y: number; w: number; d: number }[];
+  /** o que mais precisa aparecer no enquadramento, como a sala de resgate no alto */
+  raised?: { x: number; y: number; w: number; d: number }[];
   /** altura dos tablados, mm */
   height: number;
 }
@@ -385,7 +387,7 @@ export class StageEngine {
     this.follow = null;
     this.fitDir = dir;
     this.setOrtho(false);
-    const areas = this.plan?.platforms ?? [{ x: 0, y: 0, w: this.stageSize.w / MM, d: this.stageSize.d / MM }];
+    const areas = this.plan ? [...this.plan.platforms, ...(this.plan.raised ?? [])] : [{ x: 0, y: 0, w: this.stageSize.w / MM, d: this.stageSize.d / MM }];
     const high = this.plan ? 200 : 0;
     const corners = areas.flatMap((a) => [a.x, a.x + a.w].flatMap((x) => [a.y, a.y + a.d].flatMap((y) => [0, high].map((z) => toV(x, y, z)))));
     const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());

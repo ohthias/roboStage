@@ -49,6 +49,7 @@ import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
 import { ColorField, NumField, TextField } from "@/features/quickbrick/shared/components/stage/fields";
 import { SENSOR_COLOR } from "@/features/quickbrick/shared/components/stage/RobotArt";
+import { RobotSheetButton } from "@/features/quickdoc/components/OpenInQuickDoc";
 import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import {
   CHASSIS_LABEL,
@@ -355,7 +356,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             <InfoTile label="Velocidade máxima" value={(topSpeed(robot) / 10).toFixed(0)} unit="cm/s" hint="Estimada, sem carga" />
             <InfoTile label="Giro no lugar" value={topTurnRate(robot).toFixed(0)} unit="°/s" hint="Estimado, sem carga" />
           </div>
-          <UseIt robotId={robot.id} onLeave={() => flush(true)} />
+          <UseIt robot={robot} onLeave={() => flush(true)} />
         </div>
 
         <aside className="rounded-lg border border-base-300 bg-base-100">
@@ -775,9 +776,9 @@ function ChecksPanel({ checks, rescue, onShow }: { checks: RobotCheck[]; rescue:
   );
 }
 
-function UseIt({ robotId, onLeave }: { robotId: string; onLeave: () => Promise<unknown> }) {
+function UseIt({ robot, onLeave }: { robot: RobotSpec; onLeave: () => Promise<unknown> }) {
   const go = [
-    { href: `/obr/simulador?robot=${encodeURIComponent(robotId)}`, label: "Simulador do Resgate", icon: <Gamepad2 /> },
+    { href: `/obr/simulador?robot=${encodeURIComponent(robot.id)}`, label: "Simulador do Resgate", icon: <Gamepad2 /> },
     { href: "/obr/quickbrick/criador-de-arenas", label: "Arena do Resgate", icon: <Puzzle /> },
     { href: "/obr/quickbrick/design-de-palcos", label: "Design de Palcos", icon: <Theater /> },
     { href: "/obr/quickbrick/mapa-de-palco", label: "Criador de Cenas", icon: <Clapperboard /> },
@@ -790,6 +791,7 @@ function UseIt({ robotId, onLeave }: { robotId: string; onLeave: () => Promise<u
           {g.icon} {g.label}
         </Link>
       ))}
+      <RobotSheetButton robot={robot} before={onLeave} />
     </div>
   );
 }

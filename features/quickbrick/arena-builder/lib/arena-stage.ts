@@ -246,6 +246,8 @@ export interface ArenaStage {
   hasRoom: boolean;
   /** tablados e sala que estão no chão, mm: fora deles não há piso */
   platforms: { x: number; y: number; w: number; d: number }[];
+  /** sala de resgate fora do chão: não é tablado, mas entra no enquadramento */
+  raised: { x: number; y: number; w: number; d: number }[];
   /** posição do canto do palco no espaço de trabalho, em ladrilhos */
   origin: { col: number; row: number };
   decks: Deck[];
@@ -393,6 +395,7 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
       ...used.map((b) => ({ x: (b.col - minCol) * TRACK_CELL_MM + MARGIN, y: (b.row - minRow) * TRACK_CELL_MM + MARGIN, w: 3 * TRACK_CELL_MM, d: 3 * TRACK_CELL_MM })),
       ...(hasRoom && roomZ === 0 ? [{ x: room.x, y: room.y, w: rw, d: rd }] : []),
     ],
+    raised: hasRoom && roomZ > 0 ? [{ x: room.x, y: room.y, w: rw, d: rd }] : [],
     origin: { col: minCol - shift, row: minRow - shift },
     decks,
     atlas: { ...sheet, art },

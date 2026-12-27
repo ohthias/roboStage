@@ -59,6 +59,10 @@ export function pdfSafe(text: string) {
     .replace(/…/g, "...")
     .replace(/[→➡]/g, "->")
     .replace(/←/g, "<-")
+    .replace(/≥/g, ">=")
+    .replace(/≤/g, "<=")
+    .replace(/≈/g, "~")
+    .replace(/Ω/g, "ohm")
     .replace(/[•●]/g, "·")
     .replace(/[   ]/g, " ")
     .replace(/[^\n\t -~¡-ÿ]/g, "");
@@ -207,9 +211,17 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
     }
   };
 
+  /** Estilo limpo: rótulo em negrito, do jeito que foi escrito. */
+  const CLEAN_LABEL = 8.4 * k;
   /** Etiqueta mono em caixa alta (stage-label). Devolve a altura usada. */
   function labelText(text: string, x: number, yy: number, width: number) {
     if (!text) return 0;
+    if (model.clean) {
+      font("bold", CLEAN_LABEL, INK2);
+      const lines = wrap(text, width);
+      doc.text(lines, x, yy + lh(CLEAN_LABEL) * 0.78);
+      return lh(CLEAN_LABEL) * lines.length + 0.4;
+    }
     font("mono", fs.label, MUTED);
     const cs = tracking(fs.label, 0.14);
     const lines = doc.splitTextToSize(pdfSafe(text.toUpperCase()), width * 0.82) as string[];
@@ -218,6 +230,10 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
   }
   function labelHeight(text: string, width: number) {
     if (!text) return 0;
+    if (model.clean) {
+      font("bold", CLEAN_LABEL);
+      return lh(CLEAN_LABEL) * wrap(text, width).length + 0.4;
+    }
     font("mono", fs.label);
     return lh(fs.label) * (doc.splitTextToSize(pdfSafe(text.toUpperCase()), width * 0.82) as string[]).length + 0.6;
   }
@@ -227,6 +243,45 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
   doc.setProperties({ title: pdfSafe(model.title), subject: pdfSafe(model.subtitle), creator: "QuickDoc · RoboStage", author: pdfSafe(team) });
   doc.setLanguage("pt-BR");
 
+  if (model.clean) drawCleanHeader();
+  else drawStageHeader();
+
+  /** Título, equipe e logotipo sobre um fio na cor da equipe. */
+  function drawCleanHeader() {
+    const logoH = A5 ? 14 : 18;
+    let lw = 0;
+    if (model.team.logo) {
+      const { dataUrl, width, height } = model.team.logo;
+      const fit = Math.min(logoH / height, 40 / width);
+      lw = width * fit;
+      try {
+        doc.addImage(dataUrl, dataUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", M + CW - lw, y, lw, height * fit);
+      } catch {
+        lw = 0; // imagem inválida: segue sem logo
+      }
+    }
+    const size = fs.title * 1.05;
+    font("black", size);
+    const lines = wrap(model.title, CW - (lw ? lw + 6 : 0));
+    let cy = y;
+    for (const line of lines) {
+      cy += size * pt * 1.02;
+      doc.text(line, M, cy - size * pt * 0.16);
+    }
+    if (team) {
+      font("bold", fs.team * 1.1, accText);
+      cy += fs.team * pt * 1.55;
+      doc.text(pdfSafe(team), M, cy);
+      cy += 1;
+    }
+    y = Math.max(cy, y + (lw ? logoH : 0)) + 3;
+    doc.setDrawColor(...accent);
+    doc.setLineWidth(0.9);
+    doc.line(M, y, M + CW, y);
+    y += 4;
+  }
+
+  function drawStageHeader() {
   const SH = A5 ? 1.8 : 2.2; // sombra dura
   const R = A5 ? 4.5 : 6; // canto recortado
   const padX = A5 ? 4 : 5;
@@ -352,6 +407,7 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
     }
   }
   y = cardY + cardH + SH + 3;
+  }
 
   /* --------------------------------------------- data e responsáveis */
   const metaCells: InlineCell[] = [];
@@ -525,7 +581,7 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
   function drawTable(b: Extract<DocBlock, { kind: "table" }>) {
     const total = b.columns.reduce((s, c) => s + c.weight, 0);
     const blankRowH = A5 ? 7 : 8;
-    const blankTable = b.rows.every((r) => r.every((c) => c === null));
+    const blankTable = b.blank;
     const labelH = labelHeight(b.label, CW);
     // rótulo + cabeçalho + pelo menos duas linhas juntos
     ensure(labelH + 1.5 + 7 + Math.min(b.rows.length, 2) * blankRowH);
@@ -535,7 +591,7 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
     autoTable(doc, {
       startY: y,
       margin: { left: M, right: M, top: top(), bottom: H - bottom },
-      head: [b.columns.map((c) => pdfSafe(c.label.toUpperCase()))],
+      head: [b.columns.map((c) => pdfSafe(model.clean ? c.label : c.label.toUpperCase()))],
       body: b.rows.map((r) => r.map((cell, i) => (checkCols.has(i) || cell === null || typeof cell === "boolean" ? "" : pdfSafe(cell)))),
       theme: "grid",
       showHead: "everyPage",
@@ -553,8 +609,8 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
         valign: "middle",
         overflow: "linebreak",
       },
-      headStyles: { fillColor: NIGHT, textColor: WHITE, lineColor: NIGHT, font: mono[0], fontStyle: mono[1] as "bold", fontSize: fs.th, minCellHeight: 6 },
-      alternateRowStyles: { fillColor: ZEBRA },
+      headStyles: model.clean ? { fillColor: rgb(STAGE.paper2), textColor: INK, lineColor: RULE, font: face("bold")[0], fontStyle: "bold", fontSize: fs.table * 0.95, minCellHeight: 6 } : { fillColor: NIGHT, textColor: WHITE, lineColor: NIGHT, font: mono[0], fontStyle: mono[1] as "bold", fontSize: fs.th, minCellHeight: 6 },
+      alternateRowStyles: model.clean ? {} : { fillColor: ZEBRA },
       columnStyles: Object.fromEntries(
         b.columns.map((c, i) => [i, { cellWidth: (CW * c.weight) / total, halign: c.type === "check" ? "center" : c.type === "number" ? "right" : "left" }]),
       ),
@@ -568,12 +624,104 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
   }
 
+  /** Programa em letra de largura fixa: quebra por coluna e mantém o recuo. */
+  function drawCode(b: Extract<DocBlock, { kind: "code" }>) {
+    if (b.text === null) return drawText({ ...b, kind: "text" });
+    const size = 7.8 * k;
+    const L = lh(size) * 0.98;
+    const pad = 2.2;
+    const setCode = () => {
+      doc.setFont("courier", "normal");
+      doc.setFontSize(size);
+      doc.setTextColor(...INK);
+    };
+    setCode();
+    const per = Math.max(20, Math.floor((CW - pad * 2) / doc.getTextWidth("0")));
+    const lines = b.text.split("\n").flatMap((raw) => {
+      const line = pdfSafe(raw);
+      return line.length <= per ? [line] : (line.match(new RegExp(`.{1,${per}}`, "g")) ?? [""]);
+    });
+    ensure(labelHeight(b.label, CW) + pad * 2 + L * Math.min(lines.length, 4));
+    y += labelText(b.label, M, y, CW) + (b.label ? 0.8 : 0);
+    for (let i = 0; i < lines.length; ) {
+      ensure(pad * 2 + L * Math.min(3, lines.length - i));
+      const n = Math.max(1, Math.min(lines.length - i, Math.floor((bottom - y - pad * 2) / L)));
+      const h = n * L + pad * 2;
+      doc.setFillColor(...rgb(STAGE.paper2));
+      doc.rect(M, y, CW, h, "F");
+      setCode();
+      lines.slice(i, i + n).forEach((line, j) => doc.text(line, M + pad, y + pad + L * (j + 0.78)));
+      i += n;
+      y += h;
+      if (i < lines.length) newPage();
+    }
+    y += 3.5;
+  }
+
+  /** Altura do rótulo com a primeira linha de imagens, para o título da seção não ficar sozinho. */
+  function imagesHead(b: Extract<DocBlock, { kind: "images" }>) {
+    const per = b.items.length === 1 ? 1 : 2;
+    const colW = (CW - 5 * (per - 1)) / per;
+    const maxH = IMAGE_MM[per as 1 | 2] * (A5 ? 0.7 : 1);
+    return labelHeight(b.label, CW) + 12 + Math.max(...b.items.slice(0, per).map((it) => Math.min(maxH, colW / it.ratio)));
+  }
+
+  /** Uma imagem sozinha ocupa a largura; duas ou mais ficam em pares. */
+  function drawImages(b: Extract<DocBlock, { kind: "images" }>) {
+    const per = b.items.length === 1 ? 1 : 2;
+    const gap = 5;
+    const colW = (CW - gap * (per - 1)) / per;
+    const maxH = IMAGE_MM[per as 1 | 2] * (A5 ? 0.7 : 1);
+    const capL = lh(fs.value * 0.82);
+    const box = (ratio: number) => {
+      const h = Math.min(maxH, colW / ratio);
+      return { w: h * ratio, h };
+    };
+    const caption = (t: string) => {
+      font("regular", fs.value * 0.82, INK2);
+      return t ? wrap(t, colW) : [];
+    };
+    for (let i = 0; i < b.items.length; i += per) {
+      const row = b.items.slice(i, i + per);
+      const imgH = Math.max(...row.map((it) => box(it.ratio).h));
+      const h = imgH + Math.max(...row.map((it) => caption(it.caption).length * capL + (it.caption ? 1.4 : 0)));
+      ensure((i === 0 ? labelHeight(b.label, CW) + 1 : 0) + h + 2);
+      if (i === 0) y += labelText(b.label, M, y, CW) + (b.label ? 1 : 0);
+      row.forEach((it, j) => {
+        const x = M + j * (colW + gap);
+        const s = box(it.ratio);
+        if (it.src) {
+          try {
+            doc.addImage(it.src, it.src.startsWith("data:image/png") ? "PNG" : "JPEG", x, y, s.w, s.h, undefined, "FAST");
+          } catch {
+            /* imagem inválida: fica só a legenda */
+          }
+        } else {
+          doc.setDrawColor(...RULE);
+          doc.setLineWidth(0.3);
+          doc.setLineDashPattern([1.4, 1.2], 0);
+          doc.rect(x, y, per === 1 ? Math.min(colW, s.w) : colW, s.h);
+          doc.setLineDashPattern([], 0);
+        }
+        const lines = caption(it.caption);
+        if (lines.length) doc.text(lines, x, y + imgH + 1.4 + capL * 0.72);
+      });
+      y += h + 3;
+    }
+    y += 1;
+  }
+
   model.sections.forEach((section, si) => {
     const titleH = lh(fs.section) + 2.4;
     // título junto com o começo do primeiro bloco
     y += 2;
-    ensure(titleH + 16);
+    const first = section.blocks[0];
+    ensure(titleH + (first?.kind === "images" ? imagesHead(first) : 16));
     const base = y + fs.section * pt * 0.85;
+    if (model.clean) {
+      font("black", fs.section * 1.08);
+      doc.text(wrap(`${si + 1}. ${section.title}`, CW)[0] ?? "", M, base);
+    } else {
     const num = String(si + 1).padStart(2, "0");
     font("mono", fs.num, accText);
     const numCs = tracking(fs.num, 0.1);
@@ -584,6 +732,7 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
     x += doc.getTextWidth("/") + 1.6;
     font("black", fs.section);
     doc.text(wrap(section.title, M + CW - x)[0] ?? "", x, base);
+    }
     y += titleH;
     if (section.description) {
       font("regular", fs.value * 0.78, INK2);
@@ -595,6 +744,8 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
       if (block.kind === "row") drawRow(block.cells);
       else if (block.kind === "text") drawText(block);
       else if (block.kind === "checklist") drawChecklist(block);
+      else if (block.kind === "code") drawCode(block);
+      else if (block.kind === "images") drawImages(block);
       else drawTable(block);
     }
   });
@@ -626,6 +777,18 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
   const runCs = tracking(fs.small, 0.15);
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
+    if (model.clean) {
+      font("regular", 7.5 * k, INK2);
+      if (p > 1) {
+        const t = pdfSafe(team);
+        if (t) doc.text(t, M + CW - doc.getTextWidth(t), M + 3);
+        doc.text(wrap(model.title, CW * 0.6)[0] ?? "", M, M + 3);
+        rule(M, M + 5, M + CW, LINE, 0.25);
+      }
+      const n = `${p} de ${pages}`;
+      doc.text(n, M + CW - doc.getTextWidth(n), H - M);
+      continue;
+    }
     if (p > 1) {
       doc.setFillColor(...accent);
       doc.circle(M + 0.7, M + 2.2, 0.7, "F");
@@ -646,6 +809,9 @@ export function renderPdf(model: DocModel, JsPDF: JsPDFCtor, autoTable: AutoTabl
   doc.setPage(pages);
   return doc;
 }
+
+/** Altura máxima da imagem, em mm: sozinha na linha ou em par. */
+export const IMAGE_MM = { 1: 95, 2: 62 } as const;
 
 /** Nome do arquivo: "ata-de-reuniao-equipe-bit-2026-12-03.pdf". */
 export function pdfFileName(model: DocModel, today = new Date()) {
@@ -683,11 +849,19 @@ async function loadFonts(): Promise<QdFonts | undefined> {
 
 let fontsPromise: Promise<QdFonts | undefined> | null = null;
 
-/** Gera e baixa o PDF no navegador (bibliotecas e fontes carregadas sob demanda). */
-export async function exportPdf(model: DocModel) {
+async function buildPdf(model: DocModel) {
   fontsPromise ??= loadFonts();
   const [{ jsPDF }, { default: autoTable }, fonts] = await Promise.all([import("jspdf"), import("jspdf-autotable"), fontsPromise]);
   if (!fonts) fontsPromise = null; // tenta de novo na próxima exportação
-  const doc = renderPdf(model, jsPDF, autoTable, fonts);
-  doc.save(pdfFileName(model));
+  return renderPdf(model, jsPDF, autoTable, fonts);
+}
+
+/** Gera e baixa o PDF no navegador (bibliotecas e fontes carregadas sob demanda). */
+export async function exportPdf(model: DocModel) {
+  (await buildPdf(model)).save(pdfFileName(model));
+}
+
+/** Quantas páginas o PDF tem: é o mesmo desenho do arquivo baixado. */
+export async function countPages(model: DocModel) {
+  return (await buildPdf(model)).getNumberOfPages();
 }

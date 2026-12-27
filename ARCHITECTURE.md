@@ -106,6 +106,16 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - Geometria, material ou textura que fica em cache passa por `keep()` (`procedural.ts`), para a tela fechada soltar a memória.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
 
+## QuickDoc
+
+`features/quickdoc/`, página `/{liga}/docs/quickdoc`. Sem login: documentos no `localStorage`, fotos no IndexedDB (`lib/images.ts`).
+
+- Modelo novo é só um schema em `lib/templates/`. Os da OBR ficam em `obr.ts`, com a página do manual em `requirement` e `hint`.
+- `lib/fill.ts` traz robô, arena, rodada, simulados e outros documentos. Resposta da equipe só é trocada se ela pedir.
+- Outra ferramenta abre um documento preenchido por `components/OpenInQuickDoc.tsx`; sempre cria um novo.
+- HTML, PDF e texto desenham o mesmo `DocModel`. Bloco novo precisa dos três. `deliverable` sai sem a marca do RoboStage.
+- Não renomeie ids de modelo nem de campo: são as chaves dos documentos salvos.
+
 ## Tipos de conta e o que cada um usa
 
 `features/account/lib/capabilities.ts` é a fonte única. Não compare `persona` para liberar ou esconder um recurso.

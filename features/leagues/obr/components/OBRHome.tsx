@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  ClipboardList,
   Bot,
   BrainCircuit,
   Bug,
@@ -218,6 +219,14 @@ const teamTools: ToolItem[] = [
     description: "O que levar e conferir antes da etapa, e a revisão depois dela.",
     href: "/obr/cheklist",
     tone: "accent",
+  },
+  {
+    icon: ClipboardList,
+    tag: "Documentos",
+    title: "QuickDoc",
+    description: "Relatório de Evolução, pôster, registro de rodada e fichas do robô, prontos para preencher e baixar.",
+    href: "/obr/docs/quickdoc",
+    tone: "secondary",
   },
   {
     icon: BookOpen,

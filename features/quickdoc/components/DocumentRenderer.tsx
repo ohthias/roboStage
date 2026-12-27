@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { DocBlock, DocModel, InlineCell } from "@/features/quickdoc/lib/model";
 import { teamLine } from "@/features/quickdoc/lib/model";
-import { pageMargin, pageSize } from "@/features/quickdoc/lib/pdf";
+import { IMAGE_MM, pageMargin, pageSize } from "@/features/quickdoc/lib/pdf";
 import { accentInk, onAccent } from "@/features/quickdoc/lib/theme";
 import "./quickdoc.css";
 
@@ -56,6 +56,42 @@ function Block({ block }: { block: DocBlock }) {
           )}
         </div>
       );
+    case "code":
+      return (
+        <div className="qd-block">
+          {block.label && <span className="qd-label">{block.label}</span>}
+          {block.text !== null ? (
+            <pre className="qd-code">{block.text}</pre>
+          ) : (
+            <div className="qd-lines" aria-label="Linhas para escrever">
+              {Array.from({ length: block.lines }, (_, i) => (
+                <div key={i} />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    case "images": {
+      const per = block.items.length === 1 ? 1 : 2;
+      return (
+        <div className="qd-block">
+          {block.label && <span className="qd-label">{block.label}</span>}
+          <div className="qd-images" style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))`, "--qd-img-h": `${IMAGE_MM[per as 1 | 2]}mm` } as CSSProperties}>
+            {block.items.map((it, i) => (
+              <figure key={i}>
+                {it.src ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- data URL local
+                  <img src={it.src} alt={it.caption || `Imagem ${i + 1}`} style={{ aspectRatio: it.ratio }} />
+                ) : (
+                  <div className="qd-image-blank" style={{ aspectRatio: it.ratio }} />
+                )}
+                {it.caption && <figcaption>{it.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </div>
+      );
+    }
     case "checklist":
       return (
         <div className="qd-block">
@@ -77,11 +113,10 @@ function Block({ block }: { block: DocBlock }) {
       );
     case "table": {
       const total = block.columns.reduce((s, c) => s + c.weight, 0);
-      const blank = block.rows.every((r) => r.every((c) => c === null));
       return (
         <div className="qd-block">
           {block.label && <span className="qd-label">{block.label}</span>}
-          <table className="qd-table" data-blank={blank ? "" : undefined}>
+          <table className="qd-table" data-blank={block.blank ? "" : undefined}>
             <colgroup>
               {block.columns.map((c, i) => (
                 <col key={i} style={{ width: `${(c.weight / total) * 100}%` }} />
@@ -134,13 +169,15 @@ export function DocumentPaper({ model, variant = "preview" }: { model: DocModel;
   if (model.responsibles !== null) metaCells.push({ label: "Responsáveis", value: model.responsibles || null, span: model.date !== null ? 0.7 : 1 });
 
   return (
-    <article className="qd-paper" data-size={model.page.size} style={style} aria-label={`Documento: ${model.title}`}>
+    <article className="qd-paper" data-size={model.page.size} data-clean={model.clean ? "" : undefined} style={style} aria-label={`Documento: ${model.title}`}>
       {/* Cabeçalho no padrão do Header das ferramentas: papel pontilhado, canto recortado e sombra dura na cor da equipe */}
       <header className="qd-header">
         <div className="qd-header-main">
-          <div className="qd-kicker">
-            <span className="qd-dot" aria-hidden /> ROBOSTAGE <i>/</i> QUICKDOC <i>/</i> {model.subtitle}
-          </div>
+          {!model.clean && (
+            <div className="qd-kicker">
+              <span className="qd-dot" aria-hidden /> ROBOSTAGE <i>/</i> QUICKDOC <i>/</i> {model.subtitle}
+            </div>
+          )}
           <h2 className="qd-title">{model.title}</h2>
           {team && <span className="qd-team">{team}</span>}
         </div>
@@ -166,11 +203,17 @@ export function DocumentPaper({ model, variant = "preview" }: { model: DocModel;
       {model.sections.map((s, i) => (
         <section key={i} className="qd-section">
           <h3 className="qd-section-title">
-            <span className="qd-section-num">{String(i + 1).padStart(2, "0")}</span>
-            <span className="qd-section-slash" aria-hidden>
-              /
-            </span>
-            {s.title}
+            {model.clean ? (
+              `${i + 1}. ${s.title}`
+            ) : (
+              <>
+                <span className="qd-section-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="qd-section-slash" aria-hidden>
+                  /
+                </span>
+                {s.title}
+              </>
+            )}
           </h3>
           {s.description && <p className="qd-section-desc">{s.description}</p>}
           {s.blocks.map((b, j) => (
@@ -186,12 +229,14 @@ export function DocumentPaper({ model, variant = "preview" }: { model: DocModel;
           ))}
         </div>
       )}
-      <footer className="qd-footer">
-        <span>
-          ROBOSTAGE <i>/</i> QUICKDOC
-        </span>
-        <span>{model.title}</span>
-      </footer>
+      {!model.clean && (
+        <footer className="qd-footer">
+          <span>
+            ROBOSTAGE <i>/</i> QUICKDOC
+          </span>
+          <span>{model.title}</span>
+        </footer>
+      )}
     </article>
   );
 }

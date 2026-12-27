@@ -35,6 +35,7 @@ import {
   formatClock,
   useObrRoundTimer,
 } from "@/features/leagues/obr/score/lib/roundTimer";
+import { OpenInQuickDoc } from "@/features/quickdoc/components/OpenInQuickDoc";
 import RoundTimer from "./RoundTimer";
 
 const ATTEMPTS = [
@@ -356,6 +357,9 @@ export default function Pontuador() {
         {/* ================================================== RESUMO */}
         <aside aria-label="Resumo da pontuação" className="h-fit lg:sticky lg:top-[calc(var(--stage-nav-h)+8rem)]">
           <Summary b={b} onReset={resetScore} />
+          <OpenInQuickDoc make={(m) => m.openScoredRound(r)} className="mt-6 w-full">
+            Registrar esta rodada no QuickDoc
+          </OpenInQuickDoc>
         </aside>
       </div>
 

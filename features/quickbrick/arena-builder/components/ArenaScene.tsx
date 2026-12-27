@@ -31,7 +31,7 @@ const SEAM = "#c9c4b8";
 
 /** desenhos que o 3D recorta: placas elevadas e o piso da sala */
 export function useArenaScene(project: Project, stage: ArenaStage) {
-  const { room, hasRoom, decks, atlas, platforms } = stage;
+  const { room, hasRoom, decks, atlas, platforms, raised } = stage;
   const deckSheet = useMemo(
     () => ({
       list: decks,
@@ -74,6 +74,6 @@ export function useArenaScene(project: Project, stage: ArenaStage) {
     }),
     [project.rescue, room, hasRoom, platforms],
   );
-  const floorplan = useMemo(() => ({ platforms, height: BOARD_MM }), [platforms]);
+  const floorplan = useMemo(() => ({ platforms, raised, height: BOARD_MM }), [platforms, raised]);
   return { decks: deckSheet, floorArt, floorplan };
 }

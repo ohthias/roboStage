@@ -1,177 +1,107 @@
-import { CheckCircle2, ChevronRight, Crosshair, Info, ShieldCheck } from "lucide-react";
-import { ToolBadge, cn } from "@robostage/stageui";
+import { Check as Tick, ChevronRight, CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { cn } from "@robostage/stageui";
 import type { Analysis, Check, Level } from "@/features/quickbrick/arena-builder/lib/analysis";
+import { withRescue } from "@/features/quickbrick/arena-builder/lib/analysis";
 
-const ICON: Record<Level, string> = { ok: "✓", warn: "!", error: "✕", info: "i" };
-const STYLE: Record<Level, string> = {
-  ok: "bg-success/20 text-success",
-  warn: "bg-warning/25 text-[color-mix(in_oklab,var(--color-warning)_55%,var(--color-base-content))]",
-  error: "bg-error/20 text-error",
-  info: "bg-info/20 text-info",
+const ICON: Record<Level, React.ReactNode> = {
+  ok: <Tick className="mt-0.5 size-4 shrink-0 text-success" aria-label="Certo" />,
+  warn: <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[color-mix(in_oklab,var(--color-warning)_65%,var(--color-base-content))]" aria-label="Aviso" />,
+  error: <CircleAlert className="mt-0.5 size-4 shrink-0 text-error" aria-label="Erro" />,
+  info: <Info className="mt-0.5 size-4 shrink-0 text-base-content/50" aria-label="Observação" />,
 };
 const ORDER: Record<Level, number> = { error: 0, warn: 1, info: 2, ok: 3 };
 
-type Item = Check & { area: "percurso" | "sala" };
-
-function Row({ c, focused, onShow }: { c: Item; focused?: string | null; onShow?: (c: Check) => void }) {
+function Row({ c, focused, onShow }: { c: Check; focused?: string | null; onShow?: (c: Check) => void }) {
   const can = !!onShow && !!c.cells?.length && c.level !== "ok";
   const on = focused === c.text;
   const body = (
     <>
-      <span className={cn("mt-px inline-flex size-4 shrink-0 items-center justify-center rounded text-[10px] font-bold", STYLE[c.level])} aria-label={c.level}>
-        {ICON[c.level]}
-      </span>
-      <span className="flex-1 text-base-content/80">
-        {c.area === "sala" && <span className="mr-1 font-semibold text-base-content/50">Sala:</span>}
+      {ICON[c.level]}
+      <span className="min-w-0 flex-1">
         {c.text}
+        {can && <span className="ml-1 font-semibold text-primary underline underline-offset-2">{on ? "Tirar destaque" : "Ver no mapa"}</span>}
       </span>
-      {can && (
-        <Crosshair aria-hidden className={cn("mt-px size-3.5 shrink-0 transition-opacity", on ? "text-error opacity-100" : "opacity-40 group-hover:opacity-80")} />
-      )}
     </>
   );
+  const box = "flex w-full items-start gap-2 px-4 py-1.5 text-left text-sm leading-relaxed";
   return (
     <li>
       {can ? (
-        <button
-          type="button"
-          onClick={() => onShow!(c)}
-          aria-pressed={on}
-          title={on ? "Tirar o destaque" : "Mostrar no mapa"}
-          className={cn(
-            "group flex w-full items-start gap-2 rounded-md px-1.5 py-1.5 text-left text-xs leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-primary",
-            on ? "bg-error/10" : "hover:bg-base-content/[0.05]",
-          )}
-        >
+        <button type="button" onClick={() => onShow!(c)} aria-pressed={on} className={cn(box, "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary", on ? "bg-error/10" : "hover:bg-base-200")}>
           {body}
         </button>
       ) : (
-        <div className="flex items-start gap-2 px-1.5 py-1.5 text-xs leading-snug">{body}</div>
+        <div className={box}>{body}</div>
       )}
     </li>
   );
 }
 
-/**
- * Verificação da arena: pontuação máxima, só os problemas em destaque
- * (clicáveis, apontam no mapa) e o resto recolhido.
- */
-export default function StatsPanel({
-  path,
-  rescue,
-  focused,
-  onShow,
-}: {
-  path: Analysis;
-  rescue: Check[];
-  /** texto da checagem destacada no mapa */
-  focused?: string | null;
-  onShow?: (c: Check) => void;
-}) {
-  const all: Item[] = [
-    ...path.checks.map((c) => ({ ...c, area: "percurso" as const })),
-    ...rescue.map((c) => ({ ...c, area: "sala" as const })),
-  ];
+const summary = "flex cursor-pointer select-none list-none items-center gap-1.5 px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+
+/** Conferência da arena: o que falta primeiro, pontuação e o resto recolhido. */
+export default function StatsPanel({ path, rescue, focused, onShow }: { path: Analysis; rescue: Check[]; /** texto da checagem destacada no mapa */ focused?: string | null; onShow?: (c: Check) => void }) {
+  const all = [...path.checks, ...rescue];
   const problems = all.filter((c) => c.level === "error" || c.level === "warn").sort((a, b) => ORDER[a.level] - ORDER[b.level]);
-  const notes = all.filter((c) => c.level === "info");
-  const oks = all.filter((c) => c.level === "ok");
-  const errors = all.filter((c) => c.level === "error").length;
-  const warns = all.filter((c) => c.level === "warn").length;
+  const rest = all.filter((c) => c.level === "info" || c.level === "ok").sort((a, b) => ORDER[a.level] - ORDER[b.level]);
+  const errors = problems.filter((c) => c.level === "error").length;
+  const empty = path.tileCount === 0;
 
   return (
-    <section aria-label="Verificação" className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
-      <header className="flex items-end justify-between gap-3 border-b border-base-300 p-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Pontuação máxima</p>
-          <p className="text-3xl font-black tabular-nums leading-none tracking-tight text-primary">
-            {path.total}
-            <span className="ml-1 text-xs font-semibold text-base-content/45">pts</span>
-          </p>
-        </div>
-        {errors > 0 ? (
-          <ToolBadge tone="primary" dot>
-            {errors} erro{errors > 1 ? "s" : ""}
-          </ToolBadge>
-        ) : warns > 0 ? (
-          <ToolBadge tone="warning" dot>
-            {warns} aviso{warns > 1 ? "s" : ""}
-          </ToolBadge>
-        ) : (
-          <ToolBadge tone="success" dot>
-            Arena válida
-          </ToolBadge>
-        )}
-      </header>
-
-      <div className="p-2">
-        {problems.length === 0 ? (
-          <p className="flex items-start gap-2 rounded-md bg-success/10 px-2.5 py-2 text-xs leading-snug text-success">
-            <ShieldCheck className="size-4 shrink-0" />
-            Nenhum erro ou aviso: a arena segue as regras checadas.
-          </p>
-        ) : (
-          <>
-            <p className="px-1.5 pb-1 text-[11px] text-base-content/50">
-              {problems.some((c) => c.cells?.length) ? "Clique para ver no mapa." : "Para corrigir:"}
-            </p>
-            <ul className="flex flex-col">
-              {problems.map((c, i) => (
-                <Row key={i} c={c} focused={focused} onShow={onShow} />
-              ))}
-            </ul>
-          </>
-        )}
+    <section aria-label="Conferência" className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
+      <div className="px-4 pt-3">
+        <h2 className={cn("font-bold", !problems.length && "text-success")} role="status">
+          {empty ? "Arena vazia" : !problems.length ? "Arena pronta" : errors ? `Falta${errors > 1 ? "m" : ""} ${errors} ${errors > 1 ? "itens" : "item"}` : `Pronta, com ${problems.length} ${problems.length > 1 ? "avisos" : "aviso"}`}
+        </h2>
+        {empty && <p className="mt-1 text-sm leading-relaxed text-base-content/70">Ponha a partida e use Traçar linha para chegar até a fita prata. Depois ligue a fita preta à chegada.</p>}
       </div>
-
-      {notes.length > 0 && (
-        <details className="group border-t border-base-300">
-          <summary className="flex cursor-pointer select-none items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-base-content/65 hover:text-base-content">
-            <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
-            <Info className="size-3.5 text-info" />
-            {notes.length} {notes.length === 1 ? "observação" : "observações"}
-          </summary>
-          <ul className="flex flex-col px-2 pb-2">
-            {notes.map((c, i) => (
-              <Row key={i} c={c} focused={focused} onShow={onShow} />
-            ))}
-          </ul>
-        </details>
-      )}
-
-      <details className="group border-t border-base-300">
-        <summary className="flex cursor-pointer select-none items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-base-content/65 hover:text-base-content">
-          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
-          <CheckCircle2 className="size-3.5 text-success" />
-          {oks.length} {oks.length === 1 ? "checagem" : "checagens"} ok
-        </summary>
-        <ul className="flex flex-col px-2 pb-2">
-          {oks.map((c, i) => (
-            <Row key={i} c={c} />
+      {!empty && problems.length > 0 && (
+        <ul className="pt-1">
+          {problems.map((c) => (
+            <Row key={c.text} c={c} focused={focused} onShow={onShow} />
           ))}
         </ul>
-      </details>
-
+      )}
+      <dl className="mt-3 grid grid-cols-2 border-t border-base-300">
+        <div className="px-4 py-3">
+          <dt className="text-xs text-base-content/60">Percurso, no máximo</dt>
+          <dd className="text-2xl font-black tabular-nums tracking-tight">{path.total}</dd>
+        </div>
+        <div className="border-l border-base-300 px-4 py-3">
+          <dt className="text-xs text-base-content/60">Com as três vítimas</dt>
+          <dd className="text-2xl font-black tabular-nums tracking-tight">{withRescue(path.total)}</dd>
+        </div>
+      </dl>
       <details className="group border-t border-base-300">
-        <summary className="flex cursor-pointer select-none items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-base-content/65 hover:text-base-content">
-          <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" />
-          Pontos por item
+        <summary className={summary}>
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+          De onde vêm os pontos
         </summary>
-        <table className="w-full text-[12px]">
+        <table className="w-full text-sm">
           <tbody>
-            {path.score.map((l) => (
-              <tr key={l.label} className="border-t border-base-300/70">
-                <td className="px-3 py-1.5 text-base-content/75">{l.label}</td>
-                <td className="px-2 py-1.5 text-right font-mono text-[11px] text-base-content/45">
-                  {l.count} × {l.each}
-                </td>
-                <td className="px-3 py-1.5 text-right font-mono font-bold tabular-nums">{l.points}</td>
-              </tr>
-            ))}
+            {path.score
+              .filter((l) => l.count > 0)
+              .map((l) => (
+                <tr key={l.label} className="border-t border-base-300/70">
+                  <td className="px-4 py-1.5">{l.label}</td>
+                  <td className="py-1.5 text-right tabular-nums text-base-content/60">{`${l.count} × ${l.each}`}</td>
+                  <td className="px-4 py-1.5 text-right font-semibold tabular-nums">{l.points}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
-        <p className="border-t border-base-300 bg-base-200/40 px-3 py-2 text-[11px] leading-4 text-base-content/55">
-          Cada perigo superado uma vez, sem falhas de progresso. Multiplicadores do resgate não entram.
-        </p>
+        <p className="px-4 py-2 text-xs leading-relaxed text-base-content/60">Cada elemento superado uma vez, sem falha. Partida, checkpoints e Desafio Surpresa não entram.</p>
+      </details>
+      <details className="group border-t border-base-300">
+        <summary className={summary}>
+          <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+          O que já foi conferido
+        </summary>
+        <ul className="pb-2">
+          {rest.map((c) => (
+            <Row key={c.text} c={c} focused={focused} onShow={onShow} />
+          ))}
+        </ul>
       </details>
     </section>
   );

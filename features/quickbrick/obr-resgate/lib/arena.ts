@@ -7,7 +7,7 @@
  */
 
 import { analyzePath } from "@/features/quickbrick/arena-builder/lib/analysis";
-import { defaultProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
+import { sampleProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { LibraryOptions } from "@/features/quickbrick/shared/lib/localLibrary";
 
@@ -16,7 +16,8 @@ export const ARENA_LIBRARY: LibraryOptions<Project> = {
   ns: "obr-arena-builder",
   legacyKey: "obr-arena-builder:v1",
   sanitize: sanitizeProject,
-  fallback: defaultProject,
+  // quem abre pela primeira vez vê uma arena inteira; "Nova arena" começa vazia
+  fallback: sampleProject,
   nameOf: (p) => p.name,
 };
 

@@ -253,6 +253,7 @@ export function sanitizeProject(raw: unknown): Project | null {
   const proj: Project = {
     name: typeof p.name === "string" ? p.name.slice(0, 80) : "Arena importada",
     level: p.level === 2 ? 2 : 1,
+    ...(p.stage === "nacional" ? { stage: "nacional" as const } : {}),
     boards,
     rescue,
     roomPos,

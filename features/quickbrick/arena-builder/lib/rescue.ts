@@ -137,14 +137,14 @@ export function clampVictim(r: Rescue, x: number, y: number) {
   };
 }
 
-export function randomVictims(r: Rescue): Victim[] {
+export function randomVictims(r: Rescue, rand: () => number = Math.random): Victim[] {
   const kinds: Victim["kind"][] = ["alive", "alive", "dead"];
   const ids = ["a1", "a2", "d1"];
   const out: Victim[] = [];
   for (let i = 0; i < kinds.length; i++) {
     for (let tries = 0; tries < 300; tries++) {
-      const x = 6 + Math.random() * (roomW(r) - 12);
-      const y = 6 + Math.random() * (roomH(r) - 12);
+      const x = 6 + rand() * (roomW(r) - 12);
+      const y = 6 + rand() * (roomH(r) - 12);
       const inZone = [r.green, r.red].some((c) => inTriangle(r, c, x, y, 4));
       const near = out.some((v) => Math.hypot(v.x - x, v.y - y) < 12);
       if (!inZone && !near) {

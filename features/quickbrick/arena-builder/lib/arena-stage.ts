@@ -15,7 +15,7 @@ import { cornerTriangle, doorCenter, roomH, roomW, VICTIM_R, wallLength, WALL_T 
 import { arenaGraph, DECK_MM, isRamp, mainRoute, placedKey, rampSide, STEP_MM, type ArenaGraph, type Placed, type RouteStep } from "./elevation";
 import { checkpointIndexes } from "./checkpoints";
 import { flattenPath, linePath, resample, rotateInTile, TILE_PATHS, type Sign } from "./tile-lines";
-import { emptyTile, HAZARD_SPOTS, terminalSide } from "./tiles";
+import { emptyTile, HAZARD_SPOTS, OBSTACLE_SPOTS, terminalSide } from "./tiles";
 import type { Door, Project, Rescue, Tile, Wall } from "./types";
 import type { Deck } from "@/features/quickbrick/shared/lib/stage3d/engine";
 
@@ -86,7 +86,11 @@ function hazardParts(t: Tile, key: string, ox: number, oy: number, z: number): S
   if (t.hazards.includes("obstacle")) {
     // o manual cita tijolo, pedra, garrafa e caixa cheia (p. 28): aqui, tijolos ou bloco, conforme o lugar
     const prop = (Math.round(ox / TRACK_CELL_MM) + 2 * Math.round(oy / TRACK_CELL_MM)) % 3 === 2 ? "concrete" : "bricks";
-    out.push(part(`${key}-obstacle`, "Obstáculo", "box", { ...center, prop, w: 100, d: 100, h: SPECS.obstacle.minHeightCm * CM, rot: turn, color: "#a9573a" }));
+    const spot = OBSTACLE_SPOTS[t.shape] ?? { x: 15, y: 15 };
+    const on = rotateInTile(spot.x, spot.y, t.rot);
+    // na curva fica de quina para a linha
+    const skew = t.shape === "curve" ? 45 : 0;
+    out.push(part(`${key}-obstacle`, "Obstáculo", "box", { x: ox + on.x * CM, y: oy + on.y * CM, z, prop, w: 100, d: 100, h: SPECS.obstacle.minHeightCm * CM, rot: turn + skew, color: "#a9573a" }));
   }
   if (t.hazards.includes("passage")) {
     const t0 = 20;

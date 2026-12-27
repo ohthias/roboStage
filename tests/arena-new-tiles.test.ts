@@ -33,8 +33,8 @@ describe("ladrilhos com duas linhas", () => {
   it("o percurso não atravessa de um trecho para o outro", () => {
     // partida sobe para as diagonais (trecho S–L) e segue para a reta à direita
     const p = project({ 7: t("start"), 4: t("doubleDiag"), 5: t("straight", 1), 1: t("straight") });
-    const open = analyzePath(p).checks.find((c) => c.text.includes("ponta(s) de linha"));
-    expect(open?.text.startsWith("1 ")).toBe(true);
+    const open = analyzePath(p).checks.find((c) => c.text.includes("ponta da linha"));
+    expect(open?.text.startsWith("Uma ")).toBe(true);
   });
 });
 

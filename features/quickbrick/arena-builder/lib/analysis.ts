@@ -10,6 +10,7 @@ import {
   wallCells,
 } from "./rescue";
 import { arenaGraph, isRamp, placedKey, STEP_MM, UNDERPASS_STEPS, type ArenaGraph, type Placed } from "./elevation";
+import { SPECS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
 import { isJunction, junctionCount, sideGroups, terminalSide } from "./tiles";
 import type { Door, Project, Rescue, Tile, Wall } from "./types";
 
@@ -86,6 +87,12 @@ function reach(g: ArenaGraph, start: Placed): Reach {
   return { cells, nodes };
 }
 
+/** pontos do percurso com as duas vivas e a morta entregues na ordem certa: × 1,3³, para cima */
+export const withRescue = (total: number) => Math.ceil((total * 2197) / 1000 - 1e-9);
+
+/** comprimento máximo do gap, cm: cada etapa tem o seu manual */
+export const gapLimitCm = (p: Pick<Project, "level" | "stage">) => (p.stage === "nacional" ? SPECS.gap.maxCm[p.level] : p.level === 2 ? 15 : 10);
+
 export function analyzePath(p: Project): Analysis {
   const g = arenaGraph(p);
   const all = g.all;
@@ -128,16 +135,16 @@ export function analyzePath(p: Project): Analysis {
   const finishes = all.filter((a) => a.tile.shape === "finish");
   const silvers = all.filter((a) => a.tile.shape === "silver");
   const blacks = all.filter((a) => a.tile.shape === "black");
-  const need = (label: string, list: Placed[]) =>
+  const need = (label: string, list: Placed[], missing: string) =>
     checks.push(
       list.length === 1
-        ? { level: "ok", text: `${label}: 1`, cells: uniqRefs(list) }
-        : { level: "error", text: `${label}: ${list.length} (precisa ser exatamente 1)`, cells: uniqRefs(list) },
+        ? { level: "ok", text: `${label} no lugar.`, cells: uniqRefs(list) }
+        : { level: "error", text: list.length ? `Há ${list.length} ladrilhos de ${label.toLowerCase()}. Deixe só um.` : missing, cells: uniqRefs(list) },
     );
-  need("Ladrilho de partida", starts);
-  need("Ladrilho de chegada", finishes);
-  need("Entrada da sala de resgate (fita prata)", silvers);
-  need("Saída da sala de resgate (fita preta)", blacks);
+  need("Partida", starts, "Falta a partida.");
+  need("Chegada", finishes, "Falta a chegada.");
+  need("Fita prata", silvers, "Falta a fita prata, na entrada da sala.");
+  need("Fita preta", blacks, "Falta a fita preta, na saída da sala.");
 
 
   // fitas prata/preta encostadas nas portas da sala
@@ -239,11 +246,11 @@ export function analyzePath(p: Project): Analysis {
     }
   });
   if (openLine > 0)
-    checks.push({ level: "warn", text: `${openLine} ponta(s) de linha sem continuação.`, cells: uniqRefs(openLineAt) });
+    checks.push({ level: "warn", text: openLine === 1 ? "Uma ponta da linha não continua." : `${openLine} pontas da linha não continuam.`, cells: uniqRefs(openLineAt) });
   if (openInter > 0)
     checks.push({
       level: "info",
-      text: `${openInter} ramo(s) de interseção sem continuação (aceitável como beco sem saída).`,
+      text: `${openInter} ${openInter === 1 ? "ramo de interseção termina" : "ramos de interseção terminam"} sem continuar. Vale como beco sem saída.`,
       cells: uniqRefs(openInterAt),
     });
 
@@ -254,7 +261,7 @@ export function analyzePath(p: Project): Analysis {
     if (loose.length > 0)
       checks.push({
         level: "warn",
-        text: `${loose.length} ladrilho(s) com linha fora do trajeto (não ligados à partida nem à fita preta).`,
+        text: loose.length === 1 ? "Um ladrilho com linha está fora do trajeto." : `${loose.length} ladrilhos com linha estão fora do trajeto.`,
         cells: uniqRefs(loose),
       });
   }
@@ -290,9 +297,15 @@ export function analyzePath(p: Project): Analysis {
   if (deadEnds > 0)
     checks.push({
       level: "info",
-      text: `${deadEnds} ladrilho(s) "Fim em T" sem as duas marcações verdes de beco sem saída.`,
+      text: `${deadEnds} "Fim em T" sem as duas marcações verdes de beco sem saída.`,
       cells: uniqRefs(deadEndList),
     });
+
+  // novidade do manual nacional de 2026 (p. 27 e 73)
+  const bent = all.filter((a) => a.tile.hazards.includes("obstacle") && a.tile.shape !== "straight");
+  if (bent.length && p.stage !== "nacional")
+    checks.push({ level: "warn", text: "Obstáculo em curva é regra do manual da Nacional. Confira se vale na sua etapa.", cells: uniqRefs(bent) });
+  if (hz("gap")) checks.push({ level: "info", text: `Gaps de até ${gapLimitCm(p)} cm nesta etapa e nível, com pelo menos 5 cm de linha reta antes.` });
 
   // tablados vazios
   p.boards.forEach((b) => {

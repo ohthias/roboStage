@@ -85,11 +85,20 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 | `robot-core/assembly.ts` | robô montado com peças: posição, montagem automática, conferência das ligações; `deriveRobot` tira das peças as medidas do `RobotSpec` |
 | `shared/lib/stage3d/parts.ts` | desenha as peças: malha LEGO (`part-meshes.ts`), ficha da eletrônica (`electronics.ts` + `solids.ts`) ou desenho simples |
 | `shared/components/stage/RobotArt.tsx` e `RobotPicker.tsx` | o robô visto de cima e a escolha de robô para qualquer ferramenta |
+| `robot-core/bench.ts` e `slope.ts` | a bancada do Criador de Robôs: arrastar, encaixar, espelhar, passo a passo, contagem de peças e inclinação máxima |
 | `arena-builder/lib/arena-stage.ts` | arena do Resgate → `StageSpec`, para abrir no 3D |
+| `shared/lib/stage3d/arena-props.ts` | os elementos da arena com o material do manual (tijolo, passagem, lombada, pilar, vítimas) |
 
 **Andares da arena** (`arena-builder/lib/elevation.ts`): ninguém grava altura. Ela sai do trajeto: cada
 ladrilho de rampa vale `STEP_MM`, e `Tile.over` guarda o ladrilho que passa por cima. Quem percorre a linha
 usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruzamento.
+
+**Criador de Arenas** (`arena-builder/`): `lib/trace.ts` transforma o arraste em retas, curvas e cruzamentos;
+`lib/variation.ts` sorteia outra arena com a mesma pontuação; `lib/materials.ts` monta a folha de montagem.
+`Project.stage` diz se vale a regra da Nacional. Impressão usa `components/kit/PrintSheet.tsx`.
+
+**Nacional do Resgate** (`obr-resgate/lib/`): `national-score.ts` e `round-plan.ts` alimentam os diagramas
+`nota-nacional` e `plano-rodada`. Os pontos continuam vindo de `rules-2026.ts` e `score.ts`.
 
 - No robô, x é a direita e y é a frente; `toWorld()` leva para o palco ou a arena. Não refaça essa conta.
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.

@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Printer, Trash2 } from "lucide-react";
 import { IconButton, Stepper, ToolButton, ToolInput, ToolScope } from "@robostage/stageui";
 import { ToolCheckbox, ToolRadio, ToolRange, ToolTextarea } from "@/components/kit";
+import { PrintSheet } from "@/components/kit/PrintSheet";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
 import { CHECKS, clock, MAX_RECOVERY, planIssues, plannedSeconds, sanitizePlan, SEARCHES, SLOTS, TOTAL_SECONDS, type RoundPlan, type SlotId } from "../lib/round-plan";
 import { Head } from "./NationalScoreboard";
 
-const PRINT_ID = "obr-plano-rodada";
 const SLOT_COLOR: Record<SlotId, string> = { calibracao: "bg-base-content/35", ida: "bg-secondary", sala: "bg-primary", volta: "bg-base-content/75" };
 const VICTIM = { viva: "Viva, na área verde", morta: "Morta, na área vermelha" } as const;
 
@@ -165,8 +165,7 @@ export function RoundPlanner({ title, initial, onChange }: { title: string; init
         </aside>
       </div>
 
-      <div id={PRINT_ID} className="hidden bg-white text-black print:block" aria-hidden>
-        <style>{`@media print { @page { size: A5; margin: 10mm; } body * { visibility: hidden !important; } #${PRINT_ID}, #${PRINT_ID} * { visibility: visible !important; } #${PRINT_ID} { position: absolute; left: 0; top: 0; width: 100%; } }`}</style>
+      <PrintSheet id="obr-plano-rodada" page="A5">
         <h1 className="border-b-2 border-black pb-1 text-xl font-black">{title}</h1>
         <p className="mt-1 text-xs">{`Capitão: ${p.captain || "________________"}   Co-capitão: ${p.cocaptain || "________________"}`}</p>
         <h2 className="mt-3 text-sm font-bold">Se houver Falha de Progresso</h2>
@@ -201,7 +200,7 @@ export function RoundPlanner({ title, initial, onChange }: { title: string; init
             <li key={c.id}>{`${p.checks.includes(c.id) ? "☑" : "☐"} ${c.text}`}</li>
           ))}
         </ul>
-      </div>
+      </PrintSheet>
     </ToolScope>
   );
 }

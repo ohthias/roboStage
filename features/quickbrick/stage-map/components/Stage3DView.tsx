@@ -7,7 +7,7 @@ import { evaluateScene } from "@/features/quickbrick/stage-map/lib/evaluate";
 import { trackPath } from "@/features/quickbrick/stage-map/lib/interp";
 import { useLocalTime, useStore } from "@/features/quickbrick/stage-map/hooks/store";
 
-export default function Stage3DView({ onEngine, bare, initialView = "audience", followCuts = true }: { onEngine?: (e: StageEngine | null) => void; bare?: boolean; initialView?: ViewPreset; followCuts?: boolean }) {
+export default function Stage3DView({ onEngine, bare, hideHint, initialView = "audience", followCuts = true }: { onEngine?: (e: StageEngine | null) => void; bare?: boolean; hideHint?: boolean; initialView?: ViewPreset; followCuts?: boolean }) {
   const st = useStore();
   const { doc, sceneIndex, view, selection, alerts } = st;
   const local = useLocalTime();
@@ -82,6 +82,7 @@ export default function Stage3DView({ onEngine, bare, initialView = "audience", 
       hiddenObjects={hidden}
       continuous={playing}
       bare={bare}
+      hideHint={hideHint}
       initialView={initialView}
       cameraRequest={camReq}
       onPick={(id, kind, add) => {

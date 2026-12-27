@@ -137,6 +137,14 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - Regra ou peso novo muda só em `rules.ts` ou `sheets.ts`. Os ids dos critérios vão nos dados salvos: não renomear.
 - O cronômetro (`/obr/timers/artistica`) recebe `?equipe=<id>` ou `?etapa=<id da equipe>&palco=1|2` e nunca escreve na ficha: quem avalia decide se usa.
 - Guarda nomes de equipes, nunca de estudantes.
+- O organizador é de propósito enxuto (um aparelho, uma tabela). Telão, público e vários juízes são do ShowLive: `components/ShowLiveBridge.tsx` só anuncia o que ele já faz.
+
+## Editores de palco e de cenas
+
+O Design de palcos e o Criador de cenas usam a mesma moldura, `features/quickbrick/shared/components/stage/EditorShell.tsx`: trilho de ícones que abre um painel, tela ocupando a janela, `FloatingBar` com as ferramentas e propriedades só do que está selecionado.
+
+- Painel novo: um item em `rail`. Ferramenta nova: `TOOLS` (palco) ou `CHOREO_TOOLS` (cenas).
+- Arrastar da biblioteca para a tela: `DRAG_TYPE` + `svgPoint()`, que converte o ponto da tela em mm.
 
 ## Simulador do Resgate
 

@@ -16,3 +16,11 @@
 body {
   @apply bg-base-100 font-sans text-base-content antialiased;
 }
+
+/* Fundo da área de desenho dos editores do QuickBrick: malha de pontos.
+   Clara nos dois temas, porque o palco é branco e as réguas são escuras. */
+.editor-dots {
+  background-color: #f0eee7;
+  background-image: radial-gradient(#cfcabd 1px, transparent 1px);
+  background-size: 20px 20px;
+}

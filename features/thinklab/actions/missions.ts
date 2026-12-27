@@ -92,6 +92,7 @@ const PROFILE_MISSIONS: Record<ProfileKey, { load?: () => Promise<MissionSeason[
   ftc: { note: "As missões da FTC ainda não estão disponíveis no ThinkLab." },
   obr: { note: "As missões da OBR ainda não estão disponíveis no ThinkLab." },
   "obr-resgate": { note: "As missões da OBR Resgate ainda não estão disponíveis no ThinkLab." },
+  "obr-artistica": { note: "A OBR Artística não tem missões. Planeje as cenas no Criador de cenas." },
   generic: { note: "Esta liga ainda não tem missões cadastradas." },
 };
 

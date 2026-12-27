@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
+import { Search,
   AlignCenterHorizontal,
   AlignCenterVertical,
   AlignEndHorizontal,
@@ -24,6 +24,7 @@ import {
 import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { ColorField, NumField, Section, TextField } from "@/features/quickbrick/shared/components/stage/fields";
+import { DRAG_TYPE, ObjectThumb } from "@/features/quickbrick/shared/components/stage/EditorShell";
 import { OBR_STAGE_SIZES, officialStage } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { LightKind, MaterialKind, StageObject, StageSpec, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { LIBRARY_CATEGORIES, MATERIAL_LABEL, OBJECT_KIND_LABEL, OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
@@ -40,33 +41,41 @@ type Edit = { spec: StageSpec; commit: (s: StageSpec) => void; live: (s: StageSp
 /* ------------------------------------------------------------------ */
 
 export function LibraryPanel({ armed, onArm, onAddCenter }: { armed: string | null; onArm: (t: ObjectTemplate | null) => void; onAddCenter: (t: ObjectTemplate) => void }) {
-  const cats = LIBRARY_CATEGORIES.filter((c) => c.id !== "robotica" && c.id !== "participantes");
-  const [cat, setCat] = useState(cats[0].id);
+  const [query, setQuery] = useState("");
+  const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const found = OBJECT_LIBRARY.filter((t) => plain(t.label).includes(plain(query.trim())));
+  const cats = LIBRARY_CATEGORIES.map((c) => ({ ...c, items: found.filter((t) => t.category === c.id) })).filter((c) => c.items.length);
   return (
-    <div className="flex flex-col gap-2 p-3">
-      <div className="flex flex-wrap gap-1">
-        {cats.map((c) => (
-          <ToolButton key={c.id} variant="ghost" size="xs" active={cat === c.id} onClick={() => setCat(c.id)}>
-            {c.label}
-          </ToolButton>
-        ))}
-      </div>
-      <p className="text-[11px] opacity-60">Clique num item e depois no palco (Shift mantém a ferramenta). Duplo clique adiciona no centro.</p>
-      <div className="grid grid-cols-2 gap-1.5">
-        {OBJECT_LIBRARY.filter((t) => t.category === cat).map((t) => (
-          <button
-            key={t.key}
-            className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition ${armed === t.key ? "border-primary bg-primary/10" : "border-base-300 hover:border-primary/50"}`}
-            onClick={() => onArm(armed === t.key ? null : t)}
-            onDoubleClick={() => onAddCenter(t)}
-            title={`${t.label} · ${t.w} × ${t.d} × ${t.h} mm`}
-          >
-            <span className="h-4 w-4 shrink-0 rounded" style={{ background: t.color, border: "1px solid #0003" }} />
-            <span className="truncate">{t.label}</span>
-          </button>
-        ))}
-      </div>
-      <p className="text-[11px] opacity-60">Robôs, atores e participantes são adicionados no Criador de Cenas. Aqui você marca as posições iniciais (ferramenta “Início”).</p>
+    <div className="space-y-3 px-3 pb-3">
+      <ToolInput type="search" icon={<Search />} placeholder="Buscar item" aria-label="Buscar item" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <p className="text-xs text-base-content/60">Arraste para o palco, ou toque no item e depois no lugar.</p>
+      {cats.map((c) => (
+        <section key={c.id} aria-label={c.label}>
+          <h3 className="mb-1.5 text-xs font-bold">{c.label}</h3>
+          <div className="grid grid-cols-2 gap-1.5">
+            {c.items.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                draggable
+                aria-pressed={armed === t.key}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(DRAG_TYPE, t.key);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                className={`cursor-grab rounded-lg border p-1.5 text-center text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing ${armed === t.key ? "border-primary bg-primary/10" : "border-transparent bg-base-200/70 hover:border-base-content/25"}`}
+                onClick={() => onArm(armed === t.key ? null : t)}
+                onDoubleClick={() => onAddCenter(t)}
+                title={`${t.label} · ${t.w} × ${t.d} × ${t.h} mm`}
+              >
+                <ObjectThumb w={t.w} d={t.d} h={t.h} color={t.color} flat={t.category === "areas"} />
+                <span className="mt-1 block truncate">{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!cats.length && <p className="py-6 text-center text-[13px] text-base-content/60">Nada com “{query}”.</p>}
     </div>
   );
 }

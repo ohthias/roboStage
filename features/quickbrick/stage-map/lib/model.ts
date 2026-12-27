@@ -1,7 +1,7 @@
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { robotFootprint, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
-import type { StageObject, StageSpec, StartPosition } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import type { StageObject, StageSpec, StartPosition, Vec2 } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { defaultStageSpec, sanitizeStageSpec, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import {
   SHOW_FORMAT,
@@ -822,4 +822,26 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
     createdAt: str(r.createdAt, d.createdAt, 40),
     updatedAt: str(r.updatedAt, d.updatedAt, 40),
   };
+}
+
+/** Põe um participante na cena; sem ponto definido, escolhe um lugar livre. */
+export function placeInCast(doc: ShowDoc, sceneIndex: number, p: Participant, at?: Vec2): { doc: ShowDoc; id: string } {
+  const { width, depth } = doc.stage.snapshot.stage;
+  const n = doc.participants.length;
+  const x = at ? Math.max(0, Math.min(width, at.x)) : Math.round(width * (0.2 + 0.15 * (n % 5)));
+  const y = at ? Math.max(0, Math.min(depth, at.y)) : Math.round(depth * (p.kind === "actor" ? 0.8 : 0.4));
+  return {
+    id: p.id,
+    doc: {
+      ...doc,
+      participants: [...doc.participants, p],
+      scenes: doc.scenes.map((s, i) => (i === sceneIndex ? { ...s, tracks: { ...s.tracks, [p.id]: { keyframes: [newKeyframe(0, x, y, 0)] } } } : s)),
+    },
+  };
+}
+
+/** O mesmo, a partir da biblioteca. `null` se o item não existe. */
+export function addToCast(doc: ShowDoc, sceneIndex: number, key: string, at?: Vec2) {
+  const t = PARTICIPANT_LIBRARY.find((x) => x.key === key);
+  return t ? placeInCast(doc, sceneIndex, participantFromTemplate(doc, t), at) : null;
 }

@@ -15,11 +15,12 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ### OBR Robótica Artística
 
-* **Central da Artística** (`/obr/artistica`), com três visões: competidor (próximo passo, recursos, ensaios, fichas e nota estimada), técnico (várias equipes, avaliação com a mesma ficha, comparação e recado) e organizador (equipes, área, cronograma, notas, classificação e impressão).
+* **Central da Artística** (`/obr/artistica`), com três visões: competidor (próximo passo, recursos, ensaios, fichas e nota estimada), técnico (várias equipes, avaliação com a mesma ficha, comparação e recado) e organizador (uma tabela que já é a classificação, cronograma, montagem da área e o caminho para o ShowLive).
 * Fichas, pesos, extras e desempate de 2026, para a Estadual e a Nacional.
 * Cronômetro de palco: registra intervenções, calcula os descontos e guarda a passagem na equipe ou na etapa.
 * Ensaio da entrevista: painéis recolhíveis, ficha de 100 pontos e os mesmos quatro recursos da Central.
-* QuickBrick: palco da Nacional no Design de palcos; no Criador de cenas, recursos da equipe com um toque, opções de vista recolhidas e três abas à direita em vez de cinco.
+* Design de palcos e Criador de cenas com interface nova: painéis num trilho de ícones, tela ocupando a janela, barra de ferramentas flutuante e propriedades do que está selecionado. Itens e elenco são arrastados para o palco; a biblioteca ganhou busca e miniaturas. Os painéis agora abrem no celular.
+* Design de palcos: medida oficial da Nacional. Criador de cenas: recursos da equipe com um toque.
 * Corrigido: o excesso de tempo desconta só blocos completos de 10 s.
 
 ### Migrações

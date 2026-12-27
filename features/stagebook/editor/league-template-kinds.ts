@@ -18,7 +18,7 @@ export type LeagueTemplateKind =
 
 export function templateKindOf(league: { code: string; name: string }): LeagueTemplateKind {
   const profile = resolveProfileKey({ code: league.code.trim(), name: league.name.trim() });
-  if (profile === "obr" || profile === "obr-resgate") {
+  if (profile === "obr" || profile === "obr-resgate" || profile === "obr-artistica") {
     const text = `${league.code} ${league.name}`.toLowerCase();
     if (/art[ií]stic/.test(text)) return "obr-artistica";
     return profile;

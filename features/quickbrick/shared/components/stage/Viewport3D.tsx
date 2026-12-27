@@ -44,6 +44,8 @@ interface Props {
   floorplan?: Floorplan;
   /** esconde a barra de ferramentas (modo apresentação) */
   bare?: boolean;
+  /** Esconde a dica de uso do rodapé (a barra do editor fica ali). */
+  hideHint?: boolean;
   initialView?: ViewPreset;
   className?: string;
 }
@@ -330,7 +332,7 @@ export default function Viewport3D(props: Props) {
           </ToolButton>
         </div>
       )}
-      {!bare && !error && (
+      {!bare && !error && !props.hideHint && (
         <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/40 px-2 py-0.5 text-[10px] text-slate-200">
           <Camera size={10} className="mr-1 inline" />
           Arraste para girar · botão direito/2 dedos para mover · roda para zoom

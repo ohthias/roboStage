@@ -21,7 +21,9 @@ import {
   PARTICIPANT_KIND_LABEL,
   PARTICIPANT_LIBRARY,
   participantFromRobot,
+  addToCast,
   participantFromTemplate,
+  placeInCast,
   REHEARSAL_STATUS_LABEL,
   SCRIPT_KIND_LABEL,
   sceneStart,
@@ -32,6 +34,8 @@ import {
 import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotBuilderUrl } from "@/features/quickbrick/shared/lib/robot-core/library";
 import type { Participant, Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { ParticipantTop } from "@/features/quickbrick/stage-map/components/Stage2D";
+import { DRAG_TYPE } from "@/features/quickbrick/shared/components/stage/EditorShell";
 import { TextLink } from "@/components/kit/TextLink";
 import { FEATURES } from "@/features/rubric/lib/obr-artistica";
 import { useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
@@ -54,14 +58,13 @@ export function ParticipantsPanel() {
   const [cat, setCat] = useState<"robotica" | "participantes" | "cenario">("robotica");
   const selId = selection.find((s) => s.kind === "participant")?.id;
   const robots = useRobotLibrary();
-  const add = (key: string) => put(participantFromTemplate(doc, PARTICIPANT_LIBRARY.find((x) => x.key === key)!));
-  function put(p: Participant) {
-    const spec = doc.stage.snapshot;
-    const n = doc.participants.length;
-    const kf = newKeyframe(0, Math.round(spec.stage.width * (0.2 + 0.15 * (n % 5))), Math.round(spec.stage.depth * (p.kind === "actor" ? 0.8 : 0.4)), 0);
-    commit({ ...doc, participants: [...doc.participants, p], scenes: doc.scenes.map((s, i) => (i === sceneIndex ? { ...s, tracks: { ...s.tracks, [p.id]: { keyframes: [kf] } } } : s)) });
-    select({ kind: "participant", id: p.id });
-  }
+  const show = (next: { doc: typeof doc; id: string } | null) => {
+    if (!next) return;
+    commit(next.doc);
+    select({ kind: "participant", id: next.id });
+  };
+  const add = (key: string) => show(addToCast(doc, sceneIndex, key));
+  const put = (p: Participant) => show(placeInCast(doc, sceneIndex, p));
   return (
     <div className="flex flex-col gap-2 p-2">
       <div className="flex gap-1">
@@ -77,12 +80,29 @@ export function ParticipantsPanel() {
           </ToolButton>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-1">
-        {PARTICIPANT_LIBRARY.filter((t) => t.category === cat).map((t) => (
-          <ToolButton key={t.key} size="xs" className="h-auto justify-start py-1 text-left font-normal whitespace-normal" onClick={() => add(t.key)}>
-            <Plus size={11} className="shrink-0" /> {t.label}
-          </ToolButton>
-        ))}
+      <p className="text-xs text-base-content/60">Arraste para o palco ou toque para colocar.</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {PARTICIPANT_LIBRARY.filter((t) => t.category === cat).map((t) => {
+          const look = participantFromTemplate(doc, t);
+          return (
+            <button
+              key={t.key}
+              type="button"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DRAG_TYPE, t.key);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onClick={() => add(t.key)}
+              className="cursor-grab rounded-lg border border-transparent bg-base-200/70 p-1.5 text-center text-xs font-semibold hover:border-base-content/25 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
+            >
+              <svg viewBox={`${-look.w * 0.75} ${-look.d * 0.75} ${look.w * 1.5} ${look.d * 1.5}`} className="h-14 w-full" aria-hidden>
+                <ParticipantTop p={look} x={0} y={0} angle={0} labels={false} />
+              </svg>
+              <span className="mt-1 block leading-tight">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
       {cat === "robotica" && (
         <div className="flex flex-col gap-1">

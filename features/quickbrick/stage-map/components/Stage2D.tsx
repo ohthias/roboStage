@@ -278,7 +278,7 @@ export default function Stage2D({ tool, svgRef, sceneOverride, timeOverride, int
       onPointerCancel={onUp}
     >
       <SvgDefs />
-      <rect x={-M} y={-M} width={W + 2 * M} height={D + 2 * M} fill="#e2e8f0" onPointerDown={onBgDown} />
+      <rect x={-M} y={-M} width={W + 2 * M} height={D + 2 * M} fill="transparent" onPointerDown={onBgDown} />
       <text x={W / 2} y={D + 190} textAnchor="middle" fontSize="80" fontWeight="700" fill="#334155" letterSpacing="20" pointerEvents="none">
         FRENTE · PLATEIA ▼
       </text>

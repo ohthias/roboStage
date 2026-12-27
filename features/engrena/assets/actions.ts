@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
@@ -10,7 +11,11 @@ import type { AssetSource } from "./lib/asset-core";
 const PATH = "/dashboard/engrena/acervo";
 
 export async function requestAssetUpload(input: { fileName: string; size: number }): Promise<ActionResult<{ key: string; uploadUrl: string }>> {
-  return runAction(async () => prepareAssetUpload(await resolveStagebookScope(), input));
+  return runAction(async () => {
+    const scope = await resolveStagebookScope();
+    await limitAction("upload", scope.userId);
+    return prepareAssetUpload(scope, input);
+  });
 }
 
 export async function finishAssetUpload(input: ConfirmAssetInput): Promise<ActionResult<{ id: string; reused: boolean }>> {

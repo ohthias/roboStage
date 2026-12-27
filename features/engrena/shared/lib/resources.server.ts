@@ -742,7 +742,7 @@ export async function searchResources(
   const query = q.trim().slice(0, 80);
   const { capabilities } = await getAccountAccess(scope.userId);
   const lists = await Promise.all(
-    kinds.filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) => (await SOURCES[kind].search(scope, query, perKind)).map((row) => toRef(kind, row))),
+    [...new Set(kinds)].filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) => (await SOURCES[kind].search(scope, query, perKind)).map((row) => toRef(kind, row))),
   );
   return lists.flat();
 }

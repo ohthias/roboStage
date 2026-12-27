@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { revalidatePath } from "next/cache";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
@@ -478,6 +479,7 @@ export async function requestPhotoUpload(
   return runAction(async () => {
     requireR2();
     const scope = await resolveToolScope("quickbrick");
+    await limitAction("upload", scope.userId);
     await requireNotebookSupported(await requireNotebook(scope, notebookId));
     if (!(PHOTO_TYPES as readonly string[]).includes(file.contentType)) {
       throw new ValidationError("Envie uma imagem JPG, PNG ou WEBP.");
@@ -588,6 +590,7 @@ export async function requestStudioUpload(
   return runAction(async () => {
     requireR2();
     const scope = await resolveToolScope("quickbrick");
+    await limitAction("upload", scope.userId);
     await requireNotebookSupported(await requireNotebook(scope, notebookId));
     if (!/\.io$/i.test(file.fileName)) throw new ValidationError("Envie um arquivo .io do BrickLink Studio 2.0.");
     return prepareR2Upload("studio", notebookId, file.size, "io");

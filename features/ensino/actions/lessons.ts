@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
@@ -42,6 +43,7 @@ export async function publishLesson(id: string) {
   return runAction(async () => {
     const { scope, doc } = await requirePage(id);
     requireCapability(scope, "exam.manage");
+    await limitAction("publish", scope.userId);
     const [row] = await db.select().from(teachingDocs).where(eq(teachingDocs.documentId, doc.id)).limit(1);
     if (row?.kind !== "aula") throw new ValidationError("Só aulas podem ser publicadas. O plano fica com você.");
     if (!doc.content) throw new ValidationError("A aula está vazia.");

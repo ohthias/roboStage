@@ -27,6 +27,7 @@ import {
   optionalText,
   optionalDate,
   requireUuid,
+  requireUuidList,
 } from "@/features/stagebook/lib/validation";
 import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import {
@@ -321,7 +322,7 @@ export async function reorderColumns(boardId: string, orderedColumnIds: string[]
   return runAction(async () => {
     await requireBoardInScope(boardId);
     await Promise.all(
-      orderedColumnIds.map((id, index) =>
+      requireUuidList(orderedColumnIds, "coluna", 100).map((id, index) =>
         db
           .update(boardColumns)
           .set({ position: (index + 1) * 1024 })

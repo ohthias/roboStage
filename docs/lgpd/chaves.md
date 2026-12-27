@@ -22,11 +22,14 @@ Regra: chave só existe nas variáveis da Vercel, marcada como **Sensitive**, co
 ## Permissão mínima
 
 - [ ] R2: token só do bucket do RoboStage, "Object Read & Write". Bucket sem acesso público.
-- [ ] Neon: o site usa uma role que não seja dona das tabelas. Migrações usam outra.
+- [ ] Neon: o site usa a role `robostage_app`, que não é dona das tabelas (`drizzle/manual/papel_minimo.sql`; teste antes num branch). Migrações usam a dona.
 - [ ] Trocar as chaves a cada 6 meses e quando alguém sair do projeto.
 - [ ] Verificação em duas etapas no GitHub, Vercel, Clerk, Neon, Cloudflare, Supabase e Resend.
 
 ## Travas automáticas
 
+- `drizzle/0020_banco_protegido.sql`: o banco recusa mudar a faixa de idade e mexer no registro "Desconhecido".
+- `lib/security/limits.ts`: limite geral por minuto (300 gravações por conta, 60 por endereço sem login, 900 leituras) e limites próprios para o que custa caro.
+- `tests/attacks.test.ts`: tentativas de injeção, listas repetidas e abuso.
 - `npm run build` termina com `scripts/check-client-secrets.mjs`: se um segredo aparecer no que vai para o navegador, o deploy falha.
 - `tests/security.test.ts`: variável secreta só pode ser lida em arquivo de servidor.

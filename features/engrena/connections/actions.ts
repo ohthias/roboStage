@@ -1,11 +1,12 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { requireCapability } from "@/features/stagebook/lib/permissions";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
-import { ValidationError, optionalText, requireUuid } from "@/features/stagebook/lib/validation";
+import { ValidationError, optionalText, requireUuid, uniqueKinds } from "@/features/stagebook/lib/validation";
 import { RESOURCE_KINDS, isResourceKind, refKey, type ResourceKind, type ResourceRef } from "../shared/resources";
 import { resolveRefs, searchResources } from "../shared/lib/resources.server";
 import { connectionsOf, createLink, deleteLink, scopeLinks, toGraph, type Connection, type TramaGraph } from "./lib/links.server";
@@ -84,7 +85,8 @@ export async function disconnectResources(linkId: string): Promise<ActionResult>
 export async function searchLinkable(q: string, kinds?: string[]): Promise<ActionResult<ResourceRef[]>> {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
-    const wanted = (kinds ?? []).filter(isResourceKind);
+    await limitAction("search", scope.userId);
+    const wanted = uniqueKinds(kinds, isResourceKind);
     const results = await searchResources(scope, {
       q: typeof q === "string" ? q : "",
       kinds: wanted.length ? wanted : [...RESOURCE_KINDS],

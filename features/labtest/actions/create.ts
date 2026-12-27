@@ -38,7 +38,7 @@ import {
 } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
-import { ValidationError } from "@/features/stagebook/lib/validation";
+import { ValidationError, requireUuidList } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { activeSessionIdFor, scoreExecutions } from "@/features/stagebook/lib/training-core";
@@ -1226,14 +1226,15 @@ export async function listTests() {
  * pontuação, ex.: calibração). Só considera testes do escopo atual.
  */
 export async function getLatestExecutionScores(testIds: string[]): Promise<Record<string, number | null>> {
-  if (testIds.length === 0) return {};
   const scope = await resolveToolScope("labtest");
+  const wanted = requireUuidList(testIds, "teste");
+  if (!wanted.length) return {};
 
   const latest = await db
     .selectDistinctOn([testExecutions.testId], { exec: testExecutions })
     .from(testExecutions)
     .innerJoin(tests, eq(tests.id, testExecutions.testId))
-    .where(and(inArray(testExecutions.testId, testIds), testScope(scope)))
+    .where(and(inArray(testExecutions.testId, wanted), testScope(scope)))
     .orderBy(testExecutions.testId, desc(testExecutions.createdAt));
 
   const scored = await scoreExecutions(latest.map((r) => r.exec));

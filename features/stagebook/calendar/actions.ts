@@ -17,6 +17,7 @@ import {
   requireDate,
   optionalDate,
   requireUuid,
+  requireUuidList,
 } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 
@@ -86,12 +87,17 @@ function normalizeEventInput(input: EventInput) {
 
 export async function listEventsInRange(rangeStart: Date, rangeEnd: Date, additionalTeamIds: string[] = []) {
   const scope = await resolveStagebookScope();
-  const validAdditionalTeamIds = additionalTeamIds.length
+  const from = requireDate(rangeStart, "data inicial");
+  const to = requireDate(rangeEnd, "data final");
+  // Eventos que se repetem são abertos um a um: um intervalo de séculos travaria o servidor.
+  if (to.getTime() - from.getTime() > 400 * 86_400_000) throw new ValidationError("Escolha um período de até um ano.");
+  const teamIds = requireUuidList(additionalTeamIds, "equipe", 100);
+  const validAdditionalTeamIds = teamIds.length
     ? (
         await db
           .select({ teamId: teamMembers.teamId })
           .from(teamMembers)
-          .where(and(eq(teamMembers.userId, scope.userId), inArray(teamMembers.teamId, additionalTeamIds)))
+          .where(and(eq(teamMembers.userId, scope.userId), inArray(teamMembers.teamId, teamIds)))
       ).map((membership) => membership.teamId)
     : [];
   const baseScope = scopeWhere(scope, { userId: calendarEvents.userId, teamId: calendarEvents.teamId });

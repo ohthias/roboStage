@@ -1,12 +1,13 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import { notifications } from "@/db/schema";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { requireAuthenticatedUser, resolveStagebookScope } from "@/features/stagebook/lib/scope";
-import { ValidationError, requireUuid } from "@/features/stagebook/lib/validation";
+import { ValidationError, requireUuid, requireUuidList } from "@/features/stagebook/lib/validation";
 import { isResourceKind, type ResourceKind } from "../shared/resources";
 import {
   addComment,
@@ -47,7 +48,9 @@ export async function getCollaboration(kind: string, id: string): Promise<Action
 
 export async function postComment(kind: string, id: string, body: string, mentions: string[]): Promise<ActionResult> {
   return runAction(async () => {
-    await addComment(await resolveStagebookScope(), kindOf(kind), requireUuid(id), { body, mentions });
+    const scope = await resolveStagebookScope();
+    await limitAction("comment", scope.userId);
+    await addComment(scope, kindOf(kind), requireUuid(id), { body, mentions });
   });
 }
 
@@ -57,7 +60,9 @@ export async function removeComment(commentId: string): Promise<ActionResult> {
 
 export async function askReview(kind: string, id: string, reviewerId: string, message: string): Promise<ActionResult> {
   return runAction(async () => {
-    await requestReview(await resolveStagebookScope(), kindOf(kind), requireUuid(id), { reviewerId, message });
+    const scope = await resolveStagebookScope();
+    await limitAction("review", scope.userId);
+    await requestReview(scope, kindOf(kind), requireUuid(id), { reviewerId, message });
     revalidatePath("/dashboard/engrena/notificacoes");
   });
 }
@@ -82,7 +87,7 @@ export async function saveNotificationPrefs(muted: string[]): Promise<ActionResu
 export async function setNotificationsRead(ids: string[], read: boolean): Promise<ActionResult> {
   return runAction(async () => {
     const userId = await requireAuthenticatedUser();
-    const clean = ids.filter((i) => typeof i === "string").slice(0, 300).map((i) => requireUuid(i));
+    const clean = requireUuidList(ids, "notificação", 300);
     if (!clean.length) return;
     await db
       .update(notifications)

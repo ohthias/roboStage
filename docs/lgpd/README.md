@@ -9,8 +9,16 @@ Documentos internos. Rascunho técnico: revise com um advogado antes de tratar c
 
 ## Corrigir a faixa de idade de alguém
 
-Não existe tela para isso, de propósito. Depois de confirmar o pedido (de menor: com o responsável), rode no Neon:
-`UPDATE users SET age_band = '18_plus' WHERE id = 'user_…';` (valores: `under_12`, `12_17`, `18_plus`). Anote data e motivo.
+Não existe tela para isso, de propósito. Depois de confirmar o pedido (de menor: com o responsável), rode no Neon, tudo de uma vez:
+
+```sql
+BEGIN;
+SET LOCAL robostage.corrige_idade = 'pedido por e-mail em 26/12/2026';
+UPDATE users SET age_band = '18_plus' WHERE id = 'user_…';
+COMMIT;
+```
+
+Valores: `under_12`, `12_17`, `18_plus`. Sem a segunda linha, o banco recusa (`drizzle/0020_banco_protegido.sql`). Anote data e motivo.
 
 ## Falta decidir
 
@@ -25,4 +33,6 @@ Não existe tela para isso, de propósito. Depois de confirmar o pedido (de meno
 2. Toda coluna com id de pessoa entra em `features/stagebook/lib/person-columns.ts` (`tests/account-erasure.test.ts`).
 3. Serviço novo acessado pelo navegador entra em `lib/security/headers.ts`.
 4. Mudou texto legal de forma relevante? Atualize `features/account/lib/legal-version.ts`.
-5. Mudou prazo de guarda? `features/account/lib/retention.server.ts` e a seção 10 da Política andam juntos.
+5. Lista de ids vinda do navegador passa por `requireUuidList`; lista de tipos, por `uniqueKinds`. Nada de `sql.raw` ou `unsafe`.
+6. Ação que custa caro (e-mail, arquivo, criação em massa) ganha um limite em `lib/security/limits.ts` com `limitAction`. As outras já entram no limite geral do `proxy.ts`.
+7. Mudou prazo de guarda? `features/account/lib/retention.server.ts` e a seção 10 da Política andam juntos.

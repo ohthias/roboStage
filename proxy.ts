@@ -1,5 +1,6 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
+import { limitRequest } from "@/lib/security/limits";
 import { requiresAuth } from "@/features/leagues/shared/lib/routes";
 
 // Quem precisa de login vem da lista única de rotas
@@ -28,6 +29,10 @@ const redirectTo = (req: NextRequest, pathname: string) => {
 export default clerkMiddleware(async (auth, req) => {
   const { userId, sessionClaims } = await auth();
   const { pathname, search } = req.nextUrl;
+
+  // Limite geral de uso, antes de qualquer trabalho.
+  const tooMany = await limitRequest(req, userId ?? null);
+  if (tooMany) return tooMany;
 
   const isApi = pathname.startsWith("/api/");
   const isNavigation = req.method === "GET" || req.method === "HEAD";

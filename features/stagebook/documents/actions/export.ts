@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { and, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { documents } from "@/db/schema";
@@ -26,12 +27,13 @@ export type ExportedDocument = {
  */
 export async function getDocumentsForExport(ids: string[]) {
   return runAction(async () => {
-    const clean = [...new Set(ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))];
+    const clean = Array.isArray(ids) ? [...new Set(ids.slice(0, 1000).filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))] : [];
     if (clean.length === 0) return [] as ExportedDocument[];
     if (clean.length > EXPORT_MAX_PAGES) {
       throw new ValidationError(`Exporte até ${EXPORT_MAX_PAGES} páginas por vez.`);
     }
     const scope = await resolveStagebookScope();
+    await limitAction("bulkExport", scope.userId);
     const rows = await db
       .select({
         id: documents.id,

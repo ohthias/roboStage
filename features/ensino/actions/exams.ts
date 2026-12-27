@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -36,6 +37,7 @@ async function creatorScope(): Promise<StagebookScope> {
 export async function createExam(input: { kind?: ExamKind; model?: string; mock?: string } = {}) {
   return runAction(async () => {
     const scope = await creatorScope();
+    await limitAction("createExam", scope.userId);
     const model = modelById(input.model);
     if (input.model && !model) throw new ValidationError("Modelo não encontrado.");
     const kind = model?.kind ?? (input.kind === "simulado" ? "simulado" : "prova");
@@ -69,6 +71,7 @@ export async function createExam(input: { kind?: ExamKind; model?: string; mock?
 export async function duplicateExam(id: string) {
   return runAction(async () => {
     const scope = await creatorScope();
+    await limitAction("createExam", scope.userId);
     const e = await requireManagedExam(scope, id);
     const [row] = await db
       .insert(exams)
@@ -388,6 +391,7 @@ export async function saveQuestion(id: string | null, raw: QuestionInput, folder
       refresh();
       return { id: row.id };
     }
+    await limitAction("createQuestion", scope.userId);
     const [row] = await db.insert(examQuestions).values({ ...scopeOwnership(scope), createdBy: scope.userId, ...values }).returning({ id: examQuestions.id });
     refresh();
     return row;

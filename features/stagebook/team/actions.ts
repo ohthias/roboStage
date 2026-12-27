@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { describeError } from "@/lib/security/log";
 import { and, count, eq, sql } from "drizzle-orm";
@@ -171,6 +172,7 @@ export async function inviteTeamMember(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const { scope, team } = await requireTeamCapability(teamId, "team.members.manage");
+    await limitAction("invite", scope.userId);
 
     const cleanEmail = requireEmail(email);
     const nextRole = requireOneOf(role, assignableRolesFor(scope.role), "Cargo");

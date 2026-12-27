@@ -32,8 +32,9 @@ function memoryHit(key: string, limit: number, windowSec: number, now: number): 
   return { ok: w.count <= limit, remaining: Math.max(0, limit - w.count), retryAfterSec: w.count <= limit ? 0 : retry };
 }
 
-/** Conta uma requisição na janela e diz se ainda cabe no limite. */
-export async function hit(key: string, limit: number, windowSec = 60, now = Date.now()): Promise<RateResult> {
+/** Conta uma requisição na janela e diz se ainda cabe no limite. `shared: false` conta só nesta instância. */
+export async function hit(key: string, limit: number, windowSec = 60, now = Date.now(), shared = true): Promise<RateResult> {
+  if (!shared) return memoryHit(key, limit, windowSec, now);
   const windowStart = new Date(now - (now % (windowSec * 1000)));
   try {
     const rows = await db.execute<{ count: number; window_start: string | Date }>(sql`

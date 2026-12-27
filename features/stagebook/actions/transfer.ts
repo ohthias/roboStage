@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -60,7 +61,8 @@ export async function transferItemsToTeam(
   return runAction(async () => {
     const scope = await requireTeamAccess(teamId);
     requireCapability(scope, "tool.create");
-    if (!Array.isArray(items)) throw new ValidationError("Lista de itens inválida.");
+    await limitAction("transfer", scope.userId);
+    if (!Array.isArray(items) || items.length > 200) throw new ValidationError("Transfira até 200 itens por vez.");
     const refs = items.map((item) => {
       if (!item || !isTransferKind(item.kind)) throw new ValidationError("Tipo de item inválido.");
       return { kind: item.kind, id: requireUuid(item.id, "item") };

@@ -13,6 +13,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Segurança e LGPD, parte 3
+
+* Limite geral de uso por minuto e limites próprios para arquivos, convites, e-mails, buscas, comentários, exportações e criação de provas. Uma turma na mesma rede responde prova sem travar.
+* O banco recusa mudar a faixa de idade e mexer no registro que assina o conteúdo de contas excluídas.
+* Listas enviadas pelo navegador têm teto e não repetem itens.
+* **Banco:** rode `drizzle/0020_banco_protegido.sql` (antes ou depois do deploy). Opcional: `drizzle/manual/papel_minimo.sql`.
+
 ### Calendário de eventos
 
 * `/eventos`: torneios, etapas, seletivas, festivais e prazos publicados no NECTA, em Mês ou Lista, com filtros na URL e destaque para inscrições terminando.

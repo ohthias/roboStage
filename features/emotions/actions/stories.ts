@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -129,6 +130,7 @@ export async function submitStory(id: string | null, raw: unknown): Promise<Acti
 
     const saved = await upsertDraft(userId, id, input);
     // Antes de sair do rascunho: se o e-mail não puder ser enviado, nada é enviado.
+    if (input.isMinor) await limitAction("guardianEmail", userId);
     if (input.isMinor) await requestGuardianConsent(userId, saved.id, input);
     const now = new Date();
     const [row] = await db
@@ -248,6 +250,7 @@ export async function requestCoverUpload(
     const row = await loadOwn(userId, id);
     if (!AUTHOR_CAN.edit(row.status)) throw new ValidationError("Este relato já está com a moderação.");
     if (!(COVER_TYPES as readonly string[]).includes(file.contentType)) throw new ValidationError("Envie uma imagem JPG, PNG ou WEBP.");
+    await limitAction("upload", userId);
     if (!(file.size > 0) || file.size > COVER_MAX_BYTES) throw new ValidationError("A imagem pode ter no máximo 8 MB.");
     const ext = file.contentType === "image/png" ? "png" : file.contentType === "image/webp" ? "webp" : "jpg";
     const key = `${coverPrefix(row.id)}${crypto.randomUUID()}.${ext}`;

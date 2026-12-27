@@ -82,6 +82,23 @@ export function optionalUuid(value: unknown, label = "id"): string | null {
   return requireUuid(value, label);
 }
 
+/**
+ * Lista de ids vinda do navegador: sem repetição e com teto. Sem isto, repetir o
+ * mesmo id milhares de vezes numa chamada dispara milhares de consultas.
+ */
+export function requireUuidList(value: unknown, label = "id", max = 500): string[] {
+  if (!Array.isArray(value)) throw new ValidationError(`${label}: lista inválida.`);
+  if (value.length > max * 2) throw new ValidationError(`${label}: envie até ${max} por vez.`);
+  const ids = [...new Set(value.map((v) => requireUuid(v, label).toLowerCase()))];
+  if (ids.length > max) throw new ValidationError(`${label}: envie até ${max} por vez.`);
+  return ids;
+}
+
+/** Tipos pedidos pelo navegador: só os conhecidos, uma vez cada. */
+export function uniqueKinds<T extends string>(value: unknown, isKind: (v: unknown) => v is T): T[] {
+  return Array.isArray(value) ? [...new Set(value.slice(0, 200).filter(isKind))] : [];
+}
+
 export function requireDate(value: unknown, label = "data"): Date {
   const date = value instanceof Date ? value : new Date(String(value));
   if (Number.isNaN(date.getTime())) {

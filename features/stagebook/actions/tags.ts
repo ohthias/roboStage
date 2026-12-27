@@ -10,6 +10,7 @@ import {
   ValidationError,
   cleanText,
   requireUuid,
+  requireUuidList,
 } from "../lib/validation";
 import { normalizeHexColor } from "../lib/label-colors";
 import {
@@ -192,11 +193,11 @@ export async function getResourcesTags(
 ): Promise<Record<string, TagDTO[]>> {
   assertKind(kind);
   const scope = await resolveStagebookScope();
-  ids.forEach((id) => requireUuid(id, "item"));
-  if (ids.length === 0) return {};
+  const wanted = requireUuidList(ids, "item", 2000);
+  if (!wanted.length) return {};
 
   // Só devolve tags do scope atual — itens de outro scope não vazam.
-  const map = await tagsForResources(kind, ids);
+  const map = await tagsForResources(kind, wanted);
   if (map.size === 0) return {};
   const visible = new Set(
     (

@@ -1,8 +1,9 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
-import { ValidationError, requireUuid } from "@/features/stagebook/lib/validation";
+import { ValidationError, requireUuid, uniqueKinds } from "@/features/stagebook/lib/validation";
 import { RESOURCE_KINDS, isResourceKind, type ResourceKind, type ResourceRef } from "./resources";
 import { searchResources } from "./lib/resources.server";
 import { recordRecent } from "./lib/recent.server";
@@ -31,7 +32,8 @@ export async function searchEngrena(q: string, kinds?: string[]): Promise<Action
     const query = typeof q === "string" ? q.trim().slice(0, 80) : "";
     if (query.length < 2) return [];
     const scope = await resolveStagebookScope();
-    const wanted = (kinds ?? []).filter(isResourceKind);
+    await limitAction("search", scope.userId);
+    const wanted = uniqueKinds(kinds, isResourceKind);
     const results = await searchResources(scope, {
       q: query,
       kinds: wanted.length ? wanted : [...RESOURCE_KINDS],

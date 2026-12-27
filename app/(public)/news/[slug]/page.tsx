@@ -39,7 +39,6 @@ import {
 import {
   NewsCard,
   NewsCover,
-  categorySlug,
   categoryStyle,
 } from "@/features/institutional/components/news/NewsUI";
 import {
@@ -59,6 +58,7 @@ import {
   newsHref,
   readingMinutes,
 } from "@/features/institutional/lib/news";
+import { NECTA_SECTIONS, nectaKindOfNews, sectionHref } from "@/features/institutional/lib/necta-sections";
 import { ToolTable } from "@/components/kit";
 import { EventPanel } from "@/features/events/components/EventBits";
 import { brasiliaToday, jsonLdText, toJsonLd } from "@/features/events/lib/event-core";
@@ -241,6 +241,7 @@ export default async function Article({ params }: Params) {
   const headings = extractHeadings(content);
   const { newer, older } = getAdjacentNews(all, data.slug);
   const related = getRelatedNews(all, data);
+  const kind = nectaKindOfNews(data);
   const { tone, icon: CatIcon } = categoryStyle(data.category, data.tags);
 
   return (
@@ -261,19 +262,12 @@ export default async function Article({ params }: Params) {
               </Link>
               <span>/</span>
               <Link href="/news" className="hover:text-primary">
-                notícias
+                necta
               </Link>
-              {data.category && (
-                <>
-                  <span>/</span>
-                  <Link
-                    href={`/news?categoria=${categorySlug(data.category)}#lista`}
-                    className="hover:text-primary"
-                  >
-                    {data.category.toLowerCase()}
-                  </Link>
-                </>
-              )}
+              <span>/</span>
+              <Link href={sectionHref(kind)} className="hover:text-primary">
+                {NECTA_SECTIONS[kind].label.toLowerCase()}
+              </Link>
             </nav>
 
             <div className="mt-8 max-w-4xl">
@@ -398,7 +392,7 @@ export default async function Article({ params }: Params) {
                       size="sm"
                       iconLeft={<Newspaper size={15} aria-hidden />}
                     >
-                      Notícias
+                      NECTA
                     </ButtonLink>
                   </div>
                 </Card>
@@ -520,7 +514,7 @@ export default async function Article({ params }: Params) {
                     tone="outline"
                     iconLeft={<Newspaper size={16} aria-hidden />}
                   >
-                    Todas as notícias
+                    Ver tudo no NECTA
                   </ButtonLink>
                 </div>
               </Reveal>

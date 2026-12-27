@@ -18,7 +18,7 @@ const BY_HREF: Record<string, string> = {
   "/dashboard/kanban": "quadros de cards com responsável, prazo, subtarefas e dependências.",
   "/dashboard/engrena/tarefas": "tudo o que está com você, de todos os quadros, em ordem de prazo.",
   "/dashboard/calendar": "treinos, reuniões, prazos e competições, com lembretes e eventos que se repetem.",
-  "/eventos": "torneios, etapas e prazos de inscrição das ligas, para colocar no seu calendário.",
+  "/news?categoria=eventos#lista": "torneios, etapas e prazos de inscrição das ligas, para colocar no seu calendário.",
   "/dashboard/labels": "um catálogo único para o painel todo: as tags dizem do que um item trata, e as metas, para onde ele leva.",
   "/dashboard/engrena/ciclos":
     "fases da equipe, como a preparação para o regional, com objetivo, progresso e retrospectiva.",
@@ -38,7 +38,7 @@ const BY_HREF: Record<string, string> = {
   "/dashboard/minhas-provas": "as provas da sua equipe, o que você começou e os resultados liberados. Aqui também entra o código do professor.",
   "/dashboard/diario": "o registro do dia: o que você fez, resolveu e aprendeu, em branco ou a partir de um template.",
   "/dashboard/leagues": "as competições de que você participa ou acompanha e o que cada liga libera nas ferramentas.",
-  "/news": "notícias das competições e do RoboStage.",
+  "/news": "notícias, eventos, tutoriais e histórias das competições e do RoboStage.",
 };
 
 export function describeTool(item: NavItem): string | null {

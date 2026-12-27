@@ -33,7 +33,7 @@ const GROUPS: FooterGroup[] = [
     ],
     sub: {
       title: "Ecossistema",
-      links: [{ label: "NECTA", href: "https://necta.robostage.com.br" }],
+      links: [{ label: "Publicar no NECTA", href: "https://necta.robostage.com.br" }],
     },
   },
   {
@@ -52,8 +52,7 @@ const GROUPS: FooterGroup[] = [
     title: "Projeto",
     links: [
       { label: "Sobre o RoboStage", href: "/about" },
-      { label: "Notícias", href: "/news" },
-      { label: "Calendário de eventos", href: "/eventos" },
+      { label: "NECTA: notícias e eventos", href: "/news" },
       { label: "Changelog", href: "/changelog" },
       { label: "Roadmap 2027", href: "/roadmap" },
       { label: "Roboticar", href: "/roboticar" },

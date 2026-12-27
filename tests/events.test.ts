@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db/client";
 import { calendarEvents, notifications } from "@/db/schema";
 import { leagues, userLeagueInterests } from "@/db/schema/leagues";
-import { GET as ics } from "@/app/(public)/eventos/ics/[slug]/route";
+import { GET as ics } from "@/app/(public)/news/[slug]/ics/route";
 import { GET as cron } from "@/app/api/cron/eventos/route";
 import { addNectaEvent, getNectaChange, listCalendarSpaces, resolveNectaChange } from "@/features/events/actions";
 import { leagueEventsInRange, notifyEventChanges } from "@/features/events/lib/calendar.server";

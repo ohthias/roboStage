@@ -44,7 +44,7 @@ export default function AddToCalendar({ slug, title, canceled = false }: { slug:
             Adicionar ao meu calendário
           </ToolButton>
         )}
-        <a href={`/eventos/ics/${encodeURIComponent(slug)}`} download className={toolButton({ variant: "ghost" })} aria-label={`Baixar ${title} em .ics`}>
+        <a href={`/news/${encodeURIComponent(slug)}/ics`} download className={toolButton({ variant: "ghost" })} aria-label={`Baixar ${title} em .ics`}>
           <Download size={16} aria-hidden /> .ics
         </a>
       </div>

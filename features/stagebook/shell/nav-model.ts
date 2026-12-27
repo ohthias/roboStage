@@ -114,7 +114,7 @@ export const SETTINGS_LINK: NavItem = { href: "/dashboard/settings", label: "Con
 /** Raramente usados: ficam atrás do "Mais", no rodapé da barra. */
 export const MORE_LINKS: NavItem[] = [
   { href: "/dashboard/leagues", label: "Ligas e competições", Icon: Trophy },
-  { href: "/news", label: "Notícias", Icon: Newspaper },
+  { href: "/news", label: "NECTA", Icon: Newspaper },
   { href: "/dashboard/moderacao", label: "Moderação", Icon: ShieldCheck, moderatorOnly: true },
   { href: "/", label: "Voltar ao site", Icon: Earth, exact: true },
 ];
@@ -149,7 +149,7 @@ function catalog(ctx: NavContext): Record<ItemKey, NavItem | null> {
     kanban: { href: "/dashboard/kanban", label: "Kanban", Icon: KanbanSquare },
     tarefas: { href: "/dashboard/engrena/tarefas", label: "Minhas tarefas", Icon: ListTodo },
     calendario: { href: "/dashboard/calendar", label: "Calendário", Icon: CalendarDays },
-    eventos: { href: "/eventos", label: "Eventos de robótica", Icon: CalendarSearch },
+    eventos: { href: "/news?categoria=eventos#lista", label: "Eventos de robótica", Icon: CalendarSearch },
     tags: { href: "/dashboard/labels", label: "Tags e metas", Icon: Flag },
     ciclos: { href: "/dashboard/engrena/ciclos", label: "Ciclos", Icon: RefreshCcw },
     trama: { href: "/dashboard/engrena/trama", label: "Trama", Icon: Network },
@@ -200,7 +200,7 @@ function competitionLinks(c: NavCompetition) {
 }
 
 const LEAGUES_LINK: NavItem = { href: "/dashboard/leagues", label: "Ligas e competições", Icon: Trophy };
-const NEWS_LINK: NavItem = { href: "/news", label: "Notícias", Icon: Newspaper };
+const NEWS_LINK: NavItem = { href: "/news", label: "NECTA", Icon: Newspaper };
 
 /** Grupos de cada persona, na ordem das prioridades da home (ver home-dashboard-por-conta). */
 function personaLayout(persona: PersonaType, ctx: NavContext): GroupSpec[] {

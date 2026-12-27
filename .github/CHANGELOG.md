@@ -13,6 +13,11 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### NECTA em uma página
+
+* Notícias e calendário de eventos agora são uma página só: `/news`, com filtro por Notícias, Eventos, Comunidade, Tutoriais e Atualizações. Em Eventos ficam o calendário (Mês e Lista), os filtros e as publicações sem data.
+* `/eventos` leva à seção nova com os mesmos filtros. O arquivo `.ics` mudou para `/news/[slug]/ics`.
+
 ### Importar questões e atividades
 
 * Questões em PDF, Markdown, Excel (.xlsx) ou CSV entram no banco, em uma prova em rascunho ou criam uma prova ou simulado. Dá para conferir, corrigir e marcar o gabarito antes de importar.

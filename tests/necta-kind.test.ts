@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { eventsHref, readFilters } from "@/features/events/lib/event-core";
+import { NECTA_SECTIONS, sectionFromParam, sectionHref } from "@/features/institutional/lib/necta-sections";
 import { NECTA_ORDER, isNectaKindName, nectaKindOf } from "@robostage/stageui/platform/necta";
 
 describe("NECTA: tipo de uma publicação", () => {
@@ -25,5 +27,18 @@ describe("NECTA: tipo de uma publicação", () => {
     expect(isNectaKindName("Eventos", "evento")).toBe(true);
     expect(isNectaKindName("Desenvolvimento", "atualizacao")).toBe(false);
     expect(NECTA_ORDER).toHaveLength(5);
+  });
+});
+
+describe("seções da página do NECTA", () => {
+  it("cada seção volta para o próprio tipo e categorias antigas caem na seção certa", () => {
+    for (const k of NECTA_ORDER) expect(sectionFromParam(NECTA_SECTIONS[k].slug)).toBe(k);
+    expect(sectionFromParam("infraestrutura")).toBe("atualizacao");
+    expect(sectionFromParam("")).toBeNull();
+    expect(sectionHref("evento")).toBe(eventsHref());
+  });
+  it("filtros do calendário continuam na URL da página", () => {
+    const f = readFilters(new URLSearchParams("liga=OBR&ver=lista"));
+    expect(eventsHref(f)).toBe("/news?categoria=eventos&liga=OBR&ver=lista#lista");
   });
 });

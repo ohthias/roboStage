@@ -434,7 +434,7 @@ export type MethodologyStage = {
 const TOOLS = {
   docs: { name: "Documentos oficiais", href: "/fll/docs" },
   recall: { name: "Recall", href: "/fll/recall" },
-  news: { name: "Notícias", href: "/news" },
+  news: { name: "NECTA: notícias e eventos", href: "/news" },
   quickbrick: { name: "QuickBrick Studio", href: "/fll/quickbrick" },
   swot: { name: "Matriz SWOT", href: "/fll/quickbrick/matriz-swot" },
   risk: { name: "Matriz de risco", href: "/fll/quickbrick/matriz-de-risco" },

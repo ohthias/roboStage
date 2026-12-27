@@ -239,7 +239,7 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 
 ## Eventos
 
-`features/events/`, página `/eventos`. O NECTA (tabela `news`) é a única fonte; não há cadastro de evento aqui.
+`features/events/`, seção Eventos da página do NECTA (`/news?categoria=eventos`; `/eventos` redireciona). As seções saem do tipo da publicação (`features/institutional/lib/necta-sections.ts`), não da categoria digitada no editor. O NECTA (tabela `news`) é a única fonte; não há cadastro de evento aqui.
 
 - `lib/event-core.ts`: regras puras (datas em Brasília, filtros, `.ics`, JSON-LD, o que conta como mudança).
 - `lib/events.server.ts`: lê as publicações do tipo Evento. O estado separa "vazio" de "NECTA fora do ar" e de "colunas ainda não criadas" (`docs/necta/`).

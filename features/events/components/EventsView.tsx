@@ -6,7 +6,7 @@ import { CalendarDays, CalendarSearch, ChevronLeft, ChevronRight, ExternalLink, 
 import { IconButton, InlineAlert, Segmented, ToolButton, ToolEmpty, ToolInput, cn } from "@robostage/stageui";
 import { ToolSelectBox, toolButton } from "@/components/kit";
 import type { EventsState } from "../lib/events.server";
-import { EVENT_FORMATS, EVENT_TYPES, FORMAT_LABEL, TYPE_LABEL, closingSoon, dateLabel, daysUntil, filterEvents, monthGrid, monthLabel, onDay, shiftMonth, upcoming, writeFilters, type EventFilters, type NectaEvent } from "../lib/event-core";
+import { EVENT_FORMATS, EVENT_TYPES, FORMAT_LABEL, TYPE_LABEL, closingSoon, dateLabel, daysUntil, filterEvents, monthGrid, monthLabel, onDay, shiftMonth, eventsHref, upcoming, type EventFilters, type NectaEvent } from "../lib/event-core";
 import AddToCalendar from "./AddToCalendar";
 import { EventFacts, EventTags } from "./EventBits";
 
@@ -30,7 +30,7 @@ export default function EventsView({ events, state, initial, today }: { events: 
   const set = (p: Partial<EventFilters>) => {
     const next = { ...f, ...p };
     setF(next);
-    window.history.replaceState(null, "", `/eventos${writeFilters(next)}`);
+    window.history.replaceState(null, "", eventsHref(next));
   };
   const found = useMemo(() => filterEvents(events, f), [events, f]);
   const next = useMemo(() => upcoming(found, today), [found, today]);
@@ -58,16 +58,7 @@ export default function EventsView({ events, state, initial, today }: { events: 
     );
   if (!events.length)
     return (
-      <ToolEmpty
-        icon={<CalendarSearch />}
-        title="Ainda não há eventos com data publicada"
-        description="Assim que uma etapa ou inscrição for publicada no NECTA, ela aparece aqui."
-        action={
-          <Link href="/news" className={toolButton()}>
-            Ver notícias
-          </Link>
-        }
-      />
+      <InlineAlert title="O calendário ainda está vazio">Quando uma publicação de evento tiver data, ela aparece aqui em Mês e Lista.</InlineAlert>
     );
 
   const list = (

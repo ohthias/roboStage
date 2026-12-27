@@ -94,6 +94,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
   );
 
+  // O calendário tem endereço próprio para os buscadores, dentro de /news.
+  staticEntries.push(toEntry("/news?categoria=eventos", { changeFrequency: "daily" }));
+
   // Mesmo slug não pode aparecer duas vezes.
   const seen = new Set<string>();
   const newsEntries = news

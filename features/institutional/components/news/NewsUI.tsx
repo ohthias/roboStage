@@ -2,6 +2,7 @@ import { CalendarDays, type LucideIcon } from "lucide-react";
 
 import { NECTA, NewsCard as StageNewsCard, nectaKindOf } from "@robostage/stageui";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
+import { dateLabel, type NectaEvent } from "@/features/events/lib/event-core";
 import { formatNewsDate, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 
 /* ------------------------------------------------------------ categorias */
@@ -19,15 +20,6 @@ export function categoryStyle(category?: string, tags?: string[]): { icon: Lucid
   // atualização usam o secundário e o primário.
   const tone = (TONES as readonly string[]).includes(k.tone) ? (k.tone as Tone) : k.tone === "success" ? "secondary" : "primary";
   return { icon: k.icon, tone };
-}
-
-export function categorySlug(category: string) {
-  return category
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 /* ----------------------------------------------------------------- capa */
@@ -96,23 +88,28 @@ export function NewsMeta({ news, className = "" }: { news: NewsSummary; classNam
 /** NewsCard da Stage UI alimentado por uma `NewsSummary`. */
 export function NewsCard({
   news,
+  event,
   layout = "vertical",
   className,
 }: {
   news: NewsSummary;
+  /** Datas do evento, quando a publicação está no calendário. */
+  event?: Pick<NectaEvent, "start" | "end">;
   layout?: "featured" | "vertical" | "horizontal";
   className?: string;
 }) {
+  const kind = nectaKindOf(news.category, news.tags);
   return (
     <StageNewsCard
       layout={layout}
       title={news.title}
       excerpt={layout === "horizontal" ? undefined : news.description}
       image={news.cover}
-      kind={nectaKindOf(news.category, news.tags)}
+      kind={kind}
       tag={news.category}
-      date={news.date ? formatNewsDate(news.date) : "Sem data"}
-      dateTime={news.date}
+      // O canhoto do ingresso é o dia do evento. A data da publicação ali seria lida como a do evento.
+      date={event ? dateLabel(event) : news.date ? `${kind === "evento" ? "Publicado em " : ""}${formatNewsDate(news.date)}` : "Sem data"}
+      dateTime={event ? event.start : kind === "evento" ? undefined : news.date}
       href={newsHref(news.slug)}
       className={className}
     />

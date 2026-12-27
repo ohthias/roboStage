@@ -46,7 +46,6 @@ export const SITE_PAGES = [
   "/faz-parte/sobre",
   "/frc",
   "/every-stage-matters",
-  "/eventos",
   "/help",
   "/labtest",
   "/legal",

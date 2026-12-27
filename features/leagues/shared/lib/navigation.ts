@@ -62,7 +62,7 @@ export const NAVIGATION = {
           { nome: "Guia de Missões", path: "docs/missions-guide", icon: BookCopy, description: "Guia de missões da FLL Challenge", new: false },
           { nome: "Iniciantes da Challenge", path: "begins", icon: School, description: "FLL para equipes iniciantes" },
           { nome: "Iniciantes da Explore", path: "explore", icon: Telescope, description: "FLL Explore para equipes iniciantes" },
-          { nome: "Calendário de eventos", path: "/eventos?liga=FLL", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FLL" },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FLL#lista", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FLL" },
         ],
       },
     ] satisfies NavMenuGroup[],
@@ -99,7 +99,7 @@ export const NAVIGATION = {
         items: [
           { nome: "Arena BIOBUZZ", path: "arena", icon: Flower2, description: "Elementos da arena desta temporada e como pontuar em cada um",},
           { nome: "Documentações", path: "docs", icon: BookCopy, description: "Consulte manuais, regras, especificações da arena e atualizações oficiais da temporada." },
-          { nome: "Calendário de eventos", path: "/eventos?liga=FTC", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FTC." },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FTC#lista", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FTC." },
           { nome: "Award Explorer", path: "awards", icon: Trophy, description: "Conheça os prêmios, compreenda seus critérios e descubra como destacar o trabalho da sua equipe.", new: false },
           { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Crie fichas, relatórios e documentos personalizados para sua equipe em poucos cliques.", new: false },
         ],
@@ -218,7 +218,7 @@ export const NAVIGATION = {
         },
         {
           nome: "Calendário de eventos",
-          path: "/eventos?liga=OBR",
+          path: "/news?categoria=eventos&liga=OBR#lista",
           icon: CalendarDays,
           description: "Etapas, festivais e prazos de inscrição da OBR.",
         },
@@ -234,7 +234,7 @@ export const NAVIGATION_MAIN_LINKS = [
   { href: "/faz-parte", label: "Faz Parte", new: true },
   { href: "/roboticar", label: "Roboticar", new: false },
   { href: "/torque", label: "Torque", icon: Hexagon, new: true },
-  { href: "/news", label: "Notícias", icon: NotepadText, new: false, update: false },
+  { href: "/news", label: "NECTA", icon: NotepadText, new: false, update: false },
   { href: "/help", label: "Ajuda", icon: MessageSquare, new: false },
 ];
 
@@ -244,7 +244,6 @@ export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
     label: "Plataforma",
     icon: LayoutGrid,
     items: [
-      { nome: "Calendário de eventos", href: "/eventos", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição das ligas", new: true },
       { nome: "Anatix", href: "/anatix", icon: ChartLine, description: "Análise e visualização de dados em tempo real" },
       { nome: "LabTest", href: "/labtest", icon: MonitorDot, description: "Transforme seus testes em resultados concretos com gráficos e análises" },
       { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },

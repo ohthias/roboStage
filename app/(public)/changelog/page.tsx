@@ -326,7 +326,7 @@ export default async function ChangelogPage() {
           title="Quer saber o que vem na próxima versão?"
           text="As notícias contam o que está em desenvolvimento, e as releases no GitHub trazem cada mudança em detalhe."
           actions={[
-            { label: "Ver notícias", href: "/news", variant: "accent" },
+            { label: "Ver o NECTA", href: "/news", variant: "accent" },
             { label: "Releases no GitHub", href: RELEASES_URL, variant: "ghost" },
             { label: "Sugerir uma melhoria", href: "https://github.com/ohthias/roboStage/issues/new/choose", variant: "ghost" },
           ]}

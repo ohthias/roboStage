@@ -38,7 +38,6 @@ export async function POST(req: Request) {
   // Páginas que listam notícias
   revalidatePath("/");
   revalidatePath("/news");
-  revalidatePath("/eventos");
   revalidatePath("/[competicao]", "page");
   revalidatePath("/sitemap.xml");
   // Todas as páginas de notícia (barato e não depende de como o slug foi escrito)…

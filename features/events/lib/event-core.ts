@@ -159,6 +159,9 @@ export function writeFilters(f: EventFilters): string {
   return s ? `?${s}` : "";
 }
 
+/** O calendário é a seção Eventos da página do NECTA. */
+export const eventsHref = (f?: EventFilters) => `/news?categoria=eventos${f ? writeFilters(f).replace("?", "&") : ""}#lista`;
+
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function filterEvents(events: readonly NectaEvent[], f: EventFilters): NectaEvent[] {
   const words = plain(f.q).split(/\s+/).filter(Boolean);

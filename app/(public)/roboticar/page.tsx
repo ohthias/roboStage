@@ -432,7 +432,7 @@ export default function RoboticarPage() {
           actions={[
             { label: "Começar na FLL", href: "/fll", variant: "primary" },
             { label: "Começar na OBR", href: "/obr", variant: "accent" },
-            { label: "Notícias", href: "/news", variant: "ghost" },
+            { label: "NECTA", href: "/news", variant: "ghost" },
           ]}
         />
       </main>

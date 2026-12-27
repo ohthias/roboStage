@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
       { source: "/obr/anatix", destination: "/anatix", permanent: true },
       { source: "/universe", destination: "/showlive", permanent: true },
       { source: "/universe/:path*", destination: "/showlive", permanent: true },
+      // O calendário virou a seção Eventos do NECTA. Os filtros da URL passam junto.
+      { source: "/eventos", destination: "/news?categoria=eventos#lista", permanent: true },
+      { source: "/eventos/ics/:slug", destination: "/news/:slug/ics", permanent: true },
+      { source: "/necta", destination: "/news", permanent: false },
       // Every Emotions Together virou Faz Parte.
       { source: "/every-emotions-together", destination: "/faz-parte", permanent: true },
       { source: "/every-emotions-together/:path*", destination: "/faz-parte/:path*", permanent: true },

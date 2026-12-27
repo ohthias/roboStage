@@ -17,7 +17,7 @@ import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { contactShadow, studioEnvironment, studioRenderer } from "@/features/quickbrick/shared/lib/stage3d/studio";
 import { fitModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { meshVersion, onMeshes } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
-import type { PiecePart } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { screenArea, screenHeight, type PiecePart } from "@/features/quickbrick/shared/lib/stage-core/pieces";
 import { partMeshes } from "@/features/quickbrick/shared/lib/stage3d/pieces3d";
 import { buildObject, buildParticipant, keep, mat, mesh, MM, poseRig, releaseShared, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
@@ -148,6 +148,9 @@ export class StageEngine {
   private around = new THREE.Group();
   private dims = new THREE.Group();
   private showAround = false;
+  private screenOn = false;
+  // a luz do telão não depende da luz do palco
+  private screenMat = Object.assign(new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), { userData: { shared: true } });
   private showDims = true;
   private explode = 0;
   private specOpts: { hiddenObjects?: Set<string> } = {};
@@ -568,8 +571,12 @@ export class StageEngine {
       this.around.add(g);
       return g;
     };
-    const screen = Math.min(W * 0.55, 3000);
-    put("screen", W / 2, -450, screen, 60, Math.max(1500, screen * 0.8), "#eeeae1");
+    // quem pôs a própria tela no palco não precisa da do desenho
+    if (!this.spec.objects.some((o) => o.kind === "screen" && o.visible)) {
+      const screen = Math.min(Math.max(W * 0.6, 1900), 3200);
+      const high = screenHeight(screen);
+      put("screen", W / 2, -450, screen, 60, high, "#eeeae1").add(this.screenPlane(screen, 60, high));
+    }
     for (const k of [-1, 1]) put("speaker", W / 2 + k * (W / 2 + 350), -150, 380, 380, 1650, "#232427", -k * 25);
     put("furniture", W + 650, D * 0.55, 800, 450, 720, "#dcbd90", 90);
     const note = new THREE.Group();
@@ -592,6 +599,40 @@ export class StageEngine {
       stool.position.copy(toV(W / 2 + k * 620, D + 900, -2));
       stool.rotation.y = k * 0.5;
       this.around.add(stool);
+    }
+    this.dirty = true;
+  }
+
+  /** a imagem do telão, por cima da tela de uma peça de w × d × h (mm) */
+  private screenPlane(w: number, d: number, h: number) {
+    const a = screenArea(w, d, h);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(a.w * MM, a.h * MM), this.screenMat);
+    m.position.set(0, a.z * MM, a.y * MM);
+    m.name = "telao";
+    m.visible = this.screenOn;
+    m.raycast = () => {};
+    return m;
+  }
+
+  /** um quadro novo no telão; `null` ou apagado deixa a tela branca */
+  setScreen(canvas: HTMLCanvasElement | null, on: boolean) {
+    if (!this.ok) return;
+    if (canvas && this.screenMat.map?.image !== canvas) {
+      this.screenMat.map?.dispose();
+      const t = new THREE.CanvasTexture(canvas);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.generateMipmaps = false;
+      t.minFilter = THREE.LinearFilter;
+      this.screenMat.map = t;
+      this.screenMat.needsUpdate = true;
+    }
+    if (this.screenMat.map) this.screenMat.map.needsUpdate = true;
+    const show = on && !!canvas;
+    if (show !== this.screenOn) {
+      this.screenOn = show;
+      this.scene.traverse((o) => {
+        if (o.name === "telao") o.visible = show;
+      });
     }
     this.dirty = true;
   }
@@ -650,6 +691,8 @@ export class StageEngine {
 
   /** aplica um StageSpec (reconciliação por id) */
   setSpec(spec: StageSpec, opts: { hiddenObjects?: Set<string> } = {}) {
+    const ownScreen = (x: StageSpec | null) => !!x?.objects.some((o) => o.kind === "screen" && o.visible);
+    const swapped = ownScreen(this.spec) !== ownScreen(spec);
     const resized = !this.spec || this.spec.stage.width !== spec.stage.width || this.spec.stage.depth !== spec.stage.depth || this.spec.floor.color !== spec.floor.color || this.spec.stage.height !== spec.stage.height;
     this.spec = spec;
     this.specOpts = opts;
@@ -657,7 +700,7 @@ export class StageEngine {
     if (resized) {
       this.buildFloor();
       this.updateOrthoFrustum();
-    }
+    } else if (swapped) this.buildSurroundings();
     const layerVisible = new Map(spec.layers.map((l) => [l.id, l.visible]));
     const seen = new Set<string>();
     for (const o of spec.objects) {
@@ -694,6 +737,7 @@ export class StageEngine {
           // a peça já nasce no tamanho final: a escala do grupo só serve ao arrasto
           const built = buildObject(o, open);
           unscale(built, o.scale);
+          if (o.kind === "screen") built.add(this.screenPlane(o.w * o.scale, o.d * o.scale, o.h * o.scale));
           group.add(built);
           if (!o.kind.startsWith("zone-") && !o.plain && o.z < 5) {
             const shade = contactShadow(o.w * o.scale * MM, o.d * o.scale * MM, keep);
@@ -876,6 +920,7 @@ export class StageEngine {
           });
         } else {
           rig = buildParticipant(a);
+          if (a.piece?.kind === "screen") rig.body.add(this.screenPlane(a.w, a.d, a.h));
           group.add(rig.root);
         }
         // anel de seleção / alerta
@@ -1163,6 +1208,8 @@ export class StageEngine {
     this.scene.traverse((o) => disposeTree(o, false, true));
     releaseShared();
     this.floorTex?.dispose();
+    this.screenMat.map?.dispose();
+    this.screenMat.dispose();
     this.envTarget?.dispose();
     this.deckMat.map?.dispose();
     this.deckMat.dispose();

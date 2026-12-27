@@ -12,6 +12,8 @@
  * (modo privado restrito, testes), cai para um armazenamento em memória.
  */
 
+import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
+
 const DB_NAME = "robostage-quickbrick";
 const DB_VERSION = 1;
 export type StoreName = "stages" | "shows" | "versions" | "blobs" | "kv";
@@ -147,4 +149,12 @@ export function fmtBytes(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 ** 2).toFixed(1)} MB`;
+}
+
+/** tira a imagem do telão de dentro do arquivo importado e guarda no navegador */
+export async function storeScreenImage(spec: StageSpec): Promise<StageSpec> {
+  if (!spec.screenImage?.data) return spec;
+  const { data, ...image } = spec.screenImage;
+  await putBlob(image.blobKey, base64ToBlob(data, image.mime));
+  return { ...spec, screenImage: image };
 }

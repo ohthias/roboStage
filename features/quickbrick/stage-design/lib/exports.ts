@@ -18,6 +18,10 @@ export async function exportStageJson(spec: StageSpec, embedModels: boolean) {
     );
     out = { ...spec, assets };
   }
+  if (embedModels && spec.screenImage) {
+    const blob = await getBlob(spec.screenImage.blobKey);
+    if (blob) out = { ...out, screenImage: { ...spec.screenImage, data: await blobToBase64(blob) } };
+  }
   download(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }), `${slugify(spec.name, "palco")}.palco.json`);
 }
 

@@ -160,6 +160,16 @@ O Design de palcos e o Criador de cenas usam a mesma moldura, `features/quickbri
 - Troca de medida do palco: `refitStage()`. O que atravessa o palco cresce, o resto fica no tamanho real.
 - O entorno do 3D (tela, som, mesa, juízes) é só desenho do motor: não entra no projeto nem nas exportações.
 
+### Telão
+
+O que aparece no telão é um quadro só (`ScreenPlayer.canvas`, 1280 × 720). A prévia, a tela do 3D, a janela do projetor e o vídeo gravado leem esse mesmo quadro, então não saem de sincronia.
+
+- Dados: `ShowDoc.screen` (itens presos a uma cena, com tempo contado do início dela) e `StageSpec.screenImage` (imagem fixa do palco, usada quando nenhum item está no ar).
+- `stage-map/lib/screen.ts` decide o que está no ar em cada instante: puro, testado em `tests/stage-screen.test.ts`.
+- `stage-map/lib/screen-player.ts` desenha e mantém os vídeos no tempo do `ShowClock`. `start()` e `dispose()` podem se repetir, porque o React monta duas vezes em desenvolvimento.
+- No 3D, `StageEngine.setScreen()` pinta toda superfície chamada "telao". A tela do entorno some quando o palco tem uma "Tela de exibição" própria.
+- Os arquivos ficam no IndexedDB (`blobKey`); só vão dentro do JSON na exportação com mídia.
+
 ## Simulador do Resgate
 
 `features/leagues/obr/simulador/`, página `/obr/simulador`. Tudo roda no navegador.

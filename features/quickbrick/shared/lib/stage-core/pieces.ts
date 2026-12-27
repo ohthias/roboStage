@@ -111,6 +111,24 @@ const FINISH: Record<MaterialKind, PieceTexture> = { matte: "paint", wood: "ply"
 const SHEET = 1200;
 const SLAT = 40;
 
+function screenFrame(w: number, d: number, h: number) {
+  const deep = Math.min(d, 60);
+  return { deep, y: d / 2 - deep / 2, low: h * 0.28, e: Math.min(45, w / 24) };
+}
+
+/** onde a imagem 16:9 cai na tela de exibição, em mm, com o centro em x = 0 */
+export function screenArea(w: number, d: number, h: number) {
+  const { deep, y, low, e } = screenFrame(w, d, h);
+  const [aw, ah] = [w - e * 2, h - low - e * 2];
+  const iw = Math.min(aw, (ah * 16) / 9);
+  return { w: iw, h: (iw * 9) / 16, y: y + deep * 0.3 + 2, z: low + e + ah / 2 };
+}
+/** altura da tela em que a área útil é exatamente 16:9 */
+export const screenHeight = (w: number) => {
+  const e = Math.min(45, w / 24);
+  return (((w - e * 2) * 9) / 16 + e * 2) / 0.72;
+};
+
 export function buildPiece(o: PieceInput): Piece {
   const w = Math.max(1, o.w * o.scale);
   const d = Math.max(1, o.d * o.scale);
@@ -732,10 +750,7 @@ export function buildPiece(o: PieceInput): Piece {
 
     case "screen": {
       const n = upTo(w, 1000);
-      const deep = Math.min(d, 60);
-      const y = d / 2 - deep / 2;
-      const low = h * 0.28;
-      const e = Math.min(45, w / 24);
+      const { deep, y, low, e } = screenFrame(w, d, h);
       const tube = Math.min(34, deep * 0.6);
       box("Tela", [w - e * 2, 3, h - low - e * 2], [0, y + deep * 0.3, low + e], { ...body, texture: o.texture === "none" ? "canvas" : o.texture });
       for (const z of [low, h - e]) box("Borda preta", [w, 4, e], [0, y + deep * 0.3 + 0.6, z], BLACK);

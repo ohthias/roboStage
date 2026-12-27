@@ -82,6 +82,7 @@ export default function Stage3DView({ onEngine, bare, hideHint, initialView = "a
       spec={doc.stage.snapshot}
       actors={actors}
       studio
+      screen={st.screen}
       overlay={overlay}
       lightOverrides={state.lights}
       selection={selP ? [selP] : []}

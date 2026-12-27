@@ -23,6 +23,7 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * Design de palcos: medida oficial da Nacional. Criador de cenas: recursos da equipe com um toque.
 * Corrigido: o excesso de tempo desconta só blocos completos de 10 s.
 * **Peças que se ajustam ao tamanho** no Design de palcos e no Criador de cenas: a escada ganha degraus, a cortina ganha pregas, a parede ganha módulos. Desenho próprio para cada item, igual no 3D, na planta e na miniatura. Novos: tela de exibição e caixa de som.
+* **Telão** no Criador de cenas: imagem, vídeo, texto e contagem regressiva presos às cenas, na linha do tempo e no palco 3D. Abre numa janela para o projetor e grava telão e música num vídeo só. No Design de palcos, uma imagem fixa para o telão.
 * 3D refeito como maquete de cenógrafo: compensado laminado, tinta, lona e veludo; sobrado colonial, árvore em planos recortados, case de estrada, periacto e treliça. Robôs montados com Arduino, servos, motores e ultrassom; pessoas viram manequins articulados. Rodas novas também nos robôs montados com peças.
 * No 3D: entorno do palco como no manual, cotas na peça selecionada e "Ver as partes". Miniaturas da biblioteca mostram a peça de verdade.
 * Lista de corte (.csv e no PDF) e modelo 3D (.stl) de cada peça.

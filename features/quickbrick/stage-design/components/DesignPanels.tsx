@@ -22,6 +22,7 @@ import { Search,
   Ungroup,
   XCircle,
 } from "lucide-react";
+import { ScreenImageField } from "@/features/quickbrick/shared/components/stage/StillScreen";
 import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { ColorField, NumField, Section, TextField } from "@/features/quickbrick/shared/components/stage/fields";
@@ -193,6 +194,11 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
           {!isZone(o.kind) && o.kind !== "model" && <PieceInfo o={o} stage={spec.name} />}
           {o.scale !== 1 && <p className="text-[11px] opacity-60">Tamanho real: {Math.round(s.w)} × {Math.round(s.d)} × {Math.round(s.h)} mm</p>}
         </Section>
+        {o.kind === "screen" && (
+          <Section title="Telão">
+            <ScreenImageField value={spec.screenImage} onChange={(screenImage) => commit({ ...spec, screenImage })} />
+          </Section>
+        )}
         <Section title="Aparência">
           <div className="grid grid-cols-3 gap-1.5">
             <ColorField label="Cor" value={o.color} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { color: v })} />
@@ -416,6 +422,9 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
           Mostrar pista de seguidor de linha
         </label>
         <TextField label="Observações do palco" multiline rows={4} value={spec.notes} onFocus={checkpoint} onChange={(v) => live({ ...spec, notes: v })} />
+      </Section>
+      <Section title="Telão">
+        <ScreenImageField value={spec.screenImage} onChange={(screenImage) => commit({ ...spec, screenImage })} />
       </Section>
       <Section title="Câmeras salvas" defaultOpen={false}>
         {spec.cameras.map((c) => (

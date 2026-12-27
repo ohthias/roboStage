@@ -12,6 +12,7 @@ import {
   FolderOpen,
   History,
   Maximize2,
+  MonitorPlay,
   MousePointer2,
   Music,
   PenLine,
@@ -34,6 +35,7 @@ import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import VersionsModal from "@/features/quickbrick/shared/components/stage/VersionsModal";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
 import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import { storeScreenImage } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { designUrl, hardNavigate, listStages, loadStage, saveStage } from "@/features/quickbrick/shared/lib/stage-core/bridge";
 import { CHANGE_LABEL } from "@/features/quickbrick/shared/lib/stage-core/diff";
 import { sanitizeStageSpec, STAGE_PRESETS, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
@@ -45,9 +47,10 @@ import { legacyStageDocs, migrateAny, migrateV1 } from "@/features/quickbrick/st
 import { addToCast, defaultShow, fmtClock, newMarker, newScene, participantsFromStage, sanitizeShow, sceneStart, showDuration } from "@/features/quickbrick/stage-map/lib/model";
 import type { ShowDoc } from "@/features/quickbrick/stage-map/lib/show-types";
 import { obrRules } from "@/features/quickbrick/stage-map/lib/rules";
-import { exportPdf, exportScenePng, exportShowJson, PDF_LABEL, videoSupport, type PdfKind } from "@/features/quickbrick/stage-map/lib/exports";
+import { exportPdf, exportScenePng, exportShowJson, PDF_LABEL, screenVideoType, videoSupport, type PdfKind } from "@/features/quickbrick/stage-map/lib/exports";
 import Inspector from "@/features/quickbrick/stage-map/components/Inspector";
 import { AlertsPanel, AnalyticsPanel, AudioPanel, CuesPanel, ParticipantsPanel, RehearsalLog, ScriptEditor, TechDisplay } from "@/features/quickbrick/stage-map/components/Panels";
+import { ProjectorButton, ScreenPanel } from "@/features/quickbrick/stage-map/components/ScreenPanel";
 import Stage2D, { type ChoreoTool } from "@/features/quickbrick/stage-map/components/Stage2D";
 import Stage3DView from "@/features/quickbrick/stage-map/components/Stage3DView";
 import Storyboard, { SceneThumb } from "@/features/quickbrick/stage-map/components/Storyboard";
@@ -171,7 +174,7 @@ const CHOREO_TOOLS: { id: ChoreoTool; label: string; icon: React.ReactNode; hint
   { id: "measure", label: "Medir", icon: <Ruler />, hint: "Arraste para medir uma distância." },
 ];
 
-type PanelId = "scenes" | "cast" | "audio" | "cues" | "alerts" | "tech";
+type PanelId = "scenes" | "cast" | "screen" | "audio" | "cues" | "alerts" | "tech";
 type CenterView = "2d" | "3d" | "split";
 
 function Workstation({ notice }: { notice: string | null }) {
@@ -265,6 +268,7 @@ function Workstation({ notice }: { notice: string | null }) {
       script: d.script.filter((x) => !ids.has(x.id)),
       cues: d.cues.filter((x) => !ids.has(x.id)),
       audio: d.audio.filter((x) => !ids.has(x.id)),
+      screen: d.screen.filter((x) => !ids.has(x.id)),
       markers: d.markers.filter((x) => !ids.has(x.id)),
     });
     st.setSelection([]);
@@ -343,7 +347,7 @@ function Workstation({ notice }: { notice: string | null }) {
       const s = sanitizeStageSpec(JSON.parse(await f.text()));
       if (!s) throw new Error();
       for (const a of s.assets) if (a.data) await putBlob(a.blobKey || a.id, base64ToBlob(a.data));
-      const clean = { ...s, assets: s.assets.map(({ data: _d, ...a }) => ({ ...a, blobKey: a.blobKey || a.id })) };
+      const clean = { ...(await storeScreenImage(s)), assets: s.assets.map(({ data: _d, ...a }) => ({ ...a, blobKey: a.blobKey || a.id })) };
       await saveStage(clean);
       reviewStage(clean);
     } catch {
@@ -356,9 +360,10 @@ function Workstation({ notice }: { notice: string | null }) {
       const m = migrateAny(JSON.parse(await f.text()));
       if (!m) throw new Error();
       let d = m.doc;
-      for (const a of d.audio) if (a.data) await putBlob(a.blobKey, base64ToBlob(a.data, a.mime));
+      for (const a of [...d.audio, ...d.screen, ...(d.stage.snapshot.screenImage ? [d.stage.snapshot.screenImage] : [])]) if (a.data) await putBlob(a.blobKey, base64ToBlob(a.data, a.mime));
       for (const a of d.stage.snapshot.assets) if (a.data) await putBlob(a.blobKey || a.id, base64ToBlob(a.data));
-      d = { ...d, audio: d.audio.map(({ data: _d, ...a }) => a), stage: { ...d.stage, snapshot: { ...d.stage.snapshot, assets: d.stage.snapshot.assets.map(({ data: _d, ...a }) => a) } } };
+      const { data: _still, ...still } = d.stage.snapshot.screenImage ?? { name: "", blobKey: "", mime: "" };
+      d = { ...d, audio: d.audio.map(({ data: _d, ...a }) => a), screen: d.screen.map(({ data: _d, ...a }) => a), stage: { ...d.stage, snapshot: { ...d.stage.snapshot, ...(still.blobKey ? { screenImage: still } : {}), assets: d.stage.snapshot.assets.map(({ data: _d, ...a }) => a) } } };
       if (await loadShow(d.id)) d = { ...d, id: uid("show-"), title: `${d.title} (importada)` };
       await saveShow(d);
       hardNavigate(`?show=${encodeURIComponent(d.id)}`);
@@ -388,21 +393,22 @@ function Workstation({ notice }: { notice: string | null }) {
     return () => cancelAnimationFrame(id);
   }, [exporting, addToast]);
 
-  async function recordVideo() {
-    const type = videoSupport();
-    const e = engine.current;
-    if (!type || !e?.getCanvas()) {
+  /** grava o palco 3D ou só o telão, com a música, em tempo real */
+  async function recordVideo(what: "stage" | "screen" = "stage") {
+    const type = what === "screen" ? screenVideoType() : videoSupport();
+    const canvas = what === "screen" ? st.screen.canvas : engine.current?.getCanvas();
+    if (!type || !canvas) {
       addToast(type ? "Abra a vista 3D para gravar." : "Este navegador não permite gravar vídeo do canvas.");
       return;
     }
-    const canvas = e.getCanvas()!;
     const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks()]);
-    if (doc.audio.length) for (const t of st.audio.recordStream().getAudioTracks()) stream.addTrack(t);
+    if (doc.audio.length || doc.screen.some((c) => c.kind === "video" && c.volume > 0)) for (const t of st.audio.recordStream().getAudioTracks()) stream.addTrack(t);
     const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
     const chunks: Blob[] = [];
     rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
     rec.onstop = () => {
-      download(new Blob(chunks, { type }), `${slugify(doc.title, "apresentacao")}.${type.includes("mp4") ? "mp4" : "webm"}`);
+      download(new Blob(chunks, { type }), `${slugify(doc.title, "apresentacao")}${what === "screen" ? "-telao" : ""}.${type.includes("mp4") ? "mp4" : "webm"}`);
+      if (what === "screen" && !type.includes("mp4")) addToast("Este navegador grava em WebM. Converta para MP4 antes de levar ao evento.");
       setRecording(false);
       clock.setOnEnd(null);
     };
@@ -498,7 +504,7 @@ function Workstation({ notice }: { notice: string | null }) {
       <ToolButton variant="ghost" onClick={() => setPresenting(true)} title="Mostra só a encenação (F)">
         <Maximize2 size={14} /> Tela cheia
       </ToolButton>
-      <ToolButton variant="ghost" disabled={recording || !videoSupport()} onClick={recordVideo} title="Grava a apresentação completa em vídeo (WebM)">
+      <ToolButton variant="ghost" disabled={recording || !videoSupport()} onClick={() => recordVideo()} title="Grava a apresentação completa em vídeo (WebM)">
         <Video size={14} /> {recording ? "Gravando…" : "Gravar vídeo"}
       </ToolButton>
       {viewSwitch}
@@ -588,8 +594,8 @@ function Workstation({ notice }: { notice: string | null }) {
               </button>
             </li>
             <li>
-              <button onClick={() => exportShowJson(doc, true).then(() => addToast("Exportado com áudios e modelos embutidos."))}>
-                <FileJson size={14} /> JSON com áudio e modelos
+              <button onClick={() => exportShowJson(doc, true).then(() => addToast("Exportado com áudios, telão e modelos embutidos."))}>
+                <FileJson size={14} /> JSON com áudio, telão e modelos
               </button>
             </li>
             <li className={cn(toolMenuTitle, "text-xs")}>PDF</li>
@@ -621,8 +627,13 @@ function Workstation({ notice }: { notice: string | null }) {
             </li>
             <li className={cn(toolMenuTitle, "text-xs")}>Vídeo</li>
             <li>
-              <button disabled={!videoSupport() || recording} onClick={() => { changeMode("rehearsal"); setTimeout(recordVideo, 400); }}>
+              <button disabled={!videoSupport() || recording} onClick={() => { changeMode("rehearsal"); setTimeout(() => recordVideo(), 400); }}>
                 <Video size={14} /> Gravação da simulação {videoSupport() ? "(WebM)" : "(não suportado aqui)"}
+              </button>
+            </li>
+            <li>
+              <button disabled={!videoSupport() || recording || !doc.screen.length} onClick={() => recordVideo("screen")}>
+                <MonitorPlay size={14} /> Telão com a música
               </button>
             </li>
           </ul>
@@ -635,6 +646,7 @@ function Workstation({ notice }: { notice: string | null }) {
         rail={[
           { id: "scenes", label: "Cenas", icon: <Clapperboard />, panel: () => <Storyboard compact /> },
           { id: "cast", label: "Elenco", icon: <Users />, panel: () => <ParticipantsPanel /> },
+          { id: "screen", label: "Telão", icon: <MonitorPlay />, panel: () => <ScreenPanel recording={recording} onRecord={() => recordVideo("screen")} /> },
           { id: "audio", label: "Música", icon: <Music />, panel: () => <AudioPanel /> },
           { id: "cues", label: "Deixas", icon: <BellRing />, panel: () => <CuesPanel /> },
           { id: "alerts", label: "Conferir", icon: <ShieldCheck />, count: seriousAlerts || undefined, panel: () => <AlertsPanel /> },
@@ -747,6 +759,7 @@ function PresenterBar({ onExit }: { onExit: () => void }) {
         {fmtClock(t)} / {fmtClock(showDuration(doc))}
       </span>
       <span className="flex-1 truncate opacity-70">{doc.title}</span>
+      <ProjectorButton onDark />
       <ToolButton variant="ghost" className="text-white" onClick={onExit}>
         Sair (Esc)
       </ToolButton>

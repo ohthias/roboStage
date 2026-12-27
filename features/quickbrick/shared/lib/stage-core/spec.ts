@@ -233,6 +233,11 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
   if (!layers.length) layers.push(...base.layers);
   const layerIds = new Set(layers.map((l) => l.id));
   const layerOf = (v: unknown) => (typeof v === "string" && layerIds.has(v) ? v : layers[0].id);
+  const si = obj(r.screenImage);
+  const screenImage =
+    typeof si.blobKey === "string" && /^image\/(png|jpeg|webp|gif)$/.test(String(si.mime))
+      ? { name: str(si.name, "Imagem", 120), blobKey: si.blobKey.slice(0, 120), mime: String(si.mime), ...(typeof si.data === "string" ? { data: si.data } : {}) }
+      : null;
   const assets: StageAsset[] = arr(r.assets).map((v) => {
     const a = obj(v);
     return {
@@ -372,6 +377,7 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
     lights: Array.isArray(r.lights) ? lights : base.lights,
     startPositions,
     cameras: cameras.length ? cameras : defaultCameras(width, depth),
+    ...(screenImage ? { screenImage } : {}),
     assets,
     notes: str(r.notes, "", 5000),
   };

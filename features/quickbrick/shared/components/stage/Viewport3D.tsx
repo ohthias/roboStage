@@ -8,6 +8,7 @@ import { svgToCanvas } from "@/features/quickbrick/shared/lib/stage-core/raster"
 import type { CameraPreset, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { base64ToBlob, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { StageEngine, type Deck, type DynamicActor, type EngineCallbacks, type Floorplan, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import type { ScreenSource } from "@/features/quickbrick/shared/lib/stage3d/screen";
 import { parseModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { ToolSelectBox, toolGroup } from "@/components/kit";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -44,6 +45,8 @@ interface Props {
   floorplan?: Floorplan;
   /** esconde a barra de ferramentas (modo apresentação) */
   bare?: boolean;
+  /** o que passa no telão */
+  screen?: ScreenSource;
   /** mostra o entorno do evento e as opções de peça (editores de palco e de cenas) */
   studio?: boolean;
   /** Esconde a dica de uso do rodapé (a barra do editor fica ali). */
@@ -199,6 +202,13 @@ export default function Viewport3D(props: Props) {
   useEffect(() => {
     engineRef.current?.setSurroundings(!!studio && around);
   }, [studio, around]);
+  const { screen } = props;
+  useEffect(() => {
+    if (!screen) return;
+    const push = () => engineRef.current?.setScreen(screen.canvas, screen.active());
+    push();
+    return screen.subscribe(push);
+  }, [screen]);
   useEffect(() => {
     engineRef.current?.setExplode(open ? 1 : 0);
   }, [open]);

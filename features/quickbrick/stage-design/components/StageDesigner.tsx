@@ -40,6 +40,8 @@ import { useToast } from "@/components/providers/ToastContext";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/lib/localLibrary";
 import { defaultProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
+import { useStillScreen } from "@/features/quickbrick/shared/components/stage/StillScreen";
+import { storeScreenImage } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import PathEditor, { type Mode, type Selection } from "@/features/quickbrick/arena-builder/components/PathEditor";
 import Viewport3D from "@/features/quickbrick/shared/components/stage/Viewport3D";
@@ -110,6 +112,7 @@ export default function StageDesigner() {
 
 function Designer({ initial }: { initial: StageSpec }) {
   const { value: spec, ref: specRef, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<StageSpec>(initial);
+  const still = useStillScreen(spec.screenImage);
   const { addToast } = useToast();
   const mobile = useIsMobile();
   const [tab, setTab] = useState<"stage" | "track">("stage");
@@ -331,8 +334,9 @@ function Designer({ initial }: { initial: StageSpec }) {
       // modelos embutidos voltam para o IndexedDB
       for (const a of s.assets) if (a.data) await putBlob(a.blobKey || a.id, base64ToBlob(a.data));
       const assets = s.assets.map(({ data: _d, ...a }) => ({ ...a, blobKey: a.blobKey || a.id }));
+      const clean = await storeScreenImage(s);
       const exists = await loadStage(s.id);
-      const next = exists ? { ...s, assets, id: uid("stage-"), name: `${s.name} (importado)` } : { ...s, assets };
+      const next = exists ? { ...clean, assets, id: uid("stage-"), name: `${s.name} (importado)` } : { ...clean, assets };
       await saveStage(next);
       hardNavigate(`?stage=${encodeURIComponent(next.id)}`);
     } catch {
@@ -489,8 +493,8 @@ function Designer({ initial }: { initial: StageSpec }) {
               </button>
             </li>
             <li>
-              <button onClick={() => exportStageJson(spec, true)} disabled={!spec.assets.length}>
-                <FileJson size={14} /> Projeto com modelos embutidos
+              <button onClick={() => exportStageJson(spec, true)} disabled={!spec.assets.length && !spec.screenImage}>
+                <FileJson size={14} /> Projeto com modelos e imagem do telão
               </button>
             </li>
             <li>
@@ -734,6 +738,7 @@ function Designer({ initial }: { initial: StageSpec }) {
                     gizmo={gizmo}
                     lightHelpers
                     studio
+                    screen={still}
                     onPick={(id, kind, add) => {
                       if (!id || !kind) return setSelection([]);
                       const k: Sel["kind"] = kind === "light" ? "light" : kind === "participant" ? "start" : "object";

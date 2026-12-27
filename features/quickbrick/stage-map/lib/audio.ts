@@ -133,6 +133,13 @@ export class AudioEngine {
     return this.recordDest.stream;
   }
 
+  /** som de um vídeo do telão: passa pela mesma mesa, então entra na gravação */
+  connectMedia(el: HTMLMediaElement) {
+    const ctx = this.ensureCtx();
+    ctx.createMediaElementSource(el).connect(this.master!);
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  }
+
   buffer(clip: AudioClip): Promise<AudioBuffer | null> {
     let p = this.buffers.get(clip.blobKey);
     if (!p) {

@@ -200,6 +200,14 @@ export interface StageAsset {
   data?: string;
 }
 
+/** imagem que fica no telão quando a cena não manda outra coisa */
+export interface ScreenImage {
+  name: string;
+  blobKey: string;
+  mime: string;
+  data?: string;
+}
+
 export interface StageSpec {
   format: typeof STAGE_FORMAT;
   version: typeof STAGE_SPEC_VERSION;
@@ -224,6 +232,7 @@ export interface StageSpec {
   startPositions: StartPosition[];
   cameras: CameraPreset[];
   assets: StageAsset[];
+  screenImage?: ScreenImage | null;
   notes: string;
 }
 

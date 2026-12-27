@@ -32,7 +32,9 @@ import {
   type RobotModel,
   type Scene,
   type SceneStatus,
-  type ScriptItem,
+  type ScreenClip,
+  ScreenKind,
+  ScriptItem,
   type ScriptKind,
   type SegmentCurve,
   type ShowDoc,
@@ -440,6 +442,7 @@ export function defaultShow(stage?: StageSpec): ShowDoc {
     acts: [],
     scenes: [newScene(1)],
     audio: [],
+    screen: [],
     markers: [],
     script: [],
     cues: [],
@@ -571,6 +574,31 @@ function sanitizeCurve(v: unknown): SegmentCurve {
   if (c.kind === "free") return { kind: "free", points: arr(c.points).map(vec).slice(0, 2000), ...(c.onTrack ? { onTrack: true } : {}) };
   return { kind: "line" };
 }
+
+const SCREEN_KINDS: ScreenKind[] = ["image", "video", "text", "countdown"];
+export const SCREEN_IMAGE = /^image\/(png|jpeg|webp|gif)$/;
+export const SCREEN_VIDEO = /^video\/(mp4|webm|ogg|quicktime)$/;
+export const SCREEN_LABEL: Record<ScreenKind, string> = { image: "Imagem", video: "Vídeo", text: "Texto", countdown: "Contagem regressiva" };
+export const newScreenClip = (sceneId: string, kind: ScreenKind, q: Partial<ScreenClip> = {}): ScreenClip => ({
+  id: uid("tl-"),
+  sceneId,
+  kind,
+  name: SCREEN_LABEL[kind],
+  t: 0,
+  duration: 5,
+  blobKey: "",
+  mime: "",
+  fileDuration: 0,
+  offset: 0,
+  loop: false,
+  volume: 1,
+  fit: "contain",
+  text: "",
+  color: "#ffffff",
+  background: "#000000",
+  fade: 0.4,
+  ...q,
+});
 
 /** valida um ShowDoc v2 (para migrar do v1 use `migrateAny`) */
 export function sanitizeShow(raw: unknown): ShowDoc | null {
@@ -717,6 +745,37 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
     };
   });
 
+  const screen: ScreenClip[] = arr(r.screen)
+    .map((v): ScreenClip | null => {
+      const c = obj(v);
+      if (typeof c.sceneId !== "string" || !sids.has(c.sceneId)) return null;
+      const kind = oneOf(c.kind, SCREEN_KINDS, "text");
+      const mime = str(c.mime, "", 60);
+      // arquivo de outra pessoa: só imagem e vídeo de verdade viram mídia (nada de SVG com script)
+      if ((kind === "image" && !SCREEN_IMAGE.test(mime)) || (kind === "video" && !SCREEN_VIDEO.test(mime))) return null;
+      const fileDuration = num(c.fileDuration, 0, 0, 36000);
+      return {
+        ...newScreenClip(c.sceneId, kind),
+        id: id(c.id, "tl-"),
+        name: str(c.name, SCREEN_LABEL[kind], 120),
+        t: num(c.t, 0, 0, 36000),
+        duration: num(c.duration, 5, 0.1, 36000),
+        blobKey: str(c.blobKey, "", 120),
+        mime,
+        fileDuration,
+        offset: num(c.offset, 0, 0, 36000),
+        loop: bool(c.loop, false),
+        volume: num(c.volume, 1, 0, 1),
+        fit: c.fit === "cover" ? "cover" : "contain",
+        text: str(c.text, "", 1000),
+        color: color(c.color, "#ffffff"),
+        background: color(c.background, "#000000"),
+        fade: num(c.fade, 0, 0, 30),
+        ...(typeof c.data === "string" ? { data: c.data } : {}),
+      };
+    })
+    .filter((x): x is ScreenClip => !!x);
+
   const script: ScriptItem[] = arr(r.script)
     .map((v): ScriptItem | null => {
       const s = obj(v);
@@ -816,6 +875,7 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
     }),
     scenes: scenes.length ? scenes : d.scenes,
     audio,
+    screen,
     markers: arr(r.markers).map((v) => {
       const m = obj(v);
       return { id: id(m.id, "m-"), t: num(m.t, 0, 0), label: str(m.label, "", 80), kind: oneOf(m.kind, ["beat", "marker", "section"] as const, "marker") };

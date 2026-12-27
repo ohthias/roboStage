@@ -66,7 +66,7 @@ export function TeamHeader({
             title="Ver todas as suas equipes"
           >
             <ArrowLeftRight size={14} />
-            <span className="hidden sm:inline">Trocar de equipe</span>
+            <span className="max-sm:sr-only">Trocar de equipe</span>
           </Link>
 
           {/* Cargo: abre o que ele permite */}

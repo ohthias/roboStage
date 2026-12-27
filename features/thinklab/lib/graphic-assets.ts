@@ -102,7 +102,7 @@ export const GRAPHIC_ASSETS: GraphicAsset[] = [
         roughness: 1,
         opacity: 1,
         roundness: true,
-        text: 'https://excaliflow.app',
+        text: 'https://robostage.com.br',
         fontSize: 12,
         fontFamily: 'Plus Jakarta Sans',
         textAlign: 'center',

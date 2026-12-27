@@ -93,7 +93,7 @@ export const DIAGRAM_META: Record<
     label: "SWOT de Missões",
     short: "SWOT missões",
     description: "As missões da temporada distribuídas nos quadrantes SWOT.",
-    color: "#3b82b6",
+    color: "#2c6e9e",
     needsSeason: true,
   },
   "tabela-missoes": {
@@ -107,7 +107,7 @@ export const DIAGRAM_META: Record<
     label: "Mapa de Calor",
     short: "Calor",
     description: "Onde o robô passa e pontua com mais frequência na mesa.",
-    color: "#d94a2f",
+    color: "#c43c22",
     needsSeason: false,
   },
   "arena-resgate": {

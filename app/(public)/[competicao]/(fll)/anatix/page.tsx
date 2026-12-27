@@ -265,8 +265,8 @@ export default async function FllAnatixPage({
           </Reveal>
           <ol className="mt-12 grid gap-5 md:grid-cols-3 [&>*]:min-w-0">
             {steps.map(({ number, icon: Icon, title, description }, i) => (
-              <Reveal key={number} delay={i * 80} className="h-full">
-                <li className="h-full border-t-2 border-base-content pt-5">
+              <li key={number} className="h-full">
+                <Reveal delay={i * 80} className="h-full border-t-2 border-base-content pt-5">
                   <div className="flex items-center justify-between">
                     <span className="stage-display text-5xl text-primary">{number}</span>
                     <span className="grid size-10 place-items-center rounded-tl-lg rounded-br-lg bg-base-content text-base-100">
@@ -275,8 +275,8 @@ export default async function FllAnatixPage({
                   </div>
                   <h3 className="mt-4 text-lg font-black tracking-tight">{title}</h3>
                   <p className="mt-2 text-sm leading-6 text-base-content/60">{description}</p>
-                </li>
-              </Reveal>
+                </Reveal>
+              </li>
             ))}
           </ol>
 

@@ -29,6 +29,12 @@ export const GENERAL_PER_MINUTE = {
    */
   classroom: 1200,
   read: 900,
+  /**
+   * Páginas que o Next busca sozinho para os links da tela (uns 20 por página
+   * do painel). Junto com `read`, uma turma no mesmo endereço, ou alguém rápido
+   * no painel, recebia "muitas ações" no lugar da página.
+   */
+  background: 6000,
 } as const;
 
 const CLASSROOM = ["/prova", "/torque", "/api/torque"];
@@ -39,11 +45,15 @@ const under = (path: string, list: readonly string[]) => list.some((p) => path =
 export type Rule = { key: string; limit: number; shared: boolean };
 
 /** Qual limite vale para a requisição. `null` = nenhum. Sem rede, para testar. */
-export function ruleFor(req: { method: string; pathname: string }, who: { userId: string | null; visitor: string }): Rule | null {
+export function ruleFor(req: { method: string; pathname: string; fetchDest?: string | null }, who: { userId: string | null; visitor: string }): Rule | null {
   if (under(req.pathname, MACHINES) || req.method === "OPTIONS") return null;
   const id = who.userId ? `u:${sha256(who.userId)}` : `v:${who.visitor}`;
   // Leitura é contada em cada instância: uma gravação no banco por página aberta custaria mais do que protege.
-  if (req.method === "GET" || req.method === "HEAD") return { key: `all:r:${id}`, limit: GENERAL_PER_MINUTE.read, shared: false };
+  if (req.method === "GET" || req.method === "HEAD") {
+    // "empty" = pedido feito por script. Sem o cabeçalho (robô, navegador antigo) vale o limite menor.
+    if (req.fetchDest === "empty" && !under(req.pathname, ["/api"])) return { key: `all:b:${id}`, limit: GENERAL_PER_MINUTE.background, shared: false };
+    return { key: `all:r:${id}`, limit: GENERAL_PER_MINUTE.read, shared: false };
+  }
   if (who.userId) return { key: `all:w:${id}`, limit: GENERAL_PER_MINUTE.account, shared: true };
   const room = under(req.pathname, CLASSROOM);
   return { key: `all:${room ? "c" : "w"}:${id}`, limit: room ? GENERAL_PER_MINUTE.classroom : GENERAL_PER_MINUTE.visitor, shared: true };
@@ -52,7 +62,7 @@ export function ruleFor(req: { method: string; pathname: string }, who: { userId
 /** Resposta 429 quando passou do limite; `null` para seguir. */
 export async function limitRequest(req: Request & { nextUrl?: { pathname: string } }, userId: string | null): Promise<Response | null> {
   const pathname = req.nextUrl?.pathname ?? new URL(req.url).pathname;
-  const rule = ruleFor({ method: req.method, pathname }, { userId, visitor: visitorKey(req) });
+  const rule = ruleFor({ method: req.method, pathname, fetchDest: req.headers.get("sec-fetch-dest") }, { userId, visitor: visitorKey(req) });
   if (!rule) return null;
   const r = await hit(rule.key, rule.limit, 60, Date.now(), rule.shared);
   if (r.ok) return null;

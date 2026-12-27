@@ -138,7 +138,7 @@ export function QuickCreateMenu({ persona = null }: { persona?: PersonaType | nu
         className={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
       >
         {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-        <span className="hidden md:inline">Criar</span>
+        <span className="max-md:sr-only">Criar</span>
       </div>
       <ul
         tabIndex={0}

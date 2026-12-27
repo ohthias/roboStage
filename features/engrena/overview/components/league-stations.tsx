@@ -158,9 +158,9 @@ function StationPanel({ station }: { station: Station }) {
       <div className={`stage-noise relative flex flex-col gap-4 overflow-hidden p-5 ${band}`}>
         <Icon aria-hidden="true" className="pointer-events-none absolute -bottom-6 -right-6 size-36 opacity-15" strokeWidth={1.5} />
         <div>
-          <p className="stage-kicker opacity-75">/ {station.edition}</p>
+          <p className="stage-kicker">/ {station.edition}</p>
           <p className="mt-1 text-5xl font-black italic leading-none tracking-tight">{station.mark}</p>
-          <p className="mt-2 text-sm font-medium opacity-85">{station.name}</p>
+          <p className="mt-2 text-sm font-medium">{station.name}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <span className="stage-tape stage-label px-2 py-1 text-[oklch(24%_0.02_60)]">{RELATION_LABEL[station.relation]}</span>
@@ -171,11 +171,11 @@ function StationPanel({ station }: { station: Station }) {
           {stats.map((s) => (
             <div key={s.label}>
               <dd className="text-xl font-black leading-none">{s.value}</dd>
-              <dt className="mt-1 text-[10px] leading-tight opacity-75">{s.label}</dt>
+              <dt className="mt-1 text-[10px] leading-tight">{s.label}</dt>
             </div>
           ))}
         </dl>
-        <p className="text-xs opacity-80">
+        <p className="text-xs">
           {station.stats.lastRunAt ? `Última execução ${relativeDay(station.stats.lastRunAt)}.` : "Nenhuma execução competitiva ainda."}
           {station.stats.latestNotebookHref && (
             <>

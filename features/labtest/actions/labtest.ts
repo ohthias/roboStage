@@ -33,7 +33,7 @@ export async function createTestExecution(input: {
 
 
 export async function getLabTestViewData(testId: string) {
-  return loadLabTestViewData(await resolveToolScope("labtest"), testId);
+  return runAction(async () => loadLabTestViewData(await resolveToolScope("labtest"), testId));
 }
 
 // ---------------------------------------------------------------------------

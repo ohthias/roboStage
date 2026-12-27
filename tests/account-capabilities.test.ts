@@ -161,7 +161,7 @@ describe("no servidor", () => {
     await call(updatePersonaType("professor"));
     expect(await kinds()).toEqual(["document"]);
     expect(await pins()).toBe(0);
-    await expect(getLabTestViewData(t.id)).rejects.toThrow(/LabTest/);
+    await expect(call(getLabTestViewData(t.id))).rejects.toThrow(/LabTest/);
     // não dá para inserir, mas o gráfico que já está numa página continua visível
     expect(await listEmbeddableLabTests()).toEqual([]);
     expect((await getEmbedLabTest(t.id)).test).toMatchObject({ name: "Teste de curva" });

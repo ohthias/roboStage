@@ -28,6 +28,7 @@ import {
   optionalDate,
   requireUuid,
   requireUuidList,
+  isUuid,
 } from "@/features/stagebook/lib/validation";
 import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import {
@@ -139,6 +140,7 @@ function boardPath(boardId: string) {
 }
 
 async function requireBoardInScope(boardId: string) {
+  if (!isUuid(boardId)) throw new ValidationError("Board não encontrado.");
   const scope = await resolveStagebookScope();
   const [board] = await db
     .select()

@@ -156,17 +156,17 @@ export default async function ProjectPage({
               ) : (
                 <EmptyHint>Sem descrição. Use “Editar” para contar qual problema o projeto resolve.</EmptyHint>
               )}
-              <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {PROJECT_TABS.filter((t) => t.kinds.length).map((t) => {
                   const n = project.resources.filter((r) => (t.kinds as readonly string[]).includes(r.kind)).length;
                   return (
                     <Link key={t.id} href={`${base}?aba=${t.id}`} className="rounded-tl-xl rounded-br-xl border border-base-300 px-3 py-2 hover:border-[#D96936]/50">
-                      <dd className="text-xl font-black leading-none">{n}</dd>
-                      <dt className="stage-label mt-1 text-base-content/55">{t.label}</dt>
+                      <p className="text-xl font-black leading-none">{n}</p>
+                      <p className="stage-label mt-1 text-base-content/55">{t.label}</p>
                     </Link>
                   );
                 })}
-              </dl>
+              </div>
             </Widget>
             <Widget title="Adicionados por último" Icon={Activity} href={`${base}?aba=atividades`} hrefLabel="Atividades">
               {project.resources.length === 0 ? (

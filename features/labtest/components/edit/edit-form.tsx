@@ -339,7 +339,7 @@ export function EditTestForm({
     const active = folderId === id;
     const original = test.folderId === id;
     return (
-      <li key={id ?? "none"}>
+      <div key={id ?? "none"}>
         <button
           type="button"
           role="radio"
@@ -360,7 +360,7 @@ export function EditTestForm({
           {original && !active && <span className="text-[11px] font-normal text-base-content/40">atual</span>}
           {active && <Check className="size-4 shrink-0 text-primary motion-safe:animate-pop" />}
         </button>
-      </li>
+      </div>
     );
   };
 
@@ -434,7 +434,7 @@ export function EditTestForm({
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           {/* Identificação */}
           <Section id="identificacao" n={next()} icon={<IdCard />} title="Identificação" changed={nameChanged || descriptionChanged}>
             <div className="flex flex-col gap-5">
@@ -508,7 +508,7 @@ export function EditTestForm({
               />
             )}
 
-            <ul
+            <div
               role="radiogroup"
               aria-label="Pasta do teste"
               className="max-h-72 divide-y divide-base-300 overflow-y-auto rounded-md border border-base-300"
@@ -516,9 +516,9 @@ export function EditTestForm({
               {!folderQuery && folderRow(null, "Sem pasta")}
               {filteredFolders.map((f) => folderRow(f.id, f.label, { color: f.color, icon: f.icon }))}
               {folders.length > 0 && filteredFolders.length === 0 && (
-                <li className="px-3 py-5 text-center text-xs text-base-content/45">Nenhuma pasta encontrada.</li>
+                <p className="px-3 py-5 text-center text-xs text-base-content/45">Nenhuma pasta encontrada.</p>
               )}
-            </ul>
+            </div>
 
             {folders.length === 0 && (
               <p className="mt-2 text-xs text-base-content/55">

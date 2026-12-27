@@ -152,10 +152,10 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart, initialCategor
                 className="absolute inset-0 flex flex-col justify-between rounded-tl-xl rounded-br-xl bg-neutral p-4 text-left text-neutral-content [backface-visibility:hidden]"
                 style={{ transform: "rotateY(180deg)" }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-60">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-90">
                   Exemplo · dica
                 </span>
-                <p className="text-xs leading-relaxed opacity-80">
+                <p className="text-xs leading-relaxed">
                   No verso fica uma dica, não a resposta. Use o tempo para pensar e responder em voz alta.
                 </p>
               </div>

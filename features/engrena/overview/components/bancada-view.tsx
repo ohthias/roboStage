@@ -549,17 +549,17 @@ function IndicatorsDrawer({ data, n }: DrawerProps) {
   const max = Math.max(1, ...tiles.map((t) => t.value));
   return (
     <Drawer id="indicators" n={n} title="Medidores da semana" Icon={Gauge} href="/dashboard/engrena/rastro" hrefLabel="Rastro">
-      <dl className="space-y-2.5">
+      <ul className="space-y-2.5">
         {tiles.map((t) => (
-          <div key={t.label}>
+          <li key={t.label}>
             <Link href={t.href} className="group flex items-baseline gap-2">
-              <dd className="w-9 text-xl font-black leading-none tracking-tight">{t.value}</dd>
-              <dt className="min-w-0 flex-1 truncate text-xs text-base-content/60 group-hover:text-primary">{t.label}</dt>
+              <span className="w-9 text-xl font-black leading-none tracking-tight">{t.value}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-base-content/60 group-hover:text-primary">{t.label}</span>
             </Link>
             <Meter value={t.value} max={max} className="text-[#D96936]" />
-          </div>
+          </li>
         ))}
-      </dl>
+      </ul>
       <p className="mt-3 border-t border-dashed border-base-300 pt-2 text-xs text-base-content/45">
         Últimos 7 dias · {i.openProjects} {i.openProjects === 1 ? "projeto em andamento" : "projetos em andamento"}
       </p>

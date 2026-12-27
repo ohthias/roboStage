@@ -292,7 +292,7 @@ export default function Page() {
 
           <div className="relative mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:px-8">
             <Reveal>
-              <Kicker className="text-white/55">O DESAFIO</Kicker>
+              <Kicker className="text-white/80">O DESAFIO</Kicker>
               <h2 className="stage-display mt-3 text-4xl leading-[1.05] sm:text-5xl">
                 Engenhe um{" "}
                 <span className="stage-noise inline-block -rotate-1 px-2 italic text-[#0B1F0E]" style={{ backgroundColor: CANOPY.leaf }}>
@@ -316,7 +316,7 @@ export default function Page() {
                       </span>
                       <div>
                         <p className="font-black italic">{title}</p>
-                        <p className="mt-1 text-sm leading-6 text-white/65">
+                        <p className="mt-1 text-sm leading-6 text-white/80">
                           {text}
                         </p>
                       </div>
@@ -537,7 +537,7 @@ export default function Page() {
 
           <div className="relative mx-auto max-w-5xl px-6 pb-28 pt-36 text-center">
             <Reveal>
-              <Kicker className="text-white/55">ROBOSTAGE</Kicker>
+              <Kicker className="text-white/80">ROBOSTAGE</Kicker>
               <h2 className="stage-display mt-3 text-4xl leading-tight md:text-6xl">
                 Bem-vindo à{" "}
                 <span className="italic" style={{ color: CANOPY.leaf }}>

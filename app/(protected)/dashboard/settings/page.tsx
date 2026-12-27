@@ -95,7 +95,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <PageShell width="xl">
       <PageHeader
         kicker="Conta"
-        title="Configuções"
+        title="Configurações"
         sticker="gear"
         stickerTone="primary"
         description="Seus dados, o acesso à conta e como o RoboStage se comporta para você. As mudanças valem só para a sua conta."
@@ -149,7 +149,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 /** Menu das abas: lista agrupada no desktop, faixa rolável no celular. */
 function SettingsNav({ active }: { active: TabId }) {
   return (
-    <nav aria-label="Seções das configurações" className="lg:sticky lg:top-20 lg:self-start">
+    <nav aria-label="Seções das configurações" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
       {/* celular e tablet */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
         {TABS.map(({ id, label, icon: Icon }) => {

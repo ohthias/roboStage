@@ -651,7 +651,7 @@ export function NotebookEditor({
             aria-label="Abrir paleta de comandos"
           >
             <Command size={16} />
-            <span className="hidden md:inline">Comandos</span>
+            <span className="max-md:sr-only">Comandos</span>
           </ToolButton>
 
           <ToolButton
@@ -661,7 +661,7 @@ export function NotebookEditor({
             title="Histórico de versões"
           >
             <History size={16} />
-            <span className="hidden md:inline">Histórico</span>
+            <span className="max-md:sr-only">Histórico</span>
           </ToolButton>
 
           {/* Page actions */}

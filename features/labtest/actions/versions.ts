@@ -13,8 +13,8 @@ import { db } from "@/db/client";
 import { testConclusions, testExecutions, testVersions, tests } from "@/db/schema/labtest";
 import { type StagebookScope } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
-import { ValidationError } from "@/features/stagebook/lib/validation";
-import { runAction } from "@/lib/action-result";
+import { ValidationError, isUuid } from "@/features/stagebook/lib/validation";
+import { runAction, type ActionResult } from "@/lib/action-result";
 import {
   CONCLUSION_KINDS,
   parseVersionInput,
@@ -25,6 +25,7 @@ import {
 } from "@/features/labtest/lib/versions";
 
 async function ownedTest(scope: StagebookScope, testId: string) {
+  if (!isUuid(testId)) throw new ValidationError("Teste não encontrado ou sem permissão.");
   const [test] = await db
     .select({ id: tests.id, status: tests.status })
     .from(tests)
@@ -51,10 +52,13 @@ const toVersion = (row: typeof testVersions.$inferSelect, attempts: number): Tes
   attempts,
 });
 
-export async function getTestJournal(testId: string): Promise<{
-  versions: TestVersionDTO[];
-  conclusions: TestConclusionDTO[];
-}> {
+type Journal = { versions: TestVersionDTO[]; conclusions: TestConclusionDTO[] };
+
+export async function getTestJournal(testId: string): Promise<ActionResult<Journal>> {
+  return runAction(() => loadJournal(testId));
+}
+
+async function loadJournal(testId: string): Promise<Journal> {
   const scope = await resolveToolScope("labtest");
   await ownedTest(scope, testId);
 

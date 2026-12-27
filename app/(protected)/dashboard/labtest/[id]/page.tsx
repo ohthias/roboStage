@@ -1012,6 +1012,7 @@ export default function LabTestView() {
     setError(null);
 
     getLabTestViewData(testId)
+      .then(unwrapAction)
       .then((data) => {
         if (!active) return;
         setTest(data.test);
@@ -1314,7 +1315,7 @@ export default function LabTestView() {
           <ToolTabs<ViewTab>
             value={activeTab}
             onChange={(tab) => patchView({ tab })}
-            className="min-w-0 flex-1"
+            className="min-w-0 basis-full overflow-x-auto overflow-y-hidden sm:flex-1 sm:basis-0 [&>button]:shrink-0"
             tabs={tabs.map(({ key, label, icon: TabIcon }, i) => ({
               value: key,
               count: key === "history" ? filteredEntries.length : key === "highlights" && view.starred.length ? view.starred.length : undefined,

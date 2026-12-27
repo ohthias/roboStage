@@ -149,7 +149,7 @@ export function GraphicAssetsModal({
         <div className="flex w-full items-center justify-between gap-3">
           <div className="text-[11px] text-base-content/60 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span>Todos os elementos são vetores agrupados e 100% editáveis no estilo Excalidraw.</span>
+            <span>Tudo entra agrupado e pode ser editado peça por peça.</span>
           </div>
           <ToolButton variant="ghost" onClick={onClose}>
             Fechar

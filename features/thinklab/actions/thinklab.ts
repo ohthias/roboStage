@@ -8,8 +8,7 @@ import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { ValidationError } from "@/features/stagebook/lib/validation";
+import { ValidationError, isUuid, requireUuid } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 
 export type ThinkLabConfig = {
@@ -64,6 +63,7 @@ export async function createThinkLab(
 }
 
 export async function getThinkLabById(id: string) {
+  if (!isUuid(id)) return null;
   const scope = await resolveStagebookScope();
   const ownership = thinkLabScope(scope);
   const [found] = await db
@@ -79,7 +79,7 @@ export async function getThinkLabById(id: string) {
       .where(and(eq(thinklab.id, id), ownership));
   }
 
-  return found;
+  return found ?? null;
 }
 
 export async function saveThinkLab(id: string, config: ThinkLabConfig) {
@@ -130,13 +130,13 @@ export async function deleteThinkLabById(id: string) {
   return deleted;
 }
 
+/** A confirmação acontece no navegador. */
 export async function deleteThinkLabAction(id: string) {
-  // A confirmação acontece no navegador (ConfirmSubmitButton): `confirm()` não
-  // existe no servidor e quebrava a exclusão com ReferenceError.
-  await deleteThinkLabById(id);
-
-  revalidatePath("/dashboard/thinklab");
-  redirect("/dashboard/thinklab");
+  return runAction(async () => {
+    await deleteThinkLabById(requireUuid(id, "quadro"));
+    revalidatePath("/dashboard/thinklab");
+    revalidatePath("/dashboard/folders", "layout");
+  });
 }
 
 export async function listThinkLabsByUserId() {
@@ -151,42 +151,43 @@ export async function listThinkLabsByUserId() {
 }
 
 export async function updateThinkLabDetails(id: string, formData: FormData) {
-  const scope = await resolveStagebookScope();
+  return runAction(async () => {
+    const scope = await resolveStagebookScope();
 
-  const name = String(formData.get("name") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
+    const name = String(formData.get("name") ?? "").trim();
+    const description = String(formData.get("description") ?? "").trim();
 
-  if (!name) {
-    throw new ValidationError("O nome do quadro é obrigatório.");
-  }
+    if (!name) {
+      throw new ValidationError("O nome do quadro é obrigatório.");
+    }
 
-  if (name.length > 100) {
-    throw new ValidationError("O nome deve ter no máximo 100 caracteres.");
-  }
+    if (name.length > 100) {
+      throw new ValidationError("O nome deve ter no máximo 100 caracteres.");
+    }
 
-  if (description.length > 1000) {
-    throw new ValidationError("A descrição deve ter no máximo 1000 caracteres.");
-  }
+    if (description.length > 1000) {
+      throw new ValidationError("A descrição deve ter no máximo 1000 caracteres.");
+    }
 
-  const [updated] = await db
-    .update(thinklab)
-    .set({
-      name,
-      description: description || null,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(thinklab.id, id),
-        thinkLabScope(scope),
-      ),
-    )
-    .returning({ id: thinklab.id });
+    const [updated] = await db
+      .update(thinklab)
+      .set({
+        name,
+        description: description || null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(thinklab.id, requireUuid(id, "quadro")),
+          thinkLabScope(scope),
+        ),
+      )
+      .returning({ id: thinklab.id });
 
-  if (!updated) {
-    throw new ValidationError("Quadro não encontrado ou sem permissão para editá-lo.");
-  }
+    if (!updated) {
+      throw new ValidationError("Quadro não encontrado ou sem permissão para editá-lo.");
+    }
 
-  revalidatePath("/dashboard/thinklab");
-  redirect("/dashboard/thinklab");
+    revalidatePath("/dashboard/thinklab");
+  });
 }

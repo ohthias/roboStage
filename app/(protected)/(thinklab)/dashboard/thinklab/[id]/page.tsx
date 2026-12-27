@@ -32,8 +32,11 @@ import {
 import { DIAGRAM_TEMPLATES } from '@/features/thinklab/lib/templates';
 
 import { unwrapAction } from "@/lib/action-result";
-import { useToolConfirm } from '@robostage/stageui/tool/Tool';
-const STORAGE_KEY = 'excaliflow_saved_diagram_v1';
+import Link from 'next/link';
+import { ToolButton, useToolConfirm } from '@robostage/stageui/tool/Tool';
+import { kit } from '@robostage/stageui/tool/kit-classes';
+/** Cópia única para todos os quadros: um quadro novo abria com o conteúdo do anterior. Só é apagada. */
+const OLD_STORAGE_KEY = 'excaliflow_saved_diagram_v1';
 
 // Chaves de estilo que também viram o padrão dos próximos elementos desenhados
 const DEFAULT_STYLE_KEYS = new Set([
@@ -53,38 +56,12 @@ const DEFAULT_STYLE_KEYS = new Set([
 export default function ThinkLabCanvas() {
     const { id } = useParams<{ id: string }>();
   const [databaseLoaded, setDatabaseLoaded] = useState(false);
+  const [loadProblem, setLoadProblem] = useState<'missing' | 'failed' | null>(null);
   const [title, setTitle] = useState<string>('');
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
-  // Elements state & history with lazy initialization
-  const [elements, setElements] = useState<CanvasElement[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        } catch {
-          // ignore
-        }
-      }
-    }
-    return DIAGRAM_TEMPLATES[0].elements;
-  });
-
-  const [history, setHistory] = useState<CanvasElement[][]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return [parsed];
-        } catch {
-          // ignore
-        }
-      }
-    }
-    return [DIAGRAM_TEMPLATES[0].elements];
-  });
+  // Quadro novo começa com o modelo; o resto vem do banco.
+  const [elements, setElements] = useState<CanvasElement[]>(DIAGRAM_TEMPLATES[0].elements);
+  const [history, setHistory] = useState<CanvasElement[][]>([DIAGRAM_TEMPLATES[0].elements]);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
 
   // Multi-selection state
@@ -123,11 +100,17 @@ export default function ThinkLabCanvas() {
   const { confirm: confirmTool, dialog: confirmDialog } = useToolConfirm();
   useEffect(() => {
     let cancelled = false;
+    try {
+      localStorage.removeItem(OLD_STORAGE_KEY);
+    } catch {
+      // sem armazenamento
+    }
     getThinkLabById(id)
       .then((thinkLab) => {
         if (cancelled) return;
-        if (thinkLab?.name) setTitle(thinkLab.name);
-        const config = (thinkLab?.config ?? {}) as {
+        if (!thinkLab) return setLoadProblem('missing');
+        setTitle(thinkLab.name);
+        const config = (thinkLab.config ?? {}) as {
           elements?: CanvasElement[];
           viewport?: ViewportState;
           gridType?: 'dots' | 'lines' | 'none';
@@ -143,7 +126,8 @@ export default function ThinkLabCanvas() {
         if (config.theme) setTheme(config.theme);
         setDatabaseLoaded(true);
       })
-      .catch(() => setDatabaseLoaded(true));
+      // Sem ler o quadro não dá para liberar o editor: o salvamento automático gravaria o modelo por cima.
+      .catch(() => !cancelled && setLoadProblem('failed'));
     return () => {
       cancelled = true;
     };
@@ -214,11 +198,6 @@ export default function ThinkLabCanvas() {
   const commitElements = useCallback(
     (newElements: CanvasElement[], recordHistory = true) => {
       setElements(newElements);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newElements));
-      } catch {
-        // Storage full or unavailable
-      }
 
       if (recordHistory) {
         setHistory((prev) => {
@@ -238,7 +217,6 @@ export default function ThinkLabCanvas() {
       const prevElements = history[prevIdx];
       setElements(prevElements);
       setHistoryIndex(prevIdx);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(prevElements));
       setSelectedIds((curr) => curr.filter((id) => prevElements.some((e) => e.id === id)));
     }
   }, [historyIndex, history]);
@@ -250,7 +228,6 @@ export default function ThinkLabCanvas() {
       const nextElements = history[nextIdx];
       setElements(nextElements);
       setHistoryIndex(nextIdx);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextElements));
     }
   }, [historyIndex, history]);
 
@@ -715,6 +692,7 @@ export default function ThinkLabCanvas() {
   const showSelectionActions = activeTool === 'select' && selectedElements.length > 0;
 
   // Enquanto o quadro vem do banco, mostra o loader (evita piscar o modelo padrão)
+  if (loadProblem) return <LoadProblem kind={loadProblem} />;
   if (!databaseLoaded) {
     return <EditorLoader />;
   }
@@ -904,6 +882,30 @@ export default function ThinkLabCanvas() {
       />
       {confirmDialog}
 
+    </main>
+  );
+}
+
+function LoadProblem({ kind }: { kind: 'missing' | 'failed' }) {
+  const missing = kind === 'missing';
+  return (
+    <main id="conteudo" className="grid min-h-dvh place-items-center bg-base-200 px-4">
+      <div className="max-w-md text-center" role="alert">
+        <h1 className="text-2xl font-black tracking-tight">{missing ? 'Quadro não encontrado' : 'O quadro não abriu'}</h1>
+        <p className="mt-3 text-base-content/70">
+          {missing ? 'Ele foi excluído ou está em outro espaço. Confira qual equipe está ativa no painel.' : 'Não conseguimos ler o quadro. Nada foi alterado. Confira a internet e tente de novo.'}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {!missing && (
+            <ToolButton variant="primary" onClick={() => window.location.reload()}>
+              Tentar de novo
+            </ToolButton>
+          )}
+          <Link href="/dashboard/thinklab" className={kit.btn}>
+            Ver meus quadros
+          </Link>
+        </div>
+      </div>
     </main>
   );
 }

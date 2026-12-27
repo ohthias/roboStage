@@ -158,7 +158,7 @@ export function ViewFilterBar({
           <button type="button" tabIndex={0} className={pill(hidden.size > 0)}>
             <Eye size={13} className="opacity-70" />
             Métricas
-            <span className="font-mono text-[10px] opacity-60">
+            <span className="font-mono text-[10px] opacity-85">
               {metrics.length - hidden.size}/{metrics.length}
             </span>
             <ChevronDown size={12} className="opacity-50" />

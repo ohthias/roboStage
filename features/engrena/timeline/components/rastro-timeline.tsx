@@ -39,7 +39,7 @@ export function RastroTimeline({ entries }: { entries: RastroEntry[] }) {
                 </span>
                 <p className="leading-snug">
                   {e.decision && (
-                    <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-[#D96936] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                    <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-[#B04A1C] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                       <Gavel size={10} /> decisão
                     </span>
                   )}

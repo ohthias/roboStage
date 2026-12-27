@@ -13,6 +13,17 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Auditoria da branch: correções
+
+* **ThinkLab:** um quadro novo abria com o conteúdo do quadro anterior, e uma falha de rede ao abrir gravava o modelo por cima do quadro salvo. As duas coisas foram corrigidas.
+* **Rotas:** endereço que não existe volta a dar 404 (ia para o login, e imagem inexistente dava erro 500). O livro de regras e a atualização da BIOGLOW abriam em 404: os arquivos foram renomeados.
+* **Banco:** a `drizzle/0027_colunas_do_painel.sql` cria três colunas que faltavam em banco novo. Em produção elas já existem.
+* **Torque:** sem `TORQUE_SEED`, o segredo sai de `CLERK_SECRET_KEY`, e não mais de um valor escrito no código. **Antes do deploy:** defina `TORQUE_SEED` e não troque depois.
+* **Limite de uso:** as páginas que o site busca sozinho para os links contam à parte. Antes, navegar rápido pelo painel terminava em "muitas ações".
+* **Celular:** Configurações, Ligas, Documentos e a página do teste do LabTest não rolam mais para o lado.
+* **Acessibilidade:** contraste nos dois temas, nomes de botões, calendário e Kanban pelo teclado, títulos nas telas de edição.
+* **Desempenho:** páginas das competições prontas no deploy, imagens dos timers e do QuickBrick em WebP, bibliotecas de PDF e 3D só quando usadas, tema escuro sem piscar claro.
+
 ### Carro autônomo, RoboSports e um só visual nos pontuadores
 
 * `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).

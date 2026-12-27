@@ -1,5 +1,5 @@
 import rough from 'roughjs';
-import { jsPDF } from 'jspdf';
+import type { jsPDF } from 'jspdf';
 import { CanvasElement } from '@/features/thinklab/types';
 import {
   getRoughOptions,
@@ -17,6 +17,8 @@ export interface SvgExportOptions {
   padding?: number;
   backgroundColor?: string;
   transparentBackground?: boolean;
+  /** Fontes do Google no SVG, para o arquivo aberto fora do site. */
+  embedFonts?: boolean;
 }
 
 // Calculate the bounding box of a list of elements
@@ -85,6 +87,7 @@ export function exportToSvgString(
     padding = 40,
     backgroundColor = '#ffffff',
     transparentBackground = false,
+    embedFonts = true,
   } = options;
 
   const bounds = getElementsBoundingBox(elements, padding);
@@ -103,7 +106,7 @@ export function exportToSvgString(
   const defs = document.createElementNS(svgNS, 'defs');
   const style = document.createElementNS(svgNS, 'style');
   style.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;600&family=Fira+Code:wght@400;500&display=swap');
+    ${embedFonts ? `@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;600&family=Fira+Code:wght@400;500&display=swap');` : ''}
     text {
       user-select: none;
     }
@@ -435,7 +438,7 @@ function createMediaNode(el: CanvasElement, svgNS: string, defs: SVGDefsElement)
 }
 
 // Download SVG file directly in browser
-export function downloadSvg(svgString: string, filename = 'diagrama-excaliflow.svg') {
+export function downloadSvg(svgString: string, filename = 'quadro-thinklab.svg') {
   const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -484,7 +487,7 @@ export async function downloadPng(
   svgString: string,
   width: number,
   height: number,
-  filename = 'diagrama-excaliflow.png',
+  filename = 'quadro-thinklab.png',
   scale = 2
 ) {
   const dataUrl = await generatePngDataUrl(svgString, width, height, scale);
@@ -535,7 +538,7 @@ export async function createPdfDocument(
     orientation: reqOrientation = 'auto',
     format = 'a4',
     margin = 36,
-    title = 'Diagrama ExcaliFlow',
+    title = 'Quadro do ThinkLab',
     includeHeader = false,
   } = options;
 
@@ -549,6 +552,8 @@ export async function createPdfDocument(
     orientation = reqOrientation;
   }
 
+  // Só quem gera o PDF baixa a biblioteca; a miniatura da lista usa este mesmo arquivo.
+  const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({
     orientation,
     unit: 'pt',
@@ -588,7 +593,7 @@ export async function createPdfDocument(
       hour: '2-digit',
       minute: '2-digit',
     });
-    pdf.text(`Exportado via ExcaliFlow · ${dateStr}`, margin, margin + 28);
+    pdf.text(`Exportado do ThinkLab · RoboStage · ${dateStr}`, margin, margin + 28);
 
     pdf.setDrawColor(226, 232, 240);
     pdf.setLineWidth(0.75);
@@ -598,9 +603,9 @@ export async function createPdfDocument(
   // Add metadata
   pdf.setProperties({
     title,
-    subject: 'Diagrama e Fluxograma Hand-Drawn',
-    author: 'ExcaliFlow',
-    creator: 'ExcaliFlow Diagram Editor',
+    subject: 'Quadro do ThinkLab',
+    author: 'RoboStage',
+    creator: 'RoboStage ThinkLab',
   });
 
   // Insert image
@@ -613,7 +618,7 @@ export async function downloadPdf(
   svgString: string,
   width: number,
   height: number,
-  filename = 'diagrama-excaliflow.pdf',
+  filename = 'quadro-thinklab.pdf',
   options: PdfExportOptions = {}
 ) {
   const pdf = await createPdfDocument(svgString, width, height, options);

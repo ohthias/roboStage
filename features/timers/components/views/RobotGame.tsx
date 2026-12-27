@@ -165,7 +165,7 @@ export default function RobotGame() {
         >
           <li>
             <details>
-              <summary className="px-2 text-xs uppercase tracking-widest opacity-60">
+              <summary className="px-2 text-xs uppercase tracking-widest opacity-90">
                 Tema
               </summary>
               <ul className="mt-2">

@@ -10,8 +10,6 @@ import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
 import { kit } from "@robostage/stageui/tool/kit-classes";
 import { StickerTag } from "@robostage/stageui";
 
-let isCreatingThinkLab = false;
-
 export default async function ThinkLabDashboard({
   searchParams,
 }: {
@@ -29,20 +27,8 @@ export default async function ThinkLabDashboard({
   async function create() {
     "use server";
 
-    if (isCreatingThinkLab) return;
-
-    isCreatingThinkLab = true;
-    try {
-      const created = await createThinkLab(
-        "Novo ThinkLab",
-        null,
-        {},
-        selectedFolderId,
-      );
-      redirect(`/dashboard/thinklab/${created.id}`);
-    } finally {
-      isCreatingThinkLab = false;
-    }
+    const created = await createThinkLab("Novo ThinkLab", null, {}, selectedFolderId);
+    redirect(`/dashboard/thinklab/${created.id}`);
   }
 
   const items: ThinkLabListItem[] = thinkLabs.map((t) => {
@@ -59,7 +45,7 @@ export default async function ThinkLabDashboard({
   });
 
   return (
-    <PageShell as="main">
+    <PageShell>
       <PageHeader
         kicker="Ideias e projetos"
         title="Think"
@@ -71,7 +57,7 @@ export default async function ThinkLabDashboard({
         actions={
           <>
             <span title="Em desenvolvimento — esta ferramenta ainda não é a versão final.">
-              <StickerTag children="Beta" tone="accent" className="mr-2 hidden sm:inline-flex" />
+              <StickerTag tone="accent" className="mr-2 hidden sm:inline-flex">Beta</StickerTag>
             </span>
             <PersonalTransferButton kind="thinklab" />
             <form action={create}>

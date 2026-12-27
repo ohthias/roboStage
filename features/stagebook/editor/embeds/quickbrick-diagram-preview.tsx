@@ -17,7 +17,7 @@ import type { DiagramKind, SwotQuadrant } from "@/features/quickbrick/notebook/l
 // Mesmo sistema de coordenadas da Estratégia de Mesa (CanvasBoard).
 const MAT_W = 900;
 const MAT_H = 513;
-const MAT_IMAGE = asset("/images/products/quickbrick/Estrategia_fundo.png");
+const MAT_IMAGE = asset("/images/products/quickbrick/Estrategia_fundo.webp");
 
 type AnyRecord = Record<string, unknown>;
 const asRecord = (value: unknown): AnyRecord =>

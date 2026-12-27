@@ -34,7 +34,7 @@
   line-height: 1.2;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+  color: color-mix(in oklab, var(--color-base-content) var(--stage-text-soft, 68%), transparent);
 }
 .qb-label::before {
   content: "/ ";

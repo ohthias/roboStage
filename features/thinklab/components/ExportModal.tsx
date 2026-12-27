@@ -64,7 +64,7 @@ export function ExportModal({
   const [pdfOrientation, setPdfOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
   const [pdfMargin, setPdfMargin] = useState<number>(36);
   const [pdfIncludeHeader, setPdfIncludeHeader] = useState<boolean>(true);
-  const [pdfTitle, setPdfTitle] = useState<string>('Fluxograma ExcaliFlow');
+  const [pdfTitle, setPdfTitle] = useState<string>('Quadro do ThinkLab');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
   const [isPreviewingPdf, setIsPreviewingPdf] = useState<boolean>(false);
 
@@ -101,7 +101,7 @@ export function ExportModal({
 
   // Download SVG
   const handleDownloadSvg = () => {
-    downloadSvg(svgCode, `diagrama-excaliflow-${Date.now()}.svg`);
+    downloadSvg(svgCode, `thinklab-${Date.now()}.svg`);
     onNotify('Download do arquivo SVG iniciado!');
   };
 
@@ -113,7 +113,7 @@ export function ExportModal({
         svgCode,
         roundedWidth,
         roundedHeight,
-        `diagrama-excaliflow-${Date.now()}.png`,
+        `thinklab-${Date.now()}.png`,
         pngScale
       );
       onNotify(`Download do arquivo PNG (${pngScale}x) concluído com sucesso!`);
@@ -150,12 +150,12 @@ export function ExportModal({
         svgCode,
         roundedWidth,
         roundedHeight,
-        `diagrama-excaliflow-${Date.now()}.pdf`,
+        `thinklab-${Date.now()}.pdf`,
         {
           format: pdfFormat,
           orientation: pdfOrientation,
           margin: pdfMargin,
-          title: pdfTitle.trim() || 'Diagrama ExcaliFlow',
+          title: pdfTitle.trim() || 'Quadro do ThinkLab',
           includeHeader: pdfIncludeHeader,
         }
       );
@@ -179,7 +179,7 @@ export function ExportModal({
           format: pdfFormat,
           orientation: pdfOrientation,
           margin: pdfMargin,
-          title: pdfTitle.trim() || 'Diagrama ExcaliFlow',
+          title: pdfTitle.trim() || 'Quadro do ThinkLab',
           includeHeader: pdfIncludeHeader,
         }
       );

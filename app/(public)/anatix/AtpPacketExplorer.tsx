@@ -111,7 +111,7 @@ export function AtpPacketExplorer() {
       />
 
       <div role="tabpanel" aria-label={`Pacote ${current.type}`} className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
-        <pre className="stage-night overflow-x-auto rounded-tl-2xl rounded-br-2xl bg-neutral p-5 font-mono text-xs leading-6 text-neutral-content">
+        <pre tabIndex={0} className="stage-night overflow-x-auto rounded-tl-2xl rounded-br-2xl bg-neutral p-5 font-mono text-xs leading-6 text-neutral-content">
           <code>{highlight(current.json)}</code>
         </pre>
 

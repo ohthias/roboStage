@@ -83,16 +83,17 @@ export function Navbar({
 }: NavbarProps) {
   return (
     <header className="shrink-0 px-3 sm:px-4 py-2 lg:py-0 lg:h-16 border-b border-base-300 bg-base-100 grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 z-30 select-none">
+      <h1 className="sr-only">{title || 'Sem título'}</h1>
       {/* Esquerda: voltar + breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <Link href={backHref} className={`${kit.btn} ${kit.sm} shrink-0 gap-1`}>
           <ChevronLeft />
-          <span className="hidden sm:inline">Voltar</span>
+          <span className="max-sm:sr-only">Voltar</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-1.5 text-sm min-w-0">
           <span className="text-base-content/45 shrink-0">ThinkLab /</span>
-          <span className="font-medium truncate">{title || 'Sem título'}</span>
+          <span aria-hidden="true" className="font-medium truncate">{title || 'Sem título'}</span>
         </div>
 
         {/* Alternadores dos painéis em telas menores */}
@@ -132,11 +133,11 @@ export function Navbar({
         />
 
         <ToolButton icon={<Download />} onClick={onOpenExport} title="Exportar em SVG, PNG, PDF ou JSON (Ctrl+E)">
-          <span className="hidden sm:inline">Exportar</span>
+          <span className="max-sm:sr-only">Exportar</span>
         </ToolButton>
 
         <ToolButton variant="primary" icon={<Save />} onClick={onSave} disabled={saveStatus === 'saving'} title="Salvar agora (Ctrl+S)">
-          <span className="hidden sm:inline">Salvar</span>
+          <span className="max-sm:sr-only">Salvar</span>
         </ToolButton>
       </div>
     </header>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import html2canvas from "html2canvas-pro";
 import { Image as ImageIcon, Plus, RotateCcw } from "lucide-react";
 import { ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarDivider, ToolbarGroup, ToolbarSpacer, useToolConfirm } from "@robostage/stageui";
 import { getRiskLevel } from "@/features/quickbrick/matriz-risco/lib/constants";
@@ -86,6 +85,7 @@ export default function MatrizRiscoEditor({
   const handleExport = async () => {
     if (!matrixRef.current) return;
     addToast("Exportando matriz...", "info");
+    const { default: html2canvas } = await import("html2canvas-pro");
     const canvas = await html2canvas(matrixRef.current, { useCORS: true, backgroundColor: "#ffffff", scale: 2 });
     const link = document.createElement("a");
     link.download = "matriz-de-risco.png";

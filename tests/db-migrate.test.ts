@@ -1,8 +1,11 @@
 import { PGlite } from "@electric-sql/pglite";
+import { is } from "drizzle-orm";
+import { PgTable, getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { creates, inspect, migrate, readMigrations, splitSql } from "../scripts/db-migrate.mjs";
 import { applySchema } from "./helpers/db";
 import { db } from "@/db/client";
+import * as schema from "@/db/schema";
 
 type Migration = { name: string; statements: string[]; creates: string[]; missing: string[] };
 const all = readMigrations() as Migration[];
@@ -29,6 +32,13 @@ describe("db:migrate", () => {
     const pg = new PGlite();
     expect(await migrate({ ...on(pg), migrations: all, apply: true })).toHaveLength(all.length);
     expect(await migrate({ ...on(pg), migrations: all, apply: true })).toEqual([]);
+  });
+  it("as migrações criam todas as colunas que o schema usa", async () => {
+    const pg = new PGlite();
+    await migrate({ ...on(pg), migrations: all, apply: true });
+    const have = new Set((await pg.query<{ c: string }>(`select table_name || '.' || column_name as c from information_schema.columns where table_schema = 'public'`)).rows.map((r) => r.c));
+    const want = Object.values(schema).filter((t) => is(t, PgTable)).flatMap((t) => { const { name, columns } = getTableConfig(t as PgTable); return columns.map((c) => `${name}.${c.name}`); });
+    expect(want.filter((c) => !have.has(c))).toEqual([]);
   });
   it("banco que parou na 0018 recebe só o que falta, sem perder dados", async () => {
     const pg = await upTo("0019");

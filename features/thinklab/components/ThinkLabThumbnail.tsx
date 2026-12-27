@@ -22,6 +22,8 @@ export function ThinkLabThumbnail({
         ? exportToSvgString(elements, {
             padding: 24,
             backgroundColor: 'transparent',
+            // As fontes do Google só vão no arquivo baixado: na página a CSP bloqueia o pedido.
+            embedFonts: false,
           })
         : '',
     [elements]

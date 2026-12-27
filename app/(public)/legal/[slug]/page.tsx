@@ -50,8 +50,19 @@ export default async function LegalPage({ params }: Props) {
 
   return (
     <main id="conteudo" className="prose prose-invert mx-auto max-w-4xl px-6 py-16">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-        {doc.content}
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          // Tabela larga rola sozinha; antes a página inteira andava para o lado no celular.
+          table: ({ children }) => (
+            <div role="region" aria-label="Tabela" tabIndex={0} className="overflow-x-auto">
+              <table>{children}</table>
+            </div>
+          ),
+        }}
+      >
+        {/* Só o nome do documento é título da página: "# Parte I" vira subtítulo. */}
+        {doc.content.replace(/(?<=\n)# /g, "## ")}
       </ReactMarkdown>
     </main>
   );

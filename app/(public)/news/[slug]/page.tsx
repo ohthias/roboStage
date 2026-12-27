@@ -170,7 +170,7 @@ const mdx = {
     </blockquote>
   ),
   pre: ({ children }: { children?: ReactNode }) => (
-    <pre className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none">
+    <pre tabIndex={0} className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none">
       {children}
     </pre>
   ),

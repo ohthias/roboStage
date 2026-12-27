@@ -384,29 +384,29 @@ export function CalendarView({
                   return (
                     <div
                       key={key}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${day.getUTCDate()}: ${dayEvents.length} ${dayEvents.length === 1 ? "evento" : "eventos"}`}
-                      aria-pressed={isSelected}
                       className={cn(
-                        "group/day flex min-h-[104px] cursor-pointer flex-col gap-1 border-b border-r border-base-300 p-1.5 outline-none transition-colors focus-visible:bg-primary/5",
+                        "group/day flex min-h-[104px] cursor-pointer flex-col gap-1 border-b border-r border-base-300 p-1.5 transition-colors",
                         (index + 1) % 7 === 0 && "border-r-0",
                         index >= 35 && "border-b-0",
                         inMonth ? "bg-base-100 hover:bg-base-200/40" : "bg-base-200/30 text-base-content/40",
                         isSelected && "bg-primary/[0.06] ring-2 ring-inset ring-primary",
                       )}
                       onClick={() => selectDay(key)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          selectDay(key);
-                        }
-                      }}
                       onDoubleClick={() => setModalState({ mode: "create", date: `${key}T12:00:00` })}
                     >
                       <div className="flex items-center justify-between">
-                        <span
+                        {/* O dia é o botão; o resto da casa só aumenta a área do clique. */}
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          aria-current={isToday ? "date" : undefined}
+                          aria-label={`${day.toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })}, ${dayEvents.length} ${dayEvents.length === 1 ? "evento" : "eventos"}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectDay(key);
+                          }}
                           className={cn(
+                            "cursor-pointer focus-visible:outline-2 focus-visible:outline-primary",
                             "grid h-6 min-w-6 place-items-center px-1 text-xs font-bold",
                             isToday
                               ? "stage-noise rounded-tl-md rounded-br-md bg-primary text-primary-content"
@@ -416,12 +416,12 @@ export function CalendarView({
                           )}
                         >
                           {day.getUTCDate()}
-                        </span>
+                        </button>
                         <button
                           type="button"
-                          aria-label={`Novo evento em ${day.getUTCDate()}`}
+                          aria-label={`Novo evento em ${day.toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" })}`}
                           title="Novo evento neste dia"
-                          className="grid size-5 place-items-center rounded text-base-content/40 opacity-0 transition-opacity hover:bg-base-content/10 hover:text-base-content focus-visible:opacity-100 group-hover/day:opacity-100"
+                          className="grid size-6 place-items-center rounded text-base-content/40 opacity-0 transition-opacity hover:bg-base-content/10 hover:text-base-content focus-visible:opacity-100 group-hover/day:opacity-100"
                           onClick={(e) => {
                             e.stopPropagation();
                             setModalState({ mode: "create", date: `${key}T12:00:00` });
@@ -444,7 +444,7 @@ export function CalendarView({
                               type="button"
                               title={`${event.title} · ${timeLabel(event)}${canEdit(event) ? "" : " · só leitura"}`}
                               className={cn(
-                                "-mx-1.5 w-[calc(100%+0.75rem)] truncate px-1.5 py-0.5 text-left text-[11px] font-semibold text-white",
+                                "-mx-1.5 w-[calc(100%+0.75rem)] min-h-6 truncate px-1.5 py-0.5 text-left text-[11px] font-semibold text-white",
                                 isFirstSegment ? "rounded-l-[4px]" : "rounded-l-none",
                                 isLastSegment ? "rounded-r-[4px]" : "rounded-r-none",
                                 !canEdit(event) && "cursor-default opacity-80",

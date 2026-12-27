@@ -342,11 +342,11 @@ export function ObrRound({ backHref = "/obr/timers" }: Props) {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Desistências</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Desistências</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">{giveUps.length}</p>
               </div>
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Tempo retirado</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Tempo retirado</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">-{formatTime(penalty)}</p>
               </div>
             </div>

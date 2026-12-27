@@ -474,3 +474,5 @@ function toRecord(test: typeof tests.$inferSelect): TestRecord {
     updatedAt: test.updatedAt.toISOString(),
   };
 }
+
+export type LabTestViewData = ReturnType<typeof buildLabTestViewData>;

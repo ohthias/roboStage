@@ -414,9 +414,9 @@ export function BoardView({
         toggleLocked={locked}
         draggable
         tabIndex={0}
-        role="button"
+        aria-roledescription="tarefa"
         data-card-id={card.id}
-        aria-label={`Abrir tarefa ${card.title}`}
+        aria-label={card.title}
         aria-describedby="kanban-teclado"
         aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
         onKeyDown={(e) => {
@@ -474,13 +474,13 @@ export function BoardView({
           </div>
           <div role="toolbar" aria-label="Ações do board" className="flex flex-wrap items-center gap-1.5">
             <ToolButton variant="ghost" icon={<Tags />} onClick={() => setTagsModalOpen(true)}>
-              <span className="hidden md:inline">Tags</span>
+              <span className="max-md:sr-only">Tags</span>
             </ToolButton>
             <ToolButton variant="ghost" icon={<MilestoneIcon />} onClick={() => setMilestonesModalOpen(true)}>
-              <span className="hidden md:inline">Milestones</span>
+              <span className="max-md:sr-only">Milestones</span>
             </ToolButton>
             <ToolButton icon={<Pencil />} onClick={() => setBoardSettingsOpen(true)}>
-              <span className="hidden md:inline">Editar</span>
+              <span className="max-md:sr-only">Editar</span>
             </ToolButton>
           </div>
         </div>
@@ -512,7 +512,7 @@ export function BoardView({
             label="Visualização"
             value={viewMode}
             onChange={setViewMode}
-            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="hidden md:inline">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
+            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="max-md:sr-only">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
           />
           <ToolInput
             icon={<Search />}

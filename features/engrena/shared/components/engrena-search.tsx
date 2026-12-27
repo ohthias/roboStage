@@ -55,11 +55,10 @@ export function EngrenaSearch() {
         type="button"
         onClick={() => setOpen(true)}
         className="gap-2 px-2 font-normal text-base-content/55 hover:text-base-content sm:w-56 sm:justify-start sm:px-3"
-        aria-label="Buscar no Engrena (Ctrl + K)"
         title="Buscar no Engrena (Ctrl + K)"
       >
         <Search size={16} />
-        <span className="hidden sm:inline">Buscar…</span>
+        <span className="max-sm:sr-only">Buscar…</span>
         <span className="ml-auto hidden sm:inline-flex"><Kbd>Ctrl K</Kbd></span>
       </ToolButton>
       {open && <SearchDialog onClose={() => setOpen(false)} />}

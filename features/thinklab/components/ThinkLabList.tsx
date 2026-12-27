@@ -26,6 +26,8 @@ import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { deleteThinkLabAction, updateThinkLabDetails } from "@/features/thinklab/actions/thinklab";
 import { ThinkLabThumbnail } from "./ThinkLabThumbnail";
 import { ToolSpinner } from "@/components/kit";
+import { useToast } from "@/components/providers/ToastContext";
+import { unwrapAction } from "@/lib/action-result";
 
 type Elements = ComponentProps<typeof ThinkLabThumbnail>["elements"];
 
@@ -55,11 +57,12 @@ export function ThinkLabList({ items, onCreate }: { items: ThinkLabListItem[]; o
   const [editing, setEditing] = useState<ThinkLabListItem | null>(null);
   const [creating, startCreate] = useTransition();
   const [, startDelete] = useTransition();
+  const { addToast } = useToast();
   const { confirm, dialog } = useToolConfirm();
   const search = useRef<HTMLInputElement>(null);
 
   useHotkey("/", () => search.current?.focus(), { enabled: items.length > 0 });
-  useHotkey("n", () => startCreate(onCreate));
+  useHotkey("n", () => startCreate(onCreate), { enabled: !creating });
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -81,7 +84,12 @@ export function ThinkLabList({ items, onCreate }: { items: ThinkLabListItem[]; o
       confirmLabel: "Excluir quadro",
       intent: "danger",
     });
-    if (ok) startDelete(() => deleteThinkLabAction(t.id));
+    if (!ok) return;
+    startDelete(async () => {
+      const result = await deleteThinkLabAction(t.id);
+      if (!result.ok) addToast(result.error, "error");
+      router.refresh();
+    });
   };
 
   const totalElements = items.reduce((n, t) => n + t.elements.length, 0);
@@ -266,16 +274,10 @@ function EditDialog({ item, onClose }: { item: ThinkLabListItem; onClose: () => 
     data.set("description", description);
     start(async () => {
       try {
-        await updateThinkLabDetails(item.id, data);
+        unwrapAction(await updateThinkLabDetails(item.id, data));
         onClose();
         router.refresh();
       } catch (err) {
-        // O redirect de sucesso também chega aqui como exceção do Next.
-        if (err instanceof Error && /NEXT_REDIRECT/.test(err.message + String((err as { digest?: string }).digest))) {
-          onClose();
-          router.refresh();
-          return;
-        }
         setError(err instanceof Error ? err.message : "Não foi possível salvar o quadro.");
       }
     });

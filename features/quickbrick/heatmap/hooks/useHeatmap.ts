@@ -1,11 +1,11 @@
 'use client';
-import { asset } from "@/lib/assets";
 
 import { useCallback, useReducer, useRef } from 'react';
 import { nanoid } from 'nanoid';
 import type {
   HeatPoint, HeatmapConfig, HeatmapMode, HeatmapStats, SeasonKey,
 } from '@/features/quickbrick/heatmap/types';
+import { SEASONS } from '@/features/quickbrick/heatmap/lib/seasons';
 import { computeStats, findNearestPoint } from '@/features/quickbrick/heatmap/lib/heatmap';
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -152,11 +152,7 @@ export function useHeatmap(initial?: HeatmapInitial) {
     dispatch({ type: 'SET_CONFIG', patch });
   }, []);
 
-  const imagePath = state.season === 'bioglow'
-    ? asset("/images/products/quickbrick/Estrategia_fundo.png")
-    : state.season === 'unearthed'
-      ? '/assets/bioglow-table.png'
-      : null;
+  const imagePath = SEASONS[state.season]?.imagePath ?? null;
 
   return {
     ...state,

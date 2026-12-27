@@ -178,7 +178,7 @@ export function AnatixTables({
         {consoleLines.length === 0 ? (
           <AnatixEmpty>Console vazio.</AnatixEmpty>
         ) : (
-          <pre className="max-h-72 overflow-y-auto rounded-xl bg-neutral p-3 text-[11px] leading-relaxed text-neutral-content">
+          <pre tabIndex={0} className="max-h-72 overflow-y-auto rounded-xl bg-neutral p-3 text-[11px] leading-relaxed text-neutral-content">
             {consoleLines.map((l, i) => (
               <div key={i} className={l.source === "system" ? "text-warning" : l.source === "serial" ? "opacity-60" : ""}>
                 <span className="opacity-50">

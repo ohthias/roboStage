@@ -7,6 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PERF_BOOT_SCRIPT } from "@robostage/stageui/core/perf-script";
 import { A11Y_BOOT_SCRIPT } from "@robostage/stageui/core/a11y-prefs";
 import { KeyboardNav } from "@robostage/stageui/core/KeyboardNav";
+import { THEME_BOOT_SCRIPT } from "@/components/providers/theme-boot";
 import { SkipLink } from "@robostage/stageui/core/SkipLink";
 import { PerfProbe } from "@robostage/stageui/core/Perf";
 import { NavigationProgress } from "@robostage/stageui/core/NavigationProgress";
@@ -65,6 +66,8 @@ export default function RootLayout({
     // coisa escolhe em Configurações › Preferências (core/a11y-prefs.ts).
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        {/* Tema claro ou escuro (components/providers/theme-boot.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* Movimento e contraste escolhidos pela pessoa (core/a11y-prefs.ts). */}
         <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         {/* Modo leve da Stage UI: decide antes da 1ª pintura (core/perf-script.ts). */}

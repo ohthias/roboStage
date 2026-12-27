@@ -78,6 +78,7 @@ export default async function NotebookDocumentPage({
   return (
     <>
     <TrackVisit kind="document" id={document.id} />
+    <h1 className="sr-only">{document.title || "Sem título"}</h1>
     <NotebookEditor
       key={document.id}
       documentId={document.id}

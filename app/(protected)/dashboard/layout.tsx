@@ -118,7 +118,7 @@ export default async function DashboardLayout({
 
       <div className="drawer-content flex min-h-screen min-w-0 flex-col bg-base-100">
         {/* Navbar (fixa: ver dashboard-shell.css) */}
-        <div className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
+        <header className="dash-topbar navbar z-20 h-[var(--dash-nav-h)] min-h-[var(--dash-nav-h)] flex-nowrap gap-1 border-b border-base-300 bg-base-100/90 px-2 backdrop-blur perf-lite:bg-base-100 sm:gap-2 sm:px-4">
           <div className="flex-none lg:hidden" data-tour="menu-button">
             <SidebarToggle label="Menu do painel" className={toolButton({ variant: "ghost", square: true, className: "sm:size-9" })}>
               <Menu size={20} />
@@ -165,7 +165,7 @@ export default async function DashboardLayout({
               </Link>
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Área das páginas: cada página usa PageShell (largura e respiro
             padrão) ou, se ocupa a tela toda, dash-screen / dash-fill. */}

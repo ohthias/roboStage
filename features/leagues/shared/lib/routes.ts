@@ -61,7 +61,6 @@ export const SITE_PAGES = [
   "/torque",
   "/torque/palavras",
   "/torque/turma",
-  "/wro",
 ] as const;
 
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
@@ -298,6 +297,7 @@ export const PUBLIC_API_PREFIXES: readonly string[] = [
   "/api/data",
   // Capa dos relatos: a rota confere se o relato está publicado (ou se é de quem pede).
   "/api/faz-parte/cover",
+  "/api/every-emotions-together/cover", // endereço antigo, mesma conferência
   "/api/legal",
   "/api/quickscout",
   "/api/torque", // só devolve a resposta no fim da partida

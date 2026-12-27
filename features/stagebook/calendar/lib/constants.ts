@@ -7,9 +7,9 @@ export const EVENT_TYPES = [
   { value: "treino", label: "Treino", color: "#2563eb" },
   { value: "reuniao", label: "Reunião", color: "#7c3aed" },
   { value: "competicao", label: "Competição", color: "#dc2626" },
-  { value: "deadline", label: "Prazo", color: "#ea580c" },
-  { value: "projeto", label: "Projeto", color: "#0891b2" },
-  { value: "evento", label: "Evento", color: "#16a34a" },
+  { value: "deadline", label: "Prazo", color: "#c2410c" },
+  { value: "projeto", label: "Projeto", color: "#0e7490" },
+  { value: "evento", label: "Evento", color: "#15803d" },
   { value: "outro", label: "Outro", color: "#475569" },
 ] as const;
 

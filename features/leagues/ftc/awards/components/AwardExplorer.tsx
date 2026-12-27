@@ -119,7 +119,7 @@ export default function AwardExplorer({ seasonKey }: { seasonKey: string }) {
           </ToolButton>
         </div>
 
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+        <div className="overflow-x-auto pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0">
           <Segmented<CategoryFilter>
             label="Filtrar por categoria"
             value={category}

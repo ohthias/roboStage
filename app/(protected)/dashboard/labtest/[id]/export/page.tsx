@@ -9,8 +9,6 @@ import { kit } from "@robostage/stageui/tool/kit-classes";
 import { FactList, Kbd } from "@robostage/stageui/core/Typography";
 import { CHART_MARKS as M, SERIES_LIGHT } from "@/features/labtest/components/charts/chart-theme";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
-import html2canvas from "html2canvas-pro";
-import { jsPDF } from "jspdf";
 import {
   Bar,
   BarChart,
@@ -46,6 +44,8 @@ function makeTotal(config: unknown, fields: FieldDefinition[]) {
   };
 }
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import type { LabTestViewData } from "@/features/labtest/lib/view-data";
+import { unwrapAction } from "@/lib/action-result";
 import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
 import { ToolSpinner } from "@/components/kit";
@@ -178,7 +178,7 @@ function ExecutionTable({
       {entries.length === 0 ? (
         <p className="muted">Nenhuma execução registrada.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabela de execuções">
           <table>
             <thead>
               <tr>
@@ -224,7 +224,7 @@ export default function LabTestExportPage() {
   const params = useParams();
   const testId = String(params.id ?? "");
   const reportRef = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<Awaited<ReturnType<typeof getLabTestViewData>> | null>(null);
+  const [data, setData] = useState<LabTestViewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +236,7 @@ export default function LabTestExportPage() {
   useEffect(() => {
     if (!testId) return;
     getLabTestViewData(testId)
-      .then(setData)
+      .then((result) => setData(unwrapAction(result)))
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Não foi possível carregar o relatório."))
       .finally(() => setLoading(false));
   }, [testId]);
@@ -252,6 +252,8 @@ export default function LabTestExportPage() {
     setExportError(null);
     try {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      // Só quem exporta baixa as bibliotecas de PDF.
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
       const canvas = await html2canvas(reportRef.current, {
         scale: Math.min(2, window.devicePixelRatio || 1),
         backgroundColor: "#ffffff",
@@ -326,7 +328,7 @@ export default function LabTestExportPage() {
   const nothing = !sections.summary && !sections.charts && !sections.table;
 
   return (
-    <main id="conteudo" className="export-page">
+    <div className="export-page">
       <div className="export-layout">
         {/* Painel de opções (não entra no PDF nem na impressão) */}
         <aside className="export-aside motion-safe:animate-rise" data-export-ignore="true">
@@ -468,6 +470,6 @@ export default function LabTestExportPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -131,6 +131,7 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 | `lib/lang/` | a API do robô (`api.ts`), o compilador do C++ reduzido, a máquina que executa e os blocos → C++ |
 | `lib/sim/` | pista e obstáculos (`world`), robô, sensores e queda (`robot`), falhas com regra e página (`failures`), árbitro e pontos (`referee`), rodada (`runner`) |
 | `lib/sim/sim.worker.ts` + `hooks/useSimulation.ts` | a rodada num Web Worker; a tela lê uma loja, sem redesenhar a página a cada quadro |
+| `components/block-setup.ts`, `block-defs.ts`, `blocks.css` | editor de blocos: formas do Scratch (renderizador zelos e paleta contínua do Blockly), cores, textos e categorias. Tipos e campos dos blocos vão nos programas salvos: não renomear |
 | `lib/examples.ts` | as três arenas de treino e seus programas |
 
 - Blocos e C++ usam o **mesmo** caminho: os blocos viram C++ e passam pelo mesmo compilador. Função nova entra em `API`; a ajuda da página sai dali.

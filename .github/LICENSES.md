@@ -125,6 +125,7 @@ The following dependencies are identified as distributed under the Apache Licens
 
 - `@electric-sql/pglite` — Electric DB Limited (development dependency, used by the test suite)
 - `@vercel/speed-insights` — Vercel
+- `@blockly/continuous-toolbox` — Google LLC
 - `blockly` — Google LLC and Raspberry Pi Foundation contributors
 - `jszip` — JSZip contributors
 - `sharp` — Sharp contributors

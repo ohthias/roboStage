@@ -21,6 +21,7 @@
     "perf:lighthouse": "bash scripts/lighthouse.sh"
   },
   "dependencies": {
+    "@blockly/continuous-toolbox": "^13.5.1",
     "@clerk/localizations": "^4.13.5",
     "@clerk/nextjs": "^7.6.2",
     "@codemirror/autocomplete": "^6.20.4",

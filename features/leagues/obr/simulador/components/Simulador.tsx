@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AArrowDown, AArrowUp, Box, Code2, Columns2, Copy, Download, Flag, FolderOpen, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Puzzle, Redo2, RotateCcw, Search, StepForward, Undo2, Upload } from "lucide-react";
+import { AArrowDown, AArrowUp, AlignStartVertical, Box, Code2, Columns2, Copy, Download, Flag, FolderOpen, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Puzzle, Redo2, RotateCcw, Search, StepForward, Undo2, Upload } from "lucide-react";
 import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, ToolSwitch, ToolTabs, useToolConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { ToolSelectBox, ToolSpinner, toolButton } from "@/components/kit";
@@ -26,6 +26,7 @@ import { compile, MAX_SOURCE, type CompileError } from "../lib/lang/compiler";
 import { FONT_SIZES, readState, writeState, type Layout, type Mode, type SavedProgram, type SimState } from "../lib/programs";
 import { STAGES, type Stage } from "../lib/sim/referee";
 import { cannotRun } from "../lib/sim/runner";
+import type { BlockEditorHandle } from "./BlockEditor";
 import type { CodeEditorHandle } from "./CodeEditor";
 import { clock, HelpPanel, MessagesPanel, ResultPanel, SensorsPanel } from "./Panels";
 import SimMap2D from "./SimMap2D";
@@ -98,6 +99,8 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   /** escolhendo os checkpoints no mapa */
   const [choosing, setChoosing] = useState(false);
   const [full, setFull] = useState(false);
+  /** disposição de antes de o editor ocupar a tela toda, para voltar a ela */
+  const [before, setBefore] = useState<Layout | null>(null);
   /** erros da última vez que tentou rodar; os de digitação só aparecem no texto */
   const [errors, setErrors] = useState<CompileError[]>([]);
   const [typing, setTyping] = useState<CompileError[]>([]);
@@ -106,6 +109,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const [mine, setMine] = useState<LibraryItem[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const editor = useRef<CodeEditorHandle>(null);
+  const blockEditor = useRef<BlockEditorHandle>(null);
   const sim = useSimulation();
   const { store, status } = sim;
   const { addToast } = useToast();
@@ -154,19 +158,26 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     }, CHECK_DELAY);
     return () => clearTimeout(id);
   }, [cpp, state.mode]);
+  const leaveFull = useRef(() => {});
+  useEffect(() => {
+    leaveFull.current = () => showFull(false);
+  });
   // tela cheia: a página de trás não rola, e Esc sai (se o editor não o usou)
   useEffect(() => {
     if (!full) return;
-    const before = document.documentElement.style.overflow;
+    const overflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
+    // na captura: depois, o menu do bloco que este Esc fecha já teria sumido
     const leave = (e: KeyboardEvent) => {
-      const inside = e.target instanceof Element && e.target.closest(".cm-editor, .blocklySvg, dialog, [role=dialog]");
-      if (e.key === "Escape" && !e.defaultPrevented && !inside) setFull(false);
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.target instanceof Element && e.target.closest(".cm-editor, dialog, [role=dialog], .blocklyHtmlInput")) return;
+      if (document.querySelector("dialog[open], [role=dialog], .blocklyDragging") || document.querySelector(".blocklyMenu")?.getClientRects().length) return;
+      leaveFull.current();
     };
-    window.addEventListener("keydown", leave);
+    window.addEventListener("keydown", leave, true);
     return () => {
-      document.documentElement.style.overflow = before;
-      window.removeEventListener("keydown", leave);
+      document.documentElement.style.overflow = overflow;
+      window.removeEventListener("keydown", leave, true);
     };
   }, [full]);
 
@@ -177,6 +188,17 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     setErrors([]);
   }, [stop]);
   const patch = (q: Partial<SimState>) => setState((s) => ({ ...s, ...q }));
+  /** `only`: só o editor; sair devolve a disposição de antes */
+  function showFull(on: boolean, only = false) {
+    setFull(on);
+    if (on && only) {
+      setBefore(state.layout);
+      patch({ layout: "program" });
+    } else if (!on && before) {
+      patch({ layout: before });
+      setBefore(null);
+    }
+  }
   const patchProgram = (q: SavedProgram) => setState((s) => ({ ...s, programs: { ...s.programs, [s.arena]: { ...s.programs[s.arena], ...q } } }));
   const editing = (q: SavedProgram) => {
     patchProgram(q);
@@ -283,6 +305,8 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   }
 
   const source = fromBlocks?.source ?? "";
+  /** bloco de onde veio o erro: o próprio, ou o que gerou a linha */
+  const blockOf = (e: CompileError) => e.block ?? fromBlocks?.blocks[e.line - 1] ?? null;
   const size = FONT_SIZES.indexOf(state.fontSize as (typeof FONT_SIZES)[number]);
   const problems = errors.length ? errors : typing;
   const panel = "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100";
@@ -428,14 +452,17 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
             <Segmented<Layout>
               label="Disposição da tela"
               value={layout}
-              onChange={(next) => patch({ layout: next })}
+              onChange={(next) => {
+                setBefore(null);
+                patch({ layout: next });
+              }}
               options={[
                 { value: "program", label: "Programa", icon: <Code2 />, title: "Só o editor" },
                 { value: "split", label: "Lado a lado", icon: <Columns2 /> },
                 { value: "arena", label: "Arena", icon: <Box />, title: "Só a simulação" },
               ]}
             />
-            <IconButton variant="outline" label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} icon={full ? <Minimize2 /> : <Maximize2 />} active={full} onClick={() => setFull(!full)} />
+            <IconButton variant="outline" label={full ? "Sair da tela cheia (Esc)" : "Tela cheia"} icon={full ? <Minimize2 /> : <Maximize2 />} active={full} onClick={() => showFull(!full)} />
           </>
         )}
       </section>
@@ -467,6 +494,13 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                   <IconButton label="Aumentar a letra" icon={<AArrowUp />} disabled={size >= FONT_SIZES.length - 1} onClick={() => patch({ fontSize: FONT_SIZES[size + 1] })} />
                 </div>
               )}
+              {state.mode === "blocks" && !mobile && (
+                <div className="flex items-center" role="group" aria-label="Editor">
+                  <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={() => blockEditor.current?.undo()} />
+                  <IconButton label="Refazer (Ctrl+Y)" icon={<Redo2 />} onClick={() => blockEditor.current?.redo()} />
+                  <IconButton label="Organizar os blocos" icon={<AlignStartVertical />} onClick={() => blockEditor.current?.tidy()} />
+                </div>
+              )}
               {state.mode === "blocks" && (
                 <ToolButton icon={<Code2 />} onClick={() => setCppOpen(true)}>
                   Ver em C++
@@ -483,6 +517,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                   { label: "Voltar ao inicial", icon: <RotateCcw />, danger: true, onSelect: () => void restore() },
                 ]}
               />
+              {!mobile && !(full && layout === "program") && <IconButton variant="outline" label="Só o editor, em tela cheia" icon={<Maximize2 />} onClick={() => showFull(true, true)} />}
             </div>
             {mobile ? (
               <div className="p-3">
@@ -494,7 +529,14 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
             ) : (
               <div className="min-h-0 flex-1">
                 {state.mode === "blocks" ? (
-                  <BlockEditor key={`${state.arena}:${load}`} initial={blocks} onChange={(b) => editing({ blocks: b })} running={(current && fromBlocks?.blocks[current - 1]) || null} />
+                  <BlockEditor
+                    ref={blockEditor}
+                    key={`${state.arena}:${load}`}
+                    initial={blocks}
+                    onChange={(b) => editing({ blocks: b })}
+                    running={(current && fromBlocks?.blocks[current - 1]) || null}
+                    wrong={(errors[0] && blockOf(errors[0])) || null}
+                  />
                 ) : (
                   <CodeEditor
                     ref={editor}
@@ -529,7 +571,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                           {e.message}
                         </button>
                       ) : (
-                        e.message
+                        <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => blockEditor.current?.goTo(blockOf(e) ?? "")}>
+                          {e.message}
+                        </button>
                       )}
                     </li>
                   ))}

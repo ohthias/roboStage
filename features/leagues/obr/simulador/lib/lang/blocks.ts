@@ -61,8 +61,7 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
     ids.push(id);
   };
   const bad = (b: BlockJson, message: string) => {
-    errors.push({ line: lines.length + 1, col: 1, message });
-    void b;
+    errors.push({ line: lines.length + 1, col: 1, message, ...(b.id ? { block: b.id } : {}) });
   };
   let counter = 0;
 

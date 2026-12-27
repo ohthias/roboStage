@@ -10,6 +10,8 @@ export interface CompileError {
   line: number;
   col: number;
   message: string;
+  /** bloco que causou o erro, quando o programa veio de blocos */
+  block?: string;
 }
 
 export const enum Op {

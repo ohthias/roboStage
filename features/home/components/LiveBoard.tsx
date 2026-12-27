@@ -18,9 +18,9 @@ import { FlipNumber, StatusBadge, cn, useInView, useReducedMotion } from "@robos
 /*  · Valores determinísticos no servidor; o sorteio só começa no cliente.*/
 /* ------------------------------------------------------------------ */
 
-type Row = { team: string; score: number; delta: number; tick: number };
+export type BoardRow = { team: string; score: number; delta: number; tick: number };
 
-const INITIAL: Row[] = [
+export const INITIAL_ROWS: BoardRow[] = [
   { team: "Robôs do Cerrado", score: 412, delta: 0, tick: 0 },
   { team: "Mecatrônicos", score: 398, delta: 0, tick: 0 },
   { team: "Byte Bees", score: 365, delta: 0, tick: 0 },
@@ -34,10 +34,10 @@ const STEPS = [15, 20, 25, 30, 35, 45];
 export function LiveBoard({ className }: { className?: string }) {
   const [ref, inView] = useInView<HTMLDivElement>({ once: false });
   const reduce = useReducedMotion();
-  const [rows, setRows] = useState<Row[]>(INITIAL);
+  const [rows, setRows] = useState<BoardRow[]>(INITIAL_ROWS);
   const [round, setRound] = useState(2);
   const tickRef = useRef(0);
-  const rowsRef = useRef<Row[]>(INITIAL);
+  const rowsRef = useRef<BoardRow[]>(INITIAL_ROWS);
 
   useEffect(() => {
     if (!inView || reduce) return;
@@ -46,10 +46,10 @@ export function LiveBoard({ className }: { className?: string }) {
       tickRef.current += 1;
       const tick = tickRef.current;
       const prev = rowsRef.current;
-      let next: Row[];
+      let next: BoardRow[];
       // Rodada nova quando o placar fica alto demais: volta ao começo.
       if (prev.some((r) => r.score > 640)) {
-        next = INITIAL.map((r) => ({ ...r, tick }));
+        next = INITIAL_ROWS.map((r) => ({ ...r, tick }));
         setRound((n) => n + 1);
       } else {
         // Quem está atrás pontua mais vezes: o ranking se mexe de verdade.
@@ -73,12 +73,20 @@ export function LiveBoard({ className }: { className?: string }) {
     return () => window.clearInterval(id);
   }, [inView, reduce]);
 
+  return (
+    <div ref={ref} className={className}>
+      <BoardView rows={rows} round={round} />
+    </div>
+  );
+}
+
+/** Só o desenho do telão. Quem muda as notas é o `LiveBoard` (sozinho) ou o `ShowliveDemo` (a pessoa). */
+export function BoardView({ rows, round, className }: { rows: BoardRow[]; round: number; className?: string }) {
   // Ordem de exibição pelo placar; o DOM mantém a ordem original (sem remontar).
   const ranking = [...rows].sort((a, b) => b.score - a.score).map((r) => r.team);
 
   return (
     <div
-      ref={ref}
       aria-hidden="true"
       className={cn(
         "stage-night stage-noise overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] text-white shadow-[10px_10px_0_0_var(--color-primary)]",

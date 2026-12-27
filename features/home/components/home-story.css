@@ -4,7 +4,7 @@
 /*  o "reduzir movimento" do sistema (regra da Stage UI).               */
 /* ------------------------------------------------------------------ */
 
-/* Bit pula quando a pessoa troca de liga no lançador. */
+/* Bit pula a cada resposta na conversa do hero. */
 @keyframes stage-launcher-hop {
   0% { transform: translateY(0) rotate(0); }
   35% { transform: translateY(-14px) rotate(-8deg); }

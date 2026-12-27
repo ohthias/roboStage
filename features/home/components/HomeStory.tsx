@@ -1,20 +1,7 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
 import Link from "@robostage/stageui/core/StageLink";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ClipboardCheck,
-  FolderGit2,
-  HeartHandshake,
-  KeyRound,
-  LayoutDashboard,
-  LifeBuoy,
-  Radio,
-  Smartphone,
-  Tv,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, FolderGit2, HeartHandshake, LifeBuoy, type LucideIcon } from "lucide-react";
 
 import {
   Accordion,
@@ -26,25 +13,34 @@ import {
   Reveal,
   Section,
   SectionTitle,
-  Sparkle,
   TiltCard,
   cn,
-  toneSoft,
-  type Tone,
 } from "@robostage/stageui";
 import { EsmMark } from "@/features/institutional/components/every-stage-matters/EsmMark";
 import { RoboticarMark } from "@/features/institutional/components/roboticar/RoboticarMark";
-import { MOVEMENTS } from "../lib/home-data";
-import { LiveBoard } from "./LiveBoard";
+import { LEAGUES, LEAGUE_ENTRIES, MOVEMENTS, leaguePath, type HomeLeague } from "../lib/home-data";
+import ClassEntry from "@/features/ensino/components/ClassEntry";
+import { ScoreDemo } from "@/features/guide/components/Demos";
+import { LessonDemo } from "@/features/guide/components/LessonDemo";
+import { DEMO_MISSIONS } from "@/features/guide/lib/demo-missions";
+import { getEvents } from "@/features/events/lib/events.server";
+import { brasiliaToday, upcoming } from "@/features/events/lib/event-core";
+import NextEvents from "@/features/events/components/NextEvents";
+import { CompetitionLogo } from "@/features/leagues/shared/components/CompetitionLogo";
+import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
+import { EventCodeForm } from "./EventCodeForm";
+import { ShowliveDemo } from "./ShowliveDemo";
 import { AccountLink, CelebrateSignUp, ChapterNumeral } from "./StoryDecor";
 import { ToolsExplorer } from "./ToolsExplorer";
 import { EmotionsMark } from "@/features/emotions/components/Glyphs";
 
 /* ================================================================== */
-/*  A história da home, em três capítulos:                              */
-/*    01 Treinar     → ferramentas pelo momento de uso (ToolsExplorer)  */
-/*    02 Competir    → ShowLive, o torneio no telão                     */
-/*    03 Fazer parte → os movimentos do RoboStage                       */
+/*  A história da home, em cinco capítulos:                             */
+/*    01 Competições → as ligas e uma amostra do pontuador              */
+/*    02 Ao vivo     → ShowLive: da mesa ao telão, para mexer           */
+/*    03 Treinar     → ferramentas pelo momento de uso (ToolsExplorer)  */
+/*    04 Aprender    → publicar uma aula e entrar em uma                */
+/*    05 Fazer parte → os movimentos do RoboStage                       */
 /*  Cada capítulo fecha com uma ação curta; o CTA final fecha a página. */
 /*                                                                      */
 /*  Hierarquia: h1 no hero; h2 por capítulo; h3 por grupo; h4 por card. */
@@ -66,16 +62,158 @@ export function SeasonStrip() {
   );
 }
 
-/* ======================================================= 01 · TREINAR */
+/* =================================================== 01 · COMPETIÇÕES */
+
+const leagueArt: Record<HomeLeague, string> = {
+  fll: asset("/images/home/banner_hero_fll.webp"),
+  obr: asset("/images/home/banner_hero_obr.webp"),
+  ftc: asset("/images/home/banner_hero_ftc.webp"),
+};
+
+export function CompetitionsChapter() {
+  return (
+    <Section id="competicoes" className={CHAPTER_ANCHOR}>
+      <div className="relative isolate mx-auto max-w-6xl">
+        <ChapterNumeral n="01" />
+        <Reveal>
+          <SectionTitle
+            kicker="/ CAPÍTULO 01 · COMPETIÇÕES"
+            title="Escolha a sua"
+            highlight="competição."
+            description="Cada uma tem o próprio espaço, com pontuador, timers, documentos e estratégia."
+          />
+        </Reveal>
+
+        <ul className="mt-12 grid gap-6 lg:grid-cols-3">
+          {LEAGUES.map((l) => {
+            const e = LEAGUE_ENTRIES[l];
+            return (
+              <li key={l} className="flex min-w-0 flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
+                <Link href={leaguePath(l)} className="group relative block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary">
+                  <div className="relative aspect-[16/9] overflow-hidden">
+                    <Image src={leagueArt[l]} alt="" fill sizes="(min-width: 1024px) 24rem, 100vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
+                  </div>
+                  <div className="flex items-center gap-3 px-5 pb-1 pt-5">
+                    <CompetitionLogo competition={l} className="h-11" />
+                    <div className="min-w-0">
+                      <h3 className="text-xl font-black leading-tight tracking-tight group-hover:underline">{e.name}</h3>
+                      <span className="text-sm text-base-content/75">{e.context}</span>
+                    </div>
+                  </div>
+                </Link>
+                <ul className="flex flex-1 flex-col px-5 pb-4 pt-2">
+                  {e.shortcuts.map(({ icon: Icon, label, href }) => (
+                    <li key={href} className="border-t border-base-300 first:border-0">
+                      <Link href={href} className="group flex min-h-12 items-center gap-3 font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
+                        <Icon size={18} aria-hidden className="shrink-0 text-base-content/65 group-hover:text-primary" />
+                        <span className="flex-1">{label}</span>
+                        <ArrowRight size={16} aria-hidden className="shrink-0 text-base-content/50 transition-transform group-hover:translate-x-1" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-5 text-sm text-base-content/75">
+          Em breve:{" "}
+          <Link href="/frc" className="font-semibold underline underline-offset-4">
+            FRC
+          </Link>{" "}
+          e{" "}
+          <Link href="/wro" className="font-semibold underline underline-offset-4">
+            WRO
+          </Link>
+          .
+        </p>
+
+        <div className="mt-20 grid items-start gap-x-14 gap-y-6 lg:grid-cols-[1fr_1.35fr] [&>*]:min-w-0">
+          <div className="lg:sticky lg:top-28">
+            <h3 className="stage-display text-3xl sm:text-4xl">Pontue agora</h3>
+            <p className="mt-4 leading-7 text-base-content/80">
+              Estas são duas missões reais da temporada BIOGLOW. Marque o que o seu robô faria e veja o total.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ButtonLink href="/fll/score/bioglow" iconRight={<ArrowRight size={17} aria-hidden />}>
+                Pontuar a rodada toda
+              </ButtonLink>
+              <ButtonLink href="/obr/score" tone="outline">
+                Pontuar OBR
+              </ButtonLink>
+            </div>
+          </div>
+          <ScoreDemo missions={DEMO_MISSIONS} />
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/* ======================================================= 02 · AO VIVO */
+
+export async function LiveChapter() {
+  // Sem evento publicado no NECTA (ou com ele fora do ar), a lista não aparece.
+  const today = brasiliaToday();
+  const events = upcoming((await getEvents()).events, today);
+
+  return (
+    <Section id="ao-vivo" tone="muted" edgeTop="checker" className={CHAPTER_ANCHOR}>
+      <div className="relative isolate mx-auto max-w-6xl">
+        <ChapterNumeral n="02" className="sm:-top-24" />
+        <Reveal>
+          <SectionTitle
+            kicker="/ CAPÍTULO 02 · AO VIVO"
+            title="Da mesa ao telão,"
+            highlight="ao vivo."
+            description="O ShowLive cuida do placar da seletiva, do amistoso ou do torneio da escola. Faça o caminho de uma nota: envie, aprove e veja o ranking mudar."
+          />
+        </Reveal>
+
+        <div className="mt-12">
+          <ShowliveDemo />
+        </div>
+
+        <div className="mt-12 grid items-center gap-x-12 gap-y-6 rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5 sm:p-8 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
+          <div>
+            <h3 className="text-2xl font-black tracking-tight">Está em um evento agora?</h3>
+            <p className="mt-2 leading-7 text-base-content/75">O código abre o telão para o público, a mesa para os árbitros e a sala para os avaliadores. Sem conta.</p>
+          </div>
+          <EventCodeForm />
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <ButtonLink href={`${SHOWLIVE_URL}/hub`} iconRight={<ArrowUpRight size={17} aria-hidden />}>
+            Criar um evento
+          </ButtonLink>
+          <ButtonLink href="/showlive" tone="outline">
+            Conhecer o ShowLive
+          </ButtonLink>
+          <ButtonLink href="/news?categoria=eventos" tone="ghost" shape="rounded" iconLeft={<CalendarDays size={17} aria-hidden />}>
+            Calendário de eventos
+          </ButtonLink>
+        </div>
+
+        {events.length > 0 && (
+          <div className="mt-20 [&>section]:mb-0">
+            <NextEvents events={events} today={today} />
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+/* ======================================================= 03 · TREINAR */
 
 export function TrainChapter() {
   return (
     <Section id="treinar" className={CHAPTER_ANCHOR}>
       <div className="relative isolate mx-auto max-w-6xl">
-        <ChapterNumeral n="01" />
+        <ChapterNumeral n="03" />
         <Reveal>
           <SectionTitle
-            kicker="/ CAPÍTULO 01 · TREINAR"
+            kicker="/ CAPÍTULO 03 · TREINAR"
             title="Antes da arena,"
             highlight="o treino."
             description="Cada ferramenta resolve uma parte da temporada. Elas estão agrupadas pelo momento em que você vai precisar delas."
@@ -90,79 +228,46 @@ export function TrainChapter() {
   );
 }
 
-/* ====================================================== 02 · COMPETIR */
+/* ====================================================== 04 · APRENDER */
 
-const showliveRoles: { icon: LucideIcon; who: string; text: string; tone: Tone }[] = [
-  { icon: LayoutDashboard, who: "Organização", text: "Equipes, rodadas, desafio e aprovação de notas no hub do evento.", tone: "primary" },
-  { icon: Smartphone, who: "Mesa do robô", text: "Voluntários entram com o código e pontuam a súmula pelo celular.", tone: "secondary" },
-  { icon: ClipboardCheck, who: "Avaliação", text: "Cada sala vê só as próprias sessões; as fichas ficam fora do telão.", tone: "accent" },
-  { icon: Tv, who: "Público", text: "O ranking atualiza sozinho no telão e no celular, pelo código ou QR.", tone: "primary" },
-];
-
-export function CompeteChapter() {
-  const showliveUrl = process.env.NEXT_PUBLIC_SHOWLIVE_URL ?? "https://showlive.robostage.com.br";
-
+export function LearnChapter() {
   return (
-    <Section id="competir" tone="muted" edgeTop="checker" className={CHAPTER_ANCHOR}>
-      <div className="relative isolate mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
-        <ChapterNumeral n="02" className="sm:-top-24" />
+    <Section id="aprender" tone="muted" className={CHAPTER_ANCHOR}>
+      <div className="relative isolate mx-auto max-w-6xl">
+        <ChapterNumeral n="04" />
         <Reveal>
           <SectionTitle
-            kicker="/ CAPÍTULO 02 · COMPETIR"
-            title="No dia do torneio,"
-            highlight="o telão é seu."
+            kicker="/ CAPÍTULO 04 · APRENDER"
+            title="O professor publica,"
+            highlight="a turma abre."
             highlightTone="secondary"
-            description="Com o ShowLive, a organização monta o evento, os voluntários pontuam pelo celular e o ranking aparece ao vivo para todo mundo. Serve para seletivas, amistosos e microeventos."
+            description="Publique esta aula de teste e veja o que chega para a turma. Depois edite: a página dela só muda quando você publica de novo."
           />
+        </Reveal>
 
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {showliveRoles.map(({ icon: Icon, who, text, tone }) => (
-              <li
-                key={who}
-                className="stage-paper group flex gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-4"
-              >
-                <span aria-hidden className={cn("flex size-9 shrink-0 items-center justify-center rounded-tl-lg rounded-br-lg", toneSoft[tone])}>
-                  <Icon size={17} strokeWidth={1.8} />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold">{who}</h3>
-                  <p className="mt-1 text-sm leading-5 text-base-content/65">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <div className="mt-12">
+          <LessonDemo />
+        </div>
 
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <ButtonLink href="/showlive" size="lg" iconLeft={<Radio size={19} aria-hidden />}>
-              Conhecer o ShowLive
-            </ButtonLink>
-            <ButtonLink
-              href={`${showliveUrl}/entrar`}
-              target="_blank"
-              rel="noopener noreferrer"
-              tone="ghost"
-              size="lg"
-              shape="rounded"
-              iconLeft={<KeyRound size={18} aria-hidden />}
-              iconRight={<ArrowUpRight size={16} aria-hidden />}
-            >
-              Entrar com código
-              <span className="sr-only"> (abre em nova aba)</span>
-            </ButtonLink>
+        <div className="mt-8 grid items-center gap-x-10 gap-y-5 rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5 sm:p-8 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
+          <div>
+            <h3 className="text-2xl font-black tracking-tight">Recebeu uma aula?</h3>
+            <p className="mt-2 leading-7 text-base-content/75">
+              Entre sem criar conta. Se não tiver um link, abra a{" "}
+              <Link href="/aula/exemplo" className="font-semibold text-base-content underline underline-offset-4">
+                aula de exemplo
+              </Link>
+              .
+            </p>
           </div>
-        </Reveal>
-
-        {/* Telão ao vivo (ilustração; aria-hidden dentro do LiveBoard). */}
-        <Reveal delay={100} effect="pop" className="relative">
-          <Sparkle size={40} tone="accent" motion="float" className="absolute -left-4 -top-6 z-20 hidden sm:inline-block" />
-          <LiveBoard />
-        </Reveal>
+          <ClassEntry />
+        </div>
       </div>
     </Section>
   );
 }
 
-/* =================================================== 03 · FAZER PARTE */
+/* =================================================== 05 · FAZER PARTE */
 
 const community: { icon: LucideIcon; label: string; href: string; external?: boolean }[] = [
   { icon: FolderGit2, label: "Código aberto no GitHub", href: "https://github.com/ohthias/roboStage", external: true },
@@ -202,10 +307,10 @@ export function BelongChapter() {
   return (
     <Section id="fazer-parte" className={CHAPTER_ANCHOR}>
       <div className="relative isolate mx-auto max-w-6xl">
-        <ChapterNumeral n="03" />
+        <ChapterNumeral n="05" />
         <Reveal>
           <SectionTitle
-            kicker="/ CAPÍTULO 03 · FAZER PARTE"
+            kicker="/ CAPÍTULO 05 · FAZER PARTE"
             title="Robótica vai além"
             highlight="do robô."
             highlightTone="accent"
@@ -306,9 +411,19 @@ const faq = [
       "Sim. Criar a conta é grátis, e várias ferramentas, como o pontuador, os timers e o Recall, abrem direto pelo site.",
   },
   {
+    title: "Como acompanho um evento ao vivo?",
+    content:
+      "Use o código que a organização passou em “Acessar evento”. Ele abre o telão no celular ou no computador, sem conta. Árbitros e avaliadores entram pelo mesmo lugar, cada um com o seu código.",
+  },
+  {
+    title: "Como entro em uma aula?",
+    content:
+      "Abra o link que o professor enviou ou cole em “Entrar em uma aula”, no topo do site. A aula abre no celular ou no computador, sem criar conta.",
+  },
+  {
     title: "Preciso de conta para usar as ferramentas?",
     content:
-      "Não para todas. Pontuador, timers, Recall, QuickBrick e documentos abrem sem login. A conta libera os recursos da equipe, como o painel, o LabTest e o Engrena.",
+      "Não para todas. Aulas, pontuador, timers, Recall, QuickBrick e documentos abrem sem login. A conta libera os recursos da equipe, como o painel, o LabTest e o Engrena.",
   },
   {
     title: "Quais competições são atendidas?",
@@ -318,7 +433,7 @@ const faq = [
   {
     title: "Funciona no celular?",
     content:
-      "Sim. Pontuador, timers e o lançador da home foram pensados para o celular na mesa de treino. As ferramentas de desenho do QuickBrick Studio rendem mais no computador.",
+      "Sim. Aulas, pontuador e timers foram pensados para o celular. As ferramentas de desenho do QuickBrick Studio rendem mais no computador.",
   },
   {
     title: "Como sugerir uma ferramenta ou relatar um problema?",

@@ -57,7 +57,7 @@ const GROUPS: FooterGroup[] = [
       { label: "Roadmap 2027", href: "/roadmap" },
       { label: "Roboticar", href: "/roboticar" },
       { label: "Every Stage Matters", href: "/every-stage-matters" },
-      { label: "Faz Parte", href: "/", badge: "Em breve!" },
+      { label: "Faz Parte", href: "/faz-parte" },
       { label: "Assets da marca", href: "/assets", icon: <SwatchBook size={15} className={icon} aria-hidden /> },
       { label: "Apoie o projeto", href: "/sponsors", icon: <Heart size={15} className={icon} aria-hidden /> },
     ],
@@ -65,6 +65,8 @@ const GROUPS: FooterGroup[] = [
   {
     title: "Ajuda",
     links: [
+      { label: "Recursos e como usar", href: "/recursos" },
+      { label: "Entrar em uma aula", href: "/aula" },
       { label: "Central de ajuda", href: "/help" },
       { label: "Documentação", href: "https://docs.robostage.com.br" },
       {

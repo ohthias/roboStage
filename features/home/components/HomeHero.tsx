@@ -2,9 +2,11 @@
 import { asset } from "@/lib/assets";
 
 import { useSyncExternalStore } from "react";
-import { ArrowDown, ArrowUpRight, FolderGit2, ShieldCheck, Sparkles } from "lucide-react";
-import { ButtonLink, DisplayHeading, Magnetic, MediaHero, Reveal, Sparkle, Starburst } from "@robostage/stageui";
-import { LeagueLauncher } from "./LeagueLauncher";
+import { FolderGit2, Presentation, Radio, ShieldCheck, Sparkles } from "lucide-react";
+import { ButtonLink, DisplayHeading, MediaHero, Reveal } from "@robostage/stageui";
+import Link from "@robostage/stageui/core/StageLink";
+import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
+import { StartConversation } from "./StartConversation";
 
 const heroImages = [
   asset("/images/home/banner_hero_fll.webp"),
@@ -29,16 +31,14 @@ const proof = [
 ];
 
 /**
- * Hero da home: a promessa à esquerda e, à direita, o lançador da liga.
- *
- * O competidor que já sabe o que quer (pontuar, cronometrar) resolve aqui,
- * num clique. Quem está chegando lê a promessa e segue para a história
- * (capítulos Treinar → Competir → Fazer parte).
+ * Hero da home: a promessa e as duas entradas por código ou link (evento e aula) à esquerda; à
+ * direita, a conversa com o Bit, que leva cada um dos seis públicos ao seu
+ * caminho. Quem já sabe o que quer usa os links rápidos do rodapé da conversa.
  *
  * Um véu claro da esquerda para a direita garante o contraste do texto
  * sobre qualquer uma das fotos sorteadas.
  */
-export default function HomeHero({ scrollTarget = "#treinar" }: { scrollTarget?: string }) {
+export default function HomeHero() {
   const image = heroImages[useSyncExternalStore(subscribe, getPick, getServerPick)];
 
   return (
@@ -47,8 +47,8 @@ export default function HomeHero({ scrollTarget = "#treinar" }: { scrollTarget?:
       minHeight="lg:min-h-[100svh]"
       className="before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-b before:from-base-100/90 before:via-base-100/80 before:to-base-100 lg:before:bg-gradient-to-r lg:before:from-base-100 lg:before:via-base-100/85 lg:before:to-base-100/20"
     >
-      {/* Celular: título → lançador → botões (o atalho vem antes do convite).
-          Desktop: texto e botões à esquerda, lançador à direita. */}
+      {/* Celular: título → botões → conversa.
+          Desktop: texto e botões à esquerda, conversa à direita. */}
       <div className="grid items-center gap-x-14 gap-y-8 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
         <div className="relative flex flex-col items-start lg:col-start-1 lg:row-start-1 lg:self-end">
           <Reveal effect="fade-up">
@@ -64,37 +64,32 @@ export default function HomeHero({ scrollTarget = "#treinar" }: { scrollTarget?:
           </Reveal>
 
           <Reveal effect="fade-up" delay={120}>
-            <p className="mt-6 max-w-[34rem] text-base leading-relaxed text-base-content/80 sm:text-lg">
-              Pontuadores, timers, estratégia e testes para a sua equipe, direto no
-              navegador. Escolha a liga e comece agora; crie a conta quando quiser
-              guardar o progresso.
+            <p className="mt-6 max-w-[34rem] text-pretty text-base leading-relaxed text-base-content/80 sm:text-lg">
+              Treine com as regras da sua competição e acompanhe o placar ao vivo
+              no dia do evento. Tudo no navegador, e boa parte sem criar conta.
             </p>
           </Reveal>
         </div>
 
-        <Reveal effect="fade-up" delay={160} className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <LeagueLauncher />
-        </Reveal>
-
         <div className="flex flex-col items-start lg:col-start-1 lg:row-start-2 lg:self-start">
           <Reveal effect="fade-up" delay={220} className="w-full sm:w-auto">
             <div className="flex w-full flex-col gap-3 sm:flex-row">
-              {/* Magnetic: o CTA "puxa" para o cursor (só mouse; parado no modo leve). */}
-              <Magnetic strength={0.18} className="w-full sm:w-auto">
-                <ButtonLink href="/sign-up" size="lg" iconRight={<ArrowUpRight size={18} aria-hidden />} className="w-full sm:w-auto">
-                  Criar conta grátis
-                </ButtonLink>
-              </Magnetic>
-              <ButtonLink
-                href={scrollTarget}
-                tone="ghost"
-                size="lg"
-                shape="rounded"
-                iconRight={<ArrowDown size={18} aria-hidden />}
-                className="w-full sm:w-auto"
-              >
-                Ver como funciona
+              <ButtonLink href={`${SHOWLIVE_URL}/entrar`} size="lg" iconLeft={<Radio size={19} aria-hidden />} className="w-full sm:w-auto">
+                Acessar um evento
               </ButtonLink>
+              <ButtonLink href="/aula" tone="secondary" size="lg" iconLeft={<Presentation size={19} aria-hidden />} className="w-full sm:w-auto">
+                Entrar em uma aula
+              </ButtonLink>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1">
+              {[
+                { href: "/sign-up", label: "Criar conta grátis" },
+                { href: "/recursos", label: "Ver como cada recurso funciona" },
+              ].map((l) => (
+                <Link key={l.href} href={l.href} className="inline-flex min-h-9 items-center font-semibold underline decoration-base-content/40 underline-offset-4 hover:decoration-current">
+                  {l.label}
+                </Link>
+              ))}
             </div>
           </Reveal>
 
@@ -109,8 +104,11 @@ export default function HomeHero({ scrollTarget = "#treinar" }: { scrollTarget?:
             </ul>
           </Reveal>
         </div>
+
+        <Reveal effect="fade-up" delay={160} className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <StartConversation />
+        </Reveal>
       </div>
-      <Sparkle size={30} tone="secondary" motion="float" className="absolute bottom-24 left-[46%] hidden lg:inline-block" />
     </MediaHero>
   );
 }

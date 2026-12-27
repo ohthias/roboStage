@@ -1,12 +1,13 @@
 /**
  * Conteúdo da home (/), em dados puros.
  *
- * A home conta uma história em três capítulos, do jeito que a temporada de um
- * competidor acontece:
- *   01 · Treinar      → ferramentas agrupadas pelo momento em que são usadas;
- *   02 · Competir     → ShowLive, o torneio no telão;
- *   03 · Fazer parte  → os movimentos do RoboStage.
- * Antes deles, o lançador do hero leva direto à ferramenta da liga escolhida.
+ * No hero, o Bit pergunta quem é a pessoa e mostra só os caminhos dela
+ * (`audiences.ts`: seis públicos). Depois, a história em cinco capítulos:
+ *   01 · Competições   → as ligas e uma amostra do pontuador;
+ *   02 · Ao vivo       → ShowLive: da mesa ao telão, para mexer;
+ *   03 · Treinar       → ferramentas agrupadas pelo momento em que são usadas;
+ *   04 · Aprender      → publicar uma aula e entrar em uma;
+ *   05 · Fazer parte   → os movimentos do RoboStage.
  *
  * Links: só rotas que existem. As de competição são montadas com
  * `leaguePath()` e conferidas por `tests/home-data.test.ts` contra
@@ -123,7 +124,7 @@ export const LEAGUE_ENTRIES: Record<HomeLeague, LeagueEntry> = {
   },
 };
 
-/* ===================================================== CAPÍTULO 01 · TREINAR */
+/* ===================================================== CAPÍTULO 02 · TREINAR */
 
 /**
  * Uma ferramenta. `path` = página de competição (igual em cada liga listada);
@@ -309,7 +310,7 @@ export function toolHref(tool: HomeTool, league: HomeLeague): string {
 /** A ferramenta tem uma página por liga (e não uma página só)? */
 export const isPerLeague = (tool: HomeTool) => !tool.href && tool.leagues.length > 1;
 
-/* ================================================= CAPÍTULO 03 · FAZER PARTE */
+/* ================================================= CAPÍTULO 04 · FAZER PARTE */
 
 export type Movement = {
   id: string;
@@ -358,7 +359,9 @@ export const MOVEMENTS: Movement[] = [
 /* ================================================================ CAPÍTULOS */
 
 export const CHAPTERS = [
-  { id: "treinar", number: "01", label: "Treinar" },
-  { id: "competir", number: "02", label: "Competir" },
-  { id: "fazer-parte", number: "03", label: "Fazer parte" },
+  { id: "competicoes", number: "01", label: "Competições" },
+  { id: "ao-vivo", number: "02", label: "Ao vivo" },
+  { id: "treinar", number: "03", label: "Treinar" },
+  { id: "aprender", number: "04", label: "Aprender" },
+  { id: "fazer-parte", number: "05", label: "Fazer parte" },
 ] as const;

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -230,12 +230,9 @@ export const NAVIGATION = {
 
 /** Links simples exibidos fora das competições. */
 export const NAVIGATION_MAIN_LINKS = [
-  { href: "/about", label: "Sobre", new: false },
-  { href: "/faz-parte", label: "Faz Parte", new: true },
-  { href: "/roboticar", label: "Roboticar", new: false },
+  { href: "/recursos", label: "Recursos", icon: Compass, new: true },
   { href: "/torque", label: "Torque", icon: Hexagon, new: true },
   { href: "/news", label: "NECTA", icon: NotepadText, new: false, update: false },
-  { href: "/help", label: "Ajuda", icon: MessageSquare, new: false },
 ];
 
 export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
@@ -249,6 +246,17 @@ export const NAVIGATION_MAIN_MENUS: NavLinkGroup[] = [
       { nome: "Engrena", href: "/engrena", icon: Cog, description: "Ideias, documentos, tarefas e agenda da equipe em movimento" },
       { nome: "Equipes", href: "/equipe", icon: Users, description: "Gerencie e visualize as equipes participantes das competições" },
       { nome: "ShowLive", href: "/showlive", icon: Telescope, description: "Crie eventos de robótica do seu jeito e compartilhe com o mundo" },
+    ],
+  },
+  {
+    key: "projeto",
+    label: "Projeto",
+    icon: HeartHandshake,
+    items: [
+      { nome: "Sobre", href: "/about", icon: BookOpen, description: "O que é o RoboStage e quem faz" },
+      { nome: "Faz Parte", href: "/faz-parte", icon: HeartHandshake, description: "Relatos, pausas e conversas sobre o que se sente na robótica" },
+      { nome: "Roboticar", href: "/roboticar", icon: Earth, description: "Iniciativas de equipes e números da robótica no país" },
+      { nome: "Ajuda", href: "/help", icon: MessageSquare, description: "Dúvidas frequentes e contato" },
     ],
   },
 ];

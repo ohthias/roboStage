@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { LinkPendingOverlay } from "@robostage/stageui/core/LinkPending";
 import Link from "@robostage/stageui/core/StageLink";
 import { useParams, usePathname } from "next/navigation";
-import { LayoutDashboard, Menu, Rocket } from "lucide-react";
+import { LayoutDashboard, Menu, Presentation, Rocket } from "lucide-react";
 import { Show, UserAvatar } from "@clerk/nextjs";
 
 import {
@@ -38,7 +38,7 @@ import { IconButton } from "@robostage/stageui/tool/Tool";
 
   O conteúdo vem de `buildNavModel` (features/leagues/shared/lib/nav-model):
   uma lista de entradas `link` | `group` que serve aos dois layouts.
-  - Desktop (lg+): links em pílula + `NavMenu` para cada grupo.
+  - Desktop (xl+): links em pílula, com ícone só a partir de 2xl (abaixo disso não cabem), + `NavMenu` para cada grupo.
   - Celular: `Sheet` lateral com `NavDisclosure` por grupo.
   As peças visuais são genéricas e moram em @robostage/stageui/layout/NavMenu.
 */
@@ -112,15 +112,15 @@ export function Navbar() {
           isIndexPage ? "fixed inset-x-0" : "sticky",
         )}
       >
-        <div className="flex h-full items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-full items-center gap-3 px-4 sm:px-6 xl:gap-2 xl:px-4 2xl:gap-3 2xl:px-8">
           {/* Marca + contexto */}
-          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-2 xl:flex-none">
             <IconButton
               label="Abrir menu principal"
               icon={<Menu className="size-5!" />}
               onClick={() => setDrawerOpenAt(pathname)}
               aria-expanded={drawerOpen}
-              className="lg:hidden"
+              className="xl:hidden"
             />
 
             <Logo logoSize="lg" redirectIndex />
@@ -152,7 +152,7 @@ export function Navbar() {
           </div>
 
           {/* Navegação desktop */}
-          <nav aria-label="Navegação principal" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
+          <nav aria-label="Navegação principal" className="hidden flex-1 items-center justify-center xl:flex 2xl:gap-1">
             {model.entries.map((entry) => {
               if (entry.kind === "group") {
                 const { group } = entry;
@@ -161,7 +161,7 @@ export function Navbar() {
                   <NavMenu
                     key={entry.key}
                     label={group.label}
-                    icon={Icon ? <Icon size={16} /> : undefined}
+                    icon={Icon ? <Icon size={16} className="hidden 2xl:block" /> : undefined}
                     title={group.title}
                     items={groupRows(group)}
                     active={isGroupActive(pathname, group)}
@@ -181,7 +181,7 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={navLinkClass(active)}
                 >
-                  {Icon && <Icon size={16} className="shrink-0" />}
+                  {Icon && <Icon size={16} className="hidden shrink-0 2xl:block" />}
                   <span>{item.label}</span>
                   {badge && <NavBadge kind={badge} floating />}
                 </Link>
@@ -192,17 +192,24 @@ export function Navbar() {
           {/* Ações */}
           <div className="flex items-center gap-2">
             <ThemeController />
-            <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-base-300 lg:block" />
+            <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-base-300 xl:block" />
+            {/* A turma chega pelo celular: este botão fica visível em qualquer largura. */}
+            <ButtonLink href="/aula" tone="secondary" size="sm" iconLeft={<Presentation size={15} aria-hidden />} className="whitespace-nowrap">
+              Entrar na aula
+            </ButtonLink>
             <ButtonLink
               href={SHOWLIVE_URL}
               tone="outline"
               size="sm"
-              iconLeft={<Rocket size={15} />}
-              className="hidden lg:inline-flex"
+              iconLeft={<Rocket size={15} aria-hidden />}
+              aria-label="Acessar evento"
+              title="Acessar evento"
+              className="hidden xl:inline-flex"
             >
-              Acessar evento
+              {/* Nas competições o menu é mais longo: o texto só cabe em telas bem largas. */}
+              <span className={cn("whitespace-nowrap", isCompetitionRoute && "hidden min-[1700px]:inline")}>Acessar evento</span>
             </ButtonLink>
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="hidden items-center gap-2 xl:flex">
               <Show when="signed-in">
                 <Link
                   href="/dashboard"

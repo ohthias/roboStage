@@ -110,3 +110,35 @@ export function toWorld(pose: RobotPose, p: Point): Point {
   // frente = (−sin, cos); direita = (−cos, −sin)
   return { x: pose.x - p.x * cos - p.y * sin, y: pose.y - p.x * sin + p.y * cos };
 }
+
+/** onde o robô se apoia no chão; `side` = roda com motor daquele lado */
+export interface Support extends Point {
+  side: 0 | 1 | null;
+}
+
+export function robotSupports(r: RobotSpec): Support[] {
+  const wheels: Support[] = robotWheels(r).map((w) => ({ x: w.x, y: w.y, side: w.side === "left" ? 0 : 1 }));
+  if (r.drive.kind === "tracks") wheels.push(...([0, 1] as const).map((side) => ({ x: (side ? 1 : -1) * (r.drive.trackWidth / 2), y: r.drive.axleY, side })));
+  if (r.drive.kind !== "two-wheel") return wheels;
+  // sem roda boba, a carroceria encosta na frente ou atrás
+  const extra = r.drive.casterY === null ? [-r.chassis.length / 2, r.chassis.length / 2] : [r.drive.casterY];
+  return [...wheels, ...extra.map((y): Support => ({ x: 0, y, side: null }))];
+}
+
+/** centro de massa (mm): estimado pelas rodas no robô por medidas, somado das peças no montado */
+export function robotBalance(r: RobotSpec, parts: { x: number; y: number; z: number; mass: number }[] = []) {
+  const total = parts.reduce((n, p) => n + p.mass, 0);
+  if (total > 0) {
+    const mean = (k: "x" | "y" | "z") => parts.reduce((n, p) => n + p[k] * p.mass, 0) / total;
+    return { x: mean("x"), y: mean("y"), z: mean("z") };
+  }
+  const { drive: d, chassis: c } = r;
+  const y = d.kind === "two-wheel" && d.casterY !== null ? d.axleY + 0.4 * (d.casterY - d.axleY) : d.axleY;
+  return { x: 0, y, z: c.clearance + c.height * 0.3 };
+}
+
+/** quanto do peso do robô os motores aguentam puxar para cima: 1 = sobe uma parede, 0 = não sai do lugar */
+export const climbForce = (r: RobotSpec) => {
+  const force = (2 * r.motors.torque * 10) / (r.drive.wheelDiameter / 2); // N
+  return force / Math.max(0.01, (r.mass / 1000) * 9.81);
+};

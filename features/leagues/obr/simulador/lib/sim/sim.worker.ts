@@ -67,6 +67,9 @@ self.onmessage = (e: MessageEvent<ToSim>) => {
         sim.stepStatement();
         post({ type: "frame", frame: sim.frame() });
         break;
+      case "fail":
+        sim?.declareFailure();
+        break;
     }
   } catch (err) {
     running = false;

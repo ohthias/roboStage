@@ -1,4 +1,4 @@
-import type { Shape } from "./types";
+import type { Rot, Shape, Tile } from "./types";
 
 /** largura da linha, cm */
 export const LINE_W = 1.5;
@@ -88,8 +88,8 @@ export function flattenPath(d: string): P[][] {
         const half = Math.hypot(dx, dy);
         const h = Math.sqrt(Math.max(0, r * r - half * half));
         const s = large === sweep ? -1 : 1;
-        const cx = x0 + dx + (s * h * dy) / half;
-        const cy = y0 + dy - (s * h * dx) / half;
+        const cx = x0 + dx - (s * h * dy) / half;
+        const cy = y0 + dy + (s * h * dx) / half;
         const a0 = Math.atan2(y0 - cy, x0 - cx);
         let da = Math.atan2(ey - cy, ex - cx) - a0;
         if (sweep && da < 0) da += 2 * Math.PI;
@@ -99,5 +99,156 @@ export function flattenPath(d: string): P[][] {
       }
   }
   if (cur.length > 1) out.push(cur);
+  return out;
+}
+
+/** ponto do ladrilho (cm, sem giro) depois de girar `rot` quartos no sentido horário */
+export function rotateInTile(x: number, y: number, rot: Rot): { x: number; y: number } {
+  switch (rot) {
+    case 1:
+      return { x: 30 - y, y: x };
+    case 2:
+      return { x: 30 - x, y: 30 - y };
+    case 3:
+      return { x: y, y: 30 - x };
+    default:
+      return { x, y };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*                     caminho do robô no ladrilho                    */
+/* ------------------------------------------------------------------ */
+
+/** meio de cada borda: 0 = N, 1 = L, 2 = S, 3 = O */
+const SIDE_MID: P[] = [
+  [15, 0],
+  [30, 15],
+  [15, 30],
+  [0, 15],
+];
+const CENTER: P = [15, 15];
+const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+interface LineGraph {
+  points: P[];
+  links: number[][];
+}
+
+/** a linha do ladrilho como grafo: os trechos se ligam onde se tocam ou se cruzam */
+function lineGraph(shape: Shape): LineGraph {
+  const points: P[] = [];
+  const links: number[][] = [];
+  const node = (p: P) => {
+    let i = points.findIndex((q) => dist(p, q) < 0.05);
+    if (i < 0) {
+      i = points.push(p) - 1;
+      links.push([]);
+    }
+    return i;
+  };
+  const segments = flattenPath(TILE_PATHS[shape] ?? "").flatMap((l) => l.slice(1).map((b, i) => [l[i], b] as [P, P]));
+  segments.forEach(([a, b], i) => {
+    const cuts = new Set([0, 1]);
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    segments.forEach(([c, d], j) => {
+      if (i === j) return;
+      const ex = d[0] - c[0];
+      const ey = d[1] - c[1];
+      const det = dx * ey - dy * ex;
+      if (Math.abs(det) < 1e-9) return;
+      const u = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / det;
+      const v = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / det;
+      // folga: a ponta que encosta num arco fica a frações de milímetro da corda
+      if (u > 0 && u < 1 && v > -0.02 && v < 1.02) cuts.add(u);
+    });
+    const at = [...cuts].sort((x, y) => x - y).map((u) => node([a[0] + dx * u, a[1] + dy * u]));
+    at.slice(1).forEach((n, k) => {
+      if (n === at[k]) return;
+      links[n].push(at[k]);
+      links[at[k]].push(n);
+    });
+  });
+  return { points, links };
+}
+
+function shortest(g: LineGraph, from: number, to: number, ban = -1): P[] | null {
+  const cost = g.points.map(() => Infinity);
+  const prev = g.points.map(() => -1);
+  const open = new Set([from]);
+  cost[from] = 0;
+  while (open.size) {
+    const n = [...open].reduce((a, b) => (cost[b] < cost[a] ? b : a));
+    open.delete(n);
+    if (n === to) {
+      const out: P[] = [];
+      for (let i = n; i >= 0; i = prev[i]) out.unshift(g.points[i]);
+      return out;
+    }
+    for (const m of g.links[n]) {
+      const c = cost[n] + dist(g.points[n], g.points[m]);
+      if (m === ban || c >= cost[m]) continue;
+      cost[m] = c;
+      prev[m] = n;
+      open.add(m);
+    }
+  }
+  return null;
+}
+
+export type Sign = "left" | "right" | "back";
+
+/**
+ * Por onde o robô passa de uma borda à outra, em cm no ladrilho já girado.
+ * `null` é o centro (partida, chegada). Em círculos, `sign` escolhe o lado.
+ * Voltar pela mesma borda (beco) vai até o centro e retorna.
+ */
+export function linePath(t: Tile, from: number | null, to: number | null, sign: Sign | null = null): { x: number; y: number }[] {
+  const g = lineGraph(t.shape);
+  const local = (side: number | null) => (side === null ? CENTER : SIDE_MID[(side - t.rot + 4) % 4]);
+  const near = (p: P) => g.points.reduce((best, q, i) => (dist(p, q) < dist(p, g.points[best]) ? i : best), 0);
+  const a = local(from);
+  const b = local(to);
+  let path: P[] | null;
+  if (from !== null && from === to) {
+    const go = shortest(g, near(a), near(CENTER)) ?? [CENTER];
+    path = [...go, ...[...go].reverse().slice(1)];
+  } else {
+    path = shortest(g, near(a), near(b));
+    if (path && (sign === "left" || sign === "right")) path = bySide(g, near(a), near(b), sign) ?? path;
+  }
+  // linha interrompida (tracejada): segue reto
+  const full = path && path.length > 1 ? [a, ...path, b] : [a, b];
+  return full.filter((p, i) => i === 0 || dist(p, full[i - 1]) > 0.01).map(([x, y]) => rotateInTile(x, y, t.rot));
+}
+
+/** no primeiro encontro de linhas, toma o ramo da esquerda ou da direita */
+function bySide(g: LineGraph, from: number, to: number, sign: "left" | "right"): P[] | null {
+  let prev = -1;
+  let n = from;
+  const lead: P[] = [g.points[from]];
+  while (g.links[n].length <= 2) {
+    const next = g.links[n].find((m) => m !== prev);
+    if (next === undefined) return null;
+    [prev, n] = [n, next];
+    lead.push(g.points[n]);
+  }
+  const [hx, hy] = [g.points[n][0] - g.points[prev][0], g.points[n][1] - g.points[prev][1]];
+  // positivo = à direita do sentido de marcha (y para baixo)
+  const turn = (m: number) => hx * (g.points[m][1] - g.points[n][1]) - hy * (g.points[m][0] - g.points[n][0]);
+  const branches = g.links[n].filter((m) => m !== prev).sort((x, y) => turn(x) - turn(y));
+  const rest = shortest(g, sign === "left" ? branches[0] : branches[branches.length - 1], to, n);
+  return rest && [...lead, ...rest];
+}
+
+/** pontos a cada `step` cm ao longo do caminho, com as pontas */
+export function resample(path: { x: number; y: number }[], step: number) {
+  const out = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1], path[i]];
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+  }
   return out;
 }

@@ -54,6 +54,8 @@ export interface Tile {
    * mesmo elevado. A altura sai das rampas do trajeto (ver `elevation.ts`).
    */
   over?: Tile;
+  /** checkpoint marcado à mão; vale quando `Project.checkpoints` é "manual" */
+  checkpoint?: boolean;
 }
 
 /** Tablado de 3x3 ladrilhos de 30 cm (90 x 90 cm) */
@@ -101,4 +103,6 @@ export interface Project {
   rescue: Rescue;
   /** posição da sala de resgate no espaço de trabalho, em ladrilhos */
   roomPos: { col: number; row: number };
+  /** ausente = o site distribui os checkpoints; "manual" = os marcados nos ladrilhos */
+  checkpoints?: "manual";
 }

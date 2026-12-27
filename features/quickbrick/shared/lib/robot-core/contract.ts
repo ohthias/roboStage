@@ -42,6 +42,8 @@ export interface RobotDrive {
   axleY: number;
   /** posição da roda boba; `null` = sem roda boba (só no robô de duas rodas) */
   casterY: number | null;
+  /** aderência do pneu na pista (coeficiente de atrito) */
+  grip: number;
 }
 
 export interface RobotMotors {
@@ -49,6 +51,8 @@ export interface RobotMotors {
   maxRpm: number;
   /** tempo de resposta do motor (constante de tempo), ms */
   responseMs: number;
+  /** força com a roda travada, somando os motores de um lado, N·cm */
+  torque: number;
 }
 
 export interface RobotSensor {
@@ -66,6 +70,30 @@ export interface RobotSensor {
   fov: number;
   /** diâmetro da área lida no chão (só linha e cor), mm */
   spot: number;
+  /** peça do catálogo que ele representa; `null` = genérico */
+  model: string | null;
+}
+
+/**
+ * Peça do catálogo posta no robô. `x`, `y` = centro da caixa da peça já girada;
+ * `z` = face de baixo dela. Giros de 90 em 90 graus em `pitch` e `roll`.
+ */
+export interface RobotPart {
+  id: string;
+  /** id em `PARTS` */
+  ref: string;
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  /** giro visto de cima, graus no sentido horário */
+  yaw: number;
+  /** tombada para a frente */
+  pitch: number;
+  /** tombada para o lado */
+  roll: number;
+  /** cor própria; `null` = a do catálogo */
+  color: string | null;
 }
 
 export interface RobotGripper {
@@ -100,6 +128,13 @@ export interface RobotSpec {
   motors: RobotMotors;
   sensors: RobotSensor[];
   gripper: RobotGripper | null;
+  /** peso total, g */
+  mass: number;
+  /**
+   * Montagem peça a peça. Com peças, o resto do contrato (corpo, rodas, motores,
+   * sensores, garra e peso) sai delas: ver `assembly.ts`. Vazio = robô por medidas.
+   */
+  parts: RobotPart[];
   appearance: RobotAppearance;
   notes: string;
 }

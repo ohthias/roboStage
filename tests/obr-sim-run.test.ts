@@ -25,7 +25,7 @@ describe("arenas de exemplo", () => {
       const b = blocksToCpp(e.blocks);
       expect(b.errors).toEqual([]);
       const f = sim(e.id, b.source);
-      if (e.id !== "avancada") expect(brief(f)).toMatchObject({ end: { reason: "finish" }, falhas: [] });
+      expect(brief(f)).toMatchObject({ end: { reason: "finish" }, falhas: [] });
     });
   }
   it("não têm problema de percurso além da sala que falta no treino", () => {
@@ -41,7 +41,7 @@ describe("programa errado falha de forma clara", () => {
   it("sair da linha aponta motivo e ladrilho", () => {
     const f = sim("iniciante", loop("robo.motores(40, 40);"));
     expect(f.end?.reason).toBe("failures");
-    expect(f.failures[0]).toMatchObject({ reason: "Saiu do trajeto.", tile: { boardId: 1 } });
+    expect(f.failures[0]).toMatchObject({ kind: "linha", tile: { boardId: 1 } });
     expect(f.score.multiplier).toBeGreaterThan(0);
   });
   it("robô parado falha pelo tempo sem andar", () => {

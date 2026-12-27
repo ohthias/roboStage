@@ -13,28 +13,16 @@ import { TRACK_CELL_MM } from "@/features/quickbrick/shared/lib/stage-core/contr
 import { defaultCameras, defaultLights, defaultStageSpec } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { cornerTriangle, doorCenter, roomH, roomW, VICTIM_R, wallLength, WALL_T } from "./rescue";
 import { arenaGraph, DECK_MM, isRamp, mainRoute, placedKey, rampSide, STEP_MM, type ArenaGraph, type Placed, type RouteStep } from "./elevation";
+import { linePath, resample, rotateInTile, type Sign } from "./tile-lines";
 import { emptyTile, HAZARD_SPOTS, terminalSide } from "./tiles";
-import type { Door, Project, Rescue, Rot, Tile, Wall } from "./types";
+import type { Door, Project, Rescue, Tile, Wall } from "./types";
 import type { Deck } from "@/features/quickbrick/shared/lib/stage3d/engine";
 
 const CM = 10;
 /** folga em volta da arena */
 const MARGIN = 300; // um ladrilho
-
-
-/** ponto do ladrilho (cm, sem giro) depois de girar `rot` quartos no sentido horário */
-export function rotateInTile(x: number, y: number, rot: Rot): { x: number; y: number } {
-  switch (rot) {
-    case 1:
-      return { x: 30 - y, y: x };
-    case 2:
-      return { x: 30 - x, y: 30 - y };
-    case 3:
-      return { x: y, y: 30 - x };
-    default:
-      return { x, y };
-  }
-}
+/** altura dos tablados sobre o chão do ginásio, mm: quem passa da borda cai */
+export const BOARD_MM = 40;
 
 function part(id: string, name: string, kind: StageObjectKind, q: Partial<StageObject>): StageObject {
   return {
@@ -222,6 +210,8 @@ export interface ArenaStage {
   room: { x: number; y: number; z: number };
   /** falso na arena de treino, que liga a partida direto à chegada */
   hasRoom: boolean;
+  /** tablados e sala que estão no chão, mm: fora deles não há piso */
+  platforms: { x: number; y: number; w: number; d: number }[];
   /** posição do canto do palco no espaço de trabalho, em ladrilhos */
   origin: { col: number; row: number };
   decks: Deck[];
@@ -359,6 +349,10 @@ export function arenaToStage(p: Project, flipped: ReadonlySet<string> = new Set(
     start,
     room,
     hasRoom,
+    platforms: [
+      ...used.map((b) => ({ x: (b.col - minCol) * TRACK_CELL_MM + MARGIN, y: (b.row - minRow) * TRACK_CELL_MM + MARGIN, w: 3 * TRACK_CELL_MM, d: 3 * TRACK_CELL_MM })),
+      ...(hasRoom && roomZ === 0 ? [{ x: room.x, y: room.y, w: rw, d: rd }] : []),
+    ],
     origin: { col: minCol - shift, row: minRow - shift },
     decks,
     atlas: { ...sheet, art },
@@ -378,25 +372,34 @@ export interface RidePoint {
   s: number;
 }
 
+export interface RideTile {
+  at: Placed;
+  /** canto do ladrilho na arena e altura do lado mais baixo, mm */
+  x: number;
+  y: number;
+  z: number;
+  /** o que as marcações verdes mandam fazer */
+  sign: Sign | null;
+  /** começo, meio e fim no trajeto, mm desde a partida */
+  s0: number;
+  mid: number;
+  s1: number;
+  /** trecho em `Ride.points` */
+  p0: number;
+  p1: number;
+}
+
 /** caminho completo, da partida à chegada, na altura certa em cada ponto */
 export interface Ride {
   points: RidePoint[];
   length: number;
-  /** trecho de cada ladrilho, na ordem do trajeto; `mid` é o centro */
-  tiles: { at: Placed; s0: number; mid: number; s1: number }[];
+  /** ladrilhos na ordem do trajeto; um cruzamento aparece a cada passagem */
+  tiles: RideTile[];
   /** travessia da sala de resgate; `null` na arena de treino sem sala */
   room: { s0: number; s1: number } | null;
   /** onde cada gangorra tomba */
   seesaws: { id: string; s: number }[];
 }
-
-const HALF = TRACK_CELL_MM / 2;
-const SIDE_XY = [
-  { x: 0, y: -HALF },
-  { x: HALF, y: 0 },
-  { x: 0, y: HALF },
-  { x: -HALF, y: 0 },
-];
 
 function buildRide(p: Project, g: ArenaGraph, route: ReturnType<typeof mainRoute>, at: (a: Placed) => { x: number; y: number }, room: { x: number; y: number; z: number }): Ride | null {
   if (!route.direct && (!route.before || !route.after)) return null;
@@ -411,39 +414,33 @@ function buildRide(p: Project, g: ArenaGraph, route: ReturnType<typeof mainRoute
   };
 
   const tile = (step: RouteStep) => {
-    const { at: a } = step;
+    const { at: a, sign = null } = step;
     const t = a.tile;
     const o = at(a);
-    const c = { x: o.x + HALF, y: o.y + HALF };
     const base = g.base.get(placedKey(a))! * STEP_MM;
-    const from = step.from ?? (terminalSide(t) >= 0 ? terminalSide(t) : null);
-    const to = step.to ?? (terminalSide(t) >= 0 ? terminalSide(t) : null);
-    const p0 = from === null ? { x: 0, y: 0 } : SIDE_XY[from];
-    const p1 = to === null ? { x: 0, y: 0 } : SIDE_XY[to];
+    const door = terminalSide(t) >= 0 ? terminalSide(t) : null;
+    const from = step.from ?? door;
+    const path = resample(linePath(t, from, step.to ?? door, sign), 2.5);
     const seesaw = t.hazards.includes("seesaw");
     const z = (u: number) => {
       if (isRamp(t)) return base + STEP_MM * (from === rampSide(t) ? 1 - u : u);
       if (seesaw) return base + SEESAW_RISE_MM * (u < 0.5 ? u : 1 - u);
       return base;
     };
-    const turn = from !== null && to !== null && (from + to) % 2 === 1;
-    // curva: quarto de volta em torno do canto entre os dois lados
-    const k = { x: p0.x + p1.x, y: p0.y + p1.y };
-    const n = 8;
-    const s0 = points[points.length - 1]?.s ?? 0;
-    let mid = s0;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      const w = (u * Math.PI) / 2;
-      const q = turn
-        ? { x: k.x + (p0.x - k.x) * Math.cos(w) + (p1.x - k.x) * Math.sin(w), y: k.y + (p0.y - k.y) * Math.cos(w) + (p1.y - k.y) * Math.sin(w) }
-        : { x: p0.x + (p1.x - p0.x) * u, y: p0.y + (p1.y - p0.y) * u };
-      add(c.x + q.x, c.y + q.y, z(u));
-      if (i === n / 2) mid = points[points.length - 1].s;
-      if (seesaw && i === n / 2) seesaws.push({ id: deckId(a), s: points[points.length - 1].s });
-    }
+    const lengths = path.map((p, i) => (i ? Math.hypot(p.x - path[i - 1].x, p.y - path[i - 1].y) : 0));
+    const whole = lengths.reduce((n, d) => n + d, 0) || 1;
+    const p0 = points.length;
+    const s0 = points[p0 - 1]?.s ?? 0;
+    let done = 0;
+    path.forEach((p, i) => {
+      done += lengths[i];
+      add(o.x + p.x * CM, o.y + p.y * CM, z(done / whole));
+    });
+    const s1 = points[points.length - 1].s;
+    if (seesaw) seesaws.push({ id: deckId(a), s: (s0 + s1) / 2 });
     // no começo e no fim o robô só anda metade do ladrilho
-    tiles.push({ at: a, s0, mid: step.from === null && terminalSide(t) < 0 ? s0 : step.to === null && terminalSide(t) < 0 ? points[points.length - 1].s : mid, s1: points[points.length - 1].s });
+    const mid = from === null ? s0 : step.to === null && door === null ? s1 : (s0 + s1) / 2;
+    tiles.push({ at: a, x: o.x, y: o.y, z: base, sign, s0, mid, s1, p0: Math.max(0, p0 - 1), p1: points.length - 1 });
   };
 
   const end = () => points[points.length - 1].s;
@@ -470,7 +467,13 @@ function buildRide(p: Project, g: ArenaGraph, route: ReturnType<typeof mainRoute
   return { points, length: end(), seesaws, tiles, room: { s0: r0, s1: r1 } };
 }
 
-function pointAt(r: Ride, s: number): { x: number; y: number; z: number } {
+/** placa da gangorra a meio caminho: 1 = parada como na partida, −1 = tombada */
+export function tiltDeck(k: Deck, tilt: number): Deck {
+  const mid = (Math.min(...k.top) + Math.max(...k.top)) / 2;
+  return { ...k, top: k.top.map((h) => mid + (h - mid) * tilt) as Tops };
+}
+
+export function pointAt(r: Ride, s: number): { x: number; y: number; z: number } {
   const d = Math.max(0, Math.min(r.length, s));
   let lo = 0;
   let hi = r.points.length - 1;

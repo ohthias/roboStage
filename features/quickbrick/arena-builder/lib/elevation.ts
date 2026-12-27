@@ -11,6 +11,7 @@
  * - descida logo depois de subida (ou o contrário) é proibida (p. 31).
  */
 import { connections, DIRS, sideGroups, terminalSide, type Layer } from "./tiles";
+import type { Sign } from "./tile-lines";
 import type { Project, Tile } from "./types";
 
 /** altura que um ladrilho de rampa vence, mm */
@@ -166,6 +167,66 @@ export interface RouteStep {
   /** lado por onde entra e sai; `null` no começo e no fim */
   from: number | null;
   to: number | null;
+  /** o que as marcações verdes mandam fazer aqui, para quem chega por `from` */
+  sign?: Sign | null;
+}
+
+/**
+ * Marcações verdes que o robô vê antes da interseção. Cada marcação fica entre
+ * dois ramos; valem as que encostam no ramo por onde ele chega.
+ */
+export function greenSign(t: Tile, from: number): Sign | null {
+  const side = (from - t.rot + 4) % 4;
+  let left: boolean | undefined;
+  let right: boolean | undefined;
+  if (t.shape === "ring" || t.shape === "ringCut") [left, right] = side === 2 ? [t.markL, t.markR] : [t.markTL, t.markTR];
+  else {
+    // quadrantes no sentido horário a partir do nordeste: entre N e L, L e S, S e O, O e N
+    const marks = [t.markTR, t.markR, t.markL, t.markTL];
+    left = marks[side];
+    right = marks[(side + 3) % 4];
+  }
+  return left && right ? "back" : left ? "left" : right ? "right" : null;
+}
+
+const isRing = (t: Tile) => t.shape === "ring" || t.shape === "ringCut";
+
+/**
+ * Percorre a linha como o manual manda: na interseção, vira para o lado da
+ * marcação verde, volta se houver duas e segue em frente se não houver nenhuma.
+ * `null` se as marcações não levam ao destino.
+ */
+function follow(g: ArenaGraph, a: Placed, b: Placed): RouteStep[] | null {
+  const path: RouteStep[] = [];
+  const seen = new Set<string>();
+  let at = a;
+  let from: number | null = null;
+  for (;;) {
+    if (at === b) return [...path, { at, from, to: null }];
+    const state = `${placedKey(at)}|${from}`;
+    if (seen.has(state)) return null;
+    seen.add(state);
+    const { tile } = at;
+    const start: number | null = from;
+    const sides = (sideGroups(tile).find((s) => start === null || s.includes(start)) ?? []).filter((s) => terminalSide(tile) !== s);
+    let to: number | undefined;
+    let sign: Sign | null = null;
+    if (from === null) to = sides[0];
+    else if (sides.length === 1) to = from;
+    else if (isRing(tile) || sides.length === 2) {
+      sign = isRing(tile) ? greenSign(tile, from) : null;
+      to = sides.find((s) => s !== start);
+    } else {
+      sign = greenSign(tile, from);
+      to = (from + { left: 1, right: 3, back: 0, none: 2 }[sign ?? "none"]) % 4;
+      if (!sides.includes(to)) return null;
+    }
+    const next = to === undefined ? null : g.neighbor(at, to);
+    if (!next || to === undefined) return null;
+    path.push({ at, from, to, sign });
+    at = next;
+    from = (to + 2) % 4;
+  }
 }
 
 /** menor caminho pela linha entre dois ladrilhos */
@@ -195,13 +256,16 @@ function trace(g: ArenaGraph, a: Placed, b: Placed): RouteStep[] | null {
   return null;
 }
 
+/** pelas marcações verdes; se elas não fecham o trajeto, pelo caminho mais curto */
+const route = (g: ArenaGraph, a: Placed, b: Placed) => follow(g, a, b) ?? trace(g, a, b);
+
 /** partida → fita prata e fita preta → chegada; `null` no trecho que não fecha */
 export function mainRoute(g: ArenaGraph): { before: RouteStep[] | null; after: RouteStep[] | null; /** arena de treino: a partida liga direto à chegada, sem sala */ direct: RouteStep[] | null } {
   const one = (shape: Tile["shape"]) => g.all.find((a) => a.tile.shape === shape);
   const [start, silver, black, finish] = [one("start"), one("silver"), one("black"), one("finish")];
   return {
-    before: start && silver ? trace(g, start, silver) : null,
-    after: black && finish ? trace(g, black, finish) : null,
-    direct: start && finish && !silver && !black ? trace(g, start, finish) : null,
+    before: start && silver ? route(g, start, silver) : null,
+    after: black && finish ? route(g, black, finish) : null,
+    direct: start && finish && !silver && !black ? route(g, start, finish) : null,
   };
 }

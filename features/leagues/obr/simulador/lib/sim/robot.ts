@@ -1,13 +1,15 @@
 /**
- * Física do robô: tração diferencial com motores que demoram a responder,
- * peso nas rampas, colisões e garra. Passo fixo; sem relógio nem sorteio aqui.
- * É um modelo simples: não há derrapagem, folga nem bateria.
+ * Física do robô: tração diferencial com motores que demoram a responder, força
+ * e peso nas rampas, aderência dos pneus, apoio de cada roda (e queda, quando
+ * falta apoio), colisões e garra. Passo fixo, sem relógio próprio. É um modelo
+ * simples: não há folga, bateria nem deslize lateral.
  */
 import type { RobotSensor, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { robotWheels, topSpeed, toWorld, type RobotPose } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { partMasses } from "@/features/quickbrick/shared/lib/robot-core/assembly";
+import { climbForce, robotBalance, robotSupports, robotWheels, topSpeed, toWorld, type RobotPose, type Support } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { COLORS } from "../lang/api";
 import { DARKNESS } from "./surface";
-import { VICTIM_RADIUS, VOID, type Solid, type Surface, type Victim, type World } from "./world";
+import { GRAVITY, VICTIM_RADIUS, VOID, type Solid, type Victim, type World } from "./world";
 
 export type Rng = () => number;
 export function seeded(seed: number): Rng {
@@ -21,16 +23,51 @@ export function seeded(seed: number): Rng {
   };
 }
 
-export type StepEvent = { kind: "fell" } | { kind: "seesaw"; id: string } | { kind: "touch"; solid: Solid };
+export type StepEvent = { kind: "fell"; from: "board" | "deck" } | { kind: "shove"; what: "obstacle" | "passage"; distance: number };
+
+export interface Pose3 extends RobotPose {
+  z: number;
+  /** frente para cima, graus */
+  pitch: number;
+  /** lado direito para cima, graus */
+  roll: number;
+}
 
 const DEG = Math.PI / 180;
+/** apoio mais baixo que isso em relação ao plano do robô está no ar */
+const HANG = 22;
+/** quanto do deslocamento do robô passa para a peça que ele empurra */
+const SHOVE = 0.6;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+
+/**
+ * O peso cai fora dos apoios? Devolve a direção da queda (x à direita, y à
+ * frente) ou `null` se o robô está firme.
+ */
+export function tipDirection(supports: { x: number; y: number }[], com: { x: number; y: number }): { x: number; y: number } | null {
+  if (!supports.length) return { x: 0, y: 0 };
+  const angles = supports.map((s) => Math.atan2(s.y - com.y, s.x - com.x)).sort((a, b) => a - b);
+  let gap = 0;
+  let middle = 0;
+  angles.forEach((a, i) => {
+    const next = angles[(i + 1) % angles.length] + (i === angles.length - 1 ? 2 * Math.PI : 0);
+    if (next - a <= gap) return;
+    gap = next - a;
+    middle = a + gap / 2;
+  });
+  // mais de meia-volta sem apoio: nada segura daquele lado
+  return gap > Math.PI + 0.02 ? { x: Math.cos(middle), y: Math.sin(middle) } : null;
+}
 
 export class Robot {
-  pose: RobotPose & { z: number; pitch: number } = { x: 0, y: 0, z: 0, angle: 0, pitch: 0 };
+  pose: Pose3 = { x: 0, y: 0, z: 0, angle: 0, pitch: 0, roll: 0 };
   /** potência pedida, −100 a 100 */
   power: [number, number] = [0, 0];
   /** velocidade das rodas, mm/s */
   speed: [number, number] = [0, 0];
+  /** velocidade do robô sobre cada roda; menor que a da roda quando ela patina */
+  track: [number, number] = [0, 0];
   /** distância rodada, para girar as rodas no desenho */
   rolled = 0;
   /** giro acumulado (não volta a zero em 360°) */
@@ -38,13 +75,24 @@ export class Robot {
   gyroZero = 0;
   claw = { open: true, up: false };
   held: Victim | null = null;
+  slipping = false;
+  /** em queda: velocidades e limite da inclinação */
+  private fall: { t: number; vx: number; vy: number; vz: number; pitch: number; roll: number; max: number } | null = null;
   readonly sensors: { line: RobotSensor[]; color: RobotSensor[]; distance: RobotSensor[]; touch: RobotSensor[]; gyro: boolean };
+  /** quanto à frente do centro estão os sensores que seguem a linha */
+  readonly nose: number;
+  /** começo e fim do robô, com sensores e sem garra */
+  readonly span: { rear: number; front: number };
   /** corpo e rodas, sem garra nem sensores */
   private box: { minX: number; maxX: number; minY: number; maxY: number };
   private height: number;
   private vmax: number;
   private axle: number;
-  private reach: number;
+  private supports: Support[];
+  private com: { x: number; y: number; z: number };
+  /** parte da velocidade perdida por peso na subida: 1 / força */
+  private load: number;
+  private grounded: boolean[];
 
   constructor(readonly spec: RobotSpec, private world: World, private noise = 0, private rng: Rng = () => 0.5) {
     const { chassis: c, drive } = spec;
@@ -54,23 +102,48 @@ export class Robot {
     const hx = Math.max(c.width / 2, ...wheels.map((w) => Math.abs(w.x) + drive.wheelWidth / 2));
     const hy = wheels.map((w) => [w.y - drive.wheelDiameter / 2, w.y + drive.wheelDiameter / 2]).flat();
     this.box = { minX: -hx, maxX: hx, minY: Math.min(-c.length / 2, ...hy), maxY: Math.max(c.length / 2, ...hy) };
+    const eyes = [...this.sensors.line, ...this.sensors.color].map((s) => s.y);
+    this.nose = eyes.length ? mean(eyes) : this.box.maxY;
+    this.span = { rear: this.box.minY, front: Math.max(this.box.maxY, ...eyes.map((y) => y + 5)) };
     this.height = Math.max(c.clearance + c.height, drive.wheelDiameter);
     this.vmax = topSpeed(spec);
     this.axle = drive.kind === "static" ? 0 : drive.axleY;
-    this.reach = drive.kind === "two-wheel" ? Math.max(25, Math.abs((drive.casterY ?? 50) - drive.axleY) / 2) : Math.max(25, drive.wheelBase / 2);
+    this.supports = robotSupports(spec);
+    this.grounded = this.supports.map(() => true);
+    this.com = robotBalance(spec, partMasses(spec));
+    this.load = 1 / Math.max(0.05, climbForce(spec));
+  }
+
+  get falling() {
+    return !!this.fall;
   }
 
   place(pose: RobotPose & { z: number; pitch?: number }) {
-    this.pose = { pitch: 0, ...pose };
+    this.pose = { pitch: 0, roll: 0, ...pose };
     this.power = [0, 0];
     this.speed = [0, 0];
+    this.track = [0, 0];
+    this.fall = null;
+    this.slipping = false;
+    this.grounded = this.supports.map(() => true);
     this.heading = 0;
     this.gyroZero = 0;
     this.claw = { open: true, up: false };
-    if (this.held) {
-      this.held.held = false;
-      this.held = null;
-    }
+  }
+
+  /**
+   * Falha com vítima na garra (Manual 2026, p. 45): na sala, ela fica perto do
+   * robô; fora dela, volta para um ponto sorteado da sala.
+   */
+  dropVictim() {
+    const v = this.held;
+    if (!v) return;
+    const { x, y, w, d, z } = this.world.room;
+    const m = 2 * VICTIM_RADIUS;
+    const at = this.world.inRoom(this.pose.x, this.pose.y) ? this.pose : { x: x + m + this.rng() * (w - 2 * m), y: y + m + this.rng() * (d - 2 * m) };
+    Object.assign(v, { x: clamp(at.x, x + m, x + w - m), y: clamp(at.y, y + m, y + d - m), z, vx: 0, vy: 0, held: false });
+    v.zone = this.world.zoneAt(v.x, v.y);
+    this.held = null;
   }
 
   private point(x: number, y: number) {
@@ -81,7 +154,8 @@ export class Robot {
    * rampa que começa à frente e para na beira de um ladrilho elevado.
    */
   private ground(y: number, from: RobotPose & { z: number } = this.pose) {
-    let z = from.z;
+    // na crista da rampa o centro passa alguns milímetros abaixo do piso: começa pelo piso
+    let z = Math.max(from.z, this.world.surface(from.x, from.y, from.z, 30).z);
     const n = Math.ceil(Math.abs(y) / 12);
     for (let i = 1; i <= n; i++) {
       const p = toWorld(from, { x: 0, y: (y * i) / n });
@@ -93,24 +167,66 @@ export class Robot {
   }
 
   step(dt: number): StepEvent[] {
-    const { world, pose, spec } = this;
+    if (this.fall) {
+      this.tumble(this.fall, dt);
+      return [];
+    }
     const events: StepEvent[] = [];
-    const here = world.surface(pose.x, pose.y, pose.z);
+    this.motors(dt);
+    this.advance(dt, events);
+    this.seesaw(dt);
+    const tip = this.settle();
+    this.push();
+    this.world.rollVictims(dt);
+    if (this.held) {
+      const p = this.grip();
+      Object.assign(this.held, { x: p.x, y: p.y, z: this.pose.z + (this.claw.up ? 80 : 8), vx: 0, vy: 0 });
+    }
+    if (tip) events.push(this.topple(tip));
+    return events;
+  }
+
+  /** motores, peso na rampa, lombada e aderência */
+  private motors(dt: number) {
+    const { world, pose, spec } = this;
     const slope = Math.sin(pose.pitch * DEG);
-    const bump = [-1, 1].some((s) => world.onBump(here, ...pair(this.point((s * spec.drive.trackWidth) / 2, this.axle))));
     const k = 1 - Math.exp(-(dt * 1000) / Math.max(1, spec.motors.responseMs));
+    const driven = spec.drive.kind === "two-wheel" ? 0.75 : 1;
+    const hold = spec.drive.grip * Math.cos(pose.pitch * DEG) * driven;
+    this.slipping = false;
     for (const i of [0, 1] as const) {
       const p = this.power[i] / 100;
       let want = p * this.vmax;
       // na subida sobra menos força; na descida o peso empurra. Parado, a redução segura o robô.
-      if (p !== 0) want -= slope * this.vmax * 0.35;
+      if (p !== 0) want -= slope * this.load * this.vmax;
       if (p > 0) want = Math.max(0, want);
-      if (bump) want *= 0.65;
+      if (p < 0) want = Math.min(0, want);
+      const w = this.point((i ? 1 : -1) * (spec.drive.trackWidth / 2), this.axle);
+      const bump = world.bump(world.surface(w.x, w.y, pose.z), w.x, w.y);
+      // roda pequena sente mais a lombada
+      if (bump) want *= Math.max(0.2, 1 - (1.13 * bump) / (spec.drive.wheelDiameter / 2));
       this.speed[i] += (want - this.speed[i]) * k;
+
+      const touching = this.supports.some((s, n) => s.side === i && this.grounded[n]);
+      if (!touching) {
+        this.track[i] *= Math.max(0, 1 - 6 * dt);
+        this.slipping ||= Math.abs(this.speed[i]) > 20;
+        continue;
+      }
+      const max = GRAVITY * hold * dt;
+      this.track[i] += clamp(this.speed[i] - this.track[i], -max, max);
+      // rampa íngreme demais para o pneu: o robô escorrega
+      if (Math.abs(slope) > hold) this.track[i] -= Math.sign(slope) * GRAVITY * (Math.abs(slope) - hold) * dt;
+      this.slipping ||= Math.abs(this.speed[i] - this.track[i]) > 40;
     }
-    const v = (this.speed[0] + this.speed[1]) / 2;
-    const w = spec.drive.kind === "static" ? 0 : ((this.speed[0] - this.speed[1]) / spec.drive.trackWidth) * dt;
-    this.rolled += v * dt;
+  }
+
+  /** anda e gira, esbarrando no que houver */
+  private advance(dt: number, events: StepEvent[]) {
+    const { world, pose, spec } = this;
+    const v = (this.track[0] + this.track[1]) / 2;
+    const w = spec.drive.kind === "static" ? 0 : ((this.track[0] - this.track[1]) / spec.drive.trackWidth) * dt;
+    this.rolled += ((this.speed[0] + this.speed[1]) / 2) * dt;
 
     // o robô gira em torno do eixo das rodas, não do centro do corpo
     const move = (dist: number, turn: number): RobotPose & { z: number } => {
@@ -124,68 +240,117 @@ export class Robot {
     };
 
     let next = move(v * dt, w);
-    let solid = this.blocked(next);
+    const solid = this.blocked(next);
     if (solid) {
-      if (solid !== true) events.push({ kind: "touch", solid });
-      // encostado: ainda pode girar ou deslizar em uma das direções
-      const spin = move(0, w);
-      const go = move(v * dt, 0);
-      if (!this.blocked(spin)) next = spin;
-      else if (!this.blocked(go)) next = go;
-      else next = move(0, 0);
-      const f = Math.hypot(next.x - pose.x, next.y - pose.y) < 1e-6 ? 0.5 : 1;
-      this.speed = [this.speed[0] * f, this.speed[1] * f];
-      solid = null;
+      const step = { x: (next.x - pose.x) * SHOVE, y: (next.y - pose.y) * SHOVE };
+      if (solid !== true && solid.loose && Math.hypot(step.x, step.y) > 1e-6) {
+        // peça solta: cede devagar, e a arbitragem mede quanto ela saiu do lugar
+        const distance = world.shove(solid.loose, step.x, step.y);
+        events.push({ kind: "shove", what: solid.kind === "passage" ? "passage" : "obstacle", distance });
+        next = { ...pose, x: pose.x + step.x, y: pose.y + step.y };
+        this.track = [this.track[0] * 0.9, this.track[1] * 0.9];
+      } else {
+        // encostado: ainda pode girar ou deslizar em uma das direções
+        const spin = move(0, w);
+        const go = move(v * dt, 0);
+        next = !this.blocked(spin) ? spin : !this.blocked(go) ? go : move(0, 0);
+        const f = Math.hypot(next.x - pose.x, next.y - pose.y) < 1e-6 ? 0.5 : 1;
+        this.track = [this.track[0] * f, this.track[1] * f];
+      }
     }
     this.heading += next.angle - pose.angle;
     pose.x = next.x;
     pose.y = next.y;
     pose.angle = ((next.angle % 360) + 360) % 360;
-
-    const s = world.surface(pose.x, pose.y, pose.z);
-    if (s.z < pose.z - 25 && !(s.cell && s.cell === here.cell)) events.push({ kind: "fell" });
-    if (s.cell?.seesaw && !world.flipped.has(s.cell.id)) this.tip(s, events);
-    this.settle();
-    this.push();
-    if (this.held) {
-      const p = this.grip();
-      Object.assign(this.held, { x: p.x, y: p.y, z: pose.z + (this.claw.up ? 80 : 8) });
-    }
-    return events;
   }
 
-  /** a gangorra tomba quando o centro do robô passa do eixo para o lado alto */
-  private tip(s: Surface, events: StepEvent[]) {
-    const c = s.cell!;
-    if (s.z > c.base + c.rise / 2) {
-      this.world.flipped.add(c.id);
-      events.push({ kind: "seesaw", id: c.id });
-    }
+  /** a gangorra desce para o lado onde está o peso do robô */
+  private seesaw(dt: number) {
+    const p = this.point(this.com.x, this.com.y);
+    const { cell } = this.world.surface(p.x, p.y, this.pose.z);
+    if (!cell?.seesaw) return;
+    const arm = this.world.seesawArm(cell, p.x, p.y);
+    if (Math.abs(arm) > 0.02) this.world.swing(cell.id, clamp(arm * 4, -1, 1), dt);
   }
 
-  /** altura e inclinação pelo chão sob os dois apoios */
-  private settle() {
+  /** altura e inclinação pelos apoios; devolve para onde o robô tomba, se tombar */
+  private settle(): { x: number; y: number } | null {
     const { world, pose } = this;
-    const z = world.surface(pose.x, pose.y, pose.z).z;
-    const at = (y: number) => {
-      const p = this.point(0, y);
-      const h = world.surface(p.x, p.y, pose.z, 14 + this.reach * 0.6).z;
-      // apoio no vazio: a outra ponta segura
-      return Math.abs(h - z) > this.reach * 0.7 ? z : h;
+    const tp = Math.tan(pose.pitch * DEG);
+    const tr = Math.tan(pose.roll * DEG);
+    const contacts = this.supports.map((s, i) => {
+      const p = this.point(s.x, s.y);
+      const plane = pose.z + s.y * tp + s.x * tr;
+      const at = world.surface(p.x, p.y, plane);
+      const h = at.z + world.bump(at, p.x, p.y);
+      this.grounded[i] = h > plane - HANG;
+      return { ...s, h };
+    });
+    const on = contacts.filter((_, i) => this.grounded[i]);
+    const slopeOf = (axis: "x" | "y", old: number) => {
+      const mid = mean(this.supports.map((s) => s[axis]));
+      const a = on.filter((c) => c[axis] > mid + 1);
+      const b = on.filter((c) => c[axis] < mid - 1);
+      if (!a.length || !b.length) return old;
+      return (mean(a.map((c) => c.h)) - mean(b.map((c) => c.h))) / (mean(a.map((c) => c[axis])) - mean(b.map((c) => c[axis])));
     };
-    const a = at(this.axle + this.reach);
-    const b = at(this.axle - this.reach);
-    pose.z = z;
-    pose.pitch = Math.atan2(a - b, 2 * this.reach) / DEG;
+    const np = slopeOf("y", tp);
+    const nr = slopeOf("x", tr);
+    if (on.length) pose.z = mean(on.map((c) => c.h - c.y * np - c.x * nr));
+    pose.pitch = Math.atan(np) / DEG;
+    pose.roll = Math.atan(nr) / DEG;
+    // inclinado, o peso alto se desloca para o lado de baixo
+    return tipDirection(on, { x: this.com.x - this.com.z * nr, y: this.com.y - this.com.z * np });
+  }
+
+  private topple(dir: { x: number; y: number }): StepEvent {
+    const { pose } = this;
+    const a = pose.angle * DEG;
+    const v = (this.track[0] + this.track[1]) / 2;
+    const out = 160;
+    // frente = (−sen, cos); direita = (−cos, −sen)
+    const vx = -Math.sin(a) * (v + dir.y * out) - Math.cos(a) * dir.x * out;
+    const vy = Math.cos(a) * (v + dir.y * out) - Math.sin(a) * dir.x * out;
+    const deck = pose.z > 30;
+    this.fall = { t: 0, vx, vy, vz: 0, pitch: -dir.y * 150, roll: -dir.x * 150, max: deck ? 80 : 26 };
+    return { kind: "fell", from: deck ? "deck" : "board" };
+  }
+
+  /** primeiro vira sobre a borda, depois cai e fica onde parou */
+  private tumble(f: NonNullable<Robot["fall"]>, dt: number) {
+    const { pose, world } = this;
+    f.t += dt;
+    if (f.t > 0.15) f.vz -= GRAVITY * dt;
+    pose.x += f.vx * dt;
+    pose.y += f.vy * dt;
+    pose.z += f.vz * dt;
+    pose.pitch = clamp(pose.pitch + f.pitch * dt, -f.max, f.max);
+    pose.roll = clamp(pose.roll + f.roll * dt, -f.max, f.max);
+    // deitado, o centro fica mais alto que o chão
+    const lean = Math.abs(Math.sin(pose.pitch * DEG)) * this.box.maxY + Math.abs(Math.sin(pose.roll * DEG)) * this.box.maxX;
+    const floor = world.surface(pose.x, pose.y, pose.z).z + lean * 0.8;
+    if (pose.z < floor) {
+      pose.z = floor;
+      f.vz = 0;
+      f.vx *= 0.9;
+      f.vy *= 0.9;
+    }
+    this.speed = [this.speed[0] * 0.98, this.speed[1] * 0.98];
+    this.rolled += ((this.speed[0] + this.speed[1]) / 2) * dt;
   }
 
   private blocked(p: RobotPose & { z: number }): Solid | true | null {
-    const hit = this.world.collide(p, this.box, this.spec.chassis.clearance, this.height);
+    const { world } = this;
+    const { clearance, length } = this.spec.chassis;
+    const hit = world.collide(p, this.box, clearance, this.height);
     if (hit) return hit;
+    const forward = this.track[0] + this.track[1] >= 0;
     // quina de uma placa mais alta: o lado de uma rampa ou uma ponte baixa
-    const y = this.speed[0] + this.speed[1] >= 0 ? this.box.maxY : this.box.minY;
-    const end = toWorld(p, { x: 0, y });
-    return this.world.deckBlocks(end.x, end.y, this.ground(y, p), this.height) ? true : null;
+    const end = toWorld(p, { x: 0, y: forward ? this.box.maxY : this.box.minY });
+    if (world.deckBlocks(end.x, end.y, this.ground(forward ? this.box.maxY : this.box.minY, p), this.height)) return true;
+    // carroceria baixa demais raspa na lombada
+    const belly = toWorld(p, { x: 0, y: ((forward ? 1 : -1) * length) / 2 });
+    return world.bump(world.surface(belly.x, belly.y, p.z), belly.x, belly.y) > clearance ? true : null;
   }
 
   /** empurra as vítimas que o corpo encosta, sem passar das paredes */
@@ -204,12 +369,20 @@ export class Robot {
       const m = Math.min(...out);
       if (m <= 0) continue;
       const i = out.indexOf(m);
+      const from = { x: v.x, y: v.y };
       const p = this.point(lx + [-m, m, 0, 0][i], ly + [0, 0, -m, m][i]);
-      const { x, y, w, d } = world.room;
-      v.x = Math.max(x + r, Math.min(x + w - r, p.x));
-      v.y = Math.max(y + r, Math.min(y + d - r, p.y));
-      // empurrada para fora da área, deixa de contar
-      if (v.zone && world.zoneAt(v.x, v.y) !== v.zone) v.zone = null;
+      // a vítima sai com a velocidade do ponto do robô que bateu nela
+      const v0 = (this.track[0] + this.track[1]) / 2;
+      const spin = (this.track[0] - this.track[1]) / this.spec.drive.trackWidth;
+      const along = v0 - spin * lx;
+      const across = spin * ly;
+      const hit = i < 2 ? across * (i ? 1 : -1) : along * (i === 3 ? 1 : -1);
+      if (hit > 0) {
+        const d = Math.hypot(p.x - from.x, p.y - from.y) || 1;
+        v.vx = ((p.x - from.x) / d) * hit;
+        v.vy = ((p.y - from.y) / d) * hit;
+      }
+      world.moveVictim(v, p.x, p.y);
     }
   }
 
@@ -314,6 +487,7 @@ export class Robot {
       v.x = Math.max(x + r, Math.min(x + w - r, spot.x));
       v.y = Math.max(y + r, Math.min(y + d - r, spot.y));
       v.z = world.room.z;
+      v.vx = v.vy = 0;
       v.zone = world.zoneAt(v.x, v.y);
     }
     if (!open && this.claw.open && !this.claw.up && !this.held) {
@@ -335,5 +509,3 @@ export class Robot {
     this.claw.open = open;
   }
 }
-
-const pair = (p: { x: number; y: number }): [number, number] => [p.x, p.y];

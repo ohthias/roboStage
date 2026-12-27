@@ -1,4 +1,5 @@
 import { SPECS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
+import { partDef } from "./catalog";
 import type { RobotSpec } from "./contract";
 import { robotSize } from "./geometry";
 
@@ -29,8 +30,10 @@ export function verifyRobot(r: RobotSpec): RobotCheck[] {
 
   for (const s of sensors) {
     const name = s.name || "Sensor sem nome";
-    if (s.kind === "line" && s.z > 12)
-      out.push({ id: `line-high-${s.id}`, level: "warning", title: `${name} alto demais`, detail: `Está a ${mm(s.z)} do chão. Sensores de refletância costumam ler bem a poucos milímetros da pista; confira a folha de dados do seu.`, sensorId: s.id });
+    // com a peça escolhida, vale a altura da ficha dela
+    const high = (s.model && partDef(s.model)?.sensor?.best?.[1]) || 12;
+    if (s.kind === "line" && s.z > high)
+      out.push({ id: `line-high-${s.id}`, level: "warning", title: `${name} alto demais`, detail: `Está a ${mm(s.z)} do chão. ${s.model ? `Este sensor lê bem até ${mm(high)}.` : "Sensores de refletância costumam ler bem a poucos milímetros da pista; confira a folha de dados do seu."}`, sensorId: s.id });
     const dx = Math.max(0, Math.abs(s.x) - c.width / 2);
     const dy = Math.max(0, Math.abs(s.y) - c.length / 2);
     if (Math.hypot(dx, dy) > 60)
@@ -40,7 +43,9 @@ export function verifyRobot(r: RobotSpec): RobotCheck[] {
     for (let j = i + 1; j < sensors.length; j++) {
       const a = sensors[i];
       const b = sensors[j];
-      if (Math.hypot(a.x - b.x, a.y - b.y) < 4 && Math.abs(a.z - b.z) < 4)
+      // um sensor de cor que também lê linha é uma peça só
+      const same = !!a.model && a.model === b.model && a.kind !== b.kind;
+      if (!same && Math.hypot(a.x - b.x, a.y - b.y) < 4 && Math.abs(a.z - b.z) < 4)
         out.push({ id: `same-${a.id}-${b.id}`, level: "warning", title: "Sensores no mesmo lugar", detail: `${a.name || "Um sensor"} e ${b.name || "outro sensor"} estão sobrepostos.`, sensorId: b.id });
     }
   return out;

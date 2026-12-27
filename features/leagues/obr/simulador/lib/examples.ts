@@ -1,5 +1,5 @@
 /** Arenas de treino do simulador, cada uma com o programa que a completa. */
-import { bridgeProject, defaultProject } from "@/features/quickbrick/arena-builder/lib/project";
+import { defaultProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { emptyTile } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Hazard, Project, Rot, Shape, Tile } from "@/features/quickbrick/arena-builder/lib/types";
 import type { BlockJson, WorkspaceJson } from "./lang/blocks";
@@ -81,17 +81,55 @@ const intermediate = () =>
     { roomPos: { col: 0, row: 5 } },
   );
 
-function advanced(): Project {
-  const p = bridgeProject();
-  p.name = "Ponte e resgate";
-  const set = (x: number, y: number, hazards: Hazard[]) => {
-    const b = p.boards.find((q) => x >= q.col && x < q.col + 3 && y >= q.row && y < q.row + 3)!;
-    const i = (y - b.row) * 3 + (x - b.col);
-    b.tiles[i] = { ...b.tiles[i], hazards };
-  };
-  set(4, 5, ["obstacle"]);
-  return p;
-}
+/** o obstáculo fica no meio do tablado: o manual pede 25 cm até a borda, e quem desvia não cai */
+const advanced = () =>
+  arena(
+    "Ponte e resgate",
+    [
+      [0, 0],
+      [3, 0],
+      [6, 0],
+    ],
+    [
+      [0, 1, "start", 1],
+      [1, 1, "straight", 1, ["obstacle"]],
+      [2, 1, "straight", 1, ["gap"]],
+      // passa por baixo da ponte
+      [3, 1, "straight", 1, [], { over: { ...emptyTile(), shape: "straight" } }],
+      [4, 1, "straight", 1, ["bump"]],
+      [5, 1, "straight", 1],
+      [6, 1, "curve", 2],
+      [6, 2, "curve", 3],
+      [5, 2, "straight", 3, ["ramp"]],
+      [4, 2, "straight", 3, ["ramp"]],
+      [3, 2, "curve", 0],
+      [3, 0, "curve", 1],
+      [4, 0, "straight", 3, ["ramp"]],
+      [5, 0, "straight", 3, ["ramp"]],
+      [6, 0, "straight", 1],
+      [7, 0, "straight", 1, ["gap"]],
+      [8, 0, "silver", 1],
+      [8, 2, "black", 1],
+      [7, 2, "curve", 0],
+      [7, 1, "curve", 1],
+      [8, 1, "finish", 1],
+    ],
+    {
+      roomPos: { col: 9, row: 0 },
+      rescue: {
+        ...defaultProject().rescue,
+        entrance: { wall: "W", cell: 0 },
+        exit: { wall: "W", cell: 2 },
+        green: "NE",
+        red: "SE",
+        victims: [
+          { id: "a1", kind: "alive", x: 34, y: 45 },
+          { id: "a2", kind: "alive", x: 68, y: 52 },
+          { id: "d1", kind: "dead", x: 24, y: 40 },
+        ],
+      },
+    },
+  );
 
 const FOLLOW_CPP = `// Seguidor de linha com dois sensores.
 // linha(1) fica à esquerda e linha(2) à direita: 0 é branco, 100 é preto.
@@ -213,18 +251,19 @@ void desviar() {
   girar(90);
   andar(35, 1500);
   girar(-90);
-  andar(35, 3750);
+  andar(35, 3800);
   girar(-90);
   while (robo.linha(3) < 40) robo.motores(28, 28);
   andar(28, 700);
   girar(90);
 }
 
-// Entrada em cima à esquerda, saída à direita embaixo.
+// Entra em cima e sai embaixo, pela mesma parede.
 void atravessarSala() {
-  andar(35, 700);
-  while (robo.distancia(1) > 6) robo.motores(35, 35);
-  girar(-90);
+  andar(35, 3000);
+  girar(90);
+  andar(35, 5000);
+  girar(90);
   // segue até a fita preta da saída
   while (robo.linha(3) < 40) robo.motores(30, 30);
   andar(30, 400);
@@ -336,9 +375,57 @@ const MID_BLOCKS = workspace(
   ],
 );
 
+const define = (name: string, ...body: BlockJson[]) => b("obr_funcao", { NOME: name }, { DO: seq(...body) });
+const go = (power: number, ms: number) => [motors(num(power), num(power)), wait(ms)];
+const until = (cond: BlockJson, ...body: BlockJson[]) => b("controls_whileUntil", { MODE: "UNTIL" }, { BOOL: cond, DO: seq(...body) });
+const spin = (name: string, sign: 1 | -1) =>
+  define(
+    name,
+    b("obr_zerar_giro"),
+    until(sign > 0 ? cmp("GT", b("obr_giro"), num(86)) : cmp("LT", b("obr_giro"), num(-86)), motors(num(20 * sign), num(-20 * sign))),
+    b("obr_parar"),
+  );
+const [RIGHT, LEFT] = ["girar à direita", "girar à esquerda"];
+
 const HARD_BLOCKS = workspace(
   [["erro", "erro"]],
-  [at(24, 24, b("obr_sempre", {}, { DO: seq(when(both("OR", color(1, "VERMELHO"), color(2, "VERMELHO")), b("obr_fim")), when(cmp("LT", b("obr_distancia", { N: "1" }), num(6)), b("obr_parar"), b("obr_dizer", {}, { VALOR: b("obr_distancia", { N: "1" }) })), five!) }))],
+  [
+    at(
+      24,
+      24,
+      b(
+        "obr_sempre",
+        {},
+        {
+          DO: seq(
+            when(both("OR", color(1, "VERMELHO"), color(2, "VERMELHO")), b("obr_fim")),
+            when(both("OR", color(1, "PRATA"), color(2, "PRATA")), call("atravessar a sala")),
+            when(cmp("LT", b("obr_distancia", { N: "1" }), num(6)), call("desviar")),
+            five!,
+          ),
+        },
+      ),
+    ),
+    at(
+      24,
+      430,
+      define(
+        "desviar",
+        ...go(-30, 300),
+        call(RIGHT),
+        ...go(35, 1500),
+        call(LEFT),
+        ...go(35, 3800),
+        call(LEFT),
+        until(cmp("GT", line(3), num(40)), motors(num(28), num(28))),
+        ...go(28, 700),
+        call(RIGHT),
+      ),
+    ),
+    at(420, 430, define("atravessar a sala", ...go(35, 3000), call(RIGHT), ...go(35, 5000), call(RIGHT), until(cmp("GT", line(3), num(40)), motors(num(30), num(30))), ...go(30, 400))),
+    at(420, 1000, spin(RIGHT, 1)),
+    at(420, 1250, spin(LEFT, -1)),
+  ],
 );
 
 export const EXAMPLES: Example[] = [
@@ -366,7 +453,7 @@ export const EXAMPLES: Example[] = [
     id: "avancada",
     label: "Ponte e resgate",
     level: "Avançada",
-    goal: "Cruzar a ponte, atravessar a sala, desviar do obstáculo e, se conseguir, salvar as vítimas.",
+    goal: "Desviar do obstáculo, cruzar a ponte, atravessar a sala e, se conseguir, salvar as vítimas.",
     robotId: "tpl-resgate",
     arena: advanced,
     cpp: HARD_CPP,

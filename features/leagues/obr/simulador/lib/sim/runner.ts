@@ -9,14 +9,17 @@ import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/cont
 import { API, VICTIMS } from "../lang/api";
 import type { Program } from "../lang/compiler";
 import { RuntimeError, Vm } from "../lang/vm";
-import { Referee, STAGES, type FailureLog, type Score, type Stage } from "./referee";
-import { Robot, seeded, type Rng } from "./robot";
+import { Referee, STAGES, type Failure, type FailureLog, type Score, type Stage } from "./referee";
+import { Robot, seeded, type Pose3, type Rng } from "./robot";
 import { World } from "./world";
 
 /** passo da física, ms */
 export const STEP_MS = 5;
-/** encostado no obstáculo por mais que isso, o robô o tirou do lugar */
-const PUSH_LIMIT = 1.2;
+/** peça solta que andou mais que isso saiu da posição inicial, mm */
+const SHOVE_LIMIT = 10;
+/** depois da falha, o robô segue assim até alguém pegá-lo, ms: dá para ver o que houve */
+const PICK_UP = 700;
+const PICK_UP_FALL = 1300;
 const MAX_MESSAGES = 200;
 
 export interface SimConfig {
@@ -37,14 +40,22 @@ export interface RunError {
 
 export interface Frame {
   t: number;
-  pose: { x: number; y: number; z: number; angle: number; pitch: number };
+  pose: Pose3;
   power: [number, number];
   rolled: number;
   claw: { open: boolean; up: boolean };
   line: number;
   sensors: { line: number[]; color: number[]; distance: number[]; touch: boolean[]; gyro: number | null };
   victims: { id: string; kind: "alive" | "dead"; x: number; y: number; z: number; zone: "green" | "red" | null }[];
-  flipped: string[];
+  /** gangorras fora da posição de partida */
+  tilts: Record<string, number>;
+  /** obstáculos e passagens empurrados, mm */
+  moved: Record<string, { dx: number; dy: number }>;
+  slipping: boolean;
+  /** falha marcada, com o robô ainda no lugar */
+  failing: boolean;
+  /** ladrilho atual do trajeto */
+  tile: number;
   failures: FailureLog[];
   checkpoints: { index: number; status: "open" | "reached" | "skipped" }[];
   score: Score;
@@ -73,7 +84,10 @@ export class Simulation {
   private started = 0;
   private rng: Rng;
   private dice: Rng;
-  private pushing = 0;
+  /** hora em que o robô é recolocado depois de uma falha, ms */
+  private pickUp: number | null = null;
+  /** a falha marcada foi a última possível: a rodada acaba em vez de recomeçar */
+  private last = false;
   private out: { t: number; text: string }[] = [];
   private partial = "";
   private total = 0;
@@ -92,13 +106,15 @@ export class Simulation {
     return this.time - this.started;
   }
 
-  /** põe o robô no trajeto e liga o programa do começo, como a equipe faz na arena */
-  private startAt(s: number) {
-    const pose = ridePose(this.world.ride!, s, 10);
-    if (s === 0) Object.assign(pose, ridePose(this.world.ride!, 20, 10), { x: pose.x, y: pose.y, z: pose.z });
+  /** põe o robô no ladrilho e liga o programa do começo, como a equipe faz na arena */
+  private startAt(index: number) {
+    const ride = this.world.ride!;
+    const s = index === 0 ? 0 : ride.tiles[index].mid;
+    const pose = ridePose(ride, s, 10);
+    if (s === 0) Object.assign(pose, ridePose(ride, 20, 10), { x: pose.x, y: pose.y, z: pose.z });
     this.robot.place(pose);
-    this.referee.resume(this.time / 1000, s, pose);
-    this.pushing = 0;
+    this.referee.resume(this.time / 1000, index, pose);
+    this.pickUp = null;
     this.started = this.time;
     this.vm = new Vm(this.cfg.program, { call: (n, a) => this.call(n, a) });
   }
@@ -108,14 +124,27 @@ export class Simulation {
     if (this.out.length > MAX_MESSAGES) this.out.splice(0, this.out.length - MAX_MESSAGES);
   }
 
-  private fail(reason: string) {
+  /** marca a falha; o robô continua em cena até ser recolocado */
+  private fail(failure: Failure) {
+    if (this.pickUp !== null || this.end) return;
     const { x, y, z } = this.robot.pose;
-    const t = this.time / 1000;
-    this.say(`Falha de Progresso: ${reason}`);
-    if (!this.referee.fail(t, reason, { x, y, z })) {
+    this.say(`Falha de Progresso: ${failure.reason}`);
+    this.last = !this.referee.fail(this.time / 1000, failure, { x, y, z });
+    this.pickUp = this.time + (this.robot.falling ? PICK_UP_FALL : PICK_UP);
+  }
+
+  /** o capitão pode declarar a falha quando quiser (p. 44) */
+  declareFailure() {
+    this.fail({ kind: "capitao", reason: "A equipe declarou a falha." });
+  }
+
+  private pickUpRobot() {
+    if (this.last) {
       this.end = { reason: "failures", error: null };
       return;
     }
+    this.robot.dropVictim();
+    this.world.restore();
     this.startAt(this.referee.restartAt());
   }
 
@@ -133,19 +162,21 @@ export class Simulation {
     }
     const dt = STEP_MS / 1000;
     this.time += STEP_MS;
-    let pushed = false;
     for (const ev of this.robot.step(dt)) {
-      if (ev.kind === "fell") return this.fail("Caiu do ladrilho elevado.");
-      if (ev.kind === "touch" && ev.solid.kind === "obstacle") pushed = true;
+      if (ev.kind === "fell") this.fail({ kind: "queda", reason: ev.from === "deck" ? "Caiu do ladrilho elevado." : "Caiu para fora do tablado." });
+      else if (ev.distance > SHOVE_LIMIT)
+        this.fail(ev.what === "obstacle" ? { kind: "obstaculo", reason: "Tirou o obstáculo da posição inicial." } : { kind: "passagem", reason: "Derrubou a passagem." });
     }
-    this.pushing = pushed ? this.pushing + dt : 0;
-    if (this.pushing > PUSH_LIMIT) return this.fail("Empurrou o obstáculo para fora do lugar.");
-    const { x, y, z, angle } = this.robot.pose;
     const t = this.time / 1000;
-    const verdict = this.referee.update(t, dt, { x, y, z, angle, moving: Math.max(...this.robot.speed.map(Math.abs)) });
-    if (verdict?.kind === "fail") return this.fail(verdict.reason);
-    if (verdict?.kind === "finish") this.end = { reason: "finish", error: null };
-    else if (t >= STAGES[this.cfg.stage].seconds) this.end = { reason: "time", error: null };
+    if (this.pickUp !== null) {
+      if (this.time >= this.pickUp) this.pickUpRobot();
+    } else if (!this.end) {
+      const { pose, speed, nose, span } = this.robot;
+      const verdict = this.referee.update(t, dt, { ...pose, moving: Math.max(...speed.map(Math.abs)), nose, ...span });
+      if (verdict === "finish") this.end = { reason: "finish", error: null };
+      else if (verdict) this.fail(verdict.failure);
+    }
+    if (!this.end && t >= STAGES[this.cfg.stage].seconds) this.end = { reason: "time", error: null };
   }
 
   /** passo a passo: anda até o programa chegar ao próximo comando */
@@ -269,7 +300,11 @@ export class Simulation {
         gyro: r.sensors.gyro ? r.gyro() : null,
       })),
       victims: this.world.victims.map(({ id, kind, x, y, z, zone }) => ({ id, kind, x, y, z, zone })),
-      flipped: [...this.world.flipped],
+      tilts: Object.fromEntries(this.world.tilts),
+      moved: Object.fromEntries(this.world.moved),
+      slipping: r.slipping,
+      failing: this.pickUp !== null,
+      tile: this.referee.index,
       failures: [...this.referee.failures],
       checkpoints: this.referee.checkpoints.map((index, i) => ({ index, status: this.referee.timeline.segments[i].status })),
       score: this.referee.score(this.cfg.stage, this.time / 1000),

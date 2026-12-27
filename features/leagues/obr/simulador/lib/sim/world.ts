@@ -1,12 +1,14 @@
 /**
- * Mundo do simulador: a arena com alturas, paredes, vítimas e o que há no chão.
- * Sai da mesma `arenaToStage` do 3D, então o robô esbarra no que a pessoa vê.
- * Coordenadas em mm, como no palco; alturas em mm.
+ * Mundo do simulador: a arena com alturas, bordas, paredes, vítimas e o que há
+ * no chão. Sai da mesma `arenaToStage` do 3D, então o robô esbarra no que a
+ * pessoa vê e cai onde o tablado acaba. Coordenadas e alturas em mm: 0 é a face
+ * de cima do tablado e o chão do ginásio fica em −`BOARD_MM`.
  */
-import { arenaToStage, deckId, SEESAW_RISE_MM, type Ride } from "@/features/quickbrick/arena-builder/lib/arena-stage";
+import { arenaToStage, BOARD_MM, deckId, SEESAW_RISE_MM, type ArenaStage, type Ride } from "@/features/quickbrick/arena-builder/lib/arena-stage";
 import { arenaGraph, DECK_MM, isRamp, placedKey, rampSide, STEP_MM, type Placed } from "@/features/quickbrick/arena-builder/lib/elevation";
 import { cornerTriangle, doorStrip, roomH, roomW, VICTIM_R } from "@/features/quickbrick/arena-builder/lib/rescue";
 import { HAZARD_SPOTS } from "@/features/quickbrick/arena-builder/lib/tiles";
+import { SPECS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
 import type { Corner, Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { RobotPose } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { COLORS } from "../lang/api";
@@ -15,6 +17,13 @@ import { SIDE, tileColor, tileImage } from "./surface";
 /** degrau que as rodas vencem (o manual admite desnível de 3 mm; a folga cobre o passo na rampa) */
 const CLIMB = 14;
 export const VOID = -1;
+/** gravidade, mm/s² */
+export const GRAVITY = 9810;
+/** vítima rolando: perde velocidade no piso, devolve metade na batida */
+const ROLL_DRAG = 260;
+const BOUNCE = 0.5;
+/** abaixo disso a vítima não vence a barreira de 5 mm do Nível 1 */
+const HOP_SPEED = 70;
 
 export interface Solid {
   kind: "obstacle" | "wall" | "pillar" | "barrier" | "passage";
@@ -27,9 +36,11 @@ export interface Solid {
   sin: number;
   z0: number;
   z1: number;
+  /** peça solta (obstáculo ou passagem): as partes com o mesmo nome andam juntas */
+  loose?: string;
 }
 
-interface Cell {
+export interface Cell {
   at: Placed;
   img: Uint8Array;
   base: number;
@@ -44,6 +55,8 @@ export interface Surface {
   z: number;
   cell: Cell | null;
   room: boolean;
+  /** falso no chão do ginásio, fora da arena */
+  board: boolean;
 }
 
 export interface Victim {
@@ -52,12 +65,16 @@ export interface Victim {
   x: number;
   y: number;
   z: number;
+  /** velocidade rolando, mm/s */
+  vx: number;
+  vy: number;
   held: boolean;
-  /** área onde foi solta */
+  /** área onde está */
   zone: "green" | "red" | null;
 }
 
 export const VICTIM_RADIUS = VICTIM_R * 10;
+const BUMP_MM = SPECS.bump.maxHeightCm * 10;
 
 export class World {
   readonly ride: Ride | null;
@@ -67,8 +84,12 @@ export class World {
   readonly hasRoom: boolean;
   readonly room: { x: number; y: number; z: number; w: number; d: number };
   readonly project: Project;
-  flipped = new Set<string>();
+  /** gangorras: 1 = na posição de partida, −1 = tombada */
+  tilts = new Map<string, number>();
+  /** quanto cada peça solta já saiu do lugar */
+  moved = new Map<string, { dx: number; dy: number }>();
   victims: Victim[] = [];
+  private platforms: ArenaStage["platforms"];
   private cells = new Map<number, Cell[]>();
   private origin: { col: number; row: number };
 
@@ -82,6 +103,7 @@ export class World {
     this.hasRoom = stage.hasRoom;
     this.room = { ...stage.room, w: roomW(p.rescue) * 10, d: roomH(p.rescue) * 10 };
     this.origin = stage.origin;
+    this.platforms = stage.platforms;
 
     for (const at of g.all) {
       const base = g.base.get(placedKey(at))! * STEP_MM;
@@ -107,6 +129,7 @@ export class World {
         sin: Math.sin(a),
         z0,
         z1: z0 + h,
+        ...(kind === "obstacle" || kind === "passage" ? { loose: o.id } : {}),
       });
       if (o.name === "Obstáculo") return [box("obstacle")];
       if (o.name === "Pilar") return [box("pillar")];
@@ -124,10 +147,44 @@ export class World {
   }
 
   reset() {
-    this.flipped = new Set();
+    this.restore();
     this.victims = this.hasRoom
-      ? this.project.rescue.victims.map((v) => ({ id: v.id, kind: v.kind, x: this.room.x + v.x * 10, y: this.room.y + v.y * 10, z: this.room.z, held: false, zone: null }))
+      ? this.project.rescue.victims.map((v) => ({ id: v.id, kind: v.kind, x: this.room.x + v.x * 10, y: this.room.y + v.y * 10, z: this.room.z, vx: 0, vy: 0, held: false, zone: null }))
       : [];
+  }
+
+  /** depois de uma falha: gangorras e peças soltas voltam ao lugar; as vítimas ficam onde estão */
+  restore() {
+    this.tilts.clear();
+    for (const s of this.solids) {
+      const m = s.loose && this.moved.get(s.loose);
+      if (m) {
+        s.x -= m.dx;
+        s.y -= m.dy;
+      }
+    }
+    this.moved.clear();
+  }
+
+  /** o robô empurrou uma peça solta; devolve quanto ela já andou */
+  shove(id: string, dx: number, dy: number): number {
+    for (const s of this.solids)
+      if (s.loose === id) {
+        s.x += dx;
+        s.y += dy;
+      }
+    const m = this.moved.get(id) ?? { dx: 0, dy: 0 };
+    this.moved.set(id, { dx: m.dx + dx, dy: m.dy + dy });
+    return Math.hypot(m.dx + dx, m.dy + dy);
+  }
+
+  /** gira a gangorra em direção ao lado mais pesado; `push` de −1 a 1 */
+  swing(id: string, push: number, dt: number) {
+    const t = this.tilts.get(id) ?? 1;
+    // tomba em cerca de um terço de segundo
+    const next = Math.max(-1, Math.min(1, t - push * 6 * dt));
+    this.tilts.set(id, next);
+    return { before: t, after: next };
   }
 
   private key(cx: number, cy: number) {
@@ -143,8 +200,22 @@ export class World {
     if (!c.rise) return c.base;
     const u = (((x % SIDE) + SIDE) % SIDE) / SIDE;
     const v = (((y % SIDE) + SIDE) % SIDE) / SIDE;
-    const high = this.flipped.has(c.id) ? (c.high + 2) % 4 : c.high;
-    return c.base + c.rise * [1 - v, u, v, 1 - u][high];
+    // 0 no lado baixo, 1 no lado alto
+    const up = [1 - v, u, v, 1 - u][c.high];
+    if (!c.seesaw) return c.base + c.rise * up;
+    return c.base + c.rise * (0.5 + (up - 0.5) * (this.tilts.get(c.id) ?? 1));
+  }
+
+  /** o ponto está sobre um tablado (ou sobre a sala) que fica no chão? */
+  private onBoard(x: number, y: number) {
+    return this.platforms.some((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.d);
+  }
+
+  /** de que lado do eixo da gangorra o ponto está: −1 (lado baixo) a 1 (lado alto) */
+  seesawArm(c: Cell, x: number, y: number) {
+    const u = (((x % SIDE) + SIDE) % SIDE) / SIDE;
+    const v = (((y % SIDE) + SIDE) % SIDE) / SIDE;
+    return 2 * [1 - v, u, v, 1 - u][c.high] - 1;
   }
 
   inRoom(x: number, y: number) {
@@ -154,11 +225,12 @@ export class World {
 
   /** piso mais alto que alcança quem está na altura `z` */
   surface(x: number, y: number, z: number, climb = CLIMB): Surface {
-    let best: Surface = { z: 0, cell: null, room: false };
-    if (this.inRoom(x, y) && this.room.z <= z + climb) best = { z: this.room.z, cell: null, room: true };
+    const board = this.onBoard(x, y);
+    let best: Surface = { z: board && z + climb >= 0 ? 0 : -BOARD_MM, cell: null, room: false, board };
+    if (this.inRoom(x, y) && this.room.z <= z + climb) best = { z: this.room.z, cell: null, room: true, board: true };
     for (const c of this.at(x, y) ?? []) {
       const h = this.height(c, x, y);
-      if (h <= z + climb && (h > best.z || (h === best.z && !best.room))) best = { z: h, cell: c, room: false };
+      if (h <= z + climb && (h > best.z || (h === best.z && !best.room))) best = { z: h, cell: c, room: false, board: true };
     }
     return best;
   }
@@ -172,7 +244,7 @@ export class World {
   /** cor no chão sob um sensor preso ao robô; `VOID` = não há chão perto */
   color(x: number, y: number, z: number): number {
     const s = this.surface(x, y, z);
-    if (z - s.z > 40) return VOID;
+    if (z - s.z > 25) return VOID;
     if (s.cell) return tileColor(s.cell.at.tile, s.cell.img, ((x % SIDE) + SIDE) % SIDE, ((y % SIDE) + SIDE) % SIDE);
     if (s.room) {
       const r = this.project.rescue;
@@ -200,19 +272,74 @@ export class World {
     return inside(r.green) ? "green" : inside(r.red) ? "red" : null;
   }
 
-  /** o ponto está sobre uma lombada? */
-  onBump(s: Surface, x: number, y: number) {
+  /** relevo da lombada no ponto, mm: duas faixas com as bordas suavizadas pelo raio da roda */
+  bump(s: Surface, x: number, y: number) {
     const t = s.cell?.at.tile;
-    if (!t?.hazards.includes("bump")) return false;
+    if (!t?.hazards.includes("bump")) return 0;
     const b = HAZARD_SPOTS[t.shape]?.bump;
-    if (!b) return false;
+    if (!b) return 0;
     const u = (((x % SIDE) + SIDE) % SIDE) / 10;
     const v = (((y % SIDE) + SIDE) % SIDE) / 10;
     const [px, py] = t.rot === 1 ? [v, 30 - u] : t.rot === 2 ? [30 - u, 30 - v] : t.rot === 3 ? [30 - v, u] : [u, v];
     const a = (b.a * Math.PI) / 180;
-    const along = (px - b.x) * Math.cos(a) + (py - b.y) * Math.sin(a);
+    const along = Math.abs((px - b.x) * Math.cos(a) + (py - b.y) * Math.sin(a));
     const across = -(px - b.x) * Math.sin(a) + (py - b.y) * Math.cos(a) - (b.off ?? 0);
-    return Math.abs(along) <= 2.6 && Math.abs(across) <= b.len / 2;
+    if (Math.abs(across) > b.len / 2) return 0;
+    return BUMP_MM * Math.max(0, Math.min(1, (4.6 - along) / 2));
+  }
+
+  /* ------------------------------ vítimas ------------------------------ */
+
+  /** esferas rolam, batem nas paredes e umas nas outras */
+  rollVictims(dt: number) {
+    const free = this.victims.filter((v) => !v.held);
+    for (const v of free) {
+      const speed = Math.hypot(v.vx, v.vy);
+      if (speed < 1) continue;
+      const slow = Math.max(0, speed - ROLL_DRAG * dt) / speed;
+      v.vx *= slow;
+      v.vy *= slow;
+      this.moveVictim(v, v.x + v.vx * dt, v.y + v.vy * dt);
+    }
+    for (let i = 0; i < free.length; i++)
+      for (let j = i + 1; j < free.length; j++) {
+        const [a, b] = [free[i], free[j]];
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d >= 2 * VICTIM_RADIUS || d < 1e-6) continue;
+        const [nx, ny] = [(b.x - a.x) / d, (b.y - a.y) / d];
+        const gap = (2 * VICTIM_RADIUS - d) / 2;
+        this.moveVictim(a, a.x - nx * gap, a.y - ny * gap);
+        this.moveVictim(b, b.x + nx * gap, b.y + ny * gap);
+        // massas iguais: trocam a velocidade na linha do choque
+        const dv = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (dv <= 0) continue;
+        a.vx -= dv * nx;
+        a.vy -= dv * ny;
+        b.vx += dv * nx;
+        b.vy += dv * ny;
+      }
+  }
+
+  /** leva a vítima até o ponto, parando nas paredes e nas barreiras das áreas */
+  moveVictim(v: Victim, x: number, y: number) {
+    const { room } = this;
+    const r = VICTIM_RADIUS;
+    const nx = Math.max(room.x + r, Math.min(room.x + room.w - r, x));
+    const ny = Math.max(room.y + r, Math.min(room.y + room.d - r, y));
+    if (nx !== x) v.vx *= -BOUNCE;
+    if (ny !== y) v.vy *= -BOUNCE;
+    const to = this.zoneAt(nx, ny);
+    if (to !== this.zoneAt(v.x, v.y)) {
+      // a barreira do Nível 2 tem 6 cm; a do Nível 1, 5 mm, cede a quem chega com velocidade
+      if (this.project.level === 2 || Math.hypot(v.vx, v.vy) < HOP_SPEED) {
+        v.vx *= -BOUNCE;
+        v.vy *= -BOUNCE;
+        return;
+      }
+      v.zone = to;
+    }
+    v.x = nx;
+    v.y = ny;
   }
 
   /** distância até o primeiro sólido na direção (dx, dy); `max` se não houver */

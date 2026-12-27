@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { sampleProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { defaultProject } from "@/features/quickbrick/arena-builder/lib/project";
-import { arenaToStage, rotateInTile } from "@/features/quickbrick/arena-builder/lib/arena-stage";
+import { arenaToStage } from "@/features/quickbrick/arena-builder/lib/arena-stage";
+import { rotateInTile } from "@/features/quickbrick/arena-builder/lib/tile-lines";
 import { robotBounds, robotFootprint, robotSize, robotWheels, topSpeed, topTurnRate, toWorld } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { deleteRobot, listRobots, loadRobot, saveRobot } from "@/features/quickbrick/shared/lib/robot-core/library";
 import { defaultRobot, duplicateRobot, LIMITS, MAX_SENSORS, newSensor, sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";

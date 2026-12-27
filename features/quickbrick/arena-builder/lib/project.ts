@@ -1,4 +1,5 @@
 import { defaultRescue, roomCols, roomRows, wallCells } from "./rescue";
+import { canBeCheckpoint } from "./checkpoints";
 import { COLS, emptyTile, HAZARDS, keepHazards, keepMarks, ROWS, SHAPES } from "./tiles";
 import type { Board, Corner, Hazard, Project, Rescue, Rot, Shape, Tile, Wall } from "./types";
 
@@ -197,6 +198,7 @@ function sanitizeTile(raw: unknown, nested = false): Tile {
     (Array.isArray(t.hazards) ? t.hazards : []).filter((h) => HAZARD_IDS.includes(h as string)),
   );
   const tile: Tile = { shape, rot, hazards, ...keepMarks(shape, t) };
+  if (t.checkpoint === true && canBeCheckpoint(tile)) tile.checkpoint = true;
   if (nested || !t.over) return tile;
   const over = sanitizeTile(t.over, true);
   return over.shape === "empty" ? tile : { ...tile, over };
@@ -254,6 +256,7 @@ export function sanitizeProject(raw: unknown): Project | null {
     boards,
     rescue,
     roomPos,
+    ...(p.checkpoints === "manual" ? { checkpoints: "manual" as const } : {}),
   };
   // projetos antigos sem posição da sala: procura um lugar livre
   if (!p.roomPos || collides(proj, roomRect(proj))) proj.roomPos = findRoomSpot(proj, rescue, roomPos);

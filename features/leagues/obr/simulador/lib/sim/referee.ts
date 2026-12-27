@@ -7,11 +7,16 @@ import { newTimeline, reachCheckpoint, registerFailure, type Timeline } from "@/
 import { HAZARD_POINTS, SPECS, START_POINTS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
 import { roundScore } from "@/features/leagues/obr/bug/desafios/lib/score";
 import { breakdown, emptyRound, ROUND_MAX_SECONDS } from "@/features/leagues/obr/score/lib/scoring";
-import type { Ride } from "@/features/quickbrick/arena-builder/lib/arena-stage";
-import { isRamp } from "@/features/quickbrick/arena-builder/lib/elevation";
+import type { Ride, RideTile } from "@/features/quickbrick/arena-builder/lib/arena-stage";
+import { checkpointIndexes, type TileRef } from "@/features/quickbrick/arena-builder/lib/checkpoints";
+import { isRamp, STEP_MM } from "@/features/quickbrick/arena-builder/lib/elevation";
 import { junctionCount } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Tile } from "@/features/quickbrick/arena-builder/lib/types";
+import type { FailureKind } from "./failures";
+import { SIDE } from "./surface";
 import type { World } from "./world";
+
+const fail = (kind: FailureKind, reason: string) => ({ failure: { kind, reason } });
 
 export type Stage = "regional" | "nacional";
 export const STAGES: Record<Stage, { label: string; seconds: number; note: string }> = {
@@ -21,19 +26,21 @@ export const STAGES: Record<Stage, { label: string; seconds: number; note: strin
 
 export const IDLE_SECONDS = SPECS.routine.idleFailSeconds;
 const FINISH_STOP = SPECS.finish.stopSeconds;
-/** quanto o centro do robô pode se afastar da linha; ao lado de um obstáculo ele pode contornar */
-const OFF_LINE = 190;
-const OFF_LINE_DETOUR = 520;
-/** depois da 3ª falha no mesmo trecho, a equipe avança sem os pontos dele */
+/** até aqui o robô ainda está "na linha", mm: o meio da largura de um robô comum */
+const ON_LINE = 75;
+/** no desvio do obstáculo ele pode se afastar mais, mas precisa voltar */
+const DETOUR = 420;
+/** em círculos com marcação verde, o lado errado fica a poucos centímetros do certo */
+const RING_LINE = 45;
+/** uma leitura fora do lugar não basta: o erro precisa durar, s */
+const CONFIRM = 0.25;
+/** passada a 3ª tentativa, a equipe avança ao próximo checkpoint (p. 45) */
 const MAX_ATTEMPTS = 3;
 
-export interface TileRef {
-  boardId: number;
-  idx: number;
-  layer: 0 | 1;
-}
 export interface FailureLog {
   t: number;
+  kind: FailureKind;
+  /** o que aconteceu, em uma frase */
   reason: string;
   tile: TileRef | null;
   /** onde o robô estava, mm */
@@ -57,180 +64,234 @@ const hazardCounts = (t: Tile): Partial<Record<HazardKey, number>> => ({
   lombadas: +t.hazards.includes("bump"),
   passagens: +t.hazards.includes("passage"),
 });
-const plain = (t: Tile) => !t.hazards.length && junctionCount(t.shape) === 0 && t.shape !== "start" && t.shape !== "finish";
 
-/**
- * Checkpoints do treino: um ladrilho sem elemento pontuável a cada quatro
- * (o manual não os permite em ladrilho que pontua) e o último antes da chegada.
- * Devolve índices em `ride.tiles`.
- */
-export function pickCheckpoints(ride: Ride): number[] {
-  const out: number[] = [];
-  let last = 0;
-  const end = ride.tiles.length - 1;
-  for (let i = 1; i < end; i++) {
-    if (!plain(ride.tiles[i].at.tile) || i - last < 4) continue;
-    out.push(i);
-    last = i;
-  }
-  for (let i = end - 1; i > last; i--)
-    if (plain(ride.tiles[i].at.tile)) {
-      out.push(i);
-      break;
-    }
-  return out;
+export type Failure = { kind: FailureKind; reason: string };
+type Verdict = { failure: Failure } | "finish" | null;
+
+/** o que o árbitro vê do robô a cada passo */
+export interface Seen {
+  x: number;
+  y: number;
+  z: number;
+  angle: number;
+  /** maior velocidade entre as rodas, mm/s */
+  moving: number;
+  /** distância do centro aos sensores de linha e às pontas do robô, mm */
+  nose: number;
+  front: number;
+  rear: number;
 }
 
-type Verdict = { kind: "fail"; reason: string } | { kind: "finish" } | null;
-
+/**
+ * Acompanha o robô ladrilho a ladrilho. Um ladrilho está superado quando mais
+ * da metade do robô (o centro) entra no seguinte, sobre a linha (p. 61).
+ */
 export class Referee {
   timeline: Timeline;
   readonly checkpoints: number[];
-  /** posição no trajeto, mm desde a partida */
-  s = 0;
-  best = 0;
+  /** ladrilho atual, índice em `ride.tiles` */
+  index = 0;
   room = false;
   finished = false;
   failures: FailureLog[] = [];
   private counts: Record<HazardKey, number> = { intersecoes: 0, gangorras: 0, obstaculos: 0, gaps: 0, rampas: 0, lombadas: 0, passagens: 0 };
   private passed = new Set<number>();
-  private offFor = 0;
+  /** há quanto tempo cada suspeita dura, s */
+  private doubt: Partial<Record<"lost" | "ramp" | "ring" | "back", number>> = {};
   private stoppedFor = 0;
   private idle = { t: 0, x: 0, y: 0, a: 0 };
+  private roomIndex: number;
 
   constructor(private world: World, private ride: Ride) {
-    this.checkpoints = pickCheckpoints(ride);
+    this.checkpoints = checkpointIndexes(world.project, ride);
     const marks = [0, ...this.checkpoints];
     // o trecho final, até a chegada, vale pelo bônus de chegada
     this.timeline = newTimeline([...marks.slice(1).map((m, i) => m - marks[i]), 0]);
+    this.roomIndex = ride.room ? ride.tiles.findIndex((t) => t.at.tile.shape === "black") : -1;
   }
 
-  /** ladrilho do trajeto na posição atual */
-  tileIndex(s = this.s) {
-    const i = this.ride.tiles.findIndex((t) => s <= t.s1);
-    return i < 0 ? this.ride.tiles.length - 1 : i;
-  }
   tileRef(): TileRef | null {
     if (this.room) return null;
-    const { at } = this.ride.tiles[this.tileIndex()];
-    return { boardId: at.boardId, idx: at.idx, layer: at.layer };
+    const { boardId, idx, layer } = this.ride.tiles[this.index].at;
+    return { boardId, idx, layer };
   }
 
-  /** distância e posição do ponto mais próximo no trajeto, perto de onde o robô estava */
-  private nearest(x: number, y: number, z: number) {
+  private tile(i: number): RideTile | undefined {
+    // a sala separa a fita prata da preta: um não é vizinho do outro
+    if (this.roomIndex > 0 && i >= this.roomIndex !== this.index >= this.roomIndex) return undefined;
+    return this.ride.tiles[i];
+  }
+
+  /** o ponto está dentro do ladrilho, no andar certo? */
+  private inside(t: RideTile | undefined, r: { x: number; y: number; z: number }) {
+    return !!t && r.x >= t.x && r.x < t.x + SIDE && r.y >= t.y && r.y < t.y + SIDE && r.z > t.z - 40 && r.z < t.z + STEP_MM + 40;
+  }
+
+  /** distância até a linha do ladrilho, e o sentido dela ali */
+  private lineAt(t: RideTile, x: number, y: number) {
     const pts = this.ride.points;
-    let best = { d: Infinity, s: this.s };
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1];
-      const b = pts[i];
-      if (b.s < this.s - 250) continue;
-      if (a.s > this.s + 450) break;
+    let best = { d: Infinity, dx: 0, dy: 0 };
+    for (let i = t.p0 + 1; i <= t.p1; i++) {
+      const [a, b] = [pts[i - 1], pts[i]];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-      if (Math.abs(a.z + (b.z - a.z) * u - z) > 90) continue;
+      const n = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / n));
       const d = Math.hypot(a.x + dx * u - x, a.y + dy * u - y);
-      if (d < best.d - 0.01) best = { d, s: a.s + (b.s - a.s) * u };
+      if (d < best.d) best = { d, dx: dx / Math.sqrt(n), dy: dy / Math.sqrt(n) };
     }
     return best;
   }
 
-  /** onde o robô recomeça depois de uma falha: centro do último checkpoint */
-  restartAt(): number {
-    const c = this.timeline.current;
-    return c === 0 ? 0 : this.ride.tiles[this.checkpoints[c - 1]].mid;
+  private lasting(what: keyof Referee["doubt"], on: boolean, dt: number, limit = CONFIRM) {
+    this.doubt[what] = on ? (this.doubt[what] ?? 0) + dt : 0;
+    return this.doubt[what]! > limit;
   }
 
-  update(t: number, dt: number, robot: { x: number; y: number; z: number; angle: number; moving: number }): Verdict {
-    const { ride, world } = this;
-    // parado demais (o manual fala em 10 s sem se mover)
-    const turned = Math.abs(((robot.angle - this.idle.a + 540) % 360) - 180);
-    if (Math.hypot(robot.x - this.idle.x, robot.y - this.idle.y) > 15 || turned > 12) this.idle = { t, x: robot.x, y: robot.y, a: robot.angle };
+  /** onde o robô recomeça depois de uma falha: o ladrilho do último checkpoint */
+  restartAt(): number {
+    const c = this.timeline.current;
+    return c === 0 ? 0 : this.checkpoints[c - 1];
+  }
 
-    if (ride.room && world.inRoom(robot.x, robot.y) && Math.abs(robot.z - world.room.z) < 40) {
+  update(t: number, dt: number, r: Seen): Verdict {
+    const turned = Math.abs(((r.angle - this.idle.a + 540) % 360) - 180);
+    if (Math.hypot(r.x - this.idle.x, r.y - this.idle.y) > 15 || turned > 12) this.idle = { t, x: r.x, y: r.y, a: r.angle };
+    const verdict = this.inRoom(r) ?? (this.room ? null : this.onPath(r, dt));
+    if (verdict) return verdict;
+    if (t - this.idle.t <= IDLE_SECONDS) return null;
+    const last = !this.room && this.index === this.ride.tiles.length - 1;
+    return fail("parado", last ? "Parou no ladrilho de chegada, mas não sobre a faixa vermelha." : `Ficou ${IDLE_SECONDS} segundos sem sair do lugar.`);
+  }
+
+  private inRoom(r: Seen): Verdict {
+    const { world } = this;
+    if (this.roomIndex < 0) return null;
+    if (world.inRoom(r.x, r.y) && Math.abs(r.z - world.room.z) < 40) {
       if (!this.room) {
         this.room = true;
-        this.pass(ride.room.s0);
+        if (this.index < this.roomIndex) this.pass(this.index);
       }
-      this.s = Math.max(this.s, ride.room.s0);
-    } else if (this.room && ride.room) {
-      // saiu da sala: pela saída o trajeto continua; pela entrada é falha
-      this.s = ride.room.s1;
-      const out = this.nearest(robot.x, robot.y, robot.z);
-      if (out.d > 130 || out.s < ride.room.s1) {
-        this.s = ride.room.s0;
-        return { kind: "fail", reason: "Saiu da sala de resgate sem passar pela fita preta da saída." };
-      }
-      this.room = false;
+      return null;
     }
-
-    if (!this.room) {
-      const near = this.nearest(robot.x, robot.y, robot.z);
-      const i = this.tileIndex(near.d < Infinity ? near.s : this.s);
-      const detour = [i - 1, i, i + 1].some((k) => ride.tiles[k]?.at.tile.hazards.includes("obstacle"));
-      if (near.d > (detour ? OFF_LINE_DETOUR : OFF_LINE)) {
-        this.offFor += dt;
-        if (this.offFor > 0.25) return { kind: "fail", reason: detour ? "Contornou o obstáculo longe demais e perdeu a linha." : "Saiu do trajeto." };
-      } else {
-        this.offFor = 0;
-        this.s = near.s;
-        if (this.s < this.best - 700) return { kind: "fail", reason: "Voltou pelo trajeto em vez de seguir em frente." };
-        this.pass(this.s);
-      }
-      const last = ride.tiles[ride.tiles.length - 1];
-      if (this.s > last.s0 && near.d < 150) {
-        this.stoppedFor = Math.abs(robot.moving) < 5 ? this.stoppedFor + dt : 0;
-        if (this.stoppedFor >= FINISH_STOP) {
-          this.finished = true;
-          this.pass(ride.length);
-          return { kind: "finish" };
-        }
-        return null;
-      }
-      this.stoppedFor = 0;
-    }
-    if (t - this.idle.t > IDLE_SECONDS) return { kind: "fail", reason: `Ficou ${IDLE_SECONDS} segundos sem sair do lugar.` };
+    if (!this.room) return null;
+    // saiu da sala: só vale pela fita preta
+    if (!this.inside(this.ride.tiles[this.roomIndex], r)) return fail("sala", "Saiu da sala de resgate sem passar pela saída da fita preta.");
+    this.room = false;
+    this.enter(this.roomIndex);
     return null;
   }
 
-  /** conta os elementos vencidos e os checkpoints alcançados até `s` */
-  private pass(s: number) {
-    this.best = Math.max(this.best, s);
-    this.ride.tiles.forEach((t, i) => {
-      if (t.s1 > s + 1 || this.passed.has(i)) return;
-      this.passed.add(i);
-      if (i < this.skippedTo) return;
-      for (const [k, n] of Object.entries(hazardCounts(t.at.tile))) this.counts[k as HazardKey] += n;
-    });
-    const c = this.checkpoints[this.timeline.current];
-    if (c !== undefined && s >= this.ride.tiles[c].mid) this.timeline = reachCheckpoint(this.timeline);
+  private onPath(r: Seen, dt: number): Verdict {
+    const a = (r.angle * Math.PI) / 180;
+    const [fx, fy] = [-Math.sin(a), Math.cos(a)];
+    const eye = { x: r.x + fx * r.nose, y: r.y + fy * r.nose };
+    const [prev, here, next] = [this.tile(this.index - 1), this.tile(this.index)!, this.tile(this.index + 1)];
+    const { tile } = here.at;
+    const obstacle = tile.hazards.includes("obstacle");
+    /** a linha está sob o robô ou sob os sensores dele */
+    const off = (t: RideTile) => Math.min(this.lineAt(t, r.x, r.y).d, this.lineAt(t, eye.x, eye.y).d);
+
+    if (next && this.inside(next, r)) {
+      const line = this.lineAt(next, r.x, r.y);
+      // num beco, o seguinte é o mesmo ladrilho de onde ele veio: conta quando ele se vira
+      const returning = !!prev && next.x === prev.x && next.y === prev.y && next.at.layer === prev.at.layer;
+      const aligned = line.dx * fx + line.dy * fy > 0.2;
+      if ((!returning || aligned) && off(next) < (obstacle ? ON_LINE : SIDE / 2)) {
+        this.pass(this.index);
+        this.enter(this.index + 1);
+        return null;
+      }
+    }
+
+    // quem começa a desviar cedo só volta à linha no ladrilho depois do obstáculo
+    const beyond = next?.at.tile.hazards.includes("obstacle") ? this.tile(this.index + 2) : undefined;
+    if (beyond && this.inside(beyond, r) && off(beyond) < ON_LINE) {
+      this.pass(this.index);
+      this.pass(this.index + 1);
+      this.enter(this.index + 2);
+      return null;
+    }
+
+    const distance = Math.min(...[prev, here, next].filter((t): t is RideTile => !!t).map(off));
+    const nearby = [prev, here, next].some((t) => this.inside(t, r));
+    const detour = obstacle || !!next?.at.tile.hazards.includes("obstacle");
+    if (detour) {
+      if (distance > DETOUR) return fail("linha", "Desviou do obstáculo e não retomou a linha.");
+    } else if (this.lasting("lost", !nearby && distance > ON_LINE, dt)) return this.lostAt(here);
+
+    // só o centro no ladrilho de trás e de frente para lá: está voltando
+    const back = !!prev && this.inside(prev, r) && !this.inside(here, r) && !(next && this.inside(next, r));
+    const facing = prev ? this.lineAt(prev, r.x, r.y) : null;
+    if (this.lasting("back", back && !!facing && facing.dx * fx + facing.dy * fy < -0.3, dt)) return fail("contramao", "Voltou pelo trajeto em vez de seguir em frente.");
+
+    if (this.lasting("ramp", tile.hazards.includes("ramp") && this.inside(here, r) && off(here) > ON_LINE, dt)) return fail("rampa", "Subiu ou desceu a rampa sem seguir a linha.");
+    if (this.lasting("ring", !!here.sign && tile.shape.startsWith("ring") && this.inside(here, r) && this.lineAt(here, eye.x, eye.y).d > RING_LINE, dt))
+      return fail("ramificacao", `Contornou o círculo pelo lado errado: a marcação verde mandava ir pela ${here.sign === "left" ? "esquerda" : "direita"}.`);
+
+    return this.index === this.ride.tiles.length - 1 ? this.atFinish(r, dt, fx, fy) : null;
   }
-  private skippedTo = 0;
+
+  /** por que ele se perdeu, pelo ladrilho em que estava */
+  private lostAt(t: RideTile): Verdict {
+    const { tile } = t.at;
+    if (tile.hazards.includes("passage")) return fail("passagem", "Não atravessou a passagem.");
+    if (junctionCount(tile.shape) === 0) return fail("linha", "Perdeu a linha e não a reencontrou no ladrilho seguinte.");
+    const order = { left: "virar à esquerda", right: "virar à direita", back: "voltar (duas marcações: beco sem saída)" };
+    return fail("ramificacao", t.sign ? `Seguiu a ramificação errada: a marcação verde mandava ${order[t.sign]}.` : "Seguiu a ramificação errada: sem marcação verde, o caminho é em frente.");
+  }
+
+  /** parar sobre a faixa vermelha, imóvel por 5 s; passar dela é falha (p. 37) */
+  private atFinish(r: Seen, dt: number, fx: number, fy: number): Verdict {
+    const pts = this.ride.points;
+    const end = pts[pts.length - 1];
+    const line = this.lineAt(this.ride.tiles[this.index], end.x, end.y);
+    const along = (r.x - end.x) * line.dx + (r.y - end.y) * line.dy;
+    const facing = Math.max(0.3, Math.abs(fx * line.dx + fy * line.dy));
+    const stripe = (SPECS.finish.stripeWidthMm / 2) * 1.2;
+    if (along + r.rear * facing > stripe) return fail("chegada", "Passou direto pela faixa vermelha.");
+    const over = along + r.front * facing >= -stripe;
+    this.stoppedFor = over && r.moving < 5 ? this.stoppedFor + dt : 0;
+    if (this.stoppedFor < FINISH_STOP) return null;
+    this.finished = true;
+    this.pass(this.index);
+    return "finish";
+  }
+
+  /** ladrilho superado: conta os perigos dele, uma vez só */
+  private pass(i: number) {
+    if (this.passed.has(i)) return;
+    this.passed.add(i);
+    for (const [k, n] of Object.entries(hazardCounts(this.ride.tiles[i].at.tile))) this.counts[k as HazardKey] += n;
+  }
+
+  private enter(i: number) {
+    this.index = i;
+    this.doubt = {};
+    if (this.checkpoints[this.timeline.current] === i) this.timeline = reachCheckpoint(this.timeline);
+  }
 
   /** registra a falha; devolve `false` quando não há mais de onde continuar */
-  fail(t: number, reason: string, at: { x: number; y: number; z: number }): boolean {
-    this.failures.push({ t, reason, tile: this.tileRef(), x: at.x, y: at.y, z: at.z });
+  fail(t: number, { kind, reason }: Failure, at: { x: number; y: number; z: number }): boolean {
+    this.failures.push({ t, kind, reason, tile: this.tileRef(), x: at.x, y: at.y, z: at.z });
     const before = this.timeline.current;
     this.timeline = registerFailure(this.timeline);
-    if (this.timeline.segments[before].attempt > MAX_ATTEMPTS) {
-      if (before >= this.checkpoints.length) return false;
-      // avança ao próximo checkpoint, sem os pontos do trecho
-      this.skippedTo = this.checkpoints[before];
-      this.timeline = {
-        ...this.timeline,
-        current: before + 1,
-        segments: this.timeline.segments.map((x, i) => (i === before ? { ...x, status: "skipped" as const } : x)),
-      };
-    }
+    if (this.timeline.segments[before].attempt <= MAX_ATTEMPTS) return true;
+    if (before >= this.checkpoints.length) return false;
+    // avança ao próximo checkpoint, sem os pontos do trecho
+    this.timeline = {
+      ...this.timeline,
+      current: before + 1,
+      segments: this.timeline.segments.map((x, i) => (i === before ? { ...x, status: "skipped" as const } : x)),
+    };
     return true;
   }
 
-  /** o robô foi recolocado em `s` */
-  resume(t: number, s: number, at: { x: number; y: number; angle: number }) {
-    this.s = s;
-    this.best = Math.max(s, Math.min(this.best, s + 100));
+  /** o robô foi recolocado no ladrilho `index` */
+  resume(t: number, index: number, at: { x: number; y: number; angle: number }) {
+    this.index = index;
     this.room = false;
-    this.offFor = 0;
+    this.doubt = {};
     this.stoppedFor = 0;
     this.idle = { t, x: at.x, y: at.y, a: at.angle };
   }

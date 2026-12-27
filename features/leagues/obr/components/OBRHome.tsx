@@ -60,6 +60,7 @@ import {
   type Tone,
 } from "@robostage/stageui";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ================================================================ DADOS */
 
@@ -329,7 +330,7 @@ function AboutSection() {
               iconRight={<ArrowUpRight size={17} />}
             >
               Conhecer a competição
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink href="#numeros" tone="ghost" shape="rounded" iconRight={<ArrowRight size={17} />}>
               Ver a evolução
             </ButtonLink>

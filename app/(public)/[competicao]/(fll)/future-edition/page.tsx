@@ -34,6 +34,7 @@ import {
   toneText,
   type Tone,
 } from "@robostage/stageui";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const LIME = "#C8F77A";
 const LIME_INK = "#20320C";
@@ -210,7 +211,7 @@ export default async function FutureEditionPage({ params }: Params) {
           A Future Edition é operada pela{" "}
           <a href="https://www.educacional.com.br" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
             Educacional
-          </a>
+          <NewTabNote /></a>
           . As ferramentas do RoboStage têm caráter educacional e experimental, feitas para ajudar equipes, técnicos e estudantes
           interessados em conhecer o formato da competição.
         </Callout>

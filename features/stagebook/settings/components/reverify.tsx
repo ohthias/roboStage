@@ -6,6 +6,7 @@ import { KeyRound, Loader2, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { clerkErrorMessage } from "../lib/clerk-errors";
 import { ToolButton, ToolInput, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { ToolActions } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 /**
  * Reverificação nativa. Ações sensíveis do Clerk (senha, e-mails, sessões, 2FA)
@@ -236,7 +237,7 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
                 value={value}
                 onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
               />
-              <button type="button" className="link link-primary w-fit text-xs" onClick={() => void sendEmailCode(step.emailAddressId)}>
+              <button type="button" className={textLink("inline", "w-fit text-xs")} onClick={() => void sendEmailCode(step.emailAddressId)}>
                 Reenviar código
               </button>
             </label>
@@ -262,7 +263,7 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
               {secondFactors.some((f) => f.strategy === "backup_code") && step.strategy !== "backup_code" && (
                 <button
                   type="button"
-                  className="link link-primary w-fit text-xs"
+                  className={textLink("inline", "w-fit text-xs")}
                   onClick={() => (setValue(""), setStep({ kind: "second", strategy: "backup_code" }))}
                 >
                   Usar um código de backup
@@ -284,12 +285,12 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
           )}
 
           {step.kind === "password" && emailFactor && (
-            <button type="button" className="link link-primary text-xs" onClick={() => chooseFirst(firstFactors, true)}>
+            <button type="button" className={textLink("inline", "text-xs")} onClick={() => chooseFirst(firstFactors, true)}>
               Esqueceu a senha? Receber código por e-mail
             </button>
           )}
           {step.kind === "email" && hasPassword && !request.preferEmail && (
-            <button type="button" className="link link-primary text-xs" onClick={() => setStep({ kind: "password" })}>
+            <button type="button" className={textLink("inline", "text-xs")} onClick={() => setStep({ kind: "password" })}>
               Usar minha senha
             </button>
           )}

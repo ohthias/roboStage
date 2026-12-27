@@ -19,6 +19,7 @@ import {
 } from "@/features/labtest/actions/links";
 import { calibrabotHref } from "@/features/labtest/lib/calibra-libraries";
 import { ToolSelectBox } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 export default function TestLinksPanel({
   testId,
@@ -104,7 +105,7 @@ export default function TestLinksPanel({
                 <li key={l.id} className="flex items-center gap-2 rounded-md border border-base-300 px-2.5 py-1.5">
                   <Link2 className="size-3.5 shrink-0 text-base-content/45" />
                   <span className="min-w-0 flex-1">
-                    <Link href={`/dashboard/labtest/${l.other.id}`} className="link-hover link block truncate text-sm font-medium">
+                    <Link href={`/dashboard/labtest/${l.other.id}`} className={textLink("quiet", "block truncate text-sm font-medium")}>
                       {l.other.name}
                     </Link>
                     <span className="block truncate text-[11px] text-base-content/55">

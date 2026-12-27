@@ -52,6 +52,7 @@ import {
 } from "@robostage/stageui";
 import { SEASON } from "@/features/leagues/ftc/lib/biobuzz";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ================================================================ DADOS */
 
@@ -378,7 +379,7 @@ function AboutSection() {
               iconRight={<ArrowUpRight size={17} />}
             >
               Site oficial da FTC
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink href="/ftc/docs" tone="ghost" shape="rounded" iconLeft={<BookOpen size={17} />}>
               Regras da temporada
             </ButtonLink>
@@ -520,7 +521,7 @@ function BrazilSection() {
               iconRight={<ArrowUpRight size={14} />}
             >
               Calendário e notícias do SESI
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink
               href="/roboticar#dados"
               tone="ghost"

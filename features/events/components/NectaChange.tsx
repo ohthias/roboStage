@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { InlineAlert, ToolButton } from "@robostage/stageui";
 import { getNectaChange, resolveNectaChange } from "../actions";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 /** No compromisso que veio do NECTA: link para a publicação e, se mudou lá, a escolha de atualizar. */
 export default function NectaChange({ eventId, onDone }: { eventId: string; onDone: () => void }) {
@@ -31,9 +32,9 @@ export default function NectaChange({ eventId, onDone }: { eventId: string; onDo
       onDone();
     });
   const link = (
-    <Link href={`/news/${encodeURIComponent(info.slug)}`} target="_blank" className="underline underline-offset-4">
+    <Link href={`/news/${encodeURIComponent(info.slug)}`} target="_blank" className={textLink()}>
       Ver publicação no NECTA
-    </Link>
+    <NewTabNote /></Link>
   );
   if (!info.changes.length) return <p className="text-sm">{link}</p>;
   return (

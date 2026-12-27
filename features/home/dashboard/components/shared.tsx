@@ -30,6 +30,7 @@ import type {
   TestPerformance,
 } from "@/features/home/dashboard/lib/data";
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 /* ------------------------------------------------------------------ */
 /*  Peças da home do dashboard (Stage UI, camada vitrine).             */
@@ -373,7 +374,7 @@ export function HeroCta({
   return external ? (
     <a href={href} target="_blank" rel="noreferrer" className={cls}>
       {inner}
-    </a>
+    <NewTabNote /></a>
   ) : (
     <Link href={href} className={cls}>
       {inner}
@@ -501,7 +502,7 @@ export function ShelfTile({
   return external ? (
     <a href={href} target="_blank" rel="noreferrer" className={cls}>
       {body}
-    </a>
+    <NewTabNote /></a>
   ) : (
     <Link href={href} className={cls}>
       {body}
@@ -1045,7 +1046,7 @@ export function ShortcutGrid({ items, columns = 2 }: { items: Shortcut[]; column
         return s.external ? (
           <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className={cls}>
             {inner}
-          </a>
+          <NewTabNote /></a>
         ) : (
           <Link key={s.label} href={s.href} className={cls}>
             {inner}
@@ -1374,7 +1375,7 @@ export function SectionHeader({
       {href && (
         <Link
           href={href}
-          className="link link-hover inline-flex items-center gap-1 text-xs font-medium text-base-content/50 hover:text-primary"
+          className={textLink("quiet", "inline-flex items-center gap-1 text-xs font-medium text-base-content/50 hover:text-primary")}
         >
           {action}
           <ArrowUpRight size={12} />

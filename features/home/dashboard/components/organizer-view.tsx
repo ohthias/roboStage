@@ -5,6 +5,7 @@ import type { DashboardData } from "@/features/home/dashboard/lib/data";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { GoalsPanel, PracticalHome, StatGrid, capped, pickWork } from "./practical-home";
 import { NextUpCard, QuietEmpty, StatRingCard, TaskList, primaryLeague } from "./shared";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /** Organizador — o evento: ShowLive em números, eventos para continuar e ferramentas de arena. */
 export function OrganizerDashboard({ data }: { data: DashboardData }) {
@@ -50,11 +51,11 @@ export function OrganizerDashboard({ data }: { data: DashboardData }) {
           {live[0]?.liveUrl ? (
             <ButtonLink href={live[0].liveUrl} target="_blank" rel="noreferrer" tone="success" size="sm" iconLeft={<Radio size={14} />}>
               Abrir telão
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
           ) : (
             <ButtonLink href={SHOWLIVE_URL} target="_blank" rel="noreferrer" tone="primary" size="sm" iconLeft={<MonitorPlay size={14} />}>
               Abrir ShowLive
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
           )}
         </div>
       }

@@ -9,6 +9,7 @@ import { answerGuardianRequest } from "../actions/guardian";
 import type { GuardianDecision, GuardianView } from "../lib/guardian.server";
 import { PageIntro } from "./PageIntro";
 import { StoryBody } from "./StoryBody";
+import { textLink } from "@/components/kit/TextLink";
 
 const DONE: Record<GuardianDecision, { title: string; text: string }> = {
   approve: {
@@ -129,7 +130,7 @@ export function GuardianConsentView({ token, view }: { token: string; view: Guar
               <ShieldCheck size={16} aria-hidden className="mt-1 shrink-0" />
               <span>
                 Usamos seu nome e e-mail só para este pedido. Eles nunca aparecem no site. Saiba mais na{" "}
-                <Link href="/legal/privacy" className="font-semibold underline underline-offset-2">
+                <Link href="/legal/privacy" className={textLink()}>
                   Política de Privacidade
                 </Link>
                 .

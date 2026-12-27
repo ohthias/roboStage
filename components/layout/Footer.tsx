@@ -1,252 +1,145 @@
-import { asset } from "@/lib/assets";
-import Link from "@robostage/stageui/core/StageLink";
-import Image from "next/image";
-import type { ReactNode } from "react";
+import { ClipboardCheck, Presentation, Radio, type LucideIcon } from "lucide-react";
+import { NewTabNote, TextLink } from "@/components/kit/TextLink";
 import { Logo } from "@robostage/stageui/layout/Brand";
-import { communities } from "@/features/institutional/lib/community";
-import { ArrowUpRight, Bug, Heart, LayoutDashboard, LogIn, Mail, SwatchBook, UserPlus } from "lucide-react";
 import { ButtonLink, buttonClasses } from "@robostage/stageui/core/Button";
+import { Mascot } from "@robostage/stageui/decor/Stickers";
+import { FooterAccount } from "./FooterAccount";
+import {
+  FOOTER_COMMUNITY,
+  FOOTER_ENTRIES,
+  FOOTER_GROUPS,
+  FOOTER_LEGAL,
+  FOOTER_SOCIAL,
+  type FooterEntry,
+} from "./footer-links";
 
 /* ------------------------------------------------------------------ */
-/*  Conteúdo do rodapé — edite aqui, o layout se monta sozinho.        */
+/*  Rodapé do site, no desenho do `Footer` da Stage UI (papel, colunas, */
+/*  marca gigante e o Bit). O do pacote só aceita listas simples; este  */
+/*  soma as entradas por código, links por liga, conta e parte legal.   */
+/*  Para mudar um link: footer-links.ts.                                */
 /* ------------------------------------------------------------------ */
 
-type FooterLink = { label: string; href: string; icon?: ReactNode; badge?: string };
-type FooterGroup = { title: string; links: FooterLink[]; sub?: { title: string; links: FooterLink[] } };
+const ENTRY_ICON: LucideIcon[] = [Radio, Presentation, ClipboardCheck];
+const ENTRY_TONE = ["primary", "secondary", "outline"] as const;
 
-const icon = "inline-block shrink-0 text-base-content/45";
-
-const GROUPS: FooterGroup[] = [
-  {
-    title: "Ferramentas",
-    links: [
-      { label: "QuickBrick Studio", href: "/fll/quickbrick" },
-      { label: "QuickScout", href: "/ftc/scouting" },
-      { label: "QuickDoc", href: "/ftc/docs/quickdoc" },
-      { label: "Pontuadores", href: "/fll/score" },
-      { label: "Recall", href: "/fll/recall" },
-      { label: "LabTest", href: "/labtest" },
-      { label: "Anatix", href: "/anatix" },
-      { label: "Engrena", href: "/engrena" },
-      { label: "ShowLive", href: "/showlive" },
-      { label: "Torque", href: "/torque" },
-    ],
-    sub: {
-      title: "Ecossistema",
-      links: [{ label: "Publicar no NECTA", href: "https://necta.robostage.com.br" }],
-    },
-  },
-  {
-    title: "Competições",
-    links: [
-      { label: "FIRST® LEGO® League Challenge", href: "/fll" },
-      { label: "FIRST® LEGO® League Future Edition", href: "/fll/future-edition" },
-      { label: "FIRST® Tech Challenge (FTC)", href: "/ftc" },
-      { label: "Olimpíada Brasileira de Robótica (OBR)", href: "/obr" },
-      { label: "FIRST® CANOPY™", href: "/robostage-canopy", badge: "2026/27" },
-      { label: "FIRST® Robotics Competition (FRC)", href: "/frc", badge: "Em breve!" },
-      { label: "WRO", href: "/wro", badge: "Em breve!" },
-    ],
-  },
-  {
-    title: "Projeto",
-    links: [
-      { label: "Sobre o RoboStage", href: "/about" },
-      { label: "NECTA: notícias e eventos", href: "/news" },
-      { label: "Changelog", href: "/changelog" },
-      { label: "Roadmap 2027", href: "/roadmap" },
-      { label: "Roboticar", href: "/roboticar" },
-      { label: "Every Stage Matters", href: "/every-stage-matters" },
-      { label: "Faz Parte", href: "/faz-parte" },
-      { label: "Assets da marca", href: "/assets", icon: <SwatchBook size={15} className={icon} aria-hidden /> },
-      { label: "Apoie o projeto", href: "/sponsors", icon: <Heart size={15} className={icon} aria-hidden /> },
-    ],
-  },
-  {
-    title: "Ajuda",
-    links: [
-      { label: "Recursos e como usar", href: "/recursos" },
-      { label: "Entrar em uma aula", href: "/aula" },
-      { label: "Central de ajuda", href: "/help" },
-      { label: "Documentação", href: "https://docs.robostage.com.br" },
-      {
-        label: "Reportar um bug",
-        href: "https://github.com/ohthias/roboStage/issues",
-        icon: <Bug size={15} className={icon} aria-hidden />,
-      },
-      { label: "Contato", href: "mailto:robostage.dev@gmail.com", icon: <Mail size={15} className={icon} aria-hidden /> },
-    ],
-  },
-];
-
-const LEGAL: FooterLink[] = [
-  { label: "Termos", href: "/legal/terms" },
-  { label: "Privacidade", href: "/legal/privacy" },
-  { label: "Cookies", href: "/legal/cookies" },
-  { label: "Licenças", href: "/licences" },
-];
-
-const SOCIAL = [
-  { label: "GitHub", href: "https://github.com/ohthias/roboStage", icon: "fi-brands-github" },
-  { label: "Instagram", href: "https://www.instagram.com/robo.stage", icon: "fi-brands-instagram" },
-];
-
-/* ------------------------------------------------------------------ */
-
-const isExternal = (href: string) => /^https?:\/\//.test(href);
-
-function FooterItem({ link }: { link: FooterLink }) {
-  const content = (
-    <>
-      {link.icon}
-      <span>{link.label}</span>
-      {link.badge && (
-        <span className="rounded-tl-md rounded-br-md bg-base-200 px-1.5 py-0.5 font-mono text-[10px] text-base-content/55">
-          {link.badge}
+function Entry({ entry }: { entry: FooterEntry }) {
+  if ("leagues" in entry) {
+    return (
+      <span className="flex flex-wrap items-center gap-x-2.5">
+        <span>{entry.label}</span>
+        {/* As três siglas quebram juntas, nunca uma sozinha na linha de baixo. */}
+        <span className="flex gap-x-2.5">
+          {entry.leagues.map((l) => (
+            <TextLink key={l.href} href={l.href} variant="quiet" aria-label={`${entry.label} da ${l.label}`} className="py-1.5 text-xs font-bold text-base-content">
+              {l.label}
+            </TextLink>
+          ))}
         </span>
-      )}
-      {isExternal(link.href) && (
-        <>
-          <ArrowUpRight size={13} className="shrink-0 text-base-content/35" aria-hidden />
-          <span className="sr-only">(abre em nova aba)</span>
-        </>
-      )}
-    </>
-  );
-  const cls = "inline-flex items-center gap-1.5 text-base-content/70 transition-colors hover:text-primary";
-
-  if (isExternal(link.href))
-    return (
-      <a href={link.href} target="_blank" rel="noopener noreferrer" className={cls}>
-        {content}
-      </a>
+      </span>
     );
-  if (link.href.startsWith("mailto:"))
-    return (
-      <a href={link.href} className={cls}>
-        {content}
-      </a>
-    );
+  }
   return (
-    <Link href={link.href} className={cls}>
-      {content}
-    </Link>
-  );
-}
-
-function LinkList({ links }: { links: FooterLink[] }) {
-  return (
-    <ul className="mt-4 space-y-2.5 text-sm">
-      {links.map((l) => (
-        <li key={l.href}>
-          <FooterItem link={l} />
-        </li>
-      ))}
-    </ul>
+    <span className="flex flex-wrap items-center gap-x-2">
+      <TextLink href={entry.href} variant="quiet" className="py-1 hover:text-base-content">
+        {entry.label}
+      </TextLink>
+      {entry.badge && <span className="rounded-tl-md rounded-br-md bg-base-200 px-1.5 py-0.5 text-xs text-base-content/75">{entry.badge}</span>}
+    </span>
   );
 }
 
 export function Footer() {
   return (
-    <footer className="border-t border-base-300 bg-base-100">
-      <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-12 lg:grid-cols-[1.3fr_2.7fr]">
-          {/* ===================================================== MARCA */}
-          <div className="max-w-sm">
-            <Link href="/" className="inline-flex items-center gap-3" aria-label="RoboStage, página inicial">
-              <Image src={asset("/brand/logo_padrao.png")} alt="" width={40} height={40} className="size-10" />
-              <Logo logoSize="sm" />
-            </Link>
-            <p className="mt-5 text-sm leading-relaxed text-base-content/60">
-              O palco onde a robótica acontece. Uma plataforma para equipes planejarem, testarem, aprenderem e evoluírem juntas.
-            </p>
+    <footer className="stage-paper relative overflow-hidden border-t border-base-300 bg-base-100 text-base-content">
+      <div className="mx-auto max-w-7xl px-6 pt-14">
+        <div className="flex flex-col gap-8 pb-12 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-md">
+            <Logo logoSize="3xl" redirectIndex />
+            <p className="mb-5 mt-3 leading-7 text-base-content/75">Do primeiro treino ao dia do torneio, para equipes, professores e organizadores de robótica.</p>
+            <FooterAccount />
+          </div>
+          <nav aria-label="Entrar com código ou link">
+            <p className="mb-3 font-black">Recebeu um código ou link?</p>
+            <ul className="flex flex-wrap gap-2.5">
+              {FOOTER_ENTRIES.map((e, i) => {
+                const Icon = ENTRY_ICON[i];
+                return (
+                  <li key={e.href}>
+                    <ButtonLink href={e.href} tone={ENTRY_TONE[i]} size="sm" iconLeft={<Icon size={15} aria-hidden />}>
+                      {e.label}
+                    </ButtonLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
 
-            {/* Conta */}
-            <div className="mt-6 flex flex-wrap gap-2">
-              <ButtonLink href="/sign-up" size="sm" iconLeft={<UserPlus size={15} aria-hidden />}>
-                Criar conta grátis
-              </ButtonLink>
-              <ButtonLink href="/sign-in" tone="ghost" size="sm" iconLeft={<LogIn size={15} aria-hidden />}>
-                Entrar
-              </ButtonLink>
+        <nav aria-label="Rodapé" className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-base-300 py-12 sm:grid-cols-3 lg:grid-cols-5">
+          {FOOTER_GROUPS.map((g) => (
+            <div key={g.title} className="min-w-0">
+              <h2 className="font-black">{g.title}</h2>
+              <ul className="mt-3 space-y-0.5 text-sm text-base-content/75">
+                {g.links.map((l) => (
+                  <li key={l.label} className="flex min-h-8 items-center">
+                    <Entry entry={l} />
+                  </li>
+                ))}
+              </ul>
             </div>
-            <Link
-              href="/dashboard"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm text-base-content/60 transition-colors hover:text-primary"
-            >
-              <LayoutDashboard size={15} aria-hidden />
-              Já tem conta? Ir para minha área
-            </Link>
+          ))}
+        </nav>
 
-            {/* Social */}
-            <ul className="mt-6 flex items-center gap-1" aria-label="Redes sociais">
-              {SOCIAL.map((s) => (
-                <li key={s.label}>
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${s.label} (abre em nova aba)`}
-                    className={buttonClasses({ tone: "ghost", size: "sm", shape: "circle", className: "px-0 text-base-content/60 hover:text-base-content" })}
-                  >
-                    <i className={`fi ${s.icon} text-base`} aria-hidden />
+        <div className="flex flex-col gap-x-8 gap-y-5 border-t border-base-300 py-6 text-sm text-base-content/75 lg:flex-row lg:items-center lg:justify-between">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>© {new Date().getFullYear()} RoboStage</span>
+            <TextLink href="/changelog" variant="quiet" aria-label={`Versão ${process.env.NEXT_PUBLIC_APP_VERSION}, ver changelog`}>
+              v{process.env.NEXT_PUBLIC_APP_VERSION}
+            </TextLink>
+            {FOOTER_COMMUNITY.length > 0 && (
+              <span>
+                Feito com{" "}
+                {FOOTER_COMMUNITY.map((c, i) => (
+                  <span key={c.href}>
+                    {i > 0 && (i === FOOTER_COMMUNITY.length - 1 ? " e " : ", ")}
+                    <TextLink href={c.href}>{c.label}</TextLink>
+                  </span>
+                ))}
+              </span>
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1" aria-label="Informações legais">
+              {FOOTER_LEGAL.map((l) => (
+                <li key={l.href}>
+                  <TextLink href={l.href} variant="quiet" className="inline-block py-1">
+                    {l.label}
+                  </TextLink>
+                </li>
+              ))}
+            </ul>
+            <ul className="flex gap-1" aria-label="Redes sociais">
+              {FOOTER_SOCIAL.map((s) => (
+                <li key={s.href}>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className={buttonClasses({ tone: "ghost", size: "sm", shape: "circle", className: "px-0" })}>
+                    <s.icon size={18} aria-hidden />
+                    <span className="sr-only">{s.label}</span>
+                    <NewTabNote />
                   </a>
                 </li>
               ))}
             </ul>
           </div>
-
-          {/* ================================================ NAVEGAÇÃO */}
-          <nav aria-label="Rodapé" className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4">
-            {GROUPS.map((g) => (
-              <div key={g.title}>
-                <h2 className="footer-title">{g.title}</h2>
-                <LinkList links={g.links} />
-                {g.sub && (
-                  <div className="mt-8">
-                    <h3 className="text-xs font-medium text-base-content/40">{g.sub.title}</h3>
-                    <LinkList links={g.sub.links} />
-                  </div>
-                )}
-                {g.title === "Projeto" && communities.length > 0 && (
-                  <div className="mt-8">
-                    <h3 className="text-xs font-medium text-base-content/40">Comunidade contribuinte</h3>
-                    <LinkList links={communities.map((c) => ({ label: c.name, href: c.urlSocial }))} />
-                  </div>
-                )}
-              </div>
-            ))}
-          </nav>
         </div>
       </div>
 
-      {/* ================================================== BARRA FINAL */}
-      <div className="relative z-10 border-t border-base-300 bg-base-100">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-6 text-xs text-base-content/50 md:flex-row md:items-center md:justify-between">
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span>© {new Date().getFullYear()} RoboStage</span>
-            <span className="hidden text-base-content/20 md:inline" aria-hidden>
-              •
-            </span>
-            <span>Feito para a comunidade de robótica</span>
-            <span className="hidden text-base-content/20 md:inline" aria-hidden>
-              •
-            </span>
-            <Link href="/changelog" className="link link-hover font-mono">
-              v{process.env.NEXT_PUBLIC_APP_VERSION}
-            </Link>
-          </p>
-
-          <ul className="flex flex-wrap items-center gap-4" aria-label="Informações legais">
-            {LEGAL.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="link link-hover">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* A assinatura da Stage UI: a marca cortada pela borda, com o Bit em cima. */}
+      <div aria-hidden className="relative mx-auto mt-10 max-w-[1400px] select-none px-2">
+        <Mascot size={76} className="absolute left-[47%] top-0 z-10 -translate-y-1/2" />
+        <p className="whitespace-nowrap pr-[0.08em] text-center text-[17vw] font-black uppercase italic leading-[0.78] tracking-tighter text-base-content/[0.08] [margin-bottom:-0.1em] xl:text-[15rem]">
+          Robo<span className="text-primary/25">Stage</span>
+        </p>
       </div>
     </footer>
   );

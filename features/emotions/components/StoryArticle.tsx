@@ -8,6 +8,7 @@ import { ThemeChipLink } from "./home/HomeSections";
 import { ShareActions } from "./ShareActions";
 import { StoryBody } from "./StoryBody";
 import { StoryCard, StoryMeta, formatStoryDate } from "./StoryCard";
+import { textLink } from "@/components/kit/TextLink";
 
 const CONTACT = "robostage.dev@gmail.com";
 
@@ -78,7 +79,7 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
           <p className="text-xs leading-5 text-base-content/50">
             Relato publicado com autorização de quem escreveu, depois de revisão da equipe RoboStage. Você aparece nesta história e quer pedir
             uma correção ou remoção? Escreva para{" "}
-            <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Relato: ${story.slug}`)}`} className="underline underline-offset-2">
+            <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Relato: ${story.slug}`)}`} className={textLink()}>
               {CONTACT}
             </a>
             .

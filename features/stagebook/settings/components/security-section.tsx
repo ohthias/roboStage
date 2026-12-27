@@ -19,6 +19,7 @@ import { FieldRow, SettingsGroup } from "./settings-card";
 import { clerkErrorMessage, wasCancelled } from "../lib/clerk-errors";
 import { useReverify } from "./reverify";
 import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 export function SecuritySection() {
   return (
@@ -297,7 +298,7 @@ function TwoFactorGroup() {
               <li>Abra o app autenticador e escolha “adicionar conta”.</li>
               <li>
                 No celular, toque em{" "}
-                <a className="link link-primary" href={setup.uri}>
+                <a className={textLink()} href={setup.uri}>
                   abrir no app
                 </a>
                 . No computador, digite a chave abaixo.

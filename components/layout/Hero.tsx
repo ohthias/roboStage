@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { ArrowRight, CircleHelp } from "lucide-react";
 import { ButtonLink, Squiggle, StickerTag, cn } from "@robostage/stageui";
 import { HERO_CONFIG, type HeroCallout } from "@/features/leagues/shared/lib/hero";
+import { textLink } from "@/components/kit/TextLink";
 
 type Competicao = keyof typeof HERO_CONFIG;
 
@@ -106,7 +107,7 @@ export default function Hero() {
 
           <Link
             href="/help"
-            className="mt-5 inline-flex items-center gap-1.5 text-sm text-base-content/55 underline underline-offset-4 transition-colors hover:text-[var(--hero-accent)]"
+            className={textLink("inline", "mt-5 inline-flex items-center gap-1.5 text-sm text-base-content/55 hover:text-[var(--hero-accent)]")}
           >
             <CircleHelp size={14} />
             Tem alguma dúvida?

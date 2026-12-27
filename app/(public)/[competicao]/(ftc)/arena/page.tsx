@@ -12,6 +12,7 @@ import { KEY_RULES } from "@/features/leagues/ftc/lib/arena";
 import "@/features/home/components/home.css";
 import { ToolTable } from "@/components/kit";
 import { ButtonLink, buttonClasses } from "@robostage/stageui/core/Button";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -245,7 +246,7 @@ export default async function ArenaPage({ params }: Params) {
                   <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-base-content/50 group-hover:text-primary">
                     Ler no manual <ArrowUpRight size={13} />
                   </span>
-                </a>
+                <NewTabNote /></a>
               </RevealOnScroll>
             ))}
           </div>
@@ -279,7 +280,7 @@ export default async function ArenaPage({ params }: Params) {
             </ButtonLink>
             <a href={SEASON.manualHtmlUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses({ tone: "outline" })}>
               Competition Manual <ArrowUpRight size={17} />
-            </a>
+            <NewTabNote /></a>
           </div>
         </div>
       </section>

@@ -2,6 +2,7 @@ import { CalendarDays, Clock, ExternalLink, MapPin, TimerReset } from "lucide-re
 import { ToolTag, toolButton, type ToolTagTone } from "@/components/kit";
 import { FORMAT_LABEL, STATUS_LABEL, TYPE_LABEL, dateLabel, daysUntil, placeLabel, timeLabel, type EventStatus, type NectaEvent } from "../lib/event-core";
 import AddToCalendar from "./AddToCalendar";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const STATUS_TONE: Record<EventStatus, ToolTagTone> = { confirmado: "success", a_confirmar: "outline", adiado: "warning", cancelado: "error" };
 export const StatusTag = ({ status }: { status: EventStatus }) => <ToolTag tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</ToolTag>;
@@ -59,7 +60,7 @@ export function EventPanel({ event: e, today }: { event: NectaEvent; today: stri
         {e.url && (
           <a href={e.url} target="_blank" rel="noopener noreferrer" className={toolButton({ variant: "primary" })}>
             <ExternalLink size={16} aria-hidden /> Página oficial
-          </a>
+          <NewTabNote /></a>
         )}
         <AddToCalendar slug={e.slug} title={e.title} canceled={e.status === "cancelado"} />
       </div>

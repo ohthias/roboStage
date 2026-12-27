@@ -64,6 +64,7 @@ import { EventPanel } from "@/features/events/components/EventBits";
 import { brasiliaToday, jsonLdText, toJsonLd } from "@/features/events/lib/event-core";
 import { getEvent } from "@/features/events/lib/events.server";
 import { SITE_URL } from "@/features/leagues/shared/lib/site";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -159,7 +160,7 @@ const mdx = {
           aria-hidden="true"
           className="ml-0.5 inline align-text-top"
         />
-      </a>
+      <NewTabNote /></a>
     ) : (
       <a href={href}>{children}</a>
     ),
@@ -464,7 +465,7 @@ export default async function Article({ params }: Params) {
                     <Github size={15} />
                     Abrir issue
                     <ArrowUpRight size={13} />
-                  </a>
+                  <NewTabNote /></a>
                 </Card>
               </div>
             </aside>

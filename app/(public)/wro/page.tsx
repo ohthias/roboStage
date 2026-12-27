@@ -42,6 +42,7 @@ import {
   StickerTag,
   Timeline,
 } from "@robostage/stageui";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "WRO® · World Robot Olympiad",
@@ -538,7 +539,7 @@ export default function Page() {
                   className="text-white hover:bg-white/10"
                 >
                   Site oficial da WRO
-                </ButtonLink>
+                <NewTabNote /></ButtonLink>
               </div>
               <p className="mx-auto mt-12 max-w-2xl text-xs opacity-40">
                 WRO® e World Robot Olympiad® são marcas da World Robot Olympiad

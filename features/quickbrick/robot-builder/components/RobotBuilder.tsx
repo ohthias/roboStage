@@ -66,6 +66,7 @@ import { ROBOT_TEMPLATES, robotTemplate } from "@/features/quickbrick/shared/lib
 import { verifyForRescue, verifyRobot, type RobotCheck } from "@/features/quickbrick/shared/lib/robot-core/verify";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import RobotPlan2D from "./RobotPlan2D";
+import { textLink } from "@/components/kit/TextLink";
 
 const RobotView3D = dynamic(() => import("./RobotView3D"), {
   ssr: false,
@@ -581,7 +582,7 @@ function CheckList({ items, onShow }: { items: RobotCheck[]; onShow: (id: string
             <b className="block">{c.title}</b>
             <span className="text-base-content/65">{c.detail}</span>
             {c.sensorId && (
-              <button type="button" className="link ml-1" onClick={() => onShow(c.sensorId!)}>
+              <button type="button" className={textLink("inline", "ml-1")} onClick={() => onShow(c.sensorId!)}>
                 Mostrar
               </button>
             )}

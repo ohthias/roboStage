@@ -44,6 +44,7 @@ import {
   SUGGEST_URL,
   type Stat,
 } from "@/features/institutional/lib/roboticar";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Roboticar",
@@ -252,8 +253,8 @@ export default function RoboticarPage() {
                 Uma engrenagem feita de rede.
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-base-content/70">
-                Da mesma família do <Link href="/every-stage-matters" className="font-semibold underline underline-offset-4 hover:text-primary">Every Stage Matters</Link> e do{" "}
-                <Link href="/faz-parte" className="font-semibold underline underline-offset-4 hover:text-primary">Faz Parte</Link>: traço fino, pontos e círculos.
+                Da mesma família do <Link href="/every-stage-matters" className={textLink()}>Every Stage Matters</Link> e do{" "}
+                <Link href="/faz-parte" className={textLink()}>Faz Parte</Link>: traço fino, pontos e círculos.
               </p>
               <dl className="mt-6 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
                 {[
@@ -417,7 +418,7 @@ export default function RoboticarPage() {
                       </span>
                     </span>
                     <ArrowUpRight size={15} className="mt-0.5 shrink-0 text-base-content/35" aria-hidden />
-                  </a>
+                  <NewTabNote /></a>
                 </li>
               ))}
             </ol>

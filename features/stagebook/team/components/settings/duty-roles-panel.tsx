@@ -9,6 +9,7 @@ import { Modal } from "@/features/stagebook/components/modal";
 import { useActionRunner } from "../session/use-action";
 import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolActions } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 type Draft = { id: string | null; label: string; description: string; color: string | null; maxPerSlot: string };
 const EMPTY: Draft = { id: null, label: "", description: "", color: null, maxPerSlot: "" };
@@ -108,7 +109,7 @@ export function DutyRolesPanel({ teamId, roles }: { teamId: string; roles: DutyR
 
         {archived.length > 0 && (
           <div>
-            <button type="button" className="link link-hover text-xs text-base-content/50" onClick={() => setShowArchived((v) => !v)}>
+            <button type="button" className={textLink("quiet", "text-xs text-base-content/50")} onClick={() => setShowArchived((v) => !v)}>
               {showArchived ? "Esconder" : "Mostrar"} arquivadas ({archived.length})
             </button>
             {showArchived && (

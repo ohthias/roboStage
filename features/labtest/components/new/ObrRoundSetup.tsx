@@ -9,6 +9,7 @@ import { sampleProject, sanitizeProject } from "@/features/quickbrick/arena-buil
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import { FieldLabel, Note, Segmented } from "./FormBits";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 /** Mesma chave usada pelo Criador de Arenas para salvar o projeto no navegador. */
 const ARENA_STORAGE_KEY = "obr-arena-builder:v1";
@@ -82,7 +83,7 @@ export function ObrRoundSetup({
       {source === "builder" && missing && (
         <Note tone="warning">
           Nenhuma arena encontrada neste navegador. Monte a arena no{" "}
-          <Link href="/obr/quickbrick/criador-de-arenas" target="_blank" className="link link-primary">
+          <Link href="/obr/quickbrick/criador-de-arenas" target="_blank" className={textLink()}>
             Criador de Arenas
           </Link>{" "}
           e volte para importar.

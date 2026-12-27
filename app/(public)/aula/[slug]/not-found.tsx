@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import ClassEntry from "@/features/ensino/components/ClassEntry";
+import { textLink } from "@/components/kit/TextLink";
 
 /** Link errado, aula tirada do ar ou na lixeira: a turma vê o mesmo aviso. */
 export default function LessonNotFound() {
@@ -17,7 +18,7 @@ export default function LessonNotFound() {
           </header>
           <ClassEntry />
           <p>
-            <Link href="/aula/exemplo" className="font-semibold underline underline-offset-4">
+            <Link href="/aula/exemplo" className={textLink()}>
               Abrir a aula de exemplo
             </Link>
           </p>

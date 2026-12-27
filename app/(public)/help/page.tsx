@@ -36,6 +36,7 @@ import {
   Gamepad2,
   LifeBuoy,
 } from "lucide-react";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 interface ToolDetail {
   title: string;
@@ -368,7 +369,7 @@ export default function HelpDesk() {
               </p>
               <ButtonLink href="https://github.com/ohthias/roboStage/issues/new/choose" target="_blank" rel="noopener noreferrer" tone="outline" size="sm" shape="rounded">
                 Perguntar no GitHub
-              </ButtonLink>
+              <NewTabNote /></ButtonLink>
             </Card>
           </Reveal>
         </Section>

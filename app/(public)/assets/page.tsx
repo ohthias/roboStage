@@ -20,6 +20,7 @@ import {
 } from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import ColorCard, { CopyPaletteButton, type BrandColor } from "@/features/institutional/components/ColorCard";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Assets",
@@ -343,7 +344,7 @@ export default function BrandPage() {
               className="-ml-4 mt-6"
             >
               Baixar a Roboto no Google Fonts
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
           </div>
         </Section>
 

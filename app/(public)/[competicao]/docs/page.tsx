@@ -31,6 +31,7 @@ import {
 import DocsSearch from "@/features/leagues/shared/components/DocsSearch";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { getCompetitionDocs, isCompeticao, type DocItem } from "@/features/leagues/shared/lib/docs";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -120,7 +121,7 @@ function DocCard({ doc, tone }: { doc: DocItem; tone: Tone }) {
             <span aria-hidden className={cn("grid size-7 place-items-center rounded-tl-md rounded-br-md transition-colors", toneSoft[tone])}>
               <ArrowUpRight size={14} className="transition-transform duration-200 group-hover:rotate-45" />
             </span>
-          </a>
+          <NewTabNote /></a>
         ) : (
           <span className="shrink-0 text-xs text-base-content/40">Sem link</span>
         )}

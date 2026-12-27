@@ -205,7 +205,7 @@ const tools: ToolItem[] = [
   { icon: Target, tag: "FTC", title: "Estratégia da Aliança", description: "Prancheta tática na arena: robôs, trajetórias, fases da partida, reprodução e briefing.", href: "/ftc/quickbrick/alliance-strategy", tone: "primary" },
   { icon: Radar, tag: "FTC", title: "Scouting", description: "Dados da FTCScout com as notas dos scouts: OPR, parceiros e simulação de alianças.", href: "/ftc/scouting", tone: "secondary" },
   { icon: Flag, tag: "FTC", title: "Arena BIOBUZZ", description: "Elementos de campo, fases da partida, pontos, Ranking Points e faltas.", href: "/ftc/arena", tone: "accent" },
-  { icon: LayoutTemplateIcon, tag: "DIAGRAMAÇÃO", title: "ThinkLab", description: "Crie diagramas e fluxos de trabalho com facilidade.", href: "/stagebook", tone: "primary", status: "beta" },
+  { icon: LayoutTemplateIcon, tag: "DIAGRAMAÇÃO", title: "ThinkLab", description: "Crie diagramas e fluxos de trabalho com facilidade.", href: "/engrena", tone: "primary", status: "beta" },
 ];
 
 const seasonFlow = [

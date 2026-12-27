@@ -9,6 +9,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { beginExam, finishExam, openExam, saveAnswers } from "../actions/answer";
 import type { ExamRef, StudentState } from "../lib/answer.server";
 import { CodeBox, LETTERS, Labeled, when } from "./ui";
+import { textLink } from "@/components/kit/TextLink";
 
 const clock = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 type Answers = Record<string, number | null>;
@@ -141,7 +142,7 @@ function Lobby({ state, entry, code, guide, onState }: { state: StudentState; en
               {done.length && !other ? "Tentar de novo" : `Começar ${noun}`}
             </ToolButton>
             {guide && (
-              <Link href={guide} className="text-sm underline underline-offset-4">
+              <Link href={guide} className={textLink("inline", "text-sm")}>
                 Voltar
               </Link>
             )}

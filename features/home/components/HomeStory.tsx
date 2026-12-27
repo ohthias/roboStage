@@ -33,6 +33,7 @@ import { ShowliveDemo } from "./ShowliveDemo";
 import { AccountLink, CelebrateSignUp, ChapterNumeral } from "./StoryDecor";
 import { ToolsExplorer } from "./ToolsExplorer";
 import { EmotionsMark } from "@/features/emotions/components/Glyphs";
+import { textLink } from "@/components/kit/TextLink";
 
 /* ================================================================== */
 /*  A história da home, em cinco capítulos:                             */
@@ -118,11 +119,11 @@ export function CompetitionsChapter() {
         </ul>
         <p className="mt-5 text-sm text-base-content/75">
           Em breve:{" "}
-          <Link href="/frc" className="font-semibold underline underline-offset-4">
+          <Link href="/frc" className={textLink()}>
             FRC
           </Link>{" "}
           e{" "}
-          <Link href="/wro" className="font-semibold underline underline-offset-4">
+          <Link href="/wro" className={textLink()}>
             WRO
           </Link>
           .
@@ -254,7 +255,7 @@ export function LearnChapter() {
             <h3 className="text-2xl font-black tracking-tight">Recebeu uma aula?</h3>
             <p className="mt-2 leading-7 text-base-content/75">
               Entre sem criar conta. Se não tiver um link, abra a{" "}
-              <Link href="/aula/exemplo" className="font-semibold text-base-content underline underline-offset-4">
+              <Link href="/aula/exemplo" className={textLink("inline", "text-base-content")}>
                 aula de exemplo
               </Link>
               .

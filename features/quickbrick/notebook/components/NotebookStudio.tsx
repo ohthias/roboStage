@@ -107,6 +107,7 @@ import {
   toLocalInput,
 } from "./upload";
 import { ToolProgress, ToolSpinner } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 type View = "3d" | "photo";
 type Focus =
@@ -1209,7 +1210,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
                     href="https://www.bricklink.com/v3/studio/download.page"
                     target="_blank"
                     rel="noreferrer"
-                    className="link link-primary"
+                    className={textLink()}
                   >
                     BrickLink Studio 2.0
                   </a>{" "}

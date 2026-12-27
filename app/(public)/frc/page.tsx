@@ -39,6 +39,7 @@ import {
   STATS,
   TOP_AWARD,
 } from "@/features/institutional/lib/frc";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "FRC · FIRST Robotics Competition",
@@ -55,7 +56,7 @@ export default function Page() {
       <Navbar />
       <RobotCompanion />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* ============================================================ HERO */}
         <header className="relative isolate overflow-hidden">
           <AnimatedBackground />
@@ -331,7 +332,7 @@ export default function Page() {
 
             <p className="mt-6 text-center text-sm text-base-content/65">
               Datas planejadas.{" "}
-              <StageLink href="/roadmap" className="font-semibold text-primary underline underline-offset-4">
+              <StageLink href="/roadmap" className={textLink("inline", "text-primary")}>
                 Acompanhe no roadmap
               </StageLink>
               .
@@ -365,7 +366,7 @@ export default function Page() {
                   shape="rounded"
                 >
                   Site oficial da FRC
-                </ButtonLink>
+                <NewTabNote /></ButtonLink>
               </div>
             </div>
 

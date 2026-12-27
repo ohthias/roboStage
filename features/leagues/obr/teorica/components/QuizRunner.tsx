@@ -55,6 +55,7 @@ import {
   type Resultado,
   type Tentativa,
 } from "../lib/teorica-quiz";
+import { textLink } from "@/components/kit/TextLink";
 
 const LETRAS = ["a", "b", "c", "d", "e"] as const;
 
@@ -641,7 +642,7 @@ function Setup({
             {reforcar && (
               <p className="mt-4 text-sm text-base-content/70">
                 Pelo seu histórico, vale reforçar <b className="text-base-content">{reforcar.tema}</b> ({reforcar.pct}% de acerto neste nível).{" "}
-                <button type="button" className="font-bold text-secondary underline underline-offset-2" onClick={() => onTemas([reforcar.tema])}>
+                <button type="button" className={textLink("inline", "font-bold text-secondary")} onClick={() => onTemas([reforcar.tema])}>
                   Treinar só este tema
                 </button>
               </p>

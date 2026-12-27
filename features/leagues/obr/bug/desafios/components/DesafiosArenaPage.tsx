@@ -45,6 +45,7 @@ import { RescueLabLazy, RoundScoreLabLazy } from "./LazyLabs";
 import { BumpLab, ClearanceLab, RampLab, SeesawLab } from "./MechanicsLabs";
 import { ObstacleLab } from "./ObstacleLab";
 import { CheckpointTimeline, FinishLab } from "./RoundLabs";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const TITLE = ".BUG: Desafios da Arena";
 const DESCRIPTION =
@@ -1247,7 +1248,7 @@ export function DesafiosArenaPage() {
                     className="font-semibold text-primary underline-offset-4 hover:underline"
                   >
                     obr.robocup.org.br/documentos-e-manuais
-                  </a>
+                  <NewTabNote /></a>
                   .
                 </li>
                 <li>

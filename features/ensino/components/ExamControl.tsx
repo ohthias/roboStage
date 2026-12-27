@@ -13,6 +13,7 @@ import { pct, showCode, type ExamPhase } from "../lib/exam-core";
 import type { ExamResults } from "../lib/exams.server";
 import { LETTERS, ThemeBars, when } from "./ui";
 import type { ActionResult } from "@/lib/action-result";
+import { textLink } from "@/components/kit/TextLink";
 
 function useAct() {
   const [busy, run] = useTransition();
@@ -222,7 +223,7 @@ export function ExamResultsView({ exam, items, results: r, boards }: { exam: Inf
                     </label>
                   )}
                   {!boards.length && (
-                    <Link href="/dashboard/kanban" className="text-sm underline underline-offset-4">
+                    <Link href="/dashboard/kanban" className={textLink("inline", "text-sm")}>
                       Crie um quadro no Kanban para virar tarefa
                     </Link>
                   )}

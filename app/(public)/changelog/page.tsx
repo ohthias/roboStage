@@ -22,6 +22,7 @@ import {
 } from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import { getChangelog, RELEASES_URL } from "@/features/institutional/lib/changelog";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -80,7 +81,7 @@ const md = {
       className="font-semibold text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline"
     >
       {children}
-    </a>
+    <NewTabNote /></a>
   ),
   code: ({ children }: C) => (
     <span className="[overflow-wrap:anywhere]">
@@ -201,7 +202,7 @@ export default async function ChangelogPage() {
                   action={
                     <ButtonLink href={RELEASES_URL} target="_blank" rel="noopener noreferrer" tone="outline" size="sm" iconRight={<ArrowUpRight size={15} aria-hidden />}>
                       Abrir releases
-                    </ButtonLink>
+                    <NewTabNote /></ButtonLink>
                   }
                 />
               </div>
@@ -283,7 +284,7 @@ export default async function ChangelogPage() {
                                 className={buttonClasses({ tone: "outline", size: "sm", className: "shrink-0 self-start" })}
                               >
                                 GitHub <ArrowUpRight size={14} aria-hidden />
-                              </a>
+                              <NewTabNote /></a>
                             )}
                           </header>
 

@@ -10,6 +10,7 @@ import { useReverify, useVerifyNow } from "./reverify";
 import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolProgress, ToolToggle } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
+import { textLink } from "@/components/kit/TextLink";
 
 /** Força simples: só para dar retorno visual; quem decide é o Clerk. */
 function strength(pw: string) {
@@ -124,7 +125,7 @@ function PasswordSectionContent() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                 />
-                <button type="button" className="link link-primary mt-2 text-xs" onClick={() => void forgot()}>
+                <button type="button" className={textLink("inline", "mt-2 text-xs")} onClick={() => void forgot()}>
                   Esqueci minha senha
                 </button>
               </div>
@@ -187,7 +188,7 @@ function PasswordSectionContent() {
         {resetMode && error && (
           <p className="mt-3 text-xs text-base-content/55">
             Ainda sem sucesso?{" "}
-            <button type="button" className="link link-primary" onClick={() => void signOut({ redirectUrl: "/sign-in" })}>
+            <button type="button" className={textLink()} onClick={() => void signOut({ redirectUrl: "/sign-in" })}>
               Sair e redefinir pela tela de login
             </button>
             .

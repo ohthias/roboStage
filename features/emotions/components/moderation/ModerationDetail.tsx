@@ -42,6 +42,7 @@ import type { ModerationStoryDTO, StoryRequestDTO } from "../../types";
 import { StatusPill } from "../StatusPill";
 import { StoryBody } from "../StoryBody";
 import { ToolTextarea } from "@/components/kit";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
 const fmt = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : "—");
@@ -164,7 +165,7 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
         {story.status === "published" && story.slug && !removal && (
           <Link href={eetHref.story(story.slug)} target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
             Ver no site <ExternalLink size={14} aria-hidden />
-          </Link>
+          <NewTabNote /></Link>
         )}
       </div>
 
@@ -438,7 +439,7 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
           )}
           <Link href={eetHref.about} target="_blank" className="flex items-center gap-1 text-xs text-base-content/55 hover:text-base-content">
             Regras de privacidade da iniciativa <ArrowUpRight size={12} aria-hidden />
-          </Link>
+          <NewTabNote /></Link>
         </div>
       </div>
 

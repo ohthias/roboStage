@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { LessonArticle } from "@/features/ensino/components/LessonArticle";
 import { SIMULATOR_CHALLENGES, challengeHref } from "@/features/leagues/obr/simulador/lib/challenges";
+import { textLink } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Aula de exemplo: seguir a linha",
@@ -21,7 +22,7 @@ export default function SampleLesson() {
       before={
         <p className="mx-auto mb-5 flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm text-base-content/75">
           <span>É assim que a turma vê uma aula publicada. Só leitura, sem login.</span>
-          <Link href="/recursos#aulas" className="font-semibold text-base-content underline underline-offset-4">
+          <Link href="/recursos#aulas" className={textLink("inline", "text-base-content")}>
             Ver como se faz uma
           </Link>
         </p>
@@ -73,7 +74,7 @@ export default function SampleLesson() {
         <ul className="mt-4 space-y-4">
           {SIMULATOR_CHALLENGES.map((c) => (
             <li key={c.id}>
-              <a href={challengeHref(c)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-bold text-[#1e459f] underline underline-offset-4">
+              <a href={challengeHref(c)} target="_blank" rel="noopener" className={textLink("inline", "inline-flex items-center gap-1 font-bold text-[#1e459f]")}>
                 Abrir o desafio “{c.label}” no simulador
                 <ArrowUpRight size={16} aria-hidden />
                 <span className="sr-only"> (abre em nova aba)</span>

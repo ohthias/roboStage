@@ -24,6 +24,7 @@ import { listComparableTests } from "@/features/labtest/actions/compare";
 import { STAGE_DESIGN_PATH, STAGE_MOTION_PATH } from "@/features/quickbrick/shared/lib/stage-core/bridge";
 import { draftKey, toDraftItems, type DraftSettings } from "./ProtocolSetupForm";
 import { ToolCheckbox } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 const TOOL_META: Record<SourceRef["tool"], { label: string; href: string; icon: React.ReactNode }> = {
   "stage-motion": { label: "Criador de cenas", href: STAGE_MOTION_PATH, icon: <Clapperboard className="size-4" /> },
@@ -78,7 +79,7 @@ function ProjectList<T>({
     return (
       <p className="text-xs text-base-content/55">
         Nenhum projeto do {meta.label} neste aparelho.{" "}
-        <a className="link link-primary" href={meta.href}>
+        <a className={textLink()} href={meta.href}>
           Abrir o {meta.label}
         </a>{" "}
         ou siga sem ligar: dá para cadastrar tudo à mão.

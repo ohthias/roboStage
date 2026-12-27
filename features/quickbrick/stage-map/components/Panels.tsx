@@ -39,6 +39,7 @@ import { useClock, useStore } from "@/features/quickbrick/stage-map/hooks/store"
 import { ToolBadge, ToolButton, ToolInput, Segmented, InfoTile } from "@robostage/stageui/tool/Tool";
 import { ToolCheckbox, ToolProgress, ToolSelectBox, ToolSpinner, ToolTable, ToolTag, ToolTextarea, toolMenuPanel } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
+import { textLink } from "@/components/kit/TextLink";
 
 /* ------------------------------------------------------------------ */
 /*                           participantes                            */
@@ -88,7 +89,7 @@ export function ParticipantsPanel() {
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.appearance.body }} /> <span className="truncate">{r.name}</span>
             </ToolButton>
           ))}
-          <a className="link px-1 text-[11px]" href={robotBuilderUrl()} target="_blank" rel="noreferrer">
+          <a className={textLink("inline", "px-1 text-[11px]")} href={robotBuilderUrl()} target="_blank" rel="noreferrer">
             {robots.length ? "Abrir o Criador de Robôs" : "Monte o seu no Criador de Robôs"}
           </a>
         </div>
@@ -482,7 +483,7 @@ export function AlertsPanel() {
           ))}
           <div className="flex flex-wrap gap-2 px-2 text-[10px]">
             {OBR_DOCS.map((d) => (
-              <a key={d.url} href={d.url} target="_blank" rel="noreferrer" className="link link-primary">
+              <a key={d.url} href={d.url} target="_blank" rel="noreferrer" className={textLink()}>
                 {d.label}
               </a>
             ))}

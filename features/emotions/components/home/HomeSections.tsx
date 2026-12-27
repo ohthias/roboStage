@@ -20,6 +20,7 @@ import { StoryCard } from "../StoryCard";
 import { ThemeIndex } from "../ThemeIndex";
 import { ConversationTags } from "../ConversationTags";
 import { ScoreSheet } from "../ScoreSheet";
+import { textLink } from "@/components/kit/TextLink";
 
 /** A mensagem central, em três tempos, sobre papel. */
 export function CentralMessage() {
@@ -246,7 +247,7 @@ export function FinalMessage() {
                 <p className="text-accent">{f.translation}</p>
                 <p className="mt-2 text-sm leading-6 opacity-85">{f.text}</p>
                 {f.href === "/every-stage-matters" && (
-                  <Link href={f.href} className="mt-3 inline-flex items-center gap-1 text-sm font-bold underline underline-offset-4">
+                  <Link href={f.href} className={textLink("inline", "mt-3 inline-flex items-center gap-1 text-sm font-bold")}>
                     Conhecer <ArrowUpRight size={14} aria-hidden />
                   </Link>
                 )}

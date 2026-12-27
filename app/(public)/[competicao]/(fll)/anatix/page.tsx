@@ -37,6 +37,7 @@ import {
   type Tone,
 } from "@robostage/stageui";
 import { CodeBlock } from "@/features/labtest/anatix/components/anatix-interactive";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Anatix para FLL | RoboStage",
@@ -346,13 +347,13 @@ export default async function FllAnatixPage({
             <div className="flex flex-wrap items-end justify-between gap-6">
               <SectionTitle kicker="/ ONDE PEGAR" title="Biblioteca e" highlight="exemplos." />
               <a
-                href="https://github.com/ohthias/Anatix_C/blob/master/docs/PROTOCOLO.md"
+                href="https://github.com/RoboStage/Anatix_C/blob/master/docs/PROTOCOLO.md"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonClasses({ tone: "outline", className: "font-mono font-medium" })}
               >
                 Protocolo Anatix v1 <ArrowUpRight size={15} />
-              </a>
+              <NewTabNote /></a>
             </div>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">

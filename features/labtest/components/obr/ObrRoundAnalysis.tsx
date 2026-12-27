@@ -47,6 +47,7 @@ import {
 } from "../charts/CategoryChart";
 import ArenaMap from "./ArenaMap";
 import { ToolTable } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 type Entry = TestEntry & { obrRound: ObrRoundResult };
 
@@ -423,7 +424,7 @@ export default function ObrRoundAnalysis({
                 Use os trechos críticos na{" "}
                 <Link
                   href="/obr/quickbrick/matriz-de-risco"
-                  className="link link-primary"
+                  className={textLink()}
                 >
                   Matriz de Risco
                 </Link>{" "}
@@ -462,7 +463,7 @@ export default function ObrRoundAnalysis({
                           </span>
                           {testId && (
                             <Link
-                              className="link link-primary text-xs"
+                              className={textLink("inline", "text-xs")}
                               href={calibrabotHref({
                                 origem: testId,
                                 falha: row.name,

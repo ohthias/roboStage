@@ -64,6 +64,7 @@ import {
 import { cn } from "@robostage/stageui/lib";
 import { ToolCheckbox, ToolSelectBox, ToolTag, ToolToggle, toolGroup } from "@/components/kit";
 import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 type Options = LabTestChartOptions & EmbedLayoutOptions;
 
@@ -326,7 +327,7 @@ export function LabTestChartEmbed({
       <EmptyNote>
         Nenhuma execução atende aos filtros.{" "}
         {editable && (
-          <button type="button" className="link link-primary no-print" onClick={() => setFilter(undefined)}>
+          <button type="button" className={textLink("inline", "no-print")} onClick={() => setFilter(undefined)}>
             Limpar filtros
           </button>
         )}

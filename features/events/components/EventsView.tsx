@@ -9,6 +9,7 @@ import type { EventsState } from "../lib/events.server";
 import { EVENT_FORMATS, EVENT_TYPES, FORMAT_LABEL, TYPE_LABEL, closingSoon, dateLabel, daysUntil, filterEvents, monthGrid, monthLabel, onDay, shiftMonth, eventsHref, upcoming, type EventFilters, type NectaEvent } from "../lib/event-core";
 import AddToCalendar from "./AddToCalendar";
 import { EventFacts, EventTags } from "./EventBits";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 const WEEK = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const WEEK_FULL = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -199,7 +200,7 @@ function EventRow({ event: e, today }: { event: NectaEvent; today: string }) {
           {e.url && (
             <a href={e.url} target="_blank" rel="noopener noreferrer" className={toolButton({ variant: "ghost" })}>
               <ExternalLink size={16} aria-hidden /> Página oficial
-            </a>
+            <NewTabNote /></a>
           )}
         </div>
       </div>
@@ -273,7 +274,7 @@ function Month({ month, today, events, onMonth }: { month: string; today: string
                         ))}
                       </ul>
                       {here.length > 0 && (
-                        <button type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)} className="mt-1 rounded px-1 text-xs underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        <button type="button" aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)} className={textLink("inline", "mt-1 rounded px-1 text-xs")}>
                           {here.length > 2 ? `Ver os ${here.length}` : "Detalhes"}
                           <span className="sr-only"> do dia {Number(d.slice(8))}</span>
                         </button>

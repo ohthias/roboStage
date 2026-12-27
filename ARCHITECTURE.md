@@ -64,11 +64,12 @@ Toda a interface sai do pacote [`@robostage/stageui`](https://www.npmjs.com/pack
 | Páginas públicas, home, boas-vindas | `Button`, `ButtonLink`, `Card`, `Section`, stickers |
 | Telas de trabalho (LabTest, QuickBrick, Engrena, equipes, configurações) | kit ferramenta: `ToolButton`, `IconButton`, `ToolInput`, `Segmented`, `ToolTabs`, `ToolDialog`, `InlineAlert`, `ToolBadge` |
 | O que o kit ainda não tem | `components/kit`: `ToolSelectBox`, `ToolTextarea`, `ToolCheckbox`, `ToolToggle`, `ToolTable`, `ToolTag`, `ToolSpinner`… |
+| Link de texto (frase, lista, "ver mais") | `TextLink` ou `textLink()` de `components/kit/TextLink`; de fora do site já abre em nova aba, com aviso |
 | Link, `<summary>` ou `<label>` com cara de botão | `toolButton({ variant, size })` de `components/kit` |
 
 Não escreva `btn`, `input`, `select`, `badge`, `alert`, `modal`, `tabs` ou `card` do daisyUI no
 `className`: o teste `tests/stage-ui-usage.test.ts` acusa. Constantes de status guardam o tom
-(`tone: "success"`), não a classe. Continuam liberados `link`, `tooltip`, `skeleton` e a mecânica do `dropdown`.
+(`tone: "success"`), não a classe. Continuam liberados `tooltip`, `skeleton` e a mecânica do `dropdown`.
 
 Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 

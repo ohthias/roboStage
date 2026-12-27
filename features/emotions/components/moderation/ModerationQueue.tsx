@@ -7,6 +7,7 @@ import { eetHref, storyTheme } from "../../lib/content";
 import { STATUS_META, type StoryStatus } from "../../lib/story-rules";
 import type { ModerationListItem } from "../../types";
 import { StatusPill } from "../StatusPill";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
@@ -34,7 +35,7 @@ export function ModerationQueue({ items, counts, filter }: { items: ModerationLi
         actions={
           <Link href={eetHref.home} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" target="_blank">
             Ver o site <ArrowUpRight size={14} aria-hidden />
-          </Link>
+          <NewTabNote /></Link>
         }
       >
         <div className="flex flex-wrap gap-3">

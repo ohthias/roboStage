@@ -49,6 +49,7 @@ import {
   type Tone,
 } from "@robostage/stageui";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ================================================================ DADOS */
 
@@ -277,7 +278,7 @@ function AboutSection() {
               iconRight={<ArrowUpRight size={17} />}
             >
               Conhecer a competição
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink href="/roboticar#dados" tone="ghost" shape="rounded" iconLeft={<Globe2 size={17} />}>
               Dados da robótica no Brasil
             </ButtonLink>

@@ -38,6 +38,7 @@ import {
 } from "@/features/leagues/shared/components/CompetitionSections";
 import { buttonClasses } from "@robostage/stageui/core/Button";
 import "@/features/home/components/home.css";
+import { textLink } from "@/components/kit/TextLink";
 
 const SHOWLIVE_URL =
   process.env.NEXT_PUBLIC_SHOWLIVE_URL ?? "https://showlive.robostage.com.br";
@@ -349,7 +350,7 @@ export default function ShowLivePage() {
               </div>
               <p className="mt-5 font-mono text-xs text-base-content/45">
                 Use a mesma conta do RoboStage.{" "}
-                <a href="#como-funciona" className="link link-hover">
+                <a href="#como-funciona" className={textLink("quiet")}>
                   Como funciona
                   <ArrowDown size={12} className="ml-1 inline" />
                 </a>

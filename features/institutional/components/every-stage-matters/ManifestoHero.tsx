@@ -2,6 +2,7 @@ import { ArrowDown } from "lucide-react";
 import { ButtonLink, PauseOffscreen, Reveal } from "@robostage/stageui";
 import { ESM_CHAPTERS, HERO_TEXT } from "@/features/institutional/lib/every-stage-matters";
 import { EsmMark } from "./EsmMark";
+import { textLink } from "@/components/kit/TextLink";
 
 /**
  * Abertura: o nome, a frase de entrada e o roteiro da história (os quatro
@@ -44,7 +45,7 @@ export function ManifestoHero() {
               </ButtonLink>
               <a
                 href="#na-pratica"
-                className="inline-flex min-h-11 items-center text-base font-bold underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className={textLink("inline", "inline-flex min-h-11 items-center text-base font-bold")}
               >
                 Já conheço: ir para a prática
               </a>

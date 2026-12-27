@@ -5,6 +5,7 @@ import { Box, Info, MapPin, Ruler, Scale, Trophy } from "lucide-react";
 
 import { ARENA_ELEMENTS, type ArenaElement } from "@/features/leagues/ftc/lib/arena";
 import { ToolTag } from "@/components/kit";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const KIND_LABEL: Record<ArenaElement["kind"], string> = {
   estrutura: "Estrutura",
@@ -278,7 +279,7 @@ export default function ArenaExplorer() {
                     className="mr-2 rounded bg-base-200 px-1.5 py-0.5 font-mono text-xs font-bold hover:text-primary"
                   >
                     {r.code}
-                  </a>
+                  <NewTabNote /></a>
                   {r.text}
                 </li>
               ))}

@@ -28,6 +28,7 @@ import type { ActionKind, AvatarStyle, Cue, Interp, MotionMode, Participant, Par
 import { useStore } from "@/features/quickbrick/stage-map/hooks/store";
 import { ToolCheckbox, ToolSelectBox } from "@/components/kit";
 import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 const Sel = ({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) => (
   <label className="flex min-w-0 flex-col gap-0.5">
@@ -749,7 +750,7 @@ export function SceneInspector() {
           {s.references
             .filter((r) => /^https?:\/\//.test(r))
             .map((r) => (
-              <a key={r} href={r} target="_blank" rel="noreferrer" className="link link-primary max-w-full truncate text-xs">
+              <a key={r} href={r} target="_blank" rel="noreferrer" className={textLink("inline", "max-w-full truncate text-xs")}>
                 {r}
               </a>
             ))}

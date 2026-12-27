@@ -16,6 +16,7 @@ import { resolveTestProtocol } from "@/features/labtest/protocols/runtime";
 import { LabTestTabs } from "@/features/labtest/components/LabTestTabs";
 import { COMPETITION_ICONS, TONE_CLASSES } from "./visuals";
 import { ctaOf, groupByCategory, mainIndicators } from "./presentation";
+import { textLink } from "@/components/kit/TextLink";
 
 type HubTest = {
   id: string;
@@ -209,7 +210,7 @@ export function CompetitiveHub({
                 const replacement = p.deprecated?.replacement ? getProtocol(p.deprecated.replacement) : null;
                 return (
                   <li key={t.id} className="flex flex-wrap items-center gap-2 text-xs">
-                    <Link href={`/dashboard/labtest/${t.id}`} className="link-hover link font-medium">
+                    <Link href={`/dashboard/labtest/${t.id}`} className={textLink("quiet", "font-medium")}>
                       {t.name}
                     </Link>
                     <span className="text-base-content/50">{p.name}</span>
@@ -245,7 +246,7 @@ function InactiveTests({ tests }: { tests: HubTest[] }) {
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {tests.slice(0, 12).map((t) => (
           <li key={t.id}>
-            <Link href={`/dashboard/labtest/${t.id}`} className="link-hover link text-xs">
+            <Link href={`/dashboard/labtest/${t.id}`} className={textLink("quiet", "text-xs")}>
               {t.name}
             </Link>
           </li>

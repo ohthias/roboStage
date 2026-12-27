@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CodeEntry from "@/features/ensino/components/CodeEntry";
+import { textLink } from "@/components/kit/TextLink";
 
 const description = "Digite o código que seu professor passou e responda a prova ou o simulado no celular ou no computador, sem criar conta.";
 export const metadata: Metadata = { title: "Responder prova", description, alternates: { canonical: "/prova" } };
@@ -15,11 +16,11 @@ export default function ProvaPage() {
       <CodeEntry />
       <p className="text-sm text-base-content/70">
         Quer só treinar?{" "}
-        <Link href="/obr/teorica/testes" className="underline underline-offset-4">
+        <Link href="/obr/teorica/testes" className={textLink()}>
           Testes da OBR Teórica
         </Link>
         . É professor?{" "}
-        <Link href="/dashboard/ensino/provas" className="underline underline-offset-4">
+        <Link href="/dashboard/ensino/provas" className={textLink()}>
           Crie uma prova
         </Link>
         .

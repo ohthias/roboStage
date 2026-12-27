@@ -25,6 +25,7 @@ import type { ViewWidget } from "@/features/labtest/lib/view-dashboard";
 import { ViewWidgetBody, type ViewContext } from "./ViewWidgets";
 import { VIEW_WIDGET_ICON } from "./ViewDashboard";
 import { ToolProgress } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 export const FOCUS_ICONS: Record<FocusIcon, LucideIcon> = {
   trophy: Trophy,
@@ -121,7 +122,7 @@ export function FocusPanel({
             {executeHref && (
               <>
                 {" "}
-                <a href={executeHref} className="link link-primary">
+                <a href={executeHref} className={textLink()}>
                   Registrar agora
                 </a>
               </>

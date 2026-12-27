@@ -32,6 +32,7 @@ import {
 import { LEAGUE_IDENTITY } from "@/features/stagebook/leagues/lib/identity";
 import { RELATION_LABEL, unlockedCount, type Station, type StationTool } from "../lib/station-types";
 import { relativeDay } from "../../shared/components/ui";
+import { textLink } from "@/components/kit/TextLink";
 
 const TOOL_ICON: Record<string, LucideIcon> = {
   runs: FlaskConical,
@@ -179,7 +180,7 @@ function StationPanel({ station }: { station: Station }) {
           {station.stats.latestNotebookHref && (
             <>
               {" "}
-              <Link href={station.stats.latestNotebookHref} className="underline underline-offset-2 hover:opacity-100">
+              <Link href={station.stats.latestNotebookHref} className={textLink("inline", "hover:opacity-100")}>
                 Abrir o último caderno
               </Link>
             </>

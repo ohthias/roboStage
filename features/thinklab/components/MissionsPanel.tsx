@@ -9,6 +9,7 @@ import { buildMissionCard, MissionPack, MissionSummary, sentenceCase } from '@/f
 import { GraphicAsset } from '@/features/thinklab/types';
 import { IconBubble, cn } from './editor-ui';
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 interface MissionsPanelProps {
   onInsertAsset: (elements: GraphicAsset['elements'], assetName: string) => void;
@@ -241,7 +242,7 @@ export function MissionsPanel({ onInsertAsset, accent = '#cf2a2a' }: MissionsPan
 
         <p className="px-4 pt-3 text-xs text-base-content/50">
           As missões vêm das suas ligas.{' '}
-          <Link href="/dashboard/settings?tab=ligas" className="link link-hover text-primary">
+          <Link href="/dashboard/settings?tab=ligas" className={textLink("quiet", "text-primary")}>
             Gerenciar ligas
           </Link>
         </p>

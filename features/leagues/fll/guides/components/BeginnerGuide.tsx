@@ -22,6 +22,7 @@ import {
 } from "@robostage/stageui";
 import type { ToolItem } from "@/features/leagues/shared/components/CompetitionSections";
 import GuideChecklist from "./GuideChecklist";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export type BeginnerGuideData = {
   slug: string;
@@ -104,7 +105,7 @@ function ExternalCard({
         {new URL(href).hostname.replace(/^www\./, "")}
         <ArrowUpRight size={16} className="transition-transform group-hover:rotate-45 group-hover:text-base-content" />
       </span>
-    </a>
+    <NewTabNote /></a>
   );
 }
 
@@ -297,7 +298,7 @@ export default function BeginnerGuide({ data }: { data: BeginnerGuideData }) {
                     >
                       {label}
                       <ArrowUpRight size={15} className="shrink-0 text-base-content/35 transition-transform group-hover:rotate-45 group-hover:text-primary" />
-                    </a>
+                    <NewTabNote /></a>
                   </li>
                 ))}
               </ul>

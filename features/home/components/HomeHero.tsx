@@ -7,6 +7,7 @@ import { ButtonLink, DisplayHeading, MediaHero, Reveal } from "@robostage/stageu
 import Link from "@robostage/stageui/core/StageLink";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { StartConversation } from "./StartConversation";
+import { textLink } from "@/components/kit/TextLink";
 
 const heroImages = [
   asset("/images/home/banner_hero_fll.webp"),
@@ -86,7 +87,7 @@ export default function HomeHero() {
                 { href: "/sign-up", label: "Criar conta grátis" },
                 { href: "/recursos", label: "Ver como cada recurso funciona" },
               ].map((l) => (
-                <Link key={l.href} href={l.href} className="inline-flex min-h-9 items-center font-semibold underline decoration-base-content/40 underline-offset-4 hover:decoration-current">
+                <Link key={l.href} href={l.href} className={textLink("inline", "inline-flex min-h-9 items-center")}>
                   {l.label}
                 </Link>
               ))}

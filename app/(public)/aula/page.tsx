@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import ClassEntry from "@/features/ensino/components/ClassEntry";
+import { textLink } from "@/components/kit/TextLink";
 
 const description = "Cole o link que o professor enviou e abra a aula de robótica no celular ou no computador, sem criar conta.";
 export const metadata: Metadata = { title: "Entrar em uma aula", description, alternates: { canonical: "/aula" } };
@@ -26,14 +27,14 @@ export default function AulaPage() {
             </h2>
             <ul className="space-y-2 text-base-content/75">
               <li>
-                <Link href="/aula/exemplo" className="font-semibold text-base-content underline underline-offset-4">
+                <Link href="/aula/exemplo" className={textLink("inline", "text-base-content")}>
                   Abra a aula de exemplo
                 </Link>{" "}
                 e veja como uma aula aparece para a turma.
               </li>
               <li>
                 É professor?{" "}
-                <Link href="/dashboard/ensino/planos" className="font-semibold text-base-content underline underline-offset-4">
+                <Link href="/dashboard/ensino/planos" className={textLink("inline", "text-base-content")}>
                   Crie a sua aula
                 </Link>{" "}
                 e envie o link.

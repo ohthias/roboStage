@@ -6,6 +6,7 @@ import { ButtonLink, Callout, Reveal, Section, SectionTitle, cn } from "@robosta
 import ProvasExplorer from "@/features/leagues/obr/teorica/components/ProvasExplorer";
 import { TeoricaHero } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { ACERVO, ACERVO_TOTAL, TEORICA_LINKS, type NivelId } from "@/features/leagues/obr/teorica/lib/teorica";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Props = {
   params: Promise<{ competicao: string }>;
@@ -128,7 +129,7 @@ export default async function ProvasPage({ params, searchParams }: Props) {
                 Reunimos aqui as provas que conferimos uma a uma. O acervo completo, desde 2007, está em{" "}
                 <a href={TEORICA_LINKS.documentos} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-bold text-secondary underline">
                   Documentos e Manuais <ArrowUpRight size={13} />
-                </a>
+                <NewTabNote /></a>
                 , no site da OBR.
               </p>
             </Callout>

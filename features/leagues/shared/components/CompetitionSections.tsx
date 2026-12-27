@@ -5,6 +5,7 @@ import RevealOnScroll from "@robostage/stageui/core/RevealOnScroll";
 import { toneClasses, type Tone } from "@/features/home/components/shared";
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
 import { ButtonLink } from "@robostage/stageui/core/Button";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ------------------------------------------------------------- ToolCard */
 
@@ -70,7 +71,7 @@ export function ToolCard({ tool, index }: { tool: ToolItem; index: number }) {
   return external ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
       {inner}
-    </a>
+    <NewTabNote /></a>
   ) : (
     <Link href={href} className={cls}>
       {inner}

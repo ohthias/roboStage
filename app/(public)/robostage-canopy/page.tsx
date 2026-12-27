@@ -34,6 +34,7 @@ import {
   StickerTag,
   Timeline,
 } from "@robostage/stageui";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "FIRST® CANOPY™",
@@ -265,7 +266,7 @@ export default function Page() {
           className="absolute bottom-2 right-3 z-10 text-[11px] text-white/60 underline hover:text-white"
         >
           Imagem de magnific
-        </a>
+        <NewTabNote /></a>
       </header>
 
       {/* ============================================================ TEMA */}

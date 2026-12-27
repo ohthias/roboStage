@@ -37,6 +37,7 @@ import { Button } from "@robostage/stageui/core/Button";
 import { Input } from "@robostage/stageui/core/Form";
 import { PersonaAccess } from "@/features/account/components/PersonaAccess";
 import { ToolCheckbox, ToolRadio, ToolToggle } from "@/components/kit";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 /* ============================================================ DADOS */
 
@@ -528,13 +529,13 @@ export function OnboardingForm({
                     />
                     <span className="text-sm leading-6">
                       Li e aceito os{" "}
-                      <a href="/legal/terms" target="_blank" rel="noopener" className="font-bold underline underline-offset-2">
+                      <a href="/legal/terms" target="_blank" rel="noopener" className={textLink("inline", "font-bold")}>
                         Termos de Uso
-                      </a>{" "}
+                      <NewTabNote /></a>{" "}
                       e a{" "}
-                      <a href="/legal/privacy" target="_blank" rel="noopener" className="font-bold underline underline-offset-2">
+                      <a href="/legal/privacy" target="_blank" rel="noopener" className={textLink("inline", "font-bold")}>
                         Política de Privacidade
-                      </a>
+                      <NewTabNote /></a>
                       {minor ? ", e meu responsável sabe que vou usar o RoboStage." : "."}
                     </span>
                   </label>

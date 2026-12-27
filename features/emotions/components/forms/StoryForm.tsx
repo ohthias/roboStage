@@ -24,6 +24,7 @@ import {
 import { toneVarOf } from "../Glyphs";
 import { StoryEditor } from "./StoryEditor";
 import { ToolCheckbox } from "@/components/kit";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; at: Date } | { kind: "error"; message: string };
 
@@ -516,9 +517,9 @@ export function StoryForm({
           <Check2 id="consent" checked={input.consent} onChange={(v) => set("consent", v)} error={errors.consent}>
             Autorizo o RoboStage a publicar este relato no Faz Parte, inclusive o que conto sobre minhas emoções e minha saúde, e a fazer ajustes editoriais (revisão de texto, retirada de
             dados pessoais) antes da publicação. Sei que posso pedir correção ou remoção a qualquer momento.{" "}
-            <Link href={`${eetHref.about}#privacidade`} className="font-semibold underline underline-offset-2" target="_blank">
+            <Link href={`${eetHref.about}#privacidade`} className={textLink()} target="_blank">
               Como cuidamos dos relatos
-            </Link>
+            <NewTabNote /></Link>
           </Check2>
         </div>
       </Step>

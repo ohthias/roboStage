@@ -4,7 +4,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /** Componentes do daisyUI que têm equivalente na Stage UI ou em `components/kit`. */
-const RAW = /^(btn|input|select|textarea|badge|alert|modal|modal-box|tabs|tab|card|join|checkbox|toggle|radio|range|loading|stats?|fieldset|kbd)$/;
+const RAW = /^(btn|input|select|textarea|badge|alert|modal|modal-box|tabs|tab|card|join|checkbox|toggle|radio|range|loading|stats?|fieldset|kbd|link|link-hover|link-primary)$/;
 const RAW_VARIANT = /^(btn|input|textarea|badge|alert|tabs|card|checkbox|toggle|loading)-(xs|sm|md|lg|primary|secondary|accent|neutral|info|success|warning|error|ghost|outline|soft|bordered|square|circle|active|box|body|title|spinner)$/;
 
 const files = execSync("git ls-files -co --exclude-standard app features components", { encoding: "utf8" })

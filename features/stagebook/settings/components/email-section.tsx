@@ -9,6 +9,7 @@ import { FieldRow, SettingsGroup } from "./settings-card";
 import { clerkErrorMessage, wasCancelled } from "../lib/clerk-errors";
 import { useReverify } from "./reverify";
 import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 /**
  * E-mails da conta: adicionar, verificar por código, tornar principal e remover.
@@ -273,10 +274,10 @@ function CodeForm({
           {error ?? (resent ? "Novo código enviado." : "O código vale por 10 minutos.")}
         </span>
         <span className="flex gap-3">
-          <button type="button" className="link link-primary" onClick={() => void resend()}>
+          <button type="button" className={textLink()} onClick={() => void resend()}>
             Reenviar
           </button>
-          <button type="button" className="link" onClick={onCancel}>
+          <button type="button" className={textLink()} onClick={onCancel}>
             Depois
           </button>
         </span>

@@ -11,6 +11,7 @@ import {
   type EcosystemBrand,
   type StageId,
 } from "@/features/institutional/lib/every-stage-matters";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);
 const INDEX = Object.fromEntries(STAGES.map((s, i) => [s.id, i])) as Record<StageId, number>;
@@ -184,7 +185,7 @@ export function EcosystemConnections() {
                 {ext ? (
                   <a href={b.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
                     {linkInner}
-                  </a>
+                  <NewTabNote /></a>
                 ) : (
                   <Link href={b.href} className={linkCls}>
                     {linkInner}

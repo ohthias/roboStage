@@ -48,6 +48,7 @@ import { ConnectionsPanel } from "@/features/engrena/connections/components/conn
 import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTextarea } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
+import { textLink } from "@/components/kit/TextLink";
 
 const TYPE_ICON: Record<string, LucideIcon> = {
   treino: Dumbbell,
@@ -353,7 +354,7 @@ function EventModalContent({
               {icon ? (
                 <>
                   Ícone aparece no calendário.{" "}
-                  <button type="button" className="link link-hover" onClick={() => setIcon(null)}>
+                  <button type="button" className={textLink("quiet")} onClick={() => setIcon(null)}>
                     Remover ícone
                   </button>
                 </>

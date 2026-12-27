@@ -21,6 +21,7 @@ import {
   type NavRowItem,
 } from "@robostage/stageui";
 import { CompetitionLogo, hasCompetitionLogo } from "@/features/leagues/shared/components/CompetitionLogo";
+import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
 import { ThemeController } from "@/components/providers/ThemeController";
 import {
   buildNavModel,
@@ -43,7 +44,7 @@ import { IconButton } from "@robostage/stageui/tool/Tool";
   As peças visuais são genéricas e moram em @robostage/stageui/layout/NavMenu.
 */
 
-const SHOWLIVE_URL = "https://showlive.robostage.com.br/entrar";
+const EVENT_URL = `${SHOWLIVE_URL}/entrar`;
 
 function toRow(item: NavItem, pathname: string, active = isActivePath(pathname, item.href)): NavRowItem {
   const Icon = item.icon;
@@ -198,7 +199,7 @@ export function Navbar() {
               Entrar na aula
             </ButtonLink>
             <ButtonLink
-              href={SHOWLIVE_URL}
+              href={EVENT_URL}
               tone="outline"
               size="sm"
               iconLeft={<Rocket size={15} aria-hidden />}
@@ -257,7 +258,7 @@ export function Navbar() {
                 </ButtonLink>
               </div>
             </Show>
-            <ButtonLink href={SHOWLIVE_URL} tone="ghost" size="sm" shape="rounded" iconLeft={<Rocket size={15} />}>
+            <ButtonLink href={EVENT_URL} tone="ghost" size="sm" shape="rounded" iconLeft={<Rocket size={15} />}>
               Acessar evento
             </ButtonLink>
           </div>

@@ -11,6 +11,7 @@ import { unwrapAction } from "@/lib/action-result";
 import { InlineAlert, Panel, ToolBadge } from "@robostage/stageui/tool/Tool";
 import { getStrategyComparison, type ComparisonData } from "@/features/labtest/actions/compare";
 import { ToolTable } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 const num = (v: number | null, unit = "", digits = 1) =>
   v === null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: digits })}${unit ? ` ${unit}` : ""}`;
@@ -151,7 +152,7 @@ export default function StrategyComparisonView({ testId }: { testId: string }) {
                 <ul className="flex flex-col gap-1">
                   {g.testNames.map((t) => (
                     <li key={t.id} className="flex items-center gap-2 text-xs">
-                      <Link href={`/dashboard/labtest/${t.id}`} className="link-hover link min-w-0 truncate">
+                      <Link href={`/dashboard/labtest/${t.id}`} className={textLink("quiet", "min-w-0 truncate")}>
                         {t.name}
                       </Link>
                       {t.protocol && <ToolBadge>{t.protocol}</ToolBadge>}

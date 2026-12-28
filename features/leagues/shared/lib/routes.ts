@@ -60,7 +60,6 @@ export const SITE_PAGES = [
   "/showlive",
   "/sponsors",
   "/torque",
-  "/wro",
 ] as const;
 
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
@@ -78,6 +77,7 @@ export const TIMER_MODES: Record<Competicao, readonly string[]> = {
   fll: ["robot-game", "judging", "custom"],
   ftc: ["match", "pomodoro", "multi", "custom"],
   obr: ["round", "artistica", "pomodoro", "custom"],
+  wro: ["robomission", "warehouse", "robosports", "innovators", "custom"],
 };
 
 const ALL: readonly Competicao[] = COMPETITION_KEYS;

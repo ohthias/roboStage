@@ -36,7 +36,7 @@ import type { League } from "@/types/league";
 
 /* =============================================================== LIGAS */
 
-export const LEAGUES = ["fll", "obr", "ftc"] as const satisfies readonly League[];
+export const LEAGUES = ["fll", "obr", "ftc", "wro"] as const satisfies readonly League[];
 export type HomeLeague = (typeof LEAGUES)[number];
 
 export const isHomeLeague = (v: unknown): v is HomeLeague =>
@@ -120,6 +120,23 @@ export const LEAGUE_ENTRIES: Record<HomeLeague, LeagueEntry> = {
       { label: "Prêmios", href: "/ftc/awards" },
       { label: "Teste de ciclo", href: "/ftc/cycle-test" },
       { label: "Documentos", href: "/ftc/docs" },
+    ],
+  },
+  wro: {
+    key: "wro",
+    short: "WRO",
+    name: "World Robot Olympiad",
+    context: "Temporada 2027 · The Future of Work",
+    tone: "info",
+    shortcuts: [
+      { icon: Trophy, label: "Pontuar Smart Warehouse", hint: "O desafio 2027 da Future Engineers", href: "/wro/score" },
+      { icon: Clock, label: "Timers", hint: "Rodadas, partidas e apresentação", href: "/wro/timers" },
+      { icon: BookOpen, label: "Regras e tapetes", hint: "Documentos oficiais por categoria", href: "/wro/docs" },
+      { icon: MessageSquare, label: "Recall", hint: "Treino da conversa com os juízes", href: "/wro/recall" },
+    ],
+    more: [
+      { label: "Checklist", href: "/wro/cheklist" },
+      { label: "QuickBrick Studio", href: "/wro/quickbrick" },
     ],
   },
 };

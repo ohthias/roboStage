@@ -1,6 +1,7 @@
 import FLLHome  from "@/features/leagues/fll/components/FLLHome";
 import FTCHome from "@/features/leagues/ftc/components/FTCHome";
 import OBRHome from "@/features/leagues/obr/components/OBRHome";
+import WROHome from "@/features/leagues/wro/components/WROHome";
 
 export const COMPETICOES_COMPONENTES = {
   fll: {
@@ -11,5 +12,8 @@ export const COMPETICOES_COMPONENTES = {
   },
   obr: {
     Home: OBRHome,
+  },
+  wro: {
+    Home: WROHome,
   },
 };

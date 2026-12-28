@@ -300,4 +300,5 @@ export const ferramentasPorCompeticao: Record<string, number[]> = {
   fll: [1, 2, 3, 4, 5, 6, 7],
   obr: [8, 9, 5, 6, 10, 11, 12],
   ftc: [5, 6, 10, 13, 14, 15],
+  wro: [5, 6],
 };

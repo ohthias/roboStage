@@ -109,7 +109,7 @@ export const cycles: RoadmapCycle[] = [
     text: "Treinar, testar e documentar passa a render conquistas. A WRO entra, e o NECTA e o ShowLive melhoram com o que se aprendeu em março.",
     items: [
       { text: "Sistema de conquistas e recursos de gamificação", status: "planejado" },
-      { text: "WRO: RoboMission, documentação e pontuador", status: "planejado" },
+      { text: "WRO: página, documentação, timers e pontuador; as mesas de 2027 entram com as regras", status: "andamento" },
       { text: "Melhorias no NECTA e no ShowLive", status: "planejado" },
     ],
     tone: "primary",
@@ -165,7 +165,7 @@ export const fronts: RoadmapFront[] = [
       { text: "FTC e OBR: ferramentas completas, com novidades em março", status: "pronto" },
       { text: "FLL: BIOGLOW é a última temporada e vira legado", status: "andamento" },
       { text: "FRC em fevereiro, com mais ferramentas em maio", status: "planejado" },
-      { text: "WRO em abril", status: "planejado" },
+      { text: "WRO: preparação para 2027 no ar, com novidades em abril", status: "andamento" },
       { text: "LEGO League e o programa K-8 da FIRST a partir de agosto", status: "planejado" },
       { text: "TBR (Torneio Brasil de Robótica) em agosto", status: "planejado" },
     ],

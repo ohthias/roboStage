@@ -101,7 +101,7 @@ const BRANDS: Record<LeagueBrandKey, Omit<LeagueBrand, "key">> = {
   wro: {
     color: "var(--color-info)",
     tagline: "World Robot Olympiad: desafios por categoria e idade.",
-    seasons: [],
+    seasons: ["2027 · The Future of Work", "2026 · Robots Meet Culture"],
   },
   vex: {
     color: "var(--color-error)",

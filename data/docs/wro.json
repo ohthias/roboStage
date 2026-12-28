@@ -1,0 +1,174 @@
+{
+  "The Future of Work 2027": [
+    {
+      "title": "Regras gerais da Future Engineers",
+      "description": "Faixas, robô, rodadas, desempate e exigências da documentação. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2027-Future-Engineers-General-Rules.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Regras do jogo Smart Warehouse",
+      "description": "As missões Senior e Advanced e a tabela de pontos. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2027-Future-Engineers-Game-Rules.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Tapete do Smart Warehouse",
+      "description": "Arquivo do campo para imprimir.",
+      "url": "https://link.wro-association.org/WRO-2027-FE-Smart-Warehouse-Game-Mat.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Cartões de pontos",
+      "description": "Cartões do Smart Warehouse para imprimir.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2027-FE-Smart-Warehouse-Dot-Cards.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Rubrica da documentação",
+      "description": "Os cinco critérios da documentação de engenharia, de A a D. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2027-FE-Documentation-Rubric.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Objetos do jogo em 3D",
+      "description": "Repositório com os objetos do campo para imprimir em 3D.",
+      "url": "https://github.com/ppatlux/wro-fe-smart-warehouse",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Página do Smart Warehouse",
+      "description": "Apresentação do desafio para as equipes, com links oficiais. Em inglês.",
+      "url": "https://wro-association.org/about-wro/future-engineers-smart-warehouse-participants/",
+      "category": "future-engineers"
+    },
+    {
+      "title": "WRO Association",
+      "description": "Site oficial da competição. As regras das outras categorias saem aqui.",
+      "url": "https://wro-association.org/",
+      "category": "sites"
+    },
+    {
+      "title": "WRO Brasil",
+      "description": "Organização nacional: pré-inscrição, contatos e avisos da etapa brasileira.",
+      "url": "https://robomind.com.br/wro-brasil/",
+      "category": "sites"
+    },
+    {
+      "title": "NOIC: guia da WRO",
+      "description": "Resumo em português sobre as categorias e as faixas.",
+      "url": "https://noic.com.br/olimpiadas/robotica/wro/",
+      "category": "sites"
+    },
+    {
+      "title": "WRO Foundation",
+      "description": "Fundação que apoia a educação em robótica por meio da WRO.",
+      "url": "https://wrofoundation.org/",
+      "category": "sites"
+    }
+  ],
+  "Robots Meet Culture 2026": [
+    {
+      "title": "Regras gerais da RoboMission",
+      "description": "Faixas, robô, peças permitidas, rodadas e desempate. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RoboMission-General-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Elementary: regras de Robot Rockstars",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RoboMission-Elementary-Game-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Elementary: tapete para imprimir",
+      "description": "Arquivo do tapete de Robot Rockstars.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-GameMat-Elementary-Printing-File.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Elementary: montagem dos objetos",
+      "description": "Instruções de montagem dos objetos da mesa.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RM-Elementary-BI-All.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Junior: regras de Heritage Heroes",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RoboMission-Junior-Game-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Junior: tapete para imprimir",
+      "description": "Arquivo do tapete de Heritage Heroes.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-GameMat-Junior-Printing-File.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Junior: montagem dos objetos",
+      "description": "Instruções de montagem dos objetos da mesa.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RM-Junior-BI-All.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Senior: regras de Mosaic Masters",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RoboMission-Senior-Game-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Senior: tapete para imprimir",
+      "description": "Arquivo do tapete de Mosaic Masters.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-GameMat-Senior-Printing-File.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Senior: montagem dos objetos",
+      "description": "Instruções de montagem dos objetos da mesa.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RM-Senior-BI-All.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Regras gerais da Future Innovators",
+      "description": "Faixas, relatório, estande e fichas de avaliação. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-Future-Innovators-General-Rules.pdf",
+      "category": "future-innovators"
+    },
+    {
+      "title": "Desafio da Future Innovators",
+      "description": "O tema de 2026, Robots Meet Culture, e as áreas de projeto. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-Future-Innovators-Mission.pdf",
+      "category": "future-innovators"
+    },
+    {
+      "title": "Informações para equipes e treinadores",
+      "description": "Orientações para preparar projeto e apresentação. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-Future-Innovators-Information-for-Teams-Coaches.pdf",
+      "category": "future-innovators"
+    },
+    {
+      "title": "Regras do Double Tennis",
+      "description": "Regras gerais e do jogo da RoboSports. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-RoboSports-Double-Tennis-General-Rules.pdf",
+      "category": "robosports"
+    },
+    {
+      "title": "Campo do Double Tennis",
+      "description": "Arquivo do campo para imprimir.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026_RoboSports_Double-Tennis_Playfield.pdf",
+      "category": "robosports"
+    },
+    {
+      "title": "Página da temporada 2026",
+      "description": "Todos os documentos de 2026 no site oficial.",
+      "url": "https://wro-association.org/competition/2026-season/",
+      "category": "sites"
+    },
+    {
+      "title": "Perguntas e respostas",
+      "description": "Dúvidas de regra respondidas pela WRO. As respostas fazem parte do regulamento.",
+      "url": "https://wro-association.org/competition/questions-answers/",
+      "category": "sites"
+    }
+  ]
+}

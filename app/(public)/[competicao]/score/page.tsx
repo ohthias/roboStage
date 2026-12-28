@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Reveal, StickerTag, cn, toneSoft } from "@robostage/stageui";
 import PontuadorOBR from "@/features/leagues/obr/score/components/Pontuador";
+import WroScore from "@/features/leagues/wro/components/WroScore";
 import FtcScore from "@/features/leagues/ftc/components/FtcScore";
 import { SEASON } from "@/features/leagues/ftc/lib/biobuzz";
 
@@ -30,6 +31,15 @@ export async function generateMetadata({
       description:
         "Pontuador da OBR Resgate: perigos do trajeto, checkpoints, vítimas e chegada, com o cronômetro de calibração e round.",
       alternates: { canonical: "/obr/score" },
+    };
+  }
+
+  if (competicao === "wro") {
+    return {
+      title: { absolute: "Pontuador WRO: Smart Warehouse 2027 e RoboMission | RoboStage" },
+      description:
+        "Pontuador da WRO: as missões do Smart Warehouse da Future Engineers 2027 e as mesas da RoboMission 2026, com cronômetro e rodadas salvas.",
+      alternates: { canonical: "/wro/score" },
     };
   }
 
@@ -81,8 +91,10 @@ const seasons = [
 
 export default async function ScorePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ competicao: string }>;
+  searchParams: Promise<{ jogo?: string | string[] }>;
 }) {
   const { competicao } = await params;
 
@@ -100,6 +112,13 @@ export default async function ScorePage({
         <PontuadorOBR />
       </div>
     );
+  }
+
+  if (competicao === "wro") {
+    // ?jogo=rm-2026-junior abre o pontuador já no jogo.
+    const { jogo } = await searchParams;
+    const initial = Array.isArray(jogo) ? jogo[0] : jogo;
+    return <WroScore key={initial ?? ""} initialGame={initial} />;
   }
 
   return (

@@ -46,6 +46,7 @@ export const PUBLIC_FILES = [
   "/images/competitions/logo/first-logo-reverse.png",
   "/images/competitions/logo/first-logo.png",
   "/images/competitions/logo/obr-logo.png",
+  "/images/competitions/logo/wro-brasil-logo.png",
   "/images/competitions/wro/fileira.webp",
   "/images/competitions/wro/mesa.webp",
   "/images/competitions/wro/robos.webp",

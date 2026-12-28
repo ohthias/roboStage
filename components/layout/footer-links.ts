@@ -28,7 +28,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       { label: "FIRST Tech Challenge", href: "/ftc" },
       { label: "FIRST Canopy", href: "/robostage-canopy" },
       { label: "FRC", href: "/frc", badge: "Em breve" },
-      { label: "WRO", href: "/wro", badge: "Em breve" },
+      { label: "WRO", href: "/wro" },
     ],
   },
   {

@@ -69,6 +69,7 @@ const leagueArt: Record<HomeLeague, string> = {
   fll: asset("/images/home/banner_hero_fll.webp"),
   obr: asset("/images/home/banner_hero_obr.webp"),
   ftc: asset("/images/home/banner_hero_ftc.webp"),
+  wro: asset("/images/competitions/wro/fileira.webp"),
 };
 
 export function CompetitionsChapter() {
@@ -85,14 +86,14 @@ export function CompetitionsChapter() {
           />
         </Reveal>
 
-        <ul className="mt-12 grid gap-6 lg:grid-cols-3">
+        <ul className="mt-12 grid gap-6 md:grid-cols-2">
           {LEAGUES.map((l) => {
             const e = LEAGUE_ENTRIES[l];
             return (
               <li key={l} className="flex min-w-0 flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
                 <Link href={leaguePath(l)} className="group relative block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary">
                   <div className="relative aspect-[16/9] overflow-hidden">
-                    <Image src={leagueArt[l]} alt="" fill sizes="(min-width: 1024px) 24rem, 100vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
+                    <Image src={leagueArt[l]} alt="" fill sizes="(min-width: 768px) 36rem, 100vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
                   </div>
                   <div className="flex items-center gap-3 px-5 pb-1 pt-5">
                     <CompetitionLogo competition={l} className="h-11" />
@@ -121,10 +122,6 @@ export function CompetitionsChapter() {
           Em breve:{" "}
           <Link href="/frc" className={textLink()}>
             FRC
-          </Link>{" "}
-          e{" "}
-          <Link href="/wro" className={textLink()}>
-            WRO
           </Link>
           .
         </p>
@@ -429,7 +426,7 @@ const faq = [
   {
     title: "Quais competições são atendidas?",
     content:
-      "FIRST LEGO League, FIRST Tech Challenge e OBR. A WRO é a próxima; acompanhe pelas novidades.",
+      "FIRST LEGO League, FIRST Tech Challenge, OBR e World Robot Olympiad (WRO). A FRC é a próxima; acompanhe pelas novidades.",
   },
   {
     title: "Funciona no celular?",

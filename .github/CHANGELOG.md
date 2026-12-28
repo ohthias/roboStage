@@ -13,6 +13,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### WRO
+
+* A World Robot Olympiad virou uma competição do RoboStage. `/wro` mostra a temporada 2027 (The Future of Work), as datas, a preparação e as quatro categorias, com busca por ano de nascimento.
+* `/wro/score`: as quatro missões do Smart Warehouse (Future Engineers 2027), com total do evento, e as três mesas da RoboMission 2026 para treino.
+* `/wro/timers`, `/wro/docs`, `/wro/recall`, `/wro/cheklist` e QuickBrick. A WRO também entra na home, no menu, no rodapé e no painel.
+* RoboMission, Future Innovators e RoboSports recebem as regras de 2027 quando a WRO publicar.
+
 ### OBR Robótica Artística
 
 * **Central da Artística** (`/obr/artistica`), com três visões: competidor (próximo passo, recursos, ensaios, fichas e nota estimada), técnico (várias equipes, avaliação com a mesma ficha, comparação e recado) e organizador (uma tabela que já é a classificação, cronograma, montagem da área e o caminho para o ShowLive).

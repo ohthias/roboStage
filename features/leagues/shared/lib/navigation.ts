@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth, Warehouse } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -252,6 +252,34 @@ export const NAVIGATION = {
     },
   ] satisfies NavMenuGroup[],
 },
+  wro: {
+    label: "WRO",
+    scorePath: "score",
+    options: [{ nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false, update: false }],
+    menus: [
+      {
+        key: "season",
+        label: "Temporada 2027",
+        icon: Trophy,
+        items: [
+          { nome: "Smart Warehouse", path: "score?jogo=fe-2027-senior-1", icon: Warehouse, description: "Pontue o desafio novo da Future Engineers." },
+          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Regras, tapetes e rubricas de cada categoria." },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=WRO#lista", icon: CalendarDays, description: "Etapas e prazos publicados no NECTA." },
+        ],
+      },
+      {
+        key: "tools",
+        label: "Preparação",
+        icon: ToolCase,
+        items: [
+          { nome: "Timers", path: "timers", icon: Clock, description: "Rodadas, partidas e apresentação aos juízes." },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas sobre robô, código, estratégia e projeto." },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist dos treinos ao dia da etapa." },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
+        ],
+      },
+    ] satisfies NavMenuGroup[],
+  },
 };
 
 /** Links simples exibidos fora das competições. */

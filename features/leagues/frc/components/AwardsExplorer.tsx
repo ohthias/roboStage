@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Chip, StickerTag, cn } from "@robostage/stageui";
-import { AWARDS, AWARD_GROUPS, type AwardGroup } from "@/features/institutional/lib/frc";
+import { AWARDS, AWARD_GROUPS, type AwardGroup } from "@/features/leagues/frc/lib/content";
 
 /** Os demais prêmios, com filtro pelo que cada um reconhece. */
 export function AwardsExplorer() {

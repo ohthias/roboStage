@@ -12,6 +12,7 @@ import {
   Sparkles,
   Timer,
   Users,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { asset } from "@/lib/assets";
@@ -25,7 +26,7 @@ import { resolveLeagueBrandKey } from "@/features/leagues/shared/lib/league-bran
  * (em classes literais para o Tailwind enxergar), logo, a sigla grande da faixa,
  * a edição/modalidade logo acima dela e três fichas curtas de formato.
  */
-export type IdentityKey = "fll" | "fll-future" | "ftc" | "obr-resgate" | "obr-artistica";
+export type IdentityKey = "fll" | "fll-future" | "ftc" | "obr-resgate" | "obr-artistica" | "wro" | "frc";
 
 export type CompetitionIdentity = {
   key: IdentityKey;
@@ -123,6 +124,36 @@ export const LEAGUE_IDENTITY: Record<IdentityKey, CompetitionIdentity> = {
       { icon: Sparkles, label: "Narrativa criativa" },
     ],
   },
+  frc: {
+    key: "frc",
+    icon: Cog,
+    mark: "FRC",
+    edition: "Robotics Competition",
+    band: "bg-secondary text-secondary-content",
+    ink: "text-secondary",
+    soft: "border-secondary/30 bg-secondary/[0.07]",
+    logo: { src: asset("/images/competitions/logo/first-logo.png"), width: 256, height: 192 },
+    facts: [
+      { icon: Users, label: "Partidas 3 × 3" },
+      { icon: Timer, label: "20 s de AUTO" },
+      { icon: Cog, label: "Robô de grande porte" },
+    ],
+  },
+  wro: {
+    key: "wro",
+    icon: Warehouse,
+    mark: "WRO",
+    edition: "World Robot Olympiad",
+    band: "bg-info text-info-content",
+    ink: "text-info",
+    soft: "border-info/30 bg-info/[0.07]",
+    logo: { src: asset("/images/competitions/logo/wro-brasil-logo.png"), width: 800, height: 217 },
+    facts: [
+      { icon: Users, label: "Equipes de 2 ou 3" },
+      { icon: Blocks, label: "Quatro categorias" },
+      { icon: MapPinned, label: "Nacional → mundial" },
+    ],
+  },
 };
 
 /** Identidade da liga pelo código e nome cadastrados (OBR sem modalidade cai em Resgate). */
@@ -130,6 +161,8 @@ export function identityOf(league: { code: string; name: string }): CompetitionI
   const brand = resolveLeagueBrandKey(league);
   if (brand === "fll-future") return LEAGUE_IDENTITY["fll-future"];
   if (brand === "ftc") return LEAGUE_IDENTITY.ftc;
+  if (brand === "wro") return LEAGUE_IDENTITY.wro;
+  if (brand === "frc") return LEAGUE_IDENTITY.frc;
   if (brand === "obr" || brand === "obr-resgate") {
     const text = `${league.code} ${league.name}`.toLowerCase();
     return /art[ií]stic/.test(text) ? LEAGUE_IDENTITY["obr-artistica"] : LEAGUE_IDENTITY["obr-resgate"];

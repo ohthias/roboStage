@@ -1,7 +1,8 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Clock, Coffee, Drama, Flag, Hexagon, LayoutGrid, Trophy } from "lucide-react";
+import { BookOpen, Bot, Clock, Coffee, Drama, Flag, Hexagon, LayoutGrid, Presentation, Trophy, Volleyball, Warehouse } from "lucide-react";
+import type { WroTimerMode } from "@/features/leagues/wro/lib/timers";
 
-export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica" | "multi";
+export type TimerMode = "robot-game" | "judging" | "custom" | "round" | "match" | "pomodoro" | "artistica" | "multi" | WroTimerMode;
 
 export type TimerOption = {
   slug: TimerMode;
@@ -94,6 +95,65 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
       description:
         "Blocos de foco com pausas curtas e longas para as sessões de estudo e de programação da equipe.",
       icon: Coffee,
+      color: "accent",
+    },
+    CUSTOM,
+  ],
+  frc: [
+    {
+      slug: "match",
+      title: "Partida da FRC",
+      description: "AUTO, TELEOP e fim de jogo das três últimas temporadas, com o HUB ativo de cada turno na REBUILT.",
+      icon: Trophy,
+      color: "primary",
+      isNew: true,
+    },
+    {
+      slug: "pomodoro",
+      title: "Pomodoro",
+      description:
+        "Blocos de foco com pausas curtas e longas para as sessões de estudo e de programação da equipe.",
+      icon: Coffee,
+      color: "accent",
+    },
+    {
+      slug: "multi",
+      title: "MultiTimer",
+      description:
+        "Controle vários cronômetros e contagens regressivas simultaneamente em um painel personalizável.",
+      icon: LayoutGrid,
+      color: "info",
+    },
+    CUSTOM,
+  ],
+  wro: [
+    {
+      slug: "robomission",
+      title: "Rodada RoboMission",
+      description: "2 minutos por rodada, com avisos sonoros e contagem dos 5 segundos finais.",
+      icon: Bot,
+      color: "primary",
+    },
+    {
+      slug: "warehouse",
+      title: "Rodada Smart Warehouse",
+      description: "Os 3 minutos da Future Engineers 2027, para as faixas Senior e Advanced.",
+      icon: Warehouse,
+      color: "info",
+      isNew: true,
+    },
+    {
+      slug: "robosports",
+      title: "Partida RoboSports",
+      description: "Sorteia a duração da partida, entre 1 e 2 minutos, como no Double Tennis.",
+      icon: Volleyball,
+      color: "secondary",
+    },
+    {
+      slug: "innovators",
+      title: "Apresentação aos juízes",
+      description: "5 minutos de apresentação e 5 de perguntas, para a Future Innovators.",
+      icon: Presentation,
       color: "accent",
     },
     CUSTOM,

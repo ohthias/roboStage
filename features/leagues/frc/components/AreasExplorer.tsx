@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@robostage/stageui";
-import { AREAS, type AreaId } from "@/features/institutional/lib/frc";
+import { AREAS, type AreaId } from "@/features/leagues/frc/lib/content";
 import { RobotSlot } from "./RobotCompanion";
 import { robotStore, useRobotState } from "./robot-store";
 

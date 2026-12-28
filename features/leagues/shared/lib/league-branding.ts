@@ -81,7 +81,7 @@ const BRANDS: Record<LeagueBrandKey, Omit<LeagueBrand, "key">> = {
   frc: {
     color: "var(--color-secondary)",
     tagline: "Robôs de grande porte e alianças de três equipes.",
-    seasons: [],
+    seasons: ["2027 · BIOCORE", "2026 · REBUILT", "2025 · REEFSCAPE", "2024 · CRESCENDO"],
   },
   obr: {
     color: "var(--color-secondary)",
@@ -101,7 +101,7 @@ const BRANDS: Record<LeagueBrandKey, Omit<LeagueBrand, "key">> = {
   wro: {
     color: "var(--color-info)",
     tagline: "World Robot Olympiad: desafios por categoria e idade.",
-    seasons: [],
+    seasons: ["2027 · The Future of Work", "2026 · Robots Meet Culture", "2025 · The Future of Robots", "2024 · Earth Allies"],
   },
   vex: {
     color: "var(--color-error)",

@@ -309,7 +309,7 @@ function AttemptEditor({
           id={noteId}
           value={note}
           maxLength={300}
-          placeholder="Ex.: bateu na parede da HIVE"
+          placeholder="Ex.: bateu na parede da arena"
           onChange={(e) => setNote(e.target.value)}
           onBlur={() => note !== (attempt.note ?? "") && onEdit({ note: note.trim() })}
           onKeyDown={(e) => {

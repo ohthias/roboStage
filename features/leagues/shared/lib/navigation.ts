@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth, Music, Rocket, Warehouse } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -252,6 +252,72 @@ export const NAVIGATION = {
     },
   ] satisfies NavMenuGroup[],
 },
+  frc: {
+    label: "FRC",
+    scorePath: "score",
+    options: [{ nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, new: false, update: false }],
+    menus: [
+      {
+        key: "season",
+        label: "BIOCORE",
+        icon: Leaf,
+        items: [
+          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Manuais, prévias de 2027, arena e prêmios." },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FRC#lista", icon: CalendarDays, description: "Regionais e prazos publicados no NECTA." },
+        ],
+      },
+      {
+        key: "tools",
+        label: "Preparação",
+        icon: ToolCase,
+        items: [
+          { nome: "Timers", path: "timers", icon: Clock, description: "A partida com o HUB ativo, Pomodoro e MultiTimer." },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist do kickoff ao dia do regional." },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas para treinar a conversa com os juízes." },
+          { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, description: "Engrenagens, matriz SWOT e matriz de risco." },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
+        ],
+      },
+    ] satisfies NavMenuGroup[],
+    seasons: [
+      { key: "rebuilt", name: "REBUILT", period: "2026", icon: Pickaxe },
+      { key: "reefscape", name: "REEFSCAPE", period: "2025", icon: Fish },
+      { key: "crescendo", name: "CRESCENDO", period: "2024", icon: Music },
+    ],
+  },
+  wro: {
+    label: "WRO",
+    scorePath: "score",
+    options: [{ nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false, update: false }],
+    menus: [
+      {
+        key: "season",
+        label: "Temporada 2027",
+        icon: Trophy,
+        items: [
+          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Regras, tapetes e rubricas de cada categoria." },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=WRO#lista", icon: CalendarDays, description: "Etapas e prazos publicados no NECTA." },
+        ],
+      },
+      {
+        key: "tools",
+        label: "Preparação",
+        icon: ToolCase,
+        items: [
+          { nome: "Timers", path: "timers", icon: Clock, description: "Rodadas, partidas e apresentação aos juízes." },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas sobre robô, código, estratégia e projeto." },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist dos treinos ao dia da etapa." },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
+        ],
+      },
+    ] satisfies NavMenuGroup[],
+    seasons: [
+      { key: "2027", name: "The Future of Work", period: "2027", icon: Warehouse },
+      { key: "2026", name: "Robots Meet Culture", period: "2026", icon: Palette },
+      { key: "2025", name: "The Future of Robots", period: "2025", icon: Rocket },
+      { key: "2024", name: "Earth Allies", period: "2024", icon: Leaf },
+    ],
+  },
 };
 
 /** Links simples exibidos fora das competições. */

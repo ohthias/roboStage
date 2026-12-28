@@ -69,7 +69,7 @@ export const AUDIENCES: Audience[] = [
     icon: Trophy,
     tone: "primary",
     reply: "Escolha a sua liga. Tudo abaixo abre direto, sem conta.",
-    starts: { fll: LEAGUE_ENTRIES.fll.shortcuts, obr: LEAGUE_ENTRIES.obr.shortcuts, ftc: LEAGUE_ENTRIES.ftc.shortcuts },
+    starts: { fll: LEAGUE_ENTRIES.fll.shortcuts, obr: LEAGUE_ENTRIES.obr.shortcuts, ftc: LEAGUE_ENTRIES.ftc.shortcuts, wro: LEAGUE_ENTRIES.wro.shortcuts, frc: LEAGUE_ENTRIES.frc.shortcuts },
     account: "Com a conta, você entra na equipe por convite, guarda os testes e escreve o diário.",
   },
   {
@@ -112,6 +112,18 @@ export const AUDIENCES: Audience[] = [
         { icon: Swords, label: "Estratégia da Aliança", hint: "Combine as fases da partida", href: "/ftc/quickbrick/alliance-strategy" },
         { icon: Timer, label: "Teste de ciclo", hint: "Meça cada ciclo do robô", href: "/ftc/cycle-test" },
         CHECKLIST("ftc"),
+      ],
+      wro: [
+        LABTEST,
+        { icon: Target, label: "Pontuador", hint: "Compare rodadas com tempo e pontos", href: "/wro/score" },
+        { icon: BookOpenCheck, label: "Regras oficiais", hint: "Documentos de cada categoria", href: "/wro/docs" },
+        CHECKLIST("wro"),
+      ],
+      frc: [
+        { icon: Timer, label: "Cycle Test", hint: "Meça cada ciclo do robô", href: "/frc/cycle-test" },
+        { icon: Target, label: "Pontuador", hint: "Simule a partida e os pontos de ranking", href: "/frc/score" },
+        { icon: BookOpenCheck, label: "Manuais e prévias", hint: "O que muda na BIOCORE", href: "/frc/docs" },
+        CHECKLIST("frc"),
       ],
     },
     account: "Com a conta, você cria o espaço da equipe, convida os competidores e acompanha metas e treinos.",

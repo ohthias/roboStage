@@ -45,6 +45,11 @@ const GROUP_TONE: Record<string, Tone> = {
   campo: "secondary",
   equipe: "accent",
   eventos: "secondary",
+  "future-engineers": "secondary",
+  robomission: "primary",
+  "future-innovators": "accent",
+  robosports: "secondary",
+  sites: "accent",
 };
 
 export function generateStaticParams() {
@@ -199,6 +204,16 @@ export default async function DocsPage({ params }: Params) {
               {competicao === "ftc" && (
                 <ButtonLink href="/ftc/arena" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
                   Arena BIOBUZZ
+                </ButtonLink>
+              )}
+              {competicao === "frc" && (
+                <ButtonLink href="/frc#biocore" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
+                  Preparar a BIOCORE
+                </ButtonLink>
+              )}
+              {competicao === "wro" && (
+                <ButtonLink href="/wro#categorias" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
+                  Categorias e faixas
                 </ButtonLink>
               )}
               {competicao === "obr" && (

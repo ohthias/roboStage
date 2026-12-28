@@ -45,7 +45,6 @@ export const SITE_PAGES = [
   "/faz-parte/alem-do-trofeu",
   "/faz-parte/conversa",
   "/faz-parte/sobre",
-  "/frc",
   "/every-stage-matters",
   "/help",
   "/labtest",
@@ -68,6 +67,16 @@ export const SITE_PAGES = [
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
 export const FLL_SCORE_SEASONS = ["bioglow", "unearthed", "submerged", "masterpiece"] as const satisfies readonly FllSeason[];
 
+/**
+ * Temporadas com pontuador em cada competição. Espelha `WRO_SEASONS` e
+ * `FRC_SEASONS` (que têm textos da tela); os testes garantem que batem.
+ */
+export const SCORE_SEASONS: Partial<Record<Competicao, readonly string[]>> = {
+  fll: FLL_SCORE_SEASONS,
+  wro: ["2027", "2026", "2025", "2024"],
+  frc: ["rebuilt", "reefscape", "crescendo"],
+};
+
 /** Temporadas das ferramentas sazonais do QuickBrick (SWOT, tabela de missões). */
 export const FLL_QUICKBRICK_SEASONS = ["bioglow", "unearthed", "submerged"] as const satisfies readonly FllSeason[];
 
@@ -80,6 +89,8 @@ export const TIMER_MODES: Record<Competicao, readonly string[]> = {
   fll: ["robot-game", "judging", "custom"],
   ftc: ["match", "pomodoro", "multi", "custom"],
   obr: ["round", "artistica", "pomodoro", "custom"],
+  wro: ["robomission", "warehouse", "robosports", "innovators", "custom"],
+  frc: ["match", "pomodoro", "multi", "custom"],
 };
 
 const ALL: readonly Competicao[] = COMPETITION_KEYS;
@@ -116,7 +127,7 @@ export const COMPETITION_ROUTES = {
   timers: { leagues: ALL },
   "timers/[mode]": { leagues: ALL, params: { mode: (c) => TIMER_MODES[c] } },
   score: { leagues: ALL },
-  "score/[season]": { leagues: FLL, params: { season: FLL_SCORE_SEASONS } },
+  "score/[season]": { leagues: ["fll", "wro", "frc"], params: { season: (c) => SCORE_SEASONS[c] ?? [] } },
 
   // FLL
   anatix: { leagues: FLL },
@@ -129,10 +140,12 @@ export const COMPETITION_ROUTES = {
   "future-edition/score": { leagues: FLL },
   "future-edition/rubric": { leagues: FLL },
 
+  // FTC e FRC
+  "cycle-test": { leagues: ["ftc", "frc"] },
+
   // FTC
   arena: { leagues: FTC },
   awards: { leagues: FTC },
-  "cycle-test": { leagues: FTC },
   // Rota antiga: redireciona para quickbrick/alliance-strategy.
   estrategia: { leagues: FTC, noindex: true },
   scouting: { leagues: FTC },

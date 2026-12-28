@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn, toneFill } from "@robostage/stageui";
-import { MATCH_PHASES } from "@/features/institutional/lib/frc";
+import { MATCH_PHASES } from "@/features/leagues/frc/lib/content";
 import { RobotSlot } from "./RobotCompanion";
 import { robotStore } from "./robot-store";
 
@@ -55,7 +55,7 @@ export function MatchWalkthrough() {
       <div className="sticky top-[var(--stage-nav-h)] z-20 -mx-6 bg-base-100 px-6 lg:mx-0 lg:h-[calc(100svh-var(--stage-nav-h))] lg:self-start lg:px-0 lg:py-6">
         <div aria-hidden className="flex items-end justify-between gap-4 border-b-2 border-base-content pb-3 pt-3">
           <span ref={clock} className="stage-display text-5xl leading-none tabular-nums sm:text-7xl">
-            2:30
+            2:40
           </span>
           <span className={cn("stage-corner-sm px-3 py-1.5 text-sm font-bold transition-colors duration-300", toneFill[current.tone])}>
             {current.title}

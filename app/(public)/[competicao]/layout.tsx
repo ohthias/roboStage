@@ -36,6 +36,20 @@ export async function generateMetadata({
         description: "Gestão completa para equipes OBR.",
       };
 
+    case "wro":
+      return {
+        title: "World Robot Olympiad (WRO)",
+        description:
+          "WRO 2027, The Future of Work: categorias por ano de nascimento, datas, pontuador do Smart Warehouse, timers, documentos e preparação.",
+      };
+
+    case "frc":
+      return {
+        title: "FRC · FIRST Robotics Competition",
+        description:
+          "FRC no RoboStage: preparação para a BIOCORE 2027, pontuador, cronômetro da partida, documentos, prêmios e os regionais do Brasil.",
+      };
+
     default:
       // Competição inexistente: a página vira 404 (o layout chama notFound()).
       return { title: "Página não encontrada", robots: { index: false } };

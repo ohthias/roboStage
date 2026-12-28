@@ -71,11 +71,19 @@ describe("Bancada · estações por liga", () => {
   });
 
   it("liga sem implementação vira estação genérica, sem ferramentas de arena", () => {
+    const [vex] = buildStations([{ id: "v", code: "VEX", name: "VEX IQ", relation: "participante" }]);
+    expect(vex.key).toBe("generic");
+    expect(vex.arena).toEqual([]);
+    expect(vex.note).toMatch(/ainda não tem ferramentas próprias/);
+    expect(unlockedCount(vex).unlocked).toBeGreaterThan(0);
+  });
+
+  it("WRO tem estação própria, com as ferramentas públicas", () => {
     const [wro] = buildStations([{ id: "w", code: "WRO", name: "World Robot Olympiad", relation: "participante" }]);
-    expect(wro.key).toBe("generic");
-    expect(wro.arena).toEqual([]);
-    expect(wro.note).toMatch(/ainda não tem ferramentas próprias/);
-    expect(unlockedCount(wro).unlocked).toBeGreaterThan(0);
+    expect(wro.key).toBe("wro");
+    expect(wro.competition).toBe("wro");
+    expect(wro.arena.map((t) => t.href)).toContain("/wro/score");
+    expect(wro.note).toBeNull();
   });
 
   it("desenha abas, estado vazio e erro", () => {

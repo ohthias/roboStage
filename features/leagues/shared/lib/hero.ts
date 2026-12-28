@@ -1,5 +1,6 @@
 import { asset } from "@/lib/assets";
-import { Bot, Hexagon, Palette, Timer, Trophy, Users, type LucideIcon } from "lucide-react";
+import { Bot, Hexagon, Palette, Timer, Trophy, Users, Warehouse, type LucideIcon } from "lucide-react";
+import type { League } from "@/types/league";
 
 /** Cartão que "flutua" sobre a foto do hero e leva a uma ferramenta. */
 export interface HeroCallout {
@@ -28,11 +29,13 @@ export interface HeroConfig {
 }
 
 /*
+ * A FRC tem o próprio hero, com o robô 3D (features/leagues/frc/components/FRCHome.tsx).
+ *
  * Fotos: troque `foto.src` pela foto real de cada competição
  * (sugestão: public/images/competitions/<sigla>/hero.jpg, 1600 px no lado maior)
  * e registre o arquivo em lib/assets-manifest.ts.
  */
-export const HERO_CONFIG: Record<"fll" | "ftc" | "obr", HeroConfig> = {
+export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
   fll: {
     badge: "3... 2... 1... LEGO®!",
     titulo: "FIRST® LEGO® League",
@@ -95,5 +98,26 @@ export const HERO_CONFIG: Record<"fll" | "ftc" | "obr", HeroConfig> = {
     ctaSecundario: { label: "Ver as três modalidades", href: "/obr#modalidades" },
     accent: "#16b477",
     accentContent: "#0b1f16",
+  },
+  wro: {
+    badge: "Temporada 2027",
+    titulo: "World Robot Olympiad™",
+    chamada: { antes: "Prepare a equipe", destaque: "para 2027", depois: "na WRO." },
+    abr: "WRO",
+    descricao:
+      "A olimpíada mundial de robótica tem quatro categorias, de 8 a 23 anos. Escolha a da sua equipe e treine com tempo e pontuação.",
+    foto: {
+      src: asset("/images/competitions/wro/mesa.webp"),
+      alt: "Robô de LEGO sobre a mesa da RoboMission, com estudantes ao fundo",
+      posicao: "60% 50%",
+    },
+    callouts: [
+      { icon: Warehouse, titulo: "Smart Warehouse", texto: "Pontue o desafio novo da Future Engineers.", href: "/wro/score/2027" },
+      { icon: Timer, titulo: "Timers", texto: "Rodadas, partidas e apresentação.", href: "/wro/timers" },
+    ],
+    ctaPrimario: { label: "Achar a categoria", href: "/wro#categorias" },
+    ctaSecundario: { label: "Ver a temporada 2027", href: "/wro#temporada-2027" },
+    accent: "#00a0e4",
+    accentContent: "#04202e",
   },
 };

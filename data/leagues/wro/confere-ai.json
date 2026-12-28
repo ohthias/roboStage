@@ -1,0 +1,323 @@
+{
+  "version": "1.0.0",
+  "modes": [
+    {
+      "id": "daily",
+      "name": "Treinos Diários",
+      "shortName": "Treinos",
+      "description": "Prepare a equipe para a temporada 2027, antes e depois das regras.",
+      "icon": "calendar",
+      "color": "primary",
+      "checklists": [
+        {
+          "id": "wro-daily-season",
+          "title": "Temporada 2027",
+          "description": "O que resolver enquanto as regras não saem.",
+          "items": [
+            {
+              "id": "wro-daily-season-01",
+              "text": "Categoria e faixa de idade escolhidas",
+              "important": true
+            },
+            {
+              "id": "wro-daily-season-02",
+              "text": "Treinador definido"
+            },
+            {
+              "id": "wro-daily-season-03",
+              "text": "Pré-inscrição ou contato com a organização brasileira"
+            },
+            {
+              "id": "wro-daily-season-04",
+              "text": "Regras da categoria lidas pela equipe inteira",
+              "important": true
+            },
+            {
+              "id": "wro-daily-season-05",
+              "text": "Dúvidas de regra anotadas"
+            },
+            {
+              "id": "wro-daily-season-06",
+              "text": "Calendário de treinos combinado"
+            }
+          ]
+        },
+        {
+          "id": "wro-daily-robot",
+          "title": "Robô",
+          "description": "Confira se o robô está pronto para treinar.",
+          "items": [
+            {
+              "id": "wro-daily-robot-01",
+              "text": "Baterias carregadas",
+              "important": true
+            },
+            {
+              "id": "wro-daily-robot-02",
+              "text": "Rodas limpas e sem folga"
+            },
+            {
+              "id": "wro-daily-robot-03",
+              "text": "Sensores firmes e limpos"
+            },
+            {
+              "id": "wro-daily-robot-04",
+              "text": "Garra ou mecanismo sem peça solta"
+            },
+            {
+              "id": "wro-daily-robot-05",
+              "text": "Medidas e peso dentro da regra da categoria",
+              "important": true
+            },
+            {
+              "id": "wro-daily-robot-06",
+              "text": "Fotos da versão atual do robô"
+            }
+          ]
+        },
+        {
+          "id": "wro-daily-code",
+          "title": "Programação",
+          "description": "Confira o código antes da rodada.",
+          "items": [
+            {
+              "id": "wro-daily-code-01",
+              "text": "Programa certo carregado",
+              "important": true
+            },
+            {
+              "id": "wro-daily-code-02",
+              "text": "Cópia do código salva"
+            },
+            {
+              "id": "wro-daily-code-03",
+              "text": "Sensores calibrados com a luz do local"
+            },
+            {
+              "id": "wro-daily-code-04",
+              "text": "Programa testado com os objetos sorteados em posições diferentes"
+            },
+            {
+              "id": "wro-daily-code-05",
+              "text": "Teste e resultado anotados"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pre-championship",
+      "name": "Pré-Etapa",
+      "shortName": "Pré-Etapa",
+      "description": "Prepare tudo antes de viajar para a etapa.",
+      "icon": "clipboard-check",
+      "color": "secondary",
+      "checklists": [
+        {
+          "id": "wro-pre-materials",
+          "title": "Materiais",
+          "description": "O que vai na mala.",
+          "items": [
+            {
+              "id": "wro-pre-materials-01",
+              "text": "Robô e peças reserva",
+              "important": true
+            },
+            {
+              "id": "wro-pre-materials-02",
+              "text": "Baterias reserva e carregadores",
+              "important": true
+            },
+            {
+              "id": "wro-pre-materials-03",
+              "text": "Computador e cabo de programação"
+            },
+            {
+              "id": "wro-pre-materials-04",
+              "text": "Extensão e adaptador de tomada"
+            },
+            {
+              "id": "wro-pre-materials-05",
+              "text": "Regras impressas ou salvas no aparelho"
+            },
+            {
+              "id": "wro-pre-materials-06",
+              "text": "Backup do código em outro lugar"
+            }
+          ]
+        },
+        {
+          "id": "wro-pre-strategy",
+          "title": "Estratégia",
+          "description": "O plano de cada rodada.",
+          "items": [
+            {
+              "id": "wro-pre-strategy-01",
+              "text": "Ordem das missões definida",
+              "important": true
+            },
+            {
+              "id": "wro-pre-strategy-02",
+              "text": "Plano B para quando um objeto cair"
+            },
+            {
+              "id": "wro-pre-strategy-03",
+              "text": "Função de cada pessoa na mesa"
+            },
+            {
+              "id": "wro-pre-strategy-04",
+              "text": "Rodada completa cronometrada"
+            },
+            {
+              "id": "wro-pre-strategy-05",
+              "text": "Treino de resolver uma tarefa nova em pouco tempo"
+            }
+          ]
+        },
+        {
+          "id": "wro-pre-project",
+          "title": "Projeto e documentação",
+          "description": "Para Future Innovators e Future Engineers.",
+          "items": [
+            {
+              "id": "wro-pre-project-01",
+              "text": "Relatório ou repositório entregue no prazo",
+              "important": true
+            },
+            {
+              "id": "wro-pre-project-02",
+              "text": "Apresentação ensaiada em 5 minutos"
+            },
+            {
+              "id": "wro-pre-project-03",
+              "text": "Cada pessoa sabe explicar uma parte do robô"
+            },
+            {
+              "id": "wro-pre-project-04",
+              "text": "Estande testado no espaço permitido"
+            },
+            {
+              "id": "wro-pre-project-05",
+              "text": "Vídeos e fotos do robô conferidos"
+            },
+            {
+              "id": "wro-pre-project-06",
+              "text": "Uso de IA e de materiais de terceiros declarado"
+            }
+          ]
+        },
+        {
+          "id": "wro-pre-team",
+          "title": "Equipe",
+          "description": "Pessoas e papéis.",
+          "items": [
+            {
+              "id": "wro-pre-team-01",
+              "text": "Documentos e autorizações dos estudantes",
+              "important": true
+            },
+            {
+              "id": "wro-pre-team-02",
+              "text": "Inscrição confirmada"
+            },
+            {
+              "id": "wro-pre-team-03",
+              "text": "Uniforme ou crachá"
+            },
+            {
+              "id": "wro-pre-team-04",
+              "text": "Água, lanche e horário de descanso combinados"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "championship",
+      "name": "Etapa",
+      "shortName": "Etapa",
+      "description": "Checklist rápido para o dia da competição.",
+      "icon": "trophy",
+      "color": "accent",
+      "checklists": [
+        {
+          "id": "wro-champ-start",
+          "title": "Ao chegar",
+          "description": "Antes do primeiro treino.",
+          "items": [
+            {
+              "id": "wro-champ-start-01",
+              "text": "Tarefa ou regra surpresa lida por todos",
+              "important": true
+            },
+            {
+              "id": "wro-champ-start-02",
+              "text": "Mesa, tomada e iluminação conferidas"
+            },
+            {
+              "id": "wro-champ-start-03",
+              "text": "Horários de treino e de rodada anotados"
+            },
+            {
+              "id": "wro-champ-start-04",
+              "text": "Sensores calibrados na mesa oficial"
+            }
+          ]
+        },
+        {
+          "id": "wro-champ-before",
+          "title": "Antes da rodada",
+          "description": "Antes de deixar o robô para a verificação.",
+          "items": [
+            {
+              "id": "wro-champ-before-01",
+              "text": "Bluetooth e Wi-Fi desligados",
+              "important": true
+            },
+            {
+              "id": "wro-champ-before-02",
+              "text": "Robô dentro das medidas, com os cabos",
+              "important": true
+            },
+            {
+              "id": "wro-champ-before-03",
+              "text": "Só o programa certo pronto para iniciar"
+            },
+            {
+              "id": "wro-champ-before-04",
+              "text": "Bateria cheia"
+            },
+            {
+              "id": "wro-champ-before-05",
+              "text": "Garra e mecanismos na posição inicial"
+            }
+          ]
+        },
+        {
+          "id": "wro-champ-after",
+          "title": "Depois da rodada",
+          "description": "Antes de sair da mesa.",
+          "items": [
+            {
+              "id": "wro-champ-after-01",
+              "text": "Súmula conferida com o juiz",
+              "important": true
+            },
+            {
+              "id": "wro-champ-after-02",
+              "text": "Pontos e tempo anotados"
+            },
+            {
+              "id": "wro-champ-after-03",
+              "text": "O que falhou, em uma frase"
+            },
+            {
+              "id": "wro-champ-after-04",
+              "text": "Uma mudança por vez para a próxima rodada"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

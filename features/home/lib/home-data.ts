@@ -36,7 +36,7 @@ import type { League } from "@/types/league";
 
 /* =============================================================== LIGAS */
 
-export const LEAGUES = ["fll", "obr", "ftc"] as const satisfies readonly League[];
+export const LEAGUES = ["fll", "obr", "ftc", "wro", "frc"] as const satisfies readonly League[];
 export type HomeLeague = (typeof LEAGUES)[number];
 
 export const isHomeLeague = (v: unknown): v is HomeLeague =>
@@ -120,6 +120,45 @@ export const LEAGUE_ENTRIES: Record<HomeLeague, LeagueEntry> = {
       { label: "Prêmios", href: "/ftc/awards" },
       { label: "Teste de ciclo", href: "/ftc/cycle-test" },
       { label: "Documentos", href: "/ftc/docs" },
+    ],
+  },
+  frc: {
+    key: "frc",
+    short: "FRC",
+    name: "FIRST Robotics Competition",
+    context: "Temporada 2027 · BIOCORE",
+    tone: "secondary",
+    shortcuts: [
+      { icon: Trophy, label: "Pontuar REBUILT", hint: "As duas alianças e os pontos de ranking", href: "/frc/score/rebuilt" },
+      { icon: Clock, label: "Cronômetro da partida", hint: "AUTO, turnos e fim de jogo", href: "/frc/timers/match" },
+      { icon: ListChecks, label: "Checklist do kickoff", hint: "A oficina pronta para a BIOCORE", href: "/frc/cheklist" },
+      { icon: BookOpen, label: "Manuais e prévias", hint: "Documentos oficiais da FIRST", href: "/frc/docs" },
+    ],
+    more: [
+      { label: "REEFSCAPE", href: "/frc/score/reefscape" },
+      { label: "CRESCENDO", href: "/frc/score/crescendo" },
+      { label: "Cycle Test", href: "/frc/cycle-test" },
+      { label: "Recall", href: "/frc/recall" },
+    ],
+  },
+  wro: {
+    key: "wro",
+    short: "WRO",
+    name: "World Robot Olympiad",
+    context: "Temporada 2027 · The Future of Work",
+    tone: "info",
+    shortcuts: [
+      { icon: Trophy, label: "Pontuar Smart Warehouse", hint: "O desafio 2027 da Future Engineers", href: "/wro/score/2027" },
+      { icon: Clock, label: "Timers", hint: "Rodadas, partidas e apresentação", href: "/wro/timers" },
+      { icon: BookOpen, label: "Regras e tapetes", hint: "Documentos oficiais por categoria", href: "/wro/docs" },
+      { icon: MessageSquare, label: "Recall", hint: "Treino da conversa com os juízes", href: "/wro/recall" },
+    ],
+    more: [
+      { label: "RoboMission 2026", href: "/wro/score/2026" },
+      { label: "2025", href: "/wro/score/2025" },
+      { label: "2024", href: "/wro/score/2024" },
+      { label: "Checklist", href: "/wro/cheklist" },
+      { label: "QuickBrick Studio", href: "/wro/quickbrick" },
     ],
   },
 };

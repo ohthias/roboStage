@@ -206,6 +206,11 @@ export default async function DocsPage({ params }: Params) {
                   Arena BIOBUZZ
                 </ButtonLink>
               )}
+              {competicao === "frc" && (
+                <ButtonLink href="/frc#biocore" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
+                  Preparar a BIOCORE
+                </ButtonLink>
+              )}
               {competicao === "wro" && (
                 <ButtonLink href="/wro#categorias" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
                   Categorias e faixas

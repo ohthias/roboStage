@@ -7,7 +7,7 @@ import { Button, IconButton, PillChoice, ScoreBar, Stepper, SwitchRow, Tabs, Too
 import { NewTabNote, textLink } from "@/components/kit/TextLink";
 import { playSound } from "@/lib/audio";
 import { usePersistentState } from "@/features/leagues/ftc/lib/storage";
-import { useRunClock } from "../hooks/useRunClock";
+import { useRunClock } from "@/features/timers/hooks/useRunClock";
 import { DEFAULT_GAME, DOC_CRITERIA, DOC_LEVELS, GAMES, gameById, type ScoreLine, type WroGame } from "../lib/games";
 import {
   bestRun,

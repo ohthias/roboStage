@@ -14,7 +14,7 @@
  */
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { AreaId } from "@/features/institutional/lib/frc";
+import type { AreaId } from "@/features/leagues/frc/lib/content";
 import {
   BALL_RADIUS,
   GOAL_CENTER,

@@ -1,5 +1,6 @@
 /**
- * Conteúdo da página `/frc` (FIRST Robotics Competition).
+ * Conteúdo da página `/frc` (FIRST Robotics Competition). Jogo e pontuação
+ * ficam em `games.ts`; o que já se sabe da BIOCORE, em `season.ts`.
  *
  * Fontes, conferidas em 21/12/2026:
  * - firstinspires.org: programa, jogo BIOCORE, calendário, prêmios, critérios
@@ -11,6 +12,7 @@
  * `MATCH_PHASES`, `SPECS` e `RULES_NOTE`.
  */
 import type { Tone } from "@robostage/stageui";
+import { KICKOFF_AT } from "./season";
 
 /* ============================================================== NÚMEROS */
 
@@ -114,19 +116,19 @@ export type MatchPhase = {
   tone: Tone;
 };
 
-/** Relógio de 2026: 2min30 no total. */
+/** Relógio de 2026: 20 s de AUTO e 2min20 de TELEOP. */
 export const MATCH_PHASES: MatchPhase[] = [
   {
     title: "Autônomo",
-    clock: [150, 130],
+    clock: [160, 140],
     duration: "20 segundos",
     text: "Ninguém encosta nos controles. Os robôs seguem só o código: leem a arena com câmeras e sensores, saem da posição inicial e já marcam pontos.",
     tone: "accent",
   },
   {
     title: "Teleoperado",
-    clock: [130, 30],
-    duration: "1 minuto e 40",
+    clock: [140, 30],
+    duration: "1 minuto e 50",
     text: "Os pilotos assumem. As alianças coletam as peças do jogo, pontuam, defendem e combinam quem faz o quê, com seis robôs dividindo a mesma arena.",
     tone: "primary",
   },
@@ -173,7 +175,7 @@ export type SeasonDate = {
 
 export const SEASON: SeasonDate[] = [
   {
-    start: "2027-01-09T14:00:00-03:00",
+    start: KICKOFF_AT,
     when: "9 jan",
     title: "Kickoff da BIOCORE",
     text: "O jogo é revelado para o mundo todo ao mesmo tempo, às 14h de Brasília. A construção começa.",
@@ -208,7 +210,7 @@ export const SEASON: SeasonDate[] = [
     end: "2027-04-01T18:00:00-04:00",
     when: "29 mar a 1 abr",
     title: "Regional Mato Grosso",
-    text: "Vagas para 33 equipes.",
+    text: "O último dos três, no Centro de Eventos do Pantanal.",
     place: "Cuiabá, MT",
     brazil: true,
   },
@@ -269,16 +271,6 @@ export const AWARDS: Award[] = [
   { group: "pessoas", name: "Volunteer of the Year", text: "Pessoa ou organização que faz os eventos acontecerem." },
   { group: "arena", name: "Winner", text: "A aliança que vence os playoffs." },
   { group: "arena", name: "Finalist", text: "A aliança que chega à final." },
-];
-
-/* ============================================================ ROBOSTAGE */
-
-export const FRC_MONTH = "2027";
-
-export const READY_FOR_FTC = [
-  { title: "QuickScout", text: "Scouting de eventos e equipes da FTC.", href: "/ftc/scouting" },
-  { title: "Estratégia de aliança", text: "Desenhe a partida na arena com a aliança.", href: "/ftc/quickbrick/alliance-strategy" },
-  { title: "QuickDoc", text: "Documentos prontos para imprimir.", href: "/ftc/docs/quickdoc" },
 ];
 
 export const FAQ = [

@@ -52,6 +52,7 @@ export const PUBLIC_FILES = [
   "/images/competitions/wro/robos.webp",
   "/images/home/banner_hero_fll.webp",
   "/images/home/banner_hero_fll2.webp",
+  "/images/home/banner_hero_frc.webp",
   "/images/home/banner_hero_ftc.webp",
   "/images/home/banner_hero_obr.webp",
   "/images/home/banner_hero_obr2.webp",

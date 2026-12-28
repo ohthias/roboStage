@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { CountdownCard } from "@robostage/stageui";
-import { SEASON } from "@/features/institutional/lib/frc";
+import { SEASON } from "@/features/leagues/frc/lib/content";
 
 const noop = () => () => {};
 /** Índice da próxima data; `SEASON.length` quando a temporada acabou. */

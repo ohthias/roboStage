@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { ArrowDown, ArrowRight, MapPin, UserPlus } from "lucide-react";
+import { ArrowDown, ArrowRight, BookOpen, Clock, Cuboid, FileText, ListCheck, MapPin, MessageSquare, RotateCcw, Trophy, type LucideIcon } from "lucide-react";
 
 import StageLink from "@robostage/stageui/core/StageLink";
-import { Footer } from "@/components/layout/Footer";
-import { Navbar } from "@/components/layout/Navbar";
 import {
   Accordion,
   AnimatedBackground,
@@ -21,39 +18,48 @@ import {
   cn,
   toneFill,
 } from "@robostage/stageui";
-import { AllianceToggle } from "@/features/institutional/components/frc/AllianceToggle";
-import { AreasExplorer } from "@/features/institutional/components/frc/AreasExplorer";
-import { AwardsExplorer } from "@/features/institutional/components/frc/AwardsExplorer";
-import { MatchWalkthrough } from "@/features/institutional/components/frc/MatchWalkthrough";
-import { NextDate } from "@/features/institutional/components/frc/NextDate";
-import { RobotCompanion, RobotSlot } from "@/features/institutional/components/frc/RobotCompanion";
+import { AllianceToggle } from "@/features/leagues/frc/components/AllianceToggle";
+import { AreasExplorer } from "@/features/leagues/frc/components/AreasExplorer";
+import { AwardsExplorer } from "@/features/leagues/frc/components/AwardsExplorer";
+import { MatchWalkthrough } from "@/features/leagues/frc/components/MatchWalkthrough";
+import { NextDate } from "@/features/leagues/frc/components/NextDate";
+import { RobotCompanion, RobotSlot } from "@/features/leagues/frc/components/RobotCompanion";
 import {
   AREAS,
   EVENT_STEPS,
   FAQ,
-  FRC_MONTH,
-  READY_FOR_FTC,
   RULES_NOTE,
   SEASON,
   SPECS,
   STATS,
   TOP_AWARD,
-} from "@/features/institutional/lib/frc";
+} from "@/features/leagues/frc/lib/content";
+import { NewsSection } from "@/features/home/components/HomeSections";
+import { getLatestNews } from "@/features/institutional/lib/news";
+import { KNOWN, PLAN, gameNote, kickoffPassed } from "@/features/leagues/frc/lib/season";
 import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
-export const metadata: Metadata = {
-  title: "FRC · FIRST Robotics Competition",
-  description:
-    "Entenda a FIRST Robotics Competition (FRC): como funciona a partida, as áreas de uma equipe, os prêmios, os regionais do Brasil em 2027 e o que chega ao RoboStage.",
-};
+const TOOLS: { icon: LucideIcon; title: string; text: string; href: string }[] = [
+  { icon: Trophy, title: "Pontuador", text: "As duas alianças, com faltas e pontos de ranking.", href: "/frc/score" },
+  { icon: Clock, title: "Cronômetro da partida", text: "AUTO, turnos e fim de jogo, com o HUB ativo de cada aliança.", href: "/frc/timers/match" },
+  { icon: RotateCcw, title: "Cycle Test", text: "Cronometre ciclos do robô e compare tentativas.", href: "/frc/cycle-test" },
+  { icon: BookOpen, title: "Documentos", text: "Manuais, prévias de 2027, arena e prêmios.", href: "/frc/docs" },
+  { icon: ListCheck, title: "Confia, mas confira!", text: "Checklist do kickoff ao dia do regional.", href: "/frc/cheklist" },
+  { icon: MessageSquare, title: "Recall", text: "Treine a conversa com os juízes no pit.", href: "/frc/recall" },
+  { icon: Cuboid, title: "QuickBrick Studio", text: "Engrenagens, matriz SWOT e matriz de risco.", href: "/frc/quickbrick" },
+  { icon: FileText, title: "QuickDoc", text: "Fichas de teste e relatórios para imprimir.", href: "/frc/docs/quickdoc" },
+];
 
 const h2 = "stage-display text-4xl text-balance sm:text-5xl lg:text-6xl";
 const lead = "mt-6 max-w-[60ch] text-lg leading-8 text-base-content/75";
 
-export default function Page() {
+export default async function FRCHome() {
+  const news = await getLatestNews(3, "FRC");
+  const now = new Date();
+  const live = kickoffPassed(now);
+
   return (
     <>
-      <Navbar />
       <RobotCompanion />
 
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
@@ -63,7 +69,7 @@ export default function Page() {
           <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-7xl items-center gap-x-6 px-6 pb-14 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-10">
             <div className="relative z-10 lg:order-1">
               <StickerTag tone="accent" rotate={-2} size="lg">
-                Chega ao RoboStage em {FRC_MONTH}
+                {live ? "A BIOCORE começou" : "Kickoff da BIOCORE em 9 de janeiro"}
               </StickerTag>
               <h1 className="stage-display mt-6 text-[clamp(2.75rem,6.4vw,5.75rem)]">
                 FIRST<span className="text-[0.4em] align-super">®</span> Robotics{" "}
@@ -75,11 +81,11 @@ export default function Page() {
                 Estudantes constroem um robô de até 52&nbsp;kg em poucas semanas e jogam três contra três, numa arena de 16 metros.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <ButtonLink href="#partida" size="lg" iconRight={<ArrowDown size={18} aria-hidden />}>
-                  Ver uma partida
+                <ButtonLink href="#ferramentas" size="lg" iconRight={<ArrowDown size={18} aria-hidden />}>
+                  Abrir as ferramentas
                 </ButtonLink>
-                <ButtonLink href="#robostage" tone="ghost" size="lg" shape="rounded">
-                  FRC no RoboStage
+                <ButtonLink href="#biocore" tone="ghost" size="lg" shape="rounded">
+                  Preparar a temporada 2027
                 </ButtonLink>
               </div>
             </div>
@@ -103,8 +109,67 @@ export default function Page() {
           className="z-20"
         />
 
+        {/* ========================================================= BIOCORE */}
+        <Section id="biocore" innerClassName="pt-28 pb-20">
+          <div className="mx-auto max-w-7xl">
+            <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+              <div>
+                <h2 className={h2}>
+                  {live ? "A BIOCORE já é " : "Prontos para a "}
+                  <Highlight variant="block" tone="accent">
+                    {live ? "realidade" : "BIOCORE?"}
+                  </Highlight>
+                </h2>
+                <p className={lead}>
+                  {live
+                    ? "O jogo foi revelado e o manual está publicado. Comece por ele, e só depois pense no robô."
+                    : "O jogo de 2027 é revelado em 9 de janeiro, às 14h de Brasília. Até lá não há pontuação nem arena, mas já dá para deixar a oficina pronta."}
+                </p>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <ButtonLink href="/frc/cheklist" iconRight={<ArrowRight size={17} aria-hidden />}>
+                    Checklist do kickoff
+                  </ButtonLink>
+                  <ButtonLink href="/frc/docs" tone="outline">
+                    Documentos oficiais
+                  </ButtonLink>
+                </div>
+              </div>
+              <NextDate />
+            </div>
+
+            <div className="mt-20 grid gap-x-16 gap-y-14 lg:grid-cols-2">
+              <div>
+                <h3 className="stage-display text-3xl">O que já se sabe</h3>
+                <dl className="mt-6 border-t-2 border-base-content">
+                  {KNOWN.map((k) => (
+                    <div key={k.title} className="border-b border-base-300 py-3.5">
+                      <dt className="font-bold">{k.title}</dt>
+                      <dd className="mt-0.5 leading-7 text-base-content/75">{k.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 text-sm leading-6 text-base-content/75">
+                  Das prévias que a FIRST publicou entre junho e dezembro de 2026. São rascunho: vale o manual.
+                </p>
+              </div>
+              <div>
+                <h3 className="stage-display text-3xl">Plano para o kickoff</h3>
+                <ol className="mt-6 space-y-7">
+                  {PLAN.map((p) => (
+                    <li key={p.title} className="border-l-4 border-primary pl-5">
+                      <p className="text-sm font-bold text-primary">{p.when}</p>
+                      <h4 className="mt-1 text-xl font-black tracking-tight">{p.title}</h4>
+                      <p className="mt-1 leading-7 text-base-content/75">{p.text}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        </Section>
+
         {/* =========================================================== SOBRE */}
-        <Section id="sobre" innerClassName="pt-28 pb-24">
+        <Section id="sobre" innerClassName="border-t border-base-300 pt-28 pb-24">
           <div className="mx-auto max-w-7xl">
             <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
               <RobotSlot
@@ -242,7 +307,6 @@ export default function Page() {
                   A BIOCORE faz parte da FIRST® CANOPY™ e tem três regionais no Brasil. Em cada um, as quatro equipes com
                   mais pontos que ainda não têm vaga vão direto para Houston.
                 </p>
-                <NextDate className="mt-8" />
               </div>
               <ol className="border-t-2 border-base-content">
                 {SEASON.map((d) => (
@@ -309,8 +373,8 @@ export default function Page() {
           </div>
         </Section>
 
-        {/* ======================================================= ROBOSTAGE */}
-        <Section id="robostage" tone="glow" innerClassName="pt-20 pb-24">
+        {/* ===================================================== FERRAMENTAS */}
+        <Section id="ferramentas" tone="glow" innerClassName="pt-20 pb-24">
           <div className="mx-auto max-w-7xl">
             <div className="relative mx-auto max-w-4xl text-center">
               <Gear size={64} tone="secondary" motion="spin" className="absolute -left-2 top-4 hidden lg:block" />
@@ -321,64 +385,61 @@ export default function Page() {
                 className="mx-auto h-[44svh] min-h-80 max-w-3xl lg:h-[34rem]"
               />
               <h2 className="stage-display mt-4 text-5xl text-balance sm:text-6xl lg:text-7xl">
-                A FRC sobe no{" "}
-                <span className="stage-noise inline-block -rotate-1 bg-primary px-3 pb-1 italic text-primary-content">RoboStage</span>
+                A FRC já está no{" "}
+                <span className="stage-noise inline-block -rotate-1 bg-primary px-3 pb-1 italic text-primary-content">palco</span>
               </h2>
-              <p className="mx-auto mt-6 max-w-[56ch] text-lg leading-8 text-base-content/75">
-                Depois da FLL, da OBR e da FTC, é a vez dos robôs grandes. A FRC entra no RoboStage em {FRC_MONTH} de 2027, no meio
-                da temporada de construção, e cresce ao longo do semestre.
-              </p>
+              <p className="mx-auto mt-6 max-w-[56ch] text-lg leading-8 text-base-content/75">{gameNote(now)}</p>
             </div>
 
-            <p className="mt-6 text-center text-sm text-base-content/65">
-              Datas planejadas.{" "}
+            <ul className="mx-auto mt-14 max-w-5xl border-t-2 border-base-content">
+              {TOOLS.map(({ icon: Icon, title, text, href }) => (
+                <li key={href} className="border-b border-base-300">
+                  <StageLink href={href} className="group flex min-h-16 items-center gap-5 py-4 transition-colors hover:text-primary">
+                    <Icon size={22} aria-hidden className="shrink-0" />
+                    <span className="grid flex-1 gap-x-8 sm:grid-cols-[15rem_1fr] sm:items-baseline">
+                      <strong className="text-xl font-black tracking-tight">{title}</strong>
+                      <span className="text-base-content/75">{text}</span>
+                    </span>
+                    <ArrowRight size={20} aria-hidden className="shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+                  </StageLink>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+              <ButtonLink href="/frc/score" size="lg" iconLeft={<Trophy size={20} aria-hidden />}>
+                Pontuar uma partida
+              </ButtonLink>
+              <ButtonLink
+                href="https://www.firstinspires.org/programs/frc/game-and-season"
+                target="_blank"
+                rel="noopener noreferrer"
+                tone="ghost"
+                size="lg"
+                shape="rounded"
+              >
+                Site oficial da temporada
+                <NewTabNote />
+              </ButtonLink>
+            </div>
+            <p className="mt-6 text-center text-sm text-base-content/75">
+              O scouting da FRC vem depois.{" "}
               <StageLink href="/roadmap" className={textLink("inline", "text-primary")}>
                 Acompanhe no roadmap
               </StageLink>
               .
             </p>
 
-            <div className="mx-auto mt-20 max-w-5xl">
-              <h3 className="stage-display text-2xl sm:text-3xl">Enquanto isso, veja o que a FTC já usa</h3>
-              <ul className="mt-6 border-t-2 border-base-content">
-                {READY_FOR_FTC.map((t) => (
-                  <li key={t.href} className="border-b border-base-300">
-                    <StageLink href={t.href} className="group flex min-h-16 items-center justify-between gap-6 py-4 transition-colors hover:text-primary">
-                      <span className="grid gap-x-8 sm:grid-cols-[15rem_1fr] sm:items-baseline">
-                        <strong className="text-xl font-black tracking-tight">{t.title}</strong>
-                        <span className="text-base-content/70">{t.text}</span>
-                      </span>
-                      <ArrowRight size={20} aria-hidden className="shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-                    </StageLink>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
-                <ButtonLink href="/sign-up" size="lg" iconLeft={<UserPlus size={20} aria-hidden />}>
-                  Criar conta grátis
-                </ButtonLink>
-                <ButtonLink
-                  href="https://www.firstinspires.org/programs/frc/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  tone="ghost"
-                  size="lg"
-                  shape="rounded"
-                >
-                  Site oficial da FRC
-                <NewTabNote /></ButtonLink>
-              </div>
-            </div>
-
-            <p className="mx-auto mt-16 max-w-[80ch] text-center text-xs leading-5 text-base-content/60">
+            <p className="mx-auto mt-16 max-w-[80ch] text-center text-xs leading-5 text-base-content/70">
               FIRST®, FIRST® Robotics Competition, Coopertition® e Gracious Professionalism® são marcas da FIRST®. O RoboStage é um
               projeto independente e não é afiliado à FIRST®. O robô desta página é um modelo original, que não representa nenhuma
-              equipe. Informações conferidas em 21 de dezembro de 2026.
+              equipe. Informações conferidas em 27 de dezembro de 2026.
             </p>
           </div>
         </Section>
+
+        <NewsSection news={news} kicker="/ NOVIDADES" title="O que há de novo" highlight="no RoboStage." />
       </main>
-      <Footer />
     </>
   );
 }

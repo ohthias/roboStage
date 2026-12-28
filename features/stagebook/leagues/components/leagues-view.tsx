@@ -270,7 +270,7 @@ export function LeaguesView({ leagues: serverLeagues, news }: { leagues: LeagueI
             </div>
 
             {items.length === 0 ? (
-              <ToolEmpty icon={<Trophy />} title="Nenhuma liga disponível" description="As ligas do RoboStage (FLL, FTC, OBR e WRO) ainda não estão no catálogo." />
+              <ToolEmpty icon={<Trophy />} title="Nenhuma liga disponível" description="As ligas do RoboStage (FLL, FTC, OBR, WRO e FRC) ainda não estão no catálogo." />
             ) : filtered.length === 0 ? (
               <ToolEmpty icon={<Trophy />} title="Nenhuma liga neste filtro" description="Escolha outro filtro para ver as demais ligas." />
             ) : (

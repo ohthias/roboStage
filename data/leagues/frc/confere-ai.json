@@ -1,0 +1,362 @@
+{
+  "version": "1.0.0",
+  "modes": [
+    {
+      "id": "daily",
+      "name": "Kickoff e construção",
+      "shortName": "Construção",
+      "description": "Da oficina pronta antes do kickoff aos treinos da temporada.",
+      "icon": "calendar",
+      "color": "primary",
+      "checklists": [
+        {
+          "id": "frc-daily-before",
+          "title": "Antes do kickoff",
+          "description": "Até 9 de janeiro de 2027.",
+          "items": [
+            {
+              "id": "frc-daily-before-01",
+              "text": "Systemcore ligado e atualizado",
+              "important": true
+            },
+            {
+              "id": "frc-daily-before-02",
+              "text": "WPILib de 2027 instalado nos computadores",
+              "important": true
+            },
+            {
+              "id": "frc-daily-before-03",
+              "text": "Motores e controladores antigos conferidos com as prévias de regras"
+            },
+            {
+              "id": "frc-daily-before-04",
+              "text": "Baterias testadas e numeradas"
+            },
+            {
+              "id": "frc-daily-before-05",
+              "text": "Base de testes andando"
+            },
+            {
+              "id": "frc-daily-before-06",
+              "text": "Oficina organizada e lista de compras pronta"
+            },
+            {
+              "id": "frc-daily-before-07",
+              "text": "Tarefas de cada área combinadas",
+              "important": true
+            }
+          ]
+        },
+        {
+          "id": "frc-daily-kickoff",
+          "title": "Fim de semana do kickoff",
+          "description": "Da revelação ao primeiro protótipo.",
+          "items": [
+            {
+              "id": "frc-daily-kickoff-01",
+              "text": "Transmissão assistida em grupo, às 14h de Brasília",
+              "important": true
+            },
+            {
+              "id": "frc-daily-kickoff-02",
+              "text": "Manual lido inteiro, por todos",
+              "important": true
+            },
+            {
+              "id": "frc-daily-kickoff-03",
+              "text": "Pontos e limites anotados em um quadro"
+            },
+            {
+              "id": "frc-daily-kickoff-04",
+              "text": "Partidas simuladas a pé, com a arena marcada no chão"
+            },
+            {
+              "id": "frc-daily-kickoff-05",
+              "text": "Prioridades do robô votadas"
+            },
+            {
+              "id": "frc-daily-kickoff-06",
+              "text": "Dúvidas de regra separadas para o Q&A"
+            },
+            {
+              "id": "frc-daily-kickoff-07",
+              "text": "Calendário da construção fechado"
+            }
+          ]
+        },
+        {
+          "id": "frc-daily-build",
+          "title": "Durante a construção",
+          "description": "Confira toda semana.",
+          "items": [
+            {
+              "id": "frc-daily-build-01",
+              "text": "Team Updates lidos",
+              "important": true
+            },
+            {
+              "id": "frc-daily-build-02",
+              "text": "Peso do robô somado no CAD"
+            },
+            {
+              "id": "frc-daily-build-03",
+              "text": "Contagem de motores dentro do limite"
+            },
+            {
+              "id": "frc-daily-build-04",
+              "text": "Peças reserva na lista de fabricação"
+            },
+            {
+              "id": "frc-daily-build-05",
+              "text": "Código testado na base de treino"
+            },
+            {
+              "id": "frc-daily-build-06",
+              "text": "Horas de pilotagem marcadas"
+            },
+            {
+              "id": "frc-daily-build-07",
+              "text": "Prazos dos prêmios no calendário",
+              "important": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pre-championship",
+      "name": "Pré-Regional",
+      "shortName": "Pré-Regional",
+      "description": "Prepare tudo antes de despachar o robô.",
+      "icon": "clipboard-check",
+      "color": "secondary",
+      "checklists": [
+        {
+          "id": "frc-pre-robot",
+          "title": "Robô",
+          "description": "Antes de embalar.",
+          "items": [
+            {
+              "id": "frc-pre-robot-01",
+              "text": "Peso e perímetro medidos com a regra do ano",
+              "important": true
+            },
+            {
+              "id": "frc-pre-robot-02",
+              "text": "Bumpers vermelho e azul com o número da equipe",
+              "important": true
+            },
+            {
+              "id": "frc-pre-robot-03",
+              "text": "Todos os fios etiquetados e presos"
+            },
+            {
+              "id": "frc-pre-robot-04",
+              "text": "Rádio configurado e testado"
+            },
+            {
+              "id": "frc-pre-robot-05",
+              "text": "Autônomos testados nas três posições"
+            },
+            {
+              "id": "frc-pre-robot-06",
+              "text": "Backup do código em dois lugares"
+            }
+          ]
+        },
+        {
+          "id": "frc-pre-pit",
+          "title": "Pit",
+          "description": "O que vai na carga.",
+          "items": [
+            {
+              "id": "frc-pre-pit-01",
+              "text": "Baterias e carregadores",
+              "important": true
+            },
+            {
+              "id": "frc-pre-pit-02",
+              "text": "Peças reserva dos mecanismos que mais quebram"
+            },
+            {
+              "id": "frc-pre-pit-03",
+              "text": "Ferramentas, furadeira e brocas"
+            },
+            {
+              "id": "frc-pre-pit-04",
+              "text": "Extensões e iluminação"
+            },
+            {
+              "id": "frc-pre-pit-05",
+              "text": "Óculos de proteção para todos",
+              "important": true
+            },
+            {
+              "id": "frc-pre-pit-06",
+              "text": "Kit de primeiros socorros"
+            },
+            {
+              "id": "frc-pre-pit-07",
+              "text": "Banner e material para visitantes"
+            }
+          ]
+        },
+        {
+          "id": "frc-pre-team",
+          "title": "Equipe",
+          "description": "Pessoas e papéis.",
+          "items": [
+            {
+              "id": "frc-pre-team-01",
+              "text": "Autorizações e documentos dos estudantes",
+              "important": true
+            },
+            {
+              "id": "frc-pre-team-02",
+              "text": "Drive team definido, com reservas"
+            },
+            {
+              "id": "frc-pre-team-03",
+              "text": "Escala do scouting"
+            },
+            {
+              "id": "frc-pre-team-04",
+              "text": "Quem fala com os juízes, e sobre o quê"
+            },
+            {
+              "id": "frc-pre-team-05",
+              "text": "Transporte, hospedagem e refeições"
+            },
+            {
+              "id": "frc-pre-team-06",
+              "text": "Inscrições dos prêmios enviadas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "championship",
+      "name": "Regional",
+      "shortName": "Regional",
+      "description": "Checklist rápido para os dias de evento.",
+      "icon": "trophy",
+      "color": "accent",
+      "checklists": [
+        {
+          "id": "frc-champ-inspect",
+          "title": "Inspeção",
+          "description": "Antes da primeira partida.",
+          "items": [
+            {
+              "id": "frc-champ-inspect-01",
+              "text": "Lista de materiais e pesagem",
+              "important": true
+            },
+            {
+              "id": "frc-champ-inspect-02",
+              "text": "Bumpers fixos e na altura certa"
+            },
+            {
+              "id": "frc-champ-inspect-03",
+              "text": "Disjuntor principal acessível"
+            },
+            {
+              "id": "frc-champ-inspect-04",
+              "text": "Nada solto ou cortante"
+            },
+            {
+              "id": "frc-champ-inspect-05",
+              "text": "Conexão com a arena testada"
+            }
+          ]
+        },
+        {
+          "id": "frc-champ-before",
+          "title": "Antes de cada partida",
+          "description": "Na fila.",
+          "items": [
+            {
+              "id": "frc-champ-before-01",
+              "text": "Bateria carregada e presa",
+              "important": true
+            },
+            {
+              "id": "frc-champ-before-02",
+              "text": "Bumpers da cor certa",
+              "important": true
+            },
+            {
+              "id": "frc-champ-before-03",
+              "text": "Autônomo escolhido e conferido"
+            },
+            {
+              "id": "frc-champ-before-04",
+              "text": "Mecanismos na posição inicial"
+            },
+            {
+              "id": "frc-champ-before-05",
+              "text": "Plano combinado com as duas parceiras"
+            },
+            {
+              "id": "frc-champ-before-06",
+              "text": "Controles ligados nas portas certas"
+            }
+          ]
+        },
+        {
+          "id": "frc-champ-after",
+          "title": "Depois de cada partida",
+          "description": "De volta ao pit.",
+          "items": [
+            {
+              "id": "frc-champ-after-01",
+              "text": "Bateria trocada e no carregador",
+              "important": true
+            },
+            {
+              "id": "frc-champ-after-02",
+              "text": "Parafusos, correntes e correias conferidos"
+            },
+            {
+              "id": "frc-champ-after-03",
+              "text": "Registros do robô salvos"
+            },
+            {
+              "id": "frc-champ-after-04",
+              "text": "O que falhou, em uma frase"
+            },
+            {
+              "id": "frc-champ-after-05",
+              "text": "Dados do scouting enviados"
+            }
+          ]
+        },
+        {
+          "id": "frc-champ-selection",
+          "title": "Seleção de alianças",
+          "description": "Na véspera e na hora.",
+          "items": [
+            {
+              "id": "frc-champ-selection-01",
+              "text": "Lista de escolha em ordem, com reservas",
+              "important": true
+            },
+            {
+              "id": "frc-champ-selection-02",
+              "text": "Representante sabe quem aceitar e quem recusar"
+            },
+            {
+              "id": "frc-champ-selection-03",
+              "text": "Conversas com possíveis parceiras feitas"
+            },
+            {
+              "id": "frc-champ-selection-04",
+              "text": "Robô pronto para jogar em seguida"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

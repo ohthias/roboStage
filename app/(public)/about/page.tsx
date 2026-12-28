@@ -252,7 +252,7 @@ const faq = [
   },
   {
     q: "Quais competições são atendidas?",
-    a: "FIRST LEGO League (incluindo a Future Edition), OBR, FIRST Tech Challenge com a temporada BIOBUZZ e World Robot Olympiad (WRO), na preparação para 2027. A BIOGLOW é a última temporada da FLL: em 2027 o roadmap traz FRC, LEGO League, o novo programa K-8 da FIRST e o TBR.",
+    a: "FIRST LEGO League (incluindo a Future Edition), OBR, FIRST Tech Challenge com a temporada BIOBUZZ , World Robot Olympiad (WRO) e FIRST Robotics Competition (FRC), as duas na preparação para 2027. A BIOGLOW é a última temporada da FLL: em 2027 o roadmap traz LEGO League, o novo programa K-8 da FIRST e o TBR.",
   },
   {
     q: "Comecei sozinho. Dá para levar meu trabalho para a equipe?",

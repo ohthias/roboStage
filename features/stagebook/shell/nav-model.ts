@@ -84,7 +84,7 @@ export type NavGroup = {
 };
 
 /** Competição principal da conta, para os atalhos da arena e de explorar. */
-export type NavCompetition = { key: "fll" | "ftc" | "obr" | "wro"; label: string };
+export type NavCompetition = { key: "fll" | "ftc" | "obr" | "wro" | "frc"; label: string };
 
 /** O que a barra precisa saber da conta. Sem persona = barra padrão. */
 export type NavContext = {
@@ -190,8 +190,8 @@ function competitionLinks(c: NavCompetition) {
       ? { href: "/fll/rubric", label: "Rubricas", Icon: ClipboardCheck }
       : c.key === "obr"
         ? { href: "/obr/artistica", label: "Central da Artística", Icon: ClipboardCheck }
-        : c.key === "wro"
-          ? { href: "/wro/docs", label: "Regras e documentos", Icon: FileText }
+        : c.key === "wro" || c.key === "frc"
+          ? { href: `/${c.key}/docs`, label: "Regras e documentos", Icon: FileText }
           : { href: "/ftc/arena", label: "Arena e regras", Icon: LayoutGrid };
   return {
     page: { href: `/${c.key}`, label: `Página da ${c.label}`, Icon: Trophy, exact: true },

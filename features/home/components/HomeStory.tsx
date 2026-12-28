@@ -70,6 +70,7 @@ const leagueArt: Record<HomeLeague, string> = {
   obr: asset("/images/home/banner_hero_obr.webp"),
   ftc: asset("/images/home/banner_hero_ftc.webp"),
   wro: asset("/images/competitions/wro/fileira.webp"),
+  frc: asset("/images/home/banner_hero_frc.webp"),
 };
 
 export function CompetitionsChapter() {
@@ -86,11 +87,18 @@ export function CompetitionsChapter() {
           />
         </Reveal>
 
-        <ul className="mt-12 grid gap-6 md:grid-cols-2">
-          {LEAGUES.map((l) => {
+        <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-6">
+          {LEAGUES.map((l, i) => {
             const e = LEAGUE_ENTRIES[l];
             return (
-              <li key={l} className="flex min-w-0 flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
+              <li
+                key={l}
+                className={cn(
+                  "flex min-w-0 flex-col overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100",
+                  // Cinco ligas: duas na primeira linha, três na segunda.
+                  i < 2 ? "lg:col-span-3" : "lg:col-span-2",
+                )}
+              >
                 <Link href={leaguePath(l)} className="group relative block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary">
                   <div className="relative aspect-[16/9] overflow-hidden">
                     <Image src={leagueArt[l]} alt="" fill sizes="(min-width: 768px) 36rem, 100vw" className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
@@ -118,13 +126,6 @@ export function CompetitionsChapter() {
             );
           })}
         </ul>
-        <p className="mt-5 text-sm text-base-content/75">
-          Em breve:{" "}
-          <Link href="/frc" className={textLink()}>
-            FRC
-          </Link>
-          .
-        </p>
 
         <div className="mt-20 grid items-start gap-x-14 gap-y-6 lg:grid-cols-[1fr_1.35fr] [&>*]:min-w-0">
           <div className="lg:sticky lg:top-28">
@@ -426,7 +427,7 @@ const faq = [
   {
     title: "Quais competições são atendidas?",
     content:
-      "FIRST LEGO League, FIRST Tech Challenge, OBR e World Robot Olympiad (WRO). A FRC é a próxima; acompanhe pelas novidades.",
+      "FIRST LEGO League, FIRST Tech Challenge, OBR, World Robot Olympiad (WRO) e FIRST Robotics Competition (FRC).",
   },
   {
     title: "Funciona no celular?",

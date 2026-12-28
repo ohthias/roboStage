@@ -4,13 +4,14 @@ import { cn } from "@robostage/stageui/lib";
 
 /**
  * Logo oficial da competição (seletor de competições).
- * FLL e FTC usam o logo da FIRST: versão normal no tema claro e a "reverse"
+ * FLL, FTC e FRC usam o logo da FIRST: versão normal no tema claro e a "reverse"
  * (texto branco) no tema escuro. A OBR tem um logo só para os dois temas.
  * O da WRO Brasil tem texto preto: no tema escuro ganha uma placa branca.
  */
 const LOGOS = {
   fll: { light: asset("/images/competitions/logo/first-logo.png"), dark: asset("/images/competitions/logo/first-logo-reverse.png"), w: 256, h: 192 },
   ftc: { light: asset("/images/competitions/logo/first-logo.png"), dark: asset("/images/competitions/logo/first-logo-reverse.png"), w: 256, h: 192 },
+  frc: { light: asset("/images/competitions/logo/first-logo.png"), dark: asset("/images/competitions/logo/first-logo-reverse.png"), w: 256, h: 192 },
   obr: { light: asset("/images/competitions/logo/obr-logo.png"), dark: asset("/images/competitions/logo/obr-logo.png"), w: 213, h: 192 },
   wro: { light: asset("/images/competitions/logo/wro-brasil-logo.png"), dark: asset("/images/competitions/logo/wro-brasil-logo.png"), w: 800, h: 217 },
 } as const;

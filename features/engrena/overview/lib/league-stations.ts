@@ -69,6 +69,13 @@ const ARENA: Record<StationKey, ArenaDef[]> = {
     { id: "theory", label: "Simulados da teórica", hint: "Teste os conhecimentos e acompanhe a evolução.", href: "/obr/teorica/testes" },
     { id: "exams", label: "Provas e gabaritos", hint: "Provas de edições anteriores.", href: "/obr/teorica/provas" },
   ],
+  frc: [
+    { id: "score", label: "Pontuador", hint: "As duas alianças, com faltas e pontos de ranking.", href: "/frc/score" },
+    { id: "timers", label: "Timers", hint: "A partida inteira, com o HUB ativo de cada turno.", href: "/frc/timers" },
+    { id: "cycle-test", label: "Cycle Test", hint: "Cronometre ciclos, registre falhas e compare tentativas.", href: "/frc/cycle-test" },
+    { id: "docs", label: "Documentações", hint: "Manuais, prévias de 2027, arena e prêmios.", href: "/frc/docs" },
+    { id: "checklist", label: "Confia, mas confira!", hint: "Checklist do kickoff ao dia do regional.", href: "/frc/cheklist" },
+  ],
   wro: [
     { id: "score", label: "Pontuador", hint: "Smart Warehouse 2027 e as mesas da RoboMission 2026, com tempo.", href: "/wro/score" },
     { id: "timers", label: "Timers", hint: "Rodadas, partidas e apresentação aos juízes.", href: "/wro/timers" },

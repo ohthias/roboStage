@@ -17,4 +17,8 @@ export const COMPETICOES = {
     nome: "WRO",
     full: "World Robot Olympiad",
   },
+  frc: {
+    nome: "FRC",
+    full: "FIRST Robotics Competition",
+  },
 } satisfies Record<League, { nome: string; full: string }>;

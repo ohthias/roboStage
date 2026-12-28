@@ -36,7 +36,7 @@ import type { League } from "@/types/league";
 
 /* =============================================================== LIGAS */
 
-export const LEAGUES = ["fll", "obr", "ftc", "wro"] as const satisfies readonly League[];
+export const LEAGUES = ["fll", "obr", "ftc", "wro", "frc"] as const satisfies readonly League[];
 export type HomeLeague = (typeof LEAGUES)[number];
 
 export const isHomeLeague = (v: unknown): v is HomeLeague =>
@@ -120,6 +120,23 @@ export const LEAGUE_ENTRIES: Record<HomeLeague, LeagueEntry> = {
       { label: "Prêmios", href: "/ftc/awards" },
       { label: "Teste de ciclo", href: "/ftc/cycle-test" },
       { label: "Documentos", href: "/ftc/docs" },
+    ],
+  },
+  frc: {
+    key: "frc",
+    short: "FRC",
+    name: "FIRST Robotics Competition",
+    context: "Temporada 2027 · BIOCORE",
+    tone: "secondary",
+    shortcuts: [
+      { icon: Trophy, label: "Pontuador", hint: "As duas alianças e os pontos de ranking", href: "/frc/score" },
+      { icon: Clock, label: "Cronômetro da partida", hint: "AUTO, turnos e fim de jogo", href: "/frc/timers/match" },
+      { icon: ListChecks, label: "Checklist do kickoff", hint: "A oficina pronta para a BIOCORE", href: "/frc/cheklist" },
+      { icon: BookOpen, label: "Manuais e prévias", hint: "Documentos oficiais da FIRST", href: "/frc/docs" },
+    ],
+    more: [
+      { label: "Cycle Test", href: "/frc/cycle-test" },
+      { label: "Recall", href: "/frc/recall" },
     ],
   },
   wro: {

@@ -29,11 +29,13 @@ export interface HeroConfig {
 }
 
 /*
+ * A FRC tem o próprio hero, com o robô 3D (features/leagues/frc/components/FRCHome.tsx).
+ *
  * Fotos: troque `foto.src` pela foto real de cada competição
  * (sugestão: public/images/competitions/<sigla>/hero.jpg, 1600 px no lado maior)
  * e registre o arquivo em lib/assets-manifest.ts.
  */
-export const HERO_CONFIG: Record<League, HeroConfig> = {
+export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
   fll: {
     badge: "3... 2... 1... LEGO®!",
     titulo: "FIRST® LEGO® League",

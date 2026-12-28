@@ -3,8 +3,8 @@ import { resolveLeagueBrandKey, type LeagueBrandKey } from "@/features/leagues/s
 
 /**
  * Ligas que já têm implementação no RoboStage (as competições registradas em
- * `COMPETICOES`: FLL, FTC, OBR e WRO). O catálogo do banco pode ter outras linhas
- * (FRC, VEX…); elas ficam fora de "Ligas e competições" até ganharem
+ * `COMPETICOES`: FLL, FTC, OBR, WRO e FRC). O catálogo do banco pode ter outras linhas
+ * (VEX…); elas ficam fora de "Ligas e competições" até ganharem
  * página, ferramentas e perfil próprios.
  */
 export type CompetitionKey = keyof typeof COMPETICOES;
@@ -17,6 +17,7 @@ const BRAND_TO_COMPETITION: Partial<Record<LeagueBrandKey, CompetitionKey>> = {
   "obr-resgate": "obr",
   "obr-artistica": "obr",
   wro: "wro",
+  frc: "frc",
 };
 
 /** Competição implementada a que a liga pertence, ou `null` se ainda não existe no RoboStage. */
@@ -25,7 +26,7 @@ export function competitionOf(league: { code: string; name: string }): Competiti
   return key && Object.prototype.hasOwnProperty.call(COMPETICOES, key) ? key : null;
 }
 
-/** Página pública da competição (`/fll`, `/ftc`, `/obr`, `/wro`). */
+/** Página pública da competição (`/fll`, `/ftc`, `/obr`, `/wro`, `/frc`). */
 export const competitionHref = (key: CompetitionKey) => `/${key}`;
 
 /** Termos que marcam uma notícia do NECTA como sendo da competição (tags e categoria). */

@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { Reveal, StickerTag, cn, toneSoft } from "@robostage/stageui";
 import PontuadorOBR from "@/features/leagues/obr/score/components/Pontuador";
+import FrcScore from "@/features/leagues/frc/components/FrcScore";
+import { gameNote } from "@/features/leagues/frc/lib/season";
 import WroScore from "@/features/leagues/wro/components/WroScore";
 import FtcScore from "@/features/leagues/ftc/components/FtcScore";
 import { SEASON } from "@/features/leagues/ftc/lib/biobuzz";
@@ -31,6 +33,15 @@ export async function generateMetadata({
       description:
         "Pontuador da OBR Resgate: perigos do trajeto, checkpoints, vítimas e chegada, com o cronômetro de calibração e round.",
       alternates: { canonical: "/obr/score" },
+    };
+  }
+
+  if (competicao === "frc") {
+    return {
+      title: { absolute: "Pontuador FRC | RoboStage" },
+      description:
+        "Pontuador da FIRST Robotics Competition: as duas alianças, faltas, pontos de ranking e o cronômetro da partida. REBUILT 2026 para treino, até a BIOCORE.",
+      alternates: { canonical: "/frc/score" },
     };
   }
 
@@ -113,6 +124,8 @@ export default async function ScorePage({
       </div>
     );
   }
+
+  if (competicao === "frc") return <FrcScore note={gameNote(new Date())} />;
 
   if (competicao === "wro") {
     // ?jogo=rm-2026-junior abre o pontuador já no jogo.

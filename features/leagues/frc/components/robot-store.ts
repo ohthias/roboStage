@@ -6,7 +6,7 @@
  * avisa os componentes, por `useRobotState`.
  */
 import { useSyncExternalStore } from "react";
-import type { AreaId } from "@/features/institutional/lib/frc";
+import type { AreaId } from "@/features/leagues/frc/lib/content";
 
 /** Onde o robô para ao longo da página, na ordem em que aparece. */
 export type SceneId = "hero" | "sobre" | "areas" | "partida" | "torneio" | "premios" | "robostage";

@@ -9,6 +9,7 @@ import { FtcMatch } from "@/features/timers/components/views/FtcMatch";
 import { Pomodoro } from "@/features/timers/components/views/Pomodoro";
 import { ArtisticaStage } from "@/features/timers/components/views/ArtisticaStage";
 import { MultiTimer } from "@/features/timers/components/views/MultiTimer";
+import { FrcMatchTimer } from "@/features/leagues/frc/components/FrcMatchTimer";
 import { WroTimer } from "@/features/leagues/wro/components/WroTimer";
 import { isWroTimer } from "@/features/leagues/wro/lib/timers";
 import { getTimers } from "@/features/timers/lib/config";
@@ -42,6 +43,7 @@ export default async function TimerPage({ params }: Props) {
 
   const backHref = `/${competicao}/timers`;
 
+  if (competicao === "frc" && mode === "match") return <FrcMatchTimer backHref={backHref} />;
   if (isWroTimer(mode)) return <WroTimer mode={mode} backHref={backHref} />;
 
   switch (mode) {

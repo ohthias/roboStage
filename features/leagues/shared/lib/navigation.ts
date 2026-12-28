@@ -252,6 +252,34 @@ export const NAVIGATION = {
     },
   ] satisfies NavMenuGroup[],
 },
+  frc: {
+    label: "FRC",
+    scorePath: "score",
+    options: [{ nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, new: false, update: false }],
+    menus: [
+      {
+        key: "season",
+        label: "BIOCORE",
+        icon: Leaf,
+        items: [
+          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Manuais, prévias de 2027, arena e prêmios." },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FRC#lista", icon: CalendarDays, description: "Regionais e prazos publicados no NECTA." },
+        ],
+      },
+      {
+        key: "tools",
+        label: "Preparação",
+        icon: ToolCase,
+        items: [
+          { nome: "Timers", path: "timers", icon: Clock, description: "A partida com o HUB ativo, Pomodoro e MultiTimer." },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist do kickoff ao dia do regional." },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas para treinar a conversa com os juízes." },
+          { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, description: "Engrenagens, matriz SWOT e matriz de risco." },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
+        ],
+      },
+    ] satisfies NavMenuGroup[],
+  },
   wro: {
     label: "WRO",
     scorePath: "score",

@@ -13,6 +13,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### FRC, antes do previsto
+
+* A FIRST Robotics Competition virou uma competição do RoboStage. `/frc` ganhou a preparação para a BIOCORE e a lista de ferramentas, e muda de texto sozinha no kickoff.
+* `/frc/score`: placar das duas alianças na REBUILT 2026, com faltas, pontos de ranking e histórico no aparelho.
+* `/frc/timers/match`: AUTO, turnos e fim de jogo, com a aliança que está com o HUB ativo.
+* `/frc/docs`, `/frc/recall`, `/frc/cheklist`, `/frc/cycle-test` e QuickBrick. A FRC também entra na home, no menu, no rodapé e no painel.
+* Corrigido: a partida da FRC dura 2min40 (20 s de AUTO e 2min20 de TELEOP), e não 2min30.
+
 ### WRO
 
 * A World Robot Olympiad virou uma competição do RoboStage. `/wro` mostra a temporada 2027 (The Future of Work), as datas, a preparação e as quatro categorias, com busca por ano de nascimento.

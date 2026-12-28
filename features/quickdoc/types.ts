@@ -9,7 +9,7 @@
 export type DocCategory = "engenharia" | "gestao" | "pesquisa" | "competicao" | "comunicacao";
 
 /** "universal" serve para qualquer equipe; as demais marcam modelos pensados para a liga. */
-export type DocModality = "universal" | "fll" | "obr" | "ftc" | "wro";
+export type DocModality = "universal" | "fll" | "obr" | "ftc" | "wro" | "frc";
 
 /** Chave do ícone (Lucide) — o mapa fica em `components/icons.ts`, fora do schema. */
 export type DocIcon =

@@ -1,0 +1,85 @@
+import { ALLIANCES, type Action, type Alliance, type FrcGame } from "./games";
+
+/** Contagens de uma aliança. `fouls` são as faltas que ELA cometeu. */
+export type Sheet = { counts: Record<string, number>; fouls: Record<string, number> };
+export type Match = Record<Alliance, Sheet>;
+
+export const emptySheet = (): Sheet => ({ counts: {}, fouls: {} });
+export const emptyMatch = (): Match => ({ red: emptySheet(), blue: emptySheet() });
+
+const int = (n: unknown, max: number) => {
+  const v = Math.floor(Number(n));
+  return Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0;
+};
+
+/** Contagens válidas: respeita o máximo de cada ação e o limite do grupo. */
+export function validCounts(game: FrcGame, sheet: Sheet): Record<string, number> {
+  const left: Record<string, number> = {};
+  return Object.fromEntries(
+    game.actions.map((a) => {
+      let n = int(sheet.counts[a.id], a.max);
+      if (a.pool) {
+        const room = left[a.pool.id] ?? a.pool.max;
+        n = Math.min(n, room);
+        left[a.pool.id] = room - n;
+      }
+      return [a.id, n];
+    }),
+  );
+}
+
+/** Até quanto a ação pode ir com o que as outras do grupo já usam. */
+export function roomFor(game: FrcGame, sheet: Sheet, action: Action): number {
+  if (!action.pool) return action.max;
+  const counts = validCounts(game, sheet);
+  const used = game.actions.filter((a) => a.pool?.id === action.pool!.id && a.id !== action.id).reduce((s, a) => s + counts[a.id], 0);
+  return Math.min(action.max, action.pool.max - used);
+}
+
+export function setCount(game: FrcGame, sheet: Sheet, action: Action, value: number): Sheet {
+  return { ...sheet, counts: { ...validCounts(game, sheet), [action.id]: int(value, roomFor(game, sheet, action)) } };
+}
+
+export type AllianceResult = {
+  auto: number;
+  teleop: number;
+  /** Pontos recebidos pelas faltas da outra aliança. */
+  fouls: number;
+  total: number;
+  bonuses: { id: string; value: number; done: boolean }[];
+  outcome: "win" | "tie" | "loss";
+  rp: number;
+};
+
+export function scoreMatch(game: FrcGame, match: Match): Record<Alliance, AllianceResult> {
+  const part = (a: Alliance) => {
+    const counts = validCounts(game, match[a]);
+    const sum = (period: Action["period"]) =>
+      game.actions.filter((x) => x.period === period).reduce((s, x) => s + x.points * counts[x.id], 0);
+    const rival = match[a === "red" ? "blue" : "red"];
+    const fouls = game.fouls.reduce((s, f) => s + f.points * int(rival.fouls[f.id], 99), 0);
+    const bonuses = game.bonuses.map((b) => {
+      const value = game.actions
+        .filter((x) => x.metric === b.metric)
+        .reduce((s, x) => s + counts[x.id] * (b.of === "points" ? x.points : 1), 0);
+      return { id: b.id, value, done: value >= b.threshold };
+    });
+    const auto = sum("auto");
+    const teleop = sum("teleop");
+    return { auto, teleop, fouls, bonuses, total: auto + teleop + fouls };
+  };
+  const parts = { red: part("red"), blue: part("blue") };
+  return Object.fromEntries(
+    ALLIANCES.map((a) => {
+      const diff = parts[a].total - parts[a === "red" ? "blue" : "red"].total;
+      const outcome = diff > 0 ? "win" : diff < 0 ? "loss" : "tie";
+      const earned = game.bonuses.reduce((s, b, i) => s + (parts[a].bonuses[i].done ? b.rp : 0), 0);
+      return [a, { ...parts[a], outcome, rp: earned + (outcome === "win" ? game.win : outcome === "tie" ? game.tie : 0) }];
+    }),
+  ) as Record<Alliance, AllianceResult>;
+}
+
+export const isEmpty = (m: Match) =>
+  ALLIANCES.every((a) => [...Object.values(m[a].counts), ...Object.values(m[a].fouls)].every((n) => !n));
+
+export const formatClock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

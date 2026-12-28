@@ -75,6 +75,7 @@ const DOCS_SOURCES: Record<Competicao, () => Promise<{ default: unknown }>> = {
   obr: () => import("@/data/docs/obr.json"),
   ftc: () => import("@/data/docs/ftc.json"),
   wro: () => import("@/data/docs/wro.json"),
+  frc: () => import("@/data/docs/frc.json"),
 };
 
 /**

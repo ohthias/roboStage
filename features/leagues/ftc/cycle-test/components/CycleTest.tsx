@@ -24,7 +24,7 @@ import { Stopwatch, type StopwatchActions } from "./Stopwatch";
 type Tab = "test" | "results" | "history";
 
 /**
- * Cycle Test — bancada de testes cronometrados da FTC. Pública, sem login e
+ * Cycle Test — bancada de testes cronometrados da FTC e da FRC. Pública, sem login e
  * sem servidor: tudo é calculado e guardado neste aparelho.
  */
 export default function CycleTest() {

@@ -99,6 +99,33 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
     },
     CUSTOM,
   ],
+  frc: [
+    {
+      slug: "match",
+      title: "Partida da FRC",
+      description: "20 s de AUTO e 2:20 de TELEOP, com aviso a cada turno e a aliança que está com o HUB ativo. Regras de 2026.",
+      icon: Trophy,
+      color: "primary",
+      isNew: true,
+    },
+    {
+      slug: "pomodoro",
+      title: "Pomodoro",
+      description:
+        "Blocos de foco com pausas curtas e longas para as sessões de estudo e de programação da equipe.",
+      icon: Coffee,
+      color: "accent",
+    },
+    {
+      slug: "multi",
+      title: "MultiTimer",
+      description:
+        "Controle vários cronômetros e contagens regressivas simultaneamente em um painel personalizável.",
+      icon: LayoutGrid,
+      color: "info",
+    },
+    CUSTOM,
+  ],
   wro: [
     {
       slug: "robomission",

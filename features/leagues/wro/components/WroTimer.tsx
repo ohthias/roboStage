@@ -10,7 +10,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerCircle } from "@/features/timers/components/TimerCircle";
 import { TimerShell, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { useRunClock } from "../hooks/useRunClock";
+import { useRunClock } from "@/features/timers/hooks/useRunClock";
 import { formatClock } from "../lib/scoring";
 import { ROBOSPORTS_MAX, ROBOSPORTS_MIN, WRO_TIMERS, drawMatchSeconds, type WroTimerMode } from "../lib/timers";
 

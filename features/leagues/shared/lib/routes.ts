@@ -45,7 +45,6 @@ export const SITE_PAGES = [
   "/faz-parte/alem-do-trofeu",
   "/faz-parte/conversa",
   "/faz-parte/sobre",
-  "/frc",
   "/every-stage-matters",
   "/help",
   "/labtest",
@@ -78,6 +77,7 @@ export const TIMER_MODES: Record<Competicao, readonly string[]> = {
   ftc: ["match", "pomodoro", "multi", "custom"],
   obr: ["round", "artistica", "pomodoro", "custom"],
   wro: ["robomission", "warehouse", "robosports", "innovators", "custom"],
+  frc: ["match", "pomodoro", "multi", "custom"],
 };
 
 const ALL: readonly Competicao[] = COMPETITION_KEYS;
@@ -127,10 +127,12 @@ export const COMPETITION_ROUTES = {
   "future-edition/score": { leagues: FLL },
   "future-edition/rubric": { leagues: FLL },
 
+  // FTC e FRC
+  "cycle-test": { leagues: ["ftc", "frc"] },
+
   // FTC
   arena: { leagues: FTC },
   awards: { leagues: FTC },
-  "cycle-test": { leagues: FTC },
   // Rota antiga: redireciona para quickbrick/alliance-strategy.
   estrategia: { leagues: FTC, noindex: true },
   scouting: { leagues: FTC },

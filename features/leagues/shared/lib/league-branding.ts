@@ -81,7 +81,7 @@ const BRANDS: Record<LeagueBrandKey, Omit<LeagueBrand, "key">> = {
   frc: {
     color: "var(--color-secondary)",
     tagline: "Robôs de grande porte e alianças de três equipes.",
-    seasons: [],
+    seasons: ["2027 · BIOCORE", "2026 · REBUILT"],
   },
   obr: {
     color: "var(--color-secondary)",

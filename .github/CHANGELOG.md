@@ -118,10 +118,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ### Torque
 
-* Novo jogo diário em `/torque`: descubra o termo de robótica do dia em seis tentativas. Uma palavra por dia, igual para todos, que muda à meia-noite de Brasília.
-* 252 palavras de 5 a 10 letras, com uma definição curta no fim. Só repete depois de usar a lista inteira.
-* Teclado físico ou na tela, sequência, estatísticas e resultado para compartilhar sem revelar a palavra. Não precisa de conta.
-* A resposta só sai do servidor quando o jogo termina.
+* Novo jogo diário em `/torque`: descubra as palavras de robótica do dia, iguais para todos, que mudam à meia-noite de Brasília.
+* Quatro modos: fácil (5 ou 6 letras), médio (7 ou 8), difícil (9 ou 10) e binário, com duas palavras ao mesmo tempo em sete linhas. Cada modo tem suas estatísticas.
+* Dica: mostra uma letra no lugar certo e gasta uma linha.
+* Dá para pular uma letra e voltar nela depois. A palavra incompleta não é enviada.
+* 327 palavras com definição, 63 delas próprias da FLL, da FTC ou da OBR. Lotes novos podem entrar em qualquer época.
+* `/torque/palavras`: os termos dos dias encerrados, com busca e filtro por liga.
+* `/torque/turma`: o professor escreve uma palavra e envia o link. Sem conta, e nada fica guardado no servidor.
+* **Antes do deploy:** defina `TORQUE_SEED` e não troque depois.
 
 ### Simulador do Resgate
 

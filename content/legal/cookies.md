@@ -70,7 +70,7 @@ Muitas ferramentas guardam o que você cria **apenas neste navegador e neste apa
 * respostas de uma prova em andamento, só até chegarem ao servidor;
 * quizzes e históricos de estudo, como a OBR Teórica (com login, o histórico da Teórica fica na sua conta);
 * programas do Simulador do Resgate, com a arena e o robô escolhidos (`obr-simulador:v1`);
-* o jogo do dia e as estatísticas do **Torque** (`torque:v1`). As tentativas são enviadas ao servidor só para conferir as letras, sem identificar você, e não são guardadas;
+* os jogos em andamento e as estatísticas do **Torque** (`torque:v1`). As tentativas são enviadas ao servidor só para conferir as letras, sem identificar você, e não são guardadas. A palavra criada para uma turma fica só no link, cifrada;
 * mapa de empatia, QuickDoc, rubricas e modelos do diário.
 
 O simulador de engrenagens e algumas ferramentas do QuickBrick usam o **IndexedDB** para guardar projetos maiores.

@@ -1,85 +1,93 @@
 import "server-only";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { gunzipSync } from "node:zlib";
-import { ATTEMPTS, MAX_LETTERS, MIN_LETTERS, dayKey, dayNumber, markGuess, plain, previousDay, type TorqueReply, type TorqueToday } from "./game";
-import { wordFor } from "./schedule";
-import { BATCHES } from "./words";
+import { dayKey, dayNumber, dayOf, previousDay } from "./days";
+import { isWord } from "./dictionary.server";
+import { openWord } from "./class-word.server";
+import { CLASS_ROWS, HINT, MODES, MODE_KEYS, canHint, emptyBoards, hintFor, isMode, markGuess, plain, type Answer, type Mode, type Reply, type Today } from "./game";
+import { lengthOf, schedule, type DayWords } from "./schedule";
+import { seed } from "./seed.server";
+import { BATCHES, type Entry, type League } from "./words";
 
-/** troque a semente no ambiente para que a ordem não saia do código aberto */
-const seed = () => process.env.TORQUE_SEED || "torque";
+const days: DayWords[] = [];
+let source: ReturnType<typeof schedule> | null = null;
+function wordsOf(day: string): DayWords {
+  source ??= schedule(BATCHES, seed());
+  const n = Math.max(1, dayNumber(day));
+  while (days.length < n) days.push(source.next().value);
+  return days[n - 1];
+}
 
-const answerOf = (day: string) => wordFor(BATCHES, dayNumber(day), seed());
-
-export function today(now = Date.now()): TorqueToday {
+export function today(now = Date.now()): Today {
   const day = dayKey(now);
-  return { day, number: dayNumber(day), length: plain(answerOf(day)[0]).length };
+  const words = wordsOf(day);
+  return { day, number: dayNumber(day), lengths: Object.fromEntries(MODE_KEYS.map((m) => [m, lengthOf(words[m][0])])) as Record<Mode, number> };
 }
 
-/* ------------------------- palavras aceitas ------------------------- */
+/* --------------------------------- jogo --------------------------------- */
 
-/** termos de robótica que o dicionário não traz */
-const EXTRA = ["arduinos", "drones", "encoders", "protoboards", "firmwares", "firsts", "gearbox", "joystick", "joysticks", "gamepad", "gamepads", "bluetooth", "robotico", "robotica", "roboticos", "roboticas", "servomotor"];
+export type PlayError = "invalid" | "day" | "unknown" | "link";
+type Result = { ok: true; reply: Reply } | { ok: false; error: PlayError };
+type Puzzle = { answers: Answer[]; rows: number };
 
-/**
- * 876 mil palavras: em vez de um Set (dezenas de MB), um texto por tamanho, em
- * ordem alfabética e com largura fixa, para busca binária.
- */
-let tables: Map<number, Buffer> | null = null;
-function table(length: number): Buffer {
-  if (!tables) {
-    const parts = new Map<number, string[]>();
-    const raw = gunzipSync(readFileSync(path.join(process.cwd(), "data", "torque", "palavras-pt.txt.gz"))).toString("latin1");
-    for (const w of raw.split("\n")) {
-      const list = parts.get(w.length);
-      if (list) list.push(w);
-      else parts.set(w.length, [w]);
-    }
-    tables = new Map([...parts].map(([n, list]) => [n, Buffer.from(list.join(""), "latin1")]));
+const fail = (error: PlayError): Result => ({ ok: false, error });
+
+function puzzleOf({ mode, day, turma }: Record<string, unknown>, now: number): Puzzle | PlayError {
+  if (turma !== undefined) {
+    const answer = openWord(turma);
+    return answer ? { answers: [answer], rows: CLASS_ROWS } : "link";
   }
-  return tables.get(length) ?? Buffer.alloc(0);
-}
-const extra = new Set([...EXTRA, ...BATCHES.flat().map(([w]) => plain(w))]);
-
-export function isWord(word: string): boolean {
-  if (extra.has(word)) return true;
-  const n = word.length;
-  const t = table(n);
-  let lo = 0;
-  let hi = t.length / n - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const w = t.toString("latin1", mid * n, mid * n + n);
-    if (w === word) return true;
-    if (w < word) lo = mid + 1;
-    else hi = mid - 1;
-  }
-  return false;
-}
-
-/* ------------------------------ tentativas ------------------------------ */
-
-export type PlayError = "invalid" | "day" | "unknown";
-/**
- * Refaz o jogo inteiro a cada tentativa: o servidor não guarda nada de quem
- * joga, e a resposta só sai com a palavra certa ou com as seis tentativas.
- */
-export function play(body: unknown, now = Date.now()): { ok: true; reply: TorqueReply } | { ok: false; error: PlayError } {
-  const { day, guesses } = (body && typeof body === "object" ? body : {}) as { day?: unknown; guesses?: unknown };
+  if (!isMode(mode)) return "invalid";
   const current = dayKey(now);
-  // quem começou antes da meia-noite pode terminar
-  if (day !== current && day !== previousDay(current)) return { ok: false, error: "day" };
-  if (dayNumber(day) < 1) return { ok: false, error: "day" };
-  const [word, definition] = answerOf(day);
-  const answer = plain(word);
-  if (!Array.isArray(guesses) || guesses.length < 1 || guesses.length > ATTEMPTS) return { ok: false, error: "invalid" };
-  if (answer.length < MIN_LETTERS || answer.length > MAX_LETTERS) return { ok: false, error: "invalid" };
-  for (const g of guesses) if (typeof g !== "string" || g.length !== answer.length || !/^[a-z]+$/.test(g)) return { ok: false, error: "invalid" };
-  const list = guesses as string[];
-  // nada depois do acerto
-  if (list.slice(0, -1).includes(answer)) return { ok: false, error: "invalid" };
-  if (!list.every(isWord)) return { ok: false, error: "unknown" };
-  const won = list.at(-1) === answer;
-  const done = won || list.length === ATTEMPTS;
-  return { ok: true, reply: { day, marks: list.map((g) => markGuess(g, answer)), won, done, ...(done ? { answer: { word, definition } } : {}) } };
+  // Quem começou antes da meia-noite pode terminar.
+  if ((day !== current && day !== previousDay(current)) || dayNumber(day) < 1) return "day";
+  return { answers: wordsOf(day)[mode].map(([word, definition]) => ({ word, definition })), rows: MODES[mode].rows };
+}
+
+/**
+ * Refaz o jogo inteiro a cada jogada: o servidor não guarda nada de quem joga.
+ * A resposta só sai no fim; uma dica, só depois de gastar a linha.
+ */
+export function play(body: unknown, now = Date.now()): Result {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const puzzle = puzzleOf(input, now);
+  if (typeof puzzle === "string") return fail(puzzle);
+
+  const words = puzzle.answers.map((a) => plain(a.word));
+  const length = words[0].length;
+  const { moves } = input;
+  if (!Array.isArray(moves) || moves.length < 1 || moves.length > puzzle.rows) return fail("invalid");
+
+  const boards = emptyBoards(words.length);
+  for (const [used, move] of (moves as unknown[]).entries()) {
+    if (boards.every((b) => b.solved)) return fail("invalid");
+    if (move === HINT) {
+      if (!canHint(boards, used, puzzle.rows, length)) return fail("invalid");
+      boards.forEach((b, i) => !b.solved && b.rows.push(hintFor(b, words[i])));
+      continue;
+    }
+    if (typeof move !== "string" || move.length !== length || !/^[a-z]+$/.test(move)) return fail("invalid");
+    if (!words.includes(move) && !isWord(move)) return fail("unknown");
+    boards.forEach((b, i) => {
+      if (b.solved) return;
+      b.rows.push(markGuess(move, words[i]));
+      b.solved = move === words[i];
+    });
+  }
+
+  const won = boards.every((b) => b.solved);
+  const done = won || moves.length === puzzle.rows;
+  return { ok: true, reply: { boards, won, done, ...(done && { answers: puzzle.answers }) } };
+}
+
+/* ------------------------------- glossário ------------------------------- */
+
+export type PastWord = Answer & { league?: League; day: string };
+
+/** Palavras dos dias encerrados, em ordem alfabética, com a última vez que saíram. */
+export function pastWords(now = Date.now()): PastWord[] {
+  const last = new Map<Entry, string>();
+  for (let n = 1; n < dayNumber(dayKey(now)); n++) {
+    const day = dayOf(n);
+    for (const entry of Object.values(wordsOf(day)).flat()) last.set(entry, day);
+  }
+  return [...last].map(([[word, definition, league], day]) => ({ word, definition, league, day })).sort((a, b) => a.word.localeCompare(b.word, "pt-BR"));
 }

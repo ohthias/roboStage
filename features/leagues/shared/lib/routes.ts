@@ -59,6 +59,9 @@ export const SITE_PAGES = [
   "/showlive",
   "/sponsors",
   "/torque",
+  "/torque/palavras",
+  "/torque/turma",
+  "/wro",
 ] as const;
 
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
@@ -297,7 +300,7 @@ export const PUBLIC_API_PREFIXES: readonly string[] = [
   "/api/faz-parte/cover",
   "/api/legal",
   "/api/quickscout",
-  "/api/torque", // jogo do dia: só devolve a resposta no fim da partida
+  "/api/torque", // só devolve a resposta no fim da partida
   "/api/revalidate", // protegida pelo segredo NEWS_REVALIDATE_SECRET
   "/api/webhooks", // protegida pela assinatura do Clerk
 ];

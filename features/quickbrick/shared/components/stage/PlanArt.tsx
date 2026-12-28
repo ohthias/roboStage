@@ -140,6 +140,8 @@ export interface PlanFloorOptions {
   grid?: boolean;
   /** zonas desenhadas no piso (padrão: sim) */
   zones?: boolean;
+  /** nomes nos ladrilhos (padrão: sim); no 3D da arena o piso é o de verdade, sem eles */
+  tileLabels?: boolean;
   layerFilter?: (layerId: string) => boolean;
 }
 
@@ -186,7 +188,7 @@ export function PlanFloor({ spec, options = {} }: { spec: StageSpec; options?: P
                 {b.tiles.map((tl, i) =>
                   tl.shape === "empty" ? null : (
                     <g key={i} transform={`translate(${(i % 3) * 30} ${Math.floor(i / 3) * 30})`}>
-                      <CellArt tile={tl} />
+                      <CellArt tile={tl} labels={options.tileLabels} />
                     </g>
                   ),
                 )}

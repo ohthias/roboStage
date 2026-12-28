@@ -1,5 +1,6 @@
 "use client";
 
+import { OpenInQuickDoc } from "@/features/quickdoc/components/OpenInQuickDoc";
 import { useEffect, useRef } from "react";
 import { CircleAlert, Flag, Gauge, MapPin } from "lucide-react";
 import { InlineAlert, ToolBadge, ToolEmpty } from "@robostage/stageui/tool/Tool";
@@ -180,6 +181,25 @@ export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: P
           )}
         </section>
       </div>
+      {end && (
+        <OpenInQuickDoc
+          size="xs"
+          className="self-start"
+          make={(m) =>
+            m.openSimulatedRound({
+              arena,
+              nacional: stage === "nacional",
+              seconds: frame.t,
+              points: score.total,
+              finished: end.reason === "finish",
+              victims: frame.victims,
+              failures: failures.map((f) => ({ where: tileName(f, arena), reason: f.reason })),
+            })
+          }
+        >
+          Registrar no QuickDoc
+        </OpenInQuickDoc>
+      )}
       <p className="text-xs leading-relaxed text-base-content/60">
         {STAGES[stage].note} No evento, quem escolhe os checkpoints é a organização. Não substitui a arbitragem: {pts(score.total)} aqui servem para comparar programas.
       </p>

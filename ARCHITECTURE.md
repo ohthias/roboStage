@@ -85,17 +85,36 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 | `robot-core/assembly.ts` | robô montado com peças: posição, montagem automática, conferência das ligações; `deriveRobot` tira das peças as medidas do `RobotSpec` |
 | `shared/lib/stage3d/parts.ts` | desenha as peças: malha LEGO (`part-meshes.ts`), ficha da eletrônica (`electronics.ts` + `solids.ts`) ou desenho simples |
 | `shared/components/stage/RobotArt.tsx` e `RobotPicker.tsx` | o robô visto de cima e a escolha de robô para qualquer ferramenta |
+| `robot-core/bench.ts` e `slope.ts` | a bancada do Criador de Robôs: arrastar, encaixar, espelhar, passo a passo, contagem de peças e inclinação máxima |
 | `arena-builder/lib/arena-stage.ts` | arena do Resgate → `StageSpec`, para abrir no 3D |
+| `shared/lib/stage3d/arena-props.ts` | os elementos da arena com o material do manual (tijolo, passagem, lombada, pilar, vítimas) |
 
 **Andares da arena** (`arena-builder/lib/elevation.ts`): ninguém grava altura. Ela sai do trajeto: cada
 ladrilho de rampa vale `STEP_MM`, e `Tile.over` guarda o ladrilho que passa por cima. Quem percorre a linha
 usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruzamento.
+
+**Criador de Arenas** (`arena-builder/`): `lib/trace.ts` transforma o arraste em retas, curvas e cruzamentos;
+`lib/variation.ts` sorteia outra arena com a mesma pontuação; `lib/materials.ts` monta a folha de montagem.
+`Project.stage` diz se vale a regra da Nacional. Impressão usa `components/kit/PrintSheet.tsx`.
+
+**Nacional do Resgate** (`obr-resgate/lib/`): `national-score.ts` e `round-plan.ts` alimentam os diagramas
+`nota-nacional` e `plano-rodada`. Os pontos continuam vindo de `rules-2026.ts` e `score.ts`.
 
 - No robô, x é a direita e y é a frente; `toWorld()` leva para o palco ou a arena. Não refaça essa conta.
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
 - Peça nova: linha no catálogo, desenho (ficha em `electronics.ts`, ou entrada em `scripts/lego-parts.json` e `python3 scripts/lego-meshes.py <id>`) e miniatura (`scripts/part-thumbs.mjs <id>`). O teste `robot-assembly` cobra os três. Não renomeie ids: robôs salvos usam.
 - Geometria, material ou textura que fica em cache passa por `keep()` (`procedural.ts`), para a tela fechada soltar a memória.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
+
+## QuickDoc
+
+`features/quickdoc/`, página `/{liga}/docs/quickdoc`. Sem login: documentos no `localStorage`, fotos no IndexedDB (`lib/images.ts`).
+
+- Modelo novo é só um schema em `lib/templates/`. Os da OBR ficam em `obr.ts`, com a página do manual em `requirement` e `hint`.
+- `lib/fill.ts` traz robô, arena, rodada, simulados e outros documentos. Resposta da equipe só é trocada se ela pedir.
+- Outra ferramenta abre um documento preenchido por `components/OpenInQuickDoc.tsx`; sempre cria um novo.
+- HTML, PDF e texto desenham o mesmo `DocModel`. Bloco novo precisa dos três. `deliverable` sai sem a marca do RoboStage.
+- Não renomeie ids de modelo nem de campo: são as chaves dos documentos salvos.
 
 ## Tipos de conta e o que cada um usa
 

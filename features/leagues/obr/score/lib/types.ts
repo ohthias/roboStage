@@ -15,7 +15,12 @@ export interface Hazards {
   passagens: number;
 }
 
+/** cada etapa tem o seu manual: tempo da rodada e regra das vítimas mudam */
+export type Etapa = "regional" | "nacional";
+
 export interface Round {
+  /** sem valor nas rodadas antigas: Regional e Estadual */
+  etapa?: Etapa;
   hazards: Hazards;
   startTile: boolean;
   checkpoints: Checkpoint[];

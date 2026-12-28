@@ -74,7 +74,7 @@ export default function SimView3D({ arena, robot, store, camera, beams, running 
     frame?.victims ??
     (stage.hasRoom ? arena.rescue.victims.map((v) => ({ id: v.id, kind: v.kind, x: stage.room.x + v.x * 10, y: stage.room.y + v.y * 10, z: stage.room.z })) : []);
   for (const v of victims)
-    actors.push({ ...base, id: `v-${v.id}`, name: "Vítima", kind: "ball", color: v.kind === "alive" ? "#e2e8f0" : "#111827", w: size, d: size, h: size, x: v.x, y: v.y, z: v.z, angle: 0, pose: IDLE });
+    actors.push({ ...base, id: `v-${v.id}`, name: "Vítima", kind: "ball", victim: v.kind, color: v.kind === "alive" ? "#d5d8db" : "#1c1c1b", w: size, d: size, h: size, x: v.x, y: v.y, z: v.z, angle: 0, pose: IDLE });
 
   const overlay = useMemo<Overlay>(() => {
     const { failures, checkpoints } = (marks ? JSON.parse(marks) : { failures: [], checkpoints: [] }) as Pick<Frame, "failures" | "checkpoints">;

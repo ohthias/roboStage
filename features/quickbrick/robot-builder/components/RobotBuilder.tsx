@@ -15,6 +15,7 @@ import {
   FileJson,
   FilePlus2,
   FolderOpen,
+  Gamepad2,
   Plus,
   Puzzle,
   Redo2,
@@ -48,6 +49,7 @@ import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
 import { ColorField, NumField, TextField } from "@/features/quickbrick/shared/components/stage/fields";
 import { SENSOR_COLOR } from "@/features/quickbrick/shared/components/stage/RobotArt";
+import { RobotSheetButton } from "@/features/quickdoc/components/OpenInQuickDoc";
 import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import {
   CHASSIS_LABEL,
@@ -57,12 +59,11 @@ import {
   type ChassisShape,
   type DriveKind,
   type GripperKind,
-  type RobotPart,
   type RobotSensor,
   type RobotSpec,
   type SensorKind,
 } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { assemble, KITS, planFrom, verifyParts, withParts, type KitId } from "@/features/quickbrick/shared/lib/robot-core/assembly";
+import { assemble, KITS, verifyParts, withParts, type KitId } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { motorModels, sensorModels, wheelModels, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import { rampSpeed, robotSize, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { deleteRobot, lastRobotId, loadRobot, saveRobot } from "@/features/quickbrick/shared/lib/robot-core/library";
@@ -70,8 +71,8 @@ import { defaultRobot, DRIVES, duplicateRobot, GRIPPERS, LIMITS, MAX_SENSORS, ne
 import { ROBOT_TEMPLATES, robotTemplate } from "@/features/quickbrick/shared/lib/robot-core/templates";
 import { verifyForRescue, verifyRobot, type RobotCheck } from "@/features/quickbrick/shared/lib/robot-core/verify";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
-import { AutoBuildDialog, PartsPanel } from "./PartsPanel";
-import PartsPlan2D from "./PartsPlan2D";
+import { AutoBuildDialog } from "./AutoBuildDialog";
+import Bench from "./Bench";
 import RobotPlan2D from "./RobotPlan2D";
 import { textLink } from "@/components/kit/TextLink";
 
@@ -94,7 +95,7 @@ export default function RobotBuilder() {
     (async () => {
       const id = new URLSearchParams(window.location.search).get("robot") ?? (await lastRobotId().catch(() => undefined));
       const found = id ? await loadRobot(id).catch(() => null) : null;
-      if (alive) setOpen(found ? { robot: found, saved: true } : { robot: duplicateRobot(ROBOT_TEMPLATES[0].build(), "Meu robô"), saved: false });
+      if (alive) setOpen(found ? { robot: found, saved: true } : { robot: duplicateRobot(withParts(defaultRobot(), assemble(KITS.spike.plan("linha"))), "Meu robô"), saved: false });
     })();
     return () => {
       alive = false;
@@ -112,7 +113,7 @@ export default function RobotBuilder() {
 
 type SaveState = "new" | "saved" | "saving" | "error";
 type ViewMode = "2d" | "split" | "3d";
-type Tab = "parts" | "body" | "sensors" | "gripper" | "look" | "check";
+type Tab = "body" | "sensors" | "gripper" | "look" | "check";
 /** arquivo de robô: um de 240 peças tem cerca de 60 kB */
 const MAX_FILE = 1_000_000;
 
@@ -126,7 +127,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   const [picking, setPicking] = useState(false);
   /** montagem por peças: com peças no robô ou depois de a pessoa escolher esse modo */
   const building = byParts || picking;
-  const [wanted, setTab] = useState<Tab>(byParts ? "parts" : "body");
+  const [wanted, setTab] = useState<Tab>(byParts ? "check" : "body");
   const [picked, setSelected] = useState<string | null>(null);
   const [beams, setBeams] = useState(true);
   const [state, setState] = useState<SaveState>(wasSaved ? "saved" : "new");
@@ -195,9 +196,8 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   /* ------------------------------ edição ------------------------------ */
   const tabs: { value: Tab; label: string; count?: number }[] = building
     ? [
-        { value: "parts", label: "Peças", count: robot.parts.length || undefined },
-        { value: "look", label: "Detalhes" },
         { value: "check", label: "Conferir" },
+        { value: "look", label: "Sensores e anotações" },
       ]
     : [
         { value: "body", label: "Corpo" },
@@ -213,17 +213,16 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   const select = useCallback(
     (id: string | null) => {
       setSelected(id);
-      if (id) setTab(building ? "parts" : "sensors");
+      if (id && !building) setTab("sensors");
     },
     [building],
   );
-  const movePart = (id: string, q: Partial<RobotPart>) => live(withParts(ref.current, ref.current.parts.map((p) => (p.id === id ? { ...p, ...q } : p))));
 
   /** troca o jeito de montar; as medidas atuais continuam valendo */
   async function changeMode(next: "size" | "parts") {
     if (next === "parts") {
       setPicking(true);
-      setTab("parts");
+      setTab("check");
       if (!byParts) setModal("auto");
       return;
     }
@@ -302,6 +301,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
           </ToolBadge>
         </span>
         <div className="flex-1" />
+        {!building && (
         <Segmented
           label="Vista"
           value={mode}
@@ -312,34 +312,35 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             { value: "3d", label: "3D", icon: <Box /> },
           ]}
         />
+        )}
         <Segmented<"size" | "parts">
           label="Jeito de montar"
           value={building ? "parts" : "size"}
           onChange={(m) => void changeMode(m)}
           options={[
-            { value: "size", label: "Por medidas", icon: <Ruler />, title: "Desenha o robô pelas medidas dele" },
             { value: "parts", label: "Com peças", icon: <Blocks />, title: "Monta com placas, motores, sensores e peças LEGO" },
+            { value: "size", label: "Por medidas", icon: <Ruler />, title: "Desenha o robô pelas medidas dele" },
           ]}
         />
         <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={undo} disabled={!canUndo} />
         <IconButton label="Refazer (Ctrl+Shift+Z)" icon={<Redo2 />} onClick={redo} disabled={!canRedo} />
       </header>
 
+      {building && (
+        <Bench robot={robot} selected={selected} onSelect={select} read={() => ref.current} live={live} commit={commit} checkpoint={checkpoint} beams={beams} onBeams={setBeams} onAuto={() => setModal("auto")} />
+      )}
+
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-3">
-          <div className={mode === "split" ? "grid overflow-hidden rounded-lg border border-base-300 xl:grid-cols-2" : "overflow-hidden rounded-lg border border-base-300"}>
-            {(mode === "split" ? show3d : mode === "3d") && (
+          <div hidden={building} className={mode === "split" ? "grid overflow-hidden rounded-lg border border-base-300 xl:grid-cols-2" : "overflow-hidden rounded-lg border border-base-300"}>
+            {!building && (mode === "split" ? show3d : mode === "3d") && (
               <div className="h-[22rem] sm:h-[30rem]">
                 <RobotView3D robot={robot} selected={selected} onSelect={select} beams={beams} onBeams={setBeams} />
               </div>
             )}
             {(mode === "split" ? show2d : mode === "2d") && (
               <div className="h-[22rem] bg-base-100 sm:h-[30rem]">
-                {building ? (
-                  <PartsPlan2D robot={robot} selected={selected} onSelect={select} onMoveStart={checkpoint} onMove={movePart} />
-                ) : (
-                  <RobotPlan2D robot={robot} selected={selected} beams={beams} onSelect={select} onMoveStart={checkpoint} onMove={(id, x, y) => patchSensor(id, { x, y })} />
-                )}
+                <RobotPlan2D robot={robot} selected={selected} beams={beams} onSelect={select} onMoveStart={checkpoint} onMove={(id, x, y) => patchSensor(id, { x, y })} />
               </div>
             )}
           </div>
@@ -355,7 +356,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             <InfoTile label="Velocidade máxima" value={(topSpeed(robot) / 10).toFixed(0)} unit="cm/s" hint="Estimada, sem carga" />
             <InfoTile label="Giro no lugar" value={topTurnRate(robot).toFixed(0)} unit="°/s" hint="Estimado, sem carga" />
           </div>
-          <UseIt onLeave={() => flush(true)} />
+          <UseIt robot={robot} onLeave={() => flush(true)} />
         </div>
 
         <aside className="rounded-lg border border-base-300 bg-base-100">
@@ -367,22 +368,6 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             tabs={tabs.map((t) => (t.value === "check" ? { ...t, count: problems || undefined } : t))}
           />
           <div className="flex flex-col gap-4 p-3">
-            {tab === "parts" && (
-              <PartsPanel
-                robot={robot}
-                selected={selected}
-                onSelect={setSelected}
-                live={live}
-                commit={commit}
-                checkpoint={checkpoint}
-                onAuto={() => setModal("auto")}
-                onArrange={() => {
-                  const plan = planFrom(robot.parts);
-                  if (plan) commit(withParts(robot, assemble(plan)));
-                  setSelected(null);
-                }}
-              />
-            )}
             {tab === "look" && <LookPanel robot={robot} live={live} commit={commit} checkpoint={checkpoint} />}
             {tab === "body" && <BodyPanel robot={robot} live={live} commit={commit} checkpoint={checkpoint} />}
             {tab === "sensors" && (
@@ -416,7 +401,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
           const generic = /^(Meu robô|LEGO |Arduino com|ESP32 com)/.test(robot.name);
           commit({ ...withParts(robot, parts), name: generic ? name : robot.name });
           setSelected(null);
-          setTab("parts");
+          setTab("check");
           setModal(null);
         }}
       />
@@ -791,8 +776,9 @@ function ChecksPanel({ checks, rescue, onShow }: { checks: RobotCheck[]; rescue:
   );
 }
 
-function UseIt({ onLeave }: { onLeave: () => Promise<unknown> }) {
+function UseIt({ robot, onLeave }: { robot: RobotSpec; onLeave: () => Promise<unknown> }) {
   const go = [
+    { href: `/obr/simulador?robot=${encodeURIComponent(robot.id)}`, label: "Simulador do Resgate", icon: <Gamepad2 /> },
     { href: "/obr/quickbrick/criador-de-arenas", label: "Arena do Resgate", icon: <Puzzle /> },
     { href: "/obr/quickbrick/design-de-palcos", label: "Design de Palcos", icon: <Theater /> },
     { href: "/obr/quickbrick/mapa-de-palco", label: "Criador de Cenas", icon: <Clapperboard /> },
@@ -805,6 +791,7 @@ function UseIt({ onLeave }: { onLeave: () => Promise<unknown> }) {
           {g.icon} {g.label}
         </Link>
       ))}
+      <RobotSheetButton robot={robot} before={onLeave} />
     </div>
   );
 }

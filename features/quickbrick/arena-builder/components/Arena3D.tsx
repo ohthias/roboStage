@@ -171,10 +171,10 @@ export default function Arena3D({ project }: { project: Project }) {
           {issues.map((c) => c.detail).join(" ")}
         </InlineAlert>
       )}
-      <div className="h-[48vh] min-h-72 overflow-hidden rounded-lg">
+      <div className="h-[60vh] min-h-80 overflow-hidden rounded-lg">
         <Viewport3D spec={spec} actors={actors} decks={deckSheet} floorArt={floorArt} floorplan={floorplan} cameraRequest={cam} continuous={running} initialView="iso" />
       </div>
-      <p className="text-xs text-base-content/60">O robô segue o desenho do trajeto para mostrar alturas e vãos. Ainda não é a simulação do programa dele.</p>
+      <p className="text-xs text-base-content/60">Aqui o robô só acompanha o desenho, para conferir alturas e vãos. Para rodar o programa dele, use Simular.</p>
     </div>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { playSound } from "@/lib/audio";
-import { ROUND_MAX_SECONDS } from "./scoring";
+import { ROUND_MAX_SECONDS, roundSeconds } from "./scoring";
+import type { Etapa } from "./types";
 
 /* ================= REGRAS ================= */
 export const OBR_CALIBRATION_SECONDS = 2 * 60; // 2min de calibração
@@ -21,6 +22,8 @@ export type RoundTimerState = {
   /** tempo restante no instante de cada desistência */
   giveUps: number[];
   muted: boolean;
+  /** Nacional: um relógio só de 8 min, que já inclui a calibração e não desconta desistência */
+  etapa?: Etapa;
 };
 
 export type RoundTimerAction =
@@ -33,21 +36,23 @@ export type RoundTimerAction =
   | { type: "UNDO_GIVE_UP" }
   | { type: "FINISH" }
   | { type: "RESET" }
-  | { type: "TOGGLE_MUTE" };
+  | { type: "TOGGLE_MUTE" }
+  | { type: "SET_ETAPA"; etapa: Etapa };
 
-export const initialRoundTimer = (muted = false): RoundTimerState => ({
+export const initialRoundTimer = (muted = false, etapa?: Etapa): RoundTimerState => ({
   phase: "idle",
-  timeLeft: OBR_CALIBRATION_SECONDS,
+  timeLeft: etapa === "nacional" ? roundSeconds(etapa) : OBR_CALIBRATION_SECONDS,
   elapsed: 0,
   isRunning: false,
   giveUps: [],
   muted,
+  ...(etapa === "nacional" ? { etapa } : {}),
 });
 
 const startRound = (s: RoundTimerState): RoundTimerState => ({
   ...s,
   phase: "round",
-  timeLeft: OBR_ROUND_SECONDS,
+  timeLeft: roundSeconds(s.etapa),
   elapsed: 0,
   isRunning: true,
 });
@@ -59,6 +64,7 @@ export function roundTimerReducer(
   switch (action.type) {
     case "START":
       if (state.phase !== "idle") return state;
+      if (state.etapa === "nacional") return startRound(state);
       return { ...state, phase: "calibration", timeLeft: OBR_CALIBRATION_SECONDS, isRunning: true };
 
     case "PAUSE":
@@ -82,7 +88,7 @@ export function roundTimerReducer(
       return startRound(state);
 
     case "GIVE_UP": {
-      if (state.phase !== "round") return state;
+      if (state.phase !== "round" || state.etapa === "nacional") return state;
       const giveUps = [...state.giveUps, state.timeLeft];
       const timeLeft = state.timeLeft - OBR_CHECKPOINT_PENALTY;
       if (timeLeft <= 0) {
@@ -109,7 +115,10 @@ export function roundTimerReducer(
       return { ...state, phase: "finished", isRunning: false };
 
     case "RESET":
-      return initialRoundTimer(state.muted);
+      return initialRoundTimer(state.muted, state.etapa);
+
+    case "SET_ETAPA":
+      return initialRoundTimer(state.muted, action.etapa);
 
     case "TOGGLE_MUTE":
       return { ...state, muted: !state.muted };
@@ -123,7 +132,7 @@ export function roundTimerReducer(
 export function useObrRoundTimer() {
   const [state, dispatch] = useReducer(roundTimerReducer, undefined, () => initialRoundTimer());
   const prevPhase = useRef<RoundPhase>(state.phase);
-  const { phase, timeLeft, isRunning, muted } = state;
+  const { phase, timeLeft, isRunning, muted, etapa } = state;
 
   // motor
   useEffect(() => {
@@ -149,7 +158,7 @@ export function useObrRoundTimer() {
   }, [timeLeft, phase, isRunning, muted]);
 
   const total =
-    phase === "round" || phase === "finished" ? OBR_ROUND_SECONDS : OBR_CALIBRATION_SECONDS;
+    phase === "round" || phase === "finished" || etapa === "nacional" ? roundSeconds(etapa) : OBR_CALIBRATION_SECONDS;
 
   /** liga/desliga conforme a fase: inicia, pausa, retoma ou reinicia */
   const toggle = useCallback(() => {

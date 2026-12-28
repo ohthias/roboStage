@@ -128,6 +128,8 @@ const DIAGRAM_CODE: Record<DiagramKind, string> = {
   "arena-resgate": "ARENA",
   "mapa-falhas": "FALHAS",
   "desafios-resgate": "DESAF",
+  "plano-rodada": "PLANO",
+  "nota-nacional": "NOTA",
 };
 
 const FRAMES: { value: MediaFrame; label: string }[] = [

@@ -1,4 +1,5 @@
-import type { Hazards, Round } from "./types";
+import { SPECS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
+import type { Etapa, Hazards, Round } from "./types";
 
 /** Caderno Verde – Perigos do Trajeto */
 export const HAZARD_DEFS: {
@@ -20,6 +21,8 @@ export const START_TILE_POINTS = 5;
 export const FINISH_MAX = 60;
 export const FINISH_PENALTY = 5;
 export const ROUND_MAX_SECONDS = 300;
+/** Nacional: 8 minutos, já com a calibração (p. 58) */
+export const roundSeconds = (etapa: Etapa = "regional") => (etapa === "nacional" ? SPECS.routine.seconds : ROUND_MAX_SECONDS);
 
 /** Pontos por ladrilho conforme a tentativa em que o checkpoint foi superado */
 export function checkpointRate(attempt: number): number {
@@ -38,8 +41,9 @@ export const MULT_SURPRESA = 15;
 export const MAX_VIVAS = 2;
 export const MAX_MORTAS = 1;
 
-export function emptyRound(): Round {
+export function emptyRound(etapa?: Etapa): Round {
   return {
+    ...(etapa === "nacional" ? { etapa } : {}),
     hazards: {
       intersecoes: 0,
       gangorras: 0,
@@ -57,7 +61,7 @@ export function emptyRound(): Round {
     mortasVermelha: 0,
     invertidas: 0,
     surpresa: false,
-    tempo: ROUND_MAX_SECONDS,
+    tempo: roundSeconds(etapa),
     desistiu: false,
   };
 }
@@ -87,8 +91,11 @@ export function breakdown(r: Round): Breakdown {
   const base = hazards + checkpoints + start + chegada;
 
   const vivas = Math.min(MAX_VIVAS, Math.max(0, r.vivasVerde));
-  const mortas = Math.min(MAX_MORTAS, Math.max(0, r.mortasVermelha));
-  const inv = Math.max(0, r.invertidas);
+  const nacional = r.etapa === "nacional";
+  const limite = roundSeconds(r.etapa);
+  // Nacional: a morta só multiplica depois das duas vivas, e área trocada não vale nada (p. 43)
+  const mortas = nacional && vivas < MAX_VIVAS ? 0 : Math.min(MAX_MORTAS, Math.max(0, r.mortasVermelha));
+  const inv = nacional ? 0 : Math.max(0, r.invertidas);
   const surp = r.surpresa ? 1 : 0;
 
   const num = Math.pow(13, vivas + mortas) * Math.pow(11, inv) * Math.pow(15, surp);
@@ -106,8 +113,8 @@ export function breakdown(r: Round): Breakdown {
 
   const tempo =
     r.chegada && !r.desistiu
-      ? Math.min(ROUND_MAX_SECONDS, Math.max(0, r.tempo))
-      : ROUND_MAX_SECONDS;
+      ? Math.min(limite, Math.max(0, r.tempo))
+      : limite;
 
   return {
     hazards,

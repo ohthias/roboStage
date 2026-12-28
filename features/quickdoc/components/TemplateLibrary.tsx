@@ -95,7 +95,6 @@ export function TemplateLibrary({ competition, onOpen, drafts, lastId }: { compe
     <section aria-labelledby={`${searchId}-title`} className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="stage-kicker text-base-content/50">Etapa 1 de 3</p>
           <h2 id={`${searchId}-title`} className="text-xl font-black tracking-tight">
             Escolha um modelo
           </h2>

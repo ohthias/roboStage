@@ -70,10 +70,15 @@ export type MaterialKind = "matte" | "wood" | "metal" | "plastic" | "fabric" | "
 export type TextureKind = "none" | "wood" | "checker" | "stripes" | "grid" | "noise";
 export type CollisionShape = "box" | "cylinder" | "none";
 
+/** elemento da arena do Resgate com desenho próprio em `stage3d/arena-props.ts` */
+export type ArenaProp = "bricks" | "concrete" | "passage" | "bump" | "area-green" | "area-red" | "room-wall" | "pillar" | "marker" | "victim-alive" | "victim-dead";
+
 export interface StageObject {
   id: string;
   name: string;
   kind: StageObjectKind;
+  /** só na arena, que é gerada na hora: não vai para arquivos de palco */
+  prop?: ArenaProp;
   layerId: string;
   groupId: string | null;
   /** centro da base, em mm */

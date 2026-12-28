@@ -10,10 +10,10 @@ export type ShapeGroup = "base" | "straight" | "turn" | "loop" | "double";
 
 export const SHAPE_GROUPS: { id: ShapeGroup; label: string }[] = [
   { id: "base", label: "Básicos" },
-  { id: "straight", label: "Atravessam (entrada e saída opostas)" },
-  { id: "turn", label: "Viram 90° (entrada embaixo, saída à direita)" },
+  { id: "straight", label: "Seguem em frente" },
+  { id: "turn", label: "Viram 90°" },
   { id: "loop", label: "Laços e círculos" },
-  { id: "double", label: "Duas linhas independentes" },
+  { id: "double", label: "Duas linhas" },
 ];
 
 export const SHAPES: { id: Shape; label: string; hint: string; group: ShapeGroup }[] = [
@@ -56,12 +56,12 @@ export const SHAPES: { id: Shape; label: string; hint: string; group: ShapeGroup
 ];
 
 export const HAZARDS: { id: Hazard; label: string; points: number; hint: string }[] = [
-  { id: "gap", label: "Gap", points: 10, hint: "Falha na linha (até 10 cm no Nível 1, 15 cm no Nível 2)" },
+  { id: "gap", label: "Gap", points: 10, hint: "Falha na linha. O tamanho máximo depende da etapa e do nível" },
   { id: "bump", label: "Lombada", points: 10, hint: "Redutor de velocidade (até 1 cm)" },
-  { id: "obstacle", label: "Obstáculo", points: 20, hint: "Bloco sobre a linha reta, altura mín. 15 cm" },
+  { id: "obstacle", label: "Obstáculo", points: 20, hint: "Fixo sobre a linha, reta ou curva, com pelo menos 15 cm de altura" },
   { id: "ramp", label: "Rampa", points: 10, hint: "Ladrilho inclinado (máx. 25°)" },
   { id: "seesaw", label: "Gangorra", points: 20, hint: "Ladrilho com pivô central (~20°)" },
-  { id: "passage", label: "Passagem", points: 0, hint: "Bloco laranja de madeira (0 pts)" },
+  { id: "passage", label: "Passagem", points: 0, hint: "Portal de madeira laranja, vão de 25 × 25 cm. Não pontua" },
 ];
 
 /** lados: 0 = N, 1 = L, 2 = S, 3 = O (com rotação 0) */
@@ -271,6 +271,13 @@ export const HAZARD_SPOTS: Partial<Record<Shape, { gap?: Spot; bump?: Spot }>> =
   curveDiag: { gap: S(22.5, 22.5, -45, 6, 3.2), bump: S(10.6, 10.6, -45, 7) },
 };
 
+/** centro do obstáculo, em cima da linha (rotação 0, em cm); desde 2026 ele também pode ficar em curva (p. 27) */
+export const OBSTACLE_SPOTS: Partial<Record<Shape, { x: number; y: number }>> = {
+  straight: { x: 15, y: 15 },
+  corner: { x: 15, y: 15 },
+  curve: { x: 19.1, y: 10.9 },
+};
+
 /** perigos que já fazem parte do desenho do ladrilho (não saem) */
 export const BUILTIN_HAZARDS: Partial<Record<Shape, Hazard[]>> = {
   dashed: ["gap"],
@@ -284,8 +291,10 @@ export function hazardAllowed(shape: Shape, h: Hazard): boolean {
     case "bump":
       // qualquer linha com ponto definido para o perigo
       return isBuiltinHazard(shape, h) || !!HAZARD_SPOTS[shape]?.[h];
+    case "obstacle":
+      return shape in OBSTACLE_SPOTS;
     default:
-      // obstáculo, rampa, gangorra, passagem: linhas retas
+      // rampa, gangorra, passagem: linhas retas
       return shape === "straight";
   }
 }

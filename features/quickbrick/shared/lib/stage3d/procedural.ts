@@ -12,6 +12,7 @@ import { isSurface, SURFACE, surface } from "@/features/quickbrick/shared/lib/st
 import { pieceMeshes } from "@/features/quickbrick/shared/lib/stage3d/pieces3d";
 import { buildFigure } from "@/features/quickbrick/shared/lib/stage3d/figures";
 import { buildStockRobot } from "@/features/quickbrick/shared/lib/stage3d/stock-robots";
+import { buildArenaProp, victim } from "@/features/quickbrick/shared/lib/stage3d/arena-props";
 import { buildRobot, type RobotDetail } from "@/features/quickbrick/shared/lib/stage3d/robot";
 
 export const MM = 0.001;
@@ -153,6 +154,14 @@ export function mesh(g: THREE.BufferGeometry, m: THREE.Material, sx: number, sy:
 
 /** grupo com a base no chão (y = 0), centrado em x/z, já no tamanho real (com a escala do objeto) */
 export function buildObject(o: StageObject, explode = 0): THREE.Group {
+  if (o.prop)
+    return buildArenaProp(o.prop, {
+      ...o,
+      w: o.w * o.scale,
+      d: o.d * o.scale,
+      h: o.h * o.scale,
+      thickness: o.thickness * o.scale,
+    });
   const g = new THREE.Group();
   const [w, d, h, t] = [o.w, o.d, Math.max(o.h, 1), Math.max(o.thickness, 1)].map((v) => v * o.scale * MM);
   if (o.kind.startsWith("zone-")) {
@@ -216,6 +225,8 @@ export interface ParticipantVisual {
   detail?: RobotDetail;
   /** peça do palco que virou participante: continua com o desenho dela */
   piece?: CastPiece | null;
+  /** vítima do Resgate, no lugar da bola lisa */
+  victim?: "alive" | "dead";
 }
 
 export function pivot(x: number, y: number, z: number) {
@@ -240,6 +251,10 @@ export function buildParticipant(v: ParticipantVisual): RigParts {
   if (v.kind === "robot-mobile" || v.kind === "robot-static") return buildStockRobot(v);
 
   if (v.kind === "ball") {
+    if (v.victim) {
+      body.add(victim(`victim-${v.victim}`, w, h, d));
+      return rig;
+    }
     body.add(mesh(unitSphere(), mat(v.color, v.color === "#111827" ? "matte" : "metal"), w, h, d));
     return rig;
   }

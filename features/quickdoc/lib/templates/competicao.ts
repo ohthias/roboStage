@@ -128,7 +128,7 @@ export const relatorioDeRodada: DocTemplate = {
   description: "Pontos, missões e ajustes de uma rodada ou partida, logo depois de jogar.",
   icon: "flag",
   category: "competicao",
-  modalities: ["fll", "obr", "ftc"],
+  modalities: ["fll", "ftc"],
   keywords: ["rodada", "partida", "round", "match", "pontuação", "missões", "desempenho", "resgate"],
   signatures: ["Técnico(a)", "Capitão(ã)"],
   sections: [
@@ -196,7 +196,7 @@ export const fichaDeEstrategia: DocTemplate = {
   description: "Prioridades, plano por fase, plano B e combinação com a aliança.",
   icon: "route",
   category: "competicao",
-  modalities: ["fll", "obr", "ftc"],
+  modalities: ["fll", "ftc"],
   keywords: ["estratégia", "plano de jogo", "aliança", "prioridade", "fase", "autônomo", "teleop", "plano b"],
   signatures: ["Estrategista", "Técnico(a)"],
   sections: [

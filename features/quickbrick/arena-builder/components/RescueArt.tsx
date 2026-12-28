@@ -33,7 +33,7 @@ function tri(r: Rescue, c: Rescue["green"]) {
 }
 
 /** Desenha a sala de resgate em coordenadas locais (cm), origem no canto do piso. */
-export default function RescueArt({ rescue: r, level, bg = "#e8edf3", labels = false, victimHandlers }: Props) {
+export default function RescueArt({ rescue: r, level, bg = "#d5d1c7", labels = false, victimHandlers }: Props) {
   const W = roomW(r);
   const H = roomH(r);
   const g = tri(r, r.green);
@@ -47,7 +47,7 @@ export default function RescueArt({ rescue: r, level, bg = "#e8edf3", labels = f
     const anchor = d.wall === "E" ? "start" : d.wall === "W" ? "end" : "middle";
     const dy = d.wall === "N" ? -1 : d.wall === "S" ? 4 : 1.2;
     return (
-      <text x={stub.x2} y={stub.y2 + dy} textAnchor={anchor} fontSize="3.6" fontWeight="700" fill="#334155">
+      <text x={stub.x2} y={stub.y2 + dy} textAnchor={anchor} fontSize="3.6" fontWeight="700" fill="#1c1c1b">
         {text}
       </text>
     );
@@ -58,14 +58,14 @@ export default function RescueArt({ rescue: r, level, bg = "#e8edf3", labels = f
   return (
     <g>
       {/* paredes (mín. 10 cm de altura, cor clara) */}
-      <rect x={-WALL_T} y={-WALL_T} width={W + WALL_T * 2} height={H + WALL_T * 2} fill="#94a3b8" stroke="#475569" strokeWidth=".5" />
-      <rect width={W} height={H} fill="#fff" />
+      <rect x={-WALL_T} y={-WALL_T} width={W + WALL_T * 2} height={H + WALL_T * 2} fill="#e6e0d2" stroke="#b9995f" strokeWidth=".7" />
+      <rect width={W} height={H} fill="#fbf9f4" />
       {gaps.map((gp, i) => (
         <rect key={i} x={gp.x} y={gp.y} width={gp.w} height={gp.h} fill={bg} />
       ))}
 
       {/* quadrícula de lápis */}
-      <g stroke="#94a3b8" strokeWidth=".3" strokeDasharray="1.5 1.5">
+      <g stroke="#cfc9bb" strokeWidth=".25">
         {Array.from({ length: W / 30 - 1 }, (_, i) => (
           <line key={`v${i}`} x1={(i + 1) * 30} y1="0" x2={(i + 1) * 30} y2={H} />
         ))}
@@ -75,19 +75,19 @@ export default function RescueArt({ rescue: r, level, bg = "#e8edf3", labels = f
       </g>
 
       {/* áreas de resgate */}
-      <polygon points={g.pts} fill="#22c55e" fillOpacity=".35" stroke="#15803d" strokeWidth=".5" />
-      <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} stroke="#15803d" strokeWidth={hyp} />
-      <polygon points={rd.pts} fill="#ef4444" fillOpacity=".35" stroke="#b91c1c" strokeWidth=".5" />
-      <line x1={rd.a[0]} y1={rd.a[1]} x2={rd.b[0]} y2={rd.b[1]} stroke="#b91c1c" strokeWidth={hyp} />
+      <polygon points={g.pts} fill="#2b8a4b" />
+      <line x1={g.a[0]} y1={g.a[1]} x2={g.b[0]} y2={g.b[1]} stroke="#1d6435" strokeWidth={hyp} />
+      <polygon points={rd.pts} fill="#b9322b" />
+      <line x1={rd.a[0]} y1={rd.a[1]} x2={rd.b[0]} y2={rd.b[1]} stroke="#84211c" strokeWidth={hyp} />
       <text
         x={(g.corner[0] * 2 + g.a[0] + g.b[0]) / 4}
         y={(g.corner[1] * 2 + g.a[1] + g.b[1]) / 4}
         textAnchor="middle"
         fontSize="3.4"
         fontWeight="700"
-        fill="#14532d"
+        fill="#fff"
       >
-        VERDE
+        Vivas
       </text>
       <text
         x={(rd.corner[0] * 2 + rd.a[0] + rd.b[0]) / 4}
@@ -95,18 +95,18 @@ export default function RescueArt({ rescue: r, level, bg = "#e8edf3", labels = f
         textAnchor="middle"
         fontSize="3.4"
         fontWeight="700"
-        fill="#7f1d1d"
+        fill="#fff"
       >
-        VERM.
+        Morta
       </text>
 
       {/* fitas e linhas de acesso */}
-      <line {...doorStub(r, r.entrance)} stroke="#0f172a" strokeWidth="1.5" />
-      <line {...doorStub(r, r.exit)} stroke="#0f172a" strokeWidth="1.5" />
-      <rect x={stripIn.x} y={stripIn.y} width={stripIn.w} height={stripIn.h} fill="#cbd5e1" stroke="#64748b" strokeWidth=".25" />
-      <rect x={stripOut.x} y={stripOut.y} width={stripOut.w} height={stripOut.h} fill="#0f172a" />
-      {labels && label(r.entrance, "ENTRADA")}
-      {labels && label(r.exit, "SAÍDA")}
+      <line {...doorStub(r, r.entrance)} stroke="#1c1c1b" strokeWidth="1.5" />
+      <line {...doorStub(r, r.exit)} stroke="#1c1c1b" strokeWidth="1.5" />
+      <rect x={stripIn.x} y={stripIn.y} width={stripIn.w} height={stripIn.h} fill="#c6cacd" stroke="#7d8286" strokeWidth=".25" />
+      <rect x={stripOut.x} y={stripOut.y} width={stripOut.w} height={stripOut.h} fill="#1c1c1b" />
+      {labels && label(r.entrance, "Entrada")}
+      {labels && label(r.exit, "Saída")}
 
       {/* vítimas */}
       {r.victims.map((v) => (
@@ -116,7 +116,7 @@ export default function RescueArt({ rescue: r, level, bg = "#e8edf3", labels = f
             cy={v.y}
             r={VICTIM_R}
             fill={v.kind === "alive" ? "url(#silverBall)" : "url(#darkBall)"}
-            stroke={v.kind === "alive" ? "#475569" : "#000"}
+            stroke={v.kind === "alive" ? "#6d7175" : "#000"}
             strokeWidth=".4"
           />
           {victimHandlers && (

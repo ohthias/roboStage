@@ -34,6 +34,9 @@ interface Props {
   lightHelpers?: boolean;
   onPick?: EngineCallbacks["onPick"];
   onTransform?: EngineCallbacks["onTransform"];
+  /** peças que se arrastam direto no 3D */
+  canGrab?: EngineCallbacks["canGrab"];
+  onGrab?: EngineCallbacks["onGrab"];
   onSaveCamera?: (pose: Pick<CameraPreset, "position" | "target" | "fov" | "ortho">) => void;
   cameraRequest?: CameraRequest | null;
   onEngine?: (e: StageEngine | null) => void;
@@ -89,6 +92,7 @@ export default function Viewport3D(props: Props) {
     if (!host.current) return;
     const e = new StageEngine(host.current, {
       onPick: (id, kind, add) => cbRef.current.onPick?.(id, kind, add),
+      ...(props.canGrab ? { canGrab: (id: string) => !!cbRef.current.canGrab?.(id), onGrab: (...a: Parameters<NonNullable<EngineCallbacks["onGrab"]>>) => cbRef.current.onGrab?.(...a) } : {}),
       onTransform: (id, kind, patch, final) => cbRef.current.onTransform?.(id, kind, patch, final),
     });
     if (!e.ok) {
@@ -253,7 +257,7 @@ export default function Viewport3D(props: Props) {
       {/* planta escondida que vira textura do piso */}
       <svg ref={floorSvg} viewBox={`0 0 ${spec.stage.width} ${spec.stage.depth}`} width="1" height="1" className="pointer-events-none absolute -left-[9999px] top-0" aria-hidden>
         <SvgDefs />
-        <PlanFloor spec={spec} />
+        <PlanFloor spec={spec} options={floorplan ? { tileLabels: false } : undefined} />
         {props.floorArt?.node}
       </svg>
       {props.decks && (

@@ -72,7 +72,11 @@ export default function Simulador() {
     let alive = true;
     (async () => {
       const state = readState();
-      const asked = new URLSearchParams(window.location.search).get("arena");
+      const query = new URLSearchParams(window.location.search);
+      const asked = query.get("arena");
+      // vindo do Criador de Robôs: abre já com o robô que a pessoa montou
+      const mine = query.get("robot");
+      if (mine && (robotTemplate(mine) || (await loadRobot(mine).catch(() => null)))) state.robot = mine;
       if (asked && openArena(asked)) state.arena = asked;
       if (!openArena(state.arena)) state.arena = "ex:iniciante";
       const id = state.robot ?? openArena(state.arena)!.example?.robotId ?? "tpl-resgate";

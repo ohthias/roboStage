@@ -99,6 +99,8 @@ export interface Rescue {
 export interface Project {
   name: string;
   level: 1 | 2;
+  /** ausente = Regional e Estadual; muda os limites do gap e a conta do resgate */
+  stage?: "nacional";
   boards: Board[];
   rescue: Rescue;
   /** posição da sala de resgate no espaço de trabalho, em ladrilhos */

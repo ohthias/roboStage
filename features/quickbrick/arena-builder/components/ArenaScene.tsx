@@ -14,11 +14,11 @@ export function RoomFloor({ r }: { r: Rescue }) {
   return (
     <g>
       <rect width={roomW(r)} height={roomH(r)} fill="#ffffff" />
-      <path d={tri(r.green)} fill="#16a34a" />
-      <path d={tri(r.red)} fill="#dc2626" />
+      <path d={tri(r.green)} fill="#2b8a4b" />
+      <path d={tri(r.red)} fill="#b9322b" />
       {[
-        { ...doorStrip(r, r.entrance), fill: "#94a3b8" },
-        { ...doorStrip(r, r.exit), fill: "#0f172a" },
+        { ...doorStrip(r, r.entrance), fill: "#b9bdc1" },
+        { ...doorStrip(r, r.exit), fill: "#1c1c1b" },
       ].map(({ x, y, w, h, fill }, i) => (
         <rect key={i} x={x} y={y} width={w} height={h} fill={fill} />
       ))}
@@ -26,12 +26,12 @@ export function RoomFloor({ r }: { r: Rescue }) {
   );
 }
 
-/** emenda entre os ladrilhos de 30 cm */
-const SEAM = "#cbd5e1";
+/** marcação a lápis dos ladrilhos de 30 cm */
+const SEAM = "#c9c4b8";
 
 /** desenhos que o 3D recorta: placas elevadas e o piso da sala */
 export function useArenaScene(project: Project, stage: ArenaStage) {
-  const { room, hasRoom, decks, atlas, platforms } = stage;
+  const { room, hasRoom, decks, atlas, platforms, raised } = stage;
   const deckSheet = useMemo(
     () => ({
       list: decks,
@@ -45,7 +45,7 @@ export function useArenaScene(project: Project, stage: ArenaStage) {
           ) : (
             <>
               <rect x=".1" y=".1" width="29.8" height="29.8" fill="#ffffff" stroke={SEAM} strokeWidth=".2" />
-              {a.tile !== "blank" && <TileArt tile={a.tile} />}
+              {a.tile !== "blank" && <TileArt tile={a.tile} labels={false} />}
             </>
           )}
         </g>
@@ -61,7 +61,7 @@ export function useArenaScene(project: Project, stage: ArenaStage) {
           <path
             d={platforms.map((p) => [1, 2].map((i) => `M${p.x + (i * p.w) / 3} ${p.y}v${p.d}M${p.x} ${p.y + (i * p.d) / 3}h${p.w}`).join("")).join("")}
             stroke={SEAM}
-            strokeWidth="2"
+            strokeWidth="1.6"
             style={{ mixBlendMode: "multiply" }}
           />
           {hasRoom && room.z === 0 && (
@@ -74,6 +74,6 @@ export function useArenaScene(project: Project, stage: ArenaStage) {
     }),
     [project.rescue, room, hasRoom, platforms],
   );
-  const floorplan = useMemo(() => ({ platforms, height: BOARD_MM }), [platforms]);
+  const floorplan = useMemo(() => ({ platforms, raised, height: BOARD_MM }), [platforms, raised]);
   return { decks: deckSheet, floorArt, floorplan };
 }

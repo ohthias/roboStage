@@ -4,7 +4,7 @@ import type { DiagramKind } from "./notebook";
 /** Diagramas de cada perfil, na ordem em que aparecem em "Novo diagrama". */
 export const PROFILE_DIAGRAMS: Record<QuickbrickProfile, readonly DiagramKind[]> = {
   fll: ["estrategia", "tabela-missoes", "swot-missoes", "heatmap", "matriz-risco", "swot"],
-  "obr-resgate": ["arena-resgate", "mapa-falhas", "desafios-resgate", "matriz-risco", "swot"],
+  "obr-resgate": ["arena-resgate", "mapa-falhas", "desafios-resgate", "plano-rodada", "nota-nacional", "matriz-risco", "swot"],
 };
 
 export const PROFILE_LABEL: Record<QuickbrickProfile, string> = {

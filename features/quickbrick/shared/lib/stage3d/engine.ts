@@ -17,6 +17,7 @@ import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { contactShadow, studioEnvironment, studioRenderer } from "@/features/quickbrick/shared/lib/stage3d/studio";
 import { fitModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { meshVersion, onMeshes } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
+import { buildArenaProp, plyPanel, surface } from "@/features/quickbrick/shared/lib/stage3d/arena-props";
 import { screenArea, screenHeight, type PiecePart } from "@/features/quickbrick/shared/lib/stage-core/pieces";
 import { partMeshes } from "@/features/quickbrick/shared/lib/stage3d/pieces3d";
 import { buildObject, buildParticipant, keep, mat, mesh, MM, poseRig, releaseShared, unitBox, type ParticipantVisual, type RigParts, type RigPose } from "@/features/quickbrick/shared/lib/stage3d/procedural";
@@ -72,6 +73,8 @@ export interface Deck {
 export interface Floorplan {
   /** cantos e tamanhos dos tablados, mm */
   platforms: { x: number; y: number; w: number; d: number }[];
+  /** o que mais precisa aparecer no enquadramento, como a sala de resgate no alto */
+  raised?: { x: number; y: number; w: number; d: number }[];
   /** altura dos tablados, mm */
   height: number;
 }
@@ -81,6 +84,13 @@ export interface EngineCallbacks {
   /** durante o arraste do gizmo (patch em mm/graus) */
   onTransform?: (id: string, kind: PickKind, patch: { x?: number; y?: number; z?: number; rot?: number; scale?: number }, final: boolean) => void;
   onCamera?: () => void;
+  /** a pessoa pode arrastar esta peça? Sem resposta, o gesto gira a câmera */
+  canGrab?: (id: string) => boolean;
+  /**
+   * peça arrastada na tela: quanto o ponteiro andou no mundo desde o começo do
+   * gesto, em mm. Com Shift, só para cima e para baixo.
+   */
+  onGrab?: (id: string, move: { x: number; y: number; z: number }, phase: "start" | "move" | "end") => void;
 }
 
 export type AssetResolver = (assetId: string) => Promise<THREE.Object3D | null>;
@@ -160,7 +170,7 @@ export class StageEngine {
   private overlayGroup = new THREE.Group();
   private techGroup = new THREE.Group();
   private deckGroup = new THREE.Group();
-  private deckMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 });
+  private deckMat = new THREE.MeshStandardMaterial({ color: "#f5f2ea", roughness: 0.62 });
   private objects = new Map<string, Entry>();
   private actors = new Map<string, ActorEntry>();
   private lights = new Map<string, { hash: string; light: THREE.Light; helper: THREE.Object3D | null }>();
@@ -172,6 +182,8 @@ export class StageEngine {
   private selection = new Set<string>();
   private gizmoTarget: { id: string; kind: PickKind } | null = null;
   private dragging = false;
+  private hovered = 0;
+  private grab: { id: string; from: THREE.Vector3; flat: THREE.Plane; upright: THREE.Plane; moved: boolean } | null = null;
   private showLightHelpers = false;
   private technical = false;
   private follow: string | null = null;
@@ -227,6 +239,8 @@ export class StageEngine {
 
     r.domElement.addEventListener("pointerdown", this.onPointerDown);
     r.domElement.addEventListener("pointerup", this.onPointerUp);
+    r.domElement.addEventListener("pointermove", this.onPointerMove);
+    r.domElement.addEventListener("pointercancel", this.onPointerUp);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
     this.resize();
@@ -392,7 +406,7 @@ export class StageEngine {
     this.follow = null;
     this.fitDir = dir;
     this.setOrtho(false);
-    const areas = this.plan?.platforms ?? [{ x: 0, y: 0, w: this.stageSize.w / MM, d: this.stageSize.d / MM }];
+    const areas = this.plan ? [...this.plan.platforms, ...(this.plan.raised ?? [])] : [{ x: 0, y: 0, w: this.stageSize.w / MM, d: this.stageSize.d / MM }];
     const high = this.plan ? 200 : 0;
     const corners = areas.flatMap((a) => [a.x, a.x + a.w].flatMap((x) => [a.y, a.y + a.d].flatMap((y) => [0, high].map((z) => toV(x, y, z)))));
     const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());
@@ -489,7 +503,9 @@ export class StageEngine {
     // o chão do ginásio desce para a altura de quem cai do tablado
     if (this.ground) {
       this.ground.position.y = p ? -p.height * MM : -0.002;
-      (this.ground.material as THREE.MeshStandardMaterial).color.set(p ? "#3b4252" : "#35322f");
+      const old = this.ground.material as THREE.MeshStandardMaterial;
+      this.ground.material = p ? surface("court", [40, 40]) : new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 1 });
+      if (!old.userData.shared) old.dispose();
     }
     this.scene.background = new THREE.Color(p ? "#222938" : "#211f1d");
     // o chão some no fundo, sem linha de horizonte
@@ -497,16 +513,20 @@ export class StageEngine {
     this.buildFloor();
   }
 
-  /** tablados de MDF com a planta impressa em cima e a borda de madeira à vista */
+  /** tablados: chapa de compensado com a planta em cima, sobre um quadro de pinho recuado */
   private buildPlatforms(p: Floorplan, W: number, D: number) {
     const h = p.height * MM;
-    const top = new THREE.MeshStandardMaterial({ color: this.floorTex ? "#ffffff" : this.spec!.floor.color, map: this.floorTex, roughness: 0.7 });
-    const side = mat("#c8a675", "wood", "wood");
+    const top = new THREE.MeshStandardMaterial({ color: this.floorTex ? "#f5f2ea" : this.spec!.floor.color, map: this.floorTex, roughness: 0.62 });
+    const sheet = Math.min(0.015, h);
     for (const b of p.platforms) {
       const [x, z, w, d] = [b.x * MM, b.y * MM, b.w * MM, b.d * MM];
       const gap = 0.0008; // a junção entre dois tablados aparece como uma linha fina
-      const board = mesh(unitBox(), side, w - gap * 2, h - 0.0005, d - gap * 2, x + w / 2, -h, z + d / 2);
-      board.userData.floor = true;
+      const [slab, faces] = plyPanel(w - gap * 2, sheet, d - gap * 2, surface("board"));
+      const board = new THREE.Mesh(slab, faces);
+      board.position.set(x + w / 2, -sheet - 0.0005, z + d / 2);
+      const frame = mesh(unitBox(), surface("pine"), w - 0.03, h - sheet, d - 0.03, x + w / 2, -h, z + d / 2);
+      board.castShadow = board.receiveShadow = true;
+      board.userData.floor = frame.userData.floor = true;
       const g = new THREE.PlaneGeometry(w - gap * 2, d - gap * 2).rotateX(-Math.PI / 2);
       const uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / W, 1 - (z + (1 - uv.getY(i)) * d) / D);
@@ -514,14 +534,8 @@ export class StageEngine {
       face.position.set(x + w / 2, 0, z + d / 2);
       face.receiveShadow = true;
       face.userData.floor = true;
-      this.floor.add(board, face);
+      this.floor.add(frame, board, face);
     }
-    // piso do ginásio com malha de 30 cm, para dar escala
-    const grid = new THREE.GridHelper(12, 40, "#64748b", "#56657a");
-    grid.position.set(W / 2, -h + 0.0006, D / 2);
-    (grid.material as THREE.Material).transparent = true;
-    (grid.material as THREE.Material).opacity = 0.35;
-    this.floor.add(grid);
   }
 
   private buildFloor() {
@@ -707,7 +721,7 @@ export class StageEngine {
       if (!o.visible || layerVisible.get(o.layerId) === false || opts.hiddenObjects?.has(o.id)) continue;
       seen.add(o.id);
       const open = this.explode && this.selection.has(o.id) ? this.explode : 0;
-      const visualHash = JSON.stringify([o.kind, o.w, o.d, o.h, o.thickness, o.color, o.material, o.texture, o.assetId, o.scale, open]);
+      const visualHash = JSON.stringify([o.kind, o.prop, o.w, o.d, o.h, o.thickness, o.color, o.material, o.texture, o.assetId, o.scale, open]);
       let e = this.objects.get(o.id);
       // no meio do arrasto a peça só estica; ao soltar, ela se refaz na medida nova
       const held = !!e && this.dragging && this.gizmoTarget?.id === o.id;
@@ -897,7 +911,7 @@ export class StageEngine {
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
-      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0, a.piece ?? 0]);
+      const hash = JSON.stringify([a.kind, a.robotModel, a.avatar, a.color, a.w, a.d, a.h, a.assetId, a.victim, a.piece ?? 0, a.robot ? robotKey(a.robot) : 0, a.robot?.parts.length ? meshVersion() : 0, a.detail ?? 0]);
       let e = this.actors.get(a.id);
       if (!e || e.hash !== hash) {
         if (e) {
@@ -1113,37 +1127,90 @@ export class StageEngine {
     this.cb.onTransform?.(t.id, t.kind, patch, final);
   }
 
+  private rayAt(clientX: number, clientY: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), this.camera);
+    return ray;
+  }
+
+  /** o que está sob o ponteiro, com o ponto tocado */
+  private hitAt(clientX: number, clientY: number): { target: THREE.Object3D; point: THREE.Vector3 } | null {
+    for (const h of this.rayAt(clientX, clientY).intersectObjects([this.actorsGroup, this.objectsGroup, this.lightsGroup], true)) {
+      let o: THREE.Object3D | null = h.object;
+      while (o && !o.userData.pickId) o = o.parent;
+      if (o && o.visible) return { target: o, point: h.point };
+    }
+    return null;
+  }
+
   private onPointerDown = (e: PointerEvent) => {
     this.pointerDown = { x: e.clientX, y: e.clientY };
+    if (e.button !== 0 || !e.isPrimary || !this.cb.canGrab) return;
+    const hit = this.hitAt(e.clientX, e.clientY);
+    const id = hit?.target.userData.pickId as string | undefined;
+    if (!hit || !id || !this.cb.canGrab(id)) return;
+    const face = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    this.grab = {
+      id,
+      from: hit.point,
+      flat: new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), hit.point),
+      upright: new THREE.Plane().setFromNormalAndCoplanarPoint(face.lengthSq() > 0.1 ? face : new THREE.Vector3(0, 0, 1), hit.point),
+      moved: false,
+    };
+    // o gesto é da peça: a câmera fica parada até soltar
+    this.orbit.enabled = false;
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    const g = this.grab;
+    if (!g) {
+      // procurar a peça sob o ponteiro custa caro num robô cheio: poucas vezes por segundo
+      if (this.cb.canGrab && e.pointerType === "mouse" && !e.buttons && e.timeStamp - this.hovered > 80) {
+        this.hovered = e.timeStamp;
+        const id = this.hitAt(e.clientX, e.clientY)?.target.userData.pickId as string | undefined;
+        this.renderer.domElement.style.cursor = id && this.cb.canGrab(id) ? "grab" : "";
+      }
+      return;
+    }
+    const start = this.pointerDown;
+    if (!g.moved) {
+      if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5) return;
+      g.moved = true;
+      this.renderer.domElement.style.cursor = "grabbing";
+      this.cb.onGrab?.(g.id, { x: 0, y: 0, z: 0 }, "start");
+    }
+    const at = this.rayAt(e.clientX, e.clientY).ray.intersectPlane(e.shiftKey ? g.upright : g.flat, new THREE.Vector3());
+    // perto do horizonte o plano foge: ignora saltos
+    if (!at || at.distanceTo(g.from) > 1) return;
+    const d = at.sub(g.from).divideScalar(MM);
+    this.cb.onGrab?.(g.id, e.shiftKey ? { x: 0, y: 0, z: d.y } : { x: d.x, y: d.z, z: 0 }, "move");
   };
 
   private onPointerUp = (e: PointerEvent) => {
+    const g = this.grab;
+    if (g) {
+      this.grab = null;
+      this.orbit.enabled = true;
+      this.renderer.domElement.style.cursor = "";
+      if (g.moved) {
+        this.pointerDown = null;
+        this.cb.onGrab?.(g.id, { x: 0, y: 0, z: 0 }, "end");
+        return;
+      }
+    }
     if (!this.pointerDown || this.dragging) return;
     const moved = Math.hypot(e.clientX - this.pointerDown.x, e.clientY - this.pointerDown.y);
     this.pointerDown = null;
     if (moved > 4 || e.button !== 0) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
-    const hits = ray.intersectObjects([this.actorsGroup, this.objectsGroup, this.lightsGroup], true);
-    for (const h of hits) {
-      let o: THREE.Object3D | null = h.object;
-      while (o && !o.userData.pickId) o = o.parent;
-      if (o && o.visible) {
-        this.cb.onPick?.(o.userData.pickId, o.userData.pickKind, e.shiftKey || e.ctrlKey || e.metaKey);
-        return;
-      }
-    }
-    this.cb.onPick?.(null, null, false);
+    const hit = this.hitAt(e.clientX, e.clientY);
+    if (hit) this.cb.onPick?.(hit.target.userData.pickId, hit.target.userData.pickKind, e.shiftKey || e.ctrlKey || e.metaKey);
+    else this.cb.onPick?.(null, null, false);
   };
 
   /** ponto do piso (mm) sob a posição de tela */
   floorPoint(clientX: number, clientY: number): Vec2 | null {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
+    const ray = this.rayAt(clientX, clientY);
     const hit = new THREE.Vector3();
     if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null;
     return { x: hit.x / MM, y: hit.z / MM };
@@ -1196,6 +1263,8 @@ export class StageEngine {
     clearTimeout(this.meshTimer);
     this.renderer.domElement.removeEventListener("pointerdown", this.onPointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.onPointerUp);
+    this.renderer.domElement.removeEventListener("pointermove", this.onPointerMove);
+    this.renderer.domElement.removeEventListener("pointercancel", this.onPointerUp);
     this.gizmo?.detach();
     this.gizmo?.dispose();
     this.orbit.dispose();
@@ -1254,11 +1323,12 @@ function buildDeck(k: Deck, topMat: THREE.Material): THREE.Group {
     ]),
     topMat,
   );
-  const wood = mat("#c8a675", "wood", "wood");
-  g.add(top, new THREE.Mesh(quad([B[1], B[0], B[3], B[2]]), wood));
+  const edge = surface("ply-edge");
+  g.add(top, new THREE.Mesh(quad([B[1], B[0], B[3], B[2]]), surface("board")));
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    g.add(new THREE.Mesh(quad([T[j], T[i], B[i], B[j]]), wood));
+    const run = T[i].distanceTo(T[j]) / 0.12;
+    g.add(new THREE.Mesh(quad([T[j], T[i], B[i], B[j]], [[run, 1], [0, 1], [0, 0], [run, 0]]), edge));
   }
   g.traverse((o) => {
     o.castShadow = o.receiveShadow = true;
@@ -1273,7 +1343,8 @@ function buildDeck(k: Deck, topMat: THREE.Material): THREE.Group {
     const sx = T[1].distanceTo(T[0]) / k.w;
     const sz = T[3].distanceTo(T[0]) / k.d;
     for (const b of k.bumps) {
-      const m = mesh(unitBox(), mat(b.color), b.w * MM, b.h * MM, b.d * MM, b.x * sx, 0, b.y * sz);
+      const m = buildArenaProp("bump", b);
+      m.position.set(b.x * sx, 0, b.y * sz);
       m.rotation.y = (-b.rot * Math.PI) / 180;
       plane.add(m);
     }

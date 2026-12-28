@@ -224,6 +224,13 @@ export const NAVIGATION = {
           update: false,
         },
         {
+          nome: "QuickDoc",
+          path: "docs/quickdoc",
+          icon: ClipboardList,
+          description: "Relatório de Evolução, pôster e fichas da OBR em PDF.",
+          new: true,
+        },
+        {
           nome: "Confia, mas confira!",
           path: "cheklist",
           icon: ListCheck,

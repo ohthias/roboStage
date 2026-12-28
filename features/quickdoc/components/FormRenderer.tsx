@@ -12,6 +12,7 @@ import type {
   ChecklistField,
   ChecklistItemValue,
   DocField,
+  DocImage,
   DocTemplate,
   DocValues,
   FieldValue,
@@ -20,6 +21,7 @@ import type {
 } from "@/features/quickdoc/types";
 import { emptyRow, isFieldEmpty, newId } from "@/features/quickdoc/lib/values";
 import { ToolCheckbox } from "@/components/kit";
+import { ImagesInput } from "./ImagesInput";
 
 type OnChange = (fieldId: string, value: FieldValue) => void;
 
@@ -124,7 +126,7 @@ function TableInput({ field, value, onChange, labelId }: { field: TableField; va
         {value.map((row, ri) => (
           <li
             key={row.id}
-            className="grid grid-cols-2 items-end gap-1.5 rounded-md border border-base-300 bg-base-100 p-2 @lg:items-center @lg:border-0 @lg:bg-transparent @lg:p-0 @lg:px-1 @lg:[grid-template-columns:var(--qd-cols)]"
+            className="grid grid-cols-2 items-start gap-1.5 rounded-md border border-base-300 bg-base-100 p-2 @lg:items-start @lg:border-0 @lg:bg-transparent @lg:p-0 @lg:px-1 @lg:[grid-template-columns:var(--qd-cols)]"
             style={style}
             aria-label={`Linha ${ri + 1}`}
           >
@@ -134,7 +136,7 @@ function TableInput({ field, value, onChange, labelId }: { field: TableField; va
               const v = row.cells[c.id];
               return (
                 <div key={c.id} className={cn("min-w-0", c.type !== "check" && (c.weight ?? 1) >= 2 && "col-span-2 @lg:col-span-1", c.type === "check" && "flex flex-col @lg:items-center")}>
-                  <label htmlFor={id} className="mb-0.5 block truncate text-[11px] font-semibold text-base-content/55 @lg:sr-only">
+                  <label htmlFor={id} className="relative mb-0.5 block truncate text-[11px] font-semibold text-base-content/55 @lg:sr-only">
                     {label}
                     <span className="sr-only"> — linha {ri + 1}</span>
                   </label>
@@ -143,6 +145,16 @@ function TableInput({ field, value, onChange, labelId }: { field: TableField; va
                       <ToolCheckbox id={id} checked={v === true} onChange={(e) => setCell(row.id, c.id, e.target.checked)} />
                     </span>
                   ) : (
+                    c.multiline ? (
+                    <textarea
+                      id={id}
+                      rows={1}
+                      value={typeof v === "string" ? v : ""}
+                      maxLength={1000}
+                      onChange={(e) => setCell(row.id, c.id, e.target.value)}
+                      className={cn(kit.field, "block h-auto min-h-8 w-full resize-y py-1.5 leading-snug [field-sizing:content]")}
+                    />
+                    ) : (
                     <ToolInput
                       id={id}
                       type={c.type === "number" ? "number" : c.type === "date" ? "date" : "text"}
@@ -155,6 +167,7 @@ function TableInput({ field, value, onChange, labelId }: { field: TableField; va
                       data-row={ri}
                       data-col={ci}
                     />
+                    )
                   )}
                 </div>
               );
@@ -232,8 +245,15 @@ const FieldInput = memo(function FieldInput({ field, value, onChange, sectionTit
             maxLength={8000}
             aria-describedby={describedBy}
             onChange={(e) => set(e.target.value)}
-            className={cn(kit.field, "block w-full resize-y py-1.5 leading-relaxed")}
+            spellCheck={!field.code}
+            className={cn(kit.field, "block h-auto w-full resize-y py-1.5 leading-relaxed", field.code && "overflow-x-auto whitespace-pre font-mono text-[12px]")}
           />
+        </FieldShell>
+      );
+    case "images":
+      return (
+        <FieldShell field={field} inputId={inputId} as="fieldset">
+          <ImagesInput field={field} value={Array.isArray(value) ? (value as DocImage[]) : []} onChange={set} inputId={inputId} />
         </FieldShell>
       );
     case "checklist":
@@ -249,6 +269,7 @@ const FieldInput = memo(function FieldInput({ field, value, onChange, sectionTit
             {field.label}
             {field.optional && <span className="font-normal text-base-content/45">(opcional)</span>}
           </p>
+          {field.help && <p className="-mt-0.5 mb-1.5 text-[11px] text-base-content/60">{field.help}</p>}
           <TableInput field={field} value={Array.isArray(value) ? (value as TableRowValue[]) : []} onChange={set} labelId={`${inputId}-label`} />
         </div>
       );
@@ -274,6 +295,12 @@ export function FormRenderer({ template, values, onChange, header }: { template:
               </ToolBadge>
             }
           >
+            {section.hint && (
+              <p className="-mt-0.5 mb-3 max-w-prose text-[12px] leading-relaxed text-base-content/70">
+                {section.points ? <strong className="font-semibold text-base-content">Vale {section.points} pontos. </strong> : null}
+                {section.hint}
+              </p>
+            )}
             {section.description && <p className="-mt-0.5 mb-2 text-[12px] text-base-content/55">{section.description}</p>}
             <div className="@container">
               <div className="grid grid-cols-6 gap-x-3 gap-y-3.5">

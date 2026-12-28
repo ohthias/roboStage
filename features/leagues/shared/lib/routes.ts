@@ -107,8 +107,8 @@ export const COMPETITION_ROUTES = {
   "": { leagues: ALL },
   docs: { leagues: ALL },
   "docs/missions-guide": { leagues: FLL },
-  // Igual nas três; a URL canônica é a da FLL.
-  "docs/quickdoc": { leagues: ALL, sitemapLeagues: FLL },
+  // A OBR tem modelos próprios; a da FTC repete a da FLL, que é a URL canônica.
+  "docs/quickdoc": { leagues: ALL, sitemapLeagues: ["fll", "obr"] },
   cheklist: { leagues: ALL },
   recall: { leagues: ALL },
   timers: { leagues: ALL },

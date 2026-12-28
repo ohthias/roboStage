@@ -177,7 +177,7 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
               onChange={(e) => setRescue({ ...r, doorWidth: Number(e.target.value) })}
               className="w-full"
             />
-            <p className="text-[11px] text-base-content/55">O manual prevê de 25 a 30 cm.</p>
+            <p className="text-xs text-base-content/55">O manual prevê de 25 a 30 cm.</p>
           </ToolSection>
 
           {zoneSelect("green", "Área de resgate verde (vivas)")}
@@ -195,7 +195,7 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
               Reposicionar
             </ToolButton>
           </div>
-          <p className="mt-1 text-[11px] leading-4 text-base-content/55">
+          <p className="mt-1 text-xs leading-relaxed text-base-content/55">
             Arraste as vítimas no mapa. As áreas ficam nos cantos sem entrada/saída; no Nível 2 a borda é uma barreira de 6 cm.
           </p>
         </div>
@@ -211,25 +211,25 @@ export default function RescueEditor({ project, commit, live, checkpoint, svgRef
             aria-label="Sala de resgate"
           >
             <SvgDefs />
-            <rect x={-PAD_X} y={-PAD} width={W + PAD_X * 2} height={H + PAD * 2} fill="#e8edf3" />
+            <rect x={-PAD_X} y={-PAD} width={W + PAD_X * 2} height={H + PAD * 2} fill="#d5d1c7" />
 
             <RescueArt rescue={r} level={project.level} labels victimHandlers={{ onDown: onVictimDown, onMove: onVictimMove, onUp: onVictimUp }} />
           </svg>
 
           <div className="mt-2 flex flex-wrap items-center justify-center gap-4 border-t border-base-300 pt-3 text-[12px] text-base-content/70">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 rounded-full border border-slate-500 bg-slate-300" /> Vítima viva (prata) ×2
+              <span className="inline-block h-3 w-3 rounded-full border border-[#6d7175] bg-[#c6cacd]" /> Vítima viva (prata) ×2
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 rounded-full bg-slate-900" /> Vítima morta (preta) ×1
+              <span className="inline-block h-3 w-3 rounded-full bg-[#1c1c1b]" /> Vítima morta (preta) ×1
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1.5 w-5 border border-slate-500 bg-slate-300" /> Fita prata (entrada)
+              <span className="inline-block h-1.5 w-5 border border-[#6d7175] bg-[#c6cacd]" /> Fita prata (entrada)
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-1.5 w-5 bg-slate-900" /> Fita preta (saída)
+              <span className="inline-block h-1.5 w-5 bg-[#1c1c1b]" /> Fita preta (saída)
             </span>
-            <span className="font-mono text-[11px] text-base-content/50">Sala: {W} × {H} cm</span>
+            <span>{`Sala de ${W} × ${H} cm`}</span>
           </div>
         </div>
       </div>

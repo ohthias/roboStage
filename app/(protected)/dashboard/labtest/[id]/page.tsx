@@ -90,6 +90,7 @@ import {
 } from "@/features/labtest/lib/fll";
 import { deleteTest } from "@/features/labtest/actions/create";
 import { PinToggle } from "@/features/stagebook/components/pin-toggle";
+import { ChartInThinkLab } from "@/features/thinklab/components/ChartInThinkLab";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 import {
   IconButton,
@@ -1299,6 +1300,7 @@ export default function LabTestView() {
               <Settings2 />
               Editar
             </Link>
+            <ChartInThinkLab testId={test.id} disabled={!entries.length} />
             <PinToggle kind="labtest" resourceId={test.id} />
             <IconButton
               label="Excluir teste"

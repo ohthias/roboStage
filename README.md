@@ -42,7 +42,7 @@ Equipes de robótica costumam espalhar o trabalho da temporada entre planilhas, 
 | 🏁 **Treinos e Escala** | Sessões com presença, resumo automático e escala de quem pilota, faz estratégia e apresenta |
 | ⚙️ **QuickBrick Studio** | Caderno do robô, visualização 3D (BrickLink Studio), estratégias de mesa, mapas de calor, SWOT |
 | 📋 **Kanban** e 📅 **Calendário** | Tarefas, prazos, treinos e competições com etiquetas e marcos compartilhados |
-| 💡 **ThinkLab**| Projeto de Inovação: brainstorming, Ishikawa, 5W2H, personas |
+| 💡 **ThinkLab**| Fluxogramas, gráficos (inclusive do LabTest), mapas e desenhos de robótica, dentro das páginas do Engrena |
 | 🏗️ **ArenaBuilder** | Montagem de arenas da OBR com mais de 30 tipos de ladrilho |
 | 🦈 **Sharks Simulator** | Simulação de trajetórias com waypoints e missões no tapete |
 | 🎥 **ShowLive** | Gestão de torneios: rodadas, rankings e exibição de resultados |

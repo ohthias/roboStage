@@ -43,7 +43,7 @@ export function CompetitorDashboard({ data }: { data: DashboardData }) {
     { title: "LabTest", description: "Rode um teste e veja onde o robô perde ponto.", href: "/dashboard/labtest", icon: FlaskConical, tone: "primary" },
     { title: "QuickBrick", description: "Caderno de engenharia e estratégia de mesa.", href: "/dashboard/quickbrick", icon: Cuboid, tone: "secondary" },
     { title: "Pontuador", description: "Conte os pontos de um round na hora.", href: `/${league?.code ?? "fll"}/score`, icon: Gauge, tone: "accent" },
-    { title: "ThinkLab", description: "Mapa de empatia e ideias do projeto.", href: "/dashboard/thinklab", icon: Lightbulb, tone: "info", tag: "Beta" },
+    { title: "ThinkLab", description: "Fluxogramas, gráficos e desenhos do projeto.", href: "/dashboard/thinklab", icon: Lightbulb, tone: "info", tag: "Beta" },
   ];
 
   return (

@@ -12,7 +12,7 @@ const BY_HREF: Record<string, string> = {
   "/dashboard/engrena/projetos":
     "junta páginas, quadros, testes, eventos e metas de uma mesma iniciativa, sem copiar nada.",
   "/dashboard/documents": "páginas e pastas da equipe, com blocos que trazem testes, metas e projetos para o texto.",
-  "/dashboard/thinklab": "quadro visual para organizar ideias, ligar conceitos e desenvolver soluções.",
+  "/dashboard/thinklab": "fluxogramas, gráficos e desenhos que entram nas páginas, nos projetos e nos slides.",
   "/dashboard/engrena/acervo":
     "imagens, vídeos, PDFs, código e modelos 3D de todas as ferramentas em um lugar, mostrando onde cada um é usado.",
   "/dashboard/kanban": "quadros de cards com responsável, prazo, subtarefas e dependências.",

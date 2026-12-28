@@ -73,7 +73,7 @@ function escapeLike(q: string) {
   return `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
 }
 
-const like = (column: AnyColumn, q: string): SQL | undefined => (q ? sql`${column} ilike ${escapeLike(q)}` : undefined);
+const like = (column: AnyColumn | SQL, q: string): SQL | undefined => (q ? sql`${column} ilike ${escapeLike(q)}` : undefined);
 
 /** Busca no texto do Lexical (nós de texto), sem casar com as chaves do JSON. */
 function lexicalTextMatches(column: AnyColumn, q: string): SQL | undefined {
@@ -373,7 +373,8 @@ const SOURCES: Record<ResourceKind, Source> = {
         .where(
           and(
             creatorScopeWhere(scope, { userId: thinklab.userId, teamId: thinklab.teamId }),
-            q ? or(like(thinklab.name, q), like(thinklab.description, q)) : undefined,
+            // `config.text` é o texto do quadro, gravado a cada salvamento.
+            q ? or(like(thinklab.name, q), like(thinklab.description, q), like(sql`${thinklab.config}->>'text'`, q)) : undefined,
           ),
         )
         .orderBy(desc(thinklab.updatedAt))

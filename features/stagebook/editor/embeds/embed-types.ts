@@ -3,7 +3,7 @@ import type {
   TestEntry,
   TestRecord,
 } from "@/features/labtest/types";
-import type { CanvasElement } from "@/features/thinklab/types";
+import type { BoardPreviewData } from "@/features/thinklab/types";
 import type { DiagramKind } from "@/features/quickbrick/notebook/lib/notebook";
 
 /**
@@ -235,7 +235,7 @@ export type ThinkLabEmbedData = {
   name: string;
   description: string | null;
   updatedAt: string;
-  elements: CanvasElement[];
+  board: BoardPreviewData;
 };
 
 export type QuickbrickPhotoEmbedData = {

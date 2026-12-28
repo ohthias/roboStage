@@ -17,6 +17,7 @@ import {
   type HtmlOptions,
   type ImagesResolved,
 } from "@/features/stagebook/editor/export-document";
+import { resolveDrawings } from "@/features/stagebook/editor/export-drawings";
 import { collectImageFiles, resolveImagesForExport } from "@/features/stagebook/editor/images/image-export";
 import { getDocumentsForExport } from "../actions/export";
 import { getSyncedBlocksForExport } from "../actions/blocks";
@@ -143,6 +144,7 @@ export function ExportPagesDialogHost() {
         const rootStyle = getComputedStyle(document.documentElement);
         return {
           synced,
+          drawings: await resolveDrawings(ordered.map((p) => p.doc.content)),
           renderMath: katex
             ? (latex, displayMode) => katex.renderToString(latex, { displayMode, throwOnError: false, output: "htmlAndMathml", strict: "ignore" })
             : undefined,

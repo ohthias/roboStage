@@ -58,6 +58,7 @@ import { MARKDOWN_SHORTCUTS } from "@/features/stagebook/editor/markdown-transfo
 import { openExportPages } from "./export-pages-dialog";
 import { BoraButton } from "@/features/stagebook/editor/bora/bora-button";
 import { openBora } from "@/features/stagebook/editor/bora/bora";
+import { resolveDrawings } from "@/features/stagebook/editor/export-drawings";
 import { collectImageAssetIds, documentToHtml, documentToMarkdown, exportFileName } from "@/features/stagebook/editor/export-document";
 import { resolveImagesForExport } from "@/features/stagebook/editor/images/image-export";
 import { RichBlocksPlugin } from "@/features/stagebook/editor/plugins/rich-blocks-plugin";
@@ -399,6 +400,7 @@ export function NotebookEditor({
         fontFamily: docFontFamily(pageFont),
         synced: source.synced,
         images: source.images,
+        drawings: await resolveDrawings([source.state]),
       });
       saveAs(new Blob([html], { type: "text/html;charset=utf-8" }), exportFileName(source.meta.title, "html"));
     } catch (error) {

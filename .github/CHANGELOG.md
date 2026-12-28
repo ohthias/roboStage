@@ -34,6 +34,17 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Contraste:** no tema escuro, o vermelho e o azul dos botões ficaram um pouco mais escuros (4,6:1 com o texto; eram 3,8:1).
 * **Testes:** `security` e `exams` reescritos, e `isolamento` chama todas as Server Actions sem login e com a conta de outra pessoa.
 
+### ThinkLab refeito
+
+* **Escrever vira diagrama:** um passo por linha vira fluxograma, mapa de ideias ou linha do tempo, desenhado enquanto se digita. O texto pode ser reaberto depois.
+* **Gráficos de verdade:** colunas, barras, empilhado, linha, área, rosca e radar, com números digitados, colados de uma planilha ou lidos de um teste do LabTest.
+* **Desenhos próprios:** 31 peças de robótica com duas cores e opções (rodas, garra, dentes, tempo), ícones e cartões de missão.
+* **Uma folha e uma barra:** as opções só aparecem para o que está selecionado. Setas ficam presas às formas, e o "+" cria o próximo passo já ligado. Tema claro e escuro, celular e teclado.
+* **No Engrena:** tarefas, testes, metas e páginas entram no quadro com o estado atual; o quadro vira página, tarefa, imagem do Acervo ou parte de um projeto. A busca encontra pelo texto do desenho, a Bancada mostra miniaturas e as páginas exportadas em HTML e PDF levam o desenho.
+* **Exportar:** PNG, SVG e PDF com as fontes embutidas, ou copiar a imagem.
+* Quadros antigos abrem convertidos e o original fica guardado no banco (`config.legacy`).
+* Corrigido: todos os quadros dividiam o mesmo rascunho no navegador; uma falha ao abrir podia gravar o modelo padrão por cima; duas pessoas da equipe apagavam o trabalho uma da outra sem aviso.
+
 ### Carro autônomo, RoboSports e um só visual nos pontuadores
 
 * `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).

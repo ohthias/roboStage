@@ -309,6 +309,28 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
   `usePauseOffscreen()`) e com a aba escondida;
 - não importe `package.json` em componentes que possam ir para o navegador (o arquivo inteiro vai junto): a versão está em `process.env.NEXT_PUBLIC_APP_VERSION`.
 
+## ThinkLab
+
+`features/thinklab/`. O quadro é um JSON (`types.ts`, `Board` versão 2) em `thinklab.config`.
+
+| Onde | O quê |
+|---|---|
+| `lib/render.ts` | o único desenhista: item → SVG em texto, sem navegador. Editor, miniaturas, páginas do Engrena e arquivos exportados saem daqui |
+| `lib/board.ts` | porta de entrada: `readBoard` limpa o que vem do banco e do navegador e converte o formato antigo (`legacy.ts`) |
+| `lib/geometry.ts`, `layout.ts`, `edit.ts` | formas e caminho das setas; "arrumar" em camadas; operações do editor |
+| `lib/outline.ts` | texto → fluxo, mapa ou linha do tempo |
+| `lib/chart-core.ts`, `chart-svg.ts`, `test-numbers.ts`, `test-chart.ts` | gráficos e a ponte com o LabTest (o placar vem de `scoreEntries`) |
+| `lib/art.ts`, `icons.ts`, `templates.ts` | peças, ícones e modelos |
+| `hooks/useBoard.ts` | histórico e salvamento automático, com aviso quando outra pessoa salvou antes |
+| `components/Stage.tsx`, `Editor.tsx` | a folha (mouse, dedo, caneta) e a moldura |
+| `actions/integrations.ts` | LabTest → quadro; quadro → página, tarefa e Trama |
+
+- Cor é papel (`red`, `ink`…), não hex: `lib/tones.ts` resolve no claro e no escuro. Cor de equipe é o único hex aceito.
+- Todo texto passa por `esc` e todo item por `cleanItem`. Tipo de item novo precisa dos dois e de um `case` em `render.ts`.
+- Ids de peça, ícone e modelo, e os nomes dos campos, vão nos quadros salvos: não renomear.
+- Peça nova: um item em `ART`, com contorno de 2,5 (`stroke-width="2.5"`), porque é dele que sai a borda de adesivo do tema escuro.
+- `updatedAt` é a versão do desenho. Mudar nome, tags ou meta não pode mexer nele.
+
 ## Ensino
 
 `features/ensino/`. Páginas do autor em `/dashboard/ensino/*`, do aluno em `/prova`, `/prova/r/[id]` e `/dashboard/minhas-provas`; aula publicada em `/aula/[slug]`.

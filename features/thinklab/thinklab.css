@@ -1,0 +1,8 @@
+/* Letra do traço "à mão". Servida pelo site: a CSP não deixa carregar do Google Fonts. */
+@font-face {
+  font-family: "Patrick Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/thinklab/patrick-hand-400.woff2") format("woff2");
+}

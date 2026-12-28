@@ -31,6 +31,8 @@ import { getPinsForScope } from "@/features/stagebook/lib/pins-core";
 import { getTeamActivity } from "@/features/stagebook/lib/team-queries";
 import type { TeamActivityItem } from "@/features/stagebook/types/training";
 import type { PinDTO } from "@/features/stagebook/types/pins";
+import { previewBoard } from "@/features/thinklab/lib/board";
+import type { BoardPreviewData } from "@/features/thinklab/types";
 import { resourceHref } from "../../shared/resources";
 import { listRecent, type RecentItem } from "../../shared/lib/recent.server";
 import { listProjects, type ProjectSummary } from "../../projects/lib/projects.server";
@@ -88,7 +90,7 @@ export type BancadaData = {
   goals?: GoalProgress[];
   cycles?: Array<{ id: string; name: string; endsOn: string; done: number; total: number }>;
   documents?: SimpleItem[];
-  thinklab?: SimpleItem[];
+  thinklab?: Array<SimpleItem & { board: BoardPreviewData }>;
   tests?: SimpleItem[];
   pins?: PinDTO[];
   activity?: { teamId: string; items: TeamActivityItem[] } | null;
@@ -337,7 +339,7 @@ export async function getBancadaData(scope: StagebookScope): Promise<BancadaData
       : none,
     show("thinklab")
       ? db
-          .select({ id: thinklab.id, title: thinklab.name, updatedAt: thinklab.updatedAt })
+          .select({ id: thinklab.id, title: thinklab.name, updatedAt: thinklab.updatedAt, config: thinklab.config })
           .from(thinklab)
           .where(creatorScopeWhere(scope, { userId: thinklab.userId, teamId: thinklab.teamId }))
           .orderBy(desc(thinklab.updatedAt))
@@ -486,7 +488,7 @@ export async function getBancadaData(scope: StagebookScope): Promise<BancadaData
     goals: goals?.map((g) => goalProgress(g, nowMs)),
     cycles: cycles.map((c) => ({ id: c.id, name: c.name, endsOn: c.endsOn, done: c.cards.done, total: c.cards.total })),
     documents: docs?.map((d) => ({ id: d.id, title: d.title || "Sem título", icon: d.icon, href: resourceHref("document", d.id), updatedAt: d.updatedAt.toISOString() })),
-    thinklab: labs?.map((l) => ({ id: l.id, title: l.title, icon: null, href: resourceHref("thinklab", l.id), updatedAt: l.updatedAt.toISOString() })),
+    thinklab: labs?.map((l) => ({ id: l.id, title: l.title, icon: null, href: resourceHref("thinklab", l.id), updatedAt: l.updatedAt.toISOString(), board: previewBoard(l.config) })),
     tests: testRows?.map((t) => ({
       id: t.id,
       title: t.title,

@@ -14,7 +14,7 @@ export const BANCADA_WIDGETS = [
   { id: "goals", label: "Metas em andamento", description: "Ciclo atual, marcos abertos e o progresso dos critérios.", zone: "side" },
   { id: "indicators", label: "Medidores da semana", description: "Execuções de testes, tarefas concluídas, páginas editadas e conexões criadas nos últimos 7 dias.", zone: "side" },
   { id: "documents", label: "Documentos recentes", description: "Páginas editadas por último.", zone: "main" },
-  { id: "thinklab", label: "Quadros ThinkLab recentes", description: "Ideação e construção visual.", zone: "side" },
+  { id: "thinklab", label: "Quadros ThinkLab recentes", description: "Diagramas, gráficos e desenhos, em miniatura.", zone: "side" },
   { id: "tests", label: "Testes recentes do LabTest", description: "Testes e a última execução de cada um.", zone: "main" },
   { id: "pins", label: "Fixados", description: "O que você fixou na barra lateral.", zone: "side" },
   { id: "activity", label: "Atividades da equipe", description: "O que aconteceu na equipe (só no espaço de equipe).", zone: "main" },

@@ -1,0 +1,722 @@
+"use client";
+
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { cn } from "@robostage/stageui/lib";
+import type { Board, Box, Item, LineEnd, LineItem, Look, Point, ShapeKind, Side } from "../types";
+import type { BoardApi } from "../hooks/useBoard";
+import { growToText, newId, sizeText } from "../lib/board";
+import { boardBounds, hits, itemBounds, lineGeometry, port, shapePath, textBox, unionBox } from "../lib/geometry";
+import { finder, moveItems, snap, withGroups, type Guide } from "../lib/edit";
+import { line } from "../lib/outline";
+import { itemSvg, shapeLines } from "../lib/render";
+import { LINE_HEIGHT } from "../lib/text";
+import { PAPER, toneColors, type Theme } from "../lib/tones";
+
+export type Tool = "select" | "hand" | "line" | "text" | "draw" | `shape:${ShapeKind}`;
+export type View = { x: number; y: number; zoom: number };
+
+export const MIN_ZOOM = 0.1;
+export const MAX_ZOOM = 4;
+const SIDES: Side[] = ["top", "right", "bottom", "left"];
+const LINKABLE = new Set<Item["type"]>(["shape", "text", "art", "icon", "emoji", "image", "resource", "chart"]);
+const RATIO = new Set<Item["type"]>(["art", "icon", "emoji", "image", "draw"]);
+
+type Corner = "nw" | "ne" | "sw" | "se";
+type Gesture =
+  | { kind: "pan"; from: Point; view: View }
+  | { kind: "pinch"; dist: number; mid: Point; view: View }
+  | { kind: "marquee"; from: Point; add: string[] }
+  | { kind: "move"; from: Point; ids: Set<string>; base: Item[]; box: Box; others: Box[]; moved: boolean; clicked: string }
+  | { kind: "resize"; corner: Corner; item: Item }
+  | { kind: "end"; id: string; which: "a" | "b" }
+  | { kind: "bend"; id: string; axis: "x" | "y"; sides?: [Side, Side] }
+  | { kind: "link"; a: LineEnd; from: Point; moved: boolean; side?: Side }
+  | { kind: "shape"; shape: ShapeKind; from: Point }
+  | { kind: "draw"; points: Point[] };
+
+type StageProps = {
+  api: BoardApi;
+  theme: Theme;
+  tool: Tool;
+  onTool: (t: Tool) => void;
+  selection: string[];
+  onSelect: (ids: string[]) => void;
+  view: View;
+  onView: (v: View | ((v: View) => View)) => void;
+  onSize: (size: { w: number; h: number }) => void;
+  editing: string | null;
+  /** `null` termina a edição; quem chama fecha o passo do desfazer. */
+  onEdit: (id: string | null) => void;
+  /** Duplo clique em algo com painel próprio (gráfico, recurso). */
+  onOpen: (item: Item) => void;
+  onNext: (id: string, side: Side) => void;
+  onDropData: (data: DataTransfer, at: Point) => void;
+  /** Arrastando ou desenhando: a barra da seleção sai da frente. */
+  onBusy: (busy: boolean) => void;
+};
+
+/**
+ * A folha do ThinkLab. Cada item é o SVG que `lib/render` devolve; por cima
+ * ficam só as alças. Mouse, dedo e caneta passam pelo mesmo caminho.
+ */
+export function Stage({ api, theme, tool, onTool, selection, onSelect, view, onView, onSize, editing, onEdit, onOpen, onNext, onDropData, onBusy }: StageProps) {
+  const { board } = api;
+  const svg = useRef<SVGSVGElement>(null);
+  const gesture = useRef<Gesture | null>(null);
+  const pointers = useRef(new Map<number, Point>());
+  const [marquee, setMarquee] = useState<Box | null>(null);
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [ghost, setGhost] = useState<Item | null>(null);
+  const [target, setTarget] = useState<{ id: string; side?: Side } | null>(null);
+  const [space, setSpace] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const paper = PAPER[theme];
+  const find = useMemo(() => finder(board.items), [board.items]);
+  const selected = useMemo(() => new Set(selection), [selection]);
+
+  useLayoutEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => onSize({ w: el.clientWidth, h: el.clientHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onSize]);
+
+  const local = (e: { clientX: number; clientY: number }): Point => {
+    const r = svg.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const toBoard = (p: Point): Point => ({ x: (p.x - view.x) / view.zoom, y: (p.y - view.y) / view.zoom });
+
+  // A roda precisa de um ouvinte não passivo: com Ctrl, o navegador daria zoom na página.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const at = { x: e.clientX - r.left, y: e.clientY - r.top };
+      const unit = e.deltaMode === 1 ? 16 : 1;
+      if (e.ctrlKey || e.metaKey) onView((v) => zoomAt(v, at, v.zoom * Math.exp(-e.deltaY * unit * (Math.abs(e.deltaY) < 40 ? 0.01 : 0.002))));
+      else onView((v) => ({ ...v, x: v.x - (e.shiftKey ? e.deltaY : e.deltaX) * unit, y: v.y - (e.shiftKey ? 0 : e.deltaY) * unit }));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [onView]);
+
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName));
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || typing(e.target)) return;
+      e.preventDefault();
+      setSpace(true);
+    };
+    const up = (e: KeyboardEvent) => e.code === "Space" && setSpace(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+
+  const itemAt = (p: Point, touch: boolean, skip?: string) => {
+    const tolerance = (touch ? 14 : 7) / view.zoom;
+    for (let i = board.items.length - 1; i >= 0; i--) {
+      const item = board.items[i];
+      if (item.id !== skip && hits(item, p, tolerance, find)) return item;
+    }
+    return null;
+  };
+  const linkTarget = (p: Point, skip?: string) => {
+    for (let i = board.items.length - 1; i >= 0; i--) {
+      const item = board.items[i];
+      if (item.id === skip || !LINKABLE.has(item.type) || !hits(item, p, 14 / view.zoom, find)) continue;
+      // Perto do meio de um lado, prende naquele lado; no resto, o ThinkLab escolhe.
+      const near = SIDES.find((s) => {
+        const q = port(item, s);
+        return Math.hypot(q.x - p.x, q.y - p.y) < 16 / view.zoom;
+      });
+      return { id: item.id, side: near };
+    }
+    return null;
+  };
+
+  const start = (e: ReactPointerEvent, g: Gesture) => {
+    e.stopPropagation();
+    svg.current?.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, local(e));
+    gesture.current = g;
+    setDragging(true);
+    onBusy(true);
+  };
+
+  const finish = () => {
+    gesture.current = null;
+    setMarquee(null);
+    setGuides([]);
+    setGhost(null);
+    setTarget(null);
+    setDragging(false);
+    onBusy(false);
+  };
+
+  const down = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (editing) onEdit(null);
+    const at = local(e);
+    const p = toBoard(at);
+    const touch = e.pointerType === "touch";
+    // Clicar na folha tira o foco do que estava sendo digitado nos painéis.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    svg.current?.focus({ preventScroll: true });
+
+    if (touch && pointers.current.size === 1) {
+      // Segundo dedo: larga o que estava fazendo e vira pinça.
+      api.cancel();
+      pointers.current.set(e.pointerId, at);
+      const [a, b] = [...pointers.current.values()];
+      finish();
+      start(e, { kind: "pinch", dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, view });
+      return;
+    }
+    if (pointers.current.size > 1) return;
+    if (tool === "hand" || space || e.button === 1) return start(e, { kind: "pan", from: at, view });
+    if (e.button !== 0) return;
+
+    if (tool.startsWith("shape:")) {
+      return start(e, { kind: "shape", shape: tool.slice(6) as ShapeKind, from: p });
+    }
+    if (tool === "draw") return start(e, { kind: "draw", points: [p] });
+    if (tool === "line") {
+      const hit = linkTarget(p);
+      return start(e, { kind: "link", a: hit ? { ...p, item: hit.id, side: hit.side } : p, from: p, moved: false });
+    }
+    if (tool === "text") {
+      e.preventDefault();
+      const text = sizeText({ id: newId(), type: "text", x: p.x, y: p.y - 14, w: 0, h: 0, text: "", tone: "ink", size: 20, align: "left" }, board.look);
+      onTool("select");
+      api.begin();
+      api.live((b) => ({ ...b, items: [...b.items, text] }));
+      onSelect([text.id]);
+      onEdit(text.id);
+      return;
+    }
+
+    const hit = itemAt(p, touch);
+    if (!hit) {
+      if (!e.shiftKey) onSelect([]);
+      // No celular, arrastar o vazio move a folha; no computador, seleciona.
+      return start(e, touch ? { kind: "pan", from: at, view } : { kind: "marquee", from: p, add: e.shiftKey ? selection : [] });
+    }
+    const family = withGroups(board.items, [hit.id]);
+    if (e.shiftKey) {
+      onSelect(selected.has(hit.id) ? selection.filter((id) => !family.includes(id)) : [...new Set([...selection, ...family])]);
+      return;
+    }
+    const ids = selected.has(hit.id) ? selection : family;
+    if (!selected.has(hit.id)) onSelect(ids);
+    const set = new Set(ids);
+    const moving = board.items.filter((i) => set.has(i.id));
+    const screen: Box = { x: -view.x / view.zoom, y: -view.y / view.zoom, w: svg.current!.clientWidth / view.zoom, h: svg.current!.clientHeight / view.zoom };
+    api.begin();
+    start(e, {
+      kind: "move",
+      from: p,
+      ids: set,
+      base: board.items,
+      box: unionBox(moving.map((i) => itemBounds(i, find)))!,
+      others: board.items.filter((i) => !set.has(i.id) && i.type !== "line" && i.x < screen.x + screen.w && i.x + i.w > screen.x && i.y < screen.y + screen.h && i.y + i.h > screen.y).slice(-200),
+      moved: false,
+      clicked: hit.id,
+    });
+  };
+
+  const move = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const g = gesture.current;
+    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, local(e));
+    if (!g) {
+      if (tool === "line") setTarget(linkTarget(toBoard(local(e))));
+      return;
+    }
+    const at = local(e);
+    const p = toBoard(at);
+    switch (g.kind) {
+      case "pan":
+        onView({ ...g.view, x: g.view.x + at.x - g.from.x, y: g.view.y + at.y - g.from.y });
+        return;
+      case "pinch": {
+        const [a, b] = [...pointers.current.values()];
+        if (!a || !b) return;
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const next = zoomAt(g.view, g.mid, g.view.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist));
+        onView({ ...next, x: next.x + mid.x - g.mid.x, y: next.y + mid.y - g.mid.y });
+        return;
+      }
+      case "marquee": {
+        const box = boxOf(g.from, p);
+        setMarquee(box);
+        const inside = board.items.filter((i) => {
+          const b = itemBounds(i, find);
+          return b.x >= box.x && b.y >= box.y && b.x + b.w <= box.x + box.w && b.y + b.h <= box.y + box.h;
+        });
+        onSelect([...new Set([...g.add, ...withGroups(board.items, inside.map((i) => i.id))])]);
+        return;
+      }
+      case "move": {
+        let dx = p.x - g.from.x;
+        let dy = p.y - g.from.y;
+        if (!g.moved && Math.hypot(dx, dy) * view.zoom < 4) return;
+        g.moved = true;
+        if (e.shiftKey) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0);
+        if (e.altKey) setGuides([]);
+        else {
+          const s = snap({ ...g.box, x: g.box.x + dx, y: g.box.y + dy }, g.others, 6 / view.zoom);
+          if (!(e.shiftKey && dx === 0)) dx += s.dx;
+          if (!(e.shiftKey && dy === 0)) dy += s.dy;
+          setGuides(s.guides);
+        }
+        api.live((b) => ({ ...b, items: moveItems(g.base, g.ids, Math.round(dx), Math.round(dy)) }));
+        return;
+      }
+      case "resize": {
+        const next = resize(g.item, g.corner, p, e.shiftKey, board.look);
+        api.live((b) => ({ ...b, items: b.items.map((i) => (i.id === next.id ? next : i)) }));
+        return;
+      }
+      case "end": {
+        const l = find(g.id) as LineItem;
+        const hit = linkTarget(p, l[g.which === "a" ? "b" : "a"].item);
+        setTarget(hit);
+        const end: LineEnd = hit ? { ...p, item: hit.id, ...(hit.side ? { side: hit.side } : {}) } : p;
+        api.live((b) => ({
+          ...b,
+          items: b.items.map((i) => {
+            if (i.id !== g.id || i.type !== "line") return i;
+            const { bend: _, ...rest } = i;
+            return { ...rest, [g.which]: end } as LineItem;
+          }),
+        }));
+        return;
+      }
+      case "bend":
+        api.live((b) => ({
+          ...b,
+          items: b.items.map((i) => (i.id === g.id && i.type === "line" ? { ...i, bend: Math.round(g.axis === "x" ? p.x : p.y), ...(g.sides ? { a: { ...i.a, side: g.sides[0] }, b: { ...i.b, side: g.sides[1] } } : {}) } : i)),
+        }));
+        return;
+      case "link": {
+        if (!g.moved && Math.hypot(p.x - g.from.x, p.y - g.from.y) * view.zoom < 6) return;
+        g.moved = true;
+        const hit = linkTarget(p, g.a.item);
+        setTarget(hit);
+        setGhost(line("", "", { a: g.a, b: hit ? { ...p, item: hit.id, side: hit.side } : p, headB: true }));
+        return;
+      }
+      case "shape": {
+        const b = boxOf(g.from, p);
+        setGhost({ id: "ghost", type: "shape", shape: g.shape, ...b, w: Math.max(8, b.w), h: Math.max(8, b.h), text: "", tone: "ink", fill: "paper", size: 15, align: "center" });
+        return;
+      }
+      case "draw": {
+        // Eventos agrupados: o traço rápido não perde pontos.
+        const list = e.nativeEvent.getCoalescedEvents?.() ?? [];
+        for (const q of list.length ? list : [e.nativeEvent]) {
+          const pt = toBoard(local(q));
+          const last = g.points[g.points.length - 1];
+          if (Math.hypot(pt.x - last.x, pt.y - last.y) * view.zoom > 2.5) g.points.push(pt);
+        }
+        setGhost(stroke(g.points));
+        return;
+      }
+    }
+  };
+
+  const up = (e: ReactPointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(e.pointerId);
+    const g = gesture.current;
+    if (!g) return;
+    if (g.kind === "pinch" && pointers.current.size) {
+      const rest = [...pointers.current.values()][0];
+      gesture.current = { kind: "pan", from: rest, view };
+      return;
+    }
+    const p = toBoard(local(e));
+    finish();
+    const add = (item: Item, edit = false) => {
+      onTool("select");
+      if (edit) api.begin();
+      (edit ? api.live : api.commit)((b) => ({ ...b, items: [...b.items, item] }));
+      onSelect([item.id]);
+      if (edit) onEdit(item.id);
+    };
+    switch (g.kind) {
+      case "move":
+        api.end();
+        // Clique sem arrastar dentro de um grupo já escolhido: fica só com o item.
+        if (!g.moved && g.ids.size > 1 && find(g.clicked)?.group && e.button === 0) onSelect([g.clicked]);
+        return;
+      case "resize":
+      case "end":
+      case "bend":
+        api.end();
+        return;
+      case "shape": {
+        const b = boxOf(g.from, p);
+        const [w, h] = SIZE[g.shape] ?? [160, 56];
+        const box = b.w * view.zoom < 12 && b.h * view.zoom < 12 ? { x: Math.round(g.from.x - w / 2), y: Math.round(g.from.y - h / 2), w, h } : { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(Math.max(24, b.w)), h: Math.round(Math.max(24, b.h)) };
+        add({ id: newId(), type: "shape", shape: g.shape, ...box, text: "", tone: g.shape === "note" || g.shape === "diamond" ? "yellow" : "ink", fill: g.shape === "note" || g.shape === "diamond" ? "soft" : "paper", size: 15, align: "center" }, true);
+        return;
+      }
+      case "draw": {
+        const item = stroke(g.points);
+        // A caneta continua na mão: quase todo desenho tem mais de um traço.
+        if (item) api.commit((b) => ({ ...b, items: [...b.items, { ...item, id: newId() }] }));
+        return;
+      }
+      case "link": {
+        if (!g.moved) {
+          if (g.side && g.a.item) onNext(g.a.item, g.side);
+          return;
+        }
+        const hit = linkTarget(p, g.a.item);
+        if (Math.hypot(p.x - g.from.x, p.y - g.from.y) * view.zoom < 12 && !hit) return;
+        add(line("", "", { a: g.a, b: hit ? { ...p, item: hit.id, ...(hit.side ? { side: hit.side } : {}) } : p, headB: true }));
+        return;
+      }
+    }
+  };
+
+  const doubleClick = (e: React.MouseEvent) => {
+    if (tool !== "select") return;
+    const p = toBoard(local(e));
+    const hit = itemAt(p, false);
+    if (!hit) {
+      const text = sizeText({ id: newId(), type: "text", x: p.x, y: p.y - 14, w: 0, h: 0, text: "", tone: "ink", size: 20, align: "left" }, board.look);
+      api.begin();
+      api.live((b) => ({ ...b, items: [...b.items, text] }));
+      onSelect([text.id]);
+      onEdit(text.id);
+      return;
+    }
+    onSelect([hit.id]);
+    if (hit.type === "shape" || hit.type === "text" || hit.type === "line") {
+      api.begin();
+      onEdit(hit.id);
+    } else onOpen(hit);
+  };
+
+  const handle = 9 / view.zoom;
+  const only = selection.length === 1 ? find(selection[0]) : undefined;
+  const frame = useMemo(() => unionBox(selection.flatMap((id) => (find(id) ? [itemBounds(find(id)!, find)] : []))), [selection, find]);
+  const accent = toneColors("blue", theme).line;
+  const showHandles = tool === "select" && !editing && !dragging;
+  const cursor = tool === "hand" || space ? (dragging ? "grabbing" : "grab") : tool === "select" ? "default" : tool === "text" ? "text" : "crosshair";
+
+  return (
+    <div className="absolute inset-0 overflow-hidden" style={{ backgroundColor: paper.paper }}>
+      <svg
+        ref={svg}
+        tabIndex={0}
+        role="application"
+        aria-roledescription="folha de desenho"
+        aria-label={`Folha com ${board.items.length} ${board.items.length === 1 ? "item" : "itens"}. N passa pelos itens, Enter edita, setas movem.`}
+        className="absolute inset-0 size-full touch-none select-none outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        style={{ cursor }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={(e) => {
+          pointers.current.delete(e.pointerId);
+          api.cancel();
+          finish();
+        }}
+        onDoubleClick={doubleClick}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          onDropData(e.dataTransfer, toBoard(local(e)));
+        }}
+      >
+        <Dots view={view} color={paper.dots} />
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
+          {board.items.map((i) => (
+            <ItemView key={i.id} item={editing === i.id ? hideText(i) : i} a={i.type === "line" && i.a.item ? find(i.a.item) : undefined} b={i.type === "line" && i.b.item ? find(i.b.item) : undefined} theme={theme} look={board.look} />
+          ))}
+          {ghost && <ItemView item={ghost} a={ghost.type === "line" && ghost.a.item ? find(ghost.a.item) : undefined} b={ghost.type === "line" && ghost.b.item ? find(ghost.b.item) : undefined} theme={theme} look={ghost.type === "draw" ? "clean" : board.look} />}
+
+          {guides.map((g, i) => (
+            <path key={i} d={g.axis === "x" ? `M${g.at} ${g.from}V${g.to}` : `M${g.from} ${g.at}H${g.to}`} stroke={toneColors("red", theme).line} strokeWidth={1 / view.zoom} />
+          ))}
+          {target && <TargetMark item={find(target.id)} side={target.side} color={accent} zoom={view.zoom} />}
+          {marquee && <rect x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} fill={accent} fillOpacity={0.08} stroke={accent} strokeWidth={1 / view.zoom} />}
+
+          {frame && !editing && !(only?.type === "line") && (
+            <g pointerEvents="none">
+              {selection.length > 1 &&
+                selection.slice(0, 200).map((id) => {
+                  const item = find(id);
+                  if (!item || item.type === "line") return null;
+                  return <rect key={id} x={item.x} y={item.y} width={item.w} height={item.h} fill="none" stroke={accent} strokeOpacity={0.35} strokeWidth={1 / view.zoom} />;
+                })}
+              <rect x={frame.x - 5 / view.zoom} y={frame.y - 5 / view.zoom} width={frame.w + 10 / view.zoom} height={frame.h + 10 / view.zoom} fill="none" stroke={accent} strokeWidth={1.5 / view.zoom} />
+            </g>
+          )}
+
+          {showHandles && only && only.type !== "line" && (
+            <>
+              {(["nw", "ne", "sw", "se"] as Corner[]).map((c) => {
+                const pad = 5 / view.zoom;
+                const x = c.endsWith("w") ? only.x - pad : only.x + only.w + pad;
+                const y = c.startsWith("n") ? only.y - pad : only.y + only.h + pad;
+                return (
+                  <g key={c} style={{ cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize" }} onPointerDown={(e) => (api.begin(), start(e, { kind: "resize", corner: c, item: only }))}>
+                    <circle cx={x} cy={y} r={14 / view.zoom} fill="transparent" />
+                    <rect x={x - handle / 2} y={y - handle / 2} width={handle} height={handle} rx={2 / view.zoom} fill={paper.paper} stroke={accent} strokeWidth={1.5 / view.zoom} />
+                  </g>
+                );
+              })}
+              {only.type !== "draw" && only.type !== "chart" && SIDES.map((s) => <NextHandle key={s} item={only} side={s} zoom={view.zoom} color={accent} paper={paper.paper} onDown={(e) => start(e, { kind: "link", a: { x: 0, y: 0, item: only.id, side: s }, from: toBoard(local(e)), moved: false, side: s })} />)}
+            </>
+          )}
+          {showHandles && only?.type === "line" && (
+            <LineHandles
+              line={only}
+              find={find}
+              zoom={view.zoom}
+              color={accent}
+              paper={paper.paper}
+              onEnd={(e, which) => (api.begin(), start(e, { kind: "end", id: only.id, which }))}
+              onBend={(e, axis, sides) => (api.begin(), start(e, { kind: "bend", id: only.id, axis, sides }))}
+            />
+          )}
+        </g>
+      </svg>
+      {editing && find(editing) && <TextEditor key={editing} item={find(editing)!} board={board} view={view} theme={theme} api={api} find={find} onDone={() => onEdit(null)} />}
+    </div>
+  );
+}
+
+/** Tamanho de quem só clicou, sem arrastar. */
+const SIZE: Partial<Record<ShapeKind, [number, number]>> = { diamond: [160, 96], ellipse: [120, 120], note: [150, 130], cloud: [170, 110], triangle: [140, 120], data: [130, 90], doc: [140, 90], pill: [140, 46], hexagon: [160, 72] };
+
+export function zoomAt(v: View, at: Point, zoom: number): View {
+  const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+  return { zoom: z, x: at.x - ((at.x - v.x) / v.zoom) * z, y: at.y - ((at.y - v.y) / v.zoom) * z };
+}
+
+/** Enquadra o conteúdo, sem passar de 100%. */
+export function fitView(box: Box | null, size: { w: number; h: number }, pad = 72): View {
+  if (!box || !size.w) return { x: size.w / 2, y: size.h / 2, zoom: 1 };
+  const edge = Math.min(pad, size.w * 0.08 + 8);
+  const zoom = Math.max(MIN_ZOOM, Math.min(1, (size.w - edge * 2) / Math.max(1, box.w), (size.h - pad * 2) / Math.max(1, box.h)));
+  return { zoom, x: size.w / 2 - (box.x + box.w / 2) * zoom, y: size.h / 2 - (box.y + box.h / 2) * zoom };
+}
+
+const boxOf = (a: Point, b: Point): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+
+function stroke(points: Point[]): Item | null {
+  if (points.length < 2) return null;
+  const b = boardBounds(points.map((p, i) => ({ id: String(i), type: "text", x: p.x, y: p.y, w: 0, h: 0, text: "", tone: "ink", size: 1, align: "left" })))!;
+  return { id: "ghost", type: "draw", ...b, points: points.map((p) => [b.w ? (p.x - b.x) / b.w : 0, b.h ? (p.y - b.y) / b.h : 0]), fill: "none", tone: "ink", weight: 2.5 };
+}
+
+const hideText = (i: Item): Item => (i.type === "shape" || i.type === "text" ? { ...i, text: "" } : i.type === "line" ? { ...i, label: undefined } : i);
+
+function resize(item: Item, corner: Corner, p: Point, square: boolean, look: Look): Item {
+  const right = corner.endsWith("e");
+  const bottom = corner.startsWith("s");
+  const ax = right ? item.x : item.x + item.w;
+  const ay = bottom ? item.y : item.y + item.h;
+  const min = item.type === "chart" ? 200 : item.type === "resource" ? 90 : 16;
+  let w = Math.max(min, right ? p.x - ax : ax - p.x);
+  let h = Math.max(min, bottom ? p.y - ay : ay - p.y);
+  if (item.type === "text") {
+    // Texto muda de largura; a altura sai da quebra de linha.
+    const next = sizeText({ ...item, w: Math.max(40, w), wrap: true }, look);
+    return { ...next, x: Math.round(right ? ax : ax - next.w), y: item.y };
+  }
+  if (RATIO.has(item.type) || square) {
+    const k = Math.max(w / item.w, h / item.h);
+    [w, h] = [item.w * k, item.h * k];
+  }
+  [w, h] = [Math.round(w), Math.round(h)];
+  const next = { ...item, w, h, x: Math.round(right ? ax : ax - w), y: Math.round(bottom ? ay : ay - h) } as Item;
+  if (next.type !== "shape") return next;
+  const grown = growToText(next, look);
+  return bottom ? grown : { ...grown, y: Math.round(ay - grown.h) };
+}
+
+/** Só redesenha quando o próprio item (ou, na linha, quem ela liga) muda. */
+const ItemView = memo(function ItemView({ item, a, b, theme, look }: { item: Item; a?: Item; b?: Item; theme: Theme; look: Look }) {
+  const html = itemSvg(item, { theme, look, find: (id) => (a?.id === id ? a : b?.id === id ? b : undefined) });
+  return <g dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
+function Dots({ view, color }: { view: View; color: string }) {
+  // A malha dobra de passo quando afasta, para não virar uma mancha.
+  let step = 24 * view.zoom;
+  while (step < 14) step *= 2;
+  while (step > 56) step /= 2;
+  return (
+    <>
+      <pattern id="thinklab-dots" width={step} height={step} patternUnits="userSpaceOnUse" x={view.x % step} y={view.y % step}>
+        <circle cx={1} cy={1} r={1} fill={color} />
+      </pattern>
+      <rect width="100%" height="100%" fill="url(#thinklab-dots)" />
+    </>
+  );
+}
+
+function TargetMark({ item, side, color, zoom }: { item?: Item; side?: Side; color: string; zoom: number }) {
+  if (!item) return null;
+  const at = side ? port(item, side) : null;
+  return (
+    <g pointerEvents="none">
+      <path d={shapePath(item.type === "shape" ? item.shape : "rect", item)} fill={color} fillOpacity={0.08} stroke={color} strokeWidth={2 / zoom} />
+      {at && <circle cx={at.x} cy={at.y} r={5 / zoom} fill={color} />}
+    </g>
+  );
+}
+
+const DELTA: Record<Side, Point> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
+const SIDE_LABEL: Record<Side, string> = { top: "acima", right: "à direita", bottom: "abaixo", left: "à esquerda" };
+
+/** "+" de cada lado: clique cria o próximo passo, arraste liga a outro item. */
+function NextHandle({ item, side, zoom, color, paper, onDown }: { item: Item; side: Side; zoom: number; color: string; paper: string; onDown: (e: ReactPointerEvent) => void }) {
+  const d = DELTA[side];
+  const gap = 24 / zoom;
+  const x = item.x + item.w / 2 + d.x * (item.w / 2 + gap);
+  const y = item.y + item.h / 2 + d.y * (item.h / 2 + gap);
+  const r = 8.5 / zoom;
+  const k = 3.6 / zoom;
+  return (
+    <g onPointerDown={onDown} className="group cursor-pointer">
+      <title>{`Clique: próximo passo ${SIDE_LABEL[side]}. Arraste: ligar.`}</title>
+      <circle cx={x} cy={y} r={15 / zoom} fill="transparent" />
+      <circle cx={x} cy={y} r={r} fill={paper} stroke={color} strokeWidth={1.25 / zoom} />
+      <path d={`M${x - k} ${y}H${x + k}M${x} ${y - k}V${y + k}`} stroke={color} strokeWidth={1.75 / zoom} strokeLinecap="round" />
+    </g>
+  );
+}
+
+function LineHandles({ line: l, find, zoom, color, paper, onEnd, onBend }: { line: LineItem; find: (id: string) => Item | undefined; zoom: number; color: string; paper: string; onEnd: (e: ReactPointerEvent, which: "a" | "b") => void; onBend: (e: ReactPointerEvent, axis: "x" | "y", sides?: [Side, Side]) => void }) {
+  const g = lineGeometry(l, find);
+  const ends = [
+    ["a", g.points[0]],
+    ["b", g.points[g.points.length - 1]],
+  ] as const;
+  return (
+    <g>
+      {g.bendAt && (
+        <g style={{ cursor: g.bendAt.axis === "x" ? "ew-resize" : "ns-resize" }} onPointerDown={(e) => onBend(e, g.bendAt!.axis, g.sides)}>
+          <circle cx={g.bendAt.point.x} cy={g.bendAt.point.y} r={14 / zoom} fill="transparent" />
+          <circle cx={g.bendAt.point.x} cy={g.bendAt.point.y} r={4.5 / zoom} fill={color} stroke={paper} strokeWidth={1.5 / zoom} />
+        </g>
+      )}
+      {ends.map(([k, p]) => (
+        <g key={k} className="cursor-move" onPointerDown={(e) => onEnd(e, k)}>
+          <circle cx={p.x} cy={p.y} r={15 / zoom} fill="transparent" />
+          <circle cx={p.x} cy={p.y} r={6 / zoom} fill={paper} stroke={color} strokeWidth={2 / zoom} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Digitar em cima do próprio desenho, na mesma letra e no mesmo lugar. */
+function TextEditor({ item, board, view, theme, api, find, onDone }: { item: Item; board: Board; view: View; theme: Theme; api: BoardApi; find: (id: string) => Item | undefined; onDone: () => void }) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const value = item.type === "shape" || item.type === "text" ? item.text : item.type === "line" ? (item.label ?? "") : "";
+
+  const sideways = board.items.some((l) => {
+    if (l.type !== "line" || (l.a.item !== item.id && l.b.item !== item.id)) return false;
+    const side = lineGeometry(l, find).sides?.[l.a.item === item.id ? 0 : 1];
+    return side === "left" || side === "right";
+  });
+
+  const apply = useCallback(
+    (text: string) =>
+      api.live((b) => ({
+        ...b,
+        items: b.items.map((i) => {
+          if (i.id !== item.id) return i;
+          if (i.type === "shape") {
+            const grown = growToText({ ...i, text }, b.look);
+            // Ligado pelo lado: cresce para cima e para baixo, e a seta continua reta.
+            return sideways ? { ...grown, y: Math.round(i.y - (grown.h - i.h) / 2) } : grown;
+          }
+          if (i.type === "text") return sizeText({ ...i, text }, b.look);
+          return i.type === "line" ? { ...i, label: text || undefined } : i;
+        }),
+      })),
+    [api, item.id, sideways],
+  );
+
+  useLayoutEffect(() => {
+    const el = area.current;
+    el?.focus({ preventScroll: true });
+    el?.select();
+  }, []);
+
+  let box: Box;
+  let size = 13;
+  let align: "left" | "center" | "right" = "center";
+  let bold = false;
+  let color: string = PAPER[theme].ink;
+  let rows = 1;
+  if (item.type === "shape") {
+    box = textBox(item.shape, item);
+    rows = shapeLines(item, board.look).length;
+    ({ size, align } = item);
+    bold = !!item.bold;
+    if (item.fill === "solid") color = toneColors(item.tone, theme).onSolid;
+    const h = rows * size * LINE_HEIGHT;
+    box = { ...box, y: box.y + (box.h - h) / 2, h };
+  } else if (item.type === "text") {
+    box = { x: item.x, y: item.y, w: item.wrap ? item.w : item.w + size * 3, h: item.h };
+    ({ size, align } = item);
+    bold = !!item.bold;
+    if (item.tone !== "ink") color = toneColors(item.tone, theme).line;
+    if (!item.wrap && align !== "left") box = { ...box, x: item.x - (align === "center" ? (size * 3) / 2 : size * 3) };
+  } else {
+    const at = item.type === "line" ? lineGeometry(item, find).labelAt : { x: item.x, y: item.y };
+    box = { x: at.x - 80, y: at.y - 12, w: 160, h: 24 };
+  }
+  const z = view.zoom;
+  return (
+    <textarea
+      ref={area}
+      value={value}
+      aria-label={item.type === "line" ? "Texto da seta" : "Texto do item"}
+      placeholder={item.type === "line" ? "sim, não, 3 s…" : "Escreva"}
+      spellCheck={false}
+      onChange={(e) => apply(e.target.value)}
+      onBlur={onDone}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey || (item.type === "line" && !e.shiftKey)))) {
+          e.preventDefault();
+          onDone();
+        }
+      }}
+      className={cn("absolute resize-none overflow-hidden border-0 bg-transparent p-0 outline-none placeholder:text-current placeholder:opacity-40", item.type === "line" && "rounded-sm")}
+      style={{
+        left: view.x + box.x * z,
+        top: view.y + box.y * z,
+        width: box.w,
+        height: Math.max(box.h, size * LINE_HEIGHT),
+        transform: `scale(${z})`,
+        transformOrigin: "0 0",
+        fontSize: size,
+        lineHeight: LINE_HEIGHT,
+        fontWeight: bold && board.look === "clean" ? 700 : 400,
+        fontFamily: board.look === "hand" ? '"Patrick Hand", sans-serif' : "var(--font-roboto), Roboto, Arial, sans-serif",
+        textAlign: align,
+        color,
+        caretColor: color,
+        ...(item.type === "line" ? { backgroundColor: PAPER[theme].paper } : {}),
+      }}
+    />
+  );
+}

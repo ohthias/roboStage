@@ -17,6 +17,7 @@ import {
   FlaskConical,
   KanbanSquare,
   Loader2,
+  Plus,
   Search,
   Shapes,
   type LucideIcon,
@@ -32,6 +33,7 @@ import {
   listEmbeddableQuickbrickDiagrams,
   listEmbeddableQuickbrickPhotos,
 } from "@/features/stagebook/documents/actions/embeds";
+import { createBoard } from "@/features/thinklab/actions/thinklab";
 import { $createEmbedNode } from "../nodes/embed-node";
 import { EVENT_TYPE_COLOR } from "../embeds/calendar-event-embed";
 import {
@@ -343,6 +345,7 @@ function EmbedPickerDialog({
           />
         </label>
 
+        {kind === "thinklab-board" && <NewDrawing onCreated={(id, label) => onPick(kind, id, label, {})} />}
         <div ref={listRef} className="min-h-40 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label={config.title}>
           {error ? (
             <p className="px-3 py-8 text-center text-sm text-error">{error}</p>
@@ -375,6 +378,34 @@ function EmbedPickerDialog({
         </div>
     </div>
     </ToolDialog>
+  );
+}
+
+/** Desenho que ainda não existe: nasce ligado a esta página e abre no ThinkLab, em outra aba. */
+function NewDrawing({ onCreated }: { onCreated: (id: string, label: string) => void }) {
+  const { addToast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    // A aba precisa abrir no próprio clique; o endereço chega depois.
+    const tab = window.open("", "_blank");
+    setBusy(true);
+    const result = await createBoard({ name: "Desenho da página" }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo." }));
+    setBusy(false);
+    if (!result.ok) {
+      tab?.close();
+      addToast(result.error, "error");
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = `/dashboard/thinklab/${result.data.id}`;
+    }
+    onCreated(result.data.id, "Desenho da página");
+  };
+  return (
+    <button type="button" disabled={busy} onClick={() => void create()} className="mx-1.5 mt-1.5 flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-base-200/60 disabled:opacity-60">
+      {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Criar um desenho novo
+    </button>
   );
 }
 

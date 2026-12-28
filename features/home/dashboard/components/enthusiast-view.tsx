@@ -37,7 +37,7 @@ export function EnthusiastDashboard({ data }: { data: DashboardData }) {
   const tools: Tool[] = [
     { title: "Engrena", description: "Projetos, páginas, tarefas e agenda conectados.", href: "/dashboard/engrena", icon: Book, tone: "secondary" },
     { title: "QuickBrick", description: "Caderno de engenharia com diagramas.", href: "/dashboard/quickbrick", icon: Cuboid, tone: "primary" },
-    { title: "ThinkLab", description: "Mapa de empatia e ideias do projeto.", href: "/dashboard/thinklab", icon: Lightbulb, tone: "accent", tag: "Beta" },
+    { title: "ThinkLab", description: "Fluxogramas, gráficos e desenhos do projeto.", href: "/dashboard/thinklab", icon: Lightbulb, tone: "accent", tag: "Beta" },
     { title: "Cronômetro", description: "Treine com o tempo oficial de round.", href: `/${league?.code ?? "fll"}/timers`, icon: Timer, tone: "ink" },
   ];
 

@@ -29,6 +29,7 @@ import { splitByZone, type WidgetId } from "../lib/widgets";
 import type { AgendaItem, BancadaData, BancadaTask } from "../lib/bancada.server";
 import "./bancada.css";
 import { ToolProgress, toolButton, ToolTag } from "@/components/kit";
+import { BoardPreview } from "@/features/thinklab/components/BoardPreview";
 import { cn } from "@robostage/stageui/lib";
 
 /* ------------------------------------------------------------------ */
@@ -584,7 +585,7 @@ function ListDrawer({
   Icon: LucideIcon;
   href: string;
   hrefLabel: string;
-  kind: "document" | "thinklab" | "test";
+  kind: "document" | "test";
   items: BancadaData["documents"];
   empty: string;
 }) {
@@ -603,6 +604,29 @@ function ListDrawer({
               context={d.context ?? undefined}
               trailing={relativeDay(d.updatedAt)}
             />
+          ))}
+        </ul>
+      )}
+    </Drawer>
+  );
+}
+
+/** Quadros pelo desenho, não pelo nome: é assim que se acha um diagrama. */
+function ThinkLabDrawer({ data, n }: DrawerProps) {
+  const boards = data.thinklab ?? [];
+  return (
+    <Drawer id="thinklab" n={n} title="Quadros ThinkLab" Icon={Lightbulb} count={data.thinklab?.length} href="/dashboard/thinklab" hrefLabel="ThinkLab">
+      {boards.length === 0 ? (
+        <EmptyHint>Nenhum quadro ainda. Um fluxograma ou um gráfico do LabTest começa aqui.</EmptyHint>
+      ) : (
+        <ul className="grid grid-cols-2 gap-2">
+          {boards.slice(0, 4).map((b) => (
+            <li key={b.id} className="min-w-0">
+              <Link href={b.href} className="block overflow-hidden rounded-lg border border-base-300 hover:border-base-content/40 focus-visible:outline-2 focus-visible:outline-primary">
+                <BoardPreview board={b.board} name={b.title} className="aspect-video w-full" />
+                <span className="block truncate border-t border-base-300 px-2 py-1.5 text-xs font-semibold">{b.title}</span>
+              </Link>
+            </li>
           ))}
         </ul>
       )}
@@ -672,7 +696,7 @@ function renderDrawer(id: WidgetId, props: DrawerProps): ReactNode {
     case "documents":
       return <ListDrawer id="documents" n={props.n} title="Documentos recentes" Icon={FileText} href="/dashboard/documents" hrefLabel="Documentos" kind="document" items={props.data.documents} empty="Nenhuma página ainda. Crie a primeira pelo painel de ferramentas." />;
     case "thinklab":
-      return <ListDrawer id="thinklab" n={props.n} title="Quadros ThinkLab" Icon={Lightbulb} href="/dashboard/thinklab" hrefLabel="ThinkLab" kind="thinklab" items={props.data.thinklab} empty="Nenhum quadro do ThinkLab neste espaço." />;
+      return <ThinkLabDrawer {...props} />;
     case "tests":
       return <ListDrawer id="tests" n={props.n} title="Testes recentes do LabTest" Icon={FlaskConical} href="/dashboard/labtest" hrefLabel="LabTest" kind="test" items={props.data.tests} empty="Nenhum teste do LabTest neste espaço." />;
     case "pins":

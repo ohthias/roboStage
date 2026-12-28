@@ -155,7 +155,7 @@ export const AUDIENCES: Audience[] = [
     starts: [
       { icon: Bot, label: "Programar um robô", hint: "No simulador, com blocos ou C++", href: "/obr/simulador" },
       { icon: Wrench, label: "Montar um robô em 3D", hint: "No Criador de Robôs", href: "/obr/quickbrick/criador-de-robos" },
-      { icon: Hexagon, label: "Torque", hint: "A palavra do dia da robótica", href: "/torque" },
+      { icon: Hexagon, label: "Torque", hint: "Palavras de robótica para descobrir todo dia", href: "/torque" },
       { icon: Newspaper, label: "NECTA", hint: "Notícias e tutoriais", href: "/news" },
     ],
     account: "Com a conta, você guarda projetos e acompanha as ligas que preferir.",

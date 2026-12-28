@@ -71,13 +71,14 @@ export function duplicateScene(doc: ShowDoc, index: number): ShowDoc {
     ...doc,
     scenes,
     script: [...doc.script, ...doc.script.filter((x) => x.sceneId === s.id).map((x) => ({ ...x, id: uid("sc-"), sceneId: copy.id }))],
+    screen: [...doc.screen, ...doc.screen.filter((x) => x.sceneId === s.id).map((x) => ({ ...x, id: uid("tl-"), sceneId: copy.id }))],
     cues: [...doc.cues, ...doc.cues.filter((x) => x.sceneId === s.id).map((x, i) => ({ ...x, id: uid("q-"), sceneId: copy.id, code: `${x.code}.${i + 1}` }))],
   };
 }
 
 export function deleteScene(doc: ShowDoc, index: number): ShowDoc {
   const s = doc.scenes[index];
-  return { ...doc, scenes: doc.scenes.filter((_, i) => i !== index), script: doc.script.filter((x) => x.sceneId !== s.id), cues: doc.cues.filter((x) => x.sceneId !== s.id) };
+  return { ...doc, scenes: doc.scenes.filter((_, i) => i !== index), script: doc.script.filter((x) => x.sceneId !== s.id), cues: doc.cues.filter((x) => x.sceneId !== s.id), screen: doc.screen.filter((x) => x.sceneId !== s.id) };
 }
 
 /** storyboard em grade (modo Direção) ou lista compacta (painel lateral) */

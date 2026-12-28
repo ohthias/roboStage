@@ -83,6 +83,18 @@ function shiftItems(doc: ShowDoc, items: SelItem[], dt: number, edge: DragKind):
       }
       return { ...x, t: clampScene(si, x.t + dt) };
     }),
+    screen: doc.screen.map((x) => {
+      if (!has("screen", x.id)) return x;
+      const si = sceneOf.get(x.sceneId) ?? 0;
+      if (edge === "end") return { ...x, duration: Math.max(0.1, x.duration + dt) };
+      if (edge === "start") {
+        const nt = clampScene(si, Math.min(x.t + x.duration - 0.1, x.t + dt));
+        const cut = nt - x.t;
+        // no vídeo, aparar o começo pula o trecho aparado
+        return { ...x, t: nt, duration: x.duration - cut, offset: x.kind === "video" ? Math.max(0, x.offset + cut) : x.offset };
+      }
+      return { ...x, t: clampScene(si, x.t + dt) };
+    }),
     cues: doc.cues.map((c) => (has("cue", c.id) ? { ...c, t: clampScene(sceneOf.get(c.sceneId) ?? 0, c.t + dt) } : c)),
     markers: doc.markers.map((m) => (has("marker", m.id) ? { ...m, t: Math.max(0, m.t + dt) } : m)),
     audio: doc.audio.map((a) => {
@@ -485,6 +497,15 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
             );
           })}
 
+          {/* telão */}
+          <Row {...rowProps} label="Telão" laneKey="screen" color="#0f766e">
+            {doc.screen.map((x) => {
+              const si = doc.scenes.findIndex((s) => s.id === x.sceneId);
+              if (si < 0 || !inScope(si)) return null;
+              return clip({ id: x.id, kind: "screen", owner: "screen", g0: sceneStart(doc, si) + x.t, dur: x.duration, color: lane("screen").hidden ? "#64748b" : "#0f766e", label: x.kind === "text" ? x.text || "(sem texto)" : x.name, resizable: true });
+            })}
+          </Row>
+
           {/* roteiro */}
           <Row {...rowProps} label="Falas e roteiro" laneKey="script" color="#0ea5e9">
             {doc.script.map((x) => {
@@ -695,8 +716,8 @@ function itemGlobalTime(doc: ShowDoc, it: SelItem, edge: DragKind): number | nul
       if (a) return base + a.t;
     }
   }
-  if (it.kind === "script" || it.kind === "cue") {
-    const x = it.kind === "script" ? doc.script.find((y) => y.id === it.id) : doc.cues.find((y) => y.id === it.id);
+  if (it.kind === "script" || it.kind === "cue" || it.kind === "screen") {
+    const x = it.kind === "screen" ? doc.screen.find((y) => y.id === it.id) : it.kind === "script" ? doc.script.find((y) => y.id === it.id) : doc.cues.find((y) => y.id === it.id);
     if (!x) return null;
     const si = doc.scenes.findIndex((s) => s.id === x.sceneId);
     const dur = "duration" in x ? x.duration : 0;

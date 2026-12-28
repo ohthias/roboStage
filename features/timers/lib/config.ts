@@ -84,7 +84,7 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
       slug: "artistica",
       title: "Palco da Artística",
       description:
-        "7min de palco, do chamado ao palco limpo. Apresentação de 1:30 a 5:00, com 3-2-1 e reinícios.",
+        "7min de palco, do chamado ao palco limpo. Apresentação de 1:30 a 5:00, com reinícios, intervenções e descontos.",
       icon: Drama,
       color: "secondary",
     },

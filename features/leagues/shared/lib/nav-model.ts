@@ -96,6 +96,15 @@ export function isGroupActive(pathname: string | null | undefined, group: NavGro
   return group.items.some((item) => isActivePath(pathname, item.href));
 }
 
+/**
+ * Um link solto (ex.: QuickBrick) só acende se nenhum menu tiver a página como
+ * item próprio: o Criador de cenas fica em `/quickbrick`, mas é da Artística.
+ */
+export function isLinkActive(pathname: string | null | undefined, href: string, entries: readonly NavEntry[]) {
+  if (!isActivePath(pathname, href)) return false;
+  return !entries.some((e) => e.kind === "group" && e.group.items.some((i) => i.href.length > href.length && isActivePath(pathname, i.href)));
+}
+
 export function competitionOptions(): CompetitionOption[] {
   return (Object.keys(NAVIGATION) as CompetitionKey[]).map((key) => ({
     key,

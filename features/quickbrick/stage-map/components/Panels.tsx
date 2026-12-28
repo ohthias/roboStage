@@ -21,7 +21,9 @@ import {
   PARTICIPANT_KIND_LABEL,
   PARTICIPANT_LIBRARY,
   participantFromRobot,
+  addToCast,
   participantFromTemplate,
+  placeInCast,
   REHEARSAL_STATUS_LABEL,
   SCRIPT_KIND_LABEL,
   sceneStart,
@@ -32,6 +34,11 @@ import {
 import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotBuilderUrl } from "@/features/quickbrick/shared/lib/robot-core/library";
 import type { Participant, Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { ParticipantTop } from "@/features/quickbrick/stage-map/components/Stage2D";
+import { DRAG_TYPE, Thumb } from "@/features/quickbrick/shared/components/stage/EditorShell";
+import { TextLink } from "@/components/kit/TextLink";
+import { FEATURES } from "@/features/rubric/lib/obr-artistica";
+import { useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
 import { OBR_DOCS } from "@/features/quickbrick/stage-map/lib/stage";
 import { obrRules } from "@/features/quickbrick/stage-map/lib/rules";
 import { computePeaks, decodeFile, detectBeats } from "@/features/quickbrick/stage-map/lib/audio";
@@ -45,20 +52,27 @@ import { textLink } from "@/components/kit/TextLink";
 /*                           participantes                            */
 /* ------------------------------------------------------------------ */
 
+/** cores de tinta de cenário: a biblioteca lê como um conjunto */
+const CAST_COLOR: Partial<Record<Participant["kind"], string>> = { actor: "#48697a", object: "#2d3b45", "robot-static": "#c08a3a" };
+const flat = (look: Participant) => (
+  <svg viewBox={`${-look.w * 0.75} ${-look.d * 0.75} ${look.w * 1.5} ${look.d * 1.5}`} className="h-14 w-full" aria-hidden>
+    <ParticipantTop p={look} x={0} y={0} angle={0} labels={false} />
+  </svg>
+);
+
 export function ParticipantsPanel() {
   const st = useStore();
   const { doc, commit, select, selection, sceneIndex } = st;
   const [cat, setCat] = useState<"robotica" | "participantes" | "cenario">("robotica");
   const selId = selection.find((s) => s.kind === "participant")?.id;
   const robots = useRobotLibrary();
-  const add = (key: string) => put(participantFromTemplate(doc, PARTICIPANT_LIBRARY.find((x) => x.key === key)!));
-  function put(p: Participant) {
-    const spec = doc.stage.snapshot;
-    const n = doc.participants.length;
-    const kf = newKeyframe(0, Math.round(spec.stage.width * (0.2 + 0.15 * (n % 5))), Math.round(spec.stage.depth * (p.kind === "actor" ? 0.8 : 0.4)), 0);
-    commit({ ...doc, participants: [...doc.participants, p], scenes: doc.scenes.map((s, i) => (i === sceneIndex ? { ...s, tracks: { ...s.tracks, [p.id]: { keyframes: [kf] } } } : s)) });
-    select({ kind: "participant", id: p.id });
-  }
+  const show = (next: { doc: typeof doc; id: string } | null) => {
+    if (!next) return;
+    commit(next.doc);
+    select({ kind: "participant", id: next.id });
+  };
+  const add = (key: string) => show(addToCast(doc, sceneIndex, key));
+  const put = (p: Participant) => show(placeInCast(doc, sceneIndex, p));
   return (
     <div className="flex flex-col gap-2 p-2">
       <div className="flex gap-1">
@@ -74,12 +88,31 @@ export function ParticipantsPanel() {
           </ToolButton>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-1">
-        {PARTICIPANT_LIBRARY.filter((t) => t.category === cat).map((t) => (
-          <ToolButton key={t.key} size="xs" className="h-auto justify-start py-1 text-left font-normal whitespace-normal" onClick={() => add(t.key)}>
-            <Plus size={11} className="shrink-0" /> {t.label}
-          </ToolButton>
-        ))}
+      <p className="text-xs text-base-content/60">Arraste para o palco ou toque para colocar.</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {PARTICIPANT_LIBRARY.filter((t) => t.category === cat).map((t) => {
+          const look = participantFromTemplate(doc, t);
+          return (
+            <button
+              key={t.key}
+              type="button"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DRAG_TYPE, t.key);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onClick={() => add(t.key)}
+              className="cursor-grab rounded-lg border border-transparent bg-base-200/70 p-1.5 text-center text-xs font-semibold hover:border-base-content/25 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
+            >
+              {look.kind === "zone" || look.assetId ? flat(look) : (
+                <Thumb id={`cast:${t.key}`} make={() => import("@/features/quickbrick/shared/lib/stage3d/procedural").then((m) => () => m.buildParticipant({ ...look, color: CAST_COLOR[look.kind] ?? "#a8432f", robot: null }).root)}>
+                  {flat(look)}
+                </Thumb>
+              )}
+              <span className="mt-1 block leading-tight">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
       {cat === "robotica" && (
         <div className="flex flex-col gap-1">
@@ -439,6 +472,39 @@ const ALERT_ICON: Record<AlertClass, React.ReactNode> = {
   interaction: <CheckCircle2 size={14} className="text-success" />,
 };
 
+/** Ponte com a Central da Artística: recursos da equipe e ensaio com o relógio. */
+function TeamLink() {
+  const { doc, commit } = useStore();
+  const { current: team } = useArtistica();
+  if (!team)
+    return (
+      <p className="px-2 py-1 text-xs">
+        <TextLink href="/obr/artistica">Criem a equipe na Central da Artística</TextLink> para usar os mesmos recursos aqui.
+      </p>
+    );
+  const names = team.features.map((id) => FEATURES.find((f) => f.id === id)?.name ?? "");
+  const synced = names.length > 0 && names.every((n) => doc.resources.some((r) => r.name === n));
+  /** Mantém o recurso que já tem este nome (com robô e cenas) e troca só o que falta. */
+  const fill = () => {
+    const missing = names.filter((n) => !doc.resources.some((r) => r.name === n));
+    const free = doc.resources.filter((r) => !names.includes(r.name));
+    const swap = new Map(missing.map((n, i) => [free[i]?.id, n]));
+    const extra = missing.slice(free.length).map((name) => ({ id: uid("res-"), name, participantId: null }));
+    commit({ ...doc, resources: [...doc.resources.map((r) => (swap.has(r.id) ? { ...r, name: swap.get(r.id)! } : r)), ...extra] });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-base-300 px-2 py-1.5 text-xs">
+      <span className="min-w-0 flex-1 truncate font-semibold">{team.name || "Equipe sem nome"}</span>
+      {names.length > 0 && (
+        <ToolButton size="xs" disabled={synced} onClick={fill} title="Copia os recursos escolhidos na Central da Artística">
+          {synced ? "Recursos em dia" : "Usar os recursos da equipe"}
+        </ToolButton>
+      )}
+      <a href={`/obr/timers/artistica?equipe=${team.id}`} className={textLink()}>Ensaiar no cronômetro</a>
+    </div>
+  );
+}
+
 export function AlertsPanel() {
   const st = useStore();
   const { doc, alerts, alertsBusy, commit } = st;
@@ -490,6 +556,7 @@ export function AlertsPanel() {
           </div>
         </div>
       </details>
+      <TeamLink />
       <p className="rounded bg-base-200 p-1.5 text-[10px] leading-snug opacity-70">{SAFETY_DISCLAIMER}</p>
       {list.length === 0 && <p className="p-2 text-xs text-success">Nenhum alerta neste filtro.</p>}
       {list.slice(0, 200).map((a) => (

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import {
+import { useMemo, useState } from "react";
+import { Search,
   AlignCenterHorizontal,
   AlignCenterVertical,
   AlignEndHorizontal,
@@ -17,20 +17,26 @@ import {
   Lock,
   LockOpen,
   Plus,
+  Ruler,
   Trash2,
   Ungroup,
   XCircle,
 } from "lucide-react";
+import { ScreenImageField } from "@/features/quickbrick/shared/components/stage/StillScreen";
 import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { ColorField, NumField, Section, TextField } from "@/features/quickbrick/shared/components/stage/fields";
+import { DRAG_TYPE, ObjectThumb } from "@/features/quickbrick/shared/components/stage/EditorShell";
+import { OBR_STAGE_SIZES, officialStage, refitStage } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { LightKind, MaterialKind, StageObject, StageSpec, TextureKind } from "@/features/quickbrick/shared/lib/stage-core/contract";
-import { LIBRARY_CATEGORIES, MATERIAL_LABEL, OBJECT_KIND_LABEL, OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
+import { buildPiece, cutList, THICKNESS_LABEL } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { exportCutCsv, exportPieceStl } from "@/features/quickbrick/stage-design/lib/exports";
+import { isZone, LIBRARY_CATEGORIES, MATERIAL_LABEL, OBJECT_KIND_LABEL, OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { objectSize, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import type { StageCheck } from "@/features/quickbrick/shared/lib/stage-core/verify";
 import type { Sel } from "@/features/quickbrick/stage-design/components/PlanEditor2D";
-import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
-import { ToolCheckbox, ToolSelectBox } from "@/components/kit";
+import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolSelectBox, ToolTable } from "@/components/kit";
 
 type Edit = { spec: StageSpec; commit: (s: StageSpec) => void; live: (s: StageSpec) => void; checkpoint: () => void };
 
@@ -39,33 +45,41 @@ type Edit = { spec: StageSpec; commit: (s: StageSpec) => void; live: (s: StageSp
 /* ------------------------------------------------------------------ */
 
 export function LibraryPanel({ armed, onArm, onAddCenter }: { armed: string | null; onArm: (t: ObjectTemplate | null) => void; onAddCenter: (t: ObjectTemplate) => void }) {
-  const cats = LIBRARY_CATEGORIES.filter((c) => c.id !== "robotica" && c.id !== "participantes");
-  const [cat, setCat] = useState(cats[0].id);
+  const [query, setQuery] = useState("");
+  const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const found = OBJECT_LIBRARY.filter((t) => plain(t.label).includes(plain(query.trim())));
+  const cats = LIBRARY_CATEGORIES.map((c) => ({ ...c, items: found.filter((t) => t.category === c.id) })).filter((c) => c.items.length);
   return (
-    <div className="flex flex-col gap-2 p-3">
-      <div className="flex flex-wrap gap-1">
-        {cats.map((c) => (
-          <ToolButton key={c.id} variant="ghost" size="xs" active={cat === c.id} onClick={() => setCat(c.id)}>
-            {c.label}
-          </ToolButton>
-        ))}
-      </div>
-      <p className="text-[11px] opacity-60">Clique num item e depois no palco (Shift mantém a ferramenta). Duplo clique adiciona no centro.</p>
-      <div className="grid grid-cols-2 gap-1.5">
-        {OBJECT_LIBRARY.filter((t) => t.category === cat).map((t) => (
-          <button
-            key={t.key}
-            className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition ${armed === t.key ? "border-primary bg-primary/10" : "border-base-300 hover:border-primary/50"}`}
-            onClick={() => onArm(armed === t.key ? null : t)}
-            onDoubleClick={() => onAddCenter(t)}
-            title={`${t.label} · ${t.w} × ${t.d} × ${t.h} mm`}
-          >
-            <span className="h-4 w-4 shrink-0 rounded" style={{ background: t.color, border: "1px solid #0003" }} />
-            <span className="truncate">{t.label}</span>
-          </button>
-        ))}
-      </div>
-      <p className="text-[11px] opacity-60">Robôs, atores e participantes são adicionados no Criador de Cenas. Aqui você marca as posições iniciais (ferramenta “Início”).</p>
+    <div className="space-y-3 px-3 pb-3">
+      <ToolInput type="search" icon={<Search />} placeholder="Buscar item" aria-label="Buscar item" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <p className="text-xs text-base-content/60">Arraste para o palco, ou toque no item e depois no lugar.</p>
+      {cats.map((c) => (
+        <section key={c.id} aria-label={c.label}>
+          <h3 className="mb-1.5 text-xs font-bold">{c.label}</h3>
+          <div className="grid grid-cols-2 gap-1.5">
+            {c.items.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                draggable
+                aria-pressed={armed === t.key}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(DRAG_TYPE, t.key);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                className={`cursor-grab rounded-lg border p-1.5 text-center text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing ${armed === t.key ? "border-primary bg-primary/10" : "border-transparent bg-base-200/70 hover:border-base-content/25"}`}
+                onClick={() => onArm(armed === t.key ? null : t)}
+                onDoubleClick={() => onAddCenter(t)}
+                title={`${t.label} · ${t.w} × ${t.d} × ${t.h} mm`}
+              >
+                <ObjectThumb item={t} />
+                <span className="mt-1 block truncate">{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!cats.length && <p className="py-6 text-center text-[13px] text-base-content/60">Nada com “{query}”.</p>}
     </div>
   );
 }
@@ -175,10 +189,16 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
             <NumField label="Z (base)" unit="mm" value={o.z} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { z: v })} />
             <NumField label="Giro" unit="°" value={o.rot} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { rot: v })} />
             <NumField label="Escala" value={o.scale} step={0.05} digits={2} min={0.01} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { scale: v })} />
-            {["wall", "divider", "panel", "tube", "tunnel", "stairs", "curtain"].includes(o.kind) && <NumField label="Espessura" unit="mm" value={o.thickness} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { thickness: Math.max(1, v) })} />}
+            {THICKNESS_LABEL[o.kind] && <NumField label={THICKNESS_LABEL[o.kind]!} unit="mm" value={o.thickness} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { thickness: Math.max(1, v) })} />}
           </div>
+          {!isZone(o.kind) && o.kind !== "model" && <PieceInfo o={o} stage={spec.name} />}
           {o.scale !== 1 && <p className="text-[11px] opacity-60">Tamanho real: {Math.round(s.w)} × {Math.round(s.d)} × {Math.round(s.h)} mm</p>}
         </Section>
+        {o.kind === "screen" && (
+          <Section title="Telão">
+            <ScreenImageField value={spec.screenImage} onChange={(screenImage) => commit({ ...spec, screenImage })} />
+          </Section>
+        )}
         <Section title="Aparência">
           <div className="grid grid-cols-3 gap-1.5">
             <ColorField label="Cor" value={o.color} onFocus={checkpoint} onChange={(v) => patchObj(o.id, { color: v })} />
@@ -383,12 +403,28 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
           <NumField label="Fita borda" unit="mm" value={spec.floor.borderTape} min={0} onFocus={checkpoint} onChange={(v) => live({ ...spec, floor: { ...spec.floor, borderTape: v } })} />
           <ColorField label="Cor da fita" value={spec.floor.borderColor} onFocus={checkpoint} onChange={(v) => live({ ...spec, floor: { ...spec.floor, borderColor: v } })} />
         </div>
-        <p className="text-[11px] opacity-60">Palco oficial OBR Artística: 2700 × 2700 mm com fita preta de 50 mm.</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs">Medida oficial:</span>
+          {OBR_STAGE_SIZES.map((s) => (
+            <ToolButton
+              key={s.etapa}
+              size="xs"
+              active={officialStage(spec.stage.width, spec.stage.depth)?.etapa === s.etapa}
+              title={`${s.etapa === "nacional" ? "5,0 × 4,0 m" : "2,70 × 2,70 m"}. Os itens acompanham: o que atravessa o palco cresce, o resto fica no tamanho real.`}
+              onClick={() => commit({ ...refitStage(spec, s.width, s.depth), floor: { ...spec.floor, borderTape: 50 } })}
+            >
+              {s.label}
+            </ToolButton>
+          ))}
+        </div>
         <label className="flex items-center gap-2 text-xs">
           <ToolCheckbox size="xs" checked={spec.trackVisible} onChange={(e) => commit({ ...spec, trackVisible: e.target.checked })} />
           Mostrar pista de seguidor de linha
         </label>
         <TextField label="Observações do palco" multiline rows={4} value={spec.notes} onFocus={checkpoint} onChange={(v) => live({ ...spec, notes: v })} />
+      </Section>
+      <Section title="Telão">
+        <ScreenImageField value={spec.screenImage} onChange={(screenImage) => commit({ ...spec, screenImage })} />
       </Section>
       <Section title="Câmeras salvas" defaultOpen={false}>
         {spec.cameras.map((c) => (
@@ -399,6 +435,53 @@ export function PropertiesPanel(p: Edit & { selection: Sel[]; setSelection: (s: 
         ))}
         <p className="text-[11px] opacity-60">Use o botão de salvar câmera na barra do visualizador 3D.</p>
       </Section>
+    </div>
+  );
+}
+
+/** como a peça se ajustou, com a lista de corte e o arquivo para o 3D Builds */
+function PieceInfo({ o, stage }: { o: StageObject; stage: string }) {
+  const [open, setOpen] = useState(false);
+  const { parts, fit } = useMemo(() => buildPiece(o), [o]);
+  const rows = useMemo(() => (open ? cutList(parts) : []), [open, parts]);
+  return (
+    <div className="rounded-lg bg-base-200/70 p-2 text-xs">
+      <p className="leading-snug">{fit[0].toUpperCase() + fit.slice(1)}.</p>
+      <ToolButton variant="ghost" size="xs" className="mt-1 -ml-1" onClick={() => setOpen(true)}>
+        <Ruler size={12} /> Lista de corte
+      </ToolButton>
+      {open && (
+        <ToolDialog
+          open
+          onClose={() => setOpen(false)}
+          title={`Como fazer: ${o.name}`}
+          description={`${fit[0].toUpperCase() + fit.slice(1)}. Medidas de referência: confira encaixes e resistência antes de cortar.`}
+          footer={
+            <>
+              <ToolButton onClick={() => exportCutCsv([o], stage)}>Baixar lista (.csv)</ToolButton>
+              <ToolButton variant="primary" onClick={() => exportPieceStl(o)} title="Abre no 3D Builds, no Tinkercad e em fatiadores">
+                Baixar modelo 3D (.stl)
+              </ToolButton>
+            </>
+          }
+        >
+          <ToolTable>
+            <thead>
+              <tr><th className="text-left">Parte</th><th className="text-right">Qtd.</th><th className="text-right">Medida (mm)</th><th className="text-left">Material</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  <td>{r.name}</td>
+                  <td className="text-right tabular-nums">{r.qty}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums">{r.size.map((v) => v.toLocaleString("pt-BR")).join(" × ")}</td>
+                  <td>{MATERIAL_LABEL[r.material]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </ToolTable>
+        </ToolDialog>
+      )}
     </div>
   );
 }

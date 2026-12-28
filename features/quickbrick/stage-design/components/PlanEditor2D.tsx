@@ -363,7 +363,7 @@ export default function PlanEditor2D(props: Props) {
       }}
     >
       <SvgDefs />
-      <rect x={-M} y={-M} width={W + 2 * M} height={D + 2 * M} fill="#e2e8f0" onPointerDown={onBgDown} />
+      <rect x={-M} y={-M} width={W + 2 * M} height={D + 2 * M} fill="transparent" onPointerDown={onBgDown} />
       {/* réguas */}
       <g className="no-export" pointerEvents="none" fontSize="60" fill="#475569">
         {Array.from({ length: Math.floor(W / 300) + 1 }, (_, i) => (

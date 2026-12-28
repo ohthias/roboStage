@@ -32,8 +32,26 @@ export const uid = (prefix = "") =>
     ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
     : Math.random().toString(36).slice(2, 14));
 
-/** palco oficial da OBR Robótica Artística: 2,70 × 2,70 m com fita preta de 5 cm */
+/** palco oficial da OBR Robótica Artística na Estadual 2026: 2,70 × 2,70 m com fita preta de 5 cm */
 export const OBR_STAGE = { width: 2700, depth: 2700, height: 2000, borderTape: 50 } as const;
+
+/** Medidas oficiais por etapa, dos manuais de 2026: Nacional p. 32, Estadual p. 26. */
+export const OBR_STAGE_SIZES = [
+  { etapa: "estadual", label: "Estadual", width: 2700, depth: 2700 },
+  { etapa: "nacional", label: "Nacional", width: 5000, depth: 4000 },
+] as const;
+
+/** Etapa cujo palco oficial tem exatamente esta medida. */
+export const officialStage = (width: number, depth: number) => OBR_STAGE_SIZES.find((s) => s.width === width && s.depth === depth) ?? null;
+
+/** Palco vazio na medida pedida, com luzes e câmeras no lugar. */
+function sizedStage(name: string, width: number, depth: number, height: number): StageSpec {
+  const s = defaultStageSpec(name);
+  s.stage = { width, depth, height };
+  s.lights = defaultLights(width, depth);
+  s.cameras = defaultCameras(width, depth);
+  return s;
+}
 
 export const DEFAULT_LAYERS: StageLayer[] = [
   { id: "layer-base", name: "Estrutura", visible: true, locked: false },
@@ -125,10 +143,11 @@ export function objectFromTemplate(t: ObjectTemplate, at: Vec2, layerId?: string
 /* ------------------------------------------------------------------ */
 
 export const STAGE_PRESETS: { id: string; label: string; description: string; build: () => StageSpec }[] = [
-  { id: "obr-empty", label: "Palco OBR vazio", description: "2,70 × 2,70 m, fita preta de 5 cm, sem cenografia.", build: () => defaultStageSpec() },
+  { id: "obr-empty", label: "Palco da Estadual", description: "2,70 × 2,70 m, fita preta de 5 cm, sem cenografia.", build: () => defaultStageSpec() },
+  { id: "obr-nacional", label: "Palco da Nacional", description: "5,0 × 4,0 m, do manual da Nacional 2026.", build: () => sizedStage("Palco da Nacional", 5000, 4000, 2500) },
   {
     id: "obr-backdrop",
-    label: "Palco OBR com painéis de fundo",
+    label: "Palco da Estadual com painéis",
     description: "Três painéis de 90 cm ao fundo, áreas de entrada nas laterais e um pedestal.",
     build: () => {
       const s = defaultStageSpec("Palco com painéis de fundo");
@@ -161,13 +180,7 @@ export const STAGE_PRESETS: { id: string; label: string; description: string; bu
     id: "rehearsal",
     label: "Sala de ensaio 4 × 3 m",
     description: "Área retangular maior, para ensaiar fora do palco oficial.",
-    build: () => {
-      const s = defaultStageSpec("Sala de ensaio");
-      s.stage = { width: 4000, depth: 3000, height: 2500 };
-      s.lights = defaultLights(4000, 3000);
-      s.cameras = defaultCameras(4000, 3000);
-      return s;
-    },
+    build: () => sizedStage("Sala de ensaio", 4000, 3000, 2500),
   },
 ];
 
@@ -195,7 +208,7 @@ const vec3 = (v: unknown, d: Vec3): Vec3 => {
 
 const OBJECT_KINDS: StageObjectKind[] = [
   "floor", "platform", "wall", "divider", "curtain", "ramp", "stairs", "panel", "pedestal", "tunnel", "obstacle",
-  "tree", "rock", "building", "furniture", "decor", "box", "cylinder", "sphere", "prism", "tube", "plate",
+  "tree", "rock", "building", "furniture", "decor", "box", "cylinder", "sphere", "prism", "tube", "plate", "screen", "speaker", "truss",
   "zone-entry", "zone-exit", "zone-restricted", "zone-circulation", "model",
 ];
 const MATERIALS: MaterialKind[] = ["matte", "wood", "metal", "plastic", "fabric", "glass", "emissive"];
@@ -220,6 +233,11 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
   if (!layers.length) layers.push(...base.layers);
   const layerIds = new Set(layers.map((l) => l.id));
   const layerOf = (v: unknown) => (typeof v === "string" && layerIds.has(v) ? v : layers[0].id);
+  const si = obj(r.screenImage);
+  const screenImage =
+    typeof si.blobKey === "string" && /^image\/(png|jpeg|webp|gif)$/.test(String(si.mime))
+      ? { name: str(si.name, "Imagem", 120), blobKey: si.blobKey.slice(0, 120), mime: String(si.mime), ...(typeof si.data === "string" ? { data: si.data } : {}) }
+      : null;
   const assets: StageAsset[] = arr(r.assets).map((v) => {
     const a = obj(v);
     return {
@@ -359,6 +377,7 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
     lights: Array.isArray(r.lights) ? lights : base.lights,
     startPositions,
     cameras: cameras.length ? cameras : defaultCameras(width, depth),
+    ...(screenImage ? { screenImage } : {}),
     assets,
     notes: str(r.notes, "", 5000),
   };
@@ -368,3 +387,48 @@ export function sanitizeStageSpec(raw: unknown): StageSpec | null {
 export const bumpRevision = (s: StageSpec): StageSpec => ({ ...s, revision: s.revision + 1, updatedAt: new Date().toISOString() });
 
 export const objectSize = (o: StageObject) => ({ w: o.w * o.scale, d: o.d * o.scale, h: o.h * o.scale });
+
+/**
+ * Leva o palco para outra medida sem deixar nada para trás. As posições
+ * acompanham o palco; robôs, móveis e adereços ficam no tamanho real; o que
+ * atravessa o palco (cortina, parede de fundo, tablado) cresce junto.
+ */
+export function refitStage(spec: StageSpec, width: number, depth: number): StageSpec {
+  const [fx, fy] = [width / spec.stage.width, depth / spec.stage.depth];
+  if (fx === 1 && fy === 1) return spec;
+  const at = <T extends Vec2>(p: T): T => ({ ...p, x: Math.round(p.x * fx), y: Math.round(p.y * fy) });
+  const from = (p: Vec3): Vec3 => ({ ...p, x: Math.round(p.x * fx), y: Math.round(p.y * fy) });
+  const objects = spec.objects.map((o) => {
+    const q = ((o.rot % 180) + 180) % 180;
+    const turned = Math.abs(q - 90) < 1;
+    if (!turned && q > 1 && q < 179) return at(o);
+    const { w, d } = objectSize(o);
+    const [lenX, lenY] = turned ? [d, w] : [w, d];
+    const gx = lenX >= spec.stage.width * 0.6 ? fx : 1;
+    const gy = lenY >= spec.stage.depth * 0.6 ? fy : 1;
+    // quem estava encostado na borda continua encostado, com a mesma folga
+    const side = (pos: number, len: number, full: number, next: number, grow: number) => {
+      const lo = pos - len / 2;
+      const hi = full - pos - len / 2;
+      if (grow === 1 && Math.min(lo, hi) < full * 0.12) return lo < hi ? lo + len / 2 : next - hi - len / 2;
+      return (pos * next) / full;
+    };
+    return {
+      ...o,
+      x: Math.round(side(o.x, lenX, spec.stage.width, width, gx)),
+      y: Math.round(side(o.y, lenY, spec.stage.depth, depth, gy)),
+      w: Math.round(o.w * (turned ? gy : gx)),
+      d: Math.round(o.d * (turned ? gx : gy)),
+    };
+  });
+  return {
+    ...spec,
+    stage: { ...spec.stage, width, depth },
+    objects,
+    markings: spec.markings.map((m) => ({ ...m, points: m.points.map(at) })),
+    drawings: spec.drawings.map((m) => ({ ...m, points: m.points.map(at) })),
+    startPositions: spec.startPositions.map(at),
+    lights: spec.lights.map((l) => ({ ...l, position: from(l.position), target: from(l.target) })),
+    cameras: spec.cameras.map((c) => ({ ...c, position: { ...from(c.position), z: Math.round(c.position.z * Math.max(1, Math.max(fx, fy))) }, target: from(c.target) })),
+  };
+}

@@ -1,3 +1,4 @@
+import { DOCS } from "@/features/leagues/obr/artistica/lib/rules";
 import { defaultProject, emptyBoard, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import type { Rot, Shape, Tile } from "@/features/quickbrick/arena-builder/lib/types";
 import type { Actor, ActorKind, Drawing, Frame, Marking, MarkingKind, Pose, Pt, Resource, Scene, StageDoc } from "./types";
@@ -57,6 +58,8 @@ export const OBR = {
 } as const;
 
 export const OBR_DOCS = [
+  { label: "Manual de Regras (Nacional)", url: DOCS.manualNacional },
+  { label: "Fichas de pontuação (Nacional)", url: DOCS.fichasNacional },
   {
     label: "Manual de Regras (Regional/Estadual)",
     url: "https://obr.robocup.org.br/wp-content/uploads/2026/03/2026-Manual-de-Regras-e-Instrucoes-Regional_Estadual-Robotica-Artistica.pptx.pdf",
@@ -496,7 +499,7 @@ function ruleIssues(doc: StageDoc): Issue[] {
       {
         level: "error",
         title: `Passa do máximo de ${fmtClock(OBR.maxTime)} (${fmtClock(total)})`,
-        detail: `São −${OBR.penalty} pontos a cada 10 s além do tempo (≈ −${Math.ceil((total - OBR.maxTime) / 10) * OBR.penalty} pts).`,
+        detail: `São −${OBR.penalty} pontos a cada 10 s além do tempo (≈ −${Math.floor((total - OBR.maxTime) / 10) * OBR.penalty} pts).`,
       },
       "max",
     );

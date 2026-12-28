@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { placeParts, turnPoint, type Placed } from "@/features/quickbrick/shared/lib/robot-core/assembly";
-import { MODULE, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
+import { MODULE, PARTS, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
 import { partMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
@@ -112,27 +112,72 @@ const whole = (g: THREE.BufferGeometry, m: THREE.Material) => {
 
 type Draw = (g: THREE.Group, d: PartDef, paint: Paint, rig: RigParts) => void;
 
+/** pneu torneado com ombros, sulcos e garras; aro com raios vazados */
+function tyre(D: number, W: number) {
+  return geo(`part-tyre-${D}-${W}`, () => {
+    const R = D / 2;
+    const s = Math.min(W * 0.22, D * 0.07);
+    const lip = D * 0.33;
+    const ring = [[lip, -W / 2 + s * 0.5], [R - s * 1.6, -W / 2], [R - s * 0.6, -W / 2 + s * 0.35], [R - D * 0.022, -W / 2 + s], [R - D * 0.022, W / 2 - s], [R - s * 0.6, W / 2 - s * 0.35], [R - s * 1.6, W / 2], [lip, W / 2 - s * 0.5], [lip, -W / 2 + s * 0.5]].map(([x, y]) => new THREE.Vector2(x, y));
+    const parts: THREE.BufferGeometry[] = [new THREE.LatheGeometry(ring, 64)];
+    const n = Math.max(14, Math.round((Math.PI * D) / 9));
+    for (const side of [-1, 1]) range(n).forEach((i) => {
+      // garras em espinha, desencontradas de um lado para o outro
+      const g = new THREE.BoxGeometry(D * 0.045, W * 0.44, (Math.PI * D) / n / 1.9);
+      g.rotateX(side * 0.35).translate(R - D * 0.0225, (side * W) / 4.4, 0).rotateY(((i + (side > 0 ? 0.5 : 0)) / n) * Math.PI * 2);
+      parts.push(g);
+    });
+    const flat = parts.map((g) => g.toNonIndexed());
+    const g = mergeGeometries(flat)!;
+    [...parts, ...flat].forEach((x) => x.dispose());
+    return g.rotateZ(Math.PI / 2).scale(MM, MM, MM);
+  });
+}
+function rim(D: number, W: number) {
+  return geo(`part-rim-${D}-${W}`, () => {
+    const R = D * 0.335;
+    const s = new THREE.Shape().absarc(0, 0, R, 0, Math.PI * 2, false) as THREE.Shape;
+    const n = 6;
+    range(n).forEach((i) => {
+      const [a, b] = [((i + 0.17) / n) * Math.PI * 2, ((i + 0.83) / n) * Math.PI * 2];
+      const h = new THREE.Path();
+      h.absarc(0, 0, R * 0.82, a, b, false);
+      h.absarc(0, 0, R * 0.36, b - 0.12, a + 0.12, true);
+      h.closePath();
+      s.holes.push(h);
+    });
+    const g = new THREE.ExtrudeGeometry(s, { depth: W * 0.5, bevelEnabled: false, curveSegments: 28 }).translate(0, 0, -W * 0.25);
+    return g.rotateY(Math.PI / 2).scale(MM, MM, MM);
+  });
+}
+/** rolete em barril, com o eixo em z */
+const roller = (r: number, l: number) =>
+  geo(`part-roller-${r.toFixed(2)}-${l.toFixed(2)}`, () => new THREE.LatheGeometry([[0, -0.5], [0.62, -0.5], [0.86, -0.28], [1, 0], [0.86, 0.28], [0.62, 0.5], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x * r, y * l)), 14).rotateX(Math.PI / 2).scale(MM, MM, MM));
+
 const wheel =
   (omni: boolean): Draw =>
   (g, d, paint, rig) => {
     const { diameter: D, width: W } = d.wheel!;
     const spin = new THREE.Group();
     spin.userData.radiusMm = D / 2;
-    spin.add(rod(paint(omni ? DARK : d.color, "matte"), "x", omni ? D * 0.84 : D, W, 0, 0, 0, 36), rod(paint(d.system === "lego" ? "#e5e7eb" : "#facc15"), "x", D * 0.62, W * 1.04, 0, 0, 0, 24), rod(mat(DARK, "plastic"), "x", 6, W * 1.12));
-    const spoke = geo("robot-spoke", () => new THREE.BoxGeometry(1, 1, 1));
-    range(3).forEach((i) => {
-      const s = mesh(spoke, mat(DARK, "plastic"), W * 1.07 * MM, D * 0.56 * MM, D * 0.07 * MM);
-      s.rotation.x = (i * Math.PI) / 3;
-      spin.add(s);
-    });
-    const n = omni ? 9 : 16;
-    range(n).forEach((i) => {
-      const a = (i / n) * Math.PI * 2;
-      const r = omni ? D * 0.43 : D * 0.488;
-      const o = omni ? rod(paint(d.color), "z", D * 0.14, D * 0.24, 0, Math.cos(a) * r, Math.sin(a) * r, 12) : mesh(spoke, paint("#0b1220", "matte"), W * MM, D * 0.035 * MM, D * 0.07 * MM, 0, Math.cos(a) * r * MM, Math.sin(a) * r * MM);
-      o.rotation.x = a;
-      spin.add(o);
-    });
+    const hub = d.system === "lego" ? "#e5e7eb" : "#e8b923";
+    if (omni) {
+      // duas fileiras de roletes desencontradas entre três flanges
+      const metal = paint("#aeb3b9", "metal");
+      for (const x of [-0.46, 0, 0.46]) spin.add(rod(metal, "x", D * 0.7, W * 0.07, x * W, 0, 0, 40));
+      spin.add(rod(paint("#2a2c30"), "x", D * 0.34, W, 0, 0, 0, 28), rod(metal, "x", D * 0.13, W * 1.08, 0, 0, 0, 20));
+      const n = 8;
+      const r = D * 0.082;
+      for (const side of [-1, 1]) range(n).forEach((i) => {
+        const a = ((i + (side > 0 ? 0.5 : 0)) / n) * Math.PI * 2;
+        const o = whole(roller(r, D * 0.3), paint("#3a3d42", "matte"));
+        o.position.set(side * W * 0.23 * MM, Math.cos(a) * (D / 2 - r) * MM, Math.sin(a) * (D / 2 - r) * MM);
+        o.rotation.x = a;
+        spin.add(o);
+      });
+    } else {
+      spin.add(whole(tyre(D, W), paint(d.system === "lego" ? d.color : "#1e1f21", "matte")), whole(rim(D, W), paint(hub)), rod(paint(hub), "x", D * 0.2, W * 0.8, 0, 0, 0, 24), rod(paint("#b4b8bd", "metal"), "x", 5, W * 0.86, 0, 0, 0, 12));
+    }
     g.add(spin);
     rig.wheels.push(spin);
   };
@@ -268,6 +313,23 @@ const DRAW: Partial<Record<PartDef["look"], Draw>> = {
   brick,
 };
 
+/** desenha uma peça do catálogo, pela ficha técnica ou pela montagem do robô */
+export function drawPart(id: string, rig: RigParts, color?: string): THREE.Group;
+export function drawPart(part: RobotPart, rig: RigParts, highlight?: boolean): THREE.Group | null;
+export function drawPart(partOrId: RobotPart | string, rig: RigParts, option?: string | boolean): THREE.Group | null {
+  if (typeof partOrId === "string") {
+    const d = PARTS.find((x) => x.id === partOrId)!;
+    const g = new THREE.Group();
+    const color = typeof option === "string" ? option : undefined;
+    const paint: Paint = (c, kind = "plastic") => mat(color && c === d.color ? color : c, kind);
+    (SHEETS[partOrId] ? sheet : (DRAW[d.look] ?? block))(g, d, paint, rig);
+    return g;
+  }
+  const [p] = placeParts([partOrId]);
+  return p ? drawPlaced(p, rig, option === true) : null;
+}
+export const partSize = (id: string) => PARTS.find((x) => x.id === id)!.size;
+
 /** leva a peça à posição e ao giro dela no robô */
 function placeGroup(g: THREE.Group, p: Placed) {
   const axis = (x: number, y: number, z: number) => {
@@ -278,12 +340,6 @@ function placeGroup(g: THREE.Group, p: Placed) {
   const m = new THREE.Matrix4().makeBasis(axis(-1, 0, 0), axis(0, 0, 1), axis(0, 1, 0));
   g.setRotationFromMatrix(m);
   g.position.set(-p.center.x * MM, p.center.z * MM, p.center.y * MM);
-}
-
-/** desenha uma peça do catálogo no lugar dela; `null` se a peça não existe mais */
-export function drawPart(part: RobotPart, rig: RigParts, highlight = false): THREE.Group | null {
-  const [p] = placeParts([part]);
-  return p ? drawPlaced(p, rig, highlight) : null;
 }
 
 function drawPlaced(p: Placed, rig: RigParts, hi: boolean) {

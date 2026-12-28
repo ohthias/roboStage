@@ -13,6 +13,23 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### OBR Robótica Artística
+
+* **Central da Artística** (`/obr/artistica`), com três visões: competidor (próximo passo, recursos, ensaios, fichas e nota estimada), técnico (várias equipes, avaliação com a mesma ficha, comparação e recado) e organizador (uma tabela que já é a classificação, cronograma, montagem da área e o caminho para o ShowLive).
+* Fichas, pesos, extras e desempate de 2026, para a Estadual e a Nacional.
+* Cronômetro de palco: registra intervenções, calcula os descontos e guarda a passagem na equipe ou na etapa.
+* Ensaio da entrevista: painéis recolhíveis, ficha de 100 pontos e os mesmos quatro recursos da Central.
+* Design de palcos e Criador de cenas com interface nova: painéis num trilho de ícones, tela ocupando a janela, barra de ferramentas flutuante e propriedades do que está selecionado. Itens e elenco são arrastados para o palco; a biblioteca ganhou busca e miniaturas. Os painéis agora abrem no celular.
+* Design de palcos: medida oficial da Nacional. Criador de cenas: recursos da equipe com um toque.
+* Corrigido: o excesso de tempo desconta só blocos completos de 10 s.
+* **Peças que se ajustam ao tamanho** no Design de palcos e no Criador de cenas: a escada ganha degraus, a cortina ganha pregas, a parede ganha módulos. Desenho próprio para cada item, igual no 3D, na planta e na miniatura. Novos: tela de exibição e caixa de som.
+* **Telão** no Criador de cenas: imagem, vídeo, texto e contagem regressiva presos às cenas, na linha do tempo e no palco 3D. Abre numa janela para o projetor e grava telão e música num vídeo só. No Design de palcos, uma imagem fixa para o telão.
+* 3D refeito como maquete de cenógrafo: compensado laminado, tinta, lona e veludo; sobrado colonial, árvore em planos recortados, case de estrada, periacto e treliça. Robôs montados com Arduino, servos, motores e ultrassom; pessoas viram manequins articulados. Rodas novas também nos robôs montados com peças.
+* No 3D: entorno do palco como no manual, cotas na peça selecionada e "Ver as partes". Miniaturas da biblioteca mostram a peça de verdade.
+* Lista de corte (.csv e no PDF) e modelo 3D (.stl) de cada peça.
+* Trocar entre as medidas da Estadual e da Nacional leva os itens junto.
+* Regras conferidas nos manuais de 2026: sustentabilidade até 5 na Estadual, entrevista de 25 min na Nacional, pôster de 120 × 90 cm em retrato, reinício zera os descontos anteriores e recursos descritos como ações.
+
 ### Migrações
 
 * `npm run db:migrate` agora aplica as migrações de verdade: confere o que existe no banco e roda só os arquivos que faltam, um por transação. `npm run db:status` mostra sem mudar nada. O `drizzle-kit migrate` parava na 0002.

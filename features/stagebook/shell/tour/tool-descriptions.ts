@@ -55,6 +55,7 @@ export function describeTool(item: NavItem): string | null {
   if (item.href.endsWith("/score")) return "calcula a pontuação de uma partida, missão por missão.";
   if (item.href.endsWith("/timers")) return "cronômetros de partida para treinos e eventos.";
   if (item.href.endsWith("/rubric")) return "as rubricas de avaliação dos juízes, para preencher e exportar.";
+  if (item.href.endsWith("/artistica")) return "fichas, ensaios e cronograma da OBR Artística.";
   if (item.href.endsWith("/arena")) return "a arena e as regras da temporada.";
   return null;
 }

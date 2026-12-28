@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Copy,
+  Grid3x3,
+  Layers,
+  LayoutTemplate,
+  Magnet,
+  Shapes,
+  ShieldCheck,
+  Trash2,
   Box,
   Circle,
   Clapperboard,
@@ -32,29 +40,31 @@ import { useToast } from "@/components/providers/ToastContext";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/lib/localLibrary";
 import { defaultProject, sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
+import { useStillScreen } from "@/features/quickbrick/shared/components/stage/StillScreen";
+import { storeScreenImage } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import PathEditor, { type Mode, type Selection } from "@/features/quickbrick/arena-builder/components/PathEditor";
 import Viewport3D from "@/features/quickbrick/shared/components/stage/Viewport3D";
 import type { DynamicActor, StageEngine, GizmoMode } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { formatOf, parseModel, suggestUnitScale, validateModelFile } from "@/features/quickbrick/shared/lib/stage3d/models";
-import { ResizeHandle, usePanelSize } from "@/features/quickbrick/shared/components/stage/layout";
+import { BarDivider, DRAG_TYPE, EditorShell, FloatingBar, svgPoint } from "@/features/quickbrick/shared/components/stage/EditorShell";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import { emptyTile } from "@/features/quickbrick/arena-builder/lib/tiles";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
 import type { StageAsset, StageObject, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { deleteStage, hardNavigate, lastStageId, listStages, loadStage, motionUrl, saveStage } from "@/features/quickbrick/shared/lib/stage-core/bridge";
-import type { ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
+import { OBJECT_LIBRARY, type ObjectTemplate } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { bumpRevision, defaultStageSpec, objectFromTemplate, sanitizeStageSpec, STAGE_PRESETS, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { base64ToBlob, fmtBytes, putBlob, saveVersion } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import VersionsModal from "@/features/quickbrick/shared/components/stage/VersionsModal";
 import { verifyStage } from "@/features/quickbrick/shared/lib/stage-core/verify";
 import { ChecksPanel, LayersPanel, LibraryPanel, PropertiesPanel } from "@/features/quickbrick/stage-design/components/DesignPanels";
-import { exportPlanPdf, exportPlanPng, exportStageJson } from "@/features/quickbrick/stage-design/lib/exports";
+import { exportCutCsv, exportPlanPdf, exportPlanPng, exportStageJson } from "@/features/quickbrick/stage-design/lib/exports";
 import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import PlanEditor2D, { translateSel, type DesignTool, type Sel } from "@/features/quickbrick/stage-design/components/PlanEditor2D";
 import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTag, ToolToggle, toolGroup, toolMenuPanel } from "@/components/kit";
-import { InlineAlert, ToolBadge, ToolButton, ToolInput, Segmented, ToolTabs, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolInput, ToolMenu, Segmented, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 
 const TOOLS: { id: DesignTool; label: string; icon: React.ReactNode; hint: string }[] = [
@@ -84,6 +94,7 @@ function arenaLibrary() {
 
 const INK = ["#111827", "#f59e0b", "#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#ffffff"];
 
+type PanelId = "library" | "models" | "uploads" | "layers" | "checks";
 type ViewMode = "2d" | "3d" | "split";
 
 export default function StageDesigner() {
@@ -101,17 +112,18 @@ export default function StageDesigner() {
 
 function Designer({ initial }: { initial: StageSpec }) {
   const { value: spec, ref: specRef, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<StageSpec>(initial);
+  const still = useStillScreen(spec.screenImage);
   const { addToast } = useToast();
   const mobile = useIsMobile();
   const [tab, setTab] = useState<"stage" | "track">("stage");
-  const [viewMode, setViewMode] = useState<ViewMode>("split");
+  const [viewMode, setViewMode] = useState<ViewMode>("2d");
   const [tool, setTool] = useState<DesignTool>("select");
   const [template, setTemplate] = useState<ObjectTemplate | null>(null);
   const [ink, setInk] = useState({ color: "#f59e0b", width: 50 });
   const [grid, setGrid] = useState(true);
   const [snap, setSnap] = useState(true);
   const [selection, setSelection] = useState<Sel[]>([]);
-  const [leftTab, setLeftTab] = useState<"library" | "layers" | "checks">("library");
+  const [leftTab, setLeftTab] = useState<PanelId | "props" | null>(() => (window.innerWidth < 768 ? null : "library"));
   const [gizmoMode, setGizmoMode] = useState<GizmoMode>("translate");
   const [edit3d, setEdit3d] = useState(true);
   const [saved, setSaved] = useState<"saved" | "saving" | "dirty">("saved");
@@ -119,10 +131,6 @@ function Designer({ initial }: { initial: StageSpec }) {
   const [arenaPick, setArenaPick] = useState<LibraryItem[] | null>(null);
   const planSvg = useRef<SVGSVGElement | null>(null);
   const engine = useRef<StageEngine | null>(null);
-  const [leftW, setLeftW] = usePanelSize("design-left", 260, 200, 420);
-  const [rightW, setRightW] = usePanelSize("design-right", 300, 240, 460);
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
 
   // pista
   const [trackSel, setTrackSel] = useState<Selection | null>(null);
@@ -326,8 +334,9 @@ function Designer({ initial }: { initial: StageSpec }) {
       // modelos embutidos voltam para o IndexedDB
       for (const a of s.assets) if (a.data) await putBlob(a.blobKey || a.id, base64ToBlob(a.data));
       const assets = s.assets.map(({ data: _d, ...a }) => ({ ...a, blobKey: a.blobKey || a.id }));
+      const clean = await storeScreenImage(s);
       const exists = await loadStage(s.id);
-      const next = exists ? { ...s, assets, id: uid("stage-"), name: `${s.name} (importado)` } : { ...s, assets };
+      const next = exists ? { ...clean, assets, id: uid("stage-"), name: `${s.name} (importado)` } : { ...clean, assets };
       await saveStage(next);
       hardNavigate(`?stage=${encodeURIComponent(next.id)}`);
     } catch {
@@ -415,48 +424,65 @@ function Designer({ initial }: { initial: StageSpec }) {
   const show3d = viewMode !== "2d" && !mobile;
   const curTool = TOOLS.find((t) => t.id === tool);
 
+  const onDrop = (e: React.DragEvent) => {
+    const t = OBJECT_LIBRARY.find((x) => x.key === e.dataTransfer.getData(DRAG_TYPE));
+    const at = planSvg.current && svgPoint(planSvg.current, e);
+    if (!t || !at) return;
+    e.preventDefault();
+    const s = specRef.current;
+    const o = objectFromTemplate(t, { x: Math.max(0, Math.min(s.stage.width, at.x)), y: Math.max(0, Math.min(s.stage.depth, at.y)) });
+    commit({ ...s, objects: [...s.objects, o] });
+    setSelection([{ kind: "object", id: o.id }]);
+    setTool("select");
+  };
+  const toolButton = (t: (typeof TOOLS)[number]) => (
+    <IconButton key={t.id} label={t.label} title={`${t.label}: ${t.hint}`} icon={t.icon} active={tool === t.id} aria-pressed={tool === t.id} onClick={() => { setTool(t.id); setTemplate(null); }} />
+  );
+  const picked = valid.filter((x) => x.kind === "object");
+  const pending = checks.filter((c) => c.level !== "info").length;
+
   return (
-    <ToolScope className="flex w-full flex-col gap-2 bg-transparent">
-      {/* barra superior */}
-      <header className="flex flex-wrap items-center gap-2 rounded-box bg-base-100 px-3 py-2 shadow-sm">
-        <ToolInput className="w-52 font-semibold" value={spec.name} aria-label="Nome do palco" onFocus={checkpoint} onChange={(e) => live({ ...spec, name: e.target.value })} />
-        <ToolTag tone={saved === "saved" ? "success" : "paper"} title="Salvo neste navegador (IndexedDB)">
-          {saved === "saved" ? `Salvo · rev. ${spec.revision}` : saved === "saving" ? "Salvando…" : "Alterações pendentes"}
-        </ToolTag>
-        <Segmented
-          label="Área de trabalho"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "stage", label: "Cenografia" },
-            { value: "track", label: "Pistas" },
-          ]}
-        />
-        {tab === "stage" && !mobile && (
-          <div className={toolGroup}>
-            {(["2d", "split", "3d"] as ViewMode[]).map((m) => (
-              <ToolButton key={m} variant="ghost" active={viewMode === m} onClick={() => setViewMode(m)} title={m === "split" ? "Tela dividida 2D e 3D" : m.toUpperCase()}>
-                {m === "2d" ? <Square size={14} /> : m === "3d" ? <Box size={14} /> : <Columns2 size={14} />} {m === "split" ? "2D + 3D" : m.toUpperCase()}
-              </ToolButton>
-            ))}
-          </div>
-        )}
-        <div className="flex-1" />
-        <div className={toolGroup}>
-          <ToolButton variant="ghost" onClick={undo} disabled={!canUndo} title="Desfazer (Ctrl+Z)">
-            <Undo2 size={15} />
-          </ToolButton>
-          <ToolButton variant="ghost" onClick={redo} disabled={!canRedo} title="Refazer (Ctrl+Shift+Z)">
-            <Redo2 size={15} />
-          </ToolButton>
-        </div>
-        <ToolButton onClick={() => setModal("projects")}>
-          <FolderOpen size={14} /> Projetos
-        </ToolButton>
-        <ToolButton onClick={() => setModal("versions")} title="Versões locais">
-          <History size={14} />
-        </ToolButton>
-        <div className="dropdown dropdown-end">
+    <>
+      <EditorShell<PanelId>
+        id="design"
+        tool="Design de palcos"
+        name={spec.name}
+        nameLabel="Nome do palco"
+        onName={(name) => live({ ...spec, name })}
+        onNameFocus={checkpoint}
+        saved={saved}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        menus={
+          <>
+            <ToolMenu
+              label="Arquivo"
+              items={[
+                { label: "Meus palcos e modelos", icon: <FolderOpen />, onSelect: () => setModal("projects") },
+                { label: "Abrir arquivo", icon: <Upload />, onSelect: () => jsonInput.current?.click() },
+                { label: "Versões anteriores", icon: <History />, onSelect: () => setModal("versions") },
+              ]}
+            />
+        <input ref={jsonInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ""; }} />
+        <input ref={modelInput} type="file" accept=".glb,.gltf,.stl,.obj" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) chooseModel(f); e.target.value = ""; }} />
+          </>
+        }
+        center={
+          <Segmented
+            label="Área de trabalho"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "stage", label: "Cenário" },
+              { value: "track", label: "Pistas" },
+            ]}
+          />
+        }
+        actions={
+          <>
+            <div className="dropdown dropdown-end">
           <ToolButton tabIndex={0}>
             <Download size={14} /> Exportar
           </ToolButton>
@@ -467,8 +493,8 @@ function Designer({ initial }: { initial: StageSpec }) {
               </button>
             </li>
             <li>
-              <button onClick={() => exportStageJson(spec, true)} disabled={!spec.assets.length}>
-                <FileJson size={14} /> Projeto com modelos embutidos
+              <button onClick={() => exportStageJson(spec, true)} disabled={!spec.assets.length && !spec.screenImage}>
+                <FileJson size={14} /> Projeto com modelos e imagem do telão
               </button>
             </li>
             <li>
@@ -476,6 +502,9 @@ function Designer({ initial }: { initial: StageSpec }) {
             </li>
             <li>
               <button onClick={() => { const s = ensurePlan(); if (s) exportPlanPdf(s, spec, checks, engine.current?.screenshot() ?? null).catch(() => addToast("Falha ao gerar PDF.")); }}>Planta técnica em PDF</button>
+            </li>
+            <li>
+              <button onClick={() => exportCutCsv(spec.objects, spec.name)} disabled={!spec.objects.length}>Lista de corte (.csv)</button>
             </li>
             <li>
               <button
@@ -495,27 +524,168 @@ function Designer({ initial }: { initial: StageSpec }) {
             </li>
           </ul>
         </div>
-        <ToolButton onClick={() => jsonInput.current?.click()} title="Abrir arquivo .palco.json">
-          <Upload size={14} /> Abrir
-        </ToolButton>
-        <input ref={jsonInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ""; }} />
-        <input ref={modelInput} type="file" accept=".glb,.gltf,.stl,.obj" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) chooseModel(f); e.target.value = ""; }} />
-        <ToolButton variant="primary" onClick={goToMotion}>
-          <Clapperboard size={14} /> Criar apresentação neste palco
-        </ToolButton>
-      </header>
-
-      {tab === "track" ? (
-        <div className="flex flex-col gap-3">
-          <InlineAlert
-            action={
-              <ToolButton size="xs" onClick={importArena}>
-                Importar percurso do Criador de Arenas
-              </ToolButton>
-            }
-          >
-            Monte as linhas dos robôs seguidores. Cada quadrícula tem 300 mm e cada peça 3×3 tem 900 mm (painéis do palco). Só o que estiver dentro da área azul aparece no palco. No Criador de Cenas, as trajetórias dos seguidores podem ser presas a estas linhas.
-          </InlineAlert>
+            <ToolButton variant="primary" onClick={goToMotion}>
+              <Clapperboard size={14} /> Criar cenas
+            </ToolButton>
+          </>
+        }
+        rail={tab === "track" ? [] : [
+          {
+            id: "library",
+            label: "Itens",
+            icon: <Shapes />,
+            panel: () => (
+              <LibraryPanel
+                armed={tool === "place" ? template?.key ?? null : null}
+                onArm={(t) => {
+                  setTemplate(t);
+                  setTool(t ? "place" : "select");
+                }}
+                onAddCenter={addTemplateCenter}
+              />
+            ),
+          },
+          {
+            id: "models",
+            label: "Modelos",
+            icon: <LayoutTemplate />,
+            panel: () => (
+              <div className="grid gap-2 p-3">
+                {STAGE_PRESETS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className="rounded-lg border border-base-300 p-3 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+                    onClick={async () => {
+                      const s = t.build();
+                      await saveStage(s);
+                      hardNavigate(`?stage=${encodeURIComponent(s.id)}`);
+                    }}
+                  >
+                    <span className="block text-[13px] font-semibold">{t.label}</span>
+                    <span className="block text-xs text-base-content/60">{t.description}</span>
+                  </button>
+                ))}
+                <p className="text-xs text-base-content/60">Abre um palco novo. O atual continua em Arquivo.</p>
+              </div>
+            ),
+          },
+          {
+            id: "uploads",
+            label: "Uploads",
+            icon: <Upload />,
+            panel: () => (
+              <div className="space-y-3 p-3">
+                <ToolButton variant="primary" className="w-full" onClick={() => modelInput.current?.click()}>
+                  <Upload size={14} /> Enviar modelo 3D
+                </ToolButton>
+                <p className="text-xs text-base-content/60">GLB, glTF, STL ou OBJ. Fica só neste navegador.</p>
+                <ul className="space-y-1 text-xs">
+                  {spec.assets.map((a) => (
+                    <li key={a.id}>{a.name} · {fmtBytes(a.bytes)}</li>
+                  ))}
+                </ul>
+              </div>
+            ),
+          },
+          { id: "layers", label: "Camadas", icon: <Layers />, panel: () => <LayersPanel spec={spec} commit={commit} live={live} checkpoint={checkpoint} selection={valid} setSelection={setSelection} /> },
+          {
+            id: "checks",
+            label: "Conferir",
+            icon: <ShieldCheck />,
+            count: pending || undefined,
+            panel: () => (
+              <ChecksPanel
+                checks={checks}
+                onPick={(c) => setSelection(c.ids.map((id) => ({ kind: spec.startPositions.some((s) => s.id === id) ? "start" : spec.markings.some((m) => m.id === id) ? "marking" : "object", id }) as Sel))}
+              />
+            ),
+          },
+        ]}
+        open={leftTab}
+        onOpen={setLeftTab}
+        inspector={tab === "stage" && <PropertiesPanel spec={spec} commit={commit} live={live} checkpoint={checkpoint} selection={valid} setSelection={setSelection} onDuplicate={duplicateSel} onDelete={deleteSel} />}
+        context={tab === "stage" && valid.length > 0 && tool === "select" && viewMode === "2d" && (
+          <FloatingBar label="Seleção">
+            <span className="px-2 text-xs font-semibold">{valid.length === 1 ? (picked[0] ? spec.objects.find((o) => o.id === picked[0].id)?.name : "1 item") : `${valid.length} itens`}</span>
+            <BarDivider />
+            <IconButton label="Duplicar (Ctrl+D)" icon={<Copy />} onClick={duplicateSel} />
+            {picked.length > 0 && (
+              <IconButton
+                label="Girar 90°"
+                icon={<RotateCw />}
+                onClick={() => {
+                  const ids = new Set(picked.map((x) => x.id));
+                  commit({ ...spec, objects: spec.objects.map((o) => (ids.has(o.id) && !o.locked ? { ...o, rot: (o.rot + 90) % 360 } : o)) });
+                }}
+              />
+            )}
+            <IconButton label="Excluir (Delete)" icon={<Trash2 />} variant="danger" onClick={deleteSel} />
+          </FloatingBar>
+        )}
+        toolbar={tab === "stage" && (
+          <div className="flex max-w-full flex-col items-center gap-2">
+            {show2d && ["tape", "rect", "circle", "cross", "pen"].includes(tool) && (
+              <FloatingBar label="Cor e largura">
+                {INK.map((c) => (
+                  <button key={c} type="button" className="grid size-7 place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setInk({ ...ink, color: c })} aria-label={`Cor ${c}`} aria-pressed={ink.color === c}>
+                    <span className={cn("size-5 rounded-full border border-base-content/20", ink.color === c && "ring-2 ring-primary ring-offset-1")} style={{ background: c }} />
+                  </button>
+                ))}
+                <ToolSelectBox className="w-24" value={ink.width} onChange={(e) => setInk({ ...ink, width: Number(e.target.value) })} aria-label="Largura">
+                  {[10, 19, 25, 50, 100].map((w) => (
+                    <option key={w} value={w}>
+                      {w} mm
+                    </option>
+                  ))}
+                </ToolSelectBox>
+              </FloatingBar>
+            )}
+            {tool !== "select" && curTool && show2d && (
+              <p className="pointer-events-auto rounded-md bg-base-content px-2.5 py-1 text-xs text-base-100">{curTool.hint}</p>
+            )}
+            {tool === "place" && template && <p className="pointer-events-auto rounded-md bg-base-content px-2.5 py-1 text-xs text-base-100">Clique no palco para colocar: {template.label}</p>}
+            <FloatingBar label="Ferramentas">
+              {show2d && TOOLS.map(toolButton)}
+              {show2d && show3d && <BarDivider />}
+              {show3d && (
+                <>
+                  <IconButton label="Mover no 3D" icon={<Move3d />} active={edit3d && gizmoMode === "translate"} onClick={() => { setEdit3d(!(edit3d && gizmoMode === "translate")); setGizmoMode("translate"); }} />
+                  <IconButton label="Girar no 3D" icon={<RotateCw />} active={edit3d && gizmoMode === "rotate"} onClick={() => { setEdit3d(!(edit3d && gizmoMode === "rotate")); setGizmoMode("rotate"); }} />
+                  <IconButton label="Mudar o tamanho no 3D" icon={<Scale3d />} active={edit3d && gizmoMode === "scale"} onClick={() => { setEdit3d(!(edit3d && gizmoMode === "scale")); setGizmoMode("scale"); }} />
+                </>
+              )}
+              <BarDivider />
+              {show2d && <IconButton label="Grade" icon={<Grid3x3 />} active={grid} aria-pressed={grid} onClick={() => setGrid(!grid)} />}
+              <IconButton label="Ímã: alinha a 50 mm e aos outros itens (Alt desliga)" icon={<Magnet />} active={snap} aria-pressed={snap} onClick={() => setSnap(!snap)} />
+              {!mobile && (
+                <Segmented
+                  label="Vista"
+                  size="xs"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  options={[
+                    { value: "2d", label: "2D" },
+                    { value: "split", label: "2D + 3D" },
+                    { value: "3d", label: "3D" },
+                  ]}
+                />
+              )}
+            </FloatingBar>
+          </div>
+        )}
+      >
+        {tab === "track" ? (
+          <div className="h-full space-y-3 overflow-auto p-3">
+            <InlineAlert
+              action={
+                <ToolButton size="xs" onClick={importArena}>
+                  Importar percurso do Criador de Arenas
+                </ToolButton>
+              }
+            >
+              Monte as linhas dos robôs seguidores. Só o que estiver dentro da área azul aparece no palco.
+            </InlineAlert>
           <PathEditor
             project={spec.track}
             commit={commitTrack}
@@ -532,125 +702,16 @@ function Designer({ initial }: { initial: StageSpec }) {
             boardLabel="Peça"
             area={{ w: spec.stage.width / 10, h: spec.stage.depth / 10, label: `palco ${spec.stage.width} × ${spec.stage.depth} mm` }}
           />
-        </div>
-      ) : (
-        <div className="flex h-[calc(100vh-180px)] min-h-[560px] gap-0 overflow-hidden rounded-box border border-base-300 bg-base-100">
-          {/* painel esquerdo */}
-          {leftOpen && !mobile && (
-            <>
-              <aside className="flex shrink-0 flex-col overflow-hidden border-r border-base-300" style={{ width: leftW }}>
-                <ToolTabs
-                  label="Painel esquerdo"
-                  className="shrink-0 px-3"
-                  value={leftTab}
-                  onChange={setLeftTab}
-                  tabs={[
-                    { value: "library", label: "Biblioteca" },
-                    { value: "layers", label: "Camadas" },
-                    { value: "checks", label: "Verificar", count: checks.filter((c) => c.level !== "info").length || undefined },
-                  ]}
-                />
-                <div className="min-h-0 flex-1 overflow-auto">
-                  {leftTab === "library" && (
-                    <>
-                      <LibraryPanel
-                        armed={tool === "place" ? template?.key ?? null : null}
-                        onArm={(t) => {
-                          setTemplate(t);
-                          setTool(t ? "place" : "select");
-                        }}
-                        onAddCenter={addTemplateCenter}
-                      />
-                      <div className="border-t border-base-300 p-3">
-                        <ToolButton className="h-auto min-h-8 w-full whitespace-normal py-1.5" onClick={() => modelInput.current?.click()}>
-                          <Upload size={14} /> Importar modelo 3D (GLB, glTF, STL, OBJ)
-                        </ToolButton>
-                        {spec.assets.length > 0 && (
-                          <ul className="mt-2 text-[11px] opacity-70">
-                            {spec.assets.map((a) => (
-                              <li key={a.id}>
-                                {a.name} · {fmtBytes(a.bytes)} · {a.triangles.toLocaleString("pt-BR")} tri.
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    </>
-                  )}
-                  {leftTab === "layers" && <LayersPanel spec={spec} commit={commit} live={live} checkpoint={checkpoint} selection={valid} setSelection={setSelection} />}
-                  {leftTab === "checks" && (
-                    <ChecksPanel
-                      checks={checks}
-                      onPick={(c) => setSelection(c.ids.map((id) => ({ kind: spec.startPositions.some((s) => s.id === id) ? "start" : spec.markings.some((m) => m.id === id) ? "marking" : "object", id }) as Sel))}
-                    />
-                  )}
-                </div>
-              </aside>
-              <ResizeHandle dir="x" value={leftW} label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
-            </>
-          )}
-
-          {/* área central */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-300 px-2 py-1">
-              <ToolButton variant="ghost" size="xs" onClick={() => setLeftOpen(!leftOpen)} title="Mostrar/ocultar painel esquerdo">
-                ⟨⟩
-              </ToolButton>
-              {show2d &&
-                TOOLS.map((t) => (
-                  <ToolButton key={t.id} variant="ghost" size="xs" active={tool === t.id} onClick={() => { setTool(t.id); setTemplate(null); }} title={`${t.label}: ${t.hint}`}>
-                    {t.icon}
-                    <span className="hidden 2xl:inline">{t.label}</span>
-                  </ToolButton>
-                ))}
-              {show2d && ["tape", "rect", "circle", "cross", "pen"].includes(tool) && (
-                <div className="flex items-center gap-1 pl-2">
-                  {INK.map((c) => (
-                    <button key={c} className={`h-4 w-4 rounded-full border ${ink.color === c ? "ring-2 ring-primary" : ""}`} style={{ background: c }} onClick={() => setInk({ ...ink, color: c })} aria-label={`Cor ${c}`} />
-                  ))}
-                  <ToolSelectBox className="h-7 text-xs w-20" value={ink.width} onChange={(e) => setInk({ ...ink, width: Number(e.target.value) })} aria-label="Largura">
-                    {[10, 19, 25, 50, 100].map((w) => (
-                      <option key={w} value={w}>
-                        {w} mm
-                      </option>
-                    ))}
-                  </ToolSelectBox>
-                </div>
-              )}
-              <div className="flex-1" />
-              {show3d && (
-                <>
-                  <label className="flex items-center gap-1 text-xs" title="Manipular o objeto selecionado direto no 3D">
-                    <ToolToggle checked={edit3d} onChange={(e) => setEdit3d(e.target.checked)} /> Edição 3D
-                  </label>
-                  <div className={toolGroup}>
-                    <ToolButton variant="ghost" size="xs" active={gizmoMode === "translate"} onClick={() => setGizmoMode("translate")} title="Mover (gizmo)">
-                      <Move3d size={12} />
-                    </ToolButton>
-                    <ToolButton variant="ghost" size="xs" active={gizmoMode === "rotate"} onClick={() => setGizmoMode("rotate")} title="Girar (gizmo)">
-                      <RotateCw size={12} />
-                    </ToolButton>
-                    <ToolButton variant="ghost" size="xs" active={gizmoMode === "scale"} onClick={() => setGizmoMode("scale")} title="Escalar (gizmo)">
-                      <Scale3d size={12} />
-                    </ToolButton>
-                  </div>
-                </>
-              )}
-              <label className="flex items-center gap-1 text-xs">
-                <ToolCheckbox size="xs" checked={grid} onChange={(e) => setGrid(e.target.checked)} /> Grade
-              </label>
-              <label className="flex items-center gap-1 text-xs" title="Alinha a 50 mm e a outros objetos (Alt desliga)">
-                <ToolCheckbox size="xs" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Ímã
-              </label>
-              <ToolButton variant="ghost" size="xs" onClick={() => setRightOpen(!rightOpen)} title="Mostrar/ocultar propriedades">
-                ⟨⟩
-              </ToolButton>
-            </div>
-            {curTool && show2d && <div className="shrink-0 bg-base-200/50 px-3 py-0.5 text-[11px] opacity-70">{tool === "place" && template ? `Clique no palco para colocar: ${template.label}` : curTool.hint}</div>}
-            <div className={`grid min-h-0 flex-1 ${show2d && show3d ? "grid-cols-2" : "grid-cols-1"}`}>
-              {show2d && (
-                <div className="min-h-0 overflow-hidden bg-slate-200">
-                  <PlanEditor2D
+          </div>
+        ) : (
+          <div className={cn("grid h-full min-h-0", show2d && show3d ? "grid-cols-2" : "grid-cols-1")}>
+            {show2d && (
+              <div
+                className="editor-dots min-h-0 overflow-hidden pb-14"
+                onDragOver={(e) => e.dataTransfer.types.includes(DRAG_TYPE) && e.preventDefault()}
+                onDrop={onDrop}
+              >
+                <PlanEditor2D
                     spec={spec}
                     specRef={specRef}
                     live={live}
@@ -666,16 +727,18 @@ function Designer({ initial }: { initial: StageSpec }) {
                     setSelection={setSelection}
                     svgRef={planSvg}
                   />
-                </div>
-              )}
-              {show3d && (
-                <div className="min-h-0 border-l border-base-300">
+              </div>
+            )}
+            {show3d && (
+              <div className="min-h-0 border-l border-base-300">
                   <Viewport3D
                     spec={spec}
                     actors={robots}
                     selection={valid.map((s) => s.id)}
                     gizmo={gizmo}
                     lightHelpers
+                    studio
+                    screen={still}
                     onPick={(id, kind, add) => {
                       if (!id || !kind) return setSelection([]);
                       const k: Sel["kind"] = kind === "light" ? "light" : kind === "participant" ? "start" : "object";
@@ -683,24 +746,14 @@ function Designer({ initial }: { initial: StageSpec }) {
                     }}
                     onTransform={onTransform}
                     onSaveCamera={(pose) => commit({ ...specRef.current, cameras: [...specRef.current.cameras, { id: uid("cam-"), name: `Câmera ${specRef.current.cameras.length + 1}`, ...pose }] })}
+                    hideHint
                     onEngine={(e) => (engine.current = e)}
                   />
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-
-          {/* painel direito */}
-          {rightOpen && (
-            <>
-              <ResizeHandle dir="x" value={rightW} label="Redimensionar painel de propriedades" onDelta={(d) => setRightW(rightW - d)} />
-              <aside className="shrink-0 overflow-auto border-l border-base-300" style={{ width: mobile ? 260 : rightW }}>
-                <PropertiesPanel spec={spec} commit={commit} live={live} checkpoint={checkpoint} selection={valid} setSelection={setSelection} onDuplicate={duplicateSel} onDelete={deleteSel} />
-              </aside>
-            </>
-          )}
-        </div>
-      )}
+        )}
+      </EditorShell>
 
       {modal === "projects" && <ProjectsModal current={spec} onClose={() => setModal(null)} />}
       {modal === "versions" && (
@@ -762,7 +815,7 @@ function Designer({ initial }: { initial: StageSpec }) {
           <ToolEmpty title="Nenhuma arena" />
         )}
       </ToolDialog>
-    </ToolScope>
+    </>
   );
 }
 

@@ -141,6 +141,54 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - O servidor recebe todas as tentativas, refaz as marcas e só devolve a resposta com acerto ou seis tentativas. Nada é guardado.
 - Tentativas aceitas: `data/torque/palavras-pt.txt.gz`, gerado a partir do dicionário VERO.
 
+## Central da Artística
+
+`features/leagues/obr/artistica/`, página `/obr/artistica?papel=competidor|tecnico|organizador`. Sem servidor: tudo em `localStorage` (`robostage:obr-artistica:v1`) e em arquivos `.json`.
+
+| Onde | O quê |
+|---|---|
+| `lib/rules.ts` | regras, listas e documentos por etapa, com a página do manual de 2026 no comentário |
+| `lib/sheets.ts` | fichas, pesos, nota final, onde ganhar mais e diferenças equipe × técnico |
+| `lib/event.ts` | classificação, planilha e cronograma |
+| `lib/store.ts` + `hooks/useArtistica.ts` | dados, limpeza, arquivos e o estado compartilhado entre telas e abas |
+| `components/SheetForm.tsx` | a ficha, uma só para os três papéis |
+
+- Regra ou peso novo muda só em `rules.ts` ou `sheets.ts`. Os ids dos critérios vão nos dados salvos: não renomear.
+- O cronômetro (`/obr/timers/artistica`) recebe `?equipe=<id>` ou `?etapa=<id da equipe>&palco=1|2` e nunca escreve na ficha: quem avalia decide se usa.
+- Guarda nomes de equipes, nunca de estudantes.
+- O organizador é de propósito enxuto (um aparelho, uma tabela). Telão, público e vários juízes são do ShowLive: `components/ShowLiveBridge.tsx` só anuncia o que ele já faz.
+
+## Editores de palco e de cenas
+
+O Design de palcos e o Criador de cenas usam a mesma moldura, `features/quickbrick/shared/components/stage/EditorShell.tsx`: trilho de ícones que abre um painel, tela ocupando a janela, `FloatingBar` com as ferramentas e propriedades só do que está selecionado.
+
+- Painel novo: um item em `rail`. Ferramenta nova: `TOOLS` (palco) ou `CHOREO_TOOLS` (cenas).
+- Arrastar da biblioteca para a tela: `DRAG_TYPE` + `svgPoint()`, que converte o ponto da tela em mm.
+
+### Peças do palco
+
+`stage-core/pieces.ts` é a única definição das peças. `buildPiece(o)` devolve partes em mm (degrau, prega, montante) e uma frase com o que se ajustou. Dali saem o 3D (`stage3d/pieces3d.ts`, uma malha por material), a planta (`PieceTop`), a miniatura, a lista de corte e o `.stl`.
+
+- Direção: **maquete de cenógrafo**. Compensado com o topo laminado à vista (`ply: true`), tinta fosca, lona, veludo, ferragem real. Nada de cor chapada saturada, forma primitiva solta ou boneco com rosto.
+- Acabamentos em `stage3d/surfaces.ts`: cor e relevo calculados, sem imagem baixada. Textura em medida real, então o veio não estica.
+- Elenco: `figures.ts` (manequim articulado) e `stock-robots.ts` (robôs montados com peças do catálogo do Criador de Robôs, no tamanho real).
+- Miniaturas (`thumbs.ts`): a peça de verdade, desenhada uma vez por visita. Sem WebGL, fica a planta.
+- Peça nova: um `case` em `buildPiece`, um tipo em `contract.ts` e um item em `library.ts`. A quantidade de partes muda com a medida; nada só estica.
+- Toda parte cabe em `w × d × h`, que é o volume da colisão. `tests/stage-pieces.test.ts` confere em seis tamanhos.
+- `plain: true` desliga as partes: é o que a arena do Resgate usa.
+- Troca de medida do palco: `refitStage()`. O que atravessa o palco cresce, o resto fica no tamanho real.
+- O entorno do 3D (tela, som, mesa, juízes) é só desenho do motor: não entra no projeto nem nas exportações.
+
+### Telão
+
+O que aparece no telão é um quadro só (`ScreenPlayer.canvas`, 1280 × 720). A prévia, a tela do 3D, a janela do projetor e o vídeo gravado leem esse mesmo quadro, então não saem de sincronia.
+
+- Dados: `ShowDoc.screen` (itens presos a uma cena, com tempo contado do início dela) e `StageSpec.screenImage` (imagem fixa do palco, usada quando nenhum item está no ar).
+- `stage-map/lib/screen.ts` decide o que está no ar em cada instante: puro, testado em `tests/stage-screen.test.ts`.
+- `stage-map/lib/screen-player.ts` desenha e mantém os vídeos no tempo do `ShowClock`. `start()` e `dispose()` podem se repetir, porque o React monta duas vezes em desenvolvimento.
+- No 3D, `StageEngine.setScreen()` pinta toda superfície chamada "telao". A tela do entorno some quando o palco tem uma "Tela de exibição" própria.
+- Os arquivos ficam no IndexedDB (`blobKey`); só vão dentro do JSON na exportação com mídia.
+
 ## Simulador do Resgate
 
 `features/leagues/obr/simulador/`, página `/obr/simulador`. Tudo roda no navegador.

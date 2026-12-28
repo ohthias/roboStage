@@ -99,7 +99,7 @@ export const LEAGUE_ENTRIES: Record<HomeLeague, LeagueEntry> = {
       { icon: GraduationCap, label: "Teórica", hint: "Provas anteriores e testes", href: "/obr/teorica" },
     ],
     more: [
-      { label: "Rubrica da Artística", href: "/obr/artistica/rubric" },
+      { label: "Central da Artística", href: "/obr/artistica" },
       { label: "Desafios do resgate", href: "/obr/resgate/desafios" },
       { label: "Documentos", href: "/obr/docs" },
     ],
@@ -253,7 +253,7 @@ export const MOMENTS: Moment[] = [
         title: "Rubricas",
         description: "Avalie a equipe com a rubrica oficial antes do torneio.",
         leagues: ["fll", "obr"],
-        path: { fll: "rubric", obr: "artistica/rubric" },
+        path: { fll: "rubric", obr: "artistica" },
       },
       {
         id: "teorica",

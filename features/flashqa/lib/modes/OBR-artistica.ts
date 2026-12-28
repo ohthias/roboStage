@@ -2,9 +2,9 @@ import { Category, Question } from "@/features/flashqa/types";
 
 /**
  * Perguntas do RECALL para a OBR Robótica Artística.
- * Treino para a Entrevista (até 10 min, 30% da nota): a equipe explica os
+ * Treino para a Entrevista (25 min e 30% da nota na Nacional, 10 min e 40% na Estadual): a equipe explica os
  * quatro recursos, os robôs, a apresentação e o processo. As dicas seguem o
- * Manual Nacional v1.2 (set/2025). No dia, as perguntas são livres.
+ * Manual Nacional v1.1 (set/2026). No dia, as perguntas são livres.
  */
 export const OBR_ARTISTIC_QUESTIONS: Question[] = [
   /* ================= RECURSOS ================= */

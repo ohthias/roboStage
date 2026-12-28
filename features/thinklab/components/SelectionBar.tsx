@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, ArrowLeft, ArrowRight, Bold, BringToFront, Equal, Frame, Highlighter, CopyPlus, ExternalLink, FlipHorizontal2, Group, MoreHorizontal, MoveUpRight, Scaling, SendToBack, SlidersHorizontal, SquareDashed, Stamp, Sticker, Table2, TextCursorInput, Trash2, Type, Ungroup, Waypoints } from "lucide-react";
+import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, ArrowLeft, ArrowRight, Bold, BringToFront, Equal, Frame, Highlighter, CopyPlus, Download, ExternalLink, FlipHorizontal2, Group, MoreHorizontal, MoveUpRight, Scaling, SendToBack, SlidersHorizontal, SquareDashed, Stamp, Sticker, Table2, TextCursorInput, Trash2, Type, Ungroup, Waypoints } from "lucide-react";
 import { IconButton, Segmented, ToolButton, ToolMenu, type ToolMenuItem } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 import { ToolRange } from "@/components/kit";
@@ -26,6 +26,7 @@ type Props = {
   onFrame: () => void;
   /** Só com dois itens escolhidos: seta de um para o outro. */
   onLink?: () => void;
+  onExport: () => void;
   onArrange: (d: "down" | "right") => void;
   onOpen: (i: Item) => void;
   /** Diagrama que veio de um texto: reabre o texto. */
@@ -53,7 +54,7 @@ const common = <T,>(items: Item[], read: (i: Item) => T | undefined): T | null =
 };
 
 /** Só o que serve para o que está selecionado. Nada disso fica na tela sem seleção. */
-export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDelete, onGroup, onUngroup, onFrame, onLink, onArrange, onOpen, onOutline }: Props) {
+export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDelete, onGroup, onUngroup, onFrame, onLink, onExport, onArrange, onOpen, onOutline }: Props) {
   const one = items.length === 1 ? items[0] : null;
   const toned = items.filter((i): i is Extract<Item, { tone: Tone }> => "tone" in i);
   const written = items.filter((i) => i.type === "shape" || i.type === "text");
@@ -66,6 +67,8 @@ export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDel
   const connected = lines.some((l) => l.a.item && l.b.item);
 
   const more: ToolMenuItem[] = [
+    { label: "Exportar só isto", icon: <Download />, onSelect: onExport },
+    "divider",
     { label: "Trazer para a frente", icon: <BringToFront />, hint: "]", onSelect: () => onItems((all, ids) => reorder(all, ids, "front")) },
     { label: "Mandar para trás", icon: <SendToBack />, hint: "[", onSelect: () => onItems((all, ids) => reorder(all, ids, "back")) },
     ...(filled.some((i) => i.type === "shape") ? (["divider", { label: "Sombra dura", icon: <Stamp />, onSelect: () => onPatch((i) => (i.type === "shape" ? { ...i, stamp: !i.stamp || undefined } : i)) }, { label: "Contorno tracejado", icon: <SquareDashed />, onSelect: () => onPatch((i) => (i.type === "shape" ? { ...i, dash: !i.dash || undefined } : i)) }] as ToolMenuItem[]) : []),

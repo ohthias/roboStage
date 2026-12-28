@@ -24,3 +24,30 @@
 :root:not([data-theme="darkScheme"]):has(.thinklab) .text-error {
   color: #c43c22;
 }
+
+/*
+ * Entradas curtas: dizem de onde a peça veio e saem do caminho. Só rodam para
+ * quem não pediu menos movimento, no sistema ou nas preferências do site.
+ */
+@keyframes thinklab-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, 6px)) scale(var(--grow, 1));
+  }
+}
+.thinklab-in {
+  animation: thinklab-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.thinklab-dim {
+  transition: opacity 180ms ease-out;
+}
+:root[data-motion="off"] :is(.thinklab-in, .thinklab-dim) {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.thinklab-in, .thinklab-dim) {
+    animation: none;
+    transition: none;
+  }
+}

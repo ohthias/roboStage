@@ -7,7 +7,7 @@ import type { BoardApi } from "../hooks/useBoard";
 import { TURNS, growToText, newId, sizeText, turnTo } from "../lib/board";
 import { strokeItem, tidyStroke, type Pen } from "../lib/draw";
 import { boardBounds, center, corners, hits, itemBounds, lineGeometry, port, shapePath, textBox, unionBox } from "../lib/geometry";
-import { finder, moveItems, scaleItems, snap, withGroups, type Guide } from "../lib/edit";
+import { finder, moveItems, scaleItems, snap, togglePick, withGroups, type Guide } from "../lib/edit";
 import { line } from "../lib/outline";
 import { itemSvg, shapeLines } from "../lib/render";
 import { LINE_HEIGHT } from "../lib/text";
@@ -18,7 +18,15 @@ export type View = { x: number; y: number; zoom: number };
 
 /** A folha, para devolver o foco quando o botão que o tinha some da tela. */
 export const SHEET_ID = "thinklab-folha";
-export const focusSheet = () => requestAnimationFrame(() => document.getElementById(SHEET_ID)?.focus({ preventScroll: true }));
+export function focusSheet() {
+  const go = () => {
+    // Quem já começou a escrever na folha não perde o foco no meio da palavra.
+    if (!document.activeElement?.hasAttribute("data-sheet-text")) document.getElementById(SHEET_ID)?.focus({ preventScroll: true });
+  };
+  go();
+  // De novo depois do render: fechar um menu ou uma caixinha devolve o foco ao botão, que pode ter sumido.
+  requestAnimationFrame(go);
+}
 
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 4;
@@ -49,6 +57,10 @@ type StageProps = {
   onTool: (t: Tool) => void;
   pen: Pen;
   selection: string[];
+  /** Escolhendo o que vai para o arquivo: tocar marca e desmarca, nada se move, e o resto fica apagado. */
+  picking?: Set<string> | null;
+  /** Onde o teclado está enquanto se escolhe. */
+  cursorId?: string | null;
   onSelect: (ids: string[]) => void;
   view: View;
   onView: (v: View | ((v: View) => View)) => void;
@@ -68,7 +80,7 @@ type StageProps = {
  * A folha do ThinkLab. Cada item é o SVG que `lib/render` devolve; por cima
  * ficam só as alças. Mouse, dedo e caneta passam pelo mesmo caminho.
  */
-export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view, onView, onSize, editing, onEdit, onOpen, onNext, onDropData, onBusy }: StageProps) {
+export function Stage({ api, theme, tool, onTool, pen, picking, cursorId, selection, onSelect, view, onView, onSize, editing, onEdit, onOpen, onNext, onDropData, onBusy }: StageProps) {
   const { board } = api;
   const svg = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -228,10 +240,12 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
 
     const hit = itemAt(p, touch);
     if (!hit) {
-      if (!e.shiftKey) onSelect([]);
+      const adds = e.shiftKey || !!picking;
+      if (!adds) onSelect([]);
       // No celular, arrastar o vazio move a folha; no computador, seleciona.
-      return start(e, touch ? { kind: "pan", from: at, view } : { kind: "marquee", from: p, add: e.shiftKey ? selection : [] });
+      return start(e, touch ? { kind: "pan", from: at, view } : { kind: "marquee", from: p, add: adds ? selection : [] });
     }
+    if (picking) return onSelect(togglePick(board.items, selection, hit.id));
     const family = withGroups(board.items, [hit.id]);
     if (e.shiftKey) {
       onSelect(selected.has(hit.id) ? selection.filter((id) => !family.includes(id)) : [...new Set([...selection, ...family])]);
@@ -437,7 +451,7 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
   };
 
   const doubleClick = (e: React.MouseEvent) => {
-    if (tool !== "select") return;
+    if (tool !== "select" || picking) return;
     const p = toBoard(local(e));
     const hit = itemAt(p, false);
     if (!hit) {
@@ -459,7 +473,7 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
   const only = selection.length === 1 ? find(selection[0]) : undefined;
   const frame = useMemo(() => unionBox(selection.flatMap((id) => (find(id) ? [itemBounds(find(id)!, find)] : []))), [selection, find]);
   const accent = toneColors("blue", theme).line;
-  const showHandles = tool === "select" && !editing && !dragging;
+  const showHandles = tool === "select" && !picking && !editing && !dragging;
   const turned = only?.rot ? only : undefined;
   const chosen = new Set(selection);
   const scalable = selection.length > 1 && !!frame && selection.some((id) => find(id)?.type !== "line");
@@ -496,7 +510,7 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
         <Dots view={view} color={paper.dots} />
         <g transform={`translate(${view.x} ${view.y}) scale(${view.zoom})`}>
           {board.items.map((i) => (
-            <ItemView key={i.id} item={editing === i.id ? hideText(i) : i} hollow={editing === i.id} a={i.type === "line" && i.a.item ? find(i.a.item) : undefined} b={i.type === "line" && i.b.item ? find(i.b.item) : undefined} theme={theme} look={board.look} />
+            <ItemView key={i.id} item={editing === i.id ? hideText(i) : i} hollow={editing === i.id} a={i.type === "line" && i.a.item ? find(i.a.item) : undefined} b={i.type === "line" && i.b.item ? find(i.b.item) : undefined} theme={theme} look={board.look} dim={!!picking && !picking.has(i.id)} />
           ))}
           {ghost && <ItemView item={ghost} a={ghost.type === "line" && ghost.a.item ? find(ghost.a.item) : undefined} b={ghost.type === "line" && ghost.b.item ? find(ghost.b.item) : undefined} theme={theme} look={ghost.type === "draw" ? "clean" : board.look} />}
 
@@ -504,10 +518,12 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
             <path key={i} d={g.axis === "x" ? `M${g.at} ${g.from}V${g.to}` : `M${g.from} ${g.at}H${g.to}`} stroke={toneColors("red", theme).line} strokeWidth={1 / view.zoom} />
           ))}
           {target && <TargetMark item={find(target.id)} side={target.side} color={accent} zoom={view.zoom} />}
+          {cursorId && find(cursorId) && <CursorMark box={itemBounds(find(cursorId)!, find)} color={toneColors("red", theme).line} zoom={view.zoom} />}
           {marquee && <rect x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} fill={accent} fillOpacity={0.08} stroke={accent} strokeWidth={1 / view.zoom} />}
 
           {frame && !editing && !(only?.type === "line") && (
-            <g pointerEvents="none">
+            // A chave muda com a seleção: o contorno novo aparece aos poucos, sem se arrastar do antigo.
+            <g key={selection.join()} pointerEvents="none" className="thinklab-in" style={{ ["--from" as string]: "0px" }}>
               {selection.length > 1 &&
                 selection.slice(0, 200).map((id) => {
                   const item = find(id);
@@ -660,9 +676,9 @@ function resize(item: Item, corner: Corner, p: Point, square: boolean, look: Loo
 }
 
 /** Só redesenha quando o próprio item (ou, na linha, quem ela liga) muda. */
-const ItemView = memo(function ItemView({ item, a, b, theme, look, hollow }: { item: Item; a?: Item; b?: Item; theme: Theme; look: Look; hollow?: boolean }) {
+const ItemView = memo(function ItemView({ item, a, b, theme, look, hollow, dim }: { item: Item; a?: Item; b?: Item; theme: Theme; look: Look; hollow?: boolean; dim?: boolean }) {
   const html = itemSvg(item, { theme, look, find: (id) => (a?.id === id ? a : b?.id === id ? b : undefined) });
-  return <g className={hollow ? "[&_text]:hidden" : undefined} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <g className={cn("thinklab-dim", hollow && "[&_text]:hidden")} style={{ opacity: dim ? 0.22 : 1 }} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
 function Dots({ view, color }: { view: View; color: string }) {
@@ -679,6 +695,11 @@ function Dots({ view, color }: { view: View; color: string }) {
     </>
   );
 }
+
+const CursorMark = ({ box, color, zoom }: { box: Box; color: string; zoom: number }) => {
+  const b = pad(box, 9 / zoom);
+  return <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={3 / zoom} fill="none" stroke={color} strokeWidth={2 / zoom} strokeDasharray={`${6 / zoom} ${4 / zoom}`} pointerEvents="none" />;
+};
 
 function TargetMark({ item, side, color, zoom }: { item?: Item; side?: Side; color: string; zoom: number }) {
   if (!item) return null;
@@ -803,6 +824,7 @@ function TextEditor({ item, board, view, theme, api, find, onDone }: { item: Ite
   return (
     <textarea
       ref={area}
+      data-sheet-text=""
       value={value}
       aria-label={item.type === "line" ? "Texto da seta" : item.type === "shape" && item.shape === "frame" ? "Nome da moldura" : "Texto do item"}
       placeholder={item.type === "line" ? "sim, não, 3 s…" : "Escreva"}

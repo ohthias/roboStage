@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ClipboardCopy, Download } from "lucide-react";
+import { ClipboardCopy, Download, MousePointerClick } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { InlineAlert, Segmented, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { ToolSpinner } from "@/components/kit";
@@ -27,15 +27,20 @@ const ABOUT: Record<Format, string> = {
   pdf: "Uma folha A4, pronta para imprimir.",
 };
 
+/** O que a pessoa já tinha marcado, para não se perder na ida à folha. */
+type Choices = { format: Format; ground: Ground; scale: string };
+let last: Choices = { format: "png", ground: "light", scale: "2" };
+const remember = (c: Partial<Choices>) => void (last = { ...last, ...c });
+
 /** Baixar ou copiar o quadro (ou só o que está selecionado). */
-export function ExportDialog({ board, name, picked, onClose }: { board: Board; name: string; picked: Item[]; onClose: () => void }) {
+export function ExportDialog({ board, name, picked, onPick, onClose }: { board: Board; name: string; picked: Item[]; /** Volta à folha para escolher os itens. */ onPick: () => void; onClose: () => void }) {
   const theme = useDrawTheme();
   const { addToast } = useToast();
-  const [format, setFormat] = useState<Format>("png");
-  const [chosen, setGround] = useState<Ground>("light");
+  const [format, setFormat] = useState<Format>(() => last.format);
+  const [chosen, setGround] = useState<Ground>(() => last.ground);
   // PDF não tem fundo transparente.
   const ground: Ground = format === "pdf" && chosen === "transparent" ? "light" : chosen;
-  const [scale, setScale] = useState("2");
+  const [scale, setScale] = useState(() => last.scale);
   const [part, setPart] = useState<"all" | "picked">(picked.length ? "picked" : "all");
   const [busy, setBusy] = useState<"file" | "copy" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,15 +95,15 @@ export function ExportDialog({ board, name, picked, onClose }: { board: Board; n
     >
       <div className="grid gap-4 py-1 sm:grid-cols-[1fr_15rem]">
         <div className={cn("grid min-h-52 place-items-center overflow-hidden rounded-lg border border-base-300 p-2", ground === "transparent" ? "bg-[repeating-conic-gradient(#e4e0d8_0_25%,#fff_0_50%)] bg-[length:16px_16px]" : ground === "dark" ? "bg-[#1d1a17]" : "bg-[#fdfcf9]")}>
-          <div role="img" aria-label="Como o arquivo vai ficar" className="h-56 w-full sm:h-72 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: preview.svg }} />
+          <div key={`${part}-${ground}`} role="img" aria-label="Como o arquivo vai ficar" className="thinklab-in h-56 w-full sm:h-72 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: preview.svg }} />
         </div>
         <div className="space-y-4">
           <Choice label="Arquivo">
-            <Segmented className={WIDE} label="Arquivo" options={FORMATS} value={format} onChange={setFormat} />
+            <Segmented className={WIDE} label="Arquivo" options={FORMATS} value={format} onChange={(v) => (setFormat(v), remember({ format: v }))} />
             <p className="mt-1.5 text-xs leading-relaxed text-base-content/70">{ABOUT[format]}</p>
           </Choice>
-          {picked.length > 0 && (
-            <Choice label="O que sai">
+          <Choice label="O que sai">
+            {picked.length > 0 && (
               <Segmented
                 className={WIDE}
                 label="O que sai"
@@ -109,8 +114,11 @@ export function ExportDialog({ board, name, picked, onClose }: { board: Board; n
                 value={part}
                 onChange={setPart}
               />
-            </Choice>
-          )}
+            )}
+            <ToolButton size="xs" variant={picked.length ? "ghost" : undefined} icon={<MousePointerClick />} className={picked.length ? "mt-1" : "w-full"} disabled={!!busy} onClick={onPick}>
+              {picked.length ? "Mudar a seleção" : "Escolher itens na folha"}
+            </ToolButton>
+          </Choice>
           <Choice label="Fundo">
             <Segmented
               className={WIDE}
@@ -121,7 +129,7 @@ export function ExportDialog({ board, name, picked, onClose }: { board: Board; n
                 { value: "transparent", label: "Nenhum", disabled: format === "pdf", title: format === "pdf" ? "O PDF sempre tem fundo" : undefined },
               ]}
               value={ground}
-              onChange={setGround}
+              onChange={(v) => (setGround(v), remember({ ground: v }))}
             />
           </Choice>
           {format === "png" && (
@@ -135,7 +143,7 @@ export function ExportDialog({ board, name, picked, onClose }: { board: Board; n
                   { value: "4", label: "Banner" },
                 ]}
                 value={scale}
-                onChange={setScale}
+                onChange={(v) => (setScale(v), remember({ scale: v }))}
               />
               <p className="mt-1.5 text-xs tabular-nums text-base-content/70">
                 {preview.width * Number(scale)} × {preview.height * Number(scale)} px

@@ -46,7 +46,7 @@ const GROUPS: [string, [string, string][]][] = [
       ["0", "Enquadrar tudo"],
       ["N", "Próximo item (com Shift, o anterior)"],
       ["Alt + N", "Somar o próximo item à seleção"],
-      ["Ctrl + E", "Exportar"],
+      ["Ctrl + E", "Exportar (N e Espaço escolhem os itens na folha)"],
       ["?", "Esta lista"],
     ],
   ],

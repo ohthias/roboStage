@@ -67,6 +67,20 @@ export function cloneItems(items: Item[], dx = 0, dy = 0): Item[] {
   );
 }
 
+/** Os escolhidos e as setas que ligam uns aos outros: é o que se copia e o que se exporta. */
+export function withLinks(items: Item[], ids: Iterable<string>): Set<string> {
+  const set = new Set(ids);
+  for (const i of items) if (i.type === "line" && i.a.item && i.b.item && set.has(i.a.item) && set.has(i.b.item)) set.add(i.id);
+  return set;
+}
+
+/** Escolher para exportar: o primeiro toque num grupo marca ele todo; depois, cada toque vale só para o item. */
+export function togglePick(items: Item[], chosen: string[], id: string): string[] {
+  const family = withGroups(items, [id]);
+  if (!family.some((i) => chosen.includes(i))) return [...chosen, ...family];
+  return chosen.includes(id) ? chosen.filter((i) => i !== id) : [...chosen, id];
+}
+
 /** Para copiar um pedaço: pontas presas a quem ficou de fora viram pontos. */
 export function pick(items: Item[], ids: Set<string>): Item[] {
   const find = finder(items);

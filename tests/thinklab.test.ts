@@ -12,7 +12,7 @@ import { createBoard, createThinkLab, duplicateThinkLab, getThinkLabById, saveTh
 import { ART, pieceTones } from "@/features/thinklab/lib/art";
 import { boardText, cleanItem, previewBoard, readBoard } from "@/features/thinklab/lib/board";
 import { CHART_KINDS, EMPTY_CHART, parseNumber, parseTable, ticks } from "@/features/thinklab/lib/chart-core";
-import { cloneItems, distributeItems, finder, frameAround, matchSize, moveItems, nextItem, removeItems, scaleItems, snap } from "@/features/thinklab/lib/edit";
+import { cloneItems, distributeItems, finder, frameAround, matchSize, moveItems, nextItem, removeItems, scaleItems, snap, togglePick, withLinks } from "@/features/thinklab/lib/edit";
 import { boardBounds, hits, itemBounds, lineGeometry, overlaps } from "@/features/thinklab/lib/geometry";
 import { strokeItem, tidyStroke, type Pen } from "@/features/thinklab/lib/draw";
 import { leagueKeys } from "@/features/thinklab/lib/leagues";
@@ -286,6 +286,24 @@ describe("desenhar, escalar e agrupar", () => {
     expect(hits(item, { x: 50, y: 55 }, 2, () => undefined)).toBe(true);
     expect(hits(item, { x: 5, y: 10 }, 2, () => undefined)).toBe(false);
     expect(boardBounds([item])).toEqual(b);
+  });
+});
+
+describe("escolher para exportar", () => {
+  it("o primeiro toque marca o grupo; os outros valem por item", () => {
+    const items = [box("a", 0, 0, { group: "g" }), box("b", 200, 0, { group: "g" }), box("c", 400, 0)];
+    const all = togglePick(items, [], "a");
+    expect(all).toEqual(["a", "b"]);
+    expect(togglePick(items, all, "b")).toEqual(["a"]);
+    expect(togglePick(items, ["a"], "b")).toEqual(["a", "b"]);
+    expect(togglePick(items, all, "c")).toEqual(["a", "b", "c"]);
+  });
+
+  it("a seta entra quando as duas pontas estão escolhidas", () => {
+    const l = line("a", "b");
+    const items = [box("a", 0, 0), box("b", 200, 0), l];
+    expect(withLinks(items, ["a"]).has(l.id)).toBe(false);
+    expect(withLinks(items, ["a", "b"]).has(l.id)).toBe(true);
   });
 });
 

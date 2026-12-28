@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { BarChart3, Sticker, ChevronLeft, Download, Hand, Keyboard, Maximize, Minus, MoreHorizontal, MousePointer2, MoveUpRight, PenLine, PencilLine, Plug, Plus, Redo2, TextCursorInput, Trash2, Type, Undo2, X } from "lucide-react";
+import { useReducedMotion } from "@robostage/stageui/core/Motion";
 import { areShortcutsEnabled } from "@robostage/stageui/core/a11y-prefs";
 import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, useToolConfirm } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
@@ -20,7 +22,7 @@ import { cleanItem, growToText, newId, sizeText } from "../lib/board";
 import { artPiece } from "../lib/art";
 import { EMPTY_CHART, describeChart, parseTable } from "../lib/chart-core";
 import { withKind, type Pen } from "../lib/draw";
-import { cloneItems, finder, frameAround, moveItems, nextItem, pick, placeNew, removeItems, reorder, scaleItems, withGroups } from "../lib/edit";
+import { cloneItems, finder, frameAround, moveItems, nextItem, pick, placeNew, removeItems, reorder, scaleItems, togglePick, withGroups, withLinks } from "../lib/edit";
 import { shrinkImage } from "../lib/export";
 import { boardBounds, itemBounds, unionBox } from "../lib/geometry";
 import { iconEntry } from "../lib/icons";
@@ -103,6 +105,9 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
   const covered = mobile && !!panel;
   const size = useMemo(() => ({ w: sheet.w, h: covered ? Math.round(sheet.h * 0.42) : sheet.h }), [covered, sheet]);
   const [dialog, setDialog] = useState<"export" | "shortcuts" | null>(null);
+  // Escolhendo na folha o que vai para o arquivo; guarda a seleção de antes, para o Cancelar.
+  const [picking, setPicking] = useState<{ before: string[] } | null>(null);
+  const still = useReducedMotion();
   const [busy, setBusy] = useState(false);
   const [linked, setLinked] = useState(0);
   const [name, setName] = useState(initialName);
@@ -352,11 +357,8 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
 
   const duplicate = useCallback(() => {
     if (!chosen.length) return;
-    const ids = new Set(chosen);
     const all = latest().items;
-    // As setas que ligam o que foi copiado vão junto.
-    for (const i of all) if (i.type === "line" && i.a.item && i.b.item && ids.has(i.a.item) && ids.has(i.b.item)) ids.add(i.id);
-    const copies = cloneItems(pick(all, ids), 24, 24);
+    const copies = cloneItems(pick(all, withLinks(all, chosen)), 24, 24);
     commit((b) => ({ ...b, items: [...b.items, ...copies] }));
     setSelection(copies.map((i) => i.id));
     say(copies.length === 1 ? "Item duplicado" : `${copies.length} itens duplicados`);
@@ -436,19 +438,41 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
     if (!ids) fit();
   };
 
+  /* ------------------------------------------------------------ escolher para exportar */
+
+  /** No teclado, o cursor anda pelos itens sem marcar; Espaço marca. */
+  const [cursor, setCursor] = useState<string | null>(null);
+
+  const startPicking = () => {
+    setDialog(null);
+    setPanel(null);
+    setTool("select");
+    setPicking({ before: chosen });
+    setCursor(null);
+    say("Escolha o que exportar: toque nos itens para marcar ou desmarcar. No teclado, N e Espaço. Enter continua, Esc cancela.");
+    focusSheet();
+  };
+  const stopPicking = (go: boolean) => {
+    if (!picking) return;
+    if (!go) setSelection(picking.before);
+    setPicking(null);
+    if (go) setDialog("export");
+    else focusSheet();
+  };
+  const picked = useMemo(() => withLinks(board.items, chosen), [board.items, chosen]);
+
   /* ------------------------------------------------------------ copiar e colar */
 
   useEffect(() => {
     const copy = (e: ClipboardEvent) => {
-      if (blocked() || !chosen.length) return;
-      const ids = new Set(chosen);
-      for (const i of latest().items) if (i.type === "line" && i.a.item && i.b.item && ids.has(i.a.item) && ids.has(i.b.item)) ids.add(i.id);
+      if (picking || blocked() || !chosen.length) return;
+      const ids = withLinks(latest().items, chosen);
       e.preventDefault();
       e.clipboardData?.setData("text/plain", JSON.stringify({ kind: CLIP, items: pick(latest().items, ids) }));
       if (e.type === "cut") remove();
     };
     const paste = (e: ClipboardEvent) => {
-      if (blocked() || !e.clipboardData) return;
+      if (picking || blocked() || !e.clipboardData) return;
       const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
       if (files.length) {
         e.preventDefault();
@@ -479,7 +503,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
       window.removeEventListener("cut", copy);
       window.removeEventListener("paste", paste);
     };
-  }, [addChart, addImages, chosen, latest, insert, remove]);
+  }, [addChart, addImages, chosen, latest, insert, picking, remove]);
 
   /* ------------------------------------------------------------ teclado */
 
@@ -499,6 +523,30 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         fn();
       };
       const arrow = ({ arrowup: "top", arrowright: "right", arrowdown: "bottom", arrowleft: "left" } as Record<string, Side>)[k];
+      if (picking) {
+        // Aqui só se escolhe: nada que mude o desenho.
+        if (k === "escape") return run(() => stopPicking(false));
+        if (/^(BUTTON|A)$/.test(document.activeElement?.tagName ?? "")) return;
+        if (k === "enter") return run(() => chosen.length && stopPicking(true));
+        if (mod && k === "a") return run(() => setSelection(board.items.map((i) => i.id)));
+        if (k === "n" && !mod && board.items.length) {
+          return run(() => {
+            const at = board.items.findIndex((x) => x.id === cursor);
+            const to = board.items[(at + (e.shiftKey ? -1 : 1) + board.items.length) % board.items.length];
+            setCursor(to.id);
+            reveal([to]);
+            say(`${describe(to, board.items)}. ${chosen.includes(to.id) ? "Marcado" : "Desmarcado"}`);
+          });
+        }
+        if (e.code === "Space" && cursor) {
+          return run(() => {
+            const on = !chosen.includes(cursor);
+            setSelection(togglePick(board.items, chosen, cursor));
+            say(on ? "Marcado" : "Desmarcado");
+          });
+        }
+        return;
+      }
       if (mod) {
         if (k === "z") return run(() => travel(e.shiftKey ? redo : undo));
         if (k === "y") return run(() => travel(redo));
@@ -656,7 +704,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
             ]}
           />
           <UseMenu boardId={id} name={name} board={board} save={() => api.save()} onLinked={() => setLinked((n) => n + 1)} />
-          <ToolButton variant="primary" icon={<Download />} disabled={!board.items.length} onClick={() => setDialog("export")}>
+          <ToolButton variant="primary" icon={<Download />} disabled={!board.items.length || !!picking} onClick={() => setDialog("export")}>
             <span className="max-sm:sr-only">Exportar</span>
           </ToolButton>
         </header>
@@ -667,20 +715,31 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         )}
 
         <div className="relative flex min-h-0 flex-1">
+          <AnimatePresence initial={false}>
           {showPanel && (
-            <aside aria-label={PANEL_TITLE[panel.kind]} onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && (e.stopPropagation(), setPanel(null))} className={cn("z-20 flex flex-col bg-base-100", mobile ? "absolute inset-x-0 bottom-0 h-[58%] rounded-t-xl border-t border-base-300 shadow-lg" : "w-80 shrink-0 border-r border-base-300")}>
+            <motion.aside
+              key="painel"
+              initial={mobile ? { y: "100%" } : { width: 0 }}
+              animate={mobile ? { y: 0 } : { width: 320 }}
+              exit={mobile ? { y: "100%" } : { width: 0 }}
+              transition={{ duration: still ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+              aria-label={PANEL_TITLE[panel.kind]} onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && (e.stopPropagation(), setPanel(null))} className={cn("z-20 overflow-hidden bg-base-100", mobile ? "absolute inset-x-0 bottom-0 h-[58%] rounded-t-xl border-t border-base-300 shadow-lg" : "shrink-0 border-r border-base-300")}>
+              {/* Largura fixa por dentro: o conteúdo é revelado, e não espremido, enquanto o painel abre. */}
+              <div className={cn("flex h-full flex-col", !mobile && "w-80")}>
               <div className="flex h-10 shrink-0 items-center justify-between pl-3 pr-1.5">
                 <h2 className="text-[13px] font-bold">{PANEL_TITLE[panel.kind]}</h2>
                 <IconButton label="Fechar painel" size="xs" variant="ghost" icon={<X />} onClick={() => setPanel(null)} />
               </div>
-              <div className="min-h-0 flex-1 overflow-auto">
+              <div key={panel.kind} className="thinklab-in min-h-0 flex-1 overflow-auto">
                 {panel.kind === "outline" && <OutlinePanel key={panel.group} mode={panel.mode} text={panel.text} onChange={(mode, text) => (setPanelState({ ...panel, mode, text }), writeOutline(mode, text))} />}
                 {panel.kind === "chart" && chart?.type === "chart" && <ChartPanel key={chart.id} item={chart} canUseLabTest={canUseLabTest} onChange={(c) => commit((b) => ({ ...b, items: b.items.map((i) => (i.id === chart.id && i.type === "chart" ? { ...i, chart: c } : i)) }))} />}
                 {panel.kind === "art" && <ArtPanel leagues={leagues} onInsert={insert} onUpload={() => file.current?.click()} />}
                 {panel.kind === "engrena" && <EngrenaPanel boardId={id} onInsert={addResource} linked={linked} />}
               </div>
-            </aside>
+              </div>
+            </motion.aside>
           )}
+          </AnimatePresence>
 
           <section aria-label="Folha" className="relative min-w-0 flex-1 overflow-hidden">
             <Stage
@@ -690,6 +749,8 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
               onTool={setTool}
               pen={pen}
               selection={chosen}
+              picking={picking ? picked : null}
+              cursorId={picking ? cursor : null}
               onSelect={setSelection}
               view={view}
               onView={setView}
@@ -724,7 +785,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
             )}
 
             {(tool === "draw" || tool === "erase") && !busy && (
-              <div className={cn("pointer-events-none absolute inset-x-2 z-20 flex justify-center", mobile || size.w > 760 ? "top-2.5" : "top-13")}>
+              <div style={{ ["--from" as string]: "-8px" }} className={cn("thinklab-in pointer-events-none absolute inset-x-2 z-20 flex justify-center", mobile || size.w > 760 ? "top-2.5" : "top-13")}>
                 <PenBar
                   pen={pen}
                   erasing={tool === "erase"}
@@ -737,8 +798,8 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
               </div>
             )}
 
-            {items.length > 0 && !busy && !editing && tool === "select" && (
-              <div className={cn("pointer-events-none absolute inset-x-2 z-20 flex justify-center", mobile || size.w > 760 ? "top-2.5" : "top-13")}>
+            {items.length > 0 && !busy && !editing && !picking && tool === "select" && (
+              <div style={{ ["--from" as string]: "-8px" }} className={cn("thinklab-in pointer-events-none absolute inset-x-2 z-20 flex justify-center", mobile || size.w > 760 ? "top-2.5" : "top-13")}>
                 <SelectionBar
                   key={chosen.join()}
                   items={items}
@@ -751,6 +812,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                   onUngroup={ungroup}
                   onFrame={frameUp}
                   onLink={pair ? linkPair : undefined}
+                  onExport={() => setDialog("export")}
                   onArrange={(d) => doArrange(d, new Set(withGroups(board.items, chosen)))}
                   onOpen={open}
                   onOutline={outlineGroup ? () => openOutline(outlineGroup) : undefined}
@@ -758,7 +820,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
               </div>
             )}
 
-            {!(mobile && showPanel) && (
+            {!(mobile && showPanel) && !picking && (
               <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex items-end justify-center gap-2">
                 <div role="toolbar" aria-label="Ferramentas" onKeyDown={toolbarKeys} className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg max-sm:overflow-x-auto">
                   <IconButton size="md" variant="ghost" label="Selecionar (V)" icon={<MousePointer2 />} active={tool === "select"} onClick={() => pickTool("select")} />
@@ -783,6 +845,21 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                   <DockButton label="Gráfico" hint="G" icon={<BarChart3 />} active={false} onClick={() => addChart()} />
                   <DockButton label="Adesivos" hint="I" icon={<Sticker />} active={panel?.kind === "art"} onClick={() => setPanel(panel?.kind === "art" ? null : { kind: "art" })} />
                   <DockButton label="Engrena" hint="trazer tarefas, testes e páginas" icon={<Plug />} active={panel?.kind === "engrena"} onClick={() => setPanel(panel?.kind === "engrena" ? null : { kind: "engrena" })} />
+                </div>
+              </div>
+            )}
+
+            {picking && (
+              <div className="thinklab-in pointer-events-none absolute inset-x-2 bottom-3 z-20 flex justify-center">
+                <div role="group" aria-label="Escolher o que exportar" className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-base-300 bg-base-100 p-2 pl-3 shadow-lg">
+                  <p className="text-[13px]">{chosen.length ? <span className="font-semibold tabular-nums">{chosen.length === 1 ? "1 item escolhido" : `${chosen.length} itens escolhidos`}</span> : "Toque no que vai para o arquivo"}</p>
+                  <ToolButton variant="ghost" onClick={() => setSelection(chosen.length === board.items.length ? [] : board.items.map((i) => i.id))}>
+                    {chosen.length === board.items.length ? "Limpar" : "Tudo"}
+                  </ToolButton>
+                  <ToolButton onClick={() => stopPicking(false)}>Cancelar</ToolButton>
+                  <ToolButton variant="primary" disabled={!chosen.length} onClick={() => stopPicking(true)}>
+                    Continuar
+                  </ToolButton>
                 </div>
               </div>
             )}
@@ -829,7 +906,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
       <p className="sr-only" role="status">
         {items.length === 1 ? describe(items[0], board.items) : items.length > 1 ? `${items.length} itens selecionados` : ""}
       </p>
-      {dialog === "export" && <ExportDialog board={board} name={name} picked={pick(board.items, new Set(chosen))} onClose={() => setDialog(null)} />}
+      {dialog === "export" && <ExportDialog board={board} name={name} picked={chosen.length ? pick(board.items, picked) : []} onPick={startPicking} onClose={() => setDialog(null)} />}
       {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
       {api.state === "conflict" && (
         <ToolDialog

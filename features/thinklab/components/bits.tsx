@@ -81,7 +81,7 @@ export function Pop({ label, icon, children, className, up }: { label: string; i
     >
       <IconButton label={label} icon={icon} active={open} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)} />
       {open && (
-        <div ref={box} id={id} role="group" aria-label={label} data-pop="" className={cn("fixed z-40 w-max max-w-[min(20rem,calc(100vw-1rem))] overflow-auto rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg", className)}>
+        <div ref={box} id={id} role="group" aria-label={label} data-pop="" style={{ ["--from" as string]: up ? "6px" : "-6px", ["--grow" as string]: 0.98 }} className={cn("thinklab-in fixed z-40 w-max max-w-[min(20rem,calc(100vw-1rem))] overflow-auto rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg", className)}>
           {typeof children === "function" ? children(close) : children}
         </div>
       )}

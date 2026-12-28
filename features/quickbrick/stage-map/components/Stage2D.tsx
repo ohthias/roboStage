@@ -3,7 +3,8 @@
 import { RobotTop } from "@/features/quickbrick/shared/components/stage/RobotArt";
 import { useMemo, useRef, useState } from "react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
-import { ObjectTop, pathD, PlanFloor, smoothD } from "@/features/quickbrick/shared/components/stage/PlanArt";
+import { ObjectTop, PieceTop, pathD, PlanFloor, smoothD } from "@/features/quickbrick/shared/components/stage/PlanArt";
+import { castPiece, type CastPiece } from "@/features/quickbrick/shared/lib/stage-core/pieces";
 import type { Vec2 } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { dist, headingOf, normAngle, polylineLength } from "@/features/quickbrick/shared/lib/stage-core/geometry";
 import { simplify } from "@/features/quickbrick/stage-map/lib/stage";
@@ -11,7 +12,7 @@ import { computeHeatmap } from "@/features/quickbrick/stage-map/lib/analytics";
 import { ALERT_RANK } from "@/features/quickbrick/stage-map/lib/collision";
 import { evaluateScene } from "@/features/quickbrick/stage-map/lib/evaluate";
 import { sampleTrack, segmentPolyline, trackPath } from "@/features/quickbrick/stage-map/lib/interp";
-import { newKeyframe } from "@/features/quickbrick/stage-map/lib/model";
+import { newKeyframe, pieceSources } from "@/features/quickbrick/stage-map/lib/model";
 import type { Keyframe, Participant } from "@/features/quickbrick/stage-map/lib/show-types";
 import { useLocalTime, useStore } from "@/features/quickbrick/stage-map/hooks/store";
 
@@ -27,8 +28,62 @@ type Gesture =
   | { kind: "draw"; pid: string; pts: Vec2[] }
   | { kind: "measure"; a: Vec2 };
 
+/** Robô genérico visto de cima: cada modelo se reconhece pelas rodas, pela garra, pelo braço ou pelos sensores. */
+function RobotModelTop({ model, w, d, color }: { model: string; w: number; d: number; color: string }) {
+  const dark = "#1f2937";
+  const light = "#e2e8f0";
+  const wheel = (x: number, y: number, len: number, turn = 0) => <rect key={`${x}|${y}`} x={x - w * 0.06} y={y - len / 2} width={w * 0.12} height={len} rx={w * 0.03} fill={dark} transform={turn ? `rotate(${turn} ${x} ${y})` : undefined} />;
+  const four = (k: number, len: number, turn = 0) => [-1, 1].flatMap((x) => [-1, 1].map((y) => wheel(x * w * 0.46, y * d * k, len, x * y * turn)));
+  const eyes = (y: number) => [-1, 1].map((k) => <circle key={k} cx={k * w * 0.14} cy={y} r={w * 0.05} fill="#67e8f9" />);
+  const shell = (x: number, y: number) => <rect x={-w * x} y={-d * y} width={w * x * 2} height={d * y * 2} rx={Math.min(w, d) * 0.12} fill={color} stroke={dark} strokeWidth="6" />;
+  if (model === "humanoid")
+    return (
+      <>
+        {[-1, 1].map((k) => <rect key={k} x={k * w * 0.42 - w * 0.08} y={-d * 0.2} width={w * 0.16} height={d * 0.7} rx={w * 0.08} fill={dark} />)}
+        {shell(0.36, 0.4)}
+        <rect x={-w * 0.2} y={-d * 0.25} width={w * 0.4} height={d * 0.62} rx={w * 0.06} fill={light} stroke={dark} strokeWidth="5" />
+        {eyes(d * 0.24)}
+      </>
+    );
+  if (model === "arm")
+    return (
+      <>
+        <circle r={w / 2} fill={dark} />
+        <circle r={w * 0.32} fill={color} />
+        <path d={`M0 0V${d * 0.62}M${-w * 0.14} ${d * 0.8}L0 ${d * 0.62}L${w * 0.14} ${d * 0.8}`} fill="none" stroke={light} strokeWidth={w * 0.13} strokeLinecap="round" strokeLinejoin="round" />
+        <circle r={w * 0.12} fill={dark} />
+      </>
+    );
+  if (model === "static")
+    return (
+      <>
+        {shell(0.46, 0.46)}
+        <circle r={w * 0.3} fill={light} stroke={dark} strokeWidth="5" />
+        {eyes(d * 0.16)}
+      </>
+    );
+  if (model === "omni")
+    return (
+      <>
+        {four(0.44, d * 0.24, -45)}
+        <circle r={Math.min(w, d) * 0.42} fill={color} stroke={dark} strokeWidth="6" />
+        {eyes(d * 0.26)}
+      </>
+    );
+  return (
+    <>
+      {model === "four-wheel" || model === "claw" ? four(0.28, d * 0.28) : [-1, 1].map((k) => wheel(k * w * 0.46, 0, d * 0.42))}
+      {shell(0.38, model === "claw" ? 0.36 : 0.44)}
+      {model === "claw" && <path d={`M${-w * 0.12} ${d * 0.36}L${-w * 0.24} ${d * 0.5}L${-w * 0.12} ${d * 0.66}M${w * 0.12} ${d * 0.36}L${w * 0.24} ${d * 0.5}L${w * 0.12} ${d * 0.66}`} fill="none" stroke={dark} strokeWidth={w * 0.07} strokeLinecap="round" strokeLinejoin="round" />}
+      {model === "line" && [-2, -1, 0, 1, 2].map((k) => <rect key={k} x={k * w * 0.16 - w * 0.05} y={d * 0.4} width={w * 0.1} height={d * 0.1} fill={k ? dark : "#ef4444"} />)}
+      {eyes(d * 0.24)}
+    </>
+  );
+}
+
 /** forma do participante vista de cima (mm) */
-export function ParticipantTop({ p, x, y, angle, scale = 1, opacity = 1, selected, alert, ghost, labels = true }: { p: Participant; x: number; y: number; angle: number; scale?: number; opacity?: number; selected?: boolean; alert?: boolean; ghost?: boolean; labels?: boolean }) {
+export function ParticipantTop({ p, x, y, angle, scale = 1, opacity = 1, selected, alert, ghost, labels = true, piece }: { piece?: CastPiece | null; p: Participant; x: number; y: number; angle: number; scale?: number; opacity?: number; selected?: boolean; alert?: boolean; ghost?: boolean; labels?: boolean }) {
+  const own = p.kind === "object" || p.kind.startsWith("set") ? castPiece(p.kind, piece) : null;
   const w = p.w * scale;
   const d = p.d * scale;
   const stroke = alert ? "#ef4444" : selected ? "#0ea5e9" : "#0f172a";
@@ -41,7 +96,11 @@ export function ParticipantTop({ p, x, y, angle, scale = 1, opacity = 1, selecte
         {p.kind === "actor" ? (
           <>
             <ellipse rx={w / 2} ry={d / 2} fill={fill} stroke={ghost ? p.color : stroke} strokeWidth={sw} strokeDasharray={dash} />
-            {!ghost && <circle r={Math.min(w, d) * 0.3} fill="#fde68a" stroke="#0f172a" strokeWidth="6" />}
+            {!ghost && <circle r={Math.min(w, d) * 0.3} fill="#e0ac84" stroke="#0f172a" strokeWidth="6" />}
+            {!ghost && <path d={`M${-Math.min(w, d) * 0.3} 0a${Math.min(w, d) * 0.3} ${Math.min(w, d) * 0.3} 0 0 1 ${Math.min(w, d) * 0.6} 0Z`} fill="#3b2417" />}
+            {!ghost && p.avatar === "dancer" && <ellipse rx={w * 0.46} ry={d * 0.62} fill="none" stroke={p.color} strokeWidth="14" strokeDasharray="22 14" />}
+            {!ghost && p.avatar === "narrator" && <path d={`M${w * 0.16} ${d * 0.3}v${d * 0.3}`} stroke="#334155" strokeWidth="22" strokeLinecap="round" />}
+            {!ghost && p.avatar === "operator" && <rect x={-w * 0.25} y={d * 0.4} width={w * 0.5} height={d * 0.5} rx="10" fill="#334155" />}
             <path d={`M${-w * 0.08} ${d * 0.32}L0 ${d * 0.5 + 25}L${w * 0.08} ${d * 0.32}Z`} fill={ghost ? p.color : "#0f172a"} />
           </>
         ) : p.kind === "zone" ? (
@@ -56,14 +115,10 @@ export function ParticipantTop({ p, x, y, angle, scale = 1, opacity = 1, selecte
           </>
         ) : (
           <>
-            {!ghost && (p.kind === "robot-mobile" || p.kind === "robot-static") && p.robotModel !== "static" && p.robotModel !== "arm" && (
-              <>
-                <rect x={-w / 2 - 18} y={-d * 0.3} width="24" height={d * 0.6} rx="8" fill="#111827" />
-                <rect x={w / 2 - 6} y={-d * 0.3} width="24" height={d * 0.6} rx="8" fill="#111827" />
-              </>
-            )}
-            <rect x={-w / 2} y={-d / 2} width={w} height={d} rx={Math.min(w, d) * 0.15} fill={fill} stroke={ghost ? p.color : stroke} strokeWidth={sw} strokeDasharray={dash ?? (p.kind === "object" || p.kind.startsWith("set") ? "30 15" : undefined)} />
-            <path d={`M${-w * 0.22} ${d * 0.1}L0 ${d * 0.42}L${w * 0.22} ${d * 0.1}Z`} fill={ghost ? p.color : "#ffffff"} opacity=".9" />
+            {!ghost && p.kind.startsWith("robot") && <RobotModelTop model={p.robotModel} w={w} d={d} color={p.color} />}
+            {own && !ghost && <PieceTop id={own.id ?? "cast"} kind={own.kind} w={w} d={d} h={p.h * scale} thickness={own.thickness} color={p.color} material={own.material} texture={own.texture} />}
+            <rect x={-w / 2} y={-d / 2} width={w} height={d} rx={p.robotModel === "omni" && p.kind.startsWith("robot") ? Math.min(w, d) / 2 : Math.min(w, d) * 0.15} fill={own || (!ghost && p.kind.startsWith("robot")) ? "transparent" : fill} stroke={ghost ? p.color : stroke} strokeWidth={sw} strokeDasharray={dash ?? (p.kind === "object" || p.kind.startsWith("set") ? "30 15" : undefined)} />
+            {(ghost || !p.kind.startsWith("robot")) && <path d={`M${-w * 0.22} ${d * 0.1}L0 ${d * 0.42}L${w * 0.22} ${d * 0.1}Z`} fill={ghost ? p.color : "#ffffff"} opacity=".9" />}
           </>
         )}
       </g>
@@ -84,6 +139,7 @@ export default function Stage2D({ tool, svgRef, sceneOverride, timeOverride, int
   const local = timeOverride ?? clockLocal;
   const scene = doc.scenes[sceneIndex];
   const spec = doc.stage.snapshot;
+  const pieces = useMemo(() => new Map(pieceSources(spec.objects)), [spec.objects]);
   const W = spec.stage.width;
   const D = spec.stage.depth;
   const ownRef = useRef<SVGSVGElement | null>(null);
@@ -278,7 +334,7 @@ export default function Stage2D({ tool, svgRef, sceneOverride, timeOverride, int
       onPointerCancel={onUp}
     >
       <SvgDefs />
-      <rect x={-M} y={-M} width={W + 2 * M} height={D + 2 * M} fill="#e2e8f0" onPointerDown={onBgDown} />
+      <rect x={-M} y={-M} width={W + 2 * M} height={D + 2 * M} fill="transparent" onPointerDown={onBgDown} />
       <text x={W / 2} y={D + 190} textAnchor="middle" fontSize="80" fontWeight="700" fill="#334155" letterSpacing="20" pointerEvents="none">
         FRENTE · PLATEIA ▼
       </text>
@@ -456,7 +512,7 @@ export default function Stage2D({ tool, svgRef, sceneOverride, timeOverride, int
               <circle className="no-export" cx={s.x} cy={s.y} r={Math.max(p.w, p.d) / 2 + p.safety + doc.technical.safety / 2} fill="none" stroke="#f43f5e" strokeWidth="6" strokeDasharray="20 15" pointerEvents="none" />
             )}
             <g onPointerDown={(e) => onActorDown(e, p.id, s.x, s.y)} style={{ cursor: interactive && tool === "select" ? "grab" : undefined }}>
-              <ParticipantTop p={p} x={s.x} y={s.y} angle={s.angle} scale={s.scale} opacity={s.opacity} selected={sel} alert={alertNow.has(p.id)} labels={view.labels} />
+              <ParticipantTop p={p} x={s.x} y={s.y} angle={s.angle} piece={pieces.get(p.sourceObjectId ?? "")} scale={s.scale} opacity={s.opacity} selected={sel} alert={alertNow.has(p.id)} labels={view.labels} />
             </g>
             {sel && interactive && tool === "select" && !locked(p.id) && (
               <g className="no-export">

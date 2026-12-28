@@ -51,6 +51,7 @@ function part(id: string, name: string, kind: StageObjectKind, q: Partial<StageO
     movable: false,
     assetId: null,
     notes: "",
+    plain: true,
     ...q,
   };
 }

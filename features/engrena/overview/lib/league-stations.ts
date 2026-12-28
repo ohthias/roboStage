@@ -64,7 +64,7 @@ const ARENA: Record<StationKey, ArenaDef[]> = {
     { id: "theory", label: "Simulados da teórica", hint: "Teste os conhecimentos e acompanhe a evolução.", href: "/obr/teorica/testes" },
   ],
   "obr-artistica": [
-    { id: "rubric", label: "Rubrica da Artística", hint: "Avalie a apresentação e encontre melhorias.", href: "/obr/artistica/rubric" },
+    { id: "rubric", label: "Central da Artística", hint: "Avalie, ensaie e veja onde ganhar pontos.", href: "/obr/artistica" },
     { id: "timers", label: "Timers", hint: "Ensaie dentro do tempo da apresentação.", href: "/obr/timers" },
     { id: "theory", label: "Simulados da teórica", hint: "Teste os conhecimentos e acompanhe a evolução.", href: "/obr/teorica/testes" },
     { id: "exams", label: "Provas e gabaritos", hint: "Provas de edições anteriores.", href: "/obr/teorica/provas" },

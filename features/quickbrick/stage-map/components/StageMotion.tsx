@@ -2,37 +2,40 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
-  Box,
+  BellRing,
   Building2,
   Clapperboard,
-  Columns2,
+  Diamond,
   Download,
   Eye,
   FileJson,
   FolderOpen,
   History,
   Maximize2,
+  MonitorPlay,
   MousePointer2,
+  Music,
   PenLine,
-  Redo2,
+  Play,
   RefreshCw,
   Route,
   Ruler,
-  Square,
-  Undo2,
+  ShieldCheck,
+  Timer,
   Upload,
+  Users,
   Video,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import type { StageEngine } from "@/features/quickbrick/shared/lib/stage3d/engine";
 import { ResizeHandle, usePanelSize } from "@/features/quickbrick/shared/components/stage/layout";
-import { ToolScope } from "@robostage/stageui";
+import { BarDivider, DRAG_TYPE, EditorShell, FloatingBar, svgPoint } from "@/features/quickbrick/shared/components/stage/EditorShell";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import VersionsModal from "@/features/quickbrick/shared/components/stage/VersionsModal";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
 import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import { storeScreenImage } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { designUrl, hardNavigate, listStages, loadStage, saveStage } from "@/features/quickbrick/shared/lib/stage-core/bridge";
 import { CHANGE_LABEL } from "@/features/quickbrick/shared/lib/stage-core/diff";
 import { sanitizeStageSpec, STAGE_PRESETS, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
@@ -41,19 +44,20 @@ import { sampleDoc } from "@/features/quickbrick/stage-map/lib/stage";
 import { applyStage, stageImpact, type StageImpact } from "@/features/quickbrick/stage-map/lib/impact";
 import { insertKeyframeAt } from "@/features/quickbrick/stage-map/lib/choreo";
 import { legacyStageDocs, migrateAny, migrateV1 } from "@/features/quickbrick/stage-map/lib/migrate";
-import { defaultShow, fmtClock, newMarker, newScene, participantsFromStage, sanitizeShow, sceneStart, showDuration } from "@/features/quickbrick/stage-map/lib/model";
+import { addToCast, defaultShow, fmtClock, newMarker, newScene, participantsFromStage, sanitizeShow, sceneStart, showDuration } from "@/features/quickbrick/stage-map/lib/model";
 import type { ShowDoc } from "@/features/quickbrick/stage-map/lib/show-types";
 import { obrRules } from "@/features/quickbrick/stage-map/lib/rules";
-import { exportPdf, exportScenePng, exportShowJson, PDF_LABEL, videoSupport, type PdfKind } from "@/features/quickbrick/stage-map/lib/exports";
+import { exportPdf, exportScenePng, exportShowJson, PDF_LABEL, screenVideoType, videoSupport, type PdfKind } from "@/features/quickbrick/stage-map/lib/exports";
 import Inspector from "@/features/quickbrick/stage-map/components/Inspector";
 import { AlertsPanel, AnalyticsPanel, AudioPanel, CuesPanel, ParticipantsPanel, RehearsalLog, ScriptEditor, TechDisplay } from "@/features/quickbrick/stage-map/components/Panels";
+import { ProjectorButton, ScreenPanel } from "@/features/quickbrick/stage-map/components/ScreenPanel";
 import Stage2D, { type ChoreoTool } from "@/features/quickbrick/stage-map/components/Stage2D";
 import Stage3DView from "@/features/quickbrick/stage-map/components/Stage3DView";
 import Storyboard, { SceneThumb } from "@/features/quickbrick/stage-map/components/Storyboard";
 import { StoreProvider, useClock, useStore, type WorkMode } from "@/features/quickbrick/stage-map/hooks/store";
 import Timeline from "@/features/quickbrick/stage-map/components/Timeline";
-import { ToolCheckbox, ToolSpinner, ToolTag, toolGroup, toolMenuPanel, toolMenuTitle } from "@/components/kit";
-import { InlineAlert, ToolBadge, ToolButton, ToolInput, Segmented, ToolTabs, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolSpinner, ToolTag, toolMenuPanel, toolMenuTitle } from "@/components/kit";
+import { IconButton, InlineAlert, Panel, ToolBadge, ToolMenu, ToolButton, ToolInput, Segmented, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 
 /* ------------------------------------------------------------------ */
@@ -144,6 +148,17 @@ export default function StageMotion() {
 /*                           estação de trabalho                      */
 /* ------------------------------------------------------------------ */
 
+const VIEW_OPTIONS = [
+  ["trajectories", "Trajetórias"],
+  ["onion", "Poses vizinhas"],
+  ["labels", "Nomes"],
+  ["alerts", "Alertas"],
+  ["grid", "Grade"],
+  ["heatmap", "Mapa de calor"],
+  ["collisionShapes", "Áreas de colisão"],
+  ["snapSpace", "Ímã 50 mm"],
+] as const;
+
 const MODES: { id: WorkMode; label: string; hint: string }[] = [
   { id: "direction", label: "Direção", hint: "Organização narrativa e storyboard" },
   { id: "choreo", label: "Coreografia", hint: "Trajetórias e movimentações" },
@@ -152,6 +167,14 @@ const MODES: { id: WorkMode; label: string; hint: string }[] = [
   { id: "script", label: "Roteiro", hint: "Falas, instruções e documentação" },
 ];
 
+const CHOREO_TOOLS: { id: ChoreoTool; label: string; icon: React.ReactNode; hint: string }[] = [
+  { id: "select", label: "Mover", icon: <MousePointer2 />, hint: "Arraste alguém para gravar a posição neste instante." },
+  { id: "waypoint", label: "Pontos do caminho", icon: <Route />, hint: "Clique no palco para acrescentar pontos ao participante selecionado." },
+  { id: "draw", label: "Desenhar caminho", icon: <PenLine />, hint: "Desenhe a trajetória a partir do instante atual." },
+  { id: "measure", label: "Medir", icon: <Ruler />, hint: "Arraste para medir uma distância." },
+];
+
+type PanelId = "scenes" | "cast" | "screen" | "audio" | "cues" | "alerts" | "tech";
 type CenterView = "2d" | "3d" | "split";
 
 function Workstation({ notice }: { notice: string | null }) {
@@ -162,13 +185,9 @@ function Workstation({ notice }: { notice: string | null }) {
   const [saved, setSaved] = useState<"saved" | "saving" | "dirty">("saved");
   const [centerView, setCenterView] = useState<CenterView>("2d");
   const [tool, setTool] = useState<ChoreoTool>("select");
-  const [leftTab, setLeftTab] = useState<"scenes" | "cast" | "audio" | "cues">("scenes");
-  const [rightTab, setRightTab] = useState<"props" | "alerts" | "tech" | "analytics" | "rehearsals">("props");
-  const [leftW, setLeftW] = usePanelSize("motion-left", 250, 190, 420);
-  const [rightW, setRightW] = usePanelSize("motion-right", 320, 250, 520);
-  const [bottomH, setBottomH] = usePanelSize("motion-bottom", 270, 120, 700);
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
+  const [panel, setPanel] = useState<PanelId | "props" | null>(() => (window.innerWidth < 768 ? null : "scenes"));
+  const [showView, setShowView] = useState(false);
+  const [bottomH, setBottomH] = usePanelSize("motion-bottom", 210, 120, 700);
   const [presenting, setPresenting] = useState(false);
   const [modal, setModal] = useState<null | "projects" | "versions" | "stage" | "update">(null);
   const [impact, setImpact] = useState<{ next: StageSpec; impact: StageImpact } | null>(null);
@@ -223,9 +242,10 @@ function Workstation({ notice }: { notice: string | null }) {
       setMode(m);
       if (m === "rehearsal") {
         setCenterView("3d");
-        setRightTab("tech");
-      } else if (m === "choreo") setRightTab("props");
-      else if (m === "sync") setLeftTab("audio");
+        setPanel("tech");
+      } else if (m === "choreo") setPanel("cast");
+      else if (m === "sync") setPanel("audio");
+      else setPanel(null);
     },
     [setMode],
   );
@@ -248,6 +268,7 @@ function Workstation({ notice }: { notice: string | null }) {
       script: d.script.filter((x) => !ids.has(x.id)),
       cues: d.cues.filter((x) => !ids.has(x.id)),
       audio: d.audio.filter((x) => !ids.has(x.id)),
+      screen: d.screen.filter((x) => !ids.has(x.id)),
       markers: d.markers.filter((x) => !ids.has(x.id)),
     });
     st.setSelection([]);
@@ -326,7 +347,7 @@ function Workstation({ notice }: { notice: string | null }) {
       const s = sanitizeStageSpec(JSON.parse(await f.text()));
       if (!s) throw new Error();
       for (const a of s.assets) if (a.data) await putBlob(a.blobKey || a.id, base64ToBlob(a.data));
-      const clean = { ...s, assets: s.assets.map(({ data: _d, ...a }) => ({ ...a, blobKey: a.blobKey || a.id })) };
+      const clean = { ...(await storeScreenImage(s)), assets: s.assets.map(({ data: _d, ...a }) => ({ ...a, blobKey: a.blobKey || a.id })) };
       await saveStage(clean);
       reviewStage(clean);
     } catch {
@@ -339,9 +360,10 @@ function Workstation({ notice }: { notice: string | null }) {
       const m = migrateAny(JSON.parse(await f.text()));
       if (!m) throw new Error();
       let d = m.doc;
-      for (const a of d.audio) if (a.data) await putBlob(a.blobKey, base64ToBlob(a.data, a.mime));
+      for (const a of [...d.audio, ...d.screen, ...(d.stage.snapshot.screenImage ? [d.stage.snapshot.screenImage] : [])]) if (a.data) await putBlob(a.blobKey, base64ToBlob(a.data, a.mime));
       for (const a of d.stage.snapshot.assets) if (a.data) await putBlob(a.blobKey || a.id, base64ToBlob(a.data));
-      d = { ...d, audio: d.audio.map(({ data: _d, ...a }) => a), stage: { ...d.stage, snapshot: { ...d.stage.snapshot, assets: d.stage.snapshot.assets.map(({ data: _d, ...a }) => a) } } };
+      const { data: _still, ...still } = d.stage.snapshot.screenImage ?? { name: "", blobKey: "", mime: "" };
+      d = { ...d, audio: d.audio.map(({ data: _d, ...a }) => a), screen: d.screen.map(({ data: _d, ...a }) => a), stage: { ...d.stage, snapshot: { ...d.stage.snapshot, ...(still.blobKey ? { screenImage: still } : {}), assets: d.stage.snapshot.assets.map(({ data: _d, ...a }) => a) } } };
       if (await loadShow(d.id)) d = { ...d, id: uid("show-"), title: `${d.title} (importada)` };
       await saveShow(d);
       hardNavigate(`?show=${encodeURIComponent(d.id)}`);
@@ -371,21 +393,22 @@ function Workstation({ notice }: { notice: string | null }) {
     return () => cancelAnimationFrame(id);
   }, [exporting, addToast]);
 
-  async function recordVideo() {
-    const type = videoSupport();
-    const e = engine.current;
-    if (!type || !e?.getCanvas()) {
+  /** grava o palco 3D ou só o telão, com a música, em tempo real */
+  async function recordVideo(what: "stage" | "screen" = "stage") {
+    const type = what === "screen" ? screenVideoType() : videoSupport();
+    const canvas = what === "screen" ? st.screen.canvas : engine.current?.getCanvas();
+    if (!type || !canvas) {
       addToast(type ? "Abra a vista 3D para gravar." : "Este navegador não permite gravar vídeo do canvas.");
       return;
     }
-    const canvas = e.getCanvas()!;
     const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks()]);
-    if (doc.audio.length) for (const t of st.audio.recordStream().getAudioTracks()) stream.addTrack(t);
+    if (doc.audio.length || doc.screen.some((c) => c.kind === "video" && c.volume > 0)) for (const t of st.audio.recordStream().getAudioTracks()) stream.addTrack(t);
     const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
     const chunks: Blob[] = [];
     rec.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
     rec.onstop = () => {
-      download(new Blob(chunks, { type }), `${slugify(doc.title, "apresentacao")}.${type.includes("mp4") ? "mp4" : "webm"}`);
+      download(new Blob(chunks, { type }), `${slugify(doc.title, "apresentacao")}${what === "screen" ? "-telao" : ""}.${type.includes("mp4") ? "mp4" : "webm"}`);
+      if (what === "screen" && !type.includes("mp4")) addToast("Este navegador grava em WebM. Converta para MP4 antes de levar ao evento.");
       setRecording(false);
       clock.setOnEnd(null);
     };
@@ -405,114 +428,90 @@ function Workstation({ notice }: { notice: string | null }) {
   const total = showDuration(doc);
   const showStageTools = mode === "choreo" || mode === "sync";
 
-  const centerStage = (
-    <div className="flex h-full min-h-0 flex-col">
-      {showStageTools && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-300 px-2 py-1">
-          <div className={toolGroup}>
-            {(
-              [
-                ["2d", <Square key="a" size={13} />, "2D"],
-                ["split", <Columns2 key="b" size={13} />, "2D + 3D"],
-                ["3d", <Box key="c" size={13} />, "3D"],
-              ] as [CenterView, React.ReactNode, string][]
-            ).map(([v, ic, l]) => (
-              <ToolButton key={v} variant="ghost" size="xs" active={centerView === v} onClick={() => setCenterView(v)}>
-                {ic} {l}
-              </ToolButton>
-            ))}
-          </div>
-          {centerView !== "3d" && (
-            <div className={cn(toolGroup, "ml-1")}>
-              {(
-                [
-                  ["select", <MousePointer2 key="s" size={13} />, "Selecionar e mover (arraste o participante para gravar a pose no instante atual)"],
-                  ["waypoint", <Route key="w" size={13} />, "Waypoints: clique no palco para acrescentar pontos ao participante selecionado"],
-                  ["draw", <PenLine key="d" size={13} />, "Desenhar trajetória livre a partir do instante atual"],
-                  ["measure", <Ruler key="m" size={13} />, "Medir distâncias"],
-                ] as [ChoreoTool, React.ReactNode, string][]
-              ).map(([t, ic, hint]) => (
-                <ToolButton key={t} variant="ghost" size="xs" active={tool === t} onClick={() => setTool(t)} title={hint}>
-                  {ic}
-                </ToolButton>
-              ))}
-            </div>
-          )}
-          <div className="flex-1" />
-          {(
-            [
-              ["trajectories", "Trajetórias"],
-              ["onion", "Onion skin"],
-              ["labels", "Nomes"],
-              ["alerts", "Alertas"],
-              ["grid", "Grade"],
-              ["heatmap", "Mapa de calor"],
-              ["collisionShapes", "Áreas de colisão"],
-              ["autoKey", "Auto-keyframe"],
-              ["snapSpace", "Ímã 50 mm"],
-            ] as [keyof typeof view, string][]
-          ).map(([k, l]) => (
-            <label key={k} className="flex cursor-pointer items-center gap-1 text-[11px]">
+  const viewSwitch = !mobile && (
+    <Segmented
+      label="Vista"
+      size="xs"
+      value={centerView}
+      onChange={setCenterView}
+      options={[
+        { value: "2d", label: "2D" },
+        { value: "split", label: "2D + 3D" },
+        { value: "3d", label: "3D" },
+      ]}
+    />
+  );
+  const flat = centerView !== "3d" || mobile;
+  const canvas = (rehearsal: boolean) => (
+    <div className={cn("grid h-full min-h-0", centerView === "split" && !mobile ? "grid-cols-2" : "grid-cols-1")}>
+      {flat && (
+        <div
+          className="editor-dots min-h-0 overflow-hidden pb-14"
+          onDragOver={(e) => !rehearsal && e.dataTransfer.types.includes(DRAG_TYPE) && e.preventDefault()}
+          onDrop={(e) => {
+            const at = stage2dSvg.current && svgPoint(stage2dSvg.current, e);
+            const key = e.dataTransfer.getData(DRAG_TYPE);
+            if (rehearsal || !at || !key) return;
+            e.preventDefault();
+            const next = addToCast(doc, sceneIndex, key, at);
+            if (!next) return;
+            commit(next.doc);
+            st.select({ kind: "participant", id: next.id });
+          }}
+        >
+          <Stage2D tool={rehearsal ? "select" : tool} svgRef={stage2dSvg} interactive={!rehearsal && !presenting} />
+        </div>
+      )}
+      {centerView !== "2d" && !mobile && (
+        <div className="min-h-0 border-l border-base-300">
+          <Stage3DView onEngine={onEngine} hideHint {...(rehearsal ? { initialView: "audience" as const } : {})} />
+        </div>
+      )}
+    </div>
+  );
+
+  const toolbar = showStageTools ? (
+    <div className="flex max-w-full flex-col items-center gap-2">
+      {showView && (
+        <FloatingBar label="O que mostrar" className="gap-x-4 gap-y-1.5 px-3 py-2">
+          {VIEW_OPTIONS.map(([k, l]) => (
+            <label key={k} className="flex cursor-pointer items-center gap-1.5 text-xs">
               <ToolCheckbox size="xs" checked={view[k]} onChange={(e) => setView({ ...view, [k]: e.target.checked })} />
               {l}
             </label>
           ))}
-        </div>
+        </FloatingBar>
       )}
-      <div className={`grid min-h-0 flex-1 ${centerView === "split" && !mobile ? "grid-cols-2" : "grid-cols-1"}`}>
-        {(centerView !== "3d" || mobile) && (
-          <div className="min-h-0 overflow-hidden bg-slate-200">
-            <Stage2D tool={tool} svgRef={stage2dSvg} interactive={!presenting} />
-          </div>
-        )}
-        {centerView !== "2d" && !mobile && (
-          <div className="min-h-0 border-l border-base-300">
-            <Stage3DView onEngine={onEngine} />
-          </div>
-        )}
-      </div>
+      {flat && tool !== "select" && <p className="rounded-md bg-base-content px-2.5 py-1 text-xs text-base-100">{CHOREO_TOOLS.find((t) => t.id === tool)?.hint}</p>}
+      <FloatingBar label="Ferramentas">
+        {flat && CHOREO_TOOLS.map((t) => <IconButton key={t.id} label={t.label} title={`${t.label}: ${t.hint}`} icon={t.icon} active={tool === t.id} aria-pressed={tool === t.id} onClick={() => setTool(t.id)} />)}
+        {flat && <BarDivider />}
+        <ToolButton
+          variant="ghost"
+          active={view.autoKey}
+          aria-pressed={view.autoKey}
+          title="Ligado: mover alguém no palco grava a posição neste instante"
+          onClick={() => setView({ ...view, autoKey: !view.autoKey })}
+        >
+          <Diamond size={14} /> Gravar poses
+        </ToolButton>
+        <IconButton label="O que mostrar" icon={<Eye />} active={showView} aria-expanded={showView} onClick={() => setShowView((v) => !v)} />
+        {viewSwitch}
+      </FloatingBar>
     </div>
-  );
+  ) : mode === "rehearsal" ? (
+    <FloatingBar label="Ensaio">
+      <ToolButton variant="ghost" onClick={() => setPresenting(true)} title="Mostra só a encenação (F)">
+        <Maximize2 size={14} /> Tela cheia
+      </ToolButton>
+      <ToolButton variant="ghost" disabled={recording || !videoSupport()} onClick={() => recordVideo()} title="Grava a apresentação completa em vídeo (WebM)">
+        <Video size={14} /> {recording ? "Gravando…" : "Gravar vídeo"}
+      </ToolButton>
+      {viewSwitch}
+    </FloatingBar>
+  ) : undefined;
 
-  const center =
-    mode === "direction" ? (
-      <Storyboard />
-    ) : mode === "script" ? (
-      <ScriptEditor />
-    ) : mode === "rehearsal" ? (
-      <div className="relative flex h-full min-h-0 flex-col">
-        <div className="flex shrink-0 items-center gap-2 border-b border-base-300 px-2 py-1 text-xs">
-          <div className={toolGroup}>
-            {(["3d", "split", "2d"] as CenterView[]).map((v) => (
-              <ToolButton key={v} variant="ghost" size="xs" active={centerView === v} onClick={() => setCenterView(v)}>
-                {v === "split" ? "2D + 3D" : v.toUpperCase()}
-              </ToolButton>
-            ))}
-          </div>
-          <ToolButton size="xs" onClick={() => setPresenting(true)} title="Visualizar só a encenação (F)">
-            <Eye size={12} /> Modo apresentação
-          </ToolButton>
-          <ToolButton size="xs" disabled={recording || !videoSupport()} onClick={recordVideo} title="Grava a apresentação completa em vídeo (WebM)">
-            <Video size={12} /> {recording ? "Gravando…" : "Gravar vídeo"}
-          </ToolButton>
-          <span className="opacity-60">Espaço reproduz · ←/→ quadro a quadro · F tela de apresentação</span>
-        </div>
-        <div className={`grid min-h-0 flex-1 ${centerView === "split" ? "grid-cols-2" : "grid-cols-1"}`}>
-          {centerView !== "3d" && (
-            <div className="min-h-0 overflow-hidden bg-slate-200">
-              <Stage2D tool="select" svgRef={stage2dSvg} interactive={false} />
-            </div>
-          )}
-          {centerView !== "2d" && (
-            <div className="min-h-0">
-              <Stage3DView onEngine={onEngine} initialView="audience" />
-            </div>
-          )}
-        </div>
-      </div>
-    ) : (
-      centerStage
-    );
+  const center = mode === "direction" ? <Storyboard /> : mode === "script" ? <ScriptEditor /> : canvas(mode === "rehearsal");
 
   if (presenting)
     return (
@@ -525,34 +524,39 @@ function Workstation({ notice }: { notice: string | null }) {
     );
 
   return (
-    <ToolScope className="flex w-full flex-col gap-2 bg-transparent">
-      {/* barra superior */}
-      <header className="flex flex-wrap items-center gap-2 rounded-box bg-base-100 px-3 py-2 shadow-sm">
-        <ToolInput className="w-56 font-semibold" value={doc.title} aria-label="Título da apresentação" onFocus={st.checkpoint} onChange={(e) => st.live({ ...doc, title: e.target.value })} />
-        <ToolTag tone={saved === "saved" ? "success" : "paper"} title="Salvo automaticamente neste navegador (IndexedDB)">
-          {saved === "saved" ? "Salvo" : saved === "saving" ? "Salvando…" : "Pendente"}
-        </ToolTag>
-        <ToolBadge tone="paper" className="font-mono">{fmtClock(total)}</ToolBadge>
-        <ToolButton size="xs" className={cn("gap-1", seriousAlerts ? "border-warning/60 bg-warning/15 hover:bg-warning/25" : "text-success")} onClick={() => setRightTab("alerts")} title="Alertas espaciais e de movimento">
-          <AlertTriangle size={10} /> {seriousAlerts}
-        </ToolButton>
-        <Segmented label="Modo de trabalho" className="max-w-full overflow-x-auto" value={mode} onChange={changeMode} options={MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />
-        <div className="flex-1" />
-        <div className={toolGroup}>
-          <ToolButton variant="ghost" onClick={undo} disabled={!canUndo} title="Desfazer (Ctrl+Z)">
-            <Undo2 size={15} />
-          </ToolButton>
-          <ToolButton variant="ghost" onClick={redo} disabled={!canRedo} title="Refazer (Ctrl+Shift+Z)">
-            <Redo2 size={15} />
-          </ToolButton>
-        </div>
-        <ToolButton onClick={() => setModal("projects")}>
-          <FolderOpen size={14} /> Projetos
-        </ToolButton>
-        <ToolButton onClick={() => setModal("versions")} title="Versões locais">
-          <History size={14} />
-        </ToolButton>
-        <div className="dropdown dropdown-end">
+    <>
+      <EditorShell<PanelId>
+        id="motion"
+        tool="Criador de cenas"
+        name={doc.title}
+        nameLabel="Título da apresentação"
+        onName={(title) => st.live({ ...doc, title })}
+        onNameFocus={st.checkpoint}
+        saved={saved}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        menus={
+          <>
+            <ToolMenu
+              label="Arquivo"
+              items={[
+                { label: "Minhas apresentações e modelos", icon: <FolderOpen />, onSelect: () => setModal("projects") },
+                { label: "Abrir arquivo", icon: <Upload />, onSelect: () => fileInput.current?.click() },
+                { label: "Versões anteriores", icon: <History />, onSelect: () => setModal("versions") },
+                { label: "Dados da apresentação", icon: <Clapperboard />, onSelect: () => { st.setSelection([{ kind: "show", id: doc.id }]); if (mobile) setPanel("props"); } },
+              ]}
+            />
+        <input ref={fileInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importShowFile(f); e.target.value = ""; }} />
+        <input ref={stageInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importStageFile(f); e.target.value = ""; }} />
+          </>
+        }
+        center={<Segmented label="Etapa do trabalho" className="max-w-full overflow-x-auto" value={mode} onChange={changeMode} options={MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))} />}
+        actions={
+          <>
+            <ToolBadge tone="paper" className="font-mono">{fmtClock(total)}</ToolBadge>
+            <div className="dropdown dropdown-end">
           <ToolButton tabIndex={0} className={sourceNewer ? "border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25" : ""}>
             <Building2 size={14} /> Palco
           </ToolButton>
@@ -578,7 +582,7 @@ function Workstation({ notice }: { notice: string | null }) {
             </li>
           </ul>
         </div>
-        <div className="dropdown dropdown-end">
+            <div className="dropdown dropdown-end">
           <ToolButton tabIndex={0}>
             <Download size={14} /> Exportar
           </ToolButton>
@@ -590,8 +594,8 @@ function Workstation({ notice }: { notice: string | null }) {
               </button>
             </li>
             <li>
-              <button onClick={() => exportShowJson(doc, true).then(() => addToast("Exportado com áudios e modelos embutidos."))}>
-                <FileJson size={14} /> JSON com áudio e modelos
+              <button onClick={() => exportShowJson(doc, true).then(() => addToast("Exportado com áudios, telão e modelos embutidos."))}>
+                <FileJson size={14} /> JSON com áudio, telão e modelos
               </button>
             </li>
             <li className={cn(toolMenuTitle, "text-xs")}>PDF</li>
@@ -623,117 +627,70 @@ function Workstation({ notice }: { notice: string | null }) {
             </li>
             <li className={cn(toolMenuTitle, "text-xs")}>Vídeo</li>
             <li>
-              <button disabled={!videoSupport() || recording} onClick={() => { changeMode("rehearsal"); setTimeout(recordVideo, 400); }}>
+              <button disabled={!videoSupport() || recording} onClick={() => { changeMode("rehearsal"); setTimeout(() => recordVideo(), 400); }}>
                 <Video size={14} /> Gravação da simulação {videoSupport() ? "(WebM)" : "(não suportado aqui)"}
+              </button>
+            </li>
+            <li>
+              <button disabled={!videoSupport() || recording || !doc.screen.length} onClick={() => recordVideo("screen")}>
+                <MonitorPlay size={14} /> Telão com a música
               </button>
             </li>
           </ul>
         </div>
-        <ToolButton onClick={() => fileInput.current?.click()} title="Abrir .apresentacao.json ou .mapa-de-palco.json antigo">
-          <Upload size={14} /> Abrir
-        </ToolButton>
-        <input ref={fileInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importShowFile(f); e.target.value = ""; }} />
-        <input ref={stageInput} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importStageFile(f); e.target.value = ""; }} />
-      </header>
-
-      {sourceNewer && (
-        <InlineAlert
-          type="warning"
-          action={
-            <ToolButton size="xs" onClick={() => reviewStage(sourceNewer)}>
-              Revisar e atualizar
+            <ToolButton variant="primary" onClick={() => setPresenting(true)} title="Mostra só a encenação (F)">
+              <Play size={14} /> Apresentar
             </ToolButton>
-          }
-        >
-          O palco “{sourceNewer.name}” foi alterado no Design de Palcos (revisão {sourceNewer.revision}). A coreografia não muda sozinha.
-        </InlineAlert>
-      )}
-
-      <div className="flex flex-col overflow-hidden rounded-box border border-base-300 bg-base-100" style={{ height: mobile ? "auto" : "calc(100vh - 150px)", minHeight: 620 }}>
-        <div className={`flex min-h-0 flex-1 ${mobile ? "flex-col" : ""}`}>
-          {/* esquerdo */}
-          {leftOpen && !mobile && (
-            <>
-              <aside className="flex shrink-0 flex-col overflow-hidden border-r border-base-300" style={{ width: leftW }}>
-                <ToolTabs
-                  label="Painel esquerdo"
-                  className="shrink-0 px-3 [&>button]:shrink-0"
-                  value={leftTab}
-                  onChange={setLeftTab}
-                  tabs={[
-                      { value: "scenes", label: "Cenas" },
-                      { value: "cast", label: "Elenco" },
-                      { value: "audio", label: "Áudio" },
-                      { value: "cues", label: "Cues" },
-                  ]}
-                />
-                <div className="min-h-0 flex-1 overflow-auto">
-                  {leftTab === "scenes" && <Storyboard compact />}
-                  {leftTab === "cast" && <ParticipantsPanel />}
-                  {leftTab === "audio" && <AudioPanel />}
-                  {leftTab === "cues" && <CuesPanel />}
-                </div>
-                <ToolButton size="xs" className="border-t" onClick={() => st.setSelection([{ kind: "show", id: doc.id }])}>
-                  <Clapperboard size={12} /> Dados da apresentação
-                </ToolButton>
-              </aside>
-              <ResizeHandle dir="x" value={leftW} label="Redimensionar painel esquerdo" onDelta={(d) => setLeftW(leftW + d)} />
-            </>
-          )}
-          {/* centro */}
-          <div className={`relative min-w-0 flex-1 ${mobile ? "h-[55vh]" : ""}`}>
-            <div className="absolute bottom-1 right-1 z-10 flex gap-1">
-              {!mobile && (
-                <>
-                  <ToolButton variant="ghost" size="xs" className="bg-base-100/70" onClick={() => setLeftOpen(!leftOpen)} title="Painel esquerdo">
-                    ⟨
-                  </ToolButton>
-                  <ToolButton variant="ghost" size="xs" className="bg-base-100/70" onClick={() => setRightOpen(!rightOpen)} title="Painel direito">
-                    ⟩
-                  </ToolButton>
-                </>
-              )}
-              <ToolButton variant="ghost" size="xs" className="bg-base-100/70" onClick={() => setPresenting(true)} title="Modo apresentação (F)">
-                <Maximize2 size={12} />
+          </>
+        }
+        rail={[
+          { id: "scenes", label: "Cenas", icon: <Clapperboard />, panel: () => <Storyboard compact /> },
+          { id: "cast", label: "Elenco", icon: <Users />, panel: () => <ParticipantsPanel /> },
+          { id: "screen", label: "Telão", icon: <MonitorPlay />, panel: () => <ScreenPanel recording={recording} onRecord={() => recordVideo("screen")} /> },
+          { id: "audio", label: "Música", icon: <Music />, panel: () => <AudioPanel /> },
+          { id: "cues", label: "Deixas", icon: <BellRing />, panel: () => <CuesPanel /> },
+          { id: "alerts", label: "Conferir", icon: <ShieldCheck />, count: seriousAlerts || undefined, panel: () => <AlertsPanel /> },
+          {
+            id: "tech",
+            label: "Ensaio",
+            icon: <Timer />,
+            panel: () => (
+              <div className="space-y-2 p-2">
+                <Panel title="Ao vivo" collapsible padded={false}><TechDisplay /></Panel>
+                <Panel title="Registro de ensaios" collapsible defaultOpen={false} padded={false}><RehearsalLog /></Panel>
+                <Panel title="Análise" collapsible defaultOpen={false} padded={false}><AnalyticsPanel /></Panel>
+              </div>
+            ),
+          },
+        ]}
+        open={panel}
+        onOpen={setPanel}
+        inspector={<Inspector />}
+        toolbar={toolbar}
+        notice={sourceNewer && (
+          <InlineAlert
+            type="warning"
+            className="m-2"
+            action={
+              <ToolButton size="xs" onClick={() => reviewStage(sourceNewer)}>
+                Revisar e atualizar
               </ToolButton>
+            }
+          >
+            O palco “{sourceNewer.name}” mudou no Design de palcos. A coreografia não muda sozinha.
+          </InlineAlert>
+        )}
+        bottom={
+          <>
+            {!mobile && <ResizeHandle dir="y" value={bottomH} label="Redimensionar linha do tempo" onDelta={(d) => setBottomH(bottomH - d)} />}
+            <div className="shrink-0 border-t border-base-300 bg-base-100" style={{ height: mobile ? 150 : mode === "sync" ? Math.max(bottomH, 340) : mode === "direction" || mode === "script" ? Math.min(bottomH, 170) : bottomH }}>
+              <Timeline expanded={mode === "sync"} />
             </div>
-            {center}
-          </div>
-          {/* direito */}
-          {rightOpen && (
-            <>
-              {!mobile && <ResizeHandle dir="x" value={rightW} label="Redimensionar painel direito" onDelta={(d) => setRightW(rightW - d)} />}
-              <aside className={`flex shrink-0 flex-col overflow-hidden ${mobile ? "max-h-[50vh] border-t" : "border-l"} border-base-300`} style={{ width: mobile ? "100%" : rightW }}>
-                <ToolTabs
-                  label="Painel direito"
-                  className="shrink-0 overflow-x-auto px-3 [&>button]:shrink-0"
-                  value={rightTab}
-                  onChange={setRightTab}
-                  tabs={[
-                      { value: "props", label: "Propriedades" },
-                      { value: "alerts", label: "Alertas", count: seriousAlerts || undefined },
-                      { value: "tech", label: "Ensaio técnico" },
-                      { value: "rehearsals", label: "Ensaios" },
-                      { value: "analytics", label: "Análise" },
-                  ]}
-                />
-                <div className="min-h-0 flex-1 overflow-auto">
-                  {rightTab === "props" && <Inspector />}
-                  {rightTab === "alerts" && <AlertsPanel />}
-                  {rightTab === "tech" && <TechDisplay />}
-                  {rightTab === "rehearsals" && <RehearsalLog />}
-                  {rightTab === "analytics" && <AnalyticsPanel />}
-                </div>
-              </aside>
-            </>
-          )}
-        </div>
-        {/* timeline */}
-        {!mobile && <ResizeHandle dir="y" value={bottomH} label="Redimensionar timeline" onDelta={(d) => setBottomH(bottomH - d)} />}
-        <div className="shrink-0 border-t border-base-300" style={{ height: mobile ? 260 : mode === "sync" ? Math.max(bottomH, 380) : mode === "direction" || mode === "script" ? Math.min(bottomH, 200) : bottomH }}>
-          <Timeline expanded={mode === "sync"} />
-        </div>
-      </div>
+          </>
+        }
+      >
+        <div className={cn("h-full min-h-0", (mode === "direction" || mode === "script") && "overflow-auto bg-base-100")}>{center}</div>
+      </EditorShell>
 
       {/* miniaturas escondidas para exportação */}
       {exporting && (
@@ -786,7 +743,7 @@ function Workstation({ notice }: { notice: string | null }) {
           }}
         />
       )}
-    </ToolScope>
+    </>
   );
 }
 
@@ -802,6 +759,7 @@ function PresenterBar({ onExit }: { onExit: () => void }) {
         {fmtClock(t)} / {fmtClock(showDuration(doc))}
       </span>
       <span className="flex-1 truncate opacity-70">{doc.title}</span>
+      <ProjectorButton onDark />
       <ToolButton variant="ghost" className="text-white" onClick={onExit}>
         Sair (Esc)
       </ToolButton>

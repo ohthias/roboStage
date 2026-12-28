@@ -25,6 +25,7 @@ import {
   uid,
 } from "@/features/quickbrick/stage-map/lib/model";
 import type { ActionKind, AvatarStyle, Cue, Interp, MotionMode, Participant, ParticipantKind, RobotModel, Scene, SceneStatus, ScriptKind, SegmentCurve, TransitionKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { ScreenInspector } from "@/features/quickbrick/stage-map/components/ScreenPanel";
 import { useStore } from "@/features/quickbrick/stage-map/hooks/store";
 import { ToolCheckbox, ToolSelectBox } from "@/components/kit";
 import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
@@ -57,6 +58,7 @@ export default function Inspector() {
   if (first.kind === "action") return <ActionInspector id={first.id} />;
   if (first.kind === "script") return <ScriptInspector id={first.id} />;
   if (first.kind === "cue") return <CueInspector id={first.id} />;
+  if (first.kind === "screen") return <ScreenInspector id={first.id} />;
   if (first.kind === "audio") return <AudioInspector id={first.id} />;
   if (first.kind === "lightKey") return <LightKeyInspector id={first.id} />;
   if (first.kind === "camera") return <CameraInspector id={first.id} />;

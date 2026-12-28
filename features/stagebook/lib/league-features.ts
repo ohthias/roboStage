@@ -79,7 +79,7 @@ const RUNS_DETAIL: Record<AccessLevel, string> = {
   soon: "Ainda sem implementação para esta liga",
 };
 
-export type ProfileKey = "fll" | "fll-future" | "ftc" | "generic" | "obr" | "obr-resgate";
+export type ProfileKey = "fll" | "fll-future" | "ftc" | "generic" | "obr" | "obr-resgate" | "obr-artistica";
 
 type Profile = {
   key: ProfileKey;
@@ -113,6 +113,11 @@ const PROFILES: Record<ProfileKey, Profile> = {
     access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "full" },
     note: "Rodadas de resgate com a pontuação do Pontuador, mapa de falhas, testes de CalibraBot próprios e caderno do robô com arena, mapa de falhas e tabela de desafios.",
   },
+  "obr-artistica": {
+    key: "obr-artistica",
+    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "soon" },
+    note: "Ensaios da modalidade artística com cenas e sincronização, testes de CalibraBot próprios e a Central da Artística com as fichas da OBR.",
+  },
   generic: {
     key: "generic",
     access: { runs: "soon", calibrabot: "full", custom: "full", anatix: "soon", quickbrick: "soon" },
@@ -131,7 +136,8 @@ export function resolveProfileKey(league: {
     return haystack.includes("future") ? "fll-future" : "fll";
   }
   if (/\b(obr|olimpíada brasileira de robótica)\b/.test(haystack)) {
-    return haystack.includes("resgate") ? "obr-resgate" : "obr";
+    if (haystack.includes("resgate")) return "obr-resgate";
+    return /art[ií]stic/.test(haystack) ? "obr-artistica" : "obr";
   }
   return "generic";
 }
@@ -165,7 +171,9 @@ export function getLeagueAccess(league: {
         level,
         detail:
           feature.id === "runs"
-            ? profile.key.startsWith("obr") && level === "full"
+            ? profile.key === "obr-artistica"
+              ? "Cenas, sincronização e ensaios da modalidade artística"
+              : profile.key.startsWith("obr") && level === "full"
               ? "Resgate (rodadas e experimentos por desafio) e Artística (cenas, sincronização e ensaios)"
               : profile.key === "ftc" && level === "full"
                 ? "Autônomo, pilotagem, ciclos, mecanismos e simulação de partida"

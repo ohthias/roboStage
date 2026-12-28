@@ -139,6 +139,7 @@ export const COMPETITION_ROUTES = {
   "scouting/[season]/team/[teamNumber]": { leagues: FTC, params: { season: "any", teamNumber: "any" }, noindex: true },
 
   // OBR
+  artistica: { leagues: OBR },
   "artistica/rubric": { leagues: OBR },
   "resgate/seguidor-de-linha": { leagues: OBR },
   "resgate/desafios": { leagues: OBR },

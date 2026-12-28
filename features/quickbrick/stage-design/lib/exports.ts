@@ -1,5 +1,6 @@
-import type { StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
-import { MATERIAL_LABEL, OBJECT_KIND_LABEL } from "@/features/quickbrick/shared/lib/stage-core/library";
+import type { StageObject, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import { buildPiece, cutList } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { isZone, MATERIAL_LABEL, OBJECT_KIND_LABEL } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import { blobToBase64, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import type { StageCheck } from "@/features/quickbrick/shared/lib/stage-core/verify";
@@ -17,6 +18,10 @@ export async function exportStageJson(spec: StageSpec, embedModels: boolean) {
     );
     out = { ...spec, assets };
   }
+  if (embedModels && spec.screenImage) {
+    const blob = await getBlob(spec.screenImage.blobKey);
+    if (blob) out = { ...out, screenImage: { ...spec.screenImage, data: await blobToBase64(blob) } };
+  }
   download(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }), `${slugify(spec.name, "palco")}.palco.json`);
 }
 
@@ -24,6 +29,36 @@ export async function exportPlanPng(svg: SVGSVGElement, spec: StageSpec) {
   const canvas = await svgToCanvas(svg, 3000);
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
   if (blob) download(blob, `${slugify(spec.name, "palco")}-planta.png`);
+}
+
+/** partes de todas as peças, somadas por peça */
+function cutRows(objects: StageObject[]) {
+  return objects
+    .filter((o) => !isZone(o.kind) && o.kind !== "model")
+    .flatMap((o) => cutList(buildPiece(o).parts).map((r) => [o.name, r.name, String(r.qty), ...r.size.map((v) => v.toLocaleString("pt-BR", { useGrouping: false })), MATERIAL_LABEL[r.material]]));
+}
+
+const CUT_HEAD = ["Peça", "Parte", "Quantidade", "Comprimento (mm)", "Largura (mm)", "Espessura (mm)", "Material"];
+
+/** ponto e vírgula e BOM: abre certo no Excel em português */
+export function exportCutCsv(objects: StageObject[], name: string) {
+  // aspas e apóstrofo na frente de =, +, - e @: nome de peça não vira fórmula
+  const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+  const text = [CUT_HEAD, ...cutRows(objects)].map((r) => r.map(cell).join(";")).join("\r\n");
+  const label = objects.length === 1 ? `${name}-${objects[0].name}` : name;
+  download(new Blob([`\ufeff${text}`], { type: "text/csv;charset=utf-8" }), `${slugify(label, "palco")}-lista-de-corte.csv`);
+}
+
+/** a peça em mm, com Z para cima, como os programas de CAD e os fatiadores esperam */
+export async function exportPieceStl(o: StageObject) {
+  const [{ STLExporter }, { buildObject }] = await Promise.all([import("three/examples/jsm/exporters/STLExporter.js"), import("@/features/quickbrick/shared/lib/stage3d/procedural")]);
+  const g = buildObject(o);
+  g.scale.setScalar(1000);
+  g.rotation.x = Math.PI / 2;
+  g.updateMatrixWorld(true);
+  const data = new STLExporter().parse(g, { binary: true });
+  g.traverse((m) => (m as { geometry?: { dispose(): void } }).geometry?.dispose());
+  download(new Blob([data as unknown as BlobPart], { type: "model/stl" }), `${slugify(o.name, "peca")}.stl`);
 }
 
 /** planta técnica em PDF: desenho + tabelas de objetos, luzes e verificações */
@@ -111,6 +146,13 @@ export async function exportPlanPdf(svg: SVGSVGElement, spec: StageSpec, checks:
       styles: { fontSize: 8 },
       headStyles: { fillColor: [30, 41, 59] },
     });
+  }
+  const cuts = cutRows(spec.objects);
+  if (cuts.length) {
+    doc.addPage();
+    doc.setFontSize(12);
+    doc.text("Lista de corte", 12, 14);
+    autoTable(doc, { startY: 18, head: [CUT_HEAD], body: cuts, styles: { fontSize: 8 }, headStyles: { fillColor: [30, 41, 59] } });
   }
   if (spec.notes.trim()) {
     doc.addPage();

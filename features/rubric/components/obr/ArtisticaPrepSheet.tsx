@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Check } from "lucide-react";
-import { cn } from "@robostage/stageui";
+import { Panel, cn } from "@robostage/stageui";
 import {
   BRING_LIST,
   FEATURE_COUNT,
@@ -48,27 +48,9 @@ export default function ArtisticaPrepSheet({
   const full = features.length >= FEATURE_COUNT;
 
   return (
-    <section className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
-      <header className="border-b border-base-300 px-4 py-3 sm:px-5">
-        <p className="font-mono text-[11px] font-semibold tracking-wider text-primary">PR</p>
-        <h2 className="text-lg font-black tracking-tight">Preparação para a entrevista</h2>
-        <p className="mt-1 max-w-3xl text-[13px] leading-6 text-base-content/65">
-          Escolham os quatro recursos que a equipe vai destacar, confiram o material que o manual pede para levar e
-          ensaiem respostas para perguntas que podem aparecer. No dia, as perguntas não são padronizadas: os juízes
-          perguntam o que precisarem para entender as ideias, a construção e a programação de vocês.
-        </p>
-      </header>
-
+    <div className="space-y-3">
       {/* Recursos */}
-      <div className="border-b border-base-300 px-4 py-4 sm:px-5">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
-            Os quatro recursos da equipe
-          </p>
-          <span className={cn("font-mono text-xs", full ? "text-success" : "text-base-content/60")}>
-            {features.length}/{FEATURE_COUNT}
-          </span>
-        </div>
+      <Panel title={`Os quatro recursos da equipe · ${features.length}/${FEATURE_COUNT}`} collapsible>
         <p className="mb-3 max-w-3xl text-xs text-base-content/60">
           Os mesmos quatro do Pôster e do Vídeo de Demonstração Técnica. Eles abrem a aba Recursos escolhidos.
         </p>
@@ -106,11 +88,10 @@ export default function ArtisticaPrepSheet({
             );
           })}
         </div>
-      </div>
+      </Panel>
 
       {/* O que levar */}
-      <div className="border-b border-base-300 px-4 py-4 sm:px-5">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">O que levar</p>
+      <Panel title={`O que levar · ${BRING_LIST.filter((i) => checklist[i.id]).length}/${BRING_LIST.length}`} collapsible defaultOpen={false}>
         <p className="mb-3 max-w-3xl text-xs text-base-content/60">
           O manual pede todos os sistemas robóticos físicos e cópias do trabalho em formato fácil de visualizar.
         </p>
@@ -132,12 +113,12 @@ export default function ArtisticaPrepSheet({
             );
           })}
         </div>
-      </div>
+      </Panel>
 
       {/* Perguntas de ensaio */}
-      <div className="space-y-3 px-4 py-4 sm:px-5">
+      <Panel title="Perguntas para ensaiar" collapsible defaultOpen={false}>
+        <div className="space-y-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Perguntas para ensaiar</p>
           <p className="mt-1 max-w-3xl text-xs text-base-content/60">
             Exemplos para treinar, não uma lista oficial. Anotem quem responde e os pontos-chave da resposta.
           </p>
@@ -164,7 +145,8 @@ export default function ArtisticaPrepSheet({
             />
           </div>
         ))}
-      </div>
-    </section>
+        </div>
+      </Panel>
+    </div>
   );
 }

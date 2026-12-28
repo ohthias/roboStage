@@ -8,7 +8,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { competicao } = await params;
   if (competicao !== "obr") return {};
   const description =
-    "Rubrica de preparação para a entrevista técnica da OBR Robótica Artística: escolha os quatro recursos, autoavalie a equipe e ensaie com o cronômetro de 10 minutos.";
+    "Rubrica de preparação para a entrevista técnica da OBR Robótica Artística: escolha os quatro recursos, autoavalie a equipe e ensaie com o cronômetro.";
   return {
     title: { absolute: "Ensaio da Entrevista · Robótica Artística | OBR | RoboStage" },
     description,

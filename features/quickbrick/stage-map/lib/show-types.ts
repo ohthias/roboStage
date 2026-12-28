@@ -218,6 +218,34 @@ export interface AudioClip {
   mime: string;
 }
 
+export type ScreenKind = "image" | "video" | "text" | "countdown";
+
+/** o que aparece no telão; o tempo conta do início da cena, e pode seguir pelas próximas */
+export interface ScreenClip {
+  id: string;
+  sceneId: string;
+  kind: ScreenKind;
+  name: string;
+  t: number;
+  duration: number;
+  /** imagem ou vídeo: chave no IndexedDB (blobs) */
+  blobKey: string;
+  mime: string;
+  /** vídeo: duração do arquivo e ponto de início, s */
+  fileDuration: number;
+  offset: number;
+  loop: boolean;
+  volume: number;
+  /** cobrir corta as sobras; caber mostra tudo, com fundo dos lados */
+  fit: "cover" | "contain";
+  text: string;
+  color: string;
+  background: string;
+  /** entra e sai em fade, s */
+  fade: number;
+  data?: string;
+}
+
 export interface MusicMarker {
   id: string;
   /** tempo global, s */
@@ -319,6 +347,7 @@ export interface ShowDoc {
   acts: Act[];
   scenes: Scene[];
   audio: AudioClip[];
+  screen: ScreenClip[];
   markers: MusicMarker[];
   script: ScriptItem[];
   cues: Cue[];

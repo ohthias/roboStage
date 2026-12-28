@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Box, Camera, Expand, Eye, Focus, Grid3x3, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
+import { Armchair, Box, Camera, Expand, Eye, Focus, Grid3x3, Layers, Lightbulb, RotateCcw, Save, ScanLine } from "lucide-react";
 import { SvgDefs } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import { PlanFloor } from "@/features/quickbrick/shared/components/stage/PlanArt";
 import { svgToCanvas } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import type { CameraPreset, StageSpec } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { base64ToBlob, getBlob } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import { StageEngine, type Deck, type DynamicActor, type EngineCallbacks, type Floorplan, type GizmoMode, type Overlay, type PickKind, type Quality, type ViewPreset } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import type { ScreenSource } from "@/features/quickbrick/shared/lib/stage3d/screen";
 import { parseModel } from "@/features/quickbrick/shared/lib/stage3d/models";
 import { ToolSelectBox, toolGroup } from "@/components/kit";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -44,6 +45,12 @@ interface Props {
   floorplan?: Floorplan;
   /** esconde a barra de ferramentas (modo apresentação) */
   bare?: boolean;
+  /** o que passa no telão */
+  screen?: ScreenSource;
+  /** mostra o entorno do evento e as opções de peça (editores de palco e de cenas) */
+  studio?: boolean;
+  /** Esconde a dica de uso do rodapé (a barra do editor fica ali). */
+  hideHint?: boolean;
   initialView?: ViewPreset;
   className?: string;
 }
@@ -66,6 +73,9 @@ export default function Viewport3D(props: Props) {
   const deckSvg = useRef<SVGSVGElement>(null);
   const engineRef = useRef<StageEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [around, setAround] = useState(true);
+  const [open, setOpen] = useState(false);
+  const { studio } = props;
   const [ortho, setOrtho] = useState(false);
   const [quality, setQuality] = useState<Quality>("auto");
   const [technical, setTechnical] = useState(false);
@@ -190,6 +200,19 @@ export default function Viewport3D(props: Props) {
     engineRef.current?.setLightHelpers(!!lightHelpers);
   }, [lightHelpers]);
   useEffect(() => {
+    engineRef.current?.setSurroundings(!!studio && around);
+  }, [studio, around]);
+  const { screen } = props;
+  useEffect(() => {
+    if (!screen) return;
+    const push = () => engineRef.current?.setScreen(screen.canvas, screen.active());
+    push();
+    return screen.subscribe(push);
+  }, [screen]);
+  useEffect(() => {
+    engineRef.current?.setExplode(open ? 1 : 0);
+  }, [open]);
+  useEffect(() => {
     engineRef.current?.setTechnical(technical);
   }, [technical]);
   useEffect(() => {
@@ -307,6 +330,16 @@ export default function Viewport3D(props: Props) {
               ))}
             </ToolSelectBox>
           )}
+          {studio && (
+            <ToolButton size="xs" active={around} className="bg-base-100/90 hover:bg-base-100" onClick={() => setAround(!around)} title="Tela, som, mesa do cronômetro e juízes em volta do palco, como no manual">
+              <Armchair size={12} /> Entorno
+            </ToolButton>
+          )}
+          {studio && selection?.length === 1 && spec.objects.some((o) => o.id === selection[0] && !o.kind.startsWith("zone-") && o.kind !== "model") && (
+            <ToolButton size="xs" active={open} className="bg-base-100/90 hover:bg-base-100" onClick={() => setOpen(!open)} title="Separa as partes da peça selecionada">
+              <Layers size={12} /> {open ? "Montar" : "Ver as partes"}
+            </ToolButton>
+          )}
           <ToolButton size="xs" active={technical} className="bg-base-100/90" onClick={() => setTechnical(!technical)} title="Modo técnico: volumes de colisão">
             <ScanLine size={12} />
           </ToolButton>
@@ -330,7 +363,7 @@ export default function Viewport3D(props: Props) {
           </ToolButton>
         </div>
       )}
-      {!bare && !error && (
+      {!bare && !error && !props.hideHint && (
         <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/40 px-2 py-0.5 text-[10px] text-slate-200">
           <Camera size={10} className="mr-1 inline" />
           Arraste para girar · botão direito/2 dedos para mover · roda para zoom

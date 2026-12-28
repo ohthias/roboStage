@@ -12,11 +12,12 @@ import { analyzeShow, type SpatialAlert } from "@/features/quickbrick/stage-map/
 import { locate, orderedParticipants, sceneStart, showDuration } from "@/features/quickbrick/stage-map/lib/model";
 import type { Keyframe, Scene, ShowDoc } from "@/features/quickbrick/stage-map/lib/show-types";
 import { AudioEngine } from "@/features/quickbrick/stage-map/lib/audio";
+import { ScreenPlayer } from "@/features/quickbrick/stage-map/lib/screen-player";
 import { ShowClock } from "@/features/quickbrick/stage-map/lib/clock";
 
 export type WorkMode = "direction" | "choreo" | "sync" | "rehearsal" | "script";
 
-export type SelKind = "participant" | "keyframe" | "action" | "script" | "cue" | "audio" | "scene" | "lightKey" | "camera" | "marker" | "show";
+export type SelKind = "participant" | "keyframe" | "action" | "script" | "cue" | "audio" | "scene" | "lightKey" | "camera" | "marker" | "screen" | "show";
 export interface SelItem {
   kind: SelKind;
   id: string;
@@ -60,6 +61,7 @@ interface Ctx {
   setView: (v: ViewOptions) => void;
   clock: ShowClock;
   audio: AudioEngine;
+  screen: ScreenPlayer;
   alerts: SpatialAlert[];
   alertsBusy: boolean;
   /** muta/oculta/bloqueia faixas da timeline */
@@ -111,13 +113,15 @@ export function StoreProvider({ initial, children }: { initial: ShowDoc; childre
   const { confirm, dialog } = useToolConfirm();
   const [clock] = useState(() => new ShowClock());
   const [audio] = useState(() => new AudioEngine(clock));
-  useEffect(
-    () => () => {
+  const [screen] = useState(() => new ScreenPlayer(clock, audio));
+  useEffect(() => {
+    screen.start();
+    return () => {
+      screen.dispose();
       audio.dispose();
       clock.dispose();
-    },
-    [audio, clock],
-  );
+    };
+  }, [audio, clock, screen]);
 
   const idx = Math.min(sceneIndex, doc.scenes.length - 1);
   const sceneIndexRef = useRef(idx);
@@ -152,6 +156,12 @@ export function StoreProvider({ initial, children }: { initial: ShowDoc; childre
   useEffect(() => {
     audio.setClips(doc.audio, mutedLanes);
   }, [doc.audio, mutedLanes, audio]);
+
+  // telão: esconder a faixa apaga a tela
+  const screenOff = !!laneState.screen?.hidden;
+  useEffect(() => {
+    screen.setDoc(doc, screenOff);
+  }, [doc, screenOff, screen]);
 
   const setSceneIndex = useCallback(
     (i: number) => {
@@ -258,6 +268,7 @@ export function StoreProvider({ initial, children }: { initial: ShowDoc; childre
     setView,
     clock,
     audio,
+    screen,
     alerts,
     alertsBusy,
     laneState,

@@ -103,7 +103,7 @@ export const AUDIENCES: Audience[] = [
       ],
       obr: [
         LABTEST,
-        { icon: ClipboardCheck, label: "Rubrica da Artística", hint: "Avalie a apresentação", href: "/obr/artistica/rubric" },
+        { icon: ClipboardCheck, label: "Central da Artística", hint: "Avalie a apresentação", href: "/obr/artistica" },
         { icon: MapIcon, label: "Criador de arenas", hint: "Monte a pista do treino", href: "/obr/quickbrick/criador-de-arenas" },
         CHECKLIST("obr"),
       ],

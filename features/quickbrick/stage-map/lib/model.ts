@@ -1,7 +1,9 @@
+import type { CastPiece } from "@/features/quickbrick/shared/lib/stage-core/pieces";
+import { isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { robotFootprint, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
-import type { StageObject, StageSpec, StartPosition } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import type { StageObject, StageSpec, StartPosition, Vec2 } from "@/features/quickbrick/shared/lib/stage-core/contract";
 import { defaultStageSpec, sanitizeStageSpec, uid } from "@/features/quickbrick/shared/lib/stage-core/spec";
 import {
   SHOW_FORMAT,
@@ -30,7 +32,9 @@ import {
   type RobotModel,
   type Scene,
   type SceneStatus,
-  type ScriptItem,
+  type ScreenClip,
+  ScreenKind,
+  ScriptItem,
   type ScriptKind,
   type SegmentCurve,
   type ShowDoc,
@@ -199,7 +203,7 @@ export const REHEARSAL_STATUS_LABEL: Record<RehearsalStatus, string> = {
 export const isRobot = (p: Participant) => p.kind === "robot-mobile" || p.kind === "robot-static";
 export const isActor = (p: Participant) => p.kind === "actor";
 
-export const PALETTE = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#ca8a04", "#4f46e5"];
+export const PALETTE = ["#a8432f", "#48697a", "#c08a3a", "#5f7a4c", "#7a4a63", "#2f5a72", "#b5763a", "#8d877c", "#3f5a4a", "#6d1f22"];
 
 /* ------------------------------------------------------------------ */
 /*                       biblioteca de participantes                  */
@@ -438,6 +442,7 @@ export function defaultShow(stage?: StageSpec): ShowDoc {
     acts: [],
     scenes: [newScene(1)],
     audio: [],
+    screen: [],
     markers: [],
     script: [],
     cues: [],
@@ -448,6 +453,10 @@ export function defaultShow(stage?: StageSpec): ShowDoc {
     updatedAt: now,
   };
 }
+
+/** desenho de cada peça do palco, para quem dela virou participante */
+export const pieceSources = (objects: StageObject[]): [string, CastPiece][] =>
+  objects.filter((o) => !isZone(o.kind) && o.kind !== "model").map(({ id, kind, thickness, scale, material, texture }) => [id, { id, kind, thickness: thickness * scale, material, texture }]);
 
 /** cria participantes a partir das posições iniciais e dos objetos móveis de um palco */
 export function participantsFromStage(doc: ShowDoc, spec: StageSpec): { participants: Participant[]; keyframes: Record<string, Keyframe> } {
@@ -565,6 +574,31 @@ function sanitizeCurve(v: unknown): SegmentCurve {
   if (c.kind === "free") return { kind: "free", points: arr(c.points).map(vec).slice(0, 2000), ...(c.onTrack ? { onTrack: true } : {}) };
   return { kind: "line" };
 }
+
+const SCREEN_KINDS: ScreenKind[] = ["image", "video", "text", "countdown"];
+export const SCREEN_IMAGE = /^image\/(png|jpeg|webp|gif)$/;
+export const SCREEN_VIDEO = /^video\/(mp4|webm|ogg|quicktime)$/;
+export const SCREEN_LABEL: Record<ScreenKind, string> = { image: "Imagem", video: "Vídeo", text: "Texto", countdown: "Contagem regressiva" };
+export const newScreenClip = (sceneId: string, kind: ScreenKind, q: Partial<ScreenClip> = {}): ScreenClip => ({
+  id: uid("tl-"),
+  sceneId,
+  kind,
+  name: SCREEN_LABEL[kind],
+  t: 0,
+  duration: 5,
+  blobKey: "",
+  mime: "",
+  fileDuration: 0,
+  offset: 0,
+  loop: false,
+  volume: 1,
+  fit: "contain",
+  text: "",
+  color: "#ffffff",
+  background: "#000000",
+  fade: 0.4,
+  ...q,
+});
 
 /** valida um ShowDoc v2 (para migrar do v1 use `migrateAny`) */
 export function sanitizeShow(raw: unknown): ShowDoc | null {
@@ -711,6 +745,37 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
     };
   });
 
+  const screen: ScreenClip[] = arr(r.screen)
+    .map((v): ScreenClip | null => {
+      const c = obj(v);
+      if (typeof c.sceneId !== "string" || !sids.has(c.sceneId)) return null;
+      const kind = oneOf(c.kind, SCREEN_KINDS, "text");
+      const mime = str(c.mime, "", 60);
+      // arquivo de outra pessoa: só imagem e vídeo de verdade viram mídia (nada de SVG com script)
+      if ((kind === "image" && !SCREEN_IMAGE.test(mime)) || (kind === "video" && !SCREEN_VIDEO.test(mime))) return null;
+      const fileDuration = num(c.fileDuration, 0, 0, 36000);
+      return {
+        ...newScreenClip(c.sceneId, kind),
+        id: id(c.id, "tl-"),
+        name: str(c.name, SCREEN_LABEL[kind], 120),
+        t: num(c.t, 0, 0, 36000),
+        duration: num(c.duration, 5, 0.1, 36000),
+        blobKey: str(c.blobKey, "", 120),
+        mime,
+        fileDuration,
+        offset: num(c.offset, 0, 0, 36000),
+        loop: bool(c.loop, false),
+        volume: num(c.volume, 1, 0, 1),
+        fit: c.fit === "cover" ? "cover" : "contain",
+        text: str(c.text, "", 1000),
+        color: color(c.color, "#ffffff"),
+        background: color(c.background, "#000000"),
+        fade: num(c.fade, 0, 0, 30),
+        ...(typeof c.data === "string" ? { data: c.data } : {}),
+      };
+    })
+    .filter((x): x is ScreenClip => !!x);
+
   const script: ScriptItem[] = arr(r.script)
     .map((v): ScriptItem | null => {
       const s = obj(v);
@@ -810,6 +875,7 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
     }),
     scenes: scenes.length ? scenes : d.scenes,
     audio,
+    screen,
     markers: arr(r.markers).map((v) => {
       const m = obj(v);
       return { id: id(m.id, "m-"), t: num(m.t, 0, 0), label: str(m.label, "", 80), kind: oneOf(m.kind, ["beat", "marker", "section"] as const, "marker") };
@@ -822,4 +888,26 @@ export function sanitizeShow(raw: unknown): ShowDoc | null {
     createdAt: str(r.createdAt, d.createdAt, 40),
     updatedAt: str(r.updatedAt, d.updatedAt, 40),
   };
+}
+
+/** Põe um participante na cena; sem ponto definido, escolhe um lugar livre. */
+export function placeInCast(doc: ShowDoc, sceneIndex: number, p: Participant, at?: Vec2): { doc: ShowDoc; id: string } {
+  const { width, depth } = doc.stage.snapshot.stage;
+  const n = doc.participants.length;
+  const x = at ? Math.max(0, Math.min(width, at.x)) : Math.round(width * (0.2 + 0.15 * (n % 5)));
+  const y = at ? Math.max(0, Math.min(depth, at.y)) : Math.round(depth * (p.kind === "actor" ? 0.8 : 0.4));
+  return {
+    id: p.id,
+    doc: {
+      ...doc,
+      participants: [...doc.participants, p],
+      scenes: doc.scenes.map((s, i) => (i === sceneIndex ? { ...s, tracks: { ...s.tracks, [p.id]: { keyframes: [newKeyframe(0, x, y, 0)] } } } : s)),
+    },
+  };
+}
+
+/** O mesmo, a partir da biblioteca. `null` se o item não existe. */
+export function addToCast(doc: ShowDoc, sceneIndex: number, key: string, at?: Vec2) {
+  const t = PARTICIPANT_LIBRARY.find((x) => x.key === key);
+  return t ? placeInCast(doc, sceneIndex, participantFromTemplate(doc, t), at) : null;
 }

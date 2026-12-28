@@ -54,6 +54,10 @@ export type StageObjectKind =
   | "prism"
   | "tube"
   | "plate"
+  // equipamentos do evento
+  | "screen"
+  | "speaker"
+  | "truss"
   // áreas (sem volume físico)
   | "zone-entry"
   | "zone-exit"
@@ -100,6 +104,8 @@ export interface StageObject {
   /** referência a um modelo importado em `assets` */
   assetId: string | null;
   notes: string;
+  /** volume simples, sem se ajustar: marcadores e paredes da arena do Resgate. Não é gravado. */
+  plain?: boolean;
 }
 
 export type StageMarkingKind = "tape" | "rect" | "circle" | "cross" | "text";
@@ -194,6 +200,14 @@ export interface StageAsset {
   data?: string;
 }
 
+/** imagem que fica no telão quando a cena não manda outra coisa */
+export interface ScreenImage {
+  name: string;
+  blobKey: string;
+  mime: string;
+  data?: string;
+}
+
 export interface StageSpec {
   format: typeof STAGE_FORMAT;
   version: typeof STAGE_SPEC_VERSION;
@@ -218,6 +232,7 @@ export interface StageSpec {
   startPositions: StartPosition[];
   cameras: CameraPreset[];
   assets: StageAsset[];
+  screenImage?: ScreenImage | null;
   notes: string;
 }
 

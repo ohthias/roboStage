@@ -51,8 +51,78 @@ export function shapePath(kind: ShapeKind, b: Box): string {
     }
     case "triangle":
       return `M${r(x + w / 2)} ${r(y)}L${r(R)} ${r(B)}H${r(x)}Z`;
+    case "ticket": {
+      const c = r(Math.min(9, h / 5));
+      const m = y + h / 2;
+      return `M${r(x)} ${r(y)}H${r(R)}V${r(m - c)}A${c} ${c} 0 0 0 ${r(R)} ${r(m + c)}V${r(B)}H${r(x)}V${r(m + c)}A${c} ${c} 0 0 0 ${r(x)} ${r(m - c)}Z`;
+    }
+    case "folder": {
+      const t = tabHeight(b);
+      const m = Math.min(w * 0.42, 90);
+      return `M${r(x)} ${r(y)}H${r(x + m)}L${r(x + m + t)} ${r(y + t)}H${r(R)}V${r(B - 10)}Q${r(R)} ${r(B)} ${r(R - 10)} ${r(B)}H${r(x)}Z`;
+    }
+    case "bubble": {
+      const t = tailHeight(b);
+      const c = r(Math.min(14, w / 4, (h - t) / 3));
+      const f = B - t;
+      const at = x + Math.min(24, w * 0.18);
+      return `M${r(x + c)} ${r(y)}H${r(R - c)}Q${r(R)} ${r(y)} ${r(R)} ${r(y + c)}V${r(f - c)}Q${r(R)} ${r(f)} ${r(R - c)} ${r(f)}H${r(at + t * 1.3)}L${r(at)} ${r(B)}V${r(f)}H${r(x + c)}Q${r(x)} ${r(f)} ${r(x)} ${r(f - c)}V${r(y + c)}Q${r(x)} ${r(y)} ${r(x + c)} ${r(y)}Z`;
+    }
+    case "chevron": {
+      const s = notch(b);
+      return `M${r(x)} ${r(y)}H${r(R - s)}L${r(R)} ${r(y + h / 2)}L${r(R - s)} ${r(B)}H${r(x)}L${r(x + s)} ${r(y + h / 2)}Z`;
+    }
+    case "arrow": {
+      const s = Math.min(w * 0.4, h * 0.6);
+      const q = h * 0.2;
+      return `M${r(x)} ${r(y + q)}H${r(R - s)}V${r(y)}L${r(R)} ${r(y + h / 2)}L${r(R - s)} ${r(B)}V${r(B - q)}H${r(x)}Z`;
+    }
+    case "burst": {
+      const pts = Array.from({ length: 28 }, (_, i) => {
+        const a = (Math.PI / 14) * i - Math.PI / 2;
+        const k = i % 2 ? 0.41 : 0.5;
+        return `${r(x + w / 2 + Math.cos(a) * w * k)} ${r(y + h / 2 + Math.sin(a) * h * k)}`;
+      });
+      return `M${pts.join("L")}Z`;
+    }
+    case "octagon": {
+      const s = Math.min(w, h) * 0.29;
+      return `M${r(x + s)} ${r(y)}H${r(R - s)}L${r(R)} ${r(y + s)}V${r(B - s)}L${r(R - s)} ${r(B)}H${r(x + s)}L${r(x)} ${r(B - s)}V${r(y + s)}Z`;
+    }
+    case "delay": {
+      const c = r(Math.min(h / 2, w / 2));
+      return `M${r(x)} ${r(y)}H${r(R - c)}A${c} ${r(h / 2)} 0 0 1 ${r(R - c)} ${r(B)}H${r(x)}Z`;
+    }
+    case "gear": {
+      const pts = Array.from({ length: 40 }, (_, i) => {
+        const a = (Math.PI / 20) * (i + 0.5) - Math.PI / 2;
+        const k = i % 4 < 2 ? 0.5 : 0.41;
+        return `${r(x + w / 2 + Math.cos(a) * w * k)} ${r(y + h / 2 + Math.sin(a) * h * k)}`;
+      });
+      return `M${pts.join("L")}Z`;
+    }
+    case "brick": {
+      const t = studHeight(b);
+      const count = Math.max(2, Math.round(w / 40));
+      const step = w / count;
+      const top = Array.from({ length: count }, (_, i) => `H${r(x + step * (i + 0.24))}V${r(y)}H${r(x + step * (i + 0.76))}V${r(y + t)}`).join("");
+      return `M${r(x)} ${r(y + t)}${top}H${r(R)}V${r(B)}H${r(x)}Z`;
+    }
+    case "flag": {
+      const s = notch(b);
+      return `M${r(x)} ${r(y)}H${r(R)}L${r(R - s)} ${r(y + h / 2)}L${r(R)} ${r(B)}H${r(x)}Z`;
+    }
+    case "frame":
+      return shapePath("card", b);
   }
 }
+
+const tabHeight = (b: Box) => Math.min(12, b.h * 0.2);
+const tailHeight = (b: Box) => Math.min(16, b.h * 0.24);
+const studHeight = (b: Box) => Math.min(8, b.h * 0.16);
+const notch = (b: Box) => Math.min(22, b.w * 0.16);
+/** Faixa do nome no alto da moldura. */
+export const FRAME_HEAD = 30;
 
 /** Traços internos (tampa do cilindro, dobra da nota). */
 export function shapeDetail(kind: ShapeKind, b: Box): string | null {
@@ -86,6 +156,28 @@ export function textBox(kind: ShapeKind, b: Box): Box {
       return inset(b.w * 0.16, b.h * 0.24, b.w * 0.16, b.h * 0.1);
     case "hexagon":
       return inset(Math.min(26, b.w * 0.18) + 2, 8);
+    case "folder":
+      return inset(14, tabHeight(b) + 8, 14, 8);
+    case "bubble":
+      return inset(14, 8, 14, tailHeight(b) + 8);
+    case "chevron":
+      return inset(notch(b) + 6, 8);
+    case "arrow":
+      return inset(12, b.h * 0.2 + 4, Math.min(b.w * 0.4, b.h * 0.6) * 0.6, b.h * 0.2 + 4);
+    case "burst":
+      return inset(b.w * 0.2, b.h * 0.2);
+    case "gear":
+      return inset(b.w * 0.2, b.h * 0.2);
+    case "octagon":
+      return inset(b.w * 0.12, b.h * 0.12);
+    case "delay":
+      return inset(14, 8, Math.min(b.h / 2, b.w / 2) * 0.6 + 6);
+    case "brick":
+      return inset(12, studHeight(b) + 8, 12, 8);
+    case "flag":
+      return inset(14, 8, notch(b) + 6);
+    case "frame":
+      return { x: b.x + 14, y: b.y, w: Math.max(10, b.w - 28), h: FRAME_HEAD };
     case "triangle":
       return inset(b.w * 0.24, b.h * 0.42, b.w * 0.24, 8);
     default:
@@ -103,8 +195,10 @@ export function port(item: Item, side: Side): Point {
   if (kind === "input") dx = Math.min(26, item.w * 0.2) / 2;
   if (kind === "triangle") dx = item.w / 4;
   if (item.type === "text") dx = -6;
+  if (kind === "chevron" && side === "left") dx = notch(item);
+  if (kind === "flag" && side === "right") dx = notch(item);
   if (side === "top") return { x: c.x, y: item.y };
-  if (side === "bottom") return { x: c.x, y: item.y + item.h - (kind === "doc" ? Math.min(14, item.h * 0.18) : 0) };
+  if (side === "bottom") return { x: c.x, y: item.y + item.h - (kind === "doc" ? Math.min(14, item.h * 0.18) : kind === "bubble" ? tailHeight(item) : 0) };
   if (side === "left") return { x: item.x + dx, y: c.y };
   return { x: item.x + item.w - dx, y: c.y };
 }
@@ -290,10 +384,22 @@ export function headAngle(g: LineGeometry, end: "a" | "b") {
 }
 
 export function itemBounds(item: Item, find: (id: string) => Item | undefined): Box {
-  if (item.type !== "line") return { x: item.x, y: item.y, w: item.w, h: item.h };
+  if (item.type !== "line") return item.rot ? turnedBox(item, item.rot) : { x: item.x, y: item.y, w: item.w, h: item.h };
   const g = lineGeometry(item, find);
   return pointsBox(g.curve ? [...g.points, ...g.curve] : g.points);
 }
+
+export function turn(p: Point, around: Point, degrees: number): Point {
+  const a = (degrees * Math.PI) / 180;
+  const [dx, dy] = [p.x - around.x, p.y - around.y];
+  return { x: around.x + dx * Math.cos(a) - dy * Math.sin(a), y: around.y + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
+/** Os quatro cantos da caixa, já inclinada. Ordem: nw, ne, se, sw. */
+export const corners = (b: Box, rot = 0): Point[] =>
+  [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }].map((p) => (rot ? turn(p, center(b), rot) : p));
+
+const turnedBox = (b: Box, rot: number) => pointsBox(corners(b, rot));
 
 export function pointsBox(pts: Point[]): Box {
   const xs = pts.map((p) => p.x);
@@ -326,6 +432,12 @@ function segmentDistance(p: Point, a: Point, b: Point) {
 /** O ponto está em cima do item? Linhas e desenhos valem pelo traço. */
 export function hits(item: Item, p: Point, tolerance: number, find: (id: string) => Item | undefined): boolean {
   let pts: Point[] | null = null;
+  if (item.rot) p = turn(p, center(item), -item.rot);
+  // A moldura se pega pelo nome ou pela borda: o meio é de quem está dentro.
+  if (item.type === "shape" && item.shape === "frame" && p.y > item.y + FRAME_HEAD && p.y <= item.y + item.h + 2) {
+    const near = tolerance + 1;
+    return p.x >= item.x - near && p.x <= item.x + item.w + near && (p.x <= item.x + near || p.x >= item.x + item.w - near || p.y >= item.y + item.h - near);
+  }
   if (item.type === "line") {
     const g = lineGeometry(item, find);
     pts = g.curve ? sampleCurve(g.points[0], g.curve[0], g.curve[1], g.points[1]) : g.points;

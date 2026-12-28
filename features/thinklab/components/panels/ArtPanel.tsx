@@ -7,8 +7,10 @@ import { Segmented, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolSelectBox, ToolSpinner } from "@/components/kit";
 import { textLink } from "@/components/kit/TextLink";
 import { getThinkLabMissionPacks } from "../../actions/missions";
-import type { Item, Tone } from "../../types";
-import { ART } from "../../lib/art";
+import type { ArtItem, Item, LeagueKey, Tone } from "../../types";
+import { ART, pieceTones } from "../../lib/art";
+import type { ArtPiece } from "../../lib/art-kit";
+import { PACK_LABEL } from "../../lib/stickers";
 import { newId } from "../../lib/board";
 import { ICON_GROUPS } from "../../lib/icons";
 import { missionCard, sentenceCase, type MissionPack } from "../../lib/mission-cards";
@@ -17,14 +19,15 @@ import { Mini, TonePicker, WIDE } from "../bits";
 export const DRAG_ITEMS = "application/x-thinklab-items";
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-type Tab = "art" | "icons" | "missions";
+type Tab = "stickers" | "art" | "icons" | "missions";
 
-/** Peças de robótica, ícones e missões. Clique põe na folha; arrastar escolhe o lugar. */
-export function ArtPanel({ onInsert, onUpload }: { onInsert: (items: Item[]) => void; onUpload: () => void }) {
-  const [tab, setTab] = useState<Tab>("art");
+/** Adesivos (gerais e das competições do perfil), peças de robótica, ícones e missões. Clique põe na folha; arrastar escolhe o lugar. */
+export function ArtPanel({ leagues, onInsert, onUpload }: { leagues: LeagueKey[]; onInsert: (items: Item[]) => void; onUpload: () => void }) {
+  const [tab, setTab] = useState<Tab>("stickers");
   const [query, setQuery] = useState("");
-  const [tone, setTone] = useState<Tone>("red");
-  const [tone2, setTone2] = useState<Tone>("yellow");
+  // Sem escolha, cada peça nasce com as cores dela.
+  const [tone, setTone] = useState<Tone | null>(null);
+  const [tone2, setTone2] = useState<Tone | null>(null);
   const q = plain(query.trim());
 
   return (
@@ -34,7 +37,8 @@ export function ArtPanel({ onInsert, onUpload }: { onInsert: (items: Item[]) => 
           className={WIDE}
           label="Coleção"
           options={[
-            { value: "art", label: "Desenhos" },
+            { value: "stickers", label: "Adesivos" },
+            { value: "art", label: "Peças" },
             { value: "icons", label: "Ícones" },
             { value: "missions", label: "Missões" },
           ]}
@@ -43,11 +47,17 @@ export function ArtPanel({ onInsert, onUpload }: { onInsert: (items: Item[]) => 
         />
         <ToolInput icon={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tab === "missions" ? "Buscar missão" : "Buscar: garra, tempo, equipe"} aria-label="Buscar" />
         {tab !== "missions" && <TonePicker value={tone} onChange={setTone} label="Cor principal" />}
-        {tab === "art" && <TonePicker value={tone2} onChange={setTone2} label="Segunda cor" />}
+        {(tab === "art" || tab === "stickers") && (tone || tone2) && <TonePicker value={tone2} onChange={setTone2} label="Segunda cor" />}
+        {tab !== "missions" && (tone || tone2) && (
+          <button type="button" className={textLink("inline", "text-[13px]")} onClick={() => (setTone(null), setTone2(null))}>
+            Voltar às cores de cada desenho
+          </button>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
-        {tab === "art" && <Pieces q={q} tone={tone} tone2={tone2} onInsert={onInsert} />}
-        {tab === "icons" && <Icons q={q} tone={tone} onInsert={onInsert} />}
+        {tab === "stickers" && <Stickers q={q} leagues={leagues} tone={tone} tone2={tone2} onInsert={onInsert} />}
+        {tab === "art" && <Pieces list={PIECES} q={q} tone={tone} tone2={tone2} onInsert={onInsert} />}
+        {tab === "icons" && <Icons q={q} tone={tone ?? "red"} onInsert={onInsert} />}
         {tab === "missions" && <Missions q={q} onInsert={onInsert} />}
       </div>
       <div className="border-t border-base-300 p-3">
@@ -77,12 +87,35 @@ function Tile({ make, children }: { make: () => Item[]; children: React.ReactNod
 
 const TILE = "flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg p-1.5 text-center text-[11px] leading-tight text-base-content/80 hover:bg-base-content/[0.06] focus-visible:outline-2 focus-visible:outline-primary";
 
-function Pieces({ q, tone, tone2, onInsert }: { q: string; tone: Tone; tone2: Tone; onInsert: (items: Item[]) => void }) {
+const PIECES = ART.filter((a) => !a.pack);
+
+type PiecesProps = { q: string; tone: Tone | null; tone2: Tone | null; onInsert: (items: Item[]) => void };
+
+/** As ligas do perfil primeiro, depois os gerais. */
+function Stickers({ leagues, ...rest }: PiecesProps & { leagues: LeagueKey[] }) {
+  const list = useMemo(() => [...leagues, "geral" as const].flatMap((k) => ART.filter((a) => a.pack === k)), [leagues]);
+  return (
+    <>
+      <Pieces list={list} {...rest} />
+      <p className="pt-1 text-[13px] text-base-content/70">
+        {leagues.length ? `Mostrando ${leagues.map((l) => PACK_LABEL[l]).join(", ")} e os gerais. ` : "Há adesivos próprios para FLL, OBR, FTC, WRO e FRC. "}
+        <Link href="/dashboard/settings?tab=ligas" className={textLink()}>
+          Escolher ligas
+        </Link>
+      </p>
+    </>
+  );
+}
+
+function Pieces({ list: all, q, tone, tone2, onInsert }: PiecesProps & { list: ArtPiece[] }) {
   const groups = useMemo(() => {
-    const list = ART.filter((a) => !q || plain(`${a.label} ${a.tags ?? ""} ${a.group}`).includes(q));
+    const list = all.filter((a) => !q || plain(`${a.label} ${a.tags ?? ""} ${a.group}`).includes(q));
     return [...new Set(list.map((a) => a.group))].map((g) => ({ name: g, pieces: list.filter((a) => a.group === g) }));
-  }, [q]);
-  const make = (a: (typeof ART)[number], scale = 1.4): Item[] => [{ id: newId(), type: "art", art: a.id, x: 0, y: 0, w: Math.round(a.w * scale), h: Math.round(a.h * scale), tone, tone2 }];
+  }, [all, q]);
+  const make = (a: ArtPiece, scale = 1.4): Item[] => {
+    const own = pieceTones(a);
+    return [{ id: newId(), type: "art", art: a.id, x: 0, y: 0, w: Math.round(a.w * scale), h: Math.round(a.h * scale), tone: tone ?? own.tone, tone2: tone2 ?? own.tone2, ...(a.sticker ? { cut: true } : {}) } satisfies ArtItem];
+  };
   if (!groups.length) return <Nothing />;
   return groups.map((g) => (
     <section key={g.name} className="mb-3">

@@ -76,7 +76,7 @@ export async function createBoardFromTest(testId: string): Promise<ActionResult<
     const data = await numbersOf(scope, testId);
     if (!data.fields.length) throw new ValidationError("Este teste ainda não tem execuções com números.");
     const chart = chartFromTest(data, {});
-    const board = await createThinkLab(`Gráfico: ${data.title}`, null, { version: 2, look: "clean", items: [{ id: newId(), type: "chart", x: 0, y: 0, w: 640, h: 380, chart }] });
+    const board = await createThinkLab(`Gráfico: ${data.title}`, null, { version: 2, look: "stage", items: [{ id: newId(), type: "chart", x: 0, y: 0, w: 640, h: 380, chart }] });
     await createLink(scope, { sourceKind: "thinklab", sourceId: board.id, targetKind: "test", targetId: data.id, relation: "documenta" });
     return { id: board.id };
   });

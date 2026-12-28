@@ -14,6 +14,7 @@ import { ResourceLabels } from "@/features/stagebook/components/labels/resource-
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { deleteThinkLabAction, duplicateThinkLab, updateThinkLabDetails } from "../actions/thinklab";
+import type { LeagueKey } from "../types";
 import { TEMPLATES } from "../lib/templates";
 import type { BoardPreviewData } from "../types";
 import { BoardPreview } from "./BoardPreview";
@@ -38,7 +39,7 @@ const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short
 const QUICK = ["fluxo", "grafico", "robo"];
 
 /** Quadros do espaço: começar um novo em cima, os que já existem embaixo. */
-export function ThinkLabList({ items, onCreate, openTemplates = false }: { items: ThinkLabListItem[]; onCreate: (template: string | null) => Promise<void>; openTemplates?: boolean }) {
+export function ThinkLabList({ items, leagues, onCreate, openTemplates = false }: { items: ThinkLabListItem[]; leagues: LeagueKey[]; onCreate: (template: string | null) => Promise<void>; openTemplates?: boolean }) {
   const router = useRouter();
   const { addToast } = useToast();
   const [query, setQuery] = useState("");
@@ -219,7 +220,7 @@ export function ThinkLabList({ items, onCreate, openTemplates = false }: { items
 
       {templates && (
         <ToolDialog open size="xl" title="Modelos" onClose={() => setTemplates(false)}>
-          <TemplateGrid className="py-1 lg:grid-cols-4" onPick={(id) => create(id)} />
+          <TemplateGrid leagues={leagues} className="py-1 lg:grid-cols-4" onPick={(id) => create(id)} />
         </ToolDialog>
       )}
       {editing && <EditDialog key={editing.id} item={editing} onClose={() => setEditing(null)} />}

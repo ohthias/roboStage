@@ -6,11 +6,13 @@ import { PersonalTransferButton } from "@/features/stagebook/components/transfer
 import { createBoard, listThinkLabsByUserId } from "@/features/thinklab/actions/thinklab";
 import { ThinkLabList, type ThinkLabListItem } from "@/features/thinklab/components/ThinkLabList";
 import { previewBoard } from "@/features/thinklab/lib/board";
+import { myLeagueKeys } from "@/features/thinklab/lib/my-leagues";
+import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { unwrapAction } from "@/lib/action-result";
 
 export default async function ThinkLabPage({ searchParams }: { searchParams?: Promise<{ folderId?: string; novo?: string }> }) {
   const { folderId, novo } = (await searchParams) ?? {};
-  const [rows, milestones] = await Promise.all([listThinkLabsByUserId(), listMilestones()]);
+  const [rows, milestones, leagues] = await Promise.all([listThinkLabsByUserId(), listMilestones(), resolveStagebookScope().then((s) => myLeagueKeys(s.userId))]);
   const tags = await getResourcesTags("thinklab", rows.map((r) => r.id));
   const milestoneById = new Map(milestones.map((m) => [m.id, m]));
 
@@ -33,7 +35,7 @@ export default async function ThinkLabPage({ searchParams }: { searchParams?: Pr
   return (
     <PageShell>
       <PageHeader title="Think" highlight="Lab" highlightTone="accent" description="Gráficos, diagramas e desenhos para o caderno, os slides e o dia a dia da equipe." actions={<PersonalTransferButton kind="thinklab" />} />
-      <ThinkLabList items={items} onCreate={create} openTemplates={novo === "modelo"} />
+      <ThinkLabList items={items} leagues={leagues} onCreate={create} openTemplates={novo === "modelo"} />
     </PageShell>
   );
 }

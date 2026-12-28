@@ -36,8 +36,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ### ThinkLab refeito
 
-* **Escrever vira diagrama:** um passo por linha vira fluxograma, mapa de ideias ou linha do tempo, desenhado enquanto se digita. O texto pode ser reaberto depois.
+* **Escrever vira diagrama:** um passo por linha vira fluxograma, mapa de ideias, linha do tempo, árvore, ciclo, colunas, escada ou causa e efeito, desenhado enquanto se digita. O texto pode ser reaberto depois.
 * **Gráficos de verdade:** colunas, barras, empilhado, linha, área, rosca e radar, com números digitados, colados de uma planilha ou lidos de um teste do LabTest.
+* **Traço Palco:** os diagramas e gráficos novos usam a linguagem do RoboStage, com contorno firme, sombra dura, tarjas inclinadas e pinos de encaixe nas setas. Limpo e À mão continuam disponíveis.
+* **Adesivos:** 26 gerais e coleções da FLL, OBR Resgate, OBR Artística, FTC, WRO e FRC, que aparecem conforme as ligas do perfil. Cada competição também tem um modelo próprio.
+* **Desenhar:** caneta, marca-texto, pincel e borracha. "Endireitar" transforma o círculo torto em círculo de verdade.
+* **Escalar e agrupar:** alças para grupos e seleções, escala em %, medidas exatas, inclinação, molduras com nome, mesmo tamanho e mesmo espaço.
+* **24 formas**, entre elas balão, bandeira, bloco, engrenagem, ficha e moldura.
 * **Desenhos próprios:** 31 peças de robótica com duas cores e opções (rodas, garra, dentes, tempo), ícones e cartões de missão.
 * **Uma folha e uma barra:** as opções só aparecem para o que está selecionado. Setas ficam presas às formas, e o "+" cria o próximo passo já ligado. Tema claro e escuro, celular e teclado.
 * **No Engrena:** tarefas, testes, metas e páginas entram no quadro com o estado atual; o quadro vira página, tarefa, imagem do Acervo ou parte de um projeto. A busca encontra pelo texto do desenho, a Bancada mostra miniaturas e as páginas exportadas em HTML e PDF levam o desenho.

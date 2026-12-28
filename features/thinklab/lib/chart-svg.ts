@@ -28,8 +28,17 @@ export function chartSvg(chart: ChartSpec, box: Box, ctx: Ctx): string {
   const bottom = box.y + box.h;
 
   if (chart.title) {
-    out += text(fitText(chart.title, w, { size: 17, bold: true, look: ctx.look }), x, top + 15, { size: 17, bold: true, fill: c.ink });
-    top += 28;
+    if (ctx.look === "stage") {
+      // Título na tarja, como os destaques dos títulos do site.
+      const y = toneColors("yellow", ctx.theme);
+      const name = fitText(chart.title, w - 20, { size: 17, bold: true, look: ctx.look });
+      const tw = measure(name, { size: 17, bold: true, look: ctx.look }) + 18;
+      out += `<g transform="rotate(-1.2 ${n(x + tw / 2)} ${n(top + 12)})"><rect x="${n(x)}" y="${n(top)}" width="${n(tw)}" height="25" fill="${y.solid}"/>${text(name, x + 9, top + 18.5, { size: 17, bold: true, fill: y.onSolid })}</g>`;
+      top += 38;
+    } else {
+      out += text(fitText(chart.title, w, { size: 17, bold: true, look: ctx.look }), x, top + 15, { size: 17, bold: true, fill: c.ink });
+      top += 28;
+    }
   }
 
   // Legenda: só com mais de uma série (na rosca, uma por fatia).
@@ -61,8 +70,22 @@ type Draw = Ctx & { text: (s: string, x: number, y: number, o?: { size?: number;
 
 const num = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
-/** Barra com a ponta arredondada e a base reta. */
-function bar(x: number, y: number, w: number, h: number, dir: "up" | "down" | "right" | "left", fill: string, round = true) {
+/** Barra: canto recortado e contorno de tinta no "Palco"; ponta arredondada nos outros traços. */
+function bar(d: Ctx, x: number, y: number, w: number, h: number, dir: "up" | "down" | "right" | "left", fill: string, round = true) {
+  if (d.look !== "stage") return softBar(x, y, w, h, dir, fill, round);
+  const c = round ? Math.min(10, w / 2.2, h / 1.5) : 0;
+  const X = x + w;
+  const Y = y + h;
+  const path = {
+    up: `M${n(x)} ${n(Y)}V${n(y + c)}Q${n(x)} ${n(y)} ${n(x + c)} ${n(y)}H${n(X)}V${n(Y)}Z`,
+    down: `M${n(x)} ${n(y)}H${n(X)}V${n(Y - c)}Q${n(X)} ${n(Y)} ${n(X - c)} ${n(Y)}H${n(x)}Z`,
+    right: `M${n(x)} ${n(y)}H${n(X)}V${n(Y - c)}Q${n(X)} ${n(Y)} ${n(X - c)} ${n(Y)}H${n(x)}Z`,
+    left: `M${n(X)} ${n(y)}H${n(x + c)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + c)}V${n(Y)}H${n(X)}Z`,
+  }[dir];
+  return `<path d="${path}" fill="${fill}" stroke="${PAPER[d.theme].ink}" stroke-width="1.75" stroke-linejoin="round"/>`;
+}
+
+function softBar(x: number, y: number, w: number, h: number, dir: "up" | "down" | "right" | "left", fill: string, round = true) {
   const q = round ? Math.min(4, w / 2, h / 2) : 0;
   const X = x + w;
   const Y = y + h;
@@ -74,6 +97,9 @@ function bar(x: number, y: number, w: number, h: number, dir: "up" | "down" | "r
   }[dir];
   return `<path d="${d}" fill="${fill}"/>`;
 }
+
+/** Ponto da linha: pino com contorno de tinta no "Palco", anel da cor do papel nos outros. */
+const mark = (d: Ctx, fill: string) => (d.look === "stage" ? `r="4.5" fill="${fill}" stroke="${PAPER[d.theme].ink}" stroke-width="1.75"` : `r="4" fill="${fill}" stroke="${PAPER[d.theme].paper}" stroke-width="2"`);
 
 function range(chart: ChartSpec) {
   const stacked = chart.kind === "stacked";
@@ -131,13 +157,13 @@ function cartesian(chart: ChartSpec, area: Box, color: (i: number) => string, d:
       for (const run of runs.filter((r) => r.length)) {
         const path = run.map((p, i) => `${i ? "L" : "M"}${n(p.x)} ${n(p.y)}`).join("");
         if (chart.kind === "area") out += `<path d="${path}L${n(run[run.length - 1].x)} ${n(Y(0))}L${n(run[0].x)} ${n(Y(0))}Z" fill="${color(si)}" fill-opacity="0.14"/>`;
-        out += `<path d="${path}" fill="none" stroke="${color(si)}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>`;
+        out += `<path d="${path}" fill="none" stroke="${color(si)}" stroke-width="${d.look === "stage" ? 3 : 2.25}" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
       const shown = pts.filter((p) => p !== null);
       const dots = shown.length <= 24;
       shown.forEach((p, i) => {
         const last = i === shown.length - 1;
-        if (dots || last) out += `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="4" fill="${color(si)}" stroke="${c.paper}" stroke-width="2"/>`;
+        if (dots || last) out += `<circle cx="${n(p.x)}" cy="${n(p.y)}" ${mark(d, color(si))}/>`;
         if (chart.values && (last || (chart.series.length === 1 && band > measure(formatNumber(p.v), style) + 6)))
           out += halo(d, formatNumber(p.v), p.x, p.y - 10);
       });
@@ -154,7 +180,7 @@ function cartesian(chart: ChartSpec, area: Box, color: (i: number) => string, d:
         const y0 = Y(from);
         const y1 = Y(from + v);
         const h = Math.max(1, Math.abs(y1 - y0) - 2);
-        out += bar(X(i) - bw / 2, Math.min(y0, y1) + (v > 0 ? 0 : 2), bw, h, v > 0 ? "up" : "down", color(si), si === lastUp || v < 0);
+        out += bar(d, X(i) - bw / 2, Math.min(y0, y1) + (v > 0 ? 0 : 2), bw, h, v > 0 ? "up" : "down", color(si), si === lastUp || v < 0);
         const label = formatNumber(v);
         if (chart.values && chart.series.length > 1 && h > 17 && measure(label, style) < bw - 6) out += d.text(label, X(i), (y0 + y1) / 2 + 4, { anchor: "middle", fill: onFill(color(si)) });
         if (v > 0) up += v;
@@ -171,7 +197,7 @@ function cartesian(chart: ChartSpec, area: Box, color: (i: number) => string, d:
         const bx = X(i) - (slot * k) / 2 + slot * si + 1;
         const y0 = Y(0);
         const y1 = Y(v);
-        out += bar(bx, Math.min(y0, y1), Math.max(2, slot - 2), Math.max(1, Math.abs(y1 - y0)), v >= 0 ? "up" : "down", color(si));
+        out += bar(d, bx, Math.min(y0, y1), Math.max(2, slot - 2), Math.max(1, Math.abs(y1 - y0)), v >= 0 ? "up" : "down", color(si));
         const label = formatNumber(v);
         if (chart.values && measure(label, style) < Math.max(slot, k === 1 ? band : 0) + 2) out += halo(d, label, bx + (slot - 2) / 2, v >= 0 ? y1 - 6 : y1 + 14);
       }),
@@ -216,8 +242,8 @@ function barsH(chart: ChartSpec, area: Box, color: (i: number) => string, d: Dra
       const v = s.values[i];
       if (!num(v)) return;
       const by = cy - (slot * k) / 2 + slot * si + 1;
-      out += bar(Math.min(X(0), X(v)), by, Math.max(1, Math.abs(X(v) - X(0))), Math.max(2, slot - 2), v >= 0 ? "right" : "left", color(si));
-      if (chart.values && slot > 9) out += halo(d, formatNumber(v), v >= 0 ? X(v) + 5 : X(0) + 5, by + slot / 2 + 3, "start");
+      out += bar(d, Math.min(X(0), X(v)), by, Math.max(1, Math.abs(X(v) - X(0))), Math.max(2, slot - 2), v >= 0 ? "right" : "left", color(si));
+      if (chart.values && slot > 12) out += halo(d, formatNumber(v), v >= 0 ? X(v) + 5 : X(0) + 5, by + slot / 2 + 3, "start");
     });
   });
   if (goal) out += `<path d="M${n(X(chart.goal!))} ${n(plot.y)}V${n(plot.y + plot.h)}" stroke="${c.ink}" stroke-width="1.5" stroke-dasharray="6 4"/>${halo(d, goalText(chart), X(chart.goal!), plot.y - 5)}`;
@@ -251,7 +277,7 @@ function donutSvg(slices: { name: string; v: number }[], chart: ChartSpec, area:
     out +=
       slices.length === 1
         ? `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n((R + inner) / 2)}" fill="none" stroke="${fill}" stroke-width="${n(R - inner)}"/>`
-        : `<path d="M${at(R, a)}A${n(R)} ${n(R)} 0 ${sweep > Math.PI ? 1 : 0} 1 ${at(R, a + sweep)}L${at(inner, a + sweep)}A${n(inner)} ${n(inner)} 0 ${sweep > Math.PI ? 1 : 0} 0 ${at(inner, a)}Z" fill="${fill}" stroke="${c.paper}" stroke-width="2"/>`;
+        : `<path d="M${at(R, a)}A${n(R)} ${n(R)} 0 ${sweep > Math.PI ? 1 : 0} 1 ${at(R, a + sweep)}L${at(inner, a + sweep)}A${n(inner)} ${n(inner)} 0 ${sweep > Math.PI ? 1 : 0} 0 ${at(inner, a)}Z" fill="${fill}" stroke="${d.look === "stage" ? c.ink : c.paper}" stroke-width="2" stroke-linejoin="round"/>`;
     a += sweep;
   });
   const size2 = Math.min(24, Math.max(13, inner * 0.42));
@@ -296,7 +322,7 @@ function radarSvg(chart: ChartSpec, area: Box, color: (i: number) => string, d: 
     const pts = Array.from({ length: count }, (_, i) => at(i, Math.max(0, Math.min(1, (s.values[i] ?? 0) / hi))));
     out += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${n(p.x)} ${n(p.y)}`).join("")}Z" fill="${color(si)}" fill-opacity="0.13" stroke="${color(si)}" stroke-width="2.25" stroke-linejoin="round"/>`;
     pts.forEach((p, i) => {
-      out += `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="4" fill="${color(si)}" stroke="${c.paper}" stroke-width="2"/>`;
+      out += `<circle cx="${n(p.x)}" cy="${n(p.y)}" ${mark(d, color(si))}/>`;
       if (chart.values && chart.series.length === 1 && num(s.values[i])) out += halo(d, formatNumber(s.values[i]!), p.x, p.y - 9);
     });
   });

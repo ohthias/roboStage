@@ -1,7 +1,8 @@
-import type { Board, Box, Item, LineEnd, Point, ShapeItem, Side } from "@/features/thinklab/types";
-import { newId } from "./board";
-import { boardBounds, itemBounds, lineGeometry, overlaps, unionBox } from "./geometry";
+import type { Board, Box, Item, LineEnd, Look, Point, ShapeItem, Side } from "@/features/thinklab/types";
+import { growToText, newId, sizeText } from "./board";
+import { FRAME_HEAD, boardBounds, itemBounds, lineGeometry, overlaps, unionBox } from "./geometry";
 import { line } from "./outline";
+import { shapeLines } from "./render";
 
 /** Operações do editor, sem tela: recebem itens, devolvem itens. */
 
@@ -172,6 +173,89 @@ export function alignItems(items: Item[], ids: Set<string>, to: AlignTo): Item[]
     if (to === "bottom") return { ...i, y: b.y + b.h - i.h };
     return { ...i, y: b.y + (b.h - i.h) / 2 };
   });
+}
+
+/** Mesma distância entre um item e o próximo; os das pontas ficam onde estão. */
+export function distributeItems(items: Item[], ids: Set<string>, axis: "x" | "y"): Item[] {
+  const size = axis === "x" ? "w" : "h";
+  const chosen = items.filter((i) => ids.has(i.id) && i.type !== "line").sort((a, b) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2);
+  if (chosen.length < 3) return items;
+  const last = chosen[chosen.length - 1];
+  const gap = (last[axis] - chosen[0][axis] - chosen.slice(0, -1).reduce((s, i) => s + i[size], 0)) / (chosen.length - 1);
+  const at = new Map<string, number>();
+  let run = chosen[0][axis];
+  for (const i of chosen) {
+    at.set(i.id, Math.round(run));
+    run += i[size] + gap;
+  }
+  return items.map((i) => (at.has(i.id) ? { ...i, [axis]: at.get(i.id)! } : i));
+}
+
+const FREE_SIZE = new Set<Item["type"]>(["shape", "chart", "resource"]);
+
+/** Todos do tamanho do maior. Peça, ícone e imagem não deformam: igualam a altura. */
+export function matchSize(items: Item[], ids: Set<string>, look: Look): Item[] {
+  const chosen = items.filter((i) => ids.has(i.id) && i.type !== "line" && i.type !== "text");
+  if (chosen.length < 2) return items;
+  const w = Math.max(...chosen.map((i) => i.w));
+  const h = Math.max(...chosen.map((i) => i.h));
+  const set = new Set(chosen.map((i) => i.id));
+  return items.map((i) => {
+    if (!set.has(i.id)) return i;
+    const [nw, nh] = FREE_SIZE.has(i.type) ? [w, h] : [(i.w * h) / (i.h || 1), h];
+    const next = { ...i, w: Math.round(nw), h: Math.round(nh), x: Math.round(i.x + (i.w - nw) / 2), y: Math.round(i.y + (i.h - nh) / 2) };
+    return next.type === "shape" ? growToText(next, look) : next;
+  });
+}
+
+/** Letra arredondada para baixo: a linha que cabia continua cabendo. */
+const tenth = (v: number) => Math.floor(v * 10 + 1e-6) / 10;
+
+/** A margem do texto não encolhe junto: abre um pouco a forma em vez de quebrar uma linha que cabia. */
+function keepLines(was: ShapeItem, now: ShapeItem, look: Look): ShapeItem {
+  if (!was.text || was.shape === "frame") return now;
+  const lines = shapeLines(was, look).length;
+  let next = now;
+  for (let n = 0; n < 16 && shapeLines(next, look).length > lines; n++) next = { ...next, x: next.x - 2, w: next.w + 4 };
+  return next;
+}
+
+/** Escala em torno de um ponto: lugar, tamanho, letra e espessura mudam juntos. */
+export function scaleItems(items: Item[], ids: Set<string>, around: Point, k: number, look: Look): Item[] {
+  if (k === 1 || !Number.isFinite(k) || k <= 0) return items;
+  const find = finder(items);
+  const px = (v: number) => Math.round(around.x + (v - around.x) * k);
+  const py = (v: number) => Math.round(around.y + (v - around.y) * k);
+  const weight = (v: number) => Math.max(0.5, Math.min(16, Math.round(v * k * 100) / 100));
+  return items.map((i): Item => {
+    if (i.type === "line") {
+      const both = (i.a.item ? ids.has(i.a.item) : ids.has(i.id)) && (i.b.item ? ids.has(i.b.item) : ids.has(i.id));
+      if (!ids.has(i.id) && !both) return i;
+      const end = (e: LineEnd) => (e.item ? e : { ...e, x: px(e.x), y: py(e.y) });
+      const next = { ...i, a: end(i.a), b: end(i.b), weight: weight(i.weight) };
+      if (both && i.bend !== undefined) next.bend = lineGeometry(i, find).bendAt?.axis === "x" ? px(i.bend) : py(i.bend);
+      return next;
+    }
+    if (!ids.has(i.id)) return i;
+    const box = { x: px(i.x), y: py(i.y), w: Math.max(4, Math.round(i.w * k)), h: Math.max(4, Math.round(i.h * k)) };
+    if (i.type === "shape") return growToText(keepLines(i, { ...i, ...box, size: Math.max(8, Math.min(160, tenth(i.size * k))) }, look), look);
+    if (i.type === "text") return sizeText({ ...i, ...box, size: Math.max(8, Math.min(240, tenth(i.size * k))) }, look);
+    if (i.type === "draw") return { ...i, ...box, weight: Math.max(0.5, Math.min(40, i.weight * k)) };
+    if (i.type === "chart") return { ...i, ...box, w: Math.max(200, box.w), h: Math.max(140, box.h) };
+    return { ...i, ...box };
+  });
+}
+
+/** Moldura com nome em volta dos itens, atrás deles e no mesmo grupo. */
+export function frameAround(items: Item[], ids: Set<string>, text = "Grupo"): { items: Item[]; group: string; id: string } | null {
+  const find = finder(items);
+  const b = unionBox(items.filter((i) => ids.has(i.id)).map((i) => itemBounds(i, find)));
+  if (!b) return null;
+  const group = newId();
+  const frame: ShapeItem = { id: newId(), type: "shape", shape: "frame", x: Math.round(b.x - 20), y: Math.round(b.y - FRAME_HEAD - 16), w: Math.round(b.w + 40), h: Math.round(b.h + FRAME_HEAD + 36), text, tone: "blue", fill: "soft", size: 14, align: "left", group };
+  const at = items.findIndex((i) => ids.has(i.id));
+  const grouped = items.map((i) => (ids.has(i.id) ? { ...i, group } : i));
+  return { items: [...grouped.slice(0, at), frame, ...grouped.slice(at)], group, id: frame.id };
 }
 
 export function reorder(items: Item[], ids: Set<string>, to: "front" | "back"): Item[] {

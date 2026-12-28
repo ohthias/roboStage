@@ -1,4 +1,4 @@
-import type { Align, Board, ChartSpec, Fill, Item, LineEnd, OutlineSource, ShapeItem, ShapeKind, Side, TextItem, Look } from "@/features/thinklab/types";
+import type { Align, Board, ChartSpec, Fill, Item, LineEnd, OutlineMode, OutlineSource, ShapeItem, ShapeKind, Side, TextItem, Look } from "@/features/thinklab/types";
 import { artPiece, artValues } from "./art";
 import { CHART_KINDS, MAX_ROWS, MAX_SERIES } from "./chart-core";
 import { textBox } from "./geometry";
@@ -16,12 +16,19 @@ export const MAX_ITEMS = 2000;
 /** O corpo de uma Server Action vai até 1 MB; sobra folga para o resto. */
 export const MAX_BOARD_BYTES = 900_000;
 
-export const emptyBoard = (): Board => ({ version: 2, look: "clean", items: [] });
+export const emptyBoard = (): Board => ({ version: 2, look: "stage", items: [] });
 
 let counter = 0;
 export const newId = () => `${Date.now().toString(36)}${(counter++ % 1296).toString(36).padStart(2, "0")}${Math.random().toString(36).slice(2, 6)}`;
 
-const SHAPES: ShapeKind[] = ["card", "rect", "pill", "diamond", "ellipse", "input", "data", "doc", "note", "cloud", "hexagon", "triangle"];
+const SHAPES: ShapeKind[] = ["card", "rect", "pill", "diamond", "ellipse", "input", "data", "doc", "note", "cloud", "hexagon", "triangle", "ticket", "folder", "bubble", "chevron", "arrow", "burst", "octagon", "delay", "gear", "brick", "flag", "frame"];
+/** O que inclina. Forma e gráfico ficam retos: seta e texto dependem dos lados deles. */
+export const TURNS = new Set<string>(["text", "art", "icon", "emoji", "image"]);
+/** Graus inteiros entre -179 e 180. */
+export const turnTo = (d: number) => ((((Math.round(d) + 179) % 360) + 360) % 360) - 179;
+
+const OUTLINES: OutlineMode[] = ["flow", "map", "timeline", "tree", "cycle", "columns", "stairs", "fish"];
+const LOOKS: Look[] = ["stage", "clean", "hand"];
 const FILLS: Fill[] = ["soft", "solid", "paper", "none"];
 const ALIGNS: Align[] = ["left", "center", "right"];
 const SIDES: Side[] = ["top", "right", "bottom", "left"];
@@ -87,6 +94,7 @@ export function cleanItem(v: unknown): Item | null {
     h: num(v.h, 0, 0, 20000),
     ...(id(v.group) ? { group: id(v.group) } : {}),
     ...(typeof v.opacity === "number" && v.opacity < 1 ? { opacity: num(v.opacity, 1, 0.05, 1) } : {}),
+    ...(typeof v.rot === "number" && TURNS.has(v.type as string) && Math.round(v.rot) % 360 ? { rot: turnTo(num(v.rot, 0, -3600, 3600)) } : {}),
   };
   switch (v.type) {
     case "shape":
@@ -104,7 +112,7 @@ export function cleanItem(v: unknown): Item | null {
         stamp: flag(v.stamp),
       };
     case "text":
-      return { ...base, type: "text", text: str(v.text, 8000), tone: tone(v.tone), size: num(v.size, 18, 8, 240), align: one(v.align, ALIGNS, "left"), bold: flag(v.bold), wrap: flag(v.wrap) };
+      return { ...base, type: "text", text: str(v.text, 8000), tone: tone(v.tone), size: num(v.size, 18, 8, 240), align: one(v.align, ALIGNS, "left"), bold: flag(v.bold), wrap: flag(v.wrap), mark: flag(v.mark) };
     case "line":
       return {
         ...base,
@@ -125,14 +133,14 @@ export function cleanItem(v: unknown): Item | null {
         .slice(0, 3000)
         .flatMap((p) => (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? [[Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4] as [number, number]] : []));
       if (points.length < 2) return null;
-      return { ...base, type: "draw", points, closed: flag(v.closed), head: flag(v.head), dash: flag(v.dash), fill: one(v.fill, FILLS, "none"), tone: tone(v.tone), weight: num(v.weight, 2.5, 0.5, 40) };
+      return { ...base, type: "draw", points, closed: flag(v.closed), head: flag(v.head), dash: flag(v.dash), fill: one(v.fill, FILLS, "none"), tone: tone(v.tone), weight: num(v.weight, 2.5, 0.5, 40), ...(v.pen === "marker" || v.pen === "brush" ? { pen: v.pen } : {}) };
     }
     case "chart":
       return { ...base, type: "chart", chart: cleanChart(v.chart) };
     case "art": {
       const piece = artPiece(v.art);
       if (!piece) return null;
-      return { ...base, type: "art", art: piece.id, tone: tone(v.tone), tone2: tone(v.tone2), flip: flag(v.flip), ...(piece.options ? { options: artValues(piece, v.options) } : {}) };
+      return { ...base, type: "art", art: piece.id, tone: tone(v.tone), tone2: tone(v.tone2), flip: flag(v.flip), cut: flag(v.cut), ...(piece.options ? { options: artValues(piece, v.options) } : {}) };
     }
     case "icon":
       return iconEntry(v.icon) ? { ...base, type: "icon", icon: v.icon as string, tone: tone(v.tone) } : null;
@@ -179,9 +187,9 @@ export function readBoard(config: unknown): Board {
   const outlines = Object.fromEntries(
     Object.entries(isObject(config.outlines) ? config.outlines : {})
       .filter(([k, o]) => groups.has(k) && isObject(o))
-      .map(([k, o]) => [k, { mode: one((o as Raw).mode, ["flow", "map", "timeline"], "flow"), text: str((o as Raw).text, 8000) } satisfies OutlineSource]),
+      .map(([k, o]) => [k, { mode: one((o as Raw).mode, OUTLINES, "flow"), text: str((o as Raw).text, 8000) } satisfies OutlineSource]),
   );
-  return { version: 2, look: one(config.look, ["clean", "hand"], "clean"), items, ...(Object.keys(outlines).length ? { outlines } : {}) };
+  return { version: 2, look: one(config.look, LOOKS, "clean"), items, ...(Object.keys(outlines).length ? { outlines } : {}) };
 }
 
 /** Quadro só para olhar: imagem pesada vira o lugar dela. */
@@ -206,7 +214,7 @@ export function boardText(board: Board, max = 6000): string {
 
 /** Cresce para caber o texto; nunca encolhe o que a pessoa escolheu. */
 export function growToText(item: ShapeItem, look: Look): ShapeItem {
-  if (!item.text) return item;
+  if (!item.text || item.shape === "frame") return item;
   let next = item;
   for (let i = 0; i < 24; i++) {
     const need = shapeLines(next, look).length * next.size * LINE_HEIGHT;

@@ -1,5 +1,6 @@
 import type { Item, LineItem, NamedTone, OutlineMode, ShapeItem, TextItem } from "@/features/thinklab/types";
 import { growToText, newId, sizeText } from "./board";
+import { FRAME_HEAD } from "./geometry";
 import { layered } from "./layout";
 import { measure } from "./text";
 
@@ -9,7 +10,10 @@ import { measure } from "./text";
  * Fluxo: uma linha por passo. Pergunta (termina em "?") vira decisão, e as
  * linhas recuadas embaixo dela são os caminhos, com o rótulo antes dos dois
  * pontos ("sim: Seguir a linha"). "-> Passo" volta para um passo já escrito.
- * Mapa: o recuo diz quem sai de quem. Linha do tempo: "quando: o quê".
+ * Mapa e árvore: o recuo diz quem sai de quem. Linha do tempo e escada:
+ * "quando: o quê". Ciclo: a primeira linha é o nome, as recuadas são as etapas.
+ * Colunas: sem recuo é a coluna, recuado é o cartão. Causas: o problema em
+ * cima, as causas recuadas e os detalhes delas um passo mais para dentro.
  */
 export type OutlineLine = { text: string; children: OutlineLine[] };
 
@@ -39,6 +43,52 @@ Fevereiro: Testar os anexos
 Março: Regional
 Maio: Ajustar a estratégia
 Junho: Nacional`,
+  tree: `Equipe
+  Robô
+    Montagem
+    Programação
+    Pilotos
+  Projeto
+    Pesquisa
+    Protótipo
+  Comunicação
+    Redes
+    Caderno`,
+  cycle: `Ciclo de treino
+  Escolher a missão
+  Montar o anexo
+  Fazer 10 saídas
+  Olhar os números
+  Ajustar`,
+  columns: `A fazer
+  Trocar os pneus
+  Treinar a troca de anexo
+Fazendo
+  Seguidor de linha
+Pronto
+  Base montada
+  Garra testada`,
+  stairs: `Base: Robô anda reto
+Sensores: Segue a linha
+Anexos: Resolve 3 missões
+Ritmo: 10 saídas sem erro
+Regional: Pronto para competir`,
+  fish: `O robô erra a segunda saída
+  Construção
+    Roda solta no eixo
+    Anexo balança
+  Programação
+    Tempo no lugar de sensor
+    Giro sem correção
+  Bateria
+    Testes com cargas diferentes
+  Mesa
+    Tapete dobrado
+    Parede fora do lugar
+  Pilotos
+    Cada um alinha de um jeito
+  Medição
+    Poucas repetições`,
 };
 
 export function parseOutline(text: string): OutlineLine[] {
@@ -129,7 +179,7 @@ const fitWidth = (text: string, min: number, max: number, pad: number, size = 15
 export function outlineItems(text: string, mode: OutlineMode, group = newId()): Item[] {
   const lines = parseOutline(text);
   if (!lines.length) return [];
-  const items = mode === "flow" ? flowItems(lines) : mode === "map" ? mapItems(lines) : timelineItems(lines);
+  const items = BUILD[mode](lines);
   return items.map((i) => ({ ...i, group }));
 }
 
@@ -138,14 +188,16 @@ function flowItems(lines: OutlineLine[]): Item[] {
   const nodes = flow.nodes.map((v) => {
     const base =
       v.kind === "decision"
-        ? shape({ text: v.text, shape: "diamond", tone: "yellow", fill: "soft", w: fitWidth(v.text, 150, 210, 70), h: 84 })
+        ? shape({ text: v.text, shape: "diamond", tone: "yellow", fill: "solid", w: fitWidth(v.text, 150, 210, 70), h: 84 })
         : v.kind === "edge"
           ? shape({ text: v.text, shape: "pill", tone: "ink", fill: "solid", w: fitWidth(v.text, 110, 200, 44), h: 42 })
           : shape({ text: v.text, w: fitWidth(v.text, 130, 200, 36) });
     return { v, item: growToText(base, "clean") };
   });
   const byId = new Map(nodes.map((x) => [x.v.id, x.item]));
-  const links: LineItem[] = flow.edges.map((e) => line(byId.get(e.from)!.id, byId.get(e.to)!.id, { label: e.label, headB: true }));
+  // Volta para um passo de antes: tracejada, para não se confundir com o caminho.
+  const rank = (id: string) => Number(id.slice(1));
+  const links: LineItem[] = flow.edges.map((e) => line(byId.get(e.from)!.id, byId.get(e.to)!.id, { label: e.label, headB: true, ...(rank(e.to) <= rank(e.from) ? { dash: true } : {}) }));
   const placed = layered(nodes.map((x) => x.item), links.map((l) => ({ id: l.id, from: l.a.item!, to: l.b.item! })), "down");
   return [
     ...links.map((l) => {
@@ -240,3 +292,107 @@ function timelineItems(lines: OutlineLine[]): Item[] {
   });
   return items;
 }
+
+/** Assunto único em cima; várias linhas soltas ficam lado a lado. */
+function treeItems(lines: OutlineLine[]): Item[] {
+  const nodes: ShapeItem[] = [];
+  const links: LineItem[] = [];
+  const add = (l: OutlineLine, depth: number, tone: NamedTone, parent?: ShapeItem) => {
+    const { label, rest } = split(l.text);
+    const text = label && rest ? `${label}\n${rest}` : l.text;
+    const wide = Math.max(...text.split("\n").map((t) => fitWidth(t, 104, 190, 34, 15, depth < 2)));
+    const node = growToText(shape({ text, w: wide, h: 46, bold: depth < 2 || undefined, tone: depth ? tone : "ink", fill: depth < 2 ? "solid" : "paper" }), "clean");
+    nodes.push(node);
+    if (parent) links.push(line(parent.id, node.id, { tone: "ink", weight: 2, a: { x: 0, y: 0, item: parent.id, side: "bottom" }, b: { x: 0, y: 0, item: node.id, side: "top" } }));
+    l.children.forEach((c, i) => add(c, depth + 1, depth ? tone : BRANCH_TONES[i % BRANCH_TONES.length], node));
+  };
+  lines.forEach((l, i) => add(l, lines.length > 1 ? 1 : 0, BRANCH_TONES[i % BRANCH_TONES.length]));
+  const placed = layered(nodes, links.map((l) => ({ id: l.id, from: l.a.item!, to: l.b.item! })), "down");
+  return [...links, ...nodes.map((v) => ({ ...v, x: Math.round(placed.at.get(v.id)!.x), y: Math.round(placed.at.get(v.id)!.y) }))];
+}
+
+function cycleItems(lines: OutlineLine[]): Item[] {
+  const named = lines.length === 1 && lines[0].children.length > 0;
+  const steps = named ? lines[0].children : lines;
+  const nodes = steps.map((l, i) => growToText(shape({ text: [l.text, ...l.children.map((c) => c.text)].join("\n"), tone: BRANCH_TONES[i % BRANCH_TONES.length], fill: "soft", bold: true, w: fitWidth(l.text, 120, 170, 36, 15, true), h: 50 }), "clean"));
+  const tall = Math.max(...nodes.map((v) => v.h));
+  // Raio que deixa espaço para a seta entre duas etapas vizinhas.
+  const R = Math.max(118, (nodes.length * (tall + 74)) / (Math.PI * 2), nodes.length > 2 ? 150 : 0);
+  nodes.forEach((v, i) => {
+    const a = -Math.PI / 2 + (i / nodes.length) * Math.PI * 2;
+    v.x = Math.round(Math.cos(a) * R * 1.4 - v.w / 2);
+    v.y = Math.round(Math.sin(a) * R - v.h / 2);
+  });
+  const links = nodes.length > 1 ? nodes.map((v, i) => line(v.id, nodes[(i + 1) % nodes.length].id, { route: nodes.length === 2 ? "curve" : "straight", headB: true, weight: 2.5, ...(nodes.length === 2 ? { a: { x: 0, y: 0, item: v.id, side: i ? ("left" as const) : ("right" as const) }, b: { x: 0, y: 0, item: nodes[1 - i].id, side: i ? ("left" as const) : ("right" as const) } } : {}) })) : [];
+  if (!named) return [...links, ...nodes];
+  const title = sizeText({ id: newId(), type: "text", x: 0, y: 0, w: Math.min(190, R * 1.2), h: 0, text: lines[0].text, tone: "ink", size: 20, bold: true, align: "center", wrap: true, mark: true }, "clean");
+  return [...links, ...nodes, { ...title, x: Math.round(-title.w / 2), y: Math.round(-title.h / 2) }];
+}
+
+function columnItems(lines: OutlineLine[]): Item[] {
+  const [w, gap, pad] = [216, 22, 14];
+  const columns = lines.map((l, i) => {
+    const x = i * (w + gap);
+    let y = FRAME_HEAD + pad;
+    const cards = l.children.map((c) => {
+      const card = growToText(shape({ text: [c.text, ...c.children.map((k) => `• ${k.text}`)].join("\n"), x: x + pad, y, w: w - pad * 2, h: 46, size: 14, align: "left", tone: BRANCH_TONES[i % BRANCH_TONES.length] }), "clean");
+      y += card.h + 12;
+      return card;
+    });
+    return { l, x, cards, h: Math.max(y + 4, 120) };
+  });
+  const h = Math.max(...columns.map((c) => c.h));
+  return columns.flatMap((c, i): Item[] => [shape({ text: c.l.text, shape: "frame", tone: BRANCH_TONES[i % BRANCH_TONES.length], fill: "soft", x: c.x, y: 0, w, h, size: 14 }), ...c.cards]);
+}
+
+/** Degraus de bloco, cada um mais alto que o anterior. */
+function stairItems(lines: OutlineLine[]): Item[] {
+  const items: Item[] = [];
+  const w = 158;
+  const rise = Math.max(34, Math.min(56, 260 / lines.length));
+  lines.forEach((l, i) => {
+    const { label, rest } = split(l.text);
+    const tone = BRANCH_TONES[i % BRANCH_TONES.length];
+    const h = 60 + i * rise;
+    items.push(shape({ text: label && rest ? label : String(i + 1), shape: "brick", tone, fill: "solid", bold: true, size: 17, x: i * (w + 6), y: -h, w, h }));
+    const note = sizeText({ id: newId(), type: "text", x: i * (w + 6) + 4, y: 0, w: w - 14, h: 0, text: [label && rest ? rest : l.text, ...l.children.map((c) => `• ${c.text}`)].join("\n"), tone: "ink", size: 14, align: "left", wrap: true }, "clean");
+    items.push({ ...note, y: Math.round(-h - note.h - 12) });
+  });
+  return items;
+}
+
+/** Espinha de peixe: causas em cima e embaixo, na ordem em que foram escritas. */
+function fishItems(lines: OutlineLine[]): Item[] {
+  const top: OutlineLine = lines.length === 1 ? lines[0] : { text: lines[0].text, children: [...lines[0].children, ...lines.slice(1)] };
+  const causes = top.children;
+  const up = Math.ceil(causes.length / 2);
+  const step = 236;
+  const lean = 92;
+  const reach = Math.max(1, up) * step;
+  const most = Math.max(1, ...causes.map((c) => c.children.length));
+  const arm = Math.max(150, 70 + most * 44);
+  const free = (ax: number, ay: number, bx: number, by: number, over: Partial<LineItem>): LineItem => ({ ...line("", ""), a: { x: ax, y: ay }, b: { x: bx, y: by }, route: "straight", ...over });
+  const head = growToText(shape({ text: top.text, tone: "red", fill: "solid", size: 16, bold: true, w: 190, h: 88 }), "clean");
+  const items: Item[] = [free(0, 0, reach + 40, 0, { headB: true, weight: 3.5 }), { ...head, x: reach + 44, y: Math.round(-head.h / 2) }];
+  causes.forEach((c, i) => {
+    const above = i < up;
+    const k = above ? i : i - up;
+    const tone = BRANCH_TONES[i % BRANCH_TONES.length];
+    const foot = (k + 1) * step - 30;
+    const tag = growToText(shape({ text: c.text, tone, fill: tone === "yellow" ? "solid" : "soft", bold: true, w: fitWidth(c.text, 110, 170, 32, 15, true), h: 40 }), "clean");
+    tag.x = Math.round(foot - lean - tag.w / 2);
+    tag.y = above ? -arm - tag.h : arm;
+    items.push(free(foot - lean, above ? -arm : arm, foot, 0, { tone, weight: 2.5 }), tag);
+    // Os detalhes ficam à esquerda do osso, seguindo a inclinação dele.
+    c.children.forEach((d, j) => {
+      const note = sizeText({ id: newId(), type: "text", x: 0, y: 0, w: 118, h: 0, text: d.text, tone: "ink", size: 13, align: "right", wrap: true }, "clean");
+      const mid = arm - 34 - j * ((arm - 50) / Math.max(1, c.children.length));
+      const y = above ? -mid : mid;
+      const x = foot - (mid / arm) * lean - 12;
+      items.push({ ...note, x: Math.round(x - note.w), y: Math.round(y - note.h / 2) });
+    });
+  });
+  return items;
+}
+
+const BUILD: Record<OutlineMode, (lines: OutlineLine[]) => Item[]> = { flow: flowItems, map: mapItems, timeline: timelineItems, tree: treeItems, cycle: cycleItems, columns: columnItems, stairs: stairItems, fish: fishItems };

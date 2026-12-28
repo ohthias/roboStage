@@ -8,6 +8,7 @@ import { ValidationError } from "@/features/stagebook/lib/validation";
 import { getThinkLabById } from "@/features/thinklab/actions/thinklab";
 import { Editor } from "@/features/thinklab/components/Editor";
 import { readBoard } from "@/features/thinklab/lib/board";
+import { myLeagueKeys } from "@/features/thinklab/lib/my-leagues";
 
 export const metadata: Metadata = { title: "ThinkLab" };
 
@@ -20,11 +21,12 @@ export default async function ThinkLabEditorPage({ params }: { params: Promise<{
     throw error;
   });
   if (!found) notFound();
-  const { capabilities } = await getAccountAccess((await resolveStagebookScope()).userId);
+  const { userId } = await resolveStagebookScope();
+  const [{ capabilities }, leagues] = await Promise.all([getAccountAccess(userId), myLeagueKeys(userId)]);
   return (
     <>
       <TrackVisit kind="thinklab" id={id} />
-      <Editor key={id} id={id} name={found.name} board={readBoard(found.config)} version={found.updatedAt.toISOString()} canUseLabTest={capabilities.labtest} />
+      <Editor key={id} id={id} name={found.name} board={readBoard(found.config)} version={found.updatedAt.toISOString()} canUseLabTest={capabilities.labtest} leagues={leagues} />
     </>
   );
 }

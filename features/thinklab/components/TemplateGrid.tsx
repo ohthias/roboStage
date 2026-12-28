@@ -2,12 +2,13 @@
 
 import { useMemo } from "react";
 import { cn } from "@robostage/stageui/lib";
-import { TEMPLATES } from "../lib/templates";
+import type { LeagueKey } from "../types";
+import { templatesFor } from "../lib/templates";
 import { Mini } from "./bits";
 
-/** Modelos com a cara que eles têm de verdade. */
-export function TemplateGrid({ onPick, className }: { onPick: (id: string) => void; className?: string }) {
-  const built = useMemo(() => TEMPLATES.map((t) => ({ ...t, items: t.build().items })), []);
+/** Modelos com a cara que eles têm de verdade. Os da competição de quem abriu vêm primeiro. */
+export function TemplateGrid({ onPick, className, leagues }: { onPick: (id: string) => void; className?: string; leagues: LeagueKey[] }) {
+  const built = useMemo(() => templatesFor(leagues).map((t) => ({ ...t, items: t.build().items })), [leagues]);
   return (
     <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", className)}>
       {built.map((t) => (

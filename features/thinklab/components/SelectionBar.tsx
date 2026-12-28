@@ -1,17 +1,21 @@
 "use client";
 
-import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, ArrowLeft, ArrowRight, Bold, BringToFront, CopyPlus, ExternalLink, FlipHorizontal2, Group, MoreHorizontal, SendToBack, SlidersHorizontal, SquareDashed, Stamp, Table2, TextCursorInput, Trash2, Type, Ungroup, Waypoints } from "lucide-react";
+import { useState } from "react";
+import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, ArrowLeft, ArrowRight, Bold, BringToFront, Equal, Frame, Highlighter, CopyPlus, ExternalLink, FlipHorizontal2, Group, MoreHorizontal, Scaling, SendToBack, SlidersHorizontal, SquareDashed, Stamp, Sticker, Table2, TextCursorInput, Trash2, Type, Ungroup, Waypoints } from "lucide-react";
 import { IconButton, Segmented, ToolButton, ToolMenu, type ToolMenuItem } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 import { ToolRange } from "@/components/kit";
-import type { ArtItem, Fill, Item, LineItem, ShapeKind, Tone } from "../types";
+import type { ArtItem, Fill, Item, LineItem, Look, ShapeKind, Tone } from "../types";
 import { artPiece, artValues } from "../lib/art";
-import { alignItems, reorder, type AlignTo } from "../lib/edit";
+import { TURNS } from "../lib/board";
+import { alignItems, distributeItems, finder, matchSize, reorder, scaleItems, type AlignTo } from "../lib/edit";
+import { itemBounds, unionBox } from "../lib/geometry";
 import { BarDivider, ICON_MENU, Pop, Swatch, TonePicker, WIDE } from "./bits";
 import { SHAPES, ShapeGlyph } from "./shapes";
 
 type Props = {
   items: Item[];
+  look: Look;
   /** Muda os itens escolhidos; cada chamada é um passo no desfazer. */
   onPatch: (fn: (i: Item) => Item) => void;
   onItems: (fn: (all: Item[], ids: Set<string>) => Item[]) => void;
@@ -19,6 +23,7 @@ type Props = {
   onDelete: () => void;
   onGroup: () => void;
   onUngroup: () => void;
+  onFrame: () => void;
   onArrange: (d: "down" | "right") => void;
   onOpen: (i: Item) => void;
   /** Diagrama que veio de um texto: reabre o texto. */
@@ -46,7 +51,7 @@ const common = <T,>(items: Item[], read: (i: Item) => T | undefined): T | null =
 };
 
 /** Só o que serve para o que está selecionado. Nada disso fica na tela sem seleção. */
-export function SelectionBar({ items, onPatch, onItems, onDuplicate, onDelete, onGroup, onUngroup, onArrange, onOpen, onOutline }: Props) {
+export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDelete, onGroup, onUngroup, onFrame, onArrange, onOpen, onOutline }: Props) {
   const one = items.length === 1 ? items[0] : null;
   const toned = items.filter((i): i is Extract<Item, { tone: Tone }> => "tone" in i);
   const written = items.filter((i) => i.type === "shape" || i.type === "text");
@@ -55,21 +60,20 @@ export function SelectionBar({ items, onPatch, onItems, onDuplicate, onDelete, o
   const boxes = items.filter((i) => i.type !== "line");
   const tone = common(toned, (i) => (i as { tone: Tone }).tone);
   const grouped = items.some((i) => i.group);
+  const together = items.length > 1 && !!items[0].group && items.every((i) => i.group === items[0].group);
   const connected = lines.some((l) => l.a.item && l.b.item);
 
   const more: ToolMenuItem[] = [
     { label: "Trazer para a frente", icon: <BringToFront />, hint: "]", onSelect: () => onItems((all, ids) => reorder(all, ids, "front")) },
     { label: "Mandar para trás", icon: <SendToBack />, hint: "[", onSelect: () => onItems((all, ids) => reorder(all, ids, "back")) },
-    ...(items.length > 1 ? (["divider", { label: "Agrupar", icon: <Group />, hint: "Ctrl G", onSelect: onGroup }] as ToolMenuItem[]) : []),
-    ...(grouped ? [{ label: "Desagrupar", icon: <Ungroup />, hint: "Ctrl Shift G", onSelect: onUngroup }] : []),
     ...(filled.some((i) => i.type === "shape") ? (["divider", { label: "Sombra dura", icon: <Stamp />, onSelect: () => onPatch((i) => (i.type === "shape" ? { ...i, stamp: !i.stamp || undefined } : i)) }, { label: "Contorno tracejado", icon: <SquareDashed />, onSelect: () => onPatch((i) => (i.type === "shape" ? { ...i, dash: !i.dash || undefined } : i)) }] as ToolMenuItem[]) : []),
   ];
 
   return (
-    <div role="toolbar" aria-label="Seleção" className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg">
+    <div role="toolbar" aria-label="Seleção" className="pointer-events-auto flex max-w-full items-center max-sm:flex-wrap max-sm:justify-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg">
       {onOutline && (
         <ToolButton variant="ghost" icon={<TextCursorInput />} onClick={onOutline}>
-          Editar texto
+          <span className="max-sm:sr-only">Editar texto</span>
         </ToolButton>
       )}
       {one?.type === "chart" && (
@@ -123,6 +127,15 @@ export function SelectionBar({ items, onPatch, onItems, onDuplicate, onDelete, o
               {([["left", "Texto à esquerda", <AlignLeft key="l" />], ["center", "Texto no centro", <AlignCenter key="c" />], ["right", "Texto à direita", <AlignRight key="r" />]] as const).map(([a, label, icon]) => (
                 <IconButton key={a} label={label} icon={icon} active={common(written, (i) => (i as { align: string }).align) === a} onClick={() => onPatch((i) => (i.type === "shape" || i.type === "text" ? { ...i, align: a } : i))} />
               ))}
+              {written.every((i) => i.type === "text") && (
+                <>
+                  <BarDivider />
+                  <IconButton label="Tarja atrás do texto" icon={<Highlighter />} active={written.every((i) => i.type === "text" && i.mark)} onClick={() => {
+                    const on = !written.every((i) => i.type === "text" && i.mark);
+                    onPatch((i) => (i.type === "text" ? { ...i, mark: on || undefined } : i));
+                  }} />
+                </>
+              )}
             </div>
           </div>
         </Pop>
@@ -165,16 +178,41 @@ export function SelectionBar({ items, onPatch, onItems, onDuplicate, onDelete, o
               <ArtOptions item={one} onChange={(options) => onPatch((i) => (i.type === "art" ? { ...i, options } : i))} />
             </Pop>
           )}
+          <IconButton label="Borda de adesivo" icon={<Sticker />} active={!!one.cut} onClick={() => onPatch((i) => (i.type === "art" ? { ...i, cut: !i.cut || undefined } : i))} />
           <IconButton label="Espelhar" icon={<FlipHorizontal2 />} active={!!one.flip} onClick={() => onPatch((i) => (i.type === "art" ? { ...i, flip: !i.flip || undefined } : i))} />
         </>
       )}
 
+      {boxes.length > 0 && (
+        <Pop label="Tamanho" icon={<Scaling />}>
+          <SizeControls items={items} look={look} onItems={onItems} onPatch={onPatch} />
+        </Pop>
+      )}
+      {(items.length > 1 || grouped) && (
+        <ToolMenu
+          label={<Group className="size-4" />}
+          title="Grupo"
+          className={ICON_MENU}
+          items={[
+            { label: "Agrupar", icon: <Group />, hint: "Ctrl G", disabled: items.length < 2 || together, onSelect: onGroup },
+            { label: "Agrupar numa moldura", icon: <Frame />, hint: "Ctrl Alt G", disabled: items.length < 2, onSelect: onFrame },
+            { label: "Desagrupar", icon: <Ungroup />, hint: "Ctrl Shift G", disabled: !grouped, onSelect: onUngroup },
+          ]}
+        />
+      )}
       {boxes.length > 1 && (
         <Pop label="Alinhar" icon={<AlignStartVertical />}>
           <div className="flex gap-1">
             {ALIGN.map(([to, label, icon]) => (
               <IconButton key={to} label={label} icon={icon} onClick={() => onItems((all, ids) => alignItems(all, ids, to))} />
             ))}
+            {boxes.length > 2 && (
+              <>
+                <BarDivider />
+                <IconButton label="Mesmo espaço na horizontal" icon={<AlignHorizontalDistributeCenter />} onClick={() => onItems((all, ids) => distributeItems(all, ids, "x"))} />
+                <IconButton label="Mesmo espaço na vertical" icon={<AlignVerticalDistributeCenter />} onClick={() => onItems((all, ids) => distributeItems(all, ids, "y"))} />
+              </>
+            )}
           </div>
         </Pop>
       )}
@@ -207,7 +245,76 @@ const ALIGN: [AlignTo, string, React.ReactNode][] = [
   ["bottom", "Alinhar embaixo", <AlignEndHorizontal key="b" />],
 ];
 
-function Weight({ items, onPatch }: { items: { weight: number }[]; onPatch: Props["onPatch"] }) {
+/** Escala em porcentagem, medidas exatas e inclinação. */
+function SizeControls({ items, look, onItems, onPatch }: Pick<Props, "items" | "look" | "onItems" | "onPatch">) {
+  const one = items.length === 1 ? items[0] : null;
+  const exact = one && one.type !== "line" && one.type !== "text" ? one : null;
+  const turns = items.every((i) => TURNS.has(i.type));
+  const angle = turns ? common(items, (i) => i.rot ?? 0) : null;
+  const scale = (k: number) =>
+    onItems((all, ids) => {
+      const find = finder(all);
+      const b = unionBox(all.filter((i) => ids.has(i.id)).map((i) => itemBounds(i, find)));
+      return b ? scaleItems(all, ids, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, k, look) : all;
+    });
+  const free = exact && (exact.type === "shape" || exact.type === "chart" || exact.type === "resource");
+  return (
+    <div className="space-y-2.5">
+      <div>
+        <p className="mb-1 text-xs text-base-content/70">Escala</p>
+        <div role="group" aria-label="Escala" className="flex gap-1">
+          {[50, 75, 125, 150, 200].map((p) => (
+            <ToolButton key={p} size="xs" variant="ghost" className="tabular-nums" onClick={() => scale(p / 100)}>
+              {p}%
+            </ToolButton>
+          ))}
+        </div>
+      </div>
+      {exact && (
+        <div className="flex gap-2">
+          <SizeField key={`w${exact.w}`} label="Largura" value={exact.w} onChange={(w) => onPatch((i) => ({ ...i, w, ...(free ? {} : { h: Math.round((i.h * w) / (i.w || 1)) }) }))} />
+          <SizeField key={`h${exact.h}`} label="Altura" value={exact.h} onChange={(h) => onPatch((i) => ({ ...i, h, ...(free ? {} : { w: Math.round((i.w * h) / (i.h || 1)) }) }))} />
+        </div>
+      )}
+      {items.filter((i) => i.type !== "line" && i.type !== "text").length > 1 && (
+        <ToolButton size="xs" variant="ghost" icon={<Equal />} onClick={() => onItems((all, ids) => matchSize(all, ids, look))}>
+          Todos do tamanho do maior
+        </ToolButton>
+      )}
+      {turns && (
+        <div>
+          <p className="mb-1 flex justify-between text-xs text-base-content/70">
+            Inclinação <span className="font-semibold tabular-nums text-base-content">{angle === null ? "vários" : `${angle}°`}</span>
+          </p>
+          <div role="group" aria-label="Inclinação" className="flex gap-1">
+            {[-90, -15, -5, 0, 5, 15, 90].map((d) => (
+              <ToolButton key={d} size="xs" variant="ghost" className="tabular-nums" aria-pressed={angle === d} onClick={() => onPatch((i) => ({ ...i, rot: d || undefined }))}>
+                {d}°
+              </ToolButton>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SizeField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(String(Math.round(value)));
+  const done = () => {
+    const v = Math.round(Number(text.replace(",", ".")));
+    if (Number.isFinite(v) && v >= 8 && v <= 8000 && v !== Math.round(value)) onChange(v);
+    else setText(String(Math.round(value)));
+  };
+  return (
+    <label className="flex-1 text-xs text-base-content/70">
+      {label}
+      <input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} onBlur={done} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="mt-1 h-8 w-full min-w-0 rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] tabular-nums text-base-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+    </label>
+  );
+}
+
+export function Weight({ items, onPatch }: { items: { weight: number }[]; onPatch: Props["onPatch"] }) {
   return (
     <div role="group" aria-label="Espessura" className="flex gap-1">
       {[1.75, 2.5, 4, 7].map((w) => (

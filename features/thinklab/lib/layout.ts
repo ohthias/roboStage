@@ -162,7 +162,10 @@ export function layered(nodes: LayoutNode[], edges: LayoutEdge[], direction: Dir
   for (const e of real) {
     if (!back.has(e.id)) continue;
     const mid = [...all.values()].reduce((s, v) => s + v.pos, 0) / all.size;
-    const wantsLow = all.get(e.from)!.pos < mid - 1 || (taken.get(e.from)?.has(high) && !taken.get(e.from)?.has(low));
+    // Sai pelo lado em que não tem vizinho na mesma camada.
+    const row = ranks[all.get(e.from)!.rank].filter((id) => !all.get(id)!.dummy);
+    const [first, last] = [row[0] === e.from, row[row.length - 1] === e.from];
+    const wantsLow = first !== last ? first : all.get(e.from)!.pos < mid - 1 || (taken.get(e.from)?.has(high) && !taken.get(e.from)?.has(low));
     lines.set(e.id, wantsLow ? { a: low, b: rev, bend: -(reach(-1) + 32 + 18 * laneLow++) } : { a: high, b: rev, bend: reach(1) + 32 + 18 * laneHigh++ });
   }
   return { at, lines };

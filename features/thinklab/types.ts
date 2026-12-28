@@ -17,6 +17,10 @@ export type Side = "top" | "right" | "bottom" | "left";
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
 
+/** Competições com coleção própria de adesivos e modelos. */
+export type LeagueKey = "fll" | "obr-resgate" | "obr-artistica" | "ftc" | "wro" | "frc";
+export type PackId = "geral" | LeagueKey;
+
 export type ShapeKind =
   | "card"
   | "rect"
@@ -29,13 +33,27 @@ export type ShapeKind =
   | "note"
   | "cloud"
   | "hexagon"
-  | "triangle";
+  | "triangle"
+  | "ticket"
+  | "folder"
+  | "bubble"
+  | "chevron"
+  | "arrow"
+  | "burst"
+  | "octagon"
+  | "delay"
+  | "gear"
+  | "brick"
+  | "flag"
+  | "frame";
 
 type Base = Box & {
   id: string;
   group?: string;
   /** 0,1–1. Ausente = opaco. */
   opacity?: number;
+  /** Inclinação em graus, em torno do centro (texto, peça, ícone e imagem). */
+  rot?: number;
 };
 
 export type ShapeItem = Base & {
@@ -61,6 +79,8 @@ export type TextItem = Base & {
   bold?: boolean;
   /** Largura escolhida pela pessoa: o texto quebra em vez de crescer. */
   wrap?: boolean;
+  /** Tarja inclinada atrás do texto, como os destaques dos títulos do site. */
+  mark?: boolean;
 };
 
 export type LineEnd = Point & { item?: string; side?: Side };
@@ -92,6 +112,8 @@ export type DrawItem = Base & {
   fill: Fill;
   tone: Tone;
   weight: number;
+  /** Ausente = caneta. */
+  pen?: "marker" | "brush";
 };
 
 export type ChartKind = "bar" | "hbar" | "stacked" | "line" | "area" | "donut" | "radar";
@@ -122,6 +144,8 @@ export type ArtItem = Base & {
   tone: Tone;
   tone2: Tone;
   flip?: boolean;
+  /** Borda clara e sombra dura, como os stickers da Stage UI. */
+  cut?: boolean;
   /** Opções da peça (rodas do robô, dentes da engrenagem…). */
   options?: Record<string, number | string | boolean>;
 };
@@ -156,10 +180,11 @@ export type Item =
 export type ItemType = Item["type"];
 
 /** Texto que gerou um diagrama, para reabrir e editar. Chave: `group` dos itens. */
-export type OutlineMode = "flow" | "map" | "timeline";
+export type OutlineMode = "flow" | "map" | "timeline" | "tree" | "cycle" | "columns" | "stairs" | "fish";
 export type OutlineSource = { mode: OutlineMode; text: string };
 
-export type Look = "clean" | "hand";
+/** `stage`: a linguagem do RoboStage (contorno firme, sombra dura, etiquetas). */
+export type Look = "stage" | "clean" | "hand";
 
 export type Board = {
   version: 2;

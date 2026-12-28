@@ -79,7 +79,7 @@ export function TonePicker({ value, onChange, label = "Cor" }: { value: Tone | n
 /** Miniatura de alguns itens, no tema atual. `crop`: desenho alto mostra só o começo, em tamanho que se lê. */
 export function Mini({ items, className, padding = 6, crop }: { items: Item[]; className?: string; padding?: number; crop?: boolean }) {
   const theme = useDrawTheme();
-  const drawn = boardSvg({ look: "clean", items }, { theme, background: "transparent", padding });
+  const drawn = boardSvg({ look: "stage", items }, { theme, background: "transparent", padding });
   const svg = crop && drawn.height > drawn.width * 0.8 ? drawn.svg.replace(/viewBox="(\S+) (\S+) (\S+) \S+"/, `viewBox="$1 $2 $3 ${Math.round(drawn.width * 0.62)}"`) : drawn.svg;
   return <span aria-hidden className={cn("block [&>svg]:size-full", className)} dangerouslySetInnerHTML={{ __html: svg }} />;
 }

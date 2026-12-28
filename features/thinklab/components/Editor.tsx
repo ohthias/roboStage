@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BarChart3, ChevronLeft, Download, Hand, Keyboard, Maximize, Minus, MoreHorizontal, MousePointer2, MoveUpRight, PenLine, PencilLine, Plug, Plus, Redo2, Shapes, TextCursorInput, Trash2, Type, Undo2, X } from "lucide-react";
+import { BarChart3, Sticker, ChevronLeft, Download, Hand, Keyboard, Maximize, Minus, MoreHorizontal, MousePointer2, MoveUpRight, PenLine, PencilLine, Plug, Plus, Redo2, TextCursorInput, Trash2, Type, Undo2, X } from "lucide-react";
 import { areShortcutsEnabled } from "@robostage/stageui/core/a11y-prefs";
 import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, useToolConfirm } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
@@ -18,19 +18,21 @@ import { useBoard, type SaveState } from "../hooks/useBoard";
 import { useDrawTheme } from "../hooks/useDrawTheme";
 import { cleanItem, growToText, newId, sizeText } from "../lib/board";
 import { EMPTY_CHART, parseTable } from "../lib/chart-core";
-import { cloneItems, finder, moveItems, nextItem, pick, placeNew, removeItems, reorder, withGroups } from "../lib/edit";
+import { withKind, type Pen } from "../lib/draw";
+import { cloneItems, finder, frameAround, moveItems, nextItem, pick, placeNew, removeItems, reorder, scaleItems, withGroups } from "../lib/edit";
 import { shrinkImage } from "../lib/export";
 import { boardBounds, itemBounds, unionBox } from "../lib/geometry";
 import { arrange } from "../lib/layout";
 import { outlineItems } from "../lib/outline";
 import { TEMPLATES } from "../lib/templates";
-import type { Board, Box, ChartItem, ChartSpec, Item, OutlineMode, Point, Side } from "../types";
+import type { Board, Box, ChartItem, ChartSpec, Item, LeagueKey, OutlineMode, Point, Side } from "../types";
 import { ExportDialog } from "./ExportDialog";
 import { BarDivider, ICON_MENU, Pop } from "./bits";
 import { ArtPanel, DRAG_ITEMS } from "./panels/ArtPanel";
 import { ChartPanel } from "./panels/ChartPanel";
 import { EngrenaPanel } from "./panels/EngrenaPanel";
 import { OutlinePanel } from "./panels/OutlinePanel";
+import { PenBar } from "./PenBar";
 import { SelectionBar } from "./SelectionBar";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { SHAPES, ShapeGlyph } from "./shapes";
@@ -41,7 +43,7 @@ import "../thinklab.css";
 
 type Panel = { kind: "outline"; group: string; mode: OutlineMode; text: string } | { kind: "chart"; id: string } | { kind: "art" } | { kind: "engrena" };
 
-const PANEL_TITLE: Record<Panel["kind"], string> = { outline: "Escrever um diagrama", chart: "Gráfico", art: "Desenhos", engrena: "Do Engrena" };
+const PANEL_TITLE: Record<Panel["kind"], string> = { outline: "Escrever um diagrama", chart: "Gráfico", art: "Adesivos e desenhos", engrena: "Do Engrena" };
 const CLIP = "robostage/thinklab";
 
 const typing = () => {
@@ -57,6 +59,8 @@ export type EditorProps = {
   /** `updatedAt` do que foi carregado, para notar quando outra pessoa salva antes. */
   version: string;
   canUseLabTest: boolean;
+  /** Competições do perfil: escolhem os adesivos e os modelos que aparecem. */
+  leagues: LeagueKey[];
 };
 
 /**
@@ -64,7 +68,7 @@ export type EditorProps = {
  * embaixo; as opções aparecem junto do que foi selecionado; e os painéis só
  * existem enquanto se escreve um diagrama, mexe num gráfico ou busca uma peça.
  */
-export function Editor({ id, name: initialName, board: initial, version, canUseLabTest }: EditorProps) {
+export function Editor({ id, name: initialName, board: initial, version, canUseLabTest, leagues }: EditorProps) {
   const api = useBoard(id, initial, version);
   const { board, latest, commit, live, begin, end, undo, redo } = api;
   const router = useRouter();
@@ -74,6 +78,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
   const { confirm, dialog: confirmDialog } = useToolConfirm();
 
   const [tool, setTool] = useState<Tool>("select");
+  const [pen, setPen] = useState<Pen>({ kind: "pen", tone: "ink", weight: 2.5, tidy: false });
   const [selection, setSelection] = useState<string[]>([]);
   const [editing, setEditingState] = useState<string | null>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
@@ -234,8 +239,8 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
       const was = boardBounds(old);
       if (box) {
         if (was) {
-          const dx = mode === "timeline" ? was.x - box.x : was.x + was.w / 2 - box.x - box.w / 2;
-          fresh = moveItems(fresh, new Set(fresh.map((i) => i.id)), Math.round(dx), Math.round(mode === "flow" ? was.y - box.y : was.y + was.h / 2 - box.y - box.h / 2));
+          const dx = mode === "timeline" || mode === "stairs" || mode === "columns" ? was.x - box.x : was.x + was.w / 2 - box.x - box.w / 2;
+          fresh = moveItems(fresh, new Set(fresh.map((i) => i.id)), Math.round(dx), Math.round(mode === "flow" || mode === "tree" || mode === "columns" ? was.y - box.y : mode === "stairs" ? was.y + was.h - box.y - box.h : was.y + was.h / 2 - box.y - box.h / 2));
         } else fresh = placeNew(rest, fresh, center());
       }
       // Quem continua com o mesmo texto guarda a cor e a forma que a pessoa escolheu.
@@ -245,6 +250,13 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         const s = kept && i.type === "shape" ? styles.get(i.text) : undefined;
         return s && i.type === "shape" ? { ...i, tone: s.tone, fill: s.fill, shape: s.shape, stamp: s.stamp, dash: s.dash } : i;
       });
+      // Diagrama que foi escalado continua do tamanho em que a pessoa deixou.
+      const ratios = new Set(kept ? fresh.flatMap((i) => (i.type === "shape" && i.text && styles.has(i.text) ? [styles.get(i.text)!.size / i.size] : [])) : []);
+      const [k = 1] = ratios;
+      if (ratios.size === 1 && k !== 1) {
+        const at = boardBounds(fresh)!;
+        fresh = scaleItems(fresh, new Set(fresh.map((i) => i.id)), { x: at.x + at.w / 2, y: at.y }, k, b.look);
+      }
       const { [group]: _, ...others } = b.outlines ?? {};
       return { ...b, items: [...rest, ...fresh], outlines: fresh.length ? { ...others, [group]: { mode, text } } : others };
     });
@@ -340,6 +352,18 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
     });
   }, [chosen, commit]);
 
+  const frameUp = useCallback(() => {
+    if (chosen.length < 2) return;
+    const made = frameAround(latest().items, new Set(chosen));
+    if (!made) return;
+    // Já abre para dar o nome.
+    begin();
+    live((b) => ({ ...b, items: made.items }));
+    setSelection([made.id]);
+    editingRef.current = made.id;
+    setEditingState(made.id);
+  }, [begin, chosen, latest, live]);
+
   const next = useCallback(
     (from: string, side: Side) => {
       const r = nextItem(latest().items, from, side);
@@ -426,7 +450,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         if (k === "z") return run(() => travel(e.shiftKey ? redo : undo));
         if (k === "y") return run(() => travel(redo));
         if (k === "d") return run(duplicate);
-        if (k === "g") return run(e.shiftKey ? ungroup : group);
+        if (k === "g") return run(e.shiftKey ? ungroup : e.altKey ? frameUp : group);
         if (k === "a") return run(() => setSelection(board.items.map((i) => i.id)));
         if (k === "e") return run(() => board.items.length && setDialog("export"));
         if (arrow && chosen.length === 1) return run(() => next(chosen[0], arrow));
@@ -465,7 +489,10 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         f: () => setTool("shape:card"),
         s: () => setTool("line"),
         t: () => setTool("text"),
-        p: () => setTool("draw"),
+        p: () => (setPen((v) => withKind(v, "pen")), setTool("draw")),
+        m: () => (setPen((v) => withKind(v, "marker")), setTool("draw")),
+        b: () => (setPen((v) => withKind(v, "brush")), setTool("draw")),
+        x: () => setTool("erase"),
         e: () => openOutline(),
         g: () => addChart(),
         i: () => setPanel({ kind: "art" }),
@@ -579,7 +606,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
               <div className="min-h-0 flex-1 overflow-auto">
                 {panel.kind === "outline" && <OutlinePanel key={panel.group} mode={panel.mode} text={panel.text} onChange={(mode, text) => (setPanelState({ ...panel, mode, text }), writeOutline(mode, text))} />}
                 {panel.kind === "chart" && chart?.type === "chart" && <ChartPanel key={chart.id} item={chart} canUseLabTest={canUseLabTest} onChange={(c) => commit((b) => ({ ...b, items: b.items.map((i) => (i.id === chart.id && i.type === "chart" ? { ...i, chart: c } : i)) }))} />}
-                {panel.kind === "art" && <ArtPanel onInsert={insert} onUpload={() => file.current?.click()} />}
+                {panel.kind === "art" && <ArtPanel leagues={leagues} onInsert={insert} onUpload={() => file.current?.click()} />}
                 {panel.kind === "engrena" && <EngrenaPanel boardId={id} onInsert={addResource} linked={linked} />}
               </div>
             </aside>
@@ -591,6 +618,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
               theme={theme}
               tool={tool}
               onTool={setTool}
+              pen={pen}
               selection={chosen}
               onSelect={setSelection}
               view={view}
@@ -621,7 +649,22 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                 onChart={() => addChart()}
                 onArt={() => setPanel({ kind: "art" })}
                 onTemplate={useTemplate}
+                leagues={leagues}
               />
+            )}
+
+            {(tool === "draw" || tool === "erase") && !busy && (
+              <div className={cn("pointer-events-none absolute inset-x-2 z-20 flex justify-center", mobile || size.w > 760 ? "top-2.5" : "top-13")}>
+                <PenBar
+                  pen={pen}
+                  erasing={tool === "erase"}
+                  onPen={(p) => {
+                    setPen(p);
+                    setTool("draw");
+                  }}
+                  onErase={() => setTool(tool === "erase" ? "draw" : "erase")}
+                />
+              </div>
             )}
 
             {items.length > 0 && !busy && !editing && tool === "select" && (
@@ -629,12 +672,14 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                 <SelectionBar
                   key={chosen.join()}
                   items={items}
+                  look={board.look}
                   onPatch={patch}
                   onItems={transform}
                   onDuplicate={duplicate}
                   onDelete={remove}
                   onGroup={group}
                   onUngroup={ungroup}
+                  onFrame={frameUp}
                   onArrange={(d) => doArrange(d, new Set(withGroups(board.items, chosen)))}
                   onOpen={open}
                   onOutline={outlineGroup ? () => openOutline(outlineGroup) : undefined}
@@ -652,7 +697,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                   ) : (
                     <Pop up label="Forma (F)" icon={<ShapeGlyph kind={tool.startsWith("shape:") ? (tool.slice(6) as (typeof SHAPES)[number]["id"]) : "card"} />}>
                       {(close) => (
-                        <div className="grid grid-cols-4 gap-1">
+                        <div className="grid max-h-[min(24rem,60vh)] grid-cols-4 gap-1 overflow-auto">
                           {SHAPES.map((s) => (
                             <button key={s.id} type="button" onClick={() => (setTool(`shape:${s.id}`), close())} className={cn("flex w-19 flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] leading-tight focus-visible:outline-2 focus-visible:outline-primary", tool === `shape:${s.id}` ? "bg-primary/10 text-primary" : "hover:bg-base-content/[0.06]")}>
                               <ShapeGlyph kind={s.id} />
@@ -665,11 +710,11 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                   )}
                   <IconButton size="md" variant="ghost" label="Seta (S)" icon={<MoveUpRight />} active={tool === "line"} onClick={() => setTool("line")} />
                   <IconButton size="md" variant="ghost" label="Texto (T)" icon={<Type />} active={tool === "text"} onClick={() => setTool("text")} />
-                  <IconButton size="md" variant="ghost" label="Caneta (P)" icon={<PenLine />} active={tool === "draw"} onClick={() => setTool("draw")} />
+                  <IconButton size="md" variant="ghost" label="Desenhar (P)" icon={<PenLine />} active={tool === "draw" || tool === "erase"} onClick={() => setTool("draw")} />
                   <BarDivider />
                   <DockButton label="Escrever" hint="E" icon={<TextCursorInput />} active={panel?.kind === "outline"} onClick={() => (panel?.kind === "outline" ? setPanel(null) : openOutline())} />
                   <DockButton label="Gráfico" hint="G" icon={<BarChart3 />} active={false} onClick={() => addChart()} />
-                  <DockButton label="Desenhos" hint="I" icon={<Shapes />} active={panel?.kind === "art"} onClick={() => setPanel(panel?.kind === "art" ? null : { kind: "art" })} />
+                  <DockButton label="Adesivos" hint="I" icon={<Sticker />} active={panel?.kind === "art"} onClick={() => setPanel(panel?.kind === "art" ? null : { kind: "art" })} />
                   <DockButton label="Engrena" hint="trazer tarefas, testes e páginas" icon={<Plug />} active={panel?.kind === "engrena"} onClick={() => setPanel(panel?.kind === "engrena" ? null : { kind: "engrena" })} />
                 </div>
               </div>
@@ -688,6 +733,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                 size="xs"
                 label="Traço do quadro"
                 options={[
+                  { value: "stage", label: "Palco", title: "O traço do RoboStage: contorno firme e sombra dura" },
                   { value: "clean", label: "Limpo", title: "Traço limpo" },
                   { value: "hand", label: "À mão", title: "Traço à mão" },
                 ]}
@@ -798,7 +844,7 @@ function SaveMark({ state, onRetry }: { state: SaveState; onRetry: () => void })
 }
 
 /** Folha em branco: quatro jeitos de começar, e nada além disso. */
-function Start({ onWrite, onChart, onArt, onTemplate }: { onWrite: () => void; onChart: () => void; onArt: () => void; onTemplate: (id: string) => void }) {
+function Start({ onWrite, onChart, onArt, onTemplate, leagues }: { leagues: LeagueKey[]; onWrite: () => void; onChart: () => void; onArt: () => void; onTemplate: (id: string) => void }) {
   const [more, setMore] = useState(false);
   const start = (label: string, hint: string, icon: React.ReactNode, onClick: () => void) => (
     <button type="button" onClick={onClick} className="flex items-center gap-3 rounded-lg p-2.5 text-left hover:bg-base-content/[0.05] focus-visible:outline-2 focus-visible:outline-primary">
@@ -818,14 +864,14 @@ function Start({ onWrite, onChart, onArt, onTemplate }: { onWrite: () => void; o
               <h2 className="text-[15px] font-bold">Escolha um modelo</h2>
               <IconButton size="xs" variant="ghost" label="Voltar" icon={<X />} onClick={() => setMore(false)} />
             </div>
-            <TemplateGrid onPick={onTemplate} />
+            <TemplateGrid leagues={leagues} onPick={onTemplate} />
           </>
         ) : (
           <div className="grid gap-0.5">
             {start("Escrever", "Um passo por linha vira um fluxograma", <TextCursorInput />, onWrite)}
             {start("Gráfico", "Digite, cole ou traga do LabTest", <BarChart3 />, onChart)}
-            {start("Desenhos", "Robôs, sensores, equipe e missões", <Shapes />, onArt)}
-            {start("Modelos", "Causa e efeito, 5W2H, SWOT e outros", <PencilLine />, () => setMore(true))}
+            {start("Adesivos", "Da equipe, da competição e do dia a dia", <Sticker />, onArt)}
+            {start("Modelos", "Causa e efeito, escada, SWOT e outros", <PencilLine />, () => setMore(true))}
           </div>
         )}
       </div>

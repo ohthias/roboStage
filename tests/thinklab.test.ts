@@ -9,18 +9,20 @@ import { getEmbedThinkLab } from "@/features/stagebook/documents/actions/embeds"
 import { documentToHtml } from "@/features/stagebook/editor/export-document";
 import { createBoardFromTest, createPageWithBoard, createTaskFromBoard, getTestNumbers, listChartTests } from "@/features/thinklab/actions/integrations";
 import { createBoard, createThinkLab, duplicateThinkLab, getThinkLabById, saveThinkLab, updateThinkLabDetails } from "@/features/thinklab/actions/thinklab";
-import { ART } from "@/features/thinklab/lib/art";
+import { ART, pieceTones } from "@/features/thinklab/lib/art";
 import { boardText, cleanItem, previewBoard, readBoard } from "@/features/thinklab/lib/board";
 import { CHART_KINDS, EMPTY_CHART, parseNumber, parseTable, ticks } from "@/features/thinklab/lib/chart-core";
-import { cloneItems, finder, moveItems, nextItem, removeItems, snap } from "@/features/thinklab/lib/edit";
-import { lineGeometry, overlaps } from "@/features/thinklab/lib/geometry";
+import { cloneItems, distributeItems, finder, frameAround, matchSize, moveItems, nextItem, removeItems, scaleItems, snap } from "@/features/thinklab/lib/edit";
+import { boardBounds, hits, itemBounds, lineGeometry, overlaps } from "@/features/thinklab/lib/geometry";
+import { strokeItem, tidyStroke, type Pen } from "@/features/thinklab/lib/draw";
+import { leagueKeys } from "@/features/thinklab/lib/leagues";
 import { arrange } from "@/features/thinklab/lib/layout";
 import { OUTLINE_EXAMPLES, line, outlineItems, parseOutline, readFlow } from "@/features/thinklab/lib/outline";
 import { boardSvg } from "@/features/thinklab/lib/render";
-import { TEMPLATES } from "@/features/thinklab/lib/templates";
+import { TEMPLATES, templatesFor } from "@/features/thinklab/lib/templates";
 import { measure, wrapText } from "@/features/thinklab/lib/text";
 import { NAMED_TONES, PAPER, contrast, toneColors } from "@/features/thinklab/lib/tones";
-import type { Board, Item, LineItem, ShapeItem } from "@/features/thinklab/types";
+import type { Board, Item, LineItem, OutlineMode, ShapeItem } from "@/features/thinklab/types";
 import { call } from "./helpers/actions";
 import { actAs } from "./helpers/context";
 import { applySchema, createTeam, createUser } from "./helpers/db";
@@ -32,9 +34,9 @@ describe("quadro salvo", () => {
   it("todos os modelos sobrevivem à limpeza sem perder nada", () => {
     for (const t of TEMPLATES) {
       const items = t.build().items;
-      const read = readBoard(JSON.parse(JSON.stringify({ version: 2, look: "clean", items })));
+      const read = readBoard(JSON.parse(JSON.stringify({ version: 2, look: "stage", items })));
       expect(read.items, t.name).toHaveLength(items.length);
-      expect(boardSvg(read).svg, t.name).toBe(boardSvg({ look: "clean", items }).svg);
+      expect(boardSvg(read).svg, t.name).toBe(boardSvg({ look: "stage", items }).svg);
     }
   });
 
@@ -91,7 +93,7 @@ describe("quadro salvo", () => {
 });
 
 describe("desenho", () => {
-  it("toda peça e todo gráfico desenham sem NaN, nos dois temas e nos dois traços", () => {
+  it("toda peça e todo gráfico desenham sem NaN, nos dois temas e nos três traços", () => {
     const items: Item[] = [
       ...ART.map((a, i): Item => ({ id: a.id, type: "art", art: a.id, x: i * 100, y: 0, w: 90, h: 90, tone: "red", tone2: "#123456" })),
       ...CHART_KINDS.flatMap((k, i): Item[] => [
@@ -100,7 +102,7 @@ describe("desenho", () => {
         { id: `n${k.id}`, type: "chart", x: i * 500, y: 900, w: 480, h: 300, chart: { kind: k.id, title: "x", labels: ["a", "b", "c"], series: [{ name: "s", values: [-5, null, 3] }] } },
       ]),
     ];
-    for (const theme of ["light", "dark"] as const) for (const look of ["clean", "hand"] as const) expect(boardSvg({ look, items }, { theme }).svg).not.toMatch(/NaN|Infinity|undefined/);
+    for (const theme of ["light", "dark"] as const) for (const look of ["stage", "clean", "hand"] as const) for (const cut of [undefined, true]) expect(boardSvg({ look, items: items.map((i) => (i.type === "art" ? { ...i, cut } : i)) }, { theme }).svg).not.toMatch(/NaN|Infinity|undefined/);
   });
 
   it("texto das cores tem contraste de leitura nos dois temas", () => {
@@ -138,7 +140,7 @@ describe("escrever vira diagrama", () => {
 
   it("nada fica em cima de nada, mesmo com atalhos longos e voltas", () => {
     const text = `Início\nA?\n  sim: B\n    C\n    D?\n      sim: E\n      não: F\n  não: -> G\nH\nG\nI?\n  não: -> B\n  talvez: J\n  sim: K\nFim`;
-    for (const mode of ["flow", "map", "timeline"] as const) {
+    for (const mode of ["flow", "map", "timeline", "tree", "cycle", "stairs", "fish"] as const) {
       const items = outlineItems(text, mode).filter((i) => i.type !== "line");
       for (const [i, a] of items.entries()) for (const b of items.slice(i + 1)) expect(overlaps(a, b), `${mode}: ${JSON.stringify([a, b])}`).toBe(false);
     }
@@ -160,7 +162,93 @@ describe("escrever vira diagrama", () => {
   });
 
   it("aguenta texto estranho", () => {
-    for (const t of ["", "   ", "?", "-> A", "a\n        b\n   c\n d", "A\n-> A", ":\n::", "sim: x"]) for (const m of ["flow", "map", "timeline"] as const) expect(() => outlineItems(t, m)).not.toThrow();
+    for (const t of ["", "   ", "?", "-> A", "a\n        b\n   c\n d", "A\n-> A", ":\n::", "sim: x"]) for (const m of Object.keys(OUTLINE_EXAMPLES) as OutlineMode[]) expect(() => outlineItems(t, m)).not.toThrow();
+  });
+});
+
+describe("competições do perfil", () => {
+  const of = (...names: string[]) => leagueKeys(names.map((name) => ({ code: "", name })));
+
+  it("cada liga abre a coleção dela; OBR sem modalidade abre as duas", () => {
+    expect(of("FIRST LEGO League Challenge")).toEqual(["fll"]);
+    expect(of("FIRST Tech Challenge", "FIRST Robotics Competition", "World Robot Olympiad")).toEqual(["ftc", "frc", "wro"]);
+    expect(of("OBR Prática Resgate")).toEqual(["obr-resgate"]);
+    expect(of("OBR Robótica Artística")).toEqual(["obr-artistica"]);
+    expect(of("Olimpíada Brasileira de Robótica").sort()).toEqual(["obr-artistica", "obr-resgate"]);
+    expect(leagueKeys([{ code: "WRO", name: "x" }, { code: "FRC", name: "y" }, { code: "XYZ", name: "Copa da escola" }])).toEqual(["wro", "frc"]);
+  });
+
+  it("toda liga tem adesivos e um modelo, e quem não tem liga não vê modelo de liga", () => {
+    for (const k of ["fll", "obr-resgate", "obr-artistica", "ftc", "wro", "frc"] as const) {
+      expect(ART.filter((a) => a.pack === k).length, k).toBeGreaterThanOrEqual(8);
+      expect(templatesFor([k]).filter((t) => t.pack).map((t) => t.pack), k).toEqual([k]);
+    }
+    expect(templatesFor([]).some((t) => t.pack)).toBe(false);
+    expect(new Set(ART.map((a) => a.id)).size).toBe(ART.length);
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
+  });
+
+  it("adesivo guarda borda, inclinação e cores; forma não inclina", () => {
+    const piece = ART.find((a) => a.id === "st-bit")!;
+    const raw = { id: "a", type: "art", art: piece.id, x: 0, y: 0, w: 50, h: 50, ...pieceTones(piece), cut: true, rot: 375 };
+    expect(cleanItem(raw)).toMatchObject({ cut: true, rot: 15, tone: "gray" });
+    expect(cleanItem({ ...box("s", 0, 0), rot: 30 })).not.toHaveProperty("rot");
+  });
+});
+
+describe("desenhar, escalar e agrupar", () => {
+  const pen: Pen = { kind: "pen", tone: "red", weight: 2.5, tidy: true };
+  const ring = (n: number, f: (a: number) => [number, number]) => Array.from({ length: n + 1 }, (_, i) => f((i / n) * Math.PI * 2)).map(([x, y]) => ({ x, y }));
+
+  it("endireita o que parece forma e deixa rabisco em paz", () => {
+    expect(tidyStroke(ring(40, (a) => [100 + 60 * Math.cos(a) + Math.sin(a * 9) * 2, 100 + 57 * Math.sin(a)]), pen)).toMatchObject({ type: "shape", shape: "ellipse", w: 118 });
+    const square = [[0, 0], [50, 2], [100, 0], [102, 40], [99, 80], [50, 82], [1, 79], [2, 40], [1, 2]].map(([x, y]) => ({ x, y }));
+    expect(tidyStroke(square, pen)).toMatchObject({ type: "shape", shape: "card" });
+    expect(tidyStroke([0, 40, 80, 120, 160].map((x, i) => ({ x, y: 50 + (i % 2) * 3 })), pen)).toMatchObject({ type: "draw", h: 0, points: [[0, 0], [1, 0]] });
+    expect(tidyStroke(Array.from({ length: 60 }, (_, i) => ({ x: i * 4, y: 60 * Math.sin(i / 3) })), pen)).toBeNull();
+  });
+
+  it("marca-texto e pincel passam pela limpeza e desenham", () => {
+    for (const kind of ["marker", "brush"] as const) {
+      const item = cleanItem(strokeItem([{ x: 0, y: 0 }, { x: 40, y: 10 }, { x: 80, y: 0 }], { ...pen, kind }));
+      expect(item).toMatchObject({ pen: kind });
+      expect(boardSvg({ look: "stage", items: [item!] }).svg).not.toMatch(/NaN|undefined/);
+    }
+  });
+
+  it("escala lugar, letra e espessura juntos, e a volta desfaz", () => {
+    const items: Item[] = [box("a", 0, 0, { size: 16 }), box("b", 200, 100, { size: 16 }), line("a", "b", { weight: 2 }), box("fora", 900, 0)];
+    const ids = new Set(["a", "b"]);
+    const big = scaleItems(items, ids, { x: 0, y: 0 }, 2, "stage");
+    expect(big[1]).toMatchObject({ x: 400, y: 200, w: 200, h: 100, size: 32 });
+    expect(big[2]).toMatchObject({ weight: 4 });
+    expect(big[3]).toEqual(items[3]);
+    expect(scaleItems(big, ids, { x: 0, y: 0 }, 0.5, "stage")).toEqual(items);
+  });
+
+  it("distribui com o mesmo espaço e iguala ao maior", () => {
+    const items = [box("a", 0, 0), box("b", 110, 0), box("c", 400, 0, { w: 160, h: 90 })];
+    const ids = new Set(["a", "b", "c"]);
+    expect(distributeItems(items, ids, "x").map((i) => i.x)).toEqual([0, 200, 400]);
+    expect(matchSize(items, ids, "stage").map((i) => [i.w, i.h])).toEqual([[160, 90], [160, 90], [160, 90]]);
+  });
+
+  it("moldura fica atrás, agrupa e só se pega pelo nome ou pela borda", () => {
+    const made = frameAround([box("fora", 900, 0), box("a", 0, 0), box("b", 200, 100)], new Set(["a", "b"]), "Base")!;
+    const frame = made.items.find((i) => i.id === made.id)!;
+    expect(made.items.map((i) => i.id)).toEqual(["fora", made.id, "a", "b"]);
+    expect(made.items.filter((i) => i.group === made.group)).toHaveLength(3);
+    const at = (x: number, y: number) => hits(frame, { x: frame.x + x, y: frame.y + y }, 4, () => undefined);
+    expect([at(20, 10), at(1, 90), at(frame.w / 2, frame.h / 2)]).toEqual([true, true, false]);
+  });
+
+  it("item inclinado ocupa a caixa que se vê", () => {
+    const item = { ...cleanItem({ id: "t", type: "text", x: 0, y: 0, w: 100, h: 20, text: "oi", size: 14 })!, rot: 90 };
+    const b = itemBounds(item, () => undefined);
+    expect([b.x, b.y, b.w, b.h].map(Math.round)).toEqual([40, -40, 20, 100]);
+    expect(hits(item, { x: 50, y: 55 }, 2, () => undefined)).toBe(true);
+    expect(hits(item, { x: 5, y: 10 }, 2, () => undefined)).toBe(false);
+    expect(boardBounds([item])).toEqual(b);
   });
 });
 

@@ -318,9 +318,11 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 | `lib/render.ts` | o único desenhista: item → SVG em texto, sem navegador. Editor, miniaturas, páginas do Engrena e arquivos exportados saem daqui |
 | `lib/board.ts` | porta de entrada: `readBoard` limpa o que vem do banco e do navegador e converte o formato antigo (`legacy.ts`) |
 | `lib/geometry.ts`, `layout.ts`, `edit.ts` | formas e caminho das setas; "arrumar" em camadas; operações do editor |
-| `lib/outline.ts` | texto → fluxo, mapa ou linha do tempo |
+| `lib/outline.ts` | texto → fluxo, mapa, linha do tempo, árvore, ciclo, colunas, escada ou causas. Modo novo: uma função em `BUILD`, um exemplo e um botão no `OutlinePanel` |
+| `lib/draw.ts`, `brush.ts` | caneta, marca-texto, pincel e "endireitar" (traço torto → forma) |
 | `lib/chart-core.ts`, `chart-svg.ts`, `test-numbers.ts`, `test-chart.ts` | gráficos e a ponte com o LabTest (o placar vem de `scoreEntries`) |
-| `lib/art.ts`, `icons.ts`, `templates.ts` | peças, ícones e modelos |
+| `lib/art.ts`, `stickers.ts`, `art-kit.ts`, `icons.ts`, `templates.ts` | peças, adesivos (gerais e por competição), os traços que eles usam, ícones e modelos |
+| `lib/leagues.ts`, `my-leagues.ts` | ligas do perfil → coleções. Não usa `resolveProfileKey`, que não conhece WRO nem FRC |
 | `hooks/useBoard.ts` | histórico e salvamento automático, com aviso quando outra pessoa salvou antes |
 | `components/Stage.tsx`, `Editor.tsx` | a folha (mouse, dedo, caneta) e a moldura |
 | `actions/integrations.ts` | LabTest → quadro; quadro → página, tarefa e Trama |
@@ -329,6 +331,9 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - Todo texto passa por `esc` e todo item por `cleanItem`. Tipo de item novo precisa dos dois e de um `case` em `render.ts`.
 - Ids de peça, ícone e modelo, e os nomes dos campos, vão nos quadros salvos: não renomear.
 - Peça nova: um item em `ART`, com contorno de 2,5 (`stroke-width="2.5"`), porque é dele que sai a borda de adesivo do tema escuro.
+- Adesivo de competição novo: uma linha na lista da liga em `stickers.ts`. Só desenho próprio: nada de logo, mascote ou peça oficial.
+- Três traços (`Look`): `stage` (o padrão dos quadros novos, na linguagem da Stage UI), `clean` e `hand`. Só o desenho muda; tamanho e lugar são os mesmos.
+- Só `TURNS` (texto, peça, ícone, emoji e imagem) inclina: as setas dependem dos lados retos das formas.
 - `updatedAt` é a versão do desenho. Mudar nome, tags ou meta não pode mexer nele.
 
 ## Ensino

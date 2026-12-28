@@ -33,13 +33,16 @@ export function EngrenaPanel({ boardId, onInsert, linked }: { boardId: string; o
       <div className="p-3 pb-2">
         <ToolInput icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tarefa, teste, meta, página" aria-label="Buscar no Engrena" autoFocus />
       </div>
+      <p role="status" className="sr-only">
+        {items ? (error ?? (items.length === 1 ? "1 resultado" : `${items.length} resultados`)) : ""}
+      </p>
       <ul className="min-h-24 flex-1 overflow-auto px-2">
         {!items && (
           <li className="flex justify-center py-6">
             <ToolSpinner size="sm" aria-label="Buscando" />
           </li>
         )}
-        {items?.length === 0 && <li className="px-2 py-6 text-center text-[13px] text-base-content/70">{error ?? (q ? "Nada com esse nome neste espaço." : "Este espaço ainda não tem nada para trazer.")}</li>}
+        {items?.length === 0 && <li role="none" className="px-2 py-6 text-center text-[13px] text-base-content/70">{error ?? (q ? "Nada com esse nome neste espaço." : "Este espaço ainda não tem nada para trazer.")}</li>}
         {items?.map((i) => {
           const key = `${i.kind}:${i.id}`;
           return (

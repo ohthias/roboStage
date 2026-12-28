@@ -222,9 +222,13 @@ function fit(box: Box, w: number, h: number, flip?: boolean) {
   return `translate(${n(flip ? x + w * s : x)} ${n(y)}) scale(${(flip ? -s : s).toFixed(4)} ${s.toFixed(4)})`;
 }
 
-/** Endereços que um quadro pode mostrar: arquivo do site ou imagem embutida. */
+/**
+ * Endereços que um quadro pode mostrar: imagem do próprio site (`/images/`) ou
+ * embutida. Outro caminho do site não serve: `/api/...` seria chamado com a
+ * sessão de quem abre, e a resposta iria dentro do arquivo exportado.
+ */
 export const isSafeImage = (src: unknown): src is string =>
-  typeof src === "string" && (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || /^\/(?!\/)[\w\-./%() ]+$/.test(src));
+  typeof src === "string" && (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || (/^\/images\/[\w\-./() ]+$/.test(src) && !src.includes("..")));
 
 const EDGE = "#fffdf8";
 const flat = <T extends object>(colors: T, one: string) => Object.fromEntries(Object.keys(colors).map((k) => [k, one])) as T;
@@ -302,7 +306,8 @@ function body(item: Item, ctx: RenderContext): string {
     }
     case "image": {
       if (!isSafeImage(item.src)) return `<path d="${shapePath("card", item)}" fill="${p.rule}"/>`;
-      const id = `tl-${esc(item.id)}`;
+      // O tamanho entra no id: dois quadros copiados têm itens com o mesmo id na mesma página.
+      const id = `tl-${esc(item.id)}-${[item.x, item.y, item.w, item.h].map((v) => Math.round(v)).join("_")}`;
       const clip = item.round ? `<clipPath id="${id}"><path d="${shapePath("card", item)}"/></clipPath>` : "";
       return `${clip}<image href="${esc(item.src)}" x="${n(item.x)}" y="${n(item.y)}" width="${n(item.w)}" height="${n(item.h)}" preserveAspectRatio="xMidYMid ${item.round ? "slice" : "meet"}"${item.round ? ` clip-path="url(#${id})"` : ""}/>`;
     }
@@ -342,6 +347,8 @@ export type SvgOptions = {
   /** Conteúdo de `<style>` (fontes embutidas na exportação). */
   css?: string;
   title?: string;
+  /** O que está escrito no desenho, para leitor de tela. */
+  desc?: string;
   /** Menor área desenhada: um item sozinho não vira um gigante na miniatura. */
   minWidth?: number;
 };
@@ -351,7 +358,7 @@ export const portable = (svg: string) => svg.replaceAll("var(--font-roboto), Rob
 
 /** Quadro (ou parte dele) → arquivo SVG. */
 export function boardSvg(board: { look: Look; items: Item[] }, options: SvgOptions = {}): { svg: string; width: number; height: number } {
-  const { theme = "light", background = "paper", padding = 32, css, title, minWidth = 0 } = options;
+  const { theme = "light", background = "paper", padding = 32, css, title, desc, minWidth = 0 } = options;
   const map = new Map(board.items.map((i) => [i.id, i]));
   const ctx: RenderContext = { theme, look: board.look, find: (id) => map.get(id) };
   const b = boardBounds(board.items) ?? { x: 0, y: 0, w: 320, h: 180 };
@@ -363,8 +370,8 @@ export function boardSvg(board: { look: Look; items: Item[] }, options: SvgOptio
   const width = Math.ceil(box.w);
   const height = Math.ceil(box.h);
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(box.x)} ${n(box.y)} ${width} ${height}" width="${width}" height="${height}">` +
-    (title ? `<title>${esc(title)}</title>` : "") +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(box.x)} ${n(box.y)} ${width} ${height}" width="${width}" height="${height}"${title ? ' role="img"' : ""}>` +
+    (title ? `<title>${esc(title)}</title>${desc ? `<desc>${esc(desc)}</desc>` : ""}` : "") +
     (css ? `<style>${css}</style>` : "") +
     (background === "paper" ? `<rect x="${n(box.x)}" y="${n(box.y)}" width="${width}" height="${height}" fill="${PAPER[theme].paper}"/>` : "") +
     board.items.map((i) => itemSvg(i, ctx)).join("") +

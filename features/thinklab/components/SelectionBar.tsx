@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, ArrowLeft, ArrowRight, Bold, BringToFront, Equal, Frame, Highlighter, CopyPlus, ExternalLink, FlipHorizontal2, Group, MoreHorizontal, Scaling, SendToBack, SlidersHorizontal, SquareDashed, Stamp, Sticker, Table2, TextCursorInput, Trash2, Type, Ungroup, Waypoints } from "lucide-react";
+import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, ArrowLeft, ArrowRight, Bold, BringToFront, Equal, Frame, Highlighter, CopyPlus, ExternalLink, FlipHorizontal2, Group, MoreHorizontal, MoveUpRight, Scaling, SendToBack, SlidersHorizontal, SquareDashed, Stamp, Sticker, Table2, TextCursorInput, Trash2, Type, Ungroup, Waypoints } from "lucide-react";
 import { IconButton, Segmented, ToolButton, ToolMenu, type ToolMenuItem } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 import { ToolRange } from "@/components/kit";
@@ -10,7 +10,7 @@ import { artPiece, artValues } from "../lib/art";
 import { TURNS } from "../lib/board";
 import { alignItems, distributeItems, finder, matchSize, reorder, scaleItems, type AlignTo } from "../lib/edit";
 import { itemBounds, unionBox } from "../lib/geometry";
-import { BarDivider, ICON_MENU, Pop, Swatch, TonePicker, WIDE } from "./bits";
+import { BarDivider, ICON_MENU, Pop, Swatch, TonePicker, WIDE, toolbarKeys } from "./bits";
 import { SHAPES, ShapeGlyph } from "./shapes";
 
 type Props = {
@@ -24,6 +24,8 @@ type Props = {
   onGroup: () => void;
   onUngroup: () => void;
   onFrame: () => void;
+  /** Só com dois itens escolhidos: seta de um para o outro. */
+  onLink?: () => void;
   onArrange: (d: "down" | "right") => void;
   onOpen: (i: Item) => void;
   /** Diagrama que veio de um texto: reabre o texto. */
@@ -51,7 +53,7 @@ const common = <T,>(items: Item[], read: (i: Item) => T | undefined): T | null =
 };
 
 /** Só o que serve para o que está selecionado. Nada disso fica na tela sem seleção. */
-export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDelete, onGroup, onUngroup, onFrame, onArrange, onOpen, onOutline }: Props) {
+export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDelete, onGroup, onUngroup, onFrame, onLink, onArrange, onOpen, onOutline }: Props) {
   const one = items.length === 1 ? items[0] : null;
   const toned = items.filter((i): i is Extract<Item, { tone: Tone }> => "tone" in i);
   const written = items.filter((i) => i.type === "shape" || i.type === "text");
@@ -70,7 +72,7 @@ export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDel
   ];
 
   return (
-    <div role="toolbar" aria-label="Seleção" className="pointer-events-auto flex max-w-full items-center max-sm:flex-wrap max-sm:justify-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg">
+    <div role="toolbar" aria-label="Seleção" onKeyDown={toolbarKeys} className="pointer-events-auto flex max-w-full items-center max-sm:flex-wrap max-sm:justify-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg">
       {onOutline && (
         <ToolButton variant="ghost" icon={<TextCursorInput />} onClick={onOutline}>
           <span className="max-sm:sr-only">Editar texto</span>
@@ -200,6 +202,7 @@ export function SelectionBar({ items, look, onPatch, onItems, onDuplicate, onDel
           ]}
         />
       )}
+      {onLink && <IconButton label="Ligar com uma seta (L)" icon={<MoveUpRight />} onClick={onLink} />}
       {boxes.length > 1 && (
         <Pop label="Alinhar" icon={<AlignStartVertical />}>
           <div className="flex gap-1">
@@ -288,7 +291,7 @@ function SizeControls({ items, look, onItems, onPatch }: Pick<Props, "items" | "
           </p>
           <div role="group" aria-label="Inclinação" className="flex gap-1">
             {[-90, -15, -5, 0, 5, 15, 90].map((d) => (
-              <ToolButton key={d} size="xs" variant="ghost" className="tabular-nums" aria-pressed={angle === d} onClick={() => onPatch((i) => ({ ...i, rot: d || undefined }))}>
+              <ToolButton key={d} size="xs" variant="ghost" className="tabular-nums" active={angle === d} onClick={() => onPatch((i) => ({ ...i, rot: d || undefined }))}>
                 {d}°
               </ToolButton>
             ))}

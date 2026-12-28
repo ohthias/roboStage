@@ -92,6 +92,43 @@ describe("quadro salvo", () => {
   });
 });
 
+describe("segurança do quadro", () => {
+  it("imagem só vem de /images/ ou embutida: endereço interno seria chamado com a sessão de quem abre", () => {
+    const src = (v: string) => cleanItem({ id: "a", type: "image", src: v });
+    for (const bad of ["/api/arquivos/segredo", "/dashboard/settings", "/images/../api/usage", "/images/%2e%2e/api/x", "//espiao.example/x.png", "/images/a.png?x=1", "blob:x"]) expect(src(bad), bad).toBeNull();
+    expect(src("/images/missions/bioglow/M01.webp")).not.toBeNull();
+  });
+
+  it("id com nome de propriedade de objeto não entra", () => {
+    for (const id of ["constructor", "__proto__", "toString"]) {
+      expect(cleanItem({ ...box("a", 0, 0), id })).toBeNull();
+      expect(cleanItem({ ...box("a", 0, 0), group: id })).not.toHaveProperty("group");
+    }
+  });
+
+  it("todo texto sai escapado, com título e descrição no arquivo", () => {
+    const evil = `</text><script>alert(1)</script>"'`;
+    const items: Item[] = [box("a", 0, 0, { text: evil }), box("m", 0, 0, { shape: "frame", text: evil }), { ...line("a", "m"), label: evil }, { id: "t", type: "text", x: 0, y: 0, w: 9, h: 9, text: evil, tone: "ink", size: 14, align: "left", mark: true }, { id: "e", type: "emoji", x: 0, y: 0, w: 9, h: 9, emoji: "<b>" }, ...["st-carimbo", "frc-robo"].map((art): Item => ({ id: art, type: "art", art, x: 0, y: 0, w: 90, h: 90, tone: "red", tone2: "blue", cut: true, options: { texto: "<i>", numero: "<i>" } }))];
+    for (const look of ["stage", "clean", "hand"] as const) {
+      const { svg } = boardSvg({ look, items }, { title: evil, desc: evil });
+      expect(svg).not.toMatch(/<script|<i>|<b>/);
+      expect(svg).toContain('role="img"');
+    }
+  });
+
+  it("cópias do mesmo quadro na página não dividem o recorte da imagem", () => {
+    const clip = (x: number) => /clipPath id="([^"]+)"/.exec(boardSvg(boardOf({ id: "i", type: "image", x, y: 0, w: 9, h: 9, src: "/images/a.png", alt: "", round: true })).svg)![1];
+    expect(clip(0)).not.toBe(clip(50));
+  });
+
+  it("traço enorme é simplificado, e o fim dele não some", () => {
+    const pts = Array.from({ length: 9000 }, (_, i) => ({ x: i, y: Math.sin(i / 40) * 50 }));
+    const item = cleanItem(strokeItem(pts, { kind: "pen", tone: "ink", weight: 2, tidy: false })) as Extract<Item, { type: "draw" }>;
+    expect(item.points.length).toBeLessThan(1600);
+    expect(item.points.at(-1)![0]).toBe(1);
+  });
+});
+
 describe("desenho", () => {
   it("toda peça e todo gráfico desenham sem NaN, nos dois temas e nos três traços", () => {
     const items: Item[] = [
@@ -356,14 +393,28 @@ describe("salvar e ligar ao Engrena", () => {
     const { id } = await call(createBoard({ template: "swot" }));
     actAs(FORA);
     expect(await getThinkLabById(id)).toBeUndefined();
-    for (const r of [await saveThinkLab(id, boardOf()), await duplicateThinkLab(id), await createPageWithBoard(id), await updateThinkLabDetails(id, { name: "x" })]) expect(r.ok).toBe(false);
+    for (const r of [await saveThinkLab(id, boardOf(), new Date().toISOString()), await duplicateThinkLab(id), await createPageWithBoard(id), await updateThinkLabDetails(id, { name: "x" })]) expect(r.ok).toBe(false);
+  });
+
+  it("não grava sem saber qual versão a pessoa abriu, nem corta itens calado", async () => {
+    const { id } = await call(createBoard({ template: "fluxo" }));
+    const before = (await getThinkLabById(id))!;
+    for (const base of [undefined, null, "", "ontem"]) expect(await saveThinkLab(id, boardOf(), base as unknown as string)).toMatchObject({ ok: false });
+    const many = boardOf(...Array.from({ length: 2001 }, (_, i) => box(`b${i}`, i, 0)));
+    expect(await saveThinkLab(id, many, before.updatedAt.toISOString())).toEqual({ ok: false, error: expect.stringContaining("2000 itens") });
+    expect((await getThinkLabById(id))!.config).toEqual(before.config);
+  });
+
+  it("descrição vinda do navegador tem limite e tipo", async () => {
+    expect((await createThinkLab("x", "a".repeat(5000))).description).toHaveLength(1000);
+    expect((await createThinkLab("x", { a: 1 } as unknown as string)).description).toBeNull();
   });
 
   it("recusa quadro grande demais com uma frase que ajuda", async () => {
     actAs(ANA, team);
     const { id } = await call(createBoard());
     const big = boardOf({ id: "i", type: "image", x: 0, y: 0, w: 9, h: 9, src: `data:image/png;base64,${"A".repeat(950_000)}`, alt: "" });
-    expect(await saveThinkLab(id, big)).toEqual({ ok: false, error: expect.stringContaining("tamanho máximo") });
+    expect(await saveThinkLab(id, big, new Date().toISOString())).toEqual({ ok: false, error: expect.stringContaining("tamanho máximo") });
   });
 
   it("vira página com o desenho dentro, e a página exportada leva o desenho", async () => {

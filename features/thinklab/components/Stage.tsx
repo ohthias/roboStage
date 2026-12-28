@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@robostage/stageui/lib";
-import type { Board, Box, Item, LineEnd, LineItem, Look, Point, ShapeKind, Side } from "../types";
+import type { Board, Box, Item, LineEnd, LineItem, Look, Point, ShapeItem, ShapeKind, Side } from "../types";
 import type { BoardApi } from "../hooks/useBoard";
 import { TURNS, growToText, newId, sizeText, turnTo } from "../lib/board";
 import { strokeItem, tidyStroke, type Pen } from "../lib/draw";
@@ -15,6 +15,10 @@ import { PAPER, toneColors, type Theme } from "../lib/tones";
 
 export type Tool = "select" | "hand" | "line" | "text" | "draw" | "erase" | `shape:${ShapeKind}`;
 export type View = { x: number; y: number; zoom: number };
+
+/** A folha, para devolver o foco quando o botão que o tinha some da tela. */
+export const SHEET_ID = "thinklab-folha";
+export const focusSheet = () => requestAnimationFrame(() => document.getElementById(SHEET_ID)?.focus({ preventScroll: true }));
 
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 4;
@@ -407,9 +411,9 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
         return;
       case "shape": {
         const b = boxOf(g.from, p);
-        const [w, h] = SIZE[g.shape] ?? [160, 56];
+        const [w, h] = shapeSize(g.shape);
         const box = b.w * view.zoom < 12 && b.h * view.zoom < 12 ? { x: Math.round(g.from.x - w / 2), y: Math.round(g.from.y - h / 2), w, h } : { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(Math.max(24, b.w)), h: Math.round(Math.max(24, b.h)) };
-        add({ id: newId(), type: "shape", shape: g.shape, ...box, text: "", ...(g.shape === "frame" ? { tone: "blue", fill: "soft" } : g.shape === "note" || g.shape === "diamond" || g.shape === "burst" ? { tone: "yellow", fill: "solid" } : { tone: "ink", fill: "paper" }), size: 15, align: "center" }, true);
+        add(newShape(g.shape, box), true);
         return;
       }
       case "draw": {
@@ -465,13 +469,16 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
     <div className="absolute inset-0 overflow-hidden" style={{ backgroundColor: paper.paper }}>
       <svg
         ref={svg}
+        id={SHEET_ID}
         tabIndex={0}
         role="application"
         aria-roledescription="folha de desenho"
-        aria-label={`Folha com ${board.items.length} ${board.items.length === 1 ? "item" : "itens"}. N passa pelos itens, Enter edita, setas movem.`}
+        aria-label={`Folha com ${board.items.length} ${board.items.length === 1 ? "item" : "itens"}. N passa pelos itens, Enter edita, setas movem, interrogação mostra os atalhos.`}
         className="absolute inset-0 size-full touch-none select-none outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         style={{ cursor }}
         onPointerDown={down}
+        // No toque, o clique simulado vem depois do pointerup e roubaria o foco do texto recém-aberto.
+        onMouseDown={(e) => e.preventDefault()}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={(e) => {
@@ -570,6 +577,20 @@ export function Stage({ api, theme, tool, onTool, pen, selection, onSelect, view
 
 /** Tamanho de quem só clicou, sem arrastar. */
 const SIZE: Partial<Record<ShapeKind, [number, number]>> = { burst: [140, 140], gear: [140, 140], octagon: [110, 110], bubble: [170, 90], folder: [160, 100], arrow: [170, 84], frame: [420, 280], brick: [160, 64], diamond: [160, 96], ellipse: [120, 120], note: [150, 130], cloud: [170, 110], triangle: [140, 120], data: [130, 90], doc: [140, 90], pill: [140, 46], hexagon: [160, 72] };
+
+export const shapeSize = (shape: ShapeKind): [number, number] => SIZE[shape] ?? [160, 56];
+
+/** Forma nova, com a cara que ela costuma ter. */
+export const newShape = (shape: ShapeKind, box: Box): ShapeItem => ({
+  id: newId(),
+  type: "shape",
+  shape,
+  ...box,
+  text: "",
+  ...(shape === "frame" ? { tone: "blue", fill: "soft" } : shape === "note" || shape === "diamond" || shape === "burst" ? { tone: "yellow", fill: "solid" } : { tone: "ink", fill: "paper" }),
+  size: 15,
+  align: "center",
+});
 
 export function zoomAt(v: View, at: Point, zoom: number): View {
   const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
@@ -786,6 +807,7 @@ function TextEditor({ item, board, view, theme, api, find, onDone }: { item: Ite
       aria-label={item.type === "line" ? "Texto da seta" : item.type === "shape" && item.shape === "frame" ? "Nome da moldura" : "Texto do item"}
       placeholder={item.type === "line" ? "sim, não, 3 s…" : "Escreva"}
       spellCheck={false}
+      maxLength={item.type === "line" ? 200 : item.type === "shape" ? 4000 : 8000}
       onChange={(e) => apply(e.target.value)}
       onBlur={onDone}
       onPointerDown={(e) => e.stopPropagation()}
@@ -794,9 +816,10 @@ function TextEditor({ item, board, view, theme, api, find, onDone }: { item: Ite
         if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey || (item.type === "line" && !e.shiftKey)))) {
           e.preventDefault();
           onDone();
+          focusSheet();
         }
       }}
-      className={cn("absolute resize-none overflow-hidden border-0 bg-transparent p-0 outline-none placeholder:text-current placeholder:opacity-40", item.type === "line" && "rounded-sm")}
+      className={cn("absolute resize-none overflow-hidden border-0 bg-transparent p-0 outline-none placeholder:text-current placeholder:opacity-70", item.type === "line" && "rounded-sm")}
       style={{
         left: view.x + box.x * z,
         top: view.y + box.y * z,

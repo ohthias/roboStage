@@ -151,7 +151,7 @@ function Icons({ q, tone, onInsert }: { q: string; tone: Tone; onInsert: (items:
   );
 }
 
-const Nothing = () => <p className="py-6 text-center text-[13px] text-base-content/70">Nada com esse nome.</p>;
+const Nothing = () => <p role="status" className="py-6 text-center text-[13px] text-base-content/70">Nada com esse nome.</p>;
 
 function Missions({ q, onInsert }: { q: string; onInsert: (items: Item[]) => void }) {
   const [packs, setPacks] = useState<MissionPack[] | null>(null);

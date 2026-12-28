@@ -17,17 +17,19 @@ import { duplicateThinkLab, updateThinkLabDetails } from "../actions/thinklab";
 import { useBoard, type SaveState } from "../hooks/useBoard";
 import { useDrawTheme } from "../hooks/useDrawTheme";
 import { cleanItem, growToText, newId, sizeText } from "../lib/board";
-import { EMPTY_CHART, parseTable } from "../lib/chart-core";
+import { artPiece } from "../lib/art";
+import { EMPTY_CHART, describeChart, parseTable } from "../lib/chart-core";
 import { withKind, type Pen } from "../lib/draw";
 import { cloneItems, finder, frameAround, moveItems, nextItem, pick, placeNew, removeItems, reorder, scaleItems, withGroups } from "../lib/edit";
 import { shrinkImage } from "../lib/export";
 import { boardBounds, itemBounds, unionBox } from "../lib/geometry";
+import { iconEntry } from "../lib/icons";
 import { arrange } from "../lib/layout";
-import { outlineItems } from "../lib/outline";
+import { line, outlineItems } from "../lib/outline";
 import { TEMPLATES } from "../lib/templates";
-import type { Board, Box, ChartItem, ChartSpec, Item, LeagueKey, OutlineMode, Point, Side } from "../types";
+import type { Board, Box, ChartItem, ChartSpec, Item, LeagueKey, OutlineMode, Point, ShapeKind, Side } from "../types";
 import { ExportDialog } from "./ExportDialog";
-import { BarDivider, ICON_MENU, Pop } from "./bits";
+import { BarDivider, ICON_MENU, Pop, toolbarKeys } from "./bits";
 import { ArtPanel, DRAG_ITEMS } from "./panels/ArtPanel";
 import { ChartPanel } from "./panels/ChartPanel";
 import { EngrenaPanel } from "./panels/EngrenaPanel";
@@ -37,7 +39,7 @@ import { SelectionBar } from "./SelectionBar";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { SHAPES, ShapeGlyph } from "./shapes";
 import { TemplateGrid } from "./TemplateGrid";
-import { Stage, fitView, zoomAt, type Tool, type View } from "./Stage";
+import { Stage, fitView, focusSheet, newShape, shapeSize, zoomAt, type Tool, type View } from "./Stage";
 import { UseMenu } from "./UseMenu";
 import "../thinklab.css";
 
@@ -77,13 +79,29 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
   const { addToast } = useToast();
   const { confirm, dialog: confirmDialog } = useToolConfirm();
 
-  const [tool, setTool] = useState<Tool>("select");
+  const [tool, setToolState] = useState<Tool>("select");
+  /** Aviso curto para leitor de tela: o que acabou de acontecer na folha. */
+  const [note, say] = useState("");
   const [pen, setPen] = useState<Pen>({ kind: "pen", tone: "ink", weight: 2.5, tidy: false });
   const [selection, setSelection] = useState<string[]>([]);
+  const setTool = useCallback((next: Tool) => {
+    setToolState(next);
+    // Com outra ferramenta na mão, a seleção só atrapalha a vista.
+    if (next !== "select" && next !== "hand") setSelection([]);
+    say(toolHint(next));
+  }, []);
+  /** Escolheu na barra: o foco vai para a folha, onde a ferramenta funciona. */
+  const pickTool = (next: Tool) => {
+    setTool(next);
+    focusSheet();
+  };
   const [editing, setEditingState] = useState<string | null>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [sheet, setSheet] = useState({ w: 0, h: 0 });
   const [panel, setPanelState] = useState<Panel | null>(null);
+  // No celular o painel cobre a parte de baixo da folha: o que aparece é só o que sobra em cima.
+  const covered = mobile && !!panel;
+  const size = useMemo(() => ({ w: sheet.w, h: covered ? Math.round(sheet.h * 0.42) : sheet.h }), [covered, sheet]);
   const [dialog, setDialog] = useState<"export" | "shortcuts" | null>(null);
   const [busy, setBusy] = useState(false);
   const [linked, setLinked] = useState(0);
@@ -122,7 +140,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
   const fitted = useRef(false);
   const shown = useRef<{ box: Box; at: number } | null>(null);
   const onSize = useCallback((s: { w: number; h: number }) => {
-    setSize(s);
+    setSheet(s);
     // Um painel abriu junto com o item novo: a folha ficou menor, confere de novo.
     const last = shown.current;
     if (last && Date.now() - last.at < 500 && s.w) setView((v) => bringIn(v, last.box, s));
@@ -156,7 +174,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
       setSelection(placed.map((i) => i.id));
       if (!at) reveal(placed);
     },
-    [center, commit, latest, reveal],
+    [center, commit, latest, reveal, setTool],
   );
 
   const writing = useRef(false);
@@ -166,6 +184,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
       if (writing.current) end();
       writing.current = false;
       setPanelState(next);
+      if (!next) focusSheet();
     },
     [end],
   );
@@ -174,6 +193,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
     (go: () => void) => {
       if (writing.current) setPanel(null);
       go();
+      say("Quadro atualizado");
     },
     [setPanel],
   );
@@ -326,6 +346,8 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
     if (!chosen.length) return;
     commit((b) => ({ ...b, items: removeItems(b.items, new Set(chosen)) }));
     setSelection([]);
+    say(chosen.length === 1 ? "Item excluído" : `${chosen.length} itens excluídos`);
+    focusSheet();
   }, [chosen, commit]);
 
   const duplicate = useCallback(() => {
@@ -337,12 +359,42 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
     const copies = cloneItems(pick(all, ids), 24, 24);
     commit((b) => ({ ...b, items: [...b.items, ...copies] }));
     setSelection(copies.map((i) => i.id));
+    say(copies.length === 1 ? "Item duplicado" : `${copies.length} itens duplicados`);
+    focusSheet();
   }, [chosen, commit, latest]);
+
+  /** Dois itens escolhidos, uma seta: o caminho de quem não arrasta. */
+  const pair = items.length === 2 && items.every((i) => i.type !== "line" && i.type !== "draw") ? chosen : null;
+  const linkPair = () => {
+    if (!pair) return;
+    const l = line(pair[0], pair[1], { headB: true });
+    commit((b) => ({ ...b, items: [...b.items, l] }));
+    setSelection([l.id]);
+    say("Itens ligados");
+    focusSheet();
+  };
+
+  /** Enter com uma forma ou texto na mão: entra no centro da tela, já para escrever. */
+  const placeTool = () => {
+    if (tool !== "text" && !tool.startsWith("shape:")) return;
+    const shape = tool.slice(6) as ShapeKind;
+    const [w, h] = tool === "text" ? [160, 26] : shapeSize(shape);
+    const fresh: Item = tool === "text" ? sizeText({ id: newId(), type: "text", x: 0, y: 0, w: 0, h: 0, text: "", tone: "ink", size: 20, align: "left" }, latest().look) : newShape(shape, { x: 0, y: 0, w, h });
+    const [item] = placeNew(latest().items, [fresh], center());
+    setTool("select");
+    begin();
+    live((b) => ({ ...b, items: shape === "frame" ? [item, ...b.items] : [...b.items, item] }));
+    setSelection([item.id]);
+    editingRef.current = item.id;
+    setEditingState(item.id);
+    reveal([item]);
+  };
 
   const group = useCallback(() => {
     if (chosen.length < 2) return;
     const g = newId();
     commit((b) => ({ ...b, items: b.items.map((i) => (chosen.includes(i.id) ? { ...i, group: g } : i)) }));
+    say(`${chosen.length} itens agrupados`);
   }, [chosen, commit]);
 
   const ungroup = useCallback(() => {
@@ -350,6 +402,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
       const groups = new Set(b.items.filter((i) => chosen.includes(i.id)).map((i) => i.group));
       return { ...b, items: b.items.map((i) => (i.group && groups.has(i.group) ? { ...i, group: undefined } : i)) };
     });
+    say("Grupo desfeito");
   }, [chosen, commit]);
 
   const frameUp = useCallback(() => {
@@ -466,11 +519,27 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         const [dx, dy] = { top: [0, -step], right: [step, 0], bottom: [0, step], left: [-step, 0] }[arrow];
         return run(() => commit((b) => ({ ...b, items: moveItems(b.items, new Set(chosen), dx, dy) })));
       }
+      if (k === "enter" && tool !== "select") return run(placeTool);
+      if (arrow && !e.altKey) {
+        // Nada escolhido: as setas andam pela folha.
+        const [dx, dy] = { top: [0, 60], right: [-60, 0], bottom: [0, -60], left: [60, 0] }[arrow];
+        return run(() => setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy })));
+      }
       if (k === "enter" && items.length === 1) {
         const [item] = items;
         return run(() => (item.type === "shape" || item.type === "text" || item.type === "line" ? setEditing(item.id) : open(item)));
       }
-      if (e.altKey || !areShortcutsEnabled()) return;
+      if (!areShortcutsEnabled()) return;
+      if (e.altKey && e.code === "KeyN" && chosen.length) {
+        return run(() => {
+          const from = board.items.findIndex((x) => x.id === chosen[chosen.length - 1]);
+          const to = [...board.items.slice(from + 1), ...board.items.slice(0, from)].find((x) => !chosen.includes(x.id));
+          if (!to) return;
+          setSelection([...chosen, to.id]);
+          reveal([to]);
+        });
+      }
+      if (e.altKey) return;
       if (k === "n" && board.items.length) {
         return run(() => {
           const i = board.items.findIndex((x) => x.id === chosen[0]);
@@ -493,6 +562,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         m: () => (setPen((v) => withKind(v, "marker")), setTool("draw")),
         b: () => (setPen((v) => withKind(v, "brush")), setTool("draw")),
         x: () => setTool("erase"),
+        l: linkPair,
         e: () => openOutline(),
         g: () => addChart(),
         i: () => setPanel({ kind: "art" }),
@@ -545,7 +615,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
   const empty = !board.items.length && !editing && !panel && tool === "select";
 
   return (
-    <ToolScope className="flex h-dvh w-full flex-col overflow-hidden bg-base-100">
+    <ToolScope className="thinklab flex h-dvh w-full flex-col overflow-hidden bg-base-100">
       <main id="conteudo" className="flex min-h-0 flex-1 flex-col">
         <header className="z-30 flex h-12 shrink-0 items-center gap-1.5 border-b border-base-300 bg-base-100 px-2">
           <Link href="/dashboard/thinklab" className={toolButton({ variant: "ghost", className: "gap-1 pl-1.5" })} aria-label="Voltar para os quadros do ThinkLab">
@@ -598,7 +668,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
 
         <div className="relative flex min-h-0 flex-1">
           {showPanel && (
-            <aside aria-label={PANEL_TITLE[panel.kind]} className={cn("z-20 flex flex-col bg-base-100", mobile ? "absolute inset-x-0 bottom-0 h-[58%] rounded-t-xl border-t border-base-300 shadow-lg" : "w-80 shrink-0 border-r border-base-300")}>
+            <aside aria-label={PANEL_TITLE[panel.kind]} onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && (e.stopPropagation(), setPanel(null))} className={cn("z-20 flex flex-col bg-base-100", mobile ? "absolute inset-x-0 bottom-0 h-[58%] rounded-t-xl border-t border-base-300 shadow-lg" : "w-80 shrink-0 border-r border-base-300")}>
               <div className="flex h-10 shrink-0 items-center justify-between pl-3 pr-1.5">
                 <h2 className="text-[13px] font-bold">{PANEL_TITLE[panel.kind]}</h2>
                 <IconButton label="Fechar painel" size="xs" variant="ghost" icon={<X />} onClick={() => setPanel(null)} />
@@ -680,6 +750,7 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                   onGroup={group}
                   onUngroup={ungroup}
                   onFrame={frameUp}
+                  onLink={pair ? linkPair : undefined}
                   onArrange={(d) => doArrange(d, new Set(withGroups(board.items, chosen)))}
                   onOpen={open}
                   onOutline={outlineGroup ? () => openOutline(outlineGroup) : undefined}
@@ -689,17 +760,14 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
 
             {!(mobile && showPanel) && (
               <div className="pointer-events-none absolute inset-x-2 bottom-3 z-10 flex items-end justify-center gap-2">
-                <div role="toolbar" aria-label="Ferramentas" className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg max-sm:overflow-x-auto">
-                  <IconButton size="md" variant="ghost" label="Selecionar (V)" icon={<MousePointer2 />} active={tool === "select"} onClick={() => setTool("select")} />
-                  <IconButton size="md" variant="ghost" label="Mover a folha (H)" icon={<Hand />} active={tool === "hand"} onClick={() => setTool("hand")} className="max-sm:hidden" />
-                  {mobile ? (
-                    <IconButton size="md" variant="ghost" label="Forma (F)" icon={<ShapeGlyph kind="card" />} active={tool.startsWith("shape:")} onClick={() => setTool("shape:card")} />
-                  ) : (
+                <div role="toolbar" aria-label="Ferramentas" onKeyDown={toolbarKeys} className="pointer-events-auto flex max-w-full items-center gap-0.5 rounded-xl border border-base-300 bg-base-100 p-1 shadow-lg max-sm:overflow-x-auto">
+                  <IconButton size="md" variant="ghost" label="Selecionar (V)" icon={<MousePointer2 />} active={tool === "select"} onClick={() => pickTool("select")} />
+                  <IconButton size="md" variant="ghost" label="Mover a folha (H)" icon={<Hand />} active={tool === "hand"} onClick={() => pickTool("hand")} className="max-sm:hidden" />
                     <Pop up label="Forma (F)" icon={<ShapeGlyph kind={tool.startsWith("shape:") ? (tool.slice(6) as (typeof SHAPES)[number]["id"]) : "card"} />}>
                       {(close) => (
-                        <div className="grid max-h-[min(24rem,60vh)] grid-cols-4 gap-1 overflow-auto">
+                        <div className="grid grid-cols-4 gap-1">
                           {SHAPES.map((s) => (
-                            <button key={s.id} type="button" onClick={() => (setTool(`shape:${s.id}`), close())} className={cn("flex w-19 flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] leading-tight focus-visible:outline-2 focus-visible:outline-primary", tool === `shape:${s.id}` ? "bg-primary/10 text-primary" : "hover:bg-base-content/[0.06]")}>
+                            <button key={s.id} type="button" aria-pressed={tool === `shape:${s.id}`} onClick={() => (close(), pickTool(`shape:${s.id}`))} className={cn("flex w-19 flex-col items-center gap-1 rounded-md px-1 py-2 text-[11px] leading-tight focus-visible:outline-2 focus-visible:outline-primary", tool === `shape:${s.id}` ? "bg-primary/10 text-primary" : "hover:bg-base-content/[0.06]")}>
                               <ShapeGlyph kind={s.id} />
                               {s.label}
                             </button>
@@ -707,10 +775,9 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
                         </div>
                       )}
                     </Pop>
-                  )}
-                  <IconButton size="md" variant="ghost" label="Seta (S)" icon={<MoveUpRight />} active={tool === "line"} onClick={() => setTool("line")} />
-                  <IconButton size="md" variant="ghost" label="Texto (T)" icon={<Type />} active={tool === "text"} onClick={() => setTool("text")} />
-                  <IconButton size="md" variant="ghost" label="Desenhar (P)" icon={<PenLine />} active={tool === "draw" || tool === "erase"} onClick={() => setTool("draw")} />
+                  <IconButton size="md" variant="ghost" label="Seta (S)" icon={<MoveUpRight />} active={tool === "line"} onClick={() => pickTool("line")} />
+                  <IconButton size="md" variant="ghost" label="Texto (T)" icon={<Type />} active={tool === "text"} onClick={() => pickTool("text")} />
+                  <IconButton size="md" variant="ghost" label="Desenhar (P)" icon={<PenLine />} active={tool === "draw" || tool === "erase"} onClick={() => pickTool("draw")} />
                   <BarDivider />
                   <DockButton label="Escrever" hint="E" icon={<TextCursorInput />} active={panel?.kind === "outline"} onClick={() => (panel?.kind === "outline" ? setPanel(null) : openOutline())} />
                   <DockButton label="Gráfico" hint="G" icon={<BarChart3 />} active={false} onClick={() => addChart()} />
@@ -757,7 +824,10 @@ export function Editor({ id, name: initialName, board: initial, version, canUseL
         }}
       />
       <p className="sr-only" role="status">
-        {items.length === 1 ? describe(items[0]) : items.length > 1 ? `${items.length} itens selecionados` : ""}
+        {note}
+      </p>
+      <p className="sr-only" role="status">
+        {items.length === 1 ? describe(items[0], board.items) : items.length > 1 ? `${items.length} itens selecionados` : ""}
       </p>
       {dialog === "export" && <ExportDialog board={board} name={name} picked={pick(board.items, new Set(chosen))} onClose={() => setDialog(null)} />}
       {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
@@ -804,22 +874,43 @@ function DockButton({ label, hint, icon, active, onClick }: { label: string; hin
   );
 }
 
-function describe(i: Item) {
+/** O que a ferramenta espera, para quem não vê o cursor mudar. */
+function toolHint(t: Tool) {
+  if (t === "text" || t.startsWith("shape:")) return `${t === "text" ? "Texto" : SHAPES.find((s) => `shape:${s.id}` === t)?.label}: clique na folha ou tecle Enter para pôr no centro`;
+  if (t === "line") return "Seta: arraste de um item até outro, ou escolha dois itens e tecle L";
+  if (t === "draw") return "Desenho livre: arraste na folha";
+  if (t === "erase") return "Borracha: passe por cima dos traços";
+  return t === "hand" ? "Mover a folha" : "";
+}
+
+function describe(i: Item, all: Item[]) {
+  const name = (id?: string) => {
+    const o = all.find((x) => x.id === id);
+    return o && (o.type === "shape" || o.type === "text") && o.text ? `“${o.text.replace(/\s+/g, " ").slice(0, 60)}”` : "item sem texto";
+  };
+  const out = all.flatMap((l) => (l.type === "line" && l.a.item === i.id && l.b.item ? [`${name(l.b.item)}${l.label ? ` (${l.label})` : ""}`] : []));
+  const links = out.length ? `. Vai para ${out.join(", ")}` : "";
   switch (i.type) {
     case "shape":
-      return `${SHAPES.find((s) => s.id === i.shape)?.label}: ${i.text || "sem texto"}`;
+      return `${SHAPES.find((s) => s.id === i.shape)?.label}: ${i.text || "sem texto"}${links}`;
     case "text":
-      return `Texto: ${i.text}`;
+      return `Texto: ${i.text}${links}`;
     case "line":
-      return `Seta${i.label ? `: ${i.label}` : ""}`;
+      return `Seta${i.a.item ? ` de ${name(i.a.item)}` : ""}${i.b.item ? ` para ${name(i.b.item)}` : ""}${i.label ? `: ${i.label}` : ""}`;
     case "chart":
-      return `Gráfico: ${i.chart.title || "sem título"}`;
+      return describeChart(i.chart);
     case "resource":
-      return `${i.label}: ${i.title}`;
+      return `${i.label}: ${i.title}${i.status ? `, ${i.status}` : ""}`;
     case "image":
       return `Imagem: ${i.alt || "sem descrição"}`;
+    case "art":
+      return `Desenho: ${artPiece(i.art)?.label ?? "peça"}${links}`;
+    case "icon":
+      return `Ícone: ${iconEntry(i.icon)?.label ?? ""}${links}`;
+    case "draw":
+      return "Traço à mão livre";
     default:
-      return "Desenho selecionado";
+      return `Emoji ${i.emoji}`;
   }
 }
 
@@ -831,14 +922,22 @@ const SAVE: Record<SaveState, { text: string; dot: string }> = {
   conflict: { text: "Não salvo", dot: "bg-error" },
 };
 
+/** Só o erro é anunciado: "Salvando" e "Salvo" a cada mudança cansariam quem usa leitor de tela. */
 function SaveMark({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
   const s = SAVE[state];
-  return (
-    <button type="button" disabled={state !== "error"} onClick={onRetry} title={s.text} className="flex shrink-0 items-center gap-1.5 px-1 text-xs text-base-content/70">
+  const look = "flex shrink-0 items-center gap-1.5 px-1 text-xs text-base-content/70";
+  const mark = (
+    <>
       <span aria-hidden className={cn("size-2 rounded-full", s.dot)} />
-      <span role="status" className="max-sm:sr-only">
+      <span data-save={state} className="max-sm:sr-only">
         {s.text}
       </span>
+    </>
+  );
+  if (state !== "error") return <span className={look}>{mark}</span>;
+  return (
+    <button type="button" onClick={onRetry} title="Tentar salvar agora" className={cn(look, "rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary")}>
+      {mark}
     </button>
   );
 }

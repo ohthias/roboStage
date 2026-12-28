@@ -40,7 +40,8 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max
 const one = <T extends string>(v: unknown, list: readonly T[], fallback: T) => (list.includes(v as T) ? (v as T) : fallback);
 const flag = (v: unknown) => (v === true ? true : undefined);
 const tone = (v: unknown) => (isTone(v) ? v : "ink");
-const id = (v: unknown) => (typeof v === "string" && /^[\w-]{1,64}$/.test(v) ? v : undefined);
+/** Nome de propriedade de objeto ("constructor") não serve: os textos dos diagramas são guardados por id de grupo. */
+const id = (v: unknown) => (typeof v === "string" && /^[\w-]{1,64}$/.test(v) && !(v in Object.prototype) ? v : undefined);
 
 function cleanEnd(v: unknown): LineEnd {
   const e = isObject(v) ? v : {};
@@ -198,8 +199,11 @@ export function previewBoard(config: unknown): { look: Look; items: Item[] } {
   return { look: b.look, items: b.items.map((i) => (i.type === "image" && i.src.length > 60_000 ? { ...i, src: "" } : i)) };
 }
 
+/** Itens que a pessoa mandou salvar, antes da limpeza. */
+export const itemCount = (config: unknown) => (isObject(config) && Array.isArray(config.items) ? config.items.length : 0);
+
 /** Todo o texto do quadro, para a busca do Engrena. */
-export function boardText(board: Board, max = 6000): string {
+export function boardText(board: Pick<Board, "items">, max = 6000): string {
   const parts = board.items.flatMap((i) => {
     if (i.type === "shape" || i.type === "text") return [i.text];
     if (i.type === "line") return [i.label ?? ""];

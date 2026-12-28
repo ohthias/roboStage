@@ -14,6 +14,9 @@ export function withKind(pen: Pen, kind: Pen["kind"]): Pen {
 /** Pontos na folha → traço guardado em fração da própria caixa. */
 export function strokeItem(points: Point[], pen: Pen, id = newId()): DrawItem | null {
   if (points.length < 2) return null;
+  // Traço muito longo perde pontos por igual, e não o fim (o quadro salvo aceita até 3000).
+  const step = Math.ceil(points.length / 1500);
+  if (step > 1) points = points.filter((_, i) => i % step === 0 || i === points.length - 1);
   const b = pointsBox(points);
   return {
     id,

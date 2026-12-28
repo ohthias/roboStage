@@ -328,6 +328,10 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 | `actions/integrations.ts` | LabTest → quadro; quadro → página, tarefa e Trama |
 
 - Cor é papel (`red`, `ink`…), não hex: `lib/tones.ts` resolve no claro e no escuro. Cor de equipe é o único hex aceito.
+- Imagem do site só de `/images/` (`isSafeImage`): outro caminho seria chamado com a sessão de quem abre.
+- `saveThinkLab` exige a versão aberta (`base`); sem ela, recusa.
+- Tudo que se arrasta tem caminho pelo teclado: Enter põe a forma no centro, Alt+N soma à seleção, L liga dois itens, setas andam pela folha. Ação que tira da tela o botão com foco chama `focusSheet()`, e o resultado vai em `say()`.
+- `thinklab.css` garante 4,5:1 nas telas com a classe `thinklab`, inclusive nos diálogos.
 - Todo texto passa por `esc` e todo item por `cleanItem`. Tipo de item novo precisa dos dois e de um `case` em `render.ts`.
 - Ids de peça, ícone e modelo, e os nomes dos campos, vão nos quadros salvos: não renomear.
 - Peça nova: um item em `ART`, com contorno de 2,5 (`stroke-width="2.5"`), porque é dele que sai a borda de adesivo do tema escuro.

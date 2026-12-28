@@ -47,6 +47,9 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Uma folha e uma barra:** as opções só aparecem para o que está selecionado. Setas ficam presas às formas, e o "+" cria o próximo passo já ligado. Tema claro e escuro, celular e teclado.
 * **No Engrena:** tarefas, testes, metas e páginas entram no quadro com o estado atual; o quadro vira página, tarefa, imagem do Acervo ou parte de um projeto. A busca encontra pelo texto do desenho, a Bancada mostra miniaturas e as páginas exportadas em HTML e PDF levam o desenho.
 * **Exportar:** PNG, SVG e PDF com as fontes embutidas, ou copiar a imagem.
+* **Teclado e leitor de tela:** dá para criar, ligar, selecionar e percorrer o quadro sem mouse; o que muda é anunciado, e o arquivo exportado leva o texto do desenho. Contraste de pelo menos 4,5:1 no claro e no escuro.
+* **Celular:** todas as 24 formas na barra, caixas de opções sempre dentro da tela e diagrama visível acima do painel enquanto se escreve.
+* **Segurança:** imagem do quadro só vem da pasta pública do site; salvar exige a versão aberta; quadro acima do limite é recusado com aviso, em vez de cortado.
 * Quadros antigos abrem convertidos e o original fica guardado no banco (`config.legacy`).
 * Corrigido: todos os quadros dividiam o mesmo rascunho no navegador; uma falha ao abrir podia gravar o modelo padrão por cima; duas pessoas da equipe apagavam o trabalho uma da outra sem aviso.
 

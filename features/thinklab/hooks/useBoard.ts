@@ -91,14 +91,14 @@ export function useBoard(id: string, initial: Board, initialVersion: string) {
   const undo = useCallback(() => travel(past, future), [travel]);
   const redo = useCallback(() => travel(future, past), [travel]);
 
-  /** Salva até alcançar o que está na tela. `force` passa por cima da versão de outra pessoa. */
+  /** Salva até alcançar o que está na tela. */
   const save = useCallback(
-    function run(force = false): Promise<boolean> {
-      if (busy.current) return busy.current.then(() => (saved.current === ref.current && !force ? true : run(force)));
-      if (saved.current === ref.current && !force) return Promise.resolve(true);
+    function run(): Promise<boolean> {
+      if (busy.current) return busy.current.then(() => (saved.current === ref.current ? true : run()));
+      if (saved.current === ref.current) return Promise.resolve(true);
       const sending = ref.current;
       setState("saving");
-      const request = saveThinkLab(id, sending, force ? null : version.current)
+      const request = saveThinkLab(id, sending, version.current)
         .then((r) => {
           if (!r.ok) {
             setError(r.error);

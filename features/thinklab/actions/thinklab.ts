@@ -5,13 +5,13 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { folders } from "@/db/schema/notebook";
 import { thinklab } from "@/db/schema/thinklab";
-import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
+import { creatorScopeWhere, requireCapability, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { resolveStagebookScope, StagebookAuthError, type StagebookScope } from "@/features/stagebook/lib/scope";
 import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
-import { ValidationError, requireUuid } from "@/features/stagebook/lib/validation";
+import { ValidationError, optionalText, requireUuid } from "@/features/stagebook/lib/validation";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import type { Board } from "../types";
-import { MAX_BOARD_BYTES, boardText, readBoard } from "../lib/board";
+import { MAX_BOARD_BYTES, MAX_ITEMS, boardText, itemCount, readBoard } from "../lib/board";
 import { templateBoard } from "../lib/templates";
 
 const DEFAULT_NAME = "Novo quadro";
@@ -21,6 +21,8 @@ const thinkLabScope = (scope: StagebookScope) => creatorScopeWhere(scope, { user
 
 /** Forma salva: o quadro limpo mais o texto dele, que a busca do Engrena consulta. */
 function toConfig(input: unknown) {
+  // `readBoard` cortaria o excesso calado: melhor recusar do que perder parte do desenho.
+  if (itemCount(input) > MAX_ITEMS) throw new ValidationError(`O quadro passou de ${MAX_ITEMS} itens. Divida em dois quadros.`);
   const board = readBoard(input);
   const config = { ...board, text: boardText(board) };
   if (Buffer.byteLength(JSON.stringify(config)) > MAX_BOARD_BYTES) {
@@ -30,6 +32,7 @@ function toConfig(input: unknown) {
 }
 
 async function insertBoard(scope: StagebookScope, input: { name: string; description?: string | null; board?: unknown; folderId?: string | null }) {
+  requireCapability(scope, "tool.create");
   const folderId = input.folderId ? requireUuid(input.folderId, "pasta") : null;
   if (folderId) {
     const [folder] = await db
@@ -46,7 +49,7 @@ async function insertBoard(scope: StagebookScope, input: { name: string; descrip
       teamId: scope.type === "team" ? scope.teamId : null,
       folderId,
       name: input.name.trim().slice(0, 100) || DEFAULT_NAME,
-      description: input.description ?? null,
+      description: optionalText(input.description, 1000),
       config: toConfig(input.board ?? {}),
     })
     .returning();
@@ -83,15 +86,18 @@ export type SaveResult = { updatedAt: string; conflict?: false } | { conflict: t
 /**
  * Salva o quadro inteiro. `base` é a versão que a pessoa abriu: se outra pessoa
  * da equipe salvou depois dela, nada é gravado e a tela pergunta o que fazer.
+ * Sem ela a ação recusa: é o que impede gravar por cima às cegas.
  * O formato antigo fica guardado em `legacy` na primeira vez que é regravado.
  */
-export async function saveThinkLab(id: string, board: Board, base?: string | null): Promise<ActionResult<SaveResult>> {
+export async function saveThinkLab(id: string, board: Board, base: string): Promise<ActionResult<SaveResult>> {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
     const where = and(eq(thinklab.id, requireUuid(id, "quadro")), thinkLabScope(scope));
+    requireCapability(scope, "tool.create");
+    const expected = new Date(typeof base === "string" ? base : "");
+    if (Number.isNaN(expected.getTime())) throw new ValidationError("Recarregue o quadro antes de salvar.");
     const config = toConfig(board);
     const now = new Date();
-    const expected = base ? new Date(base) : null;
     const [updated] = await db
       .update(thinklab)
       .set({
@@ -103,7 +109,7 @@ export async function saveThinkLab(id: string, board: Board, base?: string | nul
         lastAccessAt: now,
       })
       // O navegador conhece a data em milissegundos; o Postgres guarda microssegundos.
-      .where(expected && !Number.isNaN(expected.getTime()) ? and(where, sql`date_trunc('milliseconds', ${thinklab.updatedAt}) <= ${expected.toISOString()}::timestamptz`) : where)
+      .where(and(where, sql`date_trunc('milliseconds', ${thinklab.updatedAt}) <= ${expected.toISOString()}::timestamptz`))
       .returning({ updatedAt: thinklab.updatedAt });
     if (updated) return { updatedAt: updated.updatedAt.toISOString() };
 
@@ -159,6 +165,7 @@ export async function listThinkLabsByUserId() {
 export async function updateThinkLabDetails(id: string, input: { name?: string; description?: string }): Promise<ActionResult> {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
+    requireCapability(scope, "tool.create");
     const patch: { name?: string; description?: string | null } = {};
     if (input.name !== undefined) {
       patch.name = String(input.name).trim();

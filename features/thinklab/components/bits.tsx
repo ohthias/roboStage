@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@robostage/stageui/lib";
 import { IconButton } from "@robostage/stageui/tool/Tool";
 import type { Item, Tone } from "../types";
@@ -18,10 +18,26 @@ export const WIDE = "w-full [&>button]:flex-1 [&>button]:justify-center";
 
 export const BarDivider = () => <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-base-300" />;
 
-/** Botão que abre uma caixinha com controles. Fecha com Esc ou clique fora. */
+/** Setas, Home e End andam pelos botões de uma barra, como `role="toolbar"` promete. O Tab segue normal. */
+export function toolbarKeys(e: KeyboardEvent<HTMLElement>) {
+  const at = e.target as HTMLElement;
+  // Dentro de uma caixinha, de um menu ou de um campo, as setas são deles.
+  if (e.ctrlKey || e.metaKey || e.altKey || at.closest("[data-pop],[role=menu],[role=radiogroup],input,textarea")) return;
+  const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[e.key];
+  if (!step && e.key !== "Home" && e.key !== "End") return;
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)")].filter((b) => !b.closest("[data-pop],[role=menu]") && b.offsetParent);
+  const i = all.indexOf(at);
+  if (i < 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  all[e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (i + step + all.length) % all.length].focus();
+}
+
+/** Botão que abre uma caixinha com controles. Fecha com Esc, clique fora ou quando o foco sai. */
 export function Pop({ label, icon, children, className, up }: { label: string; icon: ReactNode; children: ReactNode | ((close: () => void) => ReactNode); className?: string; up?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
     if (!open) return;
@@ -29,21 +45,43 @@ export function Pop({ label, icon, children, className, up }: { label: string; i
     window.addEventListener("pointerdown", away, true);
     return () => window.removeEventListener("pointerdown", away, true);
   }, [open]);
+  // Presa à janela, e não ao botão: no celular ela sairia pela borda ou seria cortada pela barra que rola.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const [b, r] = [box.current, root.current?.getBoundingClientRect()];
+      if (!b || !r) return;
+      const left = Math.max(8, Math.min(window.innerWidth - b.offsetWidth - 8, r.left + r.width / 2 - b.offsetWidth / 2));
+      b.style.left = `${left}px`;
+      if (up) b.style.bottom = `${window.innerHeight - r.top + 8}px`;
+      else b.style.top = `${r.bottom + 8}px`;
+      b.style.maxHeight = `${Math.max(120, (up ? r.top : window.innerHeight - r.bottom) - 16)}px`;
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, up]);
+  // Fechou com o foco lá dentro (Esc ou escolha): ele volta para o botão, a menos que alguém já o tenha levado.
+  useEffect(() => {
+    if (!open) return;
+    const trigger = root.current?.querySelector("button");
+    return () => void requestAnimationFrame(() => document.activeElement === document.body && trigger?.focus());
+  }, [open]);
   const close = () => setOpen(false);
   return (
     <div
       ref={root}
       className="relative"
+      onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !open) return;
         e.stopPropagation();
         close();
-        e.currentTarget.querySelector("button")?.focus();
       }}
     >
       <IconButton label={label} icon={icon} active={open} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)} />
       {open && (
-        <div id={id} role="group" aria-label={label} className={cn("absolute left-1/2 z-40 w-max max-w-[min(20rem,calc(100vw-1rem))] -translate-x-1/2 rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg", up ? "bottom-full mb-2" : "top-full mt-2", className)}>
+        <div ref={box} id={id} role="group" aria-label={label} data-pop="" className={cn("fixed z-40 w-max max-w-[min(20rem,calc(100vw-1rem))] overflow-auto rounded-lg border border-base-300 bg-base-100 p-2 shadow-lg", className)}>
           {typeof children === "function" ? children(close) : children}
         </div>
       )}

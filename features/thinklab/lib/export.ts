@@ -1,6 +1,7 @@
 "use client";
 
 import type { Item, Look } from "@/features/thinklab/types";
+import { boardText } from "./board";
 import { boardSvg, portable } from "./render";
 import { PAPER, type Theme } from "./tones";
 
@@ -57,7 +58,7 @@ export async function standaloneSvg(board: { look: Look; items: Item[] }, o: Exp
       return { ...i, src: await embed(i.src).catch(() => i.src) };
     }),
   );
-  const out = boardSvg({ look: board.look, items }, { ...o, css });
+  const out = boardSvg({ look: board.look, items }, { ...o, css, desc: boardText(board, 1500) });
   return { ...out, svg: portable(out.svg) };
 }
 

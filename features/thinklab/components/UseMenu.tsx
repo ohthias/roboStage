@@ -58,7 +58,7 @@ export function UseMenu({ boardId, name, board, save, onLinked }: { boardId: str
     <>
       <ToolMenu
         align="end"
-        title="Usar no Engrena"
+        title="Usar em página, tarefa, projeto ou Acervo"
         icon={busy ? <ToolSpinner size="xs" /> : <Share2 />}
         label={<span className="hidden sm:inline">Usar em</span>}
         items={[

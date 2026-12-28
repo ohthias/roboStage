@@ -20,6 +20,7 @@ import type { BoardPreviewData } from "../types";
 import { BoardPreview } from "./BoardPreview";
 import { TemplateGrid } from "./TemplateGrid";
 import { ICON_MENU, Mini } from "./bits";
+import "../thinklab.css";
 
 export type ThinkLabListItem = {
   id: string;
@@ -96,7 +97,7 @@ export function ThinkLabList({ items, leagues, onCreate, openTemplates = false }
   const starter = "group flex min-w-0 flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100 text-left hover:border-base-content/50 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60";
 
   return (
-    <div className="space-y-8">
+    <div className="thinklab space-y-8">
       <section aria-labelledby="thinklab-new">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <h2 id="thinklab-new" className="text-[15px] font-bold">
@@ -164,7 +165,7 @@ export function ThinkLabList({ items, leagues, onCreate, openTemplates = false }
           </div>
 
           {!shown.length ? (
-            <p className="py-10 text-center text-[13px] text-base-content/70">
+            <p role="status" className="py-10 text-center text-[13px] text-base-content/70">
               Nenhum quadro com “{query}”.{" "}
               <ToolButton size="xs" variant="ghost" onClick={() => setQuery("")}>
                 Limpar busca
@@ -174,13 +175,13 @@ export function ThinkLabList({ items, leagues, onCreate, openTemplates = false }
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((t) => (
                 <li key={t.id} className="flex flex-col rounded-lg border border-base-300 bg-base-100 focus-within:border-base-content/40 hover:border-base-content/40">
-                  <Link href={`/dashboard/thinklab/${t.id}`} aria-label={`Abrir ${t.name}`} className="block overflow-hidden rounded-t-lg border-b border-base-300 focus-visible:outline-2 focus-visible:outline-primary">
-                    <BoardPreview board={t.board} name={t.name} className="aspect-video w-full" />
+                  <Link href={`/dashboard/thinklab/${t.id}`} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-t-lg border-b border-base-300">
+                    <BoardPreview decorative board={t.board} name={t.name} className="aspect-video w-full" />
                   </Link>
                   <div className="flex flex-1 items-start gap-1 py-2 pl-3 pr-1.5">
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate text-[14px] font-bold">
-                        <Link href={`/dashboard/thinklab/${t.id}`} tabIndex={-1} className="hover:text-primary">
+                        <Link href={`/dashboard/thinklab/${t.id}`} className="rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                           {t.name}
                         </Link>
                       </h3>
@@ -201,7 +202,7 @@ export function ThinkLabList({ items, leagues, onCreate, openTemplates = false }
             <ul className="divide-y divide-base-300 rounded-lg border border-base-300 bg-base-100">
               {shown.map((t) => (
                 <li key={t.id} className="flex items-center gap-3 py-2 pl-3 pr-1.5">
-                  <BoardPreview board={t.board} name={t.name} className="h-11 w-18 shrink-0 rounded-md border border-base-300" />
+                  <BoardPreview decorative board={t.board} name={t.name} className="h-11 w-18 shrink-0 rounded-md border border-base-300" />
                   <Link href={`/dashboard/thinklab/${t.id}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
                     {t.name}
                   </Link>

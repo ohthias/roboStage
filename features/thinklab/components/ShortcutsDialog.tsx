@@ -17,6 +17,7 @@ const GROUPS: [string, [string, string][]][] = [
       ["E", "Escrever um diagrama"],
       ["G", "Gráfico"],
       ["I", "Adesivos, peças e ícones"],
+      ["Enter", "Com forma ou texto na mão, põe no centro"],
       ["Ctrl + setas", "Próximo passo naquela direção"],
       ["Duplo clique", "Texto na folha, ou editar o item"],
     ],
@@ -29,6 +30,7 @@ const GROUPS: [string, [string, string][]][] = [
       ["Ctrl + D", "Duplicar"],
       ["Ctrl + C / V", "Copiar e colar, até entre quadros"],
       ["Ctrl + G", "Agrupar (com Shift, desagrupar)"],
+      ["L", "Ligar os dois itens escolhidos"],
       ["Ctrl + Alt + G", "Agrupar numa moldura"],
       ["Delete", "Excluir"],
       ["Ctrl + Z", "Desfazer (com Shift, refazer)"],
@@ -39,9 +41,11 @@ const GROUPS: [string, [string, string][]][] = [
     "Ver",
     [
       ["Espaço + arrastar", "Andar pela folha"],
+      ["Setas", "Andar pela folha, sem nada escolhido"],
       ["Ctrl + roda", "Aproximar e afastar"],
       ["0", "Enquadrar tudo"],
       ["N", "Próximo item (com Shift, o anterior)"],
+      ["Alt + N", "Somar o próximo item à seleção"],
       ["Ctrl + E", "Exportar"],
       ["?", "Esta lista"],
     ],
@@ -51,7 +55,7 @@ const GROUPS: [string, [string, string][]][] = [
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
     <ToolDialog open size="xl" title="Atalhos do teclado" onClose={onClose}>
-      <div className="grid gap-6 py-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div tabIndex={0} role="region" aria-label="Lista de atalhos" className="grid gap-6 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-2 lg:grid-cols-3">
         {GROUPS.map(([name, list]) => (
           <section key={name}>
             <h3 className="mb-2 text-[13px] font-bold">{name}</h3>

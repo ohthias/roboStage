@@ -103,7 +103,7 @@ export const TIMERS_BY_COMPETITION: Record<string, TimerOption[]> = {
     {
       slug: "match",
       title: "Partida da FRC",
-      description: "20 s de AUTO e 2:20 de TELEOP, com aviso a cada turno e a aliança que está com o HUB ativo. Regras de 2026.",
+      description: "AUTO, TELEOP e fim de jogo das três últimas temporadas, com o HUB ativo de cada turno na REBUILT.",
       icon: Trophy,
       color: "primary",
       isNew: true,

@@ -64,6 +64,16 @@ export const SITE_PAGES = [
 /** Temporadas com pontuador próprio (`/fll/score/{season}`). */
 export const FLL_SCORE_SEASONS = ["bioglow", "unearthed", "submerged", "masterpiece"] as const satisfies readonly FllSeason[];
 
+/**
+ * Temporadas com pontuador em cada competição. Espelha `WRO_SEASONS` e
+ * `FRC_SEASONS` (que têm textos da tela); os testes garantem que batem.
+ */
+export const SCORE_SEASONS: Partial<Record<Competicao, readonly string[]>> = {
+  fll: FLL_SCORE_SEASONS,
+  wro: ["2027", "2026", "2025", "2024"],
+  frc: ["rebuilt", "reefscape", "crescendo"],
+};
+
 /** Temporadas das ferramentas sazonais do QuickBrick (SWOT, tabela de missões). */
 export const FLL_QUICKBRICK_SEASONS = ["bioglow", "unearthed", "submerged"] as const satisfies readonly FllSeason[];
 
@@ -114,7 +124,7 @@ export const COMPETITION_ROUTES = {
   timers: { leagues: ALL },
   "timers/[mode]": { leagues: ALL, params: { mode: (c) => TIMER_MODES[c] } },
   score: { leagues: ALL },
-  "score/[season]": { leagues: FLL, params: { season: FLL_SCORE_SEASONS } },
+  "score/[season]": { leagues: ["fll", "wro", "frc"], params: { season: (c) => SCORE_SEASONS[c] ?? [] } },
 
   // FLL
   anatix: { leagues: FLL },

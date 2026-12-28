@@ -8,7 +8,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerShell, toggleFullscreen } from "@/features/timers/components/TimerShell";
 import { useMatch } from "../hooks/useMatch";
-import { ALLIANCE_LABEL, GAMES, type Alliance } from "../lib/games";
+import { ALLIANCE_LABEL, GAMES, gameById, type Alliance, type FrcGame } from "../lib/games";
 import { activeHubs, modeRange, timeline, type MatchMode } from "../lib/match-clock";
 import { formatClock } from "../lib/scoring";
 import { HubLights } from "./HubLights";
@@ -21,12 +21,14 @@ const MODES: { value: MatchMode; label: string }[] = [
 
 export function FrcMatchTimer({ backHref }: { backHref: string }) {
   const [mode, setMode] = useState<MatchMode>("full");
-  // A chave recomeça o relógio ao trocar o trecho treinado.
-  return <Timer key={mode} mode={mode} onMode={setMode} backHref={backHref} />;
+  const [gameId, setGameId] = useState(GAMES[0].id);
+  // A chave recomeça o relógio ao trocar a temporada ou o trecho treinado.
+  return <Timer key={`${gameId}-${mode}`} game={gameById(gameId)!} onGame={setGameId} mode={mode} onMode={setMode} backHref={backHref} />;
 }
 
-function Timer({ mode, onMode, backHref }: { mode: MatchMode; onMode: (m: MatchMode) => void; backHref: string }) {
-  const game = GAMES[0];
+type TimerProps = { game: FrcGame; onGame: (id: string) => void; mode: MatchMode; onMode: (m: MatchMode) => void; backHref: string };
+
+function Timer({ game, onGame, mode, onMode, backHref }: TimerProps) {
   const container = useRef<HTMLDivElement>(null);
   const [muted, setMuted] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -77,7 +79,12 @@ function Timer({ mode, onMode, backHref }: { mode: MatchMode; onMode: (m: MatchM
       <ConfirmModal isOpen={leaving} onCancel={() => setLeaving(false)} onConfirm={leave} />
 
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-12">
-        {!running && <PillChoice label="Trecho da partida" tone="secondary" value={mode} onChange={onMode} options={MODES} />}
+        {!running && (
+          <div className="flex flex-col items-center gap-3">
+            <PillChoice label="Temporada" size="sm" value={game.id} onChange={onGame} options={GAMES.map((g) => ({ value: g.id, label: `${g.name} ${g.season}` }))} />
+            <PillChoice label="Trecho da partida" tone="secondary" size="sm" value={mode} onChange={onMode} options={MODES} />
+          </div>
+        )}
 
         <p role="timer" aria-label="Relógio da partida" className="stage-display mt-6 text-[clamp(6rem,24vw,13rem)] leading-none tabular-nums">
           {formatClock(display)}

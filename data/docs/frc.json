@@ -110,5 +110,45 @@
       "url": "https://www.firstinspires.org/hubfs/web/volunteer/frc/2026-rebuilt-cheat-sheet.pdf",
       "category": "regras"
     }
+  ],
+  "REEFSCAPE 2025": [
+    {
+      "title": "Manual do jogo",
+      "description": "Regras de jogo, robô, inspeção e torneio. Em inglês.",
+      "url": "https://firstfrc.blob.core.windows.net/frc2025/Manual/2025GameManual.pdf",
+      "category": "regras"
+    },
+    {
+      "title": "Manual do jogo, para navegar",
+      "description": "A versão em HTML, melhor para buscar uma regra. Em inglês.",
+      "url": "https://firstfrc.blob.core.windows.net/frc2025/Manual/HTML/2025GameManual.htm",
+      "category": "regras"
+    },
+    {
+      "title": "Pontuação, seção 6",
+      "description": "Só os detalhes do jogo, na versão final. Em inglês.",
+      "url": "https://firstfrc.blob.core.windows.net/frc2025/Manual/Sections/2025GameManual-06GameDetails.pdf",
+      "category": "regras"
+    }
+  ],
+  "CRESCENDO 2024": [
+    {
+      "title": "Manual do jogo, para navegar",
+      "description": "Regras de jogo, robô, inspeção e torneio, em HTML. Em inglês.",
+      "url": "https://firstfrc.blob.core.windows.net/frc2024/Manual/HTML/2024GameManual.htm",
+      "category": "regras"
+    },
+    {
+      "title": "Pontuação, seção 6",
+      "description": "Só os detalhes do jogo. Em inglês.",
+      "url": "https://firstfrc.blob.core.windows.net/frc2024/Manual/Sections/2024GameManual-06GameDetails.pdf",
+      "category": "regras"
+    },
+    {
+      "title": "Todos os Team Updates",
+      "description": "As mudanças de regra da temporada em um documento. Em inglês.",
+      "url": "https://firstfrc.blob.core.windows.net/frc2024/Manual/TeamUpdates/TeamUpdates-combined.pdf",
+      "category": "regras"
+    }
   ]
 }

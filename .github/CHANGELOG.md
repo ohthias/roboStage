@@ -13,10 +13,15 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Temporadas anteriores na WRO e na FRC
+
+* `/wro/score` e `/frc/score` mostram as temporadas, como na FLL. Cada uma tem a sua página: WRO 2027, 2026, 2025 e 2024; FRC REBUILT, REEFSCAPE e CRESCENDO, com a BIOCORE marcada como "em breve".
+* O cronômetro da FRC também roda as três temporadas. Os documentos de cada ano estão em `/wro/docs` e `/frc/docs`.
+
 ### FRC, antes do previsto
 
 * A FIRST Robotics Competition virou uma competição do RoboStage. `/frc` ganhou a preparação para a BIOCORE e a lista de ferramentas, e muda de texto sozinha no kickoff.
-* `/frc/score`: placar das duas alianças na REBUILT 2026, com faltas, pontos de ranking e histórico no aparelho.
+* `/frc/score`: placar das duas alianças, com faltas, pontos de ranking e histórico no aparelho.
 * `/frc/timers/match`: AUTO, turnos e fim de jogo, com a aliança que está com o HUB ativo.
 * `/frc/docs`, `/frc/recall`, `/frc/cheklist`, `/frc/cycle-test` e QuickBrick. A FRC também entra na home, no menu, no rodapé e no painel.
 * Corrigido: a partida da FRC dura 2min40 (20 s de AUTO e 2min20 de TELEOP), e não 2min30.
@@ -24,7 +29,7 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 ### WRO
 
 * A World Robot Olympiad virou uma competição do RoboStage. `/wro` mostra a temporada 2027 (The Future of Work), as datas, a preparação e as quatro categorias, com busca por ano de nascimento.
-* `/wro/score`: as quatro missões do Smart Warehouse (Future Engineers 2027), com total do evento, e as três mesas da RoboMission 2026 para treino.
+* `/wro/score`: as quatro missões do Smart Warehouse (Future Engineers 2027), com total do evento, e as mesas da RoboMission para treino.
 * `/wro/timers`, `/wro/docs`, `/wro/recall`, `/wro/cheklist` e QuickBrick. A WRO também entra na home, no menu, no rodapé e no painel.
 * RoboMission, Future Innovators e RoboSports recebem as regras de 2027 quando a WRO publicar.
 

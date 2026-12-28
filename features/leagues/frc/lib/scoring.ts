@@ -1,8 +1,9 @@
-import { ALLIANCES, type Action, type Alliance, type FrcGame } from "./games";
+import { ALLIANCES, type Action, type Alliance, type FrcGame, type Measures } from "./games";
 
 /** Contagens de uma aliança. `fouls` são as faltas que ELA cometeu. */
 export type Sheet = { counts: Record<string, number>; fouls: Record<string, number> };
-export type Match = Record<Alliance, Sheet>;
+/** `coop`: a Coopertition marcada à mão, nos jogos em que ela não sai das contagens. */
+export type Match = Record<Alliance, Sheet> & { coop?: boolean };
 
 export const emptySheet = (): Sheet => ({ counts: {}, fouls: {} });
 export const emptyMatch = (): Match => ({ red: emptySheet(), blue: emptySheet() });
@@ -46,24 +47,32 @@ export type AllianceResult = {
   /** Pontos recebidos pelas faltas da outra aliança. */
   fouls: number;
   total: number;
-  bonuses: { id: string; value: number; done: boolean }[];
+  bonuses: { id: string; value: number; target: number; done: boolean }[];
   outcome: "win" | "tie" | "loss";
   rp: number;
 };
 
+const measure = (game: FrcGame, sheet: Sheet): Omit<Measures, "coop"> => {
+  const counts = validCounts(game, sheet);
+  const sum = (metric: string, points: boolean) =>
+    game.actions.filter((a) => a.metrics?.includes(metric)).reduce((s, a) => s + counts[a.id] * (points ? a.points : 1), 0);
+  return { count: (m) => sum(m, false), points: (m) => sum(m, true) };
+};
+
+/** A Coopertition foi alcançada na partida? */
+export const hasCoop = (game: FrcGame, match: Match): boolean =>
+  !!game.coop && (game.coop.from ? game.coop.from(measure(game, match.red), measure(game, match.blue)) : !!match.coop);
+
 export function scoreMatch(game: FrcGame, match: Match): Record<Alliance, AllianceResult> {
+  const coop = hasCoop(game, match);
   const part = (a: Alliance) => {
     const counts = validCounts(game, match[a]);
     const sum = (period: Action["period"]) =>
       game.actions.filter((x) => x.period === period).reduce((s, x) => s + x.points * counts[x.id], 0);
     const rival = match[a === "red" ? "blue" : "red"];
     const fouls = game.fouls.reduce((s, f) => s + f.points * int(rival.fouls[f.id], 99), 0);
-    const bonuses = game.bonuses.map((b) => {
-      const value = game.actions
-        .filter((x) => x.metric === b.metric)
-        .reduce((s, x) => s + counts[x.id] * (b.of === "points" ? x.points : 1), 0);
-      return { id: b.id, value, done: value >= b.threshold };
-    });
+    const measures = { ...measure(game, match[a]), coop };
+    const bonuses = game.bonuses.map((b) => ({ id: b.id, ...b.check(measures) }));
     const auto = sum("auto");
     const teleop = sum("teleop");
     return { auto, teleop, fouls, bonuses, total: auto + teleop + fouls };

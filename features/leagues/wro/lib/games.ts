@@ -7,7 +7,8 @@
  * `count: 1` com um estado só.
  *
  * Fontes: WRO-2027-Future-Engineers-Game-Rules.pdf e
- * WRO-2026-RoboMission-{Elementary,Junior,Senior}-Game-Rules.pdf (15/01/2026).
+ * WRO-{2026,2025}-RoboMission-{Elementary,Junior,Senior}-Game-Rules.pdf e
+ * WRO-2024-RoboMission-{Elementary,Junior,Senior}.pdf.
  */
 
 export type ScoreState = { id: string; label: string; points: number };
@@ -27,7 +28,7 @@ export type ScoreSection = { id: string; title: string; text?: string; lines: Sc
 export type WroGame = {
   id: string;
   category: "Future Engineers" | "RoboMission";
-  season: 2026 | 2027;
+  season: 2024 | 2025 | 2026 | 2027;
   group: string;
   /** Nome curto na escolha do jogo. */
   name: string;
@@ -224,9 +225,18 @@ const FE: WroGame[] = [
   },
 ];
 
-/* ------------------------------------------------- RoboMission 2026 */
+/* ------------------------------------------- RoboMission 2024 a 2026 */
 
 const RM_BASE = { category: "RoboMission", season: 2026, seconds: 120, name: "Mesa 2026" } as const;
+const RM_2025 = { ...RM_BASE, season: 2025, name: "Mesa 2025" } as const;
+const RM_2024 = { ...RM_BASE, season: 2024, name: "Mesa 2024" } as const;
+
+/** Objeto que vale mais todo dentro da área e menos em parte. */
+const inside = (total: number, partial: number, totalLabel = "Todo na área", partialLabel = "Em parte"): ScoreState[] => [
+  { id: "total", label: totalLabel, points: total },
+  { id: "parcial", label: partialLabel, points: partial },
+];
+const intact = (id: string, label: string, count: number, points: number): ScoreLine => ({ id, label, count, states: [{ id: "ok", label: "Intacto", points }] });
 
 const RM: WroGame[] = [
   {
@@ -433,8 +443,228 @@ const RM: WroGame[] = [
   },
 ];
 
-export const GAMES: WroGame[] = [...FE, ...RM];
-export const DEFAULT_GAME = GAMES[0].id;
+const RM_OLD: WroGame[] = [
+  {
+    ...RM_2025,
+    id: "rm-2025-elementary",
+    group: "Elementary",
+    title: "Satellites at Work",
+    summary: "Abasteça e lance o foguete, ponha os satélites em órbita e recolha o lixo espacial.",
+    max: 155,
+    rulesUrl: `${RULES}/WRO-2025-RoboMission-Elementary-Game-Rules.pdf`,
+    sections: [
+      {
+        id: "foguete",
+        title: "Foguete",
+        lines: [
+          { id: "combustivel", label: "Combustível na área do foguete", count: 1, states: inside(10, 5, "Todo na área", "Só tocando") },
+          { id: "lancamento", label: "Foguete no trilho", count: 1, states: inside(15, 5, "Passou da 2ª marca", "Passou só da 1ª") },
+        ],
+      },
+      {
+        id: "satelites",
+        title: "Satélites",
+        lines: [
+          { id: "satelites", label: "Satélites em órbita", hint: "Só o melhor satélite de cada órbita conta.", count: 4, states: inside(20, 5, "Todo na órbita da sua cor", "Em parte ou na cor errada") },
+        ],
+      },
+      {
+        id: "lixo",
+        title: "Lixo espacial",
+        lines: [{ id: "lixo", label: "Peças tocando a área de largada", count: 3, states: [{ id: "ok", label: "Recolhida", points: 10 }] }],
+      },
+      {
+        id: "bonus",
+        title: "Bônus",
+        text: "Sem dano e sem sair do lugar.",
+        lines: [intact("astronautas", "Astronautas", 2, 5), one("barreira", "Barreira intacta", 10)],
+      },
+    ],
+  },
+  {
+    ...RM_2025,
+    id: "rm-2025-junior",
+    group: "Junior",
+    title: "Mars Exploration",
+    summary: "Recupere o drone, ajude o rover e leve amostras e água para a base em Marte.",
+    max: 166,
+    rulesUrl: `${RULES}/WRO-2025-RoboMission-Junior-Game-Rules.pdf`,
+    sections: [
+      {
+        id: "resgate",
+        title: "Drone e rover",
+        lines: [
+          { id: "drone", label: "Drone na área de largada", count: 1, states: inside(10, 5, "Todo na área", "Só tocando") },
+          one("rover", "Painel solar aberto, com o rover ainda na área", 10),
+        ],
+      },
+      {
+        id: "pesquisa",
+        title: "Pesquisa",
+        lines: [
+          { id: "amostras", label: "Amostras nos laboratórios", hint: "Só uma amostra pontua em cada laboratório.", count: 4, states: inside(15, 10, "Toda no laboratório da sua cor", "Tocando um laboratório ou na cor errada") },
+        ],
+      },
+      {
+        id: "agua",
+        title: "Água e terreno",
+        lines: [
+          { id: "tanques", label: "Tanques de água na caixa", count: 2, states: [{ id: "ok", label: "Na caixa", points: 20 }] },
+          one("terreno", "Robô todo na área depois do terreno difícil", 12),
+        ],
+      },
+      {
+        id: "bonus",
+        title: "Bônus",
+        text: "Sem dano e sem sair do lugar.",
+        lines: [intact("barreiras", "Barreiras", 2, 8), intact("rochas", "Rochas", 6, 3)],
+      },
+    ],
+  },
+  {
+    ...RM_2025,
+    id: "rm-2025-senior",
+    group: "Senior",
+    title: "Rocket Assembly",
+    summary: "Monte o foguete, una as seções, carregue e confira os sistemas antes de fechar.",
+    max: 158,
+    rulesUrl: `${RULES}/WRO-2025-RoboMission-Senior-Game-Rules.pdf`,
+    sections: [
+      {
+        id: "montagem",
+        title: "Montagem",
+        lines: [
+          { id: "nariz", label: "Partes do nariz do foguete, em pé", count: 2, states: inside(10, 5, "Na área da cor certa", "Na área da cor errada") },
+          { id: "parafusos", label: "Parafusos nas áreas de integração", count: 4, states: inside(12, 5, "Todo na área, cor certa", "Em parte ou na cor errada") },
+          { id: "carga", label: "Carga no foguete", count: 1, states: inside(28, 14, "Toda na área, posição certa", "Em parte ou posição errada") },
+        ],
+      },
+      {
+        id: "sistemas",
+        title: "Sistemas e escotilhas",
+        lines: [
+          { id: "bandeiras", label: "Bandeiras do console em pé", count: 2, states: [{ id: "ok", label: "Toda em pé", points: 15 }] },
+          one("amarela", "Escotilha amarela toda na área amarela", 9),
+          one("vermelha", "Escotilha vermelha tocando o retângulo vermelho", 9),
+        ],
+      },
+      { id: "bonus", title: "Bônus", text: "Sem dano e sem sair do lugar.", lines: [intact("barreiras", "Barreiras", 2, 7)] },
+    ],
+  },
+  {
+    ...RM_2024,
+    id: "rm-2024-elementary",
+    group: "Elementary",
+    title: "Sustainable Farming",
+    summary: "Separe os vegetais, regue a plantação e prepare a terra.",
+    max: 142,
+    rulesUrl: `${RULES}/WRO-2024-RoboMission-Elementary.pdf`,
+    sections: [
+      {
+        id: "colheita",
+        title: "Colheita",
+        lines: [
+          { id: "vermelhos", label: "Vegetais vermelhos no mercado", count: 4, states: inside(11, 4) },
+          { id: "amarelos", label: "Vegetais amarelos na compostagem", count: 4, states: inside(11, 4) },
+        ],
+      },
+      {
+        id: "plantio",
+        title: "Água e plantio",
+        lines: [
+          { id: "agua", label: "Quadrados verdes com água", hint: "O vegetal verde precisa continuar no quadrado.", count: 3, states: [{ id: "ok", label: "Regado", points: 10 }] },
+          { id: "terra", label: "Blocos de terra fora dos quadrados", count: 3, states: [{ id: "ok", label: "Fora", points: 3 }] },
+        ],
+      },
+      { id: "bonus", title: "Bônus", text: "Sem dano e sem sair do lugar.", lines: [one("galinha", "Galinha intacta", 3), intact("cercas", "Cercas", 4, 3)] },
+    ],
+  },
+  {
+    ...RM_2024,
+    id: "rm-2024-junior",
+    group: "Junior",
+    title: "Green City",
+    summary: "Crie parques, leve verde para as casas e carregue as bicicletas elétricas.",
+    max: 120,
+    rulesUrl: `${RULES}/WRO-2024-RoboMission-Junior.pdf`,
+    sections: [
+      {
+        id: "parques",
+        title: "Parques",
+        lines: [
+          { id: "parques", label: "Lagos e plantas nos parques", hint: "Cada parque conta um lago e duas plantas.", count: 6, states: inside(8, 4) },
+        ],
+      },
+      {
+        id: "casas",
+        title: "Casas",
+        lines: [
+          { id: "kits", label: "Kits verdes nas casas", hint: "Um por casa.", count: 3, states: inside(8, 4) },
+          one("porta", "Kit dentro da casa, com a porta fechada", 8),
+        ],
+      },
+      {
+        id: "energia",
+        title: "Energia",
+        lines: [
+          { id: "bicicletas", label: "Bicicletas na área de recarga A", count: 2, states: [{ id: "ok", label: "Toda na área", points: 7 }] },
+          { id: "cabo", label: "Cabo na área de recarga B", count: 1, states: inside(11, 5, "Todo na área", "Só tocando") },
+        ],
+      },
+      { id: "bonus", title: "Bônus", text: "Sem dano e sem sair do lugar.", lines: [intact("predios", "Prédios", 2, 3), intact("cercas", "Cercas", 3, 3)] },
+    ],
+  },
+  {
+    ...RM_2024,
+    id: "rm-2024-senior",
+    group: "Senior",
+    title: "Force of Nature",
+    summary: "Depois do terremoto: reconstrua casas, limpe os destroços e conserte os canos.",
+    max: 145,
+    rulesUrl: `${RULES}/WRO-2024-RoboMission-Senior.pdf`,
+    sections: [
+      {
+        id: "casas",
+        title: "Casas",
+        lines: [
+          {
+            id: "casas",
+            label: "Casas por altura",
+            hint: "O primeiro andar precisa estar todo na área da sua cor. Uma casa por área.",
+            count: 4,
+            states: [
+              { id: "a4-cor", label: "4 andares, todos da cor da área", points: 22 },
+              { id: "a4", label: "4 andares", points: 14 },
+              { id: "a3", label: "3 andares", points: 10 },
+              { id: "a2", label: "2 andares", points: 6 },
+              { id: "a1", label: "1 andar", points: 3 },
+            ],
+          },
+        ],
+      },
+      {
+        id: "cidade",
+        title: "Cidade",
+        lines: [
+          {
+            id: "destrocos",
+            label: "Destroços",
+            count: 4,
+            states: [
+              { id: "coleta", label: "Tocando a área de coleta", points: 5 },
+              { id: "fora", label: "Só fora da área colorida", points: 2 },
+            ],
+          },
+          { id: "canos", label: "Canos consertados", count: 2, states: [{ id: "ok", label: "Partes se tocando", points: 8 }] },
+        ],
+      },
+      { id: "bonus", title: "Bônus", text: "Sem dano e sem sair do lugar.", lines: [intact("barreiras", "Barreiras", 3, 7)] },
+    ],
+  },
+];
+
+export const GAMES: WroGame[] = [...FE, ...RM, ...RM_OLD];
+export const gamesOf = (season: number) => GAMES.filter((g) => g.season === season);
 export const gameById = (id: unknown) => GAMES.find((g) => g.id === id);
 
 /** Documentação de engenharia da Future Engineers 2027: cinco critérios, 20 pontos cada. */

@@ -75,7 +75,7 @@ export const CATEGORIES: WroCategory[] = [
     rules2027: false,
     brazil: "Oferecida na temporada 2026",
     startNow: "Treine base, seguidor de linha e leitura de cor nas mesas de 2026.",
-    tool: { label: "Pontuar as mesas de 2026", href: "/wro/score?jogo=rm-2026-elementary" },
+    tool: { label: "Pontuar as mesas de 2026", href: "/wro/score/2026" },
   },
   {
     id: "future-innovators",
@@ -114,7 +114,7 @@ export const CATEGORIES: WroCategory[] = [
     rules2027: true,
     brazil: "Em breve no Brasil, sem data",
     startNow: "As regras já saíram. Dá para montar o campo e pontuar hoje.",
-    tool: { label: "Pontuar o Smart Warehouse", href: "/wro/score?jogo=fe-2027-senior-1" },
+    tool: { label: "Pontuar o Smart Warehouse", href: "/wro/score/2027" },
   },
 ];
 

@@ -12,6 +12,7 @@ import {
   Marquee,
   Reveal,
   Section,
+  SectionTitle,
   Sparkle,
   Starburst,
   StickerTag,
@@ -36,12 +37,14 @@ import {
 } from "@/features/leagues/frc/lib/content";
 import { NewsSection } from "@/features/home/components/HomeSections";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { SeasonCards } from "@/features/leagues/shared/components/SeasonCards";
+import { FRC_SEASONS } from "@/features/leagues/frc/lib/seasons";
 import { KNOWN, PLAN, gameNote, kickoffPassed } from "@/features/leagues/frc/lib/season";
 import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 const TOOLS: { icon: LucideIcon; title: string; text: string; href: string }[] = [
-  { icon: Trophy, title: "Pontuador", text: "As duas alianças, com faltas e pontos de ranking.", href: "/frc/score" },
-  { icon: Clock, title: "Cronômetro da partida", text: "AUTO, turnos e fim de jogo, com o HUB ativo de cada aliança.", href: "/frc/timers/match" },
+  { icon: Trophy, title: "Pontuador", text: "REBUILT, REEFSCAPE e CRESCENDO, com faltas e pontos de ranking.", href: "/frc/score" },
+  { icon: Clock, title: "Cronômetro da partida", text: "As três últimas temporadas, com o HUB ativo de cada turno na REBUILT.", href: "/frc/timers/match" },
   { icon: RotateCcw, title: "Cycle Test", text: "Cronometre ciclos do robô e compare tentativas.", href: "/frc/cycle-test" },
   { icon: BookOpen, title: "Documentos", text: "Manuais, prévias de 2027, arena e prêmios.", href: "/frc/docs" },
   { icon: ListCheck, title: "Confia, mas confira!", text: "Checklist do kickoff ao dia do regional.", href: "/frc/cheklist" },
@@ -370,6 +373,16 @@ export default async function FRCHome() {
           <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
             <h2 className="stage-display text-3xl sm:text-5xl">Dúvidas de quem está chegando</h2>
             <Accordion items={FAQ} defaultOpen={0} />
+          </div>
+        </Section>
+
+        {/* =================================================== TEMPORADAS */}
+        <Section id="temporadas" innerClassName="py-24">
+          <div className="mx-auto max-w-7xl">
+            <Reveal>
+              <SectionTitle kicker="/ TEMPORADAS DA FRC" title="Pontue qualquer" highlight="temporada." description="A BIOCORE vem aí. Enquanto isso, treine com os três últimos jogos." />
+            </Reveal>
+            <SeasonCards competicao="frc" seasons={FRC_SEASONS} className="mt-12" />
           </div>
         </Section>
 

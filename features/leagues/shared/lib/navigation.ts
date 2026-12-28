@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth, Warehouse } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, Clock, Cog, Cuboid, Fish, Gamepad2, Leaf, MessageSquare, Palette, Pickaxe, School, Telescope, NotepadText, ToolCase, ListCheck, MonitorDot, BookCopy, UserSearch, LayoutGrid, Clapperboard, Users, ChartLine, Flower2, ClipboardList, Swords, GraduationCap, Hexagon, Bug, BrainCircuit, Bot, Radar, RotateCcw, Trophy, FileText, Theater, Compass, HeartHandshake, Earth, Music, Rocket, Warehouse } from "lucide-react";
 
 /** Item de menu de competição: `path` é relativo a `/{competicao}/`. */
 export type NavMenuItem = {
@@ -279,6 +279,11 @@ export const NAVIGATION = {
         ],
       },
     ] satisfies NavMenuGroup[],
+    seasons: [
+      { key: "rebuilt", name: "REBUILT", period: "2026", icon: Pickaxe },
+      { key: "reefscape", name: "REEFSCAPE", period: "2025", icon: Fish },
+      { key: "crescendo", name: "CRESCENDO", period: "2024", icon: Music },
+    ],
   },
   wro: {
     label: "WRO",
@@ -290,7 +295,6 @@ export const NAVIGATION = {
         label: "Temporada 2027",
         icon: Trophy,
         items: [
-          { nome: "Smart Warehouse", path: "score?jogo=fe-2027-senior-1", icon: Warehouse, description: "Pontue o desafio novo da Future Engineers." },
           { nome: "Documentação", path: "docs", icon: BookOpen, description: "Regras, tapetes e rubricas de cada categoria." },
           { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=WRO#lista", icon: CalendarDays, description: "Etapas e prazos publicados no NECTA." },
         ],
@@ -307,6 +311,12 @@ export const NAVIGATION = {
         ],
       },
     ] satisfies NavMenuGroup[],
+    seasons: [
+      { key: "2027", name: "The Future of Work", period: "2027", icon: Warehouse },
+      { key: "2026", name: "Robots Meet Culture", period: "2026", icon: Palette },
+      { key: "2025", name: "The Future of Robots", period: "2025", icon: Rocket },
+      { key: "2024", name: "Earth Allies", period: "2024", icon: Leaf },
+    ],
   },
 };
 

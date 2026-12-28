@@ -112,7 +112,7 @@ export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
       posicao: "60% 50%",
     },
     callouts: [
-      { icon: Warehouse, titulo: "Smart Warehouse", texto: "Pontue o desafio novo da Future Engineers.", href: "/wro/score" },
+      { icon: Warehouse, titulo: "Smart Warehouse", texto: "Pontue o desafio novo da Future Engineers.", href: "/wro/score/2027" },
       { icon: Timer, titulo: "Timers", texto: "Rodadas, partidas e apresentação.", href: "/wro/timers" },
     ],
     ctaPrimario: { label: "Achar a categoria", href: "/wro#categorias" },

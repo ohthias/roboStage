@@ -20,6 +20,8 @@ import { NewsSection } from "@/features/home/components/HomeSections";
 import { getLatestNews } from "@/features/institutional/lib/news";
 import { asset } from "@/lib/assets";
 import { CATEGORIES, LINKS, SEASON, rulesDatePassed } from "../lib/season";
+import { SeasonCards } from "@/features/leagues/shared/components/SeasonCards";
+import { WRO_SEASONS } from "../lib/seasons";
 import { CategoryFinder } from "./CategoryFinder";
 
 type Tool = { icon: LucideIcon; tag: string; title: string; description: string; href: string; tone: "primary" | "secondary" | "accent" };
@@ -29,7 +31,7 @@ const tools: Tool[] = [
     icon: Trophy,
     tag: "Pontue",
     title: "Pontuador",
-    description: "As quatro missões do Smart Warehouse 2027 e as três mesas da RoboMission 2026, com tempo e melhor rodada.",
+    description: "O Smart Warehouse 2027 e as mesas da RoboMission de 2026, 2025 e 2024, com tempo e melhor rodada.",
     href: "/wro/score",
     tone: "primary",
   },
@@ -86,7 +88,7 @@ const tools: Tool[] = [
 const prep = [
   { title: "Feche a equipe", text: "Duas ou três pessoas e um treinador. Confira se todos cabem na mesma faixa de idade." },
   { title: "Monte uma base confiável", text: "Andar reto, girar 90 graus e parar na linha servem para qualquer mesa. Repita até acertar nove em dez." },
-  { title: "Treine com o que já existe", text: "Rode as mesas de 2026 ou o campo do Smart Warehouse, com tempo e pontuação." },
+  { title: "Treine com o que já existe", text: "Rode as mesas das três últimas temporadas ou o campo do Smart Warehouse, com tempo e pontuação." },
   { title: "Comece o registro", text: "Anote cada teste e cada decisão. Na Future Engineers, a documentação vale 100 dos 500 pontos." },
 ];
 
@@ -134,7 +136,7 @@ export default async function WROHome() {
                 </p>
               </div>
               <div className="mt-8 flex flex-wrap gap-3">
-                <ButtonLink href="/wro/score" iconLeft={<Trophy size={17} aria-hidden />}>
+                <ButtonLink href="/wro/score/2027" iconLeft={<Trophy size={17} aria-hidden />}>
                   Pontuar o Smart Warehouse
                 </ButtonLink>
                 <ButtonLink href="/wro/docs" tone="outline" iconLeft={<BookOpen size={17} aria-hidden />}>
@@ -247,6 +249,16 @@ export default async function WROHome() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </Section>
+
+      {/* =================================================== TEMPORADAS */}
+      <Section id="temporadas" innerClassName="pt-4">
+        <div className="mx-auto max-w-6xl">
+          <Reveal>
+            <SectionTitle kicker="/ TEMPORADAS DA WRO" title="Pontue qualquer" highlight="temporada." description="A temporada nova e as três anteriores, para treinar com mesas de verdade." />
+          </Reveal>
+          <SeasonCards competicao="wro" seasons={WRO_SEASONS} className="mt-12" />
         </div>
       </Section>
 

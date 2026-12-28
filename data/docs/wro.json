@@ -170,5 +170,75 @@
       "url": "https://wro-association.org/competition/questions-answers/",
       "category": "sites"
     }
+  ],
+  "The Future of Robots 2025": [
+    {
+      "title": "Elementary: regras de Satellites at Work",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2025-RoboMission-Elementary-Game-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Junior: regras de Mars Exploration",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2025-RoboMission-Junior-Game-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Senior: regras de Rocket Assembly",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2025-RoboMission-Senior-Game-Rules.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Pacote completo de 2025",
+      "description": "Regras, tapetes e montagens de todas as categorias, em um ZIP.",
+      "url": "https://wro-association.org/wp-content/uploads/2025-Singapore.zip",
+      "category": "sites"
+    },
+    {
+      "title": "Final Internacional 2025, Singapura",
+      "description": "Site do evento. Em inglês.",
+      "url": "https://www.wro2025.org/",
+      "category": "sites"
+    }
+  ],
+  "Earth Allies 2024": [
+    {
+      "title": "Elementary: regras de Sustainable Farming",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2024-RoboMission-Elementary.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Junior: regras de Green City",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2024-RoboMission-Junior.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Senior: regras de Force of Nature",
+      "description": "Missões e tabela de pontos da mesa. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2024-RoboMission-Senior.pdf",
+      "category": "robomission"
+    },
+    {
+      "title": "Desafio da Future Innovators 2024",
+      "description": "O tema Earth Allies e as áreas de projeto. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2024-Future-Innovators-Mission.pdf",
+      "category": "future-innovators"
+    },
+    {
+      "title": "Pacote completo de 2024",
+      "description": "Regras, tapetes e montagens de todas as categorias, em um ZIP.",
+      "url": "https://wro-association.org/wp-content/uploads/2024-Tuerkiye.zip",
+      "category": "sites"
+    },
+    {
+      "title": "Final Internacional 2024, Türkiye",
+      "description": "Site do evento. Em inglês.",
+      "url": "https://www.wro2024.org/",
+      "category": "sites"
+    }
   ]
 }

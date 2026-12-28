@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import docs from "@/data/docs/frc.json";
 import checklist from "@/data/leagues/frc/confere-ai.json";
-import { GAMES, REBUILT } from "@/features/leagues/frc/lib/games";
+import { SCORE_SEASONS, isKnownCompetitionPath } from "@/features/leagues/shared/lib/routes";
+import { FRC_SEASONS } from "@/features/leagues/frc/lib/seasons";
+import { CRESCENDO, GAMES, REBUILT, REEFSCAPE, type FrcGame } from "@/features/leagues/frc/lib/games";
 import { activeHubs, firstActive, modeRange, momentAt, timeline } from "@/features/leagues/frc/lib/match-clock";
 import { emptyMatch, emptySheet, scoreMatch, setCount, validCounts, type Sheet } from "@/features/leagues/frc/lib/scoring";
 import { KICKOFF_AT, gameNote, kickoffPassed } from "@/features/leagues/frc/lib/season";
@@ -80,11 +82,57 @@ describe("pontuador da FRC", () => {
 
   it("todo jogo cadastrado é coerente", () => {
     for (const g of GAMES) {
-      const metrics = new Set(g.actions.map((a) => a.metric));
-      for (const b of g.bonuses) expect(metrics.has(b.metric), b.id).toBe(true);
+      expect(new Set(g.actions.map((a) => a.id)).size).toBe(g.actions.length);
+      // Toda medida citada por um bônus existe em alguma ação.
+      const metrics = new Set(g.actions.flatMap((a) => a.metrics ?? []));
+      const seen = (m: string) => (expect(metrics.has(m), `${g.id}: ${m}`).toBe(true), 0);
+      for (const b of g.bonuses) b.check({ count: seen, points: seen, coop: false });
       const alternates = g.periods.some((p) => p.hub === "first" || p.hub === "second");
       expect(!!g.hub).toBe(alternates);
     }
+  });
+});
+
+describe("temporadas anteriores da FRC", () => {
+  const fill = (g: FrcGame, counts: Record<string, number>): Sheet =>
+    Object.entries(counts).reduce((s, [id, n]) => setCount(g, s, g.actions.find((a) => a.id === id)!, n), emptySheet());
+
+  it("2024 e 2025: 15 s de AUTO e 2:15 de TELEOP", () => {
+    for (const g of [REEFSCAPE, CRESCENDO]) {
+      expect(modeRange(g, "full")).toEqual({ start: 0, end: 153 });
+      expect(momentAt(g, 18).display).toBe(135);
+    }
+  });
+
+  it("REEFSCAPE: pontos, um CORAL por galho e metas da versão final", () => {
+    const red = fill(REEFSCAPE, { saida: 3, "coral-l4-auto": 2, "coral-l4-teleop": 20, "barca-funda": 1, "barca-park": 2 });
+    const r = scoreMatch(REEFSCAPE, { red, blue: emptySheet() }).red;
+    // 3×3 + 2×7 = 23; o L4 só tem 12 galhos: 10×5 = 50; barca 12 + 4.
+    expect(r).toMatchObject({ auto: 23, teleop: 66, total: 89 });
+    expect(r.bonuses.map((b) => b.done)).toEqual([true, false, true]);
+    expect(r.rp).toBe(5);
+  });
+
+  it("REEFSCAPE: a Coopertition baixa o RP de CORAL para três níveis", () => {
+    const three = { "coral-l1-teleop": 7, "coral-l2-teleop": 7, "coral-l3-teleop": 7, "processador-teleop": 2 };
+    const coral = (blue: Sheet) => scoreMatch(REEFSCAPE, { red: fill(REEFSCAPE, three), blue }).red.bonuses[1].done;
+    expect(coral(emptySheet())).toBe(false);
+    expect(coral(fill(REEFSCAPE, { "processador-auto": 1, "processador-teleop": 1 }))).toBe(true);
+  });
+
+  it("CRESCENDO: pontos, Melody com Coopertition e Ensemble", () => {
+    const red = fill(CRESCENDO, { saida: 3, "speaker-auto": 3, amp: 4, speaker: 4, amplificado: 4, onstage: 2, harmonia: 1, trap: 1 });
+    const alone = scoreMatch(CRESCENDO, { red, blue: emptySheet() }).red;
+    expect(alone).toMatchObject({ auto: 21, teleop: 45, total: 66, rp: 3 });
+    expect(alone.bonuses.map((b) => b.done)).toEqual([false, true]);
+    expect(scoreMatch(CRESCENDO, { red, blue: emptySheet(), coop: true }).red.rp).toBe(4);
+  });
+
+  it("cada temporada da lista tem jogo e rota, menos a que ainda não saiu", () => {
+    const open = FRC_SEASONS.filter((s) => !s.soon).map((s) => s.slug);
+    expect(open).toEqual(GAMES.map((g) => g.id));
+    expect(open).toEqual(SCORE_SEASONS.frc);
+    expect(isKnownCompetitionPath("/frc/score/biocore")).toBe(false);
   });
 });
 

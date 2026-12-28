@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Pause, Play, RotateCcw, Save, Trash2 } from "lucide-react";
-import { Button, IconButton, PillChoice, ScoreBar, Stepper, SwitchRow, Tabs, ToolButton, ToolInput, cn } from "@robostage/stageui";
+import { Button, IconButton, PillChoice, ScoreBar, Stepper, SwitchRow, ToolButton, ToolInput, cn } from "@robostage/stageui";
 
-import { NewTabNote, textLink } from "@/components/kit/TextLink";
+import { NewTabNote, TextLink, textLink } from "@/components/kit/TextLink";
 import { playSound } from "@/lib/audio";
 import { usePersistentState } from "@/features/leagues/ftc/lib/storage";
 import { useRunClock } from "@/features/timers/hooks/useRunClock";
-import { DEFAULT_GAME, DOC_CRITERIA, DOC_LEVELS, GAMES, gameById, type ScoreLine, type WroGame } from "../lib/games";
+import { WRO_SEASONS } from "../lib/seasons";
+import { DOC_CRITERIA, DOC_LEVELS, GAMES, gameById, gamesOf, type ScoreLine, type WroGame } from "../lib/games";
 import {
   bestRun,
   emptySheet,
@@ -41,8 +42,10 @@ function parseStore(raw: unknown): Store | null {
   };
 }
 
-export default function WroScore({ initialGame }: { initialGame?: string }) {
-  const [gameId, setGameId] = useState(gameById(initialGame)?.id ?? DEFAULT_GAME);
+export default function WroScore({ season, initialGame }: { season: number; initialGame?: string }) {
+  const games = gamesOf(season);
+  const info = WRO_SEASONS.find((x) => x.slug === String(season))!;
+  const [gameId, setGameId] = useState((games.find((g) => g.id === initialGame) ?? games[0]).id);
   const [sheets, setSheets] = useState<Record<string, Sheet>>({});
   const [store, setStore] = usePersistentState("robostage:wro-score:v1", initialStore, parseStore);
 
@@ -50,40 +53,31 @@ export default function WroScore({ initialGame }: { initialGame?: string }) {
   const sheet = sheets[game.id] ?? emptySheet();
   const update = (next: Sheet) => setSheets((all) => ({ ...all, [game.id]: next }));
   const result = scoreGame(game, sheet);
-  const category = game.category;
+  const mission = game.category === "RoboMission";
 
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
       <header>
-        <h1 className="stage-display text-4xl sm:text-5xl">
-          Pontuador da <span className="inline-block -rotate-1 bg-info px-3 italic text-info-content">WRO</span>
+        <TextLink href="/wro/score" variant="quiet" className="text-sm font-bold">
+          Todas as temporadas
+        </TextLink>
+        <h1 className="stage-display mt-3 text-4xl sm:text-5xl">
+          {info.title} <span className="inline-block -rotate-1 bg-info px-3 italic text-info-content">{season}</span>
         </h1>
         <p className="mt-4 max-w-2xl leading-7 text-base-content/80">
-          Future Engineers já usa as regras de 2027. RoboMission usa as mesas de 2026, para treino, até a WRO publicar as novas.
+          {mission
+            ? `Pontuador da RoboMission ${season}, com as mesas da Final Internacional. A etapa nacional pode ter regras próprias.`
+            : "Pontuador da Future Engineers 2027. As mesas da RoboMission entram quando a WRO publicar as regras."}
         </p>
       </header>
 
-      <div className="flex flex-col items-start gap-4">
-        <Tabs
-          label="Categoria"
-          value={category}
-          onChange={(c) => setGameId(GAMES.find((g) => g.category === c)!.id)}
-          tabs={[
-            { value: "Future Engineers", label: "Future Engineers 2027" },
-            { value: "RoboMission", label: "RoboMission 2026" },
-          ]}
-        />
-        <PillChoice
-          label={category === "RoboMission" ? "Faixa" : "Faixa e missão"}
-          tone="secondary"
-          value={game.id}
-          onChange={setGameId}
-          options={GAMES.filter((g) => g.category === category).map((g) => ({
-            value: g.id,
-            label: category === "RoboMission" ? g.group : `${g.group} · ${g.name}`,
-          }))}
-        />
-      </div>
+      <PillChoice
+        label={mission ? "Faixa" : "Faixa e missão"}
+        tone="secondary"
+        value={game.id}
+        onChange={setGameId}
+        options={games.map((g) => ({ value: g.id, label: mission ? g.group : `${g.group} · ${g.name}` }))}
+      />
 
       {/* A chave zera o cronômetro ao trocar de jogo. */}
       <Sheets key={game.id} game={game} sheet={sheet} result={result} onChange={update} store={store} setStore={setStore} />

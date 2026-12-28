@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Check, Pause, Play, RotateCcw, Save, Trash2 } from "lucide-react";
-import { Button, IconButton, PillChoice, Stepper, ToolButton, ToolInput, cn } from "@robostage/stageui";
+import { Button, IconButton, PillChoice, Stepper, SwitchRow, ToolButton, ToolInput, cn } from "@robostage/stageui";
 
-import { NewTabNote, textLink } from "@/components/kit/TextLink";
+import { NewTabNote, TextLink, textLink } from "@/components/kit/TextLink";
 import { usePersistentState } from "@/features/leagues/ftc/lib/storage";
 import { useMatch } from "../hooks/useMatch";
-import { ALLIANCES, ALLIANCE_LABEL, GAMES, gameById, type Action, type Alliance, type FrcGame } from "../lib/games";
+import { ALLIANCES, ALLIANCE_LABEL, gameById, type Action, type Alliance, type FrcGame } from "../lib/games";
 import { activeHubs, firstActive } from "../lib/match-clock";
-import { emptyMatch, formatClock, isEmpty, roomFor, scoreMatch, setCount, validCounts, type AllianceResult, type Match, type Sheet } from "../lib/scoring";
+import { emptyMatch, formatClock, hasCoop, isEmpty, roomFor, scoreMatch, setCount, validCounts, type AllianceResult, type Match, type Sheet } from "../lib/scoring";
 import { HubLights } from "./HubLights";
 
 const MAX_MATCHES = 100;
@@ -24,20 +24,19 @@ const BAND: Record<Alliance, string> = { red: "bg-primary text-primary-content",
 const FILL: Record<Alliance, string> = { red: "bg-primary", blue: "bg-secondary" };
 const OUTCOME = { win: "Vitória", tie: "Empate", loss: "Derrota" } as const;
 
-export default function FrcScore({ note }: { note: string }) {
-  const [gameId, setGameId] = useState(GAMES[0].id);
+export default function FrcScore({ gameId }: { gameId: string }) {
   const game = gameById(gameId)!;
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
       <header>
-        <h1 className="stage-display text-4xl sm:text-5xl">
-          Pontuador da <span className="inline-block -rotate-1 bg-primary px-3 italic text-primary-content">FRC</span>
+        <TextLink href="/frc/score" variant="quiet" className="text-sm font-bold">
+          Todas as temporadas
+        </TextLink>
+        <h1 className="stage-display mt-3 text-4xl sm:text-5xl">
+          {game.name} <span className="inline-block -rotate-1 bg-primary px-3 italic text-primary-content">{game.season}</span>
         </h1>
-        <p className="mt-4 max-w-2xl leading-7 text-base-content/80">{note}</p>
+        <p className="mt-4 max-w-2xl leading-7 text-base-content/80">{game.summary}</p>
       </header>
-      {GAMES.length > 1 && (
-        <PillChoice label="Jogo" tone="secondary" value={gameId} onChange={setGameId} options={GAMES.map((g) => ({ value: g.id, label: `${g.name} ${g.season}` }))} />
-      )}
       <Board key={game.id} game={game} />
     </main>
   );
@@ -52,7 +51,7 @@ function Board({ game }: { game: FrcGame }) {
   // Placar em branco não é empate: sem resultado nem RP até a primeira marcação.
   const empty = isEmpty(match);
   const autoFuel = (a: Alliance) =>
-    game.actions.filter((x) => x.period === "auto" && x.metric === "fuel").reduce((s, x) => s + validCounts(game, match[a])[x.id], 0);
+    game.actions.filter((x) => x.period === "auto" && x.metrics?.includes("fuel")).reduce((s, x) => s + validCounts(game, match[a])[x.id], 0);
   const first = firstActive({ red: autoFuel("red"), blue: autoFuel("blue") });
 
   const clear = () => {
@@ -127,6 +126,26 @@ function Board({ game }: { game: FrcGame }) {
         ))}
       </div>
 
+      {game.coop && (
+        <div className="stage-paper rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-5 py-3">
+          {game.coop.from ? (
+            <p>
+              <strong>
+                {game.coop.label}: {hasCoop(game, match) ? "alcançada" : "ainda não"}.
+              </strong>{" "}
+              <span className="text-base-content/75">{game.coop.text}</span>
+            </p>
+          ) : (
+            <SwitchRow
+              label={game.coop.label}
+              description={game.coop.text}
+              checked={!!match.coop}
+              onChange={(coop) => setMatch((m) => ({ ...m, coop }))}
+            />
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <Button iconLeft={<Save size={17} aria-hidden />} onClick={save} disabled={empty}>
           Salvar partida
@@ -135,7 +154,7 @@ function Board({ game }: { game: FrcGame }) {
           Zerar tudo
         </ToolButton>
         <a href={game.manualUrl} target="_blank" rel="noopener noreferrer" className={textLink("inline", "inline-flex items-center gap-1 text-sm")}>
-          Manual da {game.name} em PDF, em inglês <ArrowUpRight size={14} aria-hidden />
+          Manual oficial da {game.name}, em inglês <ArrowUpRight size={14} aria-hidden />
           <NewTabNote />
         </a>
       </div>
@@ -241,7 +260,7 @@ function AllianceSheet({
           <h3 className="text-lg font-black">Pontos de ranking</h3>
           <ul className="mt-3 space-y-3">
             {game.bonuses.map((b, i) => {
-              const { value, done } = result.bonuses[i];
+              const { value, target, done } = result.bonuses[i];
               return (
                 <li key={b.id}>
                   <div className="flex items-center justify-between gap-3 text-sm">
@@ -250,11 +269,11 @@ function AllianceSheet({
                     </span>
                     <span className="flex shrink-0 items-center gap-1 font-bold tabular-nums">
                       {done && <Check size={16} aria-label="Alcançado" />}
-                      {value} de {b.threshold}
+                      {value} de {target}
                     </span>
                   </div>
                   <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-base-300">
-                    <div className={cn("h-full", FILL[alliance])} style={{ width: `${Math.min(100, (value / b.threshold) * 100)}%` }} />
+                    <div className={cn("h-full", FILL[alliance])} style={{ width: `${Math.min(100, (value / target) * 100)}%` }} />
                   </div>
                 </li>
               );

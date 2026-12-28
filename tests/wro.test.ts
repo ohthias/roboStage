@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import docs from "@/data/docs/wro.json";
 import checklist from "@/data/leagues/wro/confere-ai.json";
-import { GAMES, gameById, type ScoreLine } from "@/features/leagues/wro/lib/games";
+import { GAMES, gameById, gamesOf, type ScoreLine } from "@/features/leagues/wro/lib/games";
 import { bestRun, emptySheet, engineersTotal, lineCounts, scoreGame, setCount, type Run, type Sheet } from "@/features/leagues/wro/lib/scoring";
 import { CATEGORIES, SEASON, birthYears, rulesDatePassed, teamEligibility } from "@/features/leagues/wro/lib/season";
 import { ROBOSPORTS_MAX, ROBOSPORTS_MIN, drawMatchSeconds } from "@/features/leagues/wro/lib/timers";
-import { isKnownCompetitionPath } from "@/features/leagues/shared/lib/routes";
+import { WRO_SEASONS } from "@/features/leagues/wro/lib/seasons";
+import { SCORE_SEASONS, isKnownCompetitionPath } from "@/features/leagues/shared/lib/routes";
 
 const game = (id: string) => gameById(id)!;
 const line = (id: string, l: string): ScoreLine => game(id).sections.flatMap((s) => s.lines).find((x) => x.id === l)!;
@@ -64,6 +65,20 @@ describe("pontuador da WRO", () => {
 
   it("o evento da Future Engineers soma até 500", () => {
     expect(engineersTotal({ mission1: 150, mission2: 150, secret: 120, docs: [20, 20, 20, 20, 20] })).toBe(500);
+  });
+});
+
+describe("temporadas anteriores da WRO", () => {
+  it("máximos do regulamento da RoboMission", () => {
+    const max = (y: number) => gamesOf(y).map((g) => g.max);
+    expect(max(2026)).toEqual([255, 230, 233]);
+    expect(max(2025)).toEqual([155, 166, 158]);
+    expect(max(2024)).toEqual([142, 120, 145]);
+  });
+  it("cada temporada da lista tem jogo e rota", () => {
+    expect(WRO_SEASONS.map((s) => s.slug)).toEqual(SCORE_SEASONS.wro);
+    for (const s of WRO_SEASONS) expect(gamesOf(Number(s.slug)).length, s.slug).toBeGreaterThan(0);
+    expect(new Set(GAMES.map((g) => g.id)).size).toBe(GAMES.length);
   });
 });
 

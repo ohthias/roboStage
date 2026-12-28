@@ -10,10 +10,10 @@ export const biocoreReady = () => GAMES.some((g) => g.season === 2027);
 
 /** Frase única sobre qual jogo as ferramentas usam. Muda sozinha no kickoff e quando a BIOCORE entrar. */
 export function gameNote(now: Date): string {
-  if (biocoreReady()) return "Pontuador e cronômetro já usam as regras da BIOCORE. A REBUILT continua aqui para treino.";
+  if (biocoreReady()) return "Pontuador e cronômetro já usam as regras da BIOCORE. As temporadas anteriores continuam aqui para treino.";
   return kickoffPassed(now)
-    ? "O manual da BIOCORE já saiu. Enquanto as regras novas são conferidas, as ferramentas usam a REBUILT, de 2026."
-    : "As ferramentas usam a REBUILT, de 2026, para treino. A BIOCORE entra depois do kickoff, em 9 de janeiro.";
+    ? "O manual da BIOCORE já saiu. Enquanto as regras novas são conferidas, treine com as três temporadas anteriores."
+    : "Pontue e cronometre a REBUILT, a REEFSCAPE e a CRESCENDO. A BIOCORE entra depois do kickoff, em 9 de janeiro.";
 }
 
 /** O que a FIRST já contou sobre 2027. As prévias são rascunho: vale o manual. */

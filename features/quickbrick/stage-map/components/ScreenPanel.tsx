@@ -61,6 +61,12 @@ function videoDuration(file: File) {
   return new Promise<number>((resolve, reject) => {
     const v = document.createElement("video");
     const url = URL.createObjectURL(file);
+    const safeUrl = new URL(url);
+    if (safeUrl.protocol !== "blob:") {
+      URL.revokeObjectURL(url);
+      reject(new Error("URL inválida"));
+      return;
+    }
     const end = (fn: () => void) => {
       URL.revokeObjectURL(url);
       fn();
@@ -73,7 +79,7 @@ function videoDuration(file: File) {
       v.currentTime = 1e7;
     };
     v.onerror = () => end(() => reject(new Error("formato")));
-    v.src = url;
+    v.src = safeUrl.href;
   });
 }
 

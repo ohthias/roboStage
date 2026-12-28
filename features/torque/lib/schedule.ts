@@ -1,54 +1,67 @@
 /**
- * Qual palavra sai em cada dia. Sem banco de dados: a ordem é um sorteio com
+ * Quais palavras saem em cada dia. Sem banco de dados: é um sorteio com
  * semente, igual em qualquer servidor.
  *
- * - no primeiro ciclo, cada lote é embaralhado e tocado em sequência; por isso
- *   um lote novo no fim não muda os dias já publicados;
- * - ao acabar a lista, o ciclo seguinte embaralha tudo de novo, sem começar
- *   pelas palavras que acabaram de sair.
+ * Cada modo tira palavras do próprio saco e só o enche de novo quando ele
+ * acaba. O sorteio anda dia a dia e um lote entra no saco no dia `from`, então os dias
+ * anteriores a ele nunca mudam, seja qual for a volta.
  */
-import type { Entry } from "./words";
+import { dayNumber } from "./days";
+import { MODES, MODE_KEYS, plain, type Mode } from "./game";
+import type { Batch, Entry } from "./words";
 
-const GAP = 30;
+/** Dias de descanso de uma palavra, contando todos os modos. */
+const REST = 14;
 
-function seeded(text: string) {
+/** Número de 0 a 1 que depende só do texto. */
+function chance(text: string): number {
   let h = 2166136261;
   for (const c of text) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
-  return () => {
-    h = (h + 0x6d2b79f5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function shuffled<T>(list: readonly T[], seed: string): T[] {
-  const rnd = seeded(seed);
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function cycleOrder(batches: readonly (readonly Entry[])[], cycle: number, seed: string): Entry[] {
-  let order = batches.flatMap((b, i) => shuffled(b, `${seed}:0:${i}`));
-  const gap = Math.min(GAP, Math.floor(order.length / 3));
-  for (let c = 1; c <= cycle; c++) {
-    const recent = new Set(order.slice(-gap).map(([w]) => w));
-    const next = shuffled(batches.flat(), `${seed}:${c}`);
-    // as recentes vão para depois das primeiras `gap` posições
-    const late = next.slice(0, gap).filter(([w]) => recent.has(w));
-    const rest = next.filter((e) => !late.includes(e));
-    const fresh = rest.filter(([w]) => !recent.has(w)).slice(0, gap);
-    order = [...fresh, ...late, ...rest.filter((e) => !fresh.includes(e))];
-  }
-  return order;
-}
+export const lengthOf = ([word]: Entry) => plain(word).length;
+const fits = (e: Entry, mode: Mode) => lengthOf(e) >= MODES[mode].min && lengthOf(e) <= MODES[mode].max;
 
-/** `number` começa em 1 */
-export function wordFor(batches: readonly (readonly Entry[])[], number: number, seed: string): Entry {
-  const size = batches.reduce((n, b) => n + b.length, 0);
-  const i = Math.max(0, number - 1);
-  return cycleOrder(batches, Math.floor(i / size), seed)[i % size];
+export type DayWords = Record<Mode, Entry[]>;
+
+/** Um item por dia, a partir do nº 1. */
+export function* schedule(batches: readonly Batch[], seed: string): Generator<DayWords, never> {
+  const active: Entry[] = [];
+  const bags: Record<Mode, Entry[]> = { facil: [], medio: [], dificil: [], binario: [] };
+  const lastDay = new Map<Entry, number>();
+
+  function draw(mode: Mode, day: number, key: string, length?: number): Entry {
+    const bag = bags[mode];
+    const last = (e: Entry) => lastDay.get(e) ?? -Infinity;
+    const free = (e: Entry) => last(e) !== day && (!length || lengthOf(e) === length);
+    const rested = (e: Entry) => free(e) && day - last(e) > REST;
+
+    let options = bag.filter(rested);
+    if (!options.length) {
+      bag.push(...active.filter((e) => fits(e, mode) && free(e) && !bag.includes(e)));
+      options = bag.filter(rested);
+    }
+    // Só com listas bem pequenas falta palavra descansada: vai a que saiu há mais tempo.
+    const pick = options.length ? options[Math.floor(chance(key) * options.length)] : bag.filter(free).reduce((a, b) => (last(b) < last(a) ? b : a));
+    bag.splice(bag.indexOf(pick), 1);
+    lastDay.set(pick, day);
+    return pick;
+  }
+
+  for (let day = 1; ; day++) {
+    for (const { from, words } of batches) {
+      if (dayNumber(from) !== day) continue;
+      active.push(...words);
+      for (const mode of MODE_KEYS) bags[mode].push(...words.filter((e) => fits(e, mode)));
+    }
+    const key = (mode: Mode, n = 0) => `${seed}:${mode}:${day}:${n}`;
+    const facil = [draw("facil", day, key("facil"))];
+    const medio = [draw("medio", day, key("medio"))];
+    const dificil = [draw("dificil", day, key("dificil"))];
+    const first = draw("binario", day, key("binario"));
+    yield { facil, medio, dificil, binario: [first, draw("binario", day, key("binario", 1), lengthOf(first))] };
+  }
 }

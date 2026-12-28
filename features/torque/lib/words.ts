@@ -1,14 +1,20 @@
 /**
- * Banco de respostas do Torque: [palavra, definição curta].
+ * Respostas do Torque: [palavra, definição, liga].
  *
- * NUNCA importe este arquivo em um componente do navegador: a palavra do dia
- * iria junto. Só `daily.server.ts` e os testes leem daqui.
+ * Nunca importe este arquivo em um componente do navegador: as palavras do dia
+ * iriam junto. Um teste confere.
  *
- * Regras (conferidas em tests/torque.test.ts): 5 a 10 letras, sem espaço nem
- * hífen, sem repetição. Palavra nova entra em um LOTE novo, no fim de BATCHES:
- * mexer em um lote publicado troca a ordem e pode repetir palavras.
+ * Palavra nova entra em um lote novo, no fim de BATCHES, com `from` em um dia
+ * que ainda não chegou. Não acrescente, tire nem reordene palavras de um lote
+ * publicado: isso muda os dias que já saíram. Corrigir uma definição pode.
  */
-export type Entry = readonly [word: string, definition: string];
+export type League = "FLL" | "FTC" | "OBR";
+export type Entry = readonly [word: string, definition: string, league?: League];
+export type Batch = {
+  /** primeiro dia em que estas palavras podem sair */
+  from: string;
+  words: readonly Entry[];
+};
 
 const LOTE_1: readonly Entry[] = [
   // movimento e mecânica
@@ -272,4 +278,87 @@ const LOTE_1: readonly Entry[] = [
   ["autômato", "Máquina antiga que imita movimentos de seres vivos."],
 ];
 
-export const BATCHES: readonly (readonly Entry[])[] = [LOTE_1];
+/** Termos das ligas e mais palavras compridas para o difícil. */
+const LOTE_2: readonly Entry[] = [
+  ["anexo", "Acessório que se encaixa no robô para cumprir uma missão.", "FLL"],
+  ["gabarito", "Peça de apoio que deixa o robô sempre na mesma posição de partida.", "FLL"],
+  ["parede", "Borda da mesa, usada para alinhar o robô.", "FLL"],
+  ["tijolo", "Peça de montar; também o apelido do controlador dos kits de robótica.", "FLL"],
+  ["lançamento", "Cada saída do robô da área da equipe para cumprir missões.", "FLL"],
+  ["descoberta", "Valor da FLL: explorar novas ideias e habilidades.", "FLL"],
+  ["inclusão", "Valor da FLL: respeitar as pessoas e acolher as diferenças.", "FLL"],
+  ["impacto", "Valor da FLL: usar o que se aprende para melhorar o mundo.", "FLL"],
+  ["diversão", "Valor da FLL: aproveitar e celebrar o que a equipe faz.", "FLL"],
+  ["coopetição", "Ajudar os adversários e competir ao mesmo tempo.", "FLL"],
+  ["avaliador", "Pessoa que conversa com a equipe e preenche as rubricas.", "FLL"],
+  ["sessão", "Horário reservado para a equipe conversar com os juízes.", "FLL"],
+  ["cartaz", "Folha grande com as ideias do projeto, levada à apresentação.", "FLL"],
+  ["roteiro", "Plano do que cada pessoa vai falar na apresentação.", "FLL"],
+  ["entrevista", "Conversa com alguém que entende do problema do projeto.", "FLL"],
+  ["usuário", "Pessoa que vai usar a solução criada pela equipe.", "FLL"],
+  ["integrante", "Cada pessoa que faz parte da equipe.", "FLL"],
+  ["voluntário", "Pessoa que ajuda no evento sem receber por isso.", "FLL"],
+  ["teleop", "Período da partida em que os pilotos controlam o robô.", "FTC"],
+  ["gamepad", "Controle de videogame usado para pilotar o robô.", "FTC"],
+  ["mecanum", "Roda com roletes inclinados, que deixa o robô andar de lado.", "FTC"],
+  ["odometria", "Cálculo da posição do robô a partir do giro das rodas.", "FTC"],
+  ["drivetrain", "Conjunto de motores, rodas e transmissão que move o robô.", "FTC"],
+  ["intake", "Mecanismo que recolhe as peças do jogo para dentro do robô.", "FTC"],
+  ["visão", "Uso de câmera e programa para o robô reconhecer objetos.", "FTC"],
+  ["linear", "Movimento em linha reta, como o de um trilho que se estende.", "FTC"],
+  ["extensão", "Quanto um mecanismo se estica para fora do robô.", "FTC"],
+  ["espaçador", "Tubo curto que mantém a distância entre duas peças.", "FTC"],
+  ["fresadora", "Máquina que corta metal ou plástico com uma ferramenta giratória.", "FTC"],
+  ["usinagem", "Dar forma a uma peça retirando material com uma máquina.", "FTC"],
+  ["portfólio", "Resumo em páginas do que a equipe construiu e aprendeu.", "FTC"],
+  ["scouting", "Observar as outras equipes para saber com quem jogar.", "FTC"],
+  ["seleção", "Momento em que se escolhem os parceiros da fase final.", "FTC"],
+  ["capitão", "Quem representa a equipe na escolha dos parceiros.", "FTC"],
+  ["campo", "Área em que duas alianças disputam a partida.", "FTC"],
+  ["falta", "Infração que custa pontos.", "FTC"],
+  ["estacionar", "Terminar a partida com o robô parado no lugar pedido.", "FTC"],
+  ["desempate", "Critério que ordena equipes com a mesma pontuação.", "FTC"],
+  ["divulgação", "Levar a robótica a quem ainda não a conhece.", "FTC"],
+  ["patrocínio", "Apoio de uma empresa em dinheiro, material ou serviço.", "FTC"],
+  ["verde", "Cor da marca que diz para que lado virar no cruzamento.", "OBR"],
+  ["prata", "Cor da fita que marca a entrada da sala de resgate.", "OBR"],
+  ["marcador", "Quadrado colorido que orienta o robô em um cruzamento.", "OBR"],
+  ["interseção", "Ponto em que duas linhas do percurso se cruzam.", "OBR"],
+  ["curva", "Trecho em que a linha muda de direção.", "OBR"],
+  ["desvio", "Manobra para contornar algo que está no caminho.", "OBR"],
+  ["seguidor", "Robô que acompanha uma faixa desenhada no chão.", "OBR"],
+  ["esfera", "Objeto redondo que, na sala de resgate, representa uma vítima.", "OBR"],
+  ["sombra", "Área escura que pode confundir o sensor de luz.", "OBR"],
+  ["brilho", "Quantidade de luz que uma superfície devolve ao sensor.", "OBR"],
+  ["inclinação", "Quanto uma superfície sobe ou desce.", "OBR"],
+  ["capotar", "Virar de cabeça para baixo no meio do percurso.", "OBR"],
+  ["reinício", "Retomada da prova a partir de um ponto anterior.", "OBR"],
+  ["tentativa", "Cada chance de superar um trecho do percurso.", "OBR"],
+  ["autonomia", "Capacidade do robô de decidir sem ajuda de pessoas.", "OBR"],
+  ["olimpíada", "Competição de conhecimento, como a brasileira de robótica.", "OBR"],
+  ["teórica", "Modalidade em que os estudantes fazem uma prova.", "OBR"],
+  ["prática", "Modalidade em que a equipe compete com um robô.", "OBR"],
+  ["artística", "Modalidade em que robôs se apresentam em um palco.", "OBR"],
+  ["estadual", "Etapa que reúne equipes do mesmo estado.", "OBR"],
+  ["palco", "Espaço em que os robôs fazem a apresentação artística.", "OBR"],
+  ["cenário", "Objetos e fundos que compõem a apresentação no palco.", "OBR"],
+  ["figurino", "Roupas e acessórios usados na apresentação artística.", "OBR"],
+  // todas as ligas
+  ["simulação", "Teste feito no computador, sem o robô de verdade."],
+  ["integração", "Fazer mecânica, eletrônica e programa funcionarem juntos."],
+  ["manutenção", "Cuidados que deixam o robô pronto para funcionar."],
+  ["derrapagem", "Quando a roda gira sem empurrar o robô."],
+  ["eficiência", "Quanto da energia gasta vira resultado útil."],
+  ["prioridade", "O que deve ser feito primeiro."],
+  ["documentar", "Registrar decisões e testes para consultar depois."],
+  ["confiável", "Que funciona do mesmo jeito todas as vezes."],
+  ["diâmetro", "Medida de um lado ao outro da roda, passando pelo centro."],
+  ["perímetro", "Medida do contorno de uma figura."],
+  ["premiação", "Cerimônia em que as equipes de destaque são anunciadas."],
+  ["robusto", "Que aguenta batidas e uso repetido sem quebrar."],
+];
+
+export const BATCHES: readonly Batch[] = [
+  { from: "2026-12-26", words: LOTE_1 },
+  { from: "2026-12-26", words: LOTE_2 },
+];

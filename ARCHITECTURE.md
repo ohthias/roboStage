@@ -135,10 +135,20 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 
 ## Torque
 
-`features/torque/`, página `/torque`, API `/api/torque`. Sem banco: a palavra do dia sai de `lib/schedule.ts` (sorteio com semente).
+`features/torque/`, API `/api/torque`. Páginas: `/torque` (jogo), `/torque/palavras` (dias encerrados) e `/torque/turma` (palavra do professor). Sem banco.
 
-- `lib/words.ts` nunca pode ser importado por componente do navegador; um teste confere. Palavra nova entra em um **lote novo** no fim de `BATCHES`.
-- O servidor recebe todas as tentativas, refaz as marcas e só devolve a resposta com acerto ou seis tentativas. Nada é guardado.
+| Arquivo em `lib/` | O quê |
+|---|---|
+| `game.ts` | modos, marcas, dica, texto para compartilhar |
+| `draft.ts` | a palavra sendo digitada, com casas puladas |
+| `progress.ts` | o que fica no navegador |
+| `schedule.ts` | sorteio das palavras de cada dia |
+| `daily.server.ts` | palavras do dia, `play` e dias encerrados |
+| `class-word.server.ts` | palavra da turma, cifrada no link |
+
+- `words.ts`, `schedule.ts` e os `*.server.ts` nunca podem ser importados por componente do navegador; um teste confere.
+- Palavra nova entra em um **lote novo** no fim de `BATCHES`, com `from` em um dia que ainda não chegou. Os dias anteriores não mudam.
+- O navegador envia todas as jogadas e o servidor refaz o jogo. A resposta só sai no fim, e a dica só depois de gastar a linha. Nada é guardado.
 - Tentativas aceitas: `data/torque/palavras-pt.txt.gz`, gerado a partir do dicionário VERO.
 
 ## Central da Artística

@@ -8,10 +8,18 @@
  *
  * Fontes: WRO-2027-Future-Engineers-Game-Rules.pdf e
  * WRO-{2026,2025}-RoboMission-{Elementary,Junior,Senior}-Game-Rules.pdf e
- * WRO-2024-RoboMission-{Elementary,Junior,Senior}.pdf.
+ * WRO-2024-RoboMission-{Elementary,Junior,Senior}.pdf e
+ * WRO-{2024,2025,2026}-Future-Engineers-Self-Driving-Cars-General-Rules.pdf.
+ * A RoboSports é um jogo entre duas equipes e fica em `robosports.ts`.
  */
 
-export type ScoreState = { id: string; label: string; points: number };
+export type ScoreState = {
+  id: string;
+  label: string;
+  points: number;
+  /** O estado só vale com esta quantidade em outra linha (ex.: 3 voltas completas). */
+  needs?: { line: string; min?: number; max?: number };
+};
 
 export type ScoreLine = {
   id: string;
@@ -19,8 +27,8 @@ export type ScoreLine = {
   hint?: string;
   count: number;
   states: ScoreState[];
-  /** Só vale se uma destas linhas tiver ao menos um objeto em um dos estados. `"any"` = qualquer outro ponto. */
-  requires?: "any" | { line: string; states: string[]; text: string };
+  /** Só vale se uma destas linhas tiver ao menos `min` objetos (padrão 1) nos estados. `"any"` = qualquer outro ponto. */
+  requires?: "any" | { line: string; states: string[]; text: string; min?: number };
 };
 
 export type ScoreSection = { id: string; title: string; text?: string; lines: ScoreLine[] };
@@ -663,7 +671,82 @@ const RM_OLD: WroGame[] = [
   },
 ];
 
-export const GAMES: WroGame[] = [...FE, ...RM, ...RM_OLD];
+/* ------------------------------ Future Engineers 2024 a 2026: carro autônomo */
+
+const LAPS = (min: number, text: string): ScoreLine["requires"] => ({ line: "voltas", states: ["volta"], min, text });
+const THREE = LAPS(3, "Só vale depois das três voltas.");
+
+const DRIVING: ScoreSection = {
+  id: "percurso",
+  title: "Percurso",
+  text: "Cada volta tem 8 seções. A seção de chegada e a seguinte não contam no fim.",
+  lines: [
+    { id: "secoes", label: "Seções percorridas no sentido da prova", count: 24, states: [{ id: "ok", label: "Seção", points: 1 }] },
+    { id: "voltas", label: "Voltas completas", count: 3, states: [{ id: "volta", label: "Volta", points: 1 }] },
+    one("parada", "Parou na seção de chegada depois das três voltas", 3, { requires: THREE }),
+  ],
+};
+
+const SIGNS: ScoreSection = {
+  id: "sinais",
+  title: "Sinais de trânsito",
+  text: "Pilar vermelho: passe pela direita. Pilar verde: pela esquerda.",
+  lines: [
+    {
+      id: "sinais",
+      label: "Como ficaram os sinais",
+      count: 1,
+      states: [
+        { id: "completo", label: "3 voltas, nenhum movido", points: 10, needs: { line: "voltas", min: 3 } },
+        { id: "completo-movido", label: "3 voltas, algum movido", points: 8, needs: { line: "voltas", min: 3 } },
+        { id: "parcial", label: "1 ou 2 voltas, nenhum movido", points: 4, needs: { line: "voltas", min: 1, max: 2 } },
+        { id: "parcial-movido", label: "1 ou 2 voltas, algum movido", points: 2, needs: { line: "voltas", min: 1, max: 2 } },
+      ],
+    },
+  ],
+};
+
+const PARK: ScoreLine = { id: "vaga", label: "Estacionou na vaga", count: 1, states: inside(15, 7, "Todo na vaga, paralelo", "Em parte ou torto"), requires: THREE };
+
+const carGames = (season: 2024 | 2025 | 2026): WroGame[] => {
+  const base = {
+    category: "Future Engineers",
+    season,
+    group: "Carro autônomo",
+    seconds: 180,
+    repairHalves: true,
+    rulesUrl: `${RULES}/WRO-${season}-Future-Engineers-Self-Driving-Cars-General-Rules.pdf`,
+  } as const;
+  const extra: ScoreSection =
+    season === 2024
+      ? {
+          id: "final",
+          title: "Última volta e vaga",
+          lines: [one("direcao", "Terceira volta no sentido que o último sinal pediu", 15, { hint: "Último sinal vermelho: o carro inverte o sentido.", requires: THREE }), PARK],
+        }
+      : {
+          id: "final",
+          title: "Vaga",
+          lines: [
+            one("largada", "Largou de dentro da vaga", 7, season === 2026 ? { hint: "Precisa completar ao menos uma volta.", requires: LAPS(1, "Só vale com uma volta completa.") } : {}),
+            PARK,
+          ],
+        };
+  return [
+    { ...base, id: `fe-${season}-open`, name: "Open Challenge", title: "Open Challenge", summary: "Três voltas sozinho, com as paredes internas sorteadas.", max: 30, sections: [DRIVING] },
+    {
+      ...base,
+      id: `fe-${season}-obstacle`,
+      name: "Obstacle Challenge",
+      title: "Obstacle Challenge",
+      summary: "Três voltas desviando dos sinais de trânsito e, no fim, a vaga.",
+      max: season === 2024 ? 70 : 62,
+      sections: [DRIVING, SIGNS, extra],
+    },
+  ];
+};
+
+export const GAMES: WroGame[] = [...FE, ...RM, ...RM_OLD, ...carGames(2026), ...carGames(2025), ...carGames(2024)];
 export const gamesOf = (season: number) => GAMES.filter((g) => g.season === season);
 export const gameById = (id: unknown) => GAMES.find((g) => g.id === id);
 

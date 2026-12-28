@@ -99,7 +99,7 @@ export const CATEGORIES: WroCategory[] = [
     rules2027: false,
     brazil: "Oferecida na temporada 2026",
     startNow: "Treine rastreamento de bola e a divisão da quadra entre os dois robôs.",
-    tool: { label: "Sortear a partida", href: "/wro/timers/robosports" },
+    tool: { label: "Pontuar o Double Tennis", href: "/wro/score/2026?jogo=robosports" },
   },
   {
     id: "future-engineers",

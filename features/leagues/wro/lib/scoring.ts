@@ -29,8 +29,12 @@ export function setCount(sheet: Sheet, line: ScoreLine, state: string, value: nu
   return { ...sheet, counts: { ...sheet.counts, [stateKey(line.id, state)]: clamp(value, line.count - others) } };
 }
 
-const linePoints = (line: ScoreLine, sheet: Sheet) =>
-  lineCounts(line, sheet).reduce((sum, n, i) => sum + n * line.states[i].points, 0);
+/** Resposta crua de um estado: `undefined` = ainda não respondida. */
+export const answer = (sheet: Sheet, line: ScoreLine, state: string): number | undefined => sheet.counts[stateKey(line.id, state)];
+
+/** Quantos objetos de uma linha têm resposta em algum dos estados. */
+const countIn = (line: ScoreLine, sheet: Sheet, states?: string[]) =>
+  lineCounts(line, sheet).reduce((sum, n, i) => (!states || states.includes(line.states[i].id) ? sum + n : sum), 0);
 
 export type Result = {
   /** Pontos de cada linha, já com as condições. */
@@ -48,28 +52,40 @@ export function scoreGame(game: WroGame, sheet: Sheet): Result {
   const lines: Record<string, number> = {};
   const blocked: string[] = [];
 
+  const find = (id: string) => all.find((l) => l.id === id)!;
+  /** Pontos da linha; estados com condição não atendida valem zero e marcam a linha. */
+  const points = (line: ScoreLine) =>
+    lineCounts(line, sheet).reduce((sum, n, i) => {
+      const { needs, points: each } = line.states[i];
+      if (n > 0 && needs) {
+        const have = countIn(find(needs.line), sheet);
+        if (have < (needs.min ?? 0) || have > (needs.max ?? Infinity)) {
+          blocked.push(line.id);
+          return sum;
+        }
+      }
+      return sum + n * each;
+    }, 0);
   const block = (line: ScoreLine) => {
-    if (linePoints(line, sheet) > 0) blocked.push(line.id);
+    if (countIn(line, sheet) > 0) blocked.push(line.id);
     lines[line.id] = 0;
   };
 
   for (const line of all) {
     if (line.requires === "any") continue;
     if (line.requires) {
-      const { line: id, states } = line.requires;
-      const target = all.find((l) => l.id === id)!;
-      const counts = lineCounts(target, sheet);
-      if (!target.states.some((s, i) => states.includes(s.id) && counts[i] > 0)) {
+      const { line: id, states, min = 1 } = line.requires;
+      if (countIn(find(id), sheet, states) < min) {
         block(line);
         continue;
       }
     }
-    lines[line.id] = linePoints(line, sheet);
+    lines[line.id] = points(line);
   }
 
   const tasks = Object.values(lines).reduce((a, b) => a + b, 0);
   for (const line of all.filter((l) => l.requires === "any")) {
-    if (tasks > 0) lines[line.id] = linePoints(line, sheet);
+    if (tasks > 0) lines[line.id] = points(line);
     else block(line);
   }
 
@@ -93,6 +109,12 @@ export type Run = { id: string; game: string; total: number; seconds: number | n
 export const compareRuns = (a: Run, b: Run) => b.total - a.total || (a.seconds ?? Infinity) - (b.seconds ?? Infinity);
 
 export const bestRun = (runs: readonly Run[], game: string) => runs.filter((r) => r.game === game).sort(compareRuns)[0];
+
+/** Máximo da documentação do carro autônomo. */
+export const JOURNAL_MAX = 30;
+
+/** Nota do evento com o carro autônomo, 2024 a 2026: as duas melhores rodadas e até 30 da documentação. */
+export const carTotal = (parts: { open: number; obstacle: number; journal: number }) => parts.open + parts.obstacle + clamp(parts.journal, JOURNAL_MAX);
 
 /** Nota final da Future Engineers 2027 (até 500): missões, missão secreta e documentação. */
 export function engineersTotal(parts: { mission1: number; mission2: number; secret: number; docs: readonly number[] }) {

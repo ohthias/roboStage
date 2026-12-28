@@ -38,7 +38,7 @@ export function roomFor(game: FrcGame, sheet: Sheet, action: Action): number {
 }
 
 export function setCount(game: FrcGame, sheet: Sheet, action: Action, value: number): Sheet {
-  return { ...sheet, counts: { ...validCounts(game, sheet), [action.id]: int(value, roomFor(game, sheet, action)) } };
+  return { ...sheet, counts: { ...sheet.counts, [action.id]: int(value, roomFor(game, sheet, action)) } };
 }
 
 export type AllianceResult = {
@@ -86,6 +86,12 @@ export function scoreMatch(game: FrcGame, match: Match): Record<Alliance, Allian
       return [a, { ...parts[a], outcome, rp: earned + (outcome === "win" ? game.win : outcome === "tie" ? game.tie : 0) }];
     }),
   ) as Record<Alliance, AllianceResult>;
+}
+
+/** Pontos de um cartão do pontuador. */
+export function cardPoints(game: FrcGame, sheet: Sheet, card: string): number {
+  const counts = validCounts(game, sheet);
+  return game.actions.filter((a) => a.card === card).reduce((s, a) => s + a.points * counts[a.id], 0);
 }
 
 export const isEmpty = (m: Match) =>

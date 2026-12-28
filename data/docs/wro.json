@@ -169,6 +169,12 @@
       "description": "Dúvidas de regra respondidas pela WRO. As respostas fazem parte do regulamento.",
       "url": "https://wro-association.org/competition/questions-answers/",
       "category": "sites"
+    },
+    {
+      "title": "Regras do carro autônomo 2026",
+      "description": "Open e Obstacle Challenge da Future Engineers, com a tabela de pontos. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2026-Future-Engineers-Self-Driving-Cars-General-Rules.pdf",
+      "category": "future-engineers"
     }
   ],
   "The Future of Robots 2025": [
@@ -201,6 +207,18 @@
       "description": "Site do evento. Em inglês.",
       "url": "https://www.wro2025.org/",
       "category": "sites"
+    },
+    {
+      "title": "Regras do carro autônomo 2025",
+      "description": "Open e Obstacle Challenge da Future Engineers, com a tabela de pontos. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2025-Future-Engineers-Self-Driving-Cars-General-Rules.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Regras da RoboSports 2025",
+      "description": "Double Tennis: partida, contagem das bolas e desempate. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2025-RoboSports-Double-Tennis-General-Rules.pdf",
+      "category": "robosports"
     }
   ],
   "Earth Allies 2024": [
@@ -239,6 +257,18 @@
       "description": "Site do evento. Em inglês.",
       "url": "https://www.wro2024.org/",
       "category": "sites"
+    },
+    {
+      "title": "Regras do carro autônomo 2024",
+      "description": "Open e Obstacle Challenge da Future Engineers, com a tabela de pontos. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2024-Future-Engineers-Self-Driving-Cars-General-Rules.pdf",
+      "category": "future-engineers"
+    },
+    {
+      "title": "Regras da RoboSports 2024",
+      "description": "Double Tennis: partida, contagem das bolas e desempate. Em inglês.",
+      "url": "https://wro-association.org/wp-content/uploads/WRO-2024-RoboSports-Double-Tennis-General-Rules.pdf",
+      "category": "robosports"
     }
   ]
 }

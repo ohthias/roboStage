@@ -13,6 +13,12 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Carro autônomo, RoboSports e um só visual nos pontuadores
+
+* `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).
+* Os pontuadores da WRO e da FRC agora têm o mesmo desenho do pontuador da FLL: cabeçalho, cronômetro fixo no topo, cartões de missão e resumo ao lado.
+* As peças comuns estão em `features/scoring/components` (`ScoreHero`, `TimerBar`, `MissionShell`, `ScoreInputs`, `SummaryPanel`, `ScoreLayout`). O pontuador da FLL usa as mesmas.
+
 ### Temporadas anteriores na WRO e na FRC
 
 * `/wro/score` e `/frc/score` mostram as temporadas, como na FLL. Cada uma tem a sua página: WRO 2027, 2026, 2025 e 2024; FRC REBUILT, REEFSCAPE e CRESCENDO, com a BIOCORE marcada como "em breve".

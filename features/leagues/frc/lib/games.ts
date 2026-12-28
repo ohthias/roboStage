@@ -35,12 +35,12 @@ export type Action = {
   label: string;
   hint?: string;
   period: "auto" | "teleop";
+  /** Cartão do pontuador em que a ação aparece (`FrcGame.cards`). */
+  card: string;
   points: number;
   max: number;
   /** Ações do mesmo grupo dividem o limite `POOL` (um robô só ocupa um nível). */
   pool?: { id: string; max: number };
-  /** Contagem alta: ganha botões de +5 e +10. */
-  bulk?: boolean;
   /** Medidas que a ação alimenta, usadas nos bônus de ranking. */
   metrics?: string[];
 };
@@ -65,6 +65,8 @@ export type FrcGame = {
   season: number;
   summary: string;
   periods: Period[];
+  /** Os cartões, na ordem da tela. O código segue o período: A (AUTO) e T (TELEOP). */
+  cards: { id: string; title: string }[];
   actions: Action[];
   bonuses: Bonus[];
   fouls: Foul[];
@@ -97,13 +99,19 @@ export const REBUILT: FrcGame = {
     { id: "turno-4", label: "Turno 4", seconds: 25, kind: "teleop", hub: "second", hint: "O HUB ativo trocou" },
     { id: "fim", label: "Fim de jogo", seconds: 30, kind: "teleop", hub: "both", hint: "Os dois HUBs ativos. Hora de escalar" },
   ],
+  cards: [
+    { id: "A1", title: "FUEL no AUTO" },
+    { id: "A2", title: "TOWER no AUTO" },
+    { id: "T1", title: "FUEL no TELEOP" },
+    { id: "T2", title: "TOWER no fim" },
+  ],
   actions: [
-    { id: "fuel-auto", label: "FUEL no HUB", period: "auto", points: 1, max: 999, bulk: true, metrics: ["fuel"] },
-    { id: "torre-auto", label: "Robôs no nível 1 da TOWER", hint: "No máximo dois no AUTO.", period: "auto", points: 15, max: 2, pool: TOWER_AUTO, metrics: ["tower"] },
-    { id: "fuel-teleop", label: "FUEL no HUB ativo", hint: "No HUB inativo, não vale ponto.", period: "teleop", points: 1, max: 999, bulk: true, metrics: ["fuel"] },
-    { id: "torre-1", label: "Robôs no nível 1", period: "teleop", points: 10, max: 3, pool: TOWER_TELEOP, metrics: ["tower"] },
-    { id: "torre-2", label: "Robôs no nível 2", period: "teleop", points: 20, max: 3, pool: TOWER_TELEOP, metrics: ["tower"] },
-    { id: "torre-3", label: "Robôs no nível 3", period: "teleop", points: 30, max: 3, pool: TOWER_TELEOP, metrics: ["tower"] },
+    { id: "fuel-auto", card: "A1", label: "FUEL no HUB", period: "auto", points: 1, max: 999, metrics: ["fuel"] },
+    { id: "torre-auto", card: "A2", label: "Robôs no nível 1 da TOWER", hint: "No máximo dois no AUTO.", period: "auto", points: 15, max: 2, pool: TOWER_AUTO, metrics: ["tower"] },
+    { id: "fuel-teleop", card: "T1", label: "FUEL no HUB ativo", hint: "No HUB inativo, não vale ponto.", period: "teleop", points: 1, max: 999, metrics: ["fuel"] },
+    { id: "torre-1", card: "T2", label: "Robôs no nível 1", period: "teleop", points: 10, max: 3, pool: TOWER_TELEOP, metrics: ["tower"] },
+    { id: "torre-2", card: "T2", label: "Robôs no nível 2", period: "teleop", points: 20, max: 3, pool: TOWER_TELEOP, metrics: ["tower"] },
+    { id: "torre-3", card: "T2", label: "Robôs no nível 3", period: "teleop", points: 30, max: 3, pool: TOWER_TELEOP, metrics: ["tower"] },
   ],
   bonuses: [
     { id: "energized", label: "Energized", text: "100 FUEL no HUB ativo", rp: 1, check: (m) => atLeast(m.count("fuel"), 100) },
@@ -136,6 +144,7 @@ const CORAL_POINTS = { l1: [3, 2], l2: [4, 3], l3: [6, 4], l4: [7, 5] } as const
 const coral = (period: "auto" | "teleop"): Action[] =>
   LEVELS.map((l) => ({
     id: `coral-${l}-${period}`,
+    card: period === "auto" ? "A2" : "T1",
     label: l === "l1" ? "CORAL na calha (L1)" : `CORAL no ${l.toUpperCase()}`,
     period,
     points: CORAL_POINTS[l][period === "auto" ? 0 : 1],
@@ -144,8 +153,8 @@ const coral = (period: "auto" | "teleop"): Action[] =>
     metrics: period === "auto" ? [l, "coral-auto"] : [l],
   }));
 const algae = (period: "auto" | "teleop"): Action[] => [
-  { id: `processador-${period}`, label: "ALGAE no processador", period, points: 6, max: 18, metrics: ["processador"] },
-  { id: `rede-${period}`, label: "ALGAE na rede", period, points: 4, max: 18 },
+  { id: `processador-${period}`, card: period === "auto" ? "A3" : "T2", label: "ALGAE no processador", period, points: 6, max: 18, metrics: ["processador"] },
+  { id: `rede-${period}`, card: period === "auto" ? "A3" : "T2", label: "ALGAE na rede", period, points: 4, max: 18 },
 ];
 const BARGE = { id: "barca", max: 3 };
 
@@ -155,15 +164,23 @@ export const REEFSCAPE: FrcGame = {
   season: 2025,
   summary: "CORAL nos quatro níveis do recife, ALGAE no processador ou na rede e a barca no fim.",
   periods: PERIODS_2MIN30,
+  cards: [
+    { id: "A1", title: "Saída" },
+    { id: "A2", title: "CORAL no AUTO" },
+    { id: "A3", title: "ALGAE no AUTO" },
+    { id: "T1", title: "CORAL no TELEOP" },
+    { id: "T2", title: "ALGAE no TELEOP" },
+    { id: "T3", title: "Barca" },
+  ],
   actions: [
-    { id: "saida", label: "Robôs que saíram da linha", period: "auto", points: 3, max: 3, metrics: ["saida"] },
+    { id: "saida", card: "A1", label: "Robôs que saíram da linha", period: "auto", points: 3, max: 3, metrics: ["saida"] },
     ...coral("auto"),
     ...algae("auto"),
     ...coral("teleop"),
     ...algae("teleop"),
-    { id: "barca-park", label: "Robôs parados na área da barca", period: "teleop", points: 2, max: 3, pool: BARGE, metrics: ["barca"] },
-    { id: "barca-rasa", label: "Robôs na gaiola rasa", period: "teleop", points: 6, max: 3, pool: BARGE, metrics: ["barca"] },
-    { id: "barca-funda", label: "Robôs na gaiola funda", period: "teleop", points: 12, max: 3, pool: BARGE, metrics: ["barca"] },
+    { id: "barca-park", card: "T3", label: "Robôs parados na área da barca", period: "teleop", points: 2, max: 3, pool: BARGE, metrics: ["barca"] },
+    { id: "barca-rasa", card: "T3", label: "Robôs na gaiola rasa", period: "teleop", points: 6, max: 3, pool: BARGE, metrics: ["barca"] },
+    { id: "barca-funda", card: "T3", label: "Robôs na gaiola funda", period: "teleop", points: 12, max: 3, pool: BARGE, metrics: ["barca"] },
   ],
   bonuses: [
     {
@@ -206,18 +223,24 @@ export const CRESCENDO: FrcGame = {
   season: 2024,
   summary: "NOTES no AMP e no SPEAKER, amplificação e robôs pendurados no palco.",
   periods: PERIODS_2MIN30,
+  cards: [
+    { id: "A1", title: "Saída" },
+    { id: "A2", title: "NOTES no AUTO" },
+    { id: "T1", title: "NOTES no TELEOP" },
+    { id: "T2", title: "Palco" },
+  ],
   actions: [
-    { id: "saida", label: "Robôs que saíram da área", period: "auto", points: 2, max: 3 },
-    { id: "amp-auto", label: "NOTES no AMP", period: "auto", points: 2, max: 99, metrics: ["notes"] },
-    { id: "speaker-auto", label: "NOTES no SPEAKER", period: "auto", points: 5, max: 99, metrics: ["notes"] },
-    { id: "amp", label: "NOTES no AMP", period: "teleop", points: 1, max: 99, metrics: ["notes"] },
-    { id: "speaker", label: "NOTES no SPEAKER", period: "teleop", points: 2, max: 99, metrics: ["notes"] },
-    { id: "amplificado", label: "NOTES no SPEAKER amplificado", hint: "Até 4 por amplificação, em 10 s.", period: "teleop", points: 5, max: 99, metrics: ["notes"] },
-    { id: "park", label: "Robôs parados na área do palco", period: "teleop", points: 1, max: 3, pool: STAGE, metrics: ["palco"] },
-    { id: "onstage", label: "Robôs pendurados", period: "teleop", points: 3, max: 3, pool: STAGE, metrics: ["palco", "pendurados"] },
-    { id: "spotlit", label: "Robôs pendurados sob o holofote", period: "teleop", points: 4, max: 3, pool: STAGE, metrics: ["palco", "pendurados"] },
-    { id: "harmonia", label: "Harmonia", hint: "Cada robô a mais na mesma corrente.", period: "teleop", points: 2, max: 2, metrics: ["palco"] },
-    { id: "trap", label: "NOTES no TRAP", period: "teleop", points: 5, max: 3, metrics: ["palco"] },
+    { id: "saida", card: "A1", label: "Robôs que saíram da área", period: "auto", points: 2, max: 3 },
+    { id: "amp-auto", card: "A2", label: "NOTES no AMP", period: "auto", points: 2, max: 99, metrics: ["notes"] },
+    { id: "speaker-auto", card: "A2", label: "NOTES no SPEAKER", period: "auto", points: 5, max: 99, metrics: ["notes"] },
+    { id: "amp", card: "T1", label: "NOTES no AMP", period: "teleop", points: 1, max: 99, metrics: ["notes"] },
+    { id: "speaker", card: "T1", label: "NOTES no SPEAKER", period: "teleop", points: 2, max: 99, metrics: ["notes"] },
+    { id: "amplificado", card: "T1", label: "NOTES no SPEAKER amplificado", hint: "Até 4 por amplificação, em 10 s.", period: "teleop", points: 5, max: 99, metrics: ["notes"] },
+    { id: "park", card: "T2", label: "Robôs parados na área do palco", period: "teleop", points: 1, max: 3, pool: STAGE, metrics: ["palco"] },
+    { id: "onstage", card: "T2", label: "Robôs pendurados", period: "teleop", points: 3, max: 3, pool: STAGE, metrics: ["palco", "pendurados"] },
+    { id: "spotlit", card: "T2", label: "Robôs pendurados sob o holofote", period: "teleop", points: 4, max: 3, pool: STAGE, metrics: ["palco", "pendurados"] },
+    { id: "harmonia", card: "T2", label: "Harmonia", hint: "Cada robô a mais na mesma corrente.", period: "teleop", points: 2, max: 2, metrics: ["palco"] },
+    { id: "trap", card: "T2", label: "NOTES no TRAP", period: "teleop", points: 5, max: 3, metrics: ["palco"] },
   ],
   bonuses: [
     { id: "melody", label: "Melody", text: "18 NOTES no AMP e no SPEAKER (15 com Coopertition)", rp: 1, check: (m) => atLeast(m.count("notes"), m.coop ? 15 : 18) },

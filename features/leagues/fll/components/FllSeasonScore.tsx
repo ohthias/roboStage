@@ -13,7 +13,8 @@ import Image, { type StaticImageData } from "next/image";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
 import Timer from "@/features/scoring/components/Timer";
 import ScoreSummary from "@/features/scoring/components/ScoreSummary";
-import { Callout, ScoreBar, Starburst } from "@robostage/stageui";
+import { ScoreHero } from "@/features/scoring/components/ScoreHero";
+import { Callout, ScoreBar } from "@robostage/stageui";
 
 interface SubMission {
   submission: string;
@@ -110,25 +111,13 @@ export default function FllSeasonScore() {
 
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
-      <header className="stage-paper relative isolate overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
-        <Starburst size={64} tone="accent" motion="spin" className="pointer-events-none absolute right-6 top-6 hidden md:inline-grid" />
-        <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10">
-          {seasonLogo && (
-            <div className="stage-dots grid size-28 shrink-0 place-items-center rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-200/60 [background-size:14px_14px]">
-              <Image src={seasonLogo} className="h-20 w-20 object-contain" alt={`Logo da temporada ${seasonName}`} sizes="80px" priority />
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="stage-kicker text-base-content/45">/ PONTUADOR FLL</p>
-            <h1 className="stage-display mt-2 text-4xl sm:text-5xl">
-              <span className="inline-block -rotate-1 bg-primary px-3 py-1 italic text-primary-content">{seasonName}</span>
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-base-content/65 sm:text-base">
-              Marque o estado do tapete ao fim da rodada. A pontuação soma sozinha, missão por missão.
-            </p>
-          </div>
-        </div>
-      </header>
+      <ScoreHero
+        kicker="PONTUADOR FLL"
+        title={seasonName}
+        media={seasonLogo && <Image src={seasonLogo} className="h-20 w-20 object-contain" alt={`Logo da temporada ${seasonName}`} sizes="80px" priority />}
+      >
+        Marque o estado do tapete ao fim da rodada. A pontuação soma sozinha, missão por missão.
+      </ScoreHero>
 
       <Timer
         duration={150}

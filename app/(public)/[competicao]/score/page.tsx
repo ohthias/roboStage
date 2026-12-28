@@ -46,7 +46,7 @@ export async function generateMetadata({
     return {
       title: { absolute: "Pontuadores da WRO por temporada | RoboStage" },
       description:
-        "Pontuadores da WRO: Smart Warehouse da Future Engineers 2027 e as mesas da RoboMission de 2026, 2025 e 2024, com cronômetro e rodadas salvas.",
+        "Pontuadores da WRO: Smart Warehouse de 2027 e, de 2024 a 2026, as mesas da RoboMission, o carro autônomo e a RoboSports, com cronômetro.",
       alternates: { canonical: "/wro/score" },
     };
   }

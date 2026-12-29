@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização: 26 de dezembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 A privacidade dos usuários é importante para o **RoboStage**.
 
@@ -159,7 +159,7 @@ Dados também podem ser entregues para cumprir a lei ou uma ordem de autoridade,
 | Clerk | Login, sessões e equipes |
 | Vercel | Hospedagem e estatísticas sem cookies |
 | Neon | Banco de dados |
-| Cloudflare R2 | Arquivos enviados |
+| Cloudflare | Proteção e entrega do site: cada acesso a robostage.com.br passa por ela antes de chegar à Vercel, com o endereço IP e o conteúdo enviado e recebido. Também guarda os arquivos enviados (Cloudflare R2) |
 | Supabase | Notícias do site |
 | Resend | Envio de e-mails |
 

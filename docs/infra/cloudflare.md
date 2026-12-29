@@ -2,6 +2,8 @@
 
 Só ligue o proxy **depois** do deploy com `lib/security/client-ip.ts` em produção. Sem ele, visitantes diferentes dividem o mesmo limite de uso e recebem erro 429.
 
+Publique junto os textos legais desta branch (Privacidade, Termos e Cookies): eles dizem que o tráfego passa pela Cloudflare, o que só é verdade com o proxy ligado. O `LEGAL_VERSION` novo pede o aceite de todo mundo no próximo acesso ao painel. Se ligar o Bot Fight Mode um dia, inclua o cookie `__cf_bm` na Política de Cookies.
+
 A Vercel não recomenda outro proxy na frente dela, mas aceita: https://vercel.com/docs/security/reverse-proxy
 
 ## 1. Com a nuvem cinza (DNS only)

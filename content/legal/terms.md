@@ -1,6 +1,6 @@
 # Termos de Uso
 
-**Última atualização: 24 de dezembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 Bem-vindo ao **RoboStage**.
 
@@ -17,6 +17,7 @@ Estes Termos devem ser lidos junto com a **[Política de Privacidade](/legal/pri
 * **Análise de anomalias (Stage Integrity)**: como registros fora do padrão são identificados, o pedido de esclarecimento e as garantias contra decisões só automáticas (seção 8.1).
 * Novas regras sobre **propriedade do conteúdo**, **moderação e denúncias**, **acesso da equipe do RoboStage**, **avisos de serviço**, **suspensão e contestação** e **relato de falhas de segurança**.
 * **Menores de idade**, **exclusão da conta** e **legislação aplicável**.
+* A **Cloudflare** passou a proteger e entregar o site, além de guardar arquivos (seção 29).
 
 ### Como estes Termos estão organizados
 
@@ -469,7 +470,7 @@ O RoboStage utiliza serviços, bibliotecas, APIs e outras tecnologias fornecidas
 * **Clerk**, para login e gestão de contas e equipes;
 * **Vercel**, para hospedagem e estatísticas de uso e desempenho sem cookies;
 * **Neon**, para os bancos de dados;
-* **Cloudflare R2**, para armazenamento de arquivos e imagens enviados;
+* **Cloudflare**, para proteção e entrega do site e para armazenamento de arquivos e imagens enviados (R2);
 * **Supabase**, para o conteúdo das notícias;
 * **Resend**, para o envio de e-mails;
 * fontes públicas de dados de competições, como o FTCScout.

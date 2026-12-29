@@ -13,6 +13,7 @@
 | Autorização do responsável | Nome e e-mail | Responsáveis | Art. 14, § 1º | Neon, Resend | Sem resposta: 14 dias. Recusada: 30 dias. Autorizada: com o relato |
 | E-mails de novidades | E-mail | Maiores de 18 que ligaram | Art. 7º, I | Neon, Resend | Até desligar |
 | Limite de uso | Hash do IP com sal; hash do id | Visitantes e usuários | Art. 7º, IX | Neon | Até 2 dias |
+| Proteção e entrega do site | IP, cabeçalhos e conteúdo de cada acesso, em trânsito | Visitantes e usuários | Art. 7º, IX | Cloudflare (proxy) | Prazo da Cloudflare (conferir no painel e no contrato) |
 | Estatísticas | Página, país, aparelho | Visitantes | Art. 7º, IX | Vercel | Prazo da Vercel (conferir) |
 
 Fora deste registro: ShowLive, NECTA e `robostage-admin`.

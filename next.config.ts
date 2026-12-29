@@ -4,7 +4,7 @@ import { FILE_ROUTES, NOT_STATIC, cloudflareNoStore, fileHeaders, securityHeader
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // `tests/security-headers.test.ts` confere que esta ligação continua aqui.
+  // `tests/security.test.ts` confere que esta ligação continua aqui.
   async headers() {
     return [
       {

@@ -31,7 +31,7 @@ Valores: `under_12`, `12_17`, `18_plus`. Sem a segunda linha, o banco recusa (`d
 
 ## Regras para código novo
 
-1. Toda função exportada em arquivo `"use server"` confere login e espaço (`tests/security.test.ts`).
+1. Toda função exportada em arquivo `"use server"` confere login e espaço (`tests/isolamento.test.ts`).
 2. Toda coluna com id de pessoa entra em `features/stagebook/lib/person-columns.ts` (`tests/account-erasure.test.ts`).
 3. Serviço novo acessado pelo navegador entra em `lib/security/headers.ts`.
 4. Mudou texto legal de forma relevante? Atualize `features/account/lib/legal-version.ts`.

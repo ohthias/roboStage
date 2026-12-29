@@ -114,3 +114,17 @@ export const fileHeaders = () => [
   { key: "Content-Security-Policy", value: FILE_CSP },
   { key: "Referrer-Policy", value: "no-referrer" },
 ];
+
+/**
+ * Tudo o que não é arquivo fixo: páginas, APIs e imagens redimensionadas. O
+ * cache dessas respostas fica só com a Vercel, que o limpa a cada deploy. No
+ * Cloudflare, uma regra "Cache Everything" guardaria o painel de alguém ou uma
+ * página velha que pede scripts que já não existem.
+ *
+ * Só o Cloudflare lê este cabeçalho; a Vercel e o navegador seguem o
+ * `Cache-Control` normal. Pasta nova em `public/` entra na lista.
+ */
+export const STATIC_FOLDERS = ["audio", "blockly", "brand", "data", "files", "fonts", "images", "models"];
+export const NOT_STATIC = `/((?!_next/static/|(?:${STATIC_FOLDERS.join("|")})/).*)`;
+
+export const cloudflareNoStore = () => [{ key: "Cloudflare-CDN-Cache-Control", value: "no-store" }];

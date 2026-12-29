@@ -5,7 +5,7 @@
  */
 import type { PartDef } from "./catalog";
 import type { RobotPart, RobotSpec } from "./contract";
-import { DRIVERS, mainBoard, readChannel, sideOf, tractionMotors, wiredParts, wireOf, type Board, type Terminal } from "./wiring";
+import { brains, DRIVERS, readChannel, sideOf, tractionMotors, wiredParts, wireOf, type Board, type Terminal } from "./wiring";
 
 export interface PinUse {
   part: RobotPart;
@@ -25,20 +25,24 @@ export class PinBoard {
   private motors: { side: 0 | 1; sign: number; en: string | null; jumper: boolean; a: string | null; b: string | null }[] = [];
   private driving = new Set<string>();
 
-  constructor(private spec: RobotSpec) {
-    this.board = mainBoard(spec)?.board ?? null;
+  /** `index`: 0 é a primeira placa do robô; 1, a segunda */
+  constructor(private spec: RobotSpec, index: 0 | 1 = 0) {
+    const brain = brains(spec)[index];
+    this.board = brain?.board ?? null;
+    /** o pino, se o fio for desta placa */
+    const mine = (to: string | null) => (!to || to.includes("/") || to.startsWith("2:") !== !!index ? null : index ? to.slice(2) : to);
     if (!this.board || this.board.ports) return;
     for (const p of wiredParts(spec))
       for (const terminal of p.terminals) {
-        const to = wireOf(spec, p.part.id, terminal.id);
-        if (to && !to.includes("/")) this.uses.set(to, { part: p.part, def: p.def, terminal });
+        const to = mine(wireOf(spec, p.part.id, terminal.id));
+        if (to) this.uses.set(to, { part: p.part, def: p.def, terminal });
       }
     for (const m of tractionMotors(spec)) {
       const to = readChannel(wireOf(spec, m.part.id, "MOTOR") ?? "");
       const ref = to && spec.parts.find((p) => p.id === to.driver)?.ref;
       const c = to && ref ? DRIVERS[ref]?.[to.channel] : null;
       if (!to || !c) continue;
-      const at = (pin: string | null) => (pin ? wireOf(spec, to.driver, pin) : null);
+      const at = (pin: string | null) => (pin ? mine(wireOf(spec, to.driver, pin)) : null);
       const en = at(c.en);
       // só o L298N tem jumper; nas outras, sem fio de PWM o canal não liga
       this.motors.push({ side: sideOf(m), sign: to.sign, en, jumper: !c.en || (!en && ref === "l298n"), a: at(c.a), b: at(c.b) });

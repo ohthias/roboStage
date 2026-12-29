@@ -57,13 +57,37 @@ export const BOARDS: Readonly<Record<string, Board>> = {
   "ev3-brick": { ...lego, pins: ports("ABCD1234"), servoTimer: [] },
 };
 
-/** a placa que manda no robô, se as ligações dela forem conhecidas */
-export function mainBoard(r: RobotSpec): { part: RobotPart; def: PartDef; board: Board } | null {
-  for (const part of r.parts) {
-    const def = partDef(part.ref);
-    if (def?.controller && BOARDS[def.id]) return { part, def, board: BOARDS[def.id] };
-  }
-  return null;
+export interface Brain {
+  part: RobotPart;
+  def: PartDef;
+  board: Board;
+  /** começo do destino dos fios desta placa: "" na primeira, "2:" na segunda */
+  prefix: "" | "2:";
+}
+/** as placas e hubs que mandam no robô, até duas, se as ligações delas forem conhecidas */
+export const brains = (r: RobotSpec): Brain[] =>
+  r.parts
+    .flatMap((part) => {
+      const def = partDef(part.ref);
+      return def?.controller && BOARDS[def.id] ? [{ part, def, board: BOARDS[def.id] }] : [];
+    })
+    .slice(0, 2)
+    .map((b, i): Brain => ({ ...b, prefix: i ? "2:" : "" }));
+/**
+ * Placas que rodam um programa próprio, até duas. O Raspberry Pi entra depois das
+ * que têm pinos conhecidos: ele fala com a outra pelo USB, sem fio a desenhar.
+ */
+export const programmed = (r: RobotSpec): PartDef[] => {
+  const all = r.parts.flatMap((p) => partDef(p.ref) ?? []).filter((d) => d.controller);
+  return [...all.filter((d) => BOARDS[d.id]), ...all.filter((d) => !BOARDS[d.id])].slice(0, 2);
+};
+export const mainBoard = (r: RobotSpec): Brain | null => brains(r)[0] ?? null;
+/** placa e pino de um destino como "5" ou "2:A" */
+function pinAt(all: Brain[], to: string): { brain: Brain; pin: BoardPin } | null {
+  const second = to.startsWith("2:");
+  const brain = all[second ? 1 : 0];
+  const pin = brain?.board.pins.find((p) => p.id === (second ? to.slice(2) : to));
+  return pin ? { brain, pin } : null;
 }
 
 /* ------------------------------ terminais ------------------------------ */
@@ -74,6 +98,10 @@ export interface Terminal {
   /** para que serve */
   label: string;
   need: Need;
+  /** cabo de qual família: SPIKE e EV3 não se misturam */
+  bus?: string;
+  /** sensor I2C que pode passar pelo multiplexador */
+  muxed?: true;
   /** pode ficar sem fio: diz o que fazer nesse caso */
   optional?: string;
 }
@@ -100,6 +128,8 @@ const TERMINALS: Readonly<Record<string, Terminal[]>> = {
   vl53l0x: [...I2C, t("XSHUT", "liga e desliga o sensor", "digital", "Só é preciso quando há outra peça no mesmo endereço.")],
   "sharp-2y0a21": [t("OUT", "leitura", "analog")],
   microswitch: [t("NO", "contato", "digital")],
+  "garra-concha": [t("ABRIR", "servo que abre", "servo"), t("ERGUER", "servo que levanta", "servo")],
+  "garra-paralela": [t("ABRIR", "servo que abre", "servo"), t("ERGUER", "servo que levanta", "servo")],
   "garra-servo": [t("ABRIR", "servo que abre", "servo"), t("ERGUER", "servo que levanta", "servo")],
   led: [t("SINAL", "acende", "digital")],
   buzzer: [t("SINAL", "toca", "digital")],
@@ -107,11 +137,16 @@ const TERMINALS: Readonly<Record<string, Terminal[]>> = {
 
 /** o que precisa de fio nesta peça */
 export function terminalsOf(def: PartDef): Terminal[] {
+  const list = baseTerminals(def);
+  return def.expands ? list : list.map((x) => (x.need === "sda" || x.need === "scl" ? { ...x, muxed: true } : x));
+}
+function baseTerminals(def: PartDef): Terminal[] {
   if (def.controller || !def.bus) return [];
-  if (def.bus !== "pinos") return [t("CABO", "cabo", def.motor ? "motor" : "sensor")];
+  if (def.bus !== "pinos") return [{ ...t("CABO", "cabo", def.motor ? "motor" : "sensor"), bus: def.bus }];
   if (def.motor) return [t("MOTOR", "canal da ponte H", "channel"), ...(def.motor.encoder ? [t("C1", "pulsos do encoder", "interrupt"), t("C2", "sentido do encoder", "digital")] : [])];
   if (TERMINALS[def.id]) return TERMINALS[def.id];
   if (def.sensor?.offsets) return def.sensor.offsets.map((_, i) => t(`OUT${i + 1}`, `leitura ${i + 1}, da esquerda`, def.id === "qtr-8a" ? "analog" : "read"));
+  if (def.gripper && def.pins === 2) return TERMINALS["garra-servo"];
   if (def.servo || def.gripper) return [t("SINAL", "servo", "servo")];
   return def.pins === 0 ? I2C : [];
 }
@@ -120,6 +155,7 @@ export function terminalsOf(def: PartDef): Terminal[] {
 export function powerHint(def: PartDef, volts: number): string | null {
   if (def.bus !== "pinos" || def.controller) return null;
   if (def.driver) return def.id === SHIELD.id ? "Encaixe o shield na placa e ligue a bateria no borne EXT_PWR." : `Bateria na entrada do motor. GND da bateria, da ponte H e da placa no mesmo ponto.${def.id === "tb6612" ? " STBY em 5 V." : def.id === "drv8833" ? " SLEEP em nível alto, se a sua placa tiver." : ""}`;
+  if (def.expands) return def.expands === "servo" ? "Ligue 5 V para os servos no borne da placa e una os GND." : "VCC e GND da placa. Cada sensor vai a um par SD e SC.";
   if (def.motor) return def.motor.encoder ? "Alimente o encoder com a tensão da placa." : null;
   if (def.servo || def.gripper) return "Alimente o servo por um regulador de 5 V, não pela placa, e una os GND.";
   if (def.id === "microswitch") return "O outro contato vai no GND.";
@@ -130,7 +166,7 @@ export function powerHint(def: PartDef, volts: number): string | null {
 }
 
 /** peças que podem dividir o mesmo par de fios, com o endereço de fábrica */
-const ADDRESS: Record<string, string> = { tcs34725: "0x29", vl53l0x: "0x29", mpu6050: "0x68", bno055: "0x28", oled: "0x3C" };
+const ADDRESS: Record<string, string> = { pca9685: "0x40", tca9548a: "0x70", "lcd-1602": "0x27", tcs34725: "0x29", vl53l0x: "0x29", mpu6050: "0x68", bno055: "0x28", oled: "0x3C" };
 
 /* ------------------------------ destinos ------------------------------ */
 
@@ -189,10 +225,23 @@ export function targetsFor(r: RobotSpec, terminal: Terminal): Target[] {
         ];
       }),
     );
-  const main = mainBoard(r);
-  if (!main) return [];
+  const all = brains(r);
   const taken = shieldPins(r);
-  return main.board.pins.filter((p) => fits(p, terminal.need, main.board) && !taken.includes(p.id)).map((p) => ({ to: p.id, label: main.board.ports ? `Porta ${p.id}` : `Pino ${p.id}${p.note && terminal.need === "analog" ? ` (${p.note})` : ""}` }));
+  const own = all.flatMap((b) => {
+    if (terminal.bus ? b.def.bus !== terminal.bus : b.board.ports) return [];
+    const name = all.length > 1 ? `${b.prefix ? "2ª" : "1ª"} placa, ` : "";
+    return b.board.pins
+      .filter((p) => fits(p, terminal.need, b.board) && (b.prefix || !taken.includes(p.id)))
+      .map((p) => ({ to: b.prefix + p.id, label: `${name}${name ? (b.board.ports ? "porta" : "pino") : b.board.ports ? "Porta" : "Pino"} ${p.id}${p.note && terminal.need === "analog" ? ` (${p.note})` : ""}` }));
+  });
+  // placas que multiplicam saídas: servos no PCA9685, sensores I2C no TCA9548A
+  const extra = r.parts.flatMap((part) => {
+    const kind = partDef(part.ref)?.expands;
+    if (kind === "servo" && terminal.need === "servo") return Array.from({ length: 16 }, (_, i) => ({ to: `${part.id}/S${i}`, label: `PCA9685, saída ${i}` }));
+    if (kind === "i2c" && terminal.muxed) return Array.from({ length: 8 }, (_, i) => ({ to: `${part.id}/T${i}`, label: `Multiplexador, canal ${i}` }));
+    return [];
+  });
+  return [...own, ...extra];
 }
 const shieldPins = (r: RobotSpec) => (r.parts.some((p) => p.ref === SHIELD.id) ? SHIELD.pins : []);
 
@@ -241,30 +290,46 @@ export function autoWire(r: RobotSpec): RobotSpec {
   const shared = (n: Need) => n === "sda" || n === "scl";
 
   if (main) {
-    const { board } = main;
+    const all = brains(r);
     const servo = parts.some((p) => p.terminals.some((x) => x.need === "servo"));
-    const bus = parts.some((p) => p.terminals.some((x) => x.need === "sda")) ? [board.sda, board.scl] : [];
-    const used = new Set([...bus, ...wiring.filter((w) => !w.to.includes("/")).map((w) => w.to)]);
+    const i2c = parts.some((p) => p.terminals.some((x) => x.need === "sda"));
+    const bus = i2c ? all.filter((b) => !b.board.ports).flatMap((b) => [b.prefix + b.board.sda, b.prefix + b.board.scl]) : [];
+    const used = new Set([...bus, ...wiring.filter((w) => !/\/[A-SU-Z]\d?[+-]$/.test(w.to)).map((w) => w.to)]);
     /** menor = melhor: guarda os pinos especiais para quem precisa deles */
-    const cost = (p: BoardPin, need: Need) => {
-      const slot = board.pins.indexOf(p) / 100 + (p.spare ? 8 : 0);
+    const cost = (to: string, need: Need) => {
+      const at = pinAt(all, to);
+      // saída do PCA9685 é melhor que gastar pino
+      if (!at) return -20 + Number(/\d+$/.exec(to)?.[0] ?? 0) / 100;
+      const { brain, pin: p } = at;
+      const { board } = brain;
+      const slot = board.pins.indexOf(p) / 100 + (p.spare ? 8 : 0) + (brain.prefix ? 30 : 0);
       if (need === "pwm") return (servo && board.servoTimer.includes(p.id) ? 10 : 0) + (PWM_FIRST.includes(p.id) ? PWM_FIRST.indexOf(p.id) / 10 - 1 : 0) + slot;
-      if (need === "read") return (p.analog ? 0 : 5) + (p.pwm && !board.adc ? 1 : 0) + slot;
+      if (need === "read") return (p.analog ? 0 : 5) + slot;
       if (need === "analog") return (p.inputOnly ? -1 : 0) + slot;
       if (need === "input" && p.inputOnly) return slot;
       return (p.analog ? 4 : 0) + (p.pwm ? 2 : 0) + (p.interrupt ? 1 : 0) + (p.id === "13" ? 1 : 0) + slot;
     };
-    const jobs = parts.flatMap(({ part, terminals }) => terminals.filter((x) => x.need !== "channel").map((x) => ({ part: part.id, x })));
+    const jobs = parts.flatMap(({ part, def, terminals }) => terminals.filter((x) => x.need !== "channel").map((x) => ({ part: part.id, ref: def.id, x })));
     jobs.sort((a, b) => ORDER.indexOf(a.x.need) - ORDER.indexOf(b.x.need));
-    for (const { part, x } of jobs) {
+    /** quantas peças com este endereço já estão direto na placa */
+    const direct = new Map<string, number>();
+    for (const { part, ref, x } of jobs) {
       if (has(part, x.id)) continue;
-      const free = targetsFor(r, x)
-        .filter((o) => shared(x.need) || !used.has(o.to))
-        .map((o) => board.pins.find((p) => p.id === o.to)!)
-        .sort((a, b) => cost(a, x.need) - cost(b, x.need));
-      if (!free[0]) continue;
-      used.add(free[0].id);
-      wiring.push({ part, pin: x.id, to: free[0].id });
+      const options = targetsFor(r, x);
+      if (shared(x.need)) {
+        // segunda peça com o mesmo endereço vai para um canal do multiplexador
+        const key = `${ADDRESS[ref]} ${x.id}`;
+        const n = direct.get(key) ?? 0;
+        direct.set(key, n + 1);
+        const lane = n > 0 && options.filter((o) => /\/T\d$/.test(o.to))[n - 1];
+        const to = lane ? lane.to : options.find((o) => !o.to.includes("/"))?.to;
+        if (to) wiring.push({ part, pin: x.id, to });
+        continue;
+      }
+      const best = options.filter((o) => !used.has(o.to)).sort((a, b) => cost(a.to, x.need) - cost(b.to, x.need))[0];
+      if (!best) continue;
+      used.add(best.to);
+      wiring.push({ part, pin: x.id, to: best.to });
     }
   }
 
@@ -313,9 +378,10 @@ export function checkWiring(r: RobotSpec): WireIssue[] {
   const parts = wiredParts(r);
   if (!parts.length) return out;
   if (!main) {
-    add("board", "error", "Placa sem mapa de pinos", "As ligações funcionam com Uno, Nano, Mega, ESP32, Pico, SPIKE Prime e EV3.");
+    add("board", "error", "Placa sem mapa de pinos", "As ligações funcionam com Uno, Nano, Mega, ESP32, Pico, SPIKE Prime e EV3. O Raspberry Pi e o micro:bit ficam sem fios aqui.");
     return out;
   }
+  const all = brains(r);
   const { board } = main;
   const byPin = new Map<string, { name: string; terminal: Terminal; part: string }[]>();
   for (const p of parts) {
@@ -323,12 +389,17 @@ export function checkWiring(r: RobotSpec): WireIssue[] {
     if (missing.length) add(`open-${p.part.id}`, "error", `${nameOf(p)} sem fio`, `Falta ligar: ${missing.map((x) => (x.need === "channel" ? "motor" : x.id)).join(", ")}.`, p.part.id);
     for (const x of p.terminals) {
       const to = wireOf(r, p.part.id, x.id);
-      if (to && !to.includes("/")) byPin.set(to, [...(byPin.get(to) ?? []), { name: nameOf(p), terminal: x, part: p.part.id }]);
+      if (to && (!to.includes("/") || /\/S\d+$/.test(to))) byPin.set(to, [...(byPin.get(to) ?? []), { name: nameOf(p), terminal: x, part: p.part.id }]);
     }
   }
   for (const [pin, users] of byPin) {
     const bus = users.every((u) => u.terminal.need === "sda") || users.every((u) => u.terminal.need === "scl");
-    if (users.length > 1 && !bus) add(`twice-${pin}`, "error", `${board.ports ? "Porta" : "Pino"} ${pin} em uso duas vezes`, `${users.map((u) => `${u.name}${board.ports ? "" : ` (${u.terminal.id})`}`).join(" e ")}. Mude um deles.`, users[1].part);
+    if (users.length > 1 && !bus) {
+      const at = pinAt(all, pin);
+      const ports = at?.brain.board.ports;
+      const name = at ? `${ports ? "Porta" : "Pino"} ${at.pin.id}${at.brain.prefix ? " da 2ª placa" : ""}` : `Saída ${pin.slice(pin.lastIndexOf("/") + 2)} do PCA9685`;
+      add(`twice-${pin}`, "error", `${name} em uso duas vezes`, `${users.map((u) => `${u.name}${ports ? "" : ` (${u.terminal.id})`}`).join(" e ")}. Mude um deles.`, users[1].part);
+    }
   }
   if (parts.some((p) => p.terminals.some((x) => x.need === "servo")))
     for (const pin of board.servoTimer)
@@ -338,8 +409,14 @@ export function checkWiring(r: RobotSpec): WireIssue[] {
     for (const pin of ["3", "11"]) for (const u of byPin.get(pin) ?? []) if (u.terminal.need === "pwm") add(`tone-${pin}`, "warning", `PWM do pino ${pin} falha com o som`, `Enquanto o buzzer toca com tone(), os pinos 3 e 11 perdem o PWM. Leve ${u.terminal.id} para o 5 ou o 6.`, u.part);
 
   const address = new Map<string, (typeof parts)[number][]>();
-  for (const p of parts) if (ADDRESS[p.def.id]) address.set(ADDRESS[p.def.id], [...(address.get(ADDRESS[p.def.id]) ?? []), p]);
-  for (const [code, list] of address) {
+  for (const p of parts) {
+    if (!ADDRESS[p.def.id]) continue;
+    // em canais ou placas diferentes, o mesmo endereço não atrapalha
+    const key = `${ADDRESS[p.def.id]} ${wireOf(r, p.part.id, "SDA") ?? ""}`;
+    address.set(key, [...(address.get(key) ?? []), p]);
+  }
+  for (const [key, list] of address) {
+    const [code] = key.split(" ");
     if (list.length < 2) continue;
     // com XSHUT dá para ligar um por vez e trocar o endereço; só um pode ficar sem ele
     const stuck = list.filter((p) => !wireOf(r, p.part.id, "XSHUT")).length;
@@ -365,7 +442,11 @@ export function sketch(r: RobotSpec): string | null {
   if (!main || main.board.ports) return null;
   const { board } = main;
   const parts = wiredParts(r);
-  const at = (part: string, pin: string) => wireOf(r, part, pin);
+  /** só os fios desta placa: os da segunda não entram neste programa */
+  const at = (part: string, pin: string) => {
+    const to = wireOf(r, part, pin);
+    return to?.startsWith("2:") || /\/[ST]\d+$/.test(to ?? "") ? null : to;
+  };
   const pins: string[] = [];
   const setup: string[] = [];
   const fns: string[] = [];

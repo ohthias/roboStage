@@ -13,7 +13,9 @@ import type { RobotPart, RobotSensor, RobotSpec, SensorKind } from "@/features/q
 import { newPart } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { partDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import { robotWheels } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { drawGripper } from "@/features/quickbrick/shared/lib/stage3d/grippers";
 import { buildParts, drawPart } from "@/features/quickbrick/shared/lib/stage3d/parts";
+import { buildWires } from "@/features/quickbrick/shared/lib/stage3d/wires";
 import { geo, mat, mesh, MM, pivot, unitBox, unitCyl, unitSphere, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 
 /** opções do editor; nas cenas e arenas ficam desligadas */
@@ -22,6 +24,8 @@ export interface RobotDetail {
   beams?: boolean;
   /** sensor ou peça em destaque */
   highlight?: string | readonly string[] | null;
+  /** fios entre as peças; ligados por padrão */
+  wires?: boolean;
   /** cada sensor (`sensor:<id>`) ou peça (`part:<id>`) responde ao clique */
   pickParts?: boolean;
 }
@@ -261,7 +265,7 @@ function buildDrive(body: THREE.Group, r: RobotSpec, rig: RigParts) {
 }
 
 /** peça real que representa cada sensor quando a pessoa não escolheu uma */
-const SENSOR_PART: Record<SensorKind, string> = { line: "tcrt5000", color: "tcs34725", distance: "hc-sr04", touch: "microswitch", gyro: "mpu6050" };
+const SENSOR_PART: Record<SensorKind, string> = { line: "tcrt5000", color: "tcs34725", distance: "hc-sr04", touch: "microswitch", gyro: "mpu6050", camera: "camera-pi" };
 
 /** a leitura do sensor fica em (x, y, z); a peça vai em volta dela */
 function sensorPart(s: RobotSensor): RobotPart {
@@ -326,6 +330,19 @@ function beam(s: RobotSensor, hi: boolean): THREE.Object3D[] {
     o.raycast = () => {};
     return o;
   };
+  if (s.kind === "camera") {
+    // o que ela vê no chão: um quadro em perspectiva até 60 cm
+    const half = Math.tan((s.fov / 2) * RAD);
+    const reach = s.range * MM;
+    const cone = still(new THREE.Mesh(geo("robot-view", () => new THREE.ConeGeometry(Math.SQRT2, 1, 4, 1, true).rotateY(Math.PI / 4).translate(0, -0.5, 0).rotateX(-Math.PI / 2)), glow));
+    cone.scale.set(reach * half, reach * half * (2 / 3), reach);
+    const g = pivot(-s.x * MM, s.z * MM, s.y * MM);
+    g.rotation.order = "YXZ";
+    g.rotation.y = -s.angle * RAD;
+    g.rotation.x = s.tilt * RAD;
+    g.add(cone);
+    return [g];
+  }
   if (s.kind === "distance") {
     const len = s.range * MM;
     const rad = len * Math.tan((s.fov / 2) * RAD);
@@ -346,58 +363,13 @@ function beam(s: RobotSensor, hi: boolean): THREE.Object3D[] {
   return [];
 }
 
-/** garra ou pá, com o servo que a move; as pontas descem até onde ficam as vítimas */
+/** garra do robô por medidas; no montado, quem desenha é `parts.ts` */
 function buildGripper(body: THREE.Group, r: RobotSpec, rig: RigParts) {
   const g = r.gripper;
   if (!g) return;
-  const metal = mat(METAL, "metal");
-  const dark = mat(DARK, "plastic");
-  const paint = mat(r.appearance.accent, "plastic");
-  const reach = g.reach * MM;
-  const open = g.opening * MM;
-  const arm = pivot(0, g.z * MM, g.y * MM);
-  rig.arm = arm;
+  const arm = drawGripper(g, { color: r.appearance.accent, servo: g.style === "roller" ? "fs90r" : "sg90", lego: false }, rig);
+  arm.position.set(0, g.z * MM, g.y * MM);
   body.add(arm);
-  const servo = drawPart(newPart("sg90", { roll: 90, x: 0, y: 0, z: -6 }), rig);
-  if (servo) {
-    servo.position.z -= 0.014;
-    arm.add(servo);
-  }
-  arm.add(mesh(axleCyl(), metal, Math.min(open * 0.7, 0.062), 0.004, 0.004));
-  const drop = Math.max(0, g.z * MM - 0.014);
-
-  if (g.kind === "scoop") {
-    const back = reach * 0.35;
-    for (const s of [-1, 1]) arm.add(mesh(unitBox(), dark, 0.0035, 0.011, back + 0.006, s * open * 0.3, -0.0055, back / 2));
-    const tray = pivot(0, -drop, back);
-    const d = reach - back;
-    // chapa dobrada: fundo, costas inclinadas e abas, com o lábio fino na frente
-    const side = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(d, 0), new THREE.Vector2(d, 0.006), new THREE.Vector2(0.006, drop + 0.012), new THREE.Vector2(0, drop + 0.012)]);
-    for (const s of [-1, 1]) tray.add(solid(new THREE.ExtrudeGeometry(side, { depth: 0.002, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.001, 0, 0), paint, (s * open) / 2, -0.011, 0));
-    tray.add(mesh(unitBox(), paint, open, 0.002, d, 0, -0.011, d / 2), mesh(unitBox(), paint, open, drop + 0.012, 0.002, 0, -0.011, 0.001));
-    arm.add(tray);
-    return;
-  }
-
-  const wrist = reach * 0.4;
-  for (const s of [-1, 1]) arm.add(mesh(unitBox(), dark, 0.003, 0.012, wrist + 0.006, s * 0.011, -0.006, wrist / 2));
-  arm.add(mesh(unitBox(), dark, open * 0.62, 0.003, 0.026, 0, 0.005, wrist), mesh(unitBox(), dark, open * 0.62, 0.003, 0.026, 0, -0.008, wrist));
-  // dedo cortado em chapa: desce do pulso e fecha em volta da bola
-  const finger = reach - wrist;
-  const x = open * 0.12;
-  for (const s of [-1, 1] as const) {
-    const f = pivot(s * open * 0.3, 0, wrist);
-    f.add(mesh(unitCyl(18), metal, 0.007, 0.018, 0.007, 0, -0.009));
-    f.add(mesh(unitBox(), paint, open * 0.16, 0.003, 0.012, s * x * 0.6, -0.0015, finger * 0.12));
-    f.add(mesh(unitBox(), paint, 0.003, drop + 0.014, 0.014, s * open * 0.18, -drop - 0.012, finger * 0.16));
-    f.add(mesh(unitBox(), paint, 0.003, 0.026, finger * 0.72, s * open * 0.18, -drop - 0.012, finger * 0.52));
-    const tip = mesh(unitBox(), paint, open * 0.2, 0.026, 0.003, s * open * 0.1, -drop - 0.012, finger * 0.93);
-    tip.rotation.y = s * 0.5;
-    f.add(tip, mesh(unitBox(), mat("#2b2c2e", "matte"), 0.0024, 0.02, finger * 0.5, s * (open * 0.18 - 0.0026), -drop - 0.009, finger * 0.5));
-    if (s < 0) rig.clawL = f;
-    else rig.clawR = f;
-    arm.add(f);
-  }
 }
 
 export function buildRobot(r: RobotSpec, detail: RobotDetail = {}): RigParts {
@@ -407,7 +379,7 @@ export function buildRobot(r: RobotSpec, detail: RobotDetail = {}): RigParts {
   const rig: RigParts = { root, body, wheels: [], ledColor: r.appearance.led };
   if (r.parts.length) {
     buildParts(body, r, rig, detail);
-    buildGripper(body, r, rig);
+    if (r.wiring.length && detail.wires !== false) body.add(buildWires(r, typeof detail.highlight === "string" ? [detail.highlight] : (detail.highlight ?? [])));
     if (detail.beams) for (const s of r.sensors) for (const o of beam(s, false)) body.add(o);
     return rig;
   }

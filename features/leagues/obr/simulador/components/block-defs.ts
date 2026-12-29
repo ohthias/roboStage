@@ -40,6 +40,17 @@ export const BLOCK_DEFS = [
   { type: "obr_garra", message0: "%1 a garra", args0: [menu("ACAO", [["abrir", "ABRIR"], ["fechar", "FECHAR"], ["levantar", "LEVANTAR"], ["baixar", "BAIXAR"]])], ...STACK, style: "garra" },
   { type: "obr_vitima", message0: "a garra segura vítima %1", args0: [menu("TIPO", [["viva", "VIVA"], ["morta", "MORTA"], ["nenhuma", "NENHUMA"]])], output: "Boolean", style: "garra" },
 
+  { type: "obr_carga", message0: "vítimas no robô", output: "Number", style: "garra", tooltip: "Caçamba e coletor levam mais de uma." },
+
+  { type: "obr_camera_linha", message0: "câmera: posição da linha", output: "Number", style: "camera", tooltip: "De -100 (esquerda) a 100 (direita). 0 é no meio, ou sem linha." },
+  { type: "obr_camera_cor", message0: "câmera: quanto há de %1 (%%)", args0: [menu("COR", [["verde", "VERDE"], ["vermelho", "VERMELHO"], ["prata", "PRATA"], ["preto", "PRETO"], ["branco", "BRANCO"]])], output: "Number", style: "camera", tooltip: "De 0 a 100 da imagem." },
+  { type: "obr_camera_vitima", message0: "câmera vê vítima %1", args0: [menu("TIPO", [["viva", "VIVA"], ["morta", "MORTA"], ["nenhuma", "NENHUMA"]])], output: "Boolean", style: "camera" },
+  { type: "obr_camera_valor", message0: "câmera: %1 da vítima", args0: [menu("O", [["posição", "X"], ["distância (cm)", "DISTANCIA"]])], output: "Number", style: "camera", tooltip: "Posição de -100 (esquerda) a 100 (direita)." },
+
+  { type: "obr_enviar", message0: "enviar %1 à outra placa", args0: [value("VALOR", "Number")], ...STACK, style: "mensagem" },
+  { type: "obr_recebeu", message0: "chegou mensagem da outra placa", output: "Boolean", style: "mensagem" },
+  { type: "obr_receber", message0: "número recebido", output: "Number", style: "mensagem", tooltip: "Pega o que chegou primeiro. Sem número novo, repete o último." },
+
   { type: "obr_esperar", message0: "esperar %1 milissegundos", args0: [value("MS", "Number")], ...STACK, style: "controle", tooltip: "1000 milissegundos são 1 segundo. Os motores continuam como estavam." },
   // os mesmos tipos da biblioteca do Blockly, com os textos e a boca limpa do Scratch
   { type: "controls_repeat_ext", message0: "repetir %1 vezes %2 %3", args0: [value("TIMES", "Number"), ...MOUTH], ...STACK, style: "controle" },
@@ -75,7 +86,8 @@ export const TOOLBOX = {
     category("Começo", "comeco", "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5", [block("obr_inicio"), block("obr_sempre")]),
     category("Motores", "motor", "m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0", [block("obr_motores", { ESQ: num(30), DIR: num(30) }), block("obr_parar"), block("obr_fim")]),
     category("Sensores", "sensor", "M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", ["obr_linha", "obr_cor", "obr_distancia", "obr_toque", "obr_giro", "obr_zerar_giro", "obr_inclinacao", "obr_rotacao", "obr_zerar_rotacao", "obr_tempo"].map((t) => block(t))),
-    category("Garra", "garra", "M12 2v6M7 8h10M7 8c-3.5 4-2.5 9 2 12M17 8c3.5 4 2.5 9-2 12", [block("obr_garra"), block("obr_vitima")]),
+    category("Garra", "garra", "M12 2v6M7 8h10M7 8c-3.5 4-2.5 9 2 12M17 8c3.5 4 2.5 9-2 12", [block("obr_garra"), block("obr_vitima"), block("obr_carga")]),
+    category("Câmera", "camera", "M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", ["obr_camera_linha", "obr_camera_cor", "obr_camera_vitima", "obr_camera_valor"].map((t) => block(t))),
     category("Pinos", "pino", "M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 9h6v6H9z", [block("obr_pino"), block("obr_pwm", { VALOR: num(120) }), block("obr_ler_analogico"), block("obr_ler_digital")]),
     category("Controle", "controle", "m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3", [
       block("obr_esperar", { MS: num(500) }),
@@ -99,6 +111,6 @@ export const TOOLBOX = {
     ]),
     category("Variáveis", "variavel", "M8 21s-4-3-4-9 4-9 4-9M16 3s4 3 4 9-4 9-4 9M15 9l-6 6M9 9l6 6", "VARIABLE"),
     category("Funções", "funcao", "M6 20c3.5 0 4.5-1.6 4.5-4.6V8.6C10.5 5.4 12 3.6 16 4M6.5 11h8", FUNCTIONS),
-    category("Mensagens", "mensagem", "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", [block("obr_dizer", { VALOR: num(1) })]),
+    category("Mensagens", "mensagem", "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", [block("obr_dizer", { VALOR: num(1) }), block("obr_enviar", { VALOR: num(1) }), block("obr_recebeu"), block("obr_receber")]),
   ],
 };

@@ -5,6 +5,7 @@
  */
 import { idbAll, idbDelete, idbGet, idbPut } from "@/features/quickbrick/shared/lib/stage-core/storage";
 import type { RobotSpec } from "./contract";
+import { customDef } from "./custom";
 import { sanitizeRobot } from "./spec";
 
 const PREFIX = "robot:";
@@ -42,3 +43,31 @@ export async function deleteRobot(id: string) {
 }
 
 export const lastRobotId = () => idbGet<string>("kv", LAST);
+
+/* ------------------------------ minhas peças ------------------------------ */
+
+const PART = "peca:";
+export interface MyPart {
+  id: string;
+  name: string;
+  ref: string;
+}
+export async function listMyParts(): Promise<MyPart[]> {
+  return (await idbAll<unknown>("kv"))
+    .filter((e) => e.key.startsWith(PART))
+    .flatMap((e) => {
+      const v = e.value as Partial<MyPart> | null;
+      return v && typeof v.name === "string" && typeof v.ref === "string" && customDef(v.ref) ? [{ id: e.key.slice(PART.length), name: v.name.slice(0, 60), ref: v.ref }] : [];
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+export async function saveMyPart(name: string, ref: string) {
+  // o mesmo nome substitui: é a mesma peça com outra medida
+  const id = name.trim().toLowerCase().slice(0, 60);
+  await idbPut("kv", PART + id, { name: name.trim(), ref });
+  notify();
+}
+export async function deleteMyPart(id: string) {
+  await idbDelete("kv", PART + id);
+  notify();
+}

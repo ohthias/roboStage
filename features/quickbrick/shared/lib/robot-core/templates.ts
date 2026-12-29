@@ -1,5 +1,5 @@
 import type { RobotSpec } from "./contract";
-import { defaultRobot, newSensor } from "./spec";
+import { defaultRobot, newGripper, newSensor } from "./spec";
 
 /**
  * Modelos prontos. Os ids são fixos para que uma cena possa apontar para um
@@ -33,7 +33,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
         newSensor("distance", { id: "s-dist-dir", name: "Distância direita", x: 56, y: 10, z: 60, angle: 90 }),
         newSensor("gyro", { id: "s-giro", name: "Giroscópio", x: 0, y: -40, z: 94 }),
       ],
-      gripper: { kind: "claw", y: 84, z: 62, reach: 75, opening: 90 },
+      gripper: newGripper({ kind: "claw", y: 84, z: 62, reach: 75, opening: 90 }),
       appearance: { body: "#2a2c2f", accent: "#cf2a2a", wheels: "#1d1e20", led: "#22c55e" },
     }),
   },
@@ -53,7 +53,7 @@ export const ROBOT_TEMPLATES: { id: string; label: string; description: string; 
         newSensor("distance", { id: "s-dist-frente", name: "Distância frontal", x: 0, y: 78, z: 66 }),
         newSensor("touch", { id: "s-toque", name: "Toque traseiro", x: 0, y: -84, z: 34, angle: 180 }),
       ],
-      gripper: { kind: "scoop", y: 80, z: 44, reach: 70, opening: 110 },
+      gripper: newGripper({ kind: "scoop", y: 80, z: 44, reach: 70, opening: 110 }),
       appearance: { body: "#b9bcb8", accent: "#d9691f", wheels: "#1d1e20", led: "#facc15" },
     }),
   },

@@ -7,7 +7,7 @@ import { PinBoard } from "@/features/quickbrick/shared/lib/robot-core/pins";
 import { slopeAt } from "@/features/quickbrick/shared/lib/robot-core/slope";
 import { defaultRobot, sanitizeRobot } from "@/features/quickbrick/shared/lib/robot-core/spec";
 import { robotTemplate } from "@/features/quickbrick/shared/lib/robot-core/templates";
-import { autoWire, checkWiring, cleanWiring, mainBoard, setWire, sketch, targetsFor, terminalsOf, wiredParts, wireOf } from "@/features/quickbrick/shared/lib/robot-core/wiring";
+import { autoWire, checkWiring, cleanWiring, mainBoard, programmed, setWire, sketch, targetsFor, terminalsOf, wiredParts, wireOf } from "@/features/quickbrick/shared/lib/robot-core/wiring";
 import { EXAMPLES } from "@/features/leagues/obr/simulador/lib/examples";
 import { blocksToCpp } from "@/features/leagues/obr/simulador/lib/lang/blocks";
 import { compile } from "@/features/leagues/obr/simulador/lib/lang/compiler";
@@ -250,4 +250,12 @@ describe("engenharia", () => {
     expect(lift(build("arduino"), 40)).toBeNull();
   });
   it("sem terceiro apoio não há equilíbrio", () => expect(balance({ ...defaultRobot(), drive: { ...defaultRobot().drive, casterY: null } })).toBeNull());
+});
+
+describe("placas com programa próprio", () => {
+  it("o Raspberry Pi vem depois da placa com pinos, em qualquer ordem de montagem", () => {
+    const parts = ["raspberry-pi-4", "arduino-uno"].map((ref) => newPart(ref));
+    expect(programmed({ ...defaultRobot(), parts }).map((d) => d.id)).toEqual(["arduino-uno", "raspberry-pi-4"]);
+    expect(programmed({ ...defaultRobot(), parts: parts.slice(0, 1) })).toHaveLength(1);
+  });
 });

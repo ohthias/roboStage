@@ -103,6 +103,7 @@ function sensorsOf(placed: Placed[]): RobotSensor[] {
         y: limit(eye.y, LIMITS.offset),
         z: limit(eye.z, LIMITS.sensorZ),
         angle: p.part.yaw > 180 ? p.part.yaw - 360 : p.part.yaw,
+        ...(kind === "camera" ? { tilt: p.part.pitch && p.part.pitch <= 90 ? p.part.pitch : 0 } : {}),
         model: p.def.sensor ? p.def.id : null,
         ...(range ? { range } : {}),
         ...(fov ? { fov } : {}),
@@ -123,6 +124,11 @@ function sensorsOf(placed: Placed[]): RobotSensor[] {
   const order = (s: RobotSensor) => (s.kind === "line" || s.kind === "color" ? s.x : 0);
   return out.sort((a, b) => order(a) - order(b)).slice(0, MAX_SENSORS);
 }
+
+const gripOf = ({ gripper }: PartDef) => {
+  const { servo: _servo, ...rest } = gripper!;
+  return rest;
+};
 
 /** refaz as medidas do robô a partir das peças; sem peças, devolve o mesmo robô */
 export function deriveRobot(r: RobotSpec): RobotSpec {
@@ -176,7 +182,7 @@ export function deriveRobot(r: RobotSpec): RobotSpec {
       ? { maxRpm: limit(mean(train.map((m) => m.rpm)), LIMITS.maxRpm), responseMs: limit(mean(train.map((m) => m.responseMs)), LIMITS.responseMs), torque: limit(train.reduce((n, m) => n + m.torque, 0) / 2, LIMITS.torque) }
       : { ...r.motors, maxRpm: 0, torque: 0 },
     sensors: sensorsOf(placed),
-    gripper: g ? { ...g.def.gripper!, y: limit(g.center.y - g.box[1] / 2, LIMITS.offset), z: limit(g.center.z, LIMITS.sensorZ) } : null,
+    gripper: g ? { ...gripOf(g.def), y: limit(g.center.y - g.box[1] / 2, LIMITS.offset), z: limit(g.center.z, LIMITS.sensorZ) } : null,
     mass: limit(placed.reduce((n, p) => n + p.def.mass, 0), LIMITS.mass),
   };
 }
@@ -459,9 +465,13 @@ export function verifyParts(parts: RobotPart[]): PartIssue[] {
   if (!brains.length) add("no-brain", "error", "Falta a placa ou o hub", "Sem controlador, nada liga. Adicione um em Placas e hubs.");
   else {
     for (const p of wired) if (!brains.some((b) => b.def.bus === p.def.bus)) add(`bus-${p.part.id}`, "error", `${p.def.name} não liga neste controlador`, `Ele usa ${BUS_LABEL[p.def.bus!]}, e o robô tem ${brains.map((b) => b.def.name).join(" e ")}.`, p.part.id);
-    for (const b of brains) {
-      const c = b.def.controller!;
-      const mine = wired.filter((p) => p.def.bus === b.def.bus);
+    // dois hubs iguais somam as portas; placas de pino somam os pinos
+    for (const bus of new Set(brains.map((x) => x.def.bus))) {
+      const same = brains.filter((x) => x.def.bus === bus);
+      const b = same[0];
+      const total = (k: "motors" | "sensors" | "pins") => same.reduce((n, x) => n + (x.def.controller![k] ?? 0), 0);
+      const c = { ...b.def.controller!, motors: total("motors"), sensors: total("sensors"), pins: total("pins") };
+      const mine = wired.filter((p) => p.def.bus === bus);
       const m = mine.filter((p) => p.def.motor).length;
       const rest = mine.length - m;
       if (b.def.bus !== "pinos") {
@@ -478,9 +488,14 @@ export function verifyParts(parts: RobotPart[]): PartIssue[] {
   // dois motores do mesmo lado podem dividir um canal
   if (direct && channels === 0) add("driver", "error", "Falta a ponte H", "A placa não aguenta ligar motor direto no pino. Adicione uma ponte H ou um shield de motores.");
   else if (direct > channels * 2) add("driver", "error", "Ponte H pequena", `São ${direct} motores para ${channels} canais, com no máximo dois motores em cada.`);
+  const eye = placed.find((p) => p.def.sensor?.kinds.includes("camera"));
+  const pi = placed.find((p) => p.def.sees);
+  if (eye && !pi) add("camera", "error", "Câmera sem Raspberry Pi", "O cabo da câmera só entra no Raspberry Pi. Adicione um em Placas e hubs.", eye.part.id);
+  if (pi && !placed.some((p) => ["power-bank", "lm2596"].includes(p.def.id))) add("pi-power", "warning", "Raspberry Pi sem 5 V próprios", "Ele pede 5 V e até 3 A. Adicione um power bank ou um regulador LM2596.", pi.part.id);
+  if (brains.length > 2) add("brains", "warning", "Mais de dois controladores", "O simulador roda até dois programas: os dos dois primeiros.", brains[2].part.id);
   if (!placed.some((p) => p.def.battery)) add("power", "error", "Falta a bateria", "Adicione uma bateria em Energia.");
   const colors = placed.filter((p) => p.def.id === "tcs34725").length;
-  if (colors > 1 && brains.some((b) => b.def.id !== "esp32-devkit" && b.def.id !== "pi-pico"))
+  if (colors > 1 && !placed.some((p) => p.def.expands === "i2c") && brains.some((b) => b.def.id !== "esp32-devkit" && b.def.id !== "pi-pico"))
     add("i2c", "warning", "Sensores de cor com o mesmo endereço", "O TCS34725 tem endereço I2C fixo. Para usar dois nesta placa, ligue-os por um multiplexador TCA9548A.");
 
   const rolling = placed.filter((p) => p.def.wheel || p.def.track);

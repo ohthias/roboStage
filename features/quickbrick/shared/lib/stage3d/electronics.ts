@@ -420,6 +420,50 @@ const tb6612: Sheet = {
   silk: silk(20, 20, { pads: [...padRow(8, -8.6, 0, "y"), ...padRow(8, 8.6, 0, "y")], texts: [text("TB6612FNG", 0, -7.6, 1.3), ...col(["VM", "VCC", "GND", "AO1", "AO2", "BO2", "BO1", "GND"], -5.9, 8.9, -P, 1), ...col(["PWMA", "AIN2", "AIN1", "STBY", "BIN1", "BIN2", "PWMB", "GND"], 5.7, 8.9, -P, 0.95)] }),
 };
 
+/** barra de três pinos por canal, como nas placas de servo */
+const pca9685: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(62.5, 25.4, PCB_BLUE, corners(62.5, 25.4, 3, 2.6)),
+    ...[-1.5, -0.5, 0.5, 1.5].flatMap((k) => spread(4).flatMap((i) => [["#f2c31b", 0], ["#c5281c", -P], ["#16181d", -2 * P]].map(([c, y]) => box(2.4, 2.4, 8.4, k * 12.4 + i, -5.4 + (y as number), T, c as string)))),
+    ...chip(4.4, 9.7, 1, 0, 6.4, 14),
+    ...terminal(2, 0, 11.6, "x", 1, "#2f8f4e", 3.5).map((s) => ({ ...s, at: [s.at[0] - 14, s.at[1] - 3, s.at[2]] as V3 })),
+    ...cap(8, 9, 14, 6, "#1b1e26"),
+  ],
+  silk: silk(62.5, 25.4, { pads: [...padRow(6, -29.6, 2, "y"), ...padRow(6, 29.6, 2, "y")], texts: [...col(["GND", "OE", "SCL", "SDA", "VCC", "V+"], -26, 2 + 2.5 * P, -P, 1.2), text("PCA9685", 2, 10.8, 1.6)] }),
+};
+const tca9548a: Sheet = {
+  pose: "flat",
+  solids: [pcb(31, 20, PCB_BLACK, corners(31, 20, 2.4, 2.4)), ...chip(4.4, 7.8, 1, 0, 0, 12), ...smd(-7, 0, "y", TAN), ...smd(7, 0, "y")],
+  silk: silk(31, 20, { pads: [...padRow(12, 0, 8.6), ...padRow(12, 0, -8.6)], texts: [...row(["VIN", "GND", "SDA", "SCL", "RST", "A0", "A1", "A2"], -5.5 * P, -5.8, P, 1), text("TCA9548A", 0, 5, 1.5)] }),
+};
+const cameraPi: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(25, 24, PCB_GREEN, [[-10.5, 9.9, 2.2], [10.5, 9.9, 2.2], [-10.5, -2.6, 2.2], [10.5, -2.6, 2.2]], 1.5),
+    box(8.5, 8.5, 4, 0, -2.6, T, "#15171c", "plastic", 0.6),
+    can(6.4, 1.6, 0, -2.6, T + 4, "#24262c", "metal"),
+    can(3.2, 0.2, 0, -2.6, T + 5.6, "#0b1730", "glass", 20),
+    box(21, 4.6, 2.6, 0, -9.4, 0, "#e9e6dc"),
+    box(16, 0.4, 24, 0, -12, -22, "#dfe6ea"),
+    ...smd(-7, 5, "x", TAN),
+    ...smd(6, 6, "x"),
+  ],
+};
+const lcd1602: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(80, 36, PCB_GREEN, corners(80, 36, 2.6, 3)),
+    box(71, 26, 7, 0, 0, T, "#17191f", "metal", 0.5),
+    box(64.5, 14.5, 0.1, 0, 0, T + 7, "#2b57c4", "glass"),
+    ...[2.8, -2.8].flatMap((y) => spread(16, 3.55).map((x) => box(2.9, 4.6, 0.05, x, y, T + 7.1, "#8fb4ff", "emissive"))).filter((_, i) => i < 9 || (i > 15 && i < 22)),
+  ],
+};
+const powerBank: Sheet = {
+  pose: "flat",
+  solids: [box(62, 96, 13, 0, 0, 0, "#2b2d33", "plastic", 4), box(13, 0.4, 5, -10, 48, 4, "#0b0c10", "metal"), box(9, 0.4, 3.4, 10, 48, 5, "#0b0c10", "metal"), ...[0, 1, 2, 3].map((i) => box(2, 2, 0.1, -9 + i * 6, 38, 13, "#9ad8ff", "emissive"))],
+};
+
 const drv8833: Sheet = {
   pose: "flat",
   solids: [
@@ -801,6 +845,12 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   l298n,
   tb6612,
   drv8833,
+  pca9685,
+  tca9548a,
+  "camera-pi": cameraPi,
+  "lcd-1602": lcd1602,
+  "power-bank": powerBank,
+  fs90r: servo(12.2, 22.7, 22.5, 32.2, "#2f8f4e", false),
   "shield-l293d": l293d,
   lm2596,
   "hc-sr04": hcsr04,

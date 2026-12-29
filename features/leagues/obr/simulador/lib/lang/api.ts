@@ -13,7 +13,7 @@ export interface ApiFn {
   returns: ValueType;
   /** tempo que a chamada gasta no robô, ms */
   cost: number;
-  group: "Motores" | "Sensores" | "Garra" | "Pinos" | "Tempo" | "Matemática" | "Mensagens";
+  group: "Motores" | "Sensores" | "Garra" | "Câmera" | "Duas placas" | "Pinos" | "Tempo" | "Matemática" | "Mensagens";
   /** quantos argumentos do fim podem faltar */
   optional?: number;
   doc: string;
@@ -41,10 +41,19 @@ export const API: ApiFn[] = [
   f("Sensores", "robo.rotacao", "float", 0.3, [["lado", "int"]], "Quantos graus a roda girou desde o último zerarRotacao: ESQUERDA ou DIREITA. Conta também quando ela patina. Precisa de motor com encoder."),
   f("Sensores", "robo.zerarRotacao", "void", 0.1, [], "Faz as duas rodas voltarem a contar do zero."),
   f("Garra", "robo.abrirGarra", "void", 400, [], "Abre a garra e solta a vítima, se houver."),
-  f("Garra", "robo.fecharGarra", "void", 400, [], "Fecha a garra. Pega a vítima que estiver na frente."),
+  f("Garra", "robo.fecharGarra", "void", 400, [], "Fecha a garra. Pega a vítima que estiver na frente. No coletor de rolo, liga o rolo: ele puxa o que encontrar até lotar."),
   f("Garra", "robo.levantarGarra", "void", 400, [], "Levanta a garra."),
   f("Garra", "robo.baixarGarra", "void", 400, [], "Abaixa a garra."),
   f("Garra", "robo.vitima", "int", 0.5, [], "O que está na garra: NENHUMA, VIVA ou MORTA."),
+  f("Garra", "robo.carga", "int", 0.5, [], "Quantas vítimas o robô está levando. Caçamba e coletor levam mais de uma."),
+  f("Câmera", "robo.cameraLinha", "float", 1, [], "Onde a linha preta está na imagem: -100 é a borda esquerda, 0 é o meio (ou nenhuma linha) e 100 é a direita. Precisa de câmera."),
+  f("Câmera", "robo.cameraCor", "float", 1, [["cor", "int"]], "Quanto da imagem tem esta cor, de 0 a 100."),
+  f("Câmera", "robo.cameraVitima", "int", 1, [], "A vítima mais perto na imagem: NENHUMA, VIVA ou MORTA."),
+  f("Câmera", "robo.cameraVitimaX", "float", 1, [], "Posição dessa vítima na imagem, de -100 (esquerda) a 100 (direita)."),
+  f("Câmera", "robo.cameraVitimaDistancia", "float", 1, [], "Distância da câmera até essa vítima, em cm; 0 se não houver."),
+  f("Duas placas", "robo.enviar", "void", 0.5, [["valor", "float"]], "Manda um número para o programa da outra placa. Chega uns 15 milissegundos depois."),
+  f("Duas placas", "robo.recebeu", "bool", 0.1, [], "Verdadeiro quando há um número da outra placa esperando."),
+  f("Duas placas", "robo.receber", "float", 0.1, [], "Pega o número que chegou primeiro. Sem número novo, repete o último."),
   f("Pinos", "pinMode", "void", 0.01, [["pino", "int"], ["modo", "int"]], "Diz se o pino é OUTPUT, INPUT ou INPUT_PULLUP. Os pinos são os de “Ligar os fios”, no Criador de Robôs."),
   f("Pinos", "digitalWrite", "void", 0.01, [["pino", "int"], ["nivel", "int"]], "Liga (HIGH) ou desliga (LOW) o pino."),
   f("Pinos", "analogWrite", "void", 0.02, [["pino", "int"], ["valor", "int"]], "PWM de 0 a 255, só nos pinos que têm PWM."),

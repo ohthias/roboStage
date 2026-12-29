@@ -10,8 +10,11 @@ import { placeParts, turnPoint, type Placed } from "@/features/quickbrick/shared
 import { MODULE, PARTS, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
+import { customSolids } from "@/features/quickbrick/shared/lib/stage3d/custom-parts";
+import { drawGripper } from "@/features/quickbrick/shared/lib/stage3d/grippers";
 import { partMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
 import { geo, keep, mat, mesh, MM, unitBox, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
+import { TO_MODEL } from "@/features/quickbrick/shared/lib/stage3d/shapes";
 import { sheetParts, sheetSilk } from "@/features/quickbrick/shared/lib/stage3d/solids";
 
 type Finish = Parameters<typeof mat>[1];
@@ -287,9 +290,16 @@ const DRAW: Partial<Record<PartDef["look"], Draw>> = {
       rig.wheels.push(spin);
     }
   },
-  // garra e pá são desenhadas com movimento por `buildGripper`
-  claw: () => {},
-  scoop: () => {},
+  custom: (g, d, paint, rig) => {
+    const [, , h] = d.size;
+    const to = new THREE.Group();
+    if (d.wheel) {
+      to.userData.radiusMm = d.wheel.diameter / 2;
+      rig.wheels.push(to);
+    }
+    g.add(to);
+    customSolids(d.id).forEach((s, i) => to.add(whole(geo(`custom-${d.id}-${i}`, () => s.translate(0, 0, -h / 2).applyMatrix4(TO_MODEL)), paint(d.color))));
+  },
   plate,
   standoff: (g, d, paint) => g.add(rod(paint(d.color, d.group === "estrutura" ? "metal" : "plastic"), "y", d.size[0], d.size[2], 0, 0, 0, d.group === "estrutura" ? 6 : 16)),
   beam: holes(() => true),
@@ -347,6 +357,16 @@ function drawPlaced(p: Placed, rig: RigParts, hi: boolean) {
     if (hi) return mat("#38bdf8", "emissive");
     return mat(p.part.color && color === p.def.color ? p.part.color : color, kind);
   };
+  if (p.def.gripper) {
+    // a garra tem a origem na fixação: a borda de trás da peça, no meio da altura
+    const { servo: own = null, ...size } = p.def.gripper;
+    const holder = new THREE.Group();
+    const arm = drawGripper({ ...size, y: 0, z: p.center.z }, { color: p.part.color ?? p.def.color, servo: own, lego: p.def.system === "lego" }, rig);
+    arm.position.z = (-p.def.size[1] / 2) * MM;
+    holder.add(arm);
+    placeGroup(holder, p);
+    return holder;
+  }
   const g = new THREE.Group();
   if (!(p.def.design && legoMesh(g, p.def, paint, rig))) (SHEETS[p.def.id] ? sheet : (DRAW[p.def.look] ?? block))(g, p.def, paint, rig);
   placeGroup(g, p);

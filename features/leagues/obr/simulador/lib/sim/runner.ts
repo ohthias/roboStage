@@ -11,6 +11,7 @@ import { hasEncoder } from "@/features/quickbrick/shared/lib/robot-core/assembly
 import { API, PIN_MODES, VICTIMS } from "../lang/api";
 import type { Program } from "../lang/compiler";
 import { RuntimeError, Vm } from "../lang/vm";
+import { CAMERA_MS, lineAt, share, victimIn, type CameraImage } from "./camera";
 import { Referee, STAGES, type Failure, type FailureLog, type Score, type Stage } from "./referee";
 import { VICTIM_RADIUS } from "./world";
 import { Robot, seeded, type Pose3, type Rng } from "./robot";
@@ -29,6 +30,8 @@ export interface SimConfig {
   arena: Project;
   robot: RobotSpec;
   program: Program;
+  /** programa da segunda placa, se houver */
+  program2?: Program | null;
   stage: Stage;
   /** 0 = sem ruído; 1 = ruído de sensores baratos */
   noise: number;
@@ -41,6 +44,8 @@ export type EndReason = "finish" | "time" | "error" | "failures";
 export interface RunError {
   line: number;
   message: string;
+  /** o erro está no programa da segunda placa */
+  second?: true;
 }
 
 export interface Frame {
@@ -50,6 +55,9 @@ export interface Frame {
   rolled: number;
   claw: { open: boolean; up: boolean };
   line: number;
+  /** quantas vítimas o robô leva */
+  cargo: number;
+  camera: CameraImage | null;
   sensors: { line: number[]; color: number[]; distance: number[]; touch: boolean[]; gyro: number | null; rotation: [number, number] | null };
   victims: { id: string; kind: "alive" | "dead"; x: number; y: number; z: number; zone: "green" | "red" | null }[];
   /** gangorras fora da posição de partida */
@@ -77,6 +85,20 @@ export function cannotRun(arena: Project, robot: RobotSpec): string | null {
   return null;
 }
 
+/** uma placa rodando o programa dela */
+interface Unit {
+  vm: Vm;
+  pins: PinBoard;
+  modes: Map<string, number>;
+  /** o TRIG mandou um pulso e o eco ainda não foi lido */
+  pinged: Set<string>;
+  inbox: { at: number; value: number }[];
+  last: number;
+  partial: string;
+}
+/** tempo que uma mensagem leva entre as placas, ms */
+const MESSAGE_MS = 15;
+
 export class Simulation {
   /** tempo da rodada, ms */
   time = 0;
@@ -84,7 +106,10 @@ export class Simulation {
   readonly world: World;
   readonly robot: Robot;
   readonly referee: Referee;
-  private vm!: Vm;
+  private units: Unit[] = [];
+  /** a placa cujo programa está rodando agora */
+  private cur!: Unit;
+  private photo: { at: number; image: CameraImage } | null = null;
   /** quando o programa começou, na rodada */
   private started = 0;
   private rng: Rng;
@@ -94,12 +119,8 @@ export class Simulation {
   /** a falha marcada foi a última possível: a rodada acaba em vez de recomeçar */
   private last = false;
   private out: { t: number; text: string }[] = [];
-  private partial = "";
   private total = 0;
-  private readonly pins: PinBoard;
-  private modes = new Map<string, number>();
-  /** o TRIG mandou um pulso e o eco ainda não foi lido */
-  private pinged = new Set<string>();
+  private readonly boards: PinBoard[];
   private readonly encoder: boolean;
   /** sorteio só da Arena real: ligá-la não muda as outras rodadas */
   private chance: Rng;
@@ -111,7 +132,7 @@ export class Simulation {
     this.dice = seeded(cfg.seed + 1);
     this.robot = new Robot(cfg.robot, this.world, cfg.noise, this.rng);
     this.referee = new Referee(this.world, this.world.ride);
-    this.pins = new PinBoard(cfg.robot);
+    this.boards = [new PinBoard(cfg.robot), new PinBoard(cfg.robot, 1)];
     this.encoder = hasEncoder(cfg.robot);
     this.chance = seeded(cfg.seed + 2);
     if (cfg.real) this.shuffle();
@@ -158,13 +179,22 @@ export class Simulation {
       Object.assign(pose, { x: pose.x + Math.cos(a) * off, y: pose.y + Math.sin(a) * off, angle: pose.angle + 4 * this.vary() });
     }
     this.robot.place(pose);
-    this.pins.clear();
-    this.modes.clear();
-    this.pinged.clear();
     this.referee.resume(this.time / 1000, index, pose);
     this.pickUp = null;
     this.started = this.time;
-    this.vm = new Vm(this.cfg.program, { call: (n, a) => this.call(n, a) });
+    this.photo = null;
+    this.units = [this.cfg.program, this.cfg.program2].flatMap((p, i) => {
+      if (!p) return [];
+      this.boards[i].clear();
+      const unit: Unit = { vm: null!, pins: this.boards[i], modes: new Map(), pinged: new Set(), inbox: [], last: 0, partial: "" };
+      unit.vm = new Vm(p, {
+        call: (n, a) => {
+          this.cur = unit;
+          return this.call(n, a);
+        },
+      });
+      return [unit];
+    });
   }
 
   private say(text: string) {
@@ -200,14 +230,15 @@ export class Simulation {
   step() {
     if (this.end) return;
     const target = this.programTime + STEP_MS;
-    try {
-      this.vm.run(target);
-    } catch (e) {
-      if (!(e instanceof RuntimeError)) throw e;
-      this.end = { reason: "error", error: { line: e.line, message: e.message } };
-      this.robot.power = [0, 0];
-      return;
-    }
+    for (const [i, unit] of this.units.entries())
+      try {
+        unit.vm.run(target);
+      } catch (e) {
+        if (!(e instanceof RuntimeError)) throw e;
+        this.end = { reason: "error", error: { line: e.line, message: e.message, ...(i ? { second: true as const } : {}) } };
+        this.robot.power = [0, 0];
+        return;
+      }
     const dt = STEP_MS / 1000;
     this.time += STEP_MS;
     for (const ev of this.robot.step(dt)) {
@@ -229,17 +260,24 @@ export class Simulation {
 
   /** passo a passo: anda até o programa chegar ao próximo comando */
   stepStatement() {
-    const vm = this.vm;
+    const { vm } = this.units[0];
     const from = vm.statements;
     try {
       // o programa pode estar adiantado (delay): a física alcança primeiro
-      while (!this.end && this.vm === vm && this.vm.time > this.programTime) this.step();
-      if (this.end || this.vm !== vm || vm.statements > from) return;
+      while (!this.end && this.units[0].vm === vm && vm.time > this.programTime) this.step();
+      if (this.end || this.units[0].vm !== vm || vm.statements > from) return;
       vm.run(vm.time + 1000, true);
     } catch (e) {
       if (!(e instanceof RuntimeError)) throw e;
       this.end = { reason: "error", error: { line: e.line, message: e.message } };
     }
+  }
+
+  /** a foto mais nova da câmera, a 30 por segundo */
+  private image(): CameraImage {
+    if (!this.robot.sensors.camera.length) throw new Error("Este robô não tem câmera. Adicione uma no Criador de Robôs.");
+    if (!this.photo || this.time - this.photo.at >= CAMERA_MS) this.photo = { at: this.time, image: this.robot.see(0) };
+    return this.photo.image;
   }
 
   private needEncoder() {
@@ -255,44 +293,44 @@ export class Simulation {
   /* ------------------------------ pinos ------------------------------ */
 
   private pin(n: number): string {
-    const { board } = this.pins;
+    const { board } = this.cur.pins;
     if (!board || board.ports) throw new Error("Este robô não tem uma placa com pinos. Use as funções robo., ou monte um robô com Arduino, ESP32 ou Pico no Criador de Robôs.");
-    const p = this.pins.name(n);
+    const p = this.cur.pins.name(n);
     if (p) return p;
     throw new Error(n >= 1000 ? `Esta placa não tem o pino A${n - 1000}.` : `A placa deste robô não tem o pino ${n} livre para usar.`);
   }
   private mode(p: string, what: string) {
-    const m = this.modes.get(p);
+    const m = this.cur.modes.get(p);
     if (m === undefined) throw new Error(`Falta pinMode(${p}, ${what}) no setup.`);
     return m;
   }
   private wired(p: string): PinUse {
-    const u = this.pins.uses.get(p);
+    const u = this.cur.pins.uses.get(p);
     if (!u) throw new Error(`Não há nada ligado no pino ${p}. Confira em “Ligar os fios”, no Criador de Robôs.`);
     return u;
   }
   private drive(p: string, level: number) {
-    const was = this.pins.read(p);
-    if (this.pins.write(p, level)) {
-      const [e, d] = this.pins.sides();
+    const was = this.cur.pins.read(p);
+    if (this.cur.pins.write(p, level)) {
+      const [e, d] = this.cur.pins.sides();
       this.robot.power = [e * 100, d * 100];
     }
-    const u = this.pins.uses.get(p);
-    if (u?.terminal.id === "TRIG" && was > 0 && level === 0) this.pinged.add(u.part.id);
+    const u = this.cur.pins.uses.get(p);
+    if (u?.terminal.id === "TRIG" && was > 0 && level === 0) this.cur.pinged.add(u.part.id);
   }
   /** número do sensor daquela peça, na lista do tipo dele */
   private sensorAt(u: PinUse, kind: "line" | "distance" | "touch") {
-    return kind === "line" ? this.pins.lineSensor(u) : this.robot.sensors[kind].findIndex((s) => s.id === u.part.id);
+    return kind === "line" ? this.cur.pins.lineSensor(u) : this.robot.sensors[kind].findIndex((s) => s.id === u.part.id);
   }
   private pinCall(name: string, n: number[]): number {
     const p = this.pin(n[0]);
-    const board = this.pins.board!;
+    const board = this.cur.pins.board!;
     const info = board.pins.find((x) => x.id === p)!;
     const r = this.robot;
     switch (name) {
       case "pinMode":
         if (n[1] === PIN_MODES.OUTPUT && info.inputOnly) throw new Error(`O pino ${p} desta placa só lê: não pode ser OUTPUT.`);
-        this.modes.set(p, n[1]);
+        this.cur.modes.set(p, n[1]);
         return 0;
       case "digitalWrite":
         if (this.mode(p, "OUTPUT") === PIN_MODES.OUTPUT) this.drive(p, n[1] ? 1 : 0);
@@ -311,7 +349,7 @@ export class Simulation {
       }
       case "digitalRead": {
         const mode = this.mode(p, "INPUT");
-        if (mode === PIN_MODES.OUTPUT) return this.pins.read(p) > 0 ? 1 : 0;
+        if (mode === PIN_MODES.OUTPUT) return this.cur.pins.read(p) > 0 ? 1 : 0;
         const u = this.wired(p);
         const line = this.sensorAt(u, "line");
         if (line >= 0) return r.line(line) >= 50 ? 1 : 0;
@@ -326,7 +364,7 @@ export class Simulation {
         const u = this.wired(p);
         if (u.terminal.id !== "ECHO") throw new Error(`pulseIn mede o ECHO do HC-SR04, e o pino ${p} está em ${u.def.name} (${u.terminal.id}).`);
         // sem pulso no TRIG não há eco, como no sensor de verdade
-        if (!this.pinged.delete(u.part.id)) return 0;
+        if (!this.cur.pinged.delete(u.part.id)) return 0;
         const i = this.sensorAt(u, "distance");
         const cm = r.distance(i);
         const us = Math.round(cm * 58);
@@ -404,7 +442,34 @@ export class Simulation {
         return 0;
       case "robo.vitima":
         gripper();
-        return r.held ? (r.held.kind === "alive" ? VICTIMS.VIVA : VICTIMS.MORTA) : VICTIMS.NENHUMA;
+        return r.cargo.length ? (r.cargo[r.cargo.length - 1].kind === "alive" ? VICTIMS.VIVA : VICTIMS.MORTA) : VICTIMS.NENHUMA;
+      case "robo.carga":
+        gripper();
+        return r.cargo.length;
+      case "robo.cameraLinha":
+        return lineAt(this.image());
+      case "robo.cameraCor":
+        return share(this.image(), n[0]);
+      case "robo.cameraVitima":
+        return victimIn(this.image()).kind;
+      case "robo.cameraVitimaX":
+        return victimIn(this.image()).x;
+      case "robo.cameraVitimaDistancia": {
+        const { kind } = victimIn(this.image());
+        return kind === VICTIMS.NENHUMA ? 0 : r.victimRange(0, kind === VICTIMS.VIVA);
+      }
+      case "robo.enviar": {
+        const other = this.units.find((u) => u !== this.cur);
+        if (!other) throw new Error("Só há um programa rodando. Escreva o da segunda placa para trocar mensagens.");
+        other.inbox.push({ at: this.time + MESSAGE_MS, value: Number.isFinite(n[0]) ? n[0] : 0 });
+        if (other.inbox.length > 100) other.inbox.shift();
+        return 0;
+      }
+      case "robo.recebeu":
+        return this.cur.inbox.length && this.cur.inbox[0].at <= this.time ? 1 : 0;
+      case "robo.receber":
+        if (this.cur.inbox.length && this.cur.inbox[0].at <= this.time) this.cur.last = this.cur.inbox.shift()!.value;
+        return this.cur.last;
       case "abs":
         return Math.abs(n[0]);
       case "min":
@@ -420,11 +485,11 @@ export class Simulation {
       case "random":
         return n[1] > n[0] ? n[0] + Math.floor(this.dice() * (n[1] - n[0])) : n[0];
       case "Serial.print":
-        this.partial = (this.partial + show(a[0])).slice(-300);
+        this.cur.partial = (this.cur.partial + show(a[0])).slice(-300);
         return 0;
       case "Serial.println":
-        this.say((this.partial + show(a[0])).slice(-300));
-        this.partial = "";
+        this.say((this.cur.partial + show(a[0])).slice(-300));
+        this.cur.partial = "";
         return 0;
       default:
         return 0;
@@ -441,7 +506,9 @@ export class Simulation {
       power: [...r.power],
       rolled: r.rolled,
       claw: { ...r.claw },
-      line: this.vm.line,
+      line: this.units[0].vm.line,
+      cargo: r.cargo.length,
+      camera: r.sensors.camera.length ? this.image() : null,
       // a leitura mostrada na tela não gasta o sorteio do programa
       sensors: this.quiet(() => ({
         line: r.sensors.line.map((_, i) => r.line(i)),

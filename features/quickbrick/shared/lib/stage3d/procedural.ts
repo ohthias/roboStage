@@ -204,6 +204,8 @@ export interface RigParts {
   arm2?: THREE.Group;
   clawL?: THREE.Group;
   clawR?: THREE.Group;
+  /** mecanismo próprio da garra: 0 = aberta, 1 = fechada */
+  grip?: (closed: number, phase: number) => void;
   turret?: THREE.Group;
   led?: THREE.Mesh;
   /** cor do LED quando nenhuma ação manda nele */
@@ -339,6 +341,7 @@ export function poseRig(rig: RigParts, p: RigPose) {
     rig.clawL.rotation.y = p.claw * 0.6;
     rig.clawR.rotation.y = -p.claw * 0.6;
   }
+  rig.grip?.(p.claw, t);
   if (rig.turret) rig.turret.rotation.y = (p.turret * Math.PI) / 180;
   if (rig.led) {
     const m = rig.led.material as THREE.MeshStandardMaterial;

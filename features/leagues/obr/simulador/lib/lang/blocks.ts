@@ -138,6 +138,20 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
         return `analogRead(${pin(b, null)})`;
       case "obr_ler_digital":
         return `(digitalRead(${pin(b, field(b, "MODO") === "PULLUP" ? "INPUT_PULLUP" : "INPUT")}) == ${field(b, "NIVEL") === "LOW" ? "LOW" : "HIGH"})`;
+      case "obr_carga":
+        return "robo.carga()";
+      case "obr_camera_linha":
+        return "robo.cameraLinha()";
+      case "obr_camera_cor":
+        return `robo.cameraCor(${field(b, "COR") || "VERDE"})`;
+      case "obr_camera_vitima":
+        return `(robo.cameraVitima() == ${field(b, "TIPO") || "VIVA"})`;
+      case "obr_camera_valor":
+        return field(b, "O") === "DISTANCIA" ? "robo.cameraVitimaDistancia()" : "robo.cameraVitimaX()";
+      case "obr_recebeu":
+        return "robo.recebeu()";
+      case "obr_receber":
+        return "robo.receber()";
       case "obr_tempo":
         return "millis()";
       default:
@@ -197,6 +211,8 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
         return say(`digitalWrite(${pin(b, "OUTPUT")}, ${field(b, "NIVEL") === "LOW" ? "LOW" : "HIGH"});`);
       case "obr_pwm":
         return say(`analogWrite(${pin(b, "OUTPUT")}, ${value(b, "VALOR", "0")});`);
+      case "obr_enviar":
+        return say(`robo.enviar(${value(b, "VALOR", "0")});`);
       case "obr_zerar_giro":
         return say("robo.zerarGiro();");
       case "obr_garra":

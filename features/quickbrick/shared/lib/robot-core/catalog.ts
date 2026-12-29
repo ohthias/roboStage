@@ -7,7 +7,8 @@
  * LEGO®, SPIKE™ e MINDSTORMS® são marcas do LEGO Group, que não patrocina nem
  * apoia este site.
  */
-import type { GripperKind, SensorKind } from "./contract";
+import type { FingerShape, GripperKind, GripperStyle, SensorKind } from "./contract";
+import { customDef } from "./custom";
 import { LEGO_PARTS } from "./lego-parts";
 
 export type PartSystem = "lego" | "arduino" | "geral";
@@ -45,7 +46,8 @@ export type PartLook =
   | "gear"
   | "brick"
   | "display"
-  | "light";
+  | "light"
+  | "custom";
 
 export interface PartDef {
   id: string;
@@ -86,7 +88,14 @@ export interface PartDef {
     /** altura em que lê bem, mm do chão */
     best?: readonly [number, number];
   };
-  gripper?: { kind: GripperKind; reach: number; opening: number };
+  /** `servo`: o que já vem na garra, para a conta de força */
+  gripper?: { kind: GripperKind; style: GripperStyle; finger: FingerShape; reach: number; opening: number; height: number; capacity: number; servo?: string };
+  /** feita pela pessoa: as medidas estão no id */
+  custom?: true;
+  /** computador que recebe a câmera */
+  sees?: true;
+  /** aumenta o que a placa liga: saídas de servo ou canais I2C */
+  expands?: "servo" | "i2c";
   battery?: { volts: number };
 }
 
@@ -122,12 +131,17 @@ const controllers: PartDef[] = [
   { id: "arduino-mega", name: "Arduino Mega 2560", group: "controlador", system: "arduino", look: "board", size: [53.3, 101.5, 15], mass: 37, color: "#0f7391", bus: "pinos", controller: { motors: 0, sensors: 60, pins: 68 }, note: "5 V, com muitos pinos para vários sensores." },
   { id: "esp32-devkit", name: "ESP32 DevKit", group: "controlador", system: "arduino", look: "board", size: [28, 52, 14], mass: 10, color: "#16181d", approx: true, bus: "pinos", controller: { motors: 0, sensors: 24, pins: 24 }, note: "3,3 V: não ligue saída de 5 V direto nos pinos." },
   { id: "pi-pico", name: "Raspberry Pi Pico", group: "controlador", system: "arduino", look: "board", size: [21, 51, 4], mass: 3, color: "#1c8a45", approx: true, bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, note: "3,3 V." },
-  { id: "raspberry-pi-4", name: "Raspberry Pi 4", group: "controlador", system: "arduino", look: "board", size: [56, 85, 17], mass: 46, color: "#157a3c", bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, note: "3,3 V nos pinos. Permite câmera." },
+  { id: "raspberry-pi-4", name: "Raspberry Pi 4", group: "controlador", system: "arduino", look: "board", size: [56, 85, 17], mass: 46, color: "#157a3c", bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, sees: true, note: "3,3 V nos pinos. Recebe a câmera e conversa com a outra placa." },
   { id: "microbit", name: "BBC micro:bit", group: "controlador", system: "arduino", look: "board", size: [52, 42, 11], mass: 9, color: "#16181d", approx: true, bus: "pinos", controller: { motors: 0, sensors: 12, pins: 16 }, note: "3,3 V, com bússola e acelerômetro." },
   { id: "l298n", name: "Ponte H L298N", group: "controlador", system: "arduino", look: "board", size: [43, 43, 26.6], mass: 30, color: "#c62a1c", approx: true, bus: "pinos", pins: 6, driver: { channels: 2 }, note: "Dois motores. Perde cerca de 2 V no caminho." },
   { id: "tb6612", name: "Ponte H TB6612FNG", group: "controlador", system: "arduino", look: "board", size: [20, 20, 3.5], mass: 4, color: "#c62a1c", approx: true, bus: "pinos", pins: 6, driver: { channels: 2 }, note: "Dois motores pequenos, com pouca perda." },
   { id: "drv8833", name: "Ponte H DRV8833", group: "controlador", system: "arduino", look: "board", size: [16, 18.5, 3.5], mass: 2, color: "#5b2a86", approx: true, bus: "pinos", pins: 4, driver: { channels: 2 }, note: "Dois motores pequenos, com até 10 V. Usa quatro pinos com PWM." },
   { id: "shield-l293d", name: "Shield de motores L293D", group: "controlador", system: "arduino", look: "board", size: [53.4, 68.6, 21], mass: 32, color: "#1554a5", approx: true, bus: "pinos", pins: 6, driver: { channels: 4 }, note: "Encaixa no Uno ou no Mega e aciona quatro motores." },
+];
+
+const boards: PartDef[] = [
+  { id: "pca9685", name: "Placa de servos PCA9685", group: "controlador", system: "arduino", look: "board", size: [62.5, 25.4, 13], mass: 11, color: "#1554a5", approx: true, bus: "pinos", pins: 0, expands: "servo", note: "Até 16 servos com só dois fios, pelo I2C. Alimente os servos no borne dela." },
+  { id: "tca9548a", name: "Multiplexador I2C TCA9548A", group: "controlador", system: "arduino", look: "board", size: [31, 20, 4], mass: 3, color: "#16181d", approx: true, bus: "pinos", pins: 0, expands: "i2c", note: "Oito canais: use sensores com o mesmo endereço, um em cada." },
 ];
 
 const motors: PartDef[] = [
@@ -175,23 +189,35 @@ const sensors: PartDef[] = [
   { id: "sharp-2y0a21", name: "Infravermelho Sharp 2Y0A21", group: "sensor", system: "arduino", look: "emitter", size: [44.5, 13.5, 18.9], mass: 4, color: "#1b1d23", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["distance"], range: 800, fov: 5 }, note: "De 10 a 80 cm: mais perto que isso, a leitura engana." },
   { id: "mpu6050", name: "Giroscópio MPU-6050", group: "sensor", system: "arduino", look: "board", size: [16, 21, 4], mass: 2, color: "#1554a5", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["gyro"] }, note: "I2C, com acelerômetro." },
   { id: "bno055", name: "Orientação BNO055", group: "sensor", system: "arduino", look: "board", size: [20, 27, 3], mass: 3, color: "#1b4f9c", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["gyro"] }, note: "I2C. Já entrega o ângulo pronto." },
+  { id: "camera-pi", name: "Câmera do Raspberry Pi", group: "sensor", system: "geral", look: "emitter", size: [25, 9, 24], mass: 3.4, color: "#157a3c", approx: true, sensor: { kinds: ["camera"], range: 600, fov: 62 }, note: "Módulo v2, pelo cabo chato. Precisa de um Raspberry Pi no robô." },
   { id: "microswitch", name: "Chave fim de curso", group: "sensor", system: "arduino", look: "switch", size: [20, 12.2, 6.4], mass: 2, color: "#17191f", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["touch"] } },
 ];
 
+const claw = { kind: "claw", style: "swing", finger: "straight", height: 34, capacity: 1 } as const;
+const scoop = { kind: "scoop", style: "bucket", finger: "straight", height: 34, capacity: 1 } as const;
 const actuators: PartDef[] = [
-  { id: "garra-servo", name: "Garra com servo", group: "atuador", system: "arduino", look: "claw", size: [70, 80, 30], mass: 65, color: YELLOW, approx: true, bus: "pinos", pins: 2, gripper: { kind: "claw", reach: 80, opening: 80 }, note: "Com um servo para abrir e outro para levantar." },
-  { id: "pa-servo", name: "Pá com servo", group: "atuador", system: "arduino", look: "scoop", size: [100, 70, 30], mass: 50, color: "#f97316", approx: true, bus: "pinos", pins: 1, gripper: { kind: "scoop", reach: 70, opening: 100 } },
-  { id: "garra-lego", name: "Garra Technic", group: "atuador", system: "lego", look: "claw", size: [72, 80, 32], mass: 40, color: "#dc2626", approx: true, gripper: { kind: "claw", reach: 80, opening: 72 }, note: "Precisa de um motor para mexer." },
-  { id: "pa-lego", name: "Pá Technic", group: "atuador", system: "lego", look: "scoop", size: [96, 72, 32], mass: 36, color: "#dc2626", approx: true, gripper: { kind: "scoop", reach: 72, opening: 96 }, note: "Precisa de um motor para mexer." },
+  { id: "garra-concha", name: "Garra em concha com MG90S", group: "atuador", system: "arduino", look: "claw", size: [92, 88, 32], mass: 78, color: "#e8622c", approx: true, bus: "pinos", pins: 2, gripper: { ...claw, finger: "cup", reach: 88, opening: 86, height: 38, servo: "mg90s" }, note: "Os dedos envolvem a bola: ela não rola para fora na curva." },
+  { id: "garra-paralela", name: "Garra paralela com MG996R", group: "atuador", system: "arduino", look: "claw", size: [110, 96, 40], mass: 142, color: "#1f8a70", approx: true, bus: "pinos", pins: 2, gripper: { ...claw, style: "parallel", finger: "vee", reach: 96, opening: 96, height: 40, servo: "mg996r" }, note: "Engrenagem e duas cremalheiras: os dedos fecham retos e centram a bola." },
+  { id: "cacamba-servo", name: "Caçamba para três vítimas", group: "atuador", system: "arduino", look: "scoop", size: [130, 86, 40], mass: 128, color: "#f2b01e", approx: true, bus: "pinos", pins: 1, gripper: { ...scoop, reach: 86, opening: 126, height: 46, capacity: 3, servo: "mg996r" }, note: "Recolhe, levanta e despeja. Leva todas de uma vez." },
+  { id: "coletor-rolo", name: "Coletor de rolo", group: "atuador", system: "arduino", look: "scoop", size: [130, 78, 44], mass: 118, color: "#3b6fd4", approx: true, bus: "pinos", pins: 1, gripper: { ...scoop, style: "roller", reach: 78, opening: 120, height: 44, capacity: 2, servo: "fs90r" }, note: "O rolo puxa a vítima para dentro enquanto o robô anda. Ao contrário, ele devolve." },
+  { id: "garra-lego-paralela", name: "Garra Technic paralela", group: "atuador", system: "lego", look: "claw", size: [104, 88, 32], mass: 52, color: "#0055bf", approx: true, gripper: { ...claw, style: "parallel", reach: 88, opening: 88, height: 32 }, note: "Uma engrenagem de 12 dentes entre duas cremalheiras. Precisa de um motor." },
+  { id: "cacamba-lego", name: "Caçamba Technic", group: "atuador", system: "lego", look: "scoop", size: [120, 80, 40], mass: 58, color: "#f2cd37", approx: true, gripper: { ...scoop, reach: 80, opening: 112, height: 40, capacity: 2 }, note: "Precisa de um motor para levantar." },
+  { id: "fs90r", name: "Servo de giro contínuo FS90R", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.2, 31], mass: 9, color: "#2f8f4e", approx: true, bus: "pinos", pins: 1, servo: { torque: kgcm(1.3) }, note: "Gira sem parar, como um motor: 90 é parado." },
+  { id: "garra-servo", name: "Garra com servo", group: "atuador", system: "arduino", look: "claw", size: [70, 80, 30], mass: 65, color: YELLOW, approx: true, bus: "pinos", pins: 2, gripper: { ...claw, reach: 80, opening: 80, servo: "sg90" }, note: "Com um servo para abrir e outro para levantar." },
+  { id: "pa-servo", name: "Pá com servo", group: "atuador", system: "arduino", look: "scoop", size: [100, 70, 30], mass: 50, color: "#f97316", approx: true, bus: "pinos", pins: 1, gripper: { ...scoop, reach: 70, opening: 100, servo: "sg90" } },
+  { id: "garra-lego", name: "Garra Technic", group: "atuador", system: "lego", look: "claw", size: [72, 80, 32], mass: 40, color: "#dc2626", approx: true, gripper: { ...claw, reach: 80, opening: 72 }, note: "Precisa de um motor para mexer." },
+  { id: "pa-lego", name: "Pá Technic", group: "atuador", system: "lego", look: "scoop", size: [96, 72, 32], mass: 36, color: "#dc2626", approx: true, gripper: { ...scoop, reach: 72, opening: 96 }, note: "Precisa de um motor para mexer." },
   { id: "sg90", name: "Micro servo SG90", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.2, 31], mass: 9, color: "#2059c9", bus: "pinos", pins: 1, servo: { torque: kgcm(1.8) }, note: "1,8 kgf·cm a 4,8 V." },
   { id: "mg90s", name: "Micro servo MG90S", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.5, 35], mass: 13.4, color: "#22252c", approx: true, bus: "pinos", pins: 1, servo: { torque: kgcm(1.8) }, note: "Como o SG90, com engrenagens de metal." },
   { id: "mg996r", name: "Servo MG996R", group: "atuador", system: "arduino", look: "servo", size: [20, 54, 43], mass: 55, color: "#202228", bus: "pinos", pins: 1, servo: { torque: kgcm(9.4) }, note: "9,4 kgf·cm a 4,8 V. Não alimente pela placa." },
   { id: "oled", name: "Display OLED 0,96\"", group: "atuador", system: "arduino", look: "display", size: [27, 4, 27], mass: 5, color: "#1554a5", approx: true, bus: "pinos", pins: 0, note: "I2C. Mostra leituras durante o treino." },
+  { id: "lcd-1602", name: "Display LCD 16 × 2", group: "atuador", system: "arduino", look: "display", size: [80, 11, 36], mass: 38, color: "#157a3c", approx: true, bus: "pinos", pins: 0, note: "I2C. Duas linhas de texto." },
   { id: "led", name: "LED", group: "atuador", system: "arduino", look: "light", size: [5, 5, 9], mass: 0.3, color: "#22c55e", approx: true, bus: "pinos", pins: 1 },
   { id: "buzzer", name: "Buzzer", group: "atuador", system: "arduino", look: "standoff", size: [12, 12, 10], mass: 2, color: "#15171c", approx: true, bus: "pinos", pins: 1 },
 ];
 
 const power: PartDef[] = [
+  { id: "power-bank", name: "Power bank de 5 V, 5000 mAh", group: "energia", system: "geral", look: "battery", size: [62, 96, 13], mass: 128, color: "#2b2d33", approx: true, battery: { volts: 5 }, note: "Para o Raspberry Pi. Confira se entrega 3 A." },
   { id: "bateria-18650", name: "Duas 18650 com suporte", group: "energia", system: "geral", look: "battery", size: [40, 77, 21], mass: 110, color: "#1d8f8a", approx: true, battery: { volts: 7.4 }, note: "Use com proteção e carregador próprio." },
   { id: "lipo-3s", name: "LiPo 3S 1000 mAh", group: "energia", system: "geral", look: "battery", size: [35, 72, 21], mass: 90, color: "#8c1d1d", approx: true, battery: { volts: 11.1 }, note: "Boa para motores de 12 V. Carregue sempre em local seguro." },
   { id: "pilhas-aa", name: "Quatro pilhas AA", group: "energia", system: "geral", look: "battery", size: [63, 58, 16], mass: 115, color: "#22242a", approx: true, battery: { volts: 6 } },
@@ -212,9 +238,9 @@ const structure: PartDef[] = [
 /** sem malha na biblioteca: fica o desenho esquemático */
 const technic: PartDef[] = [...LEGO_PARTS, { id: "lego-painel-3x7", name: "Painel 3 × 7", group: "technic", system: "lego", look: "panel", size: [3 * MODULE, 7 * MODULE, MODULE], mass: 4, color: WHITE, approx: true }];
 
-export const PARTS: readonly PartDef[] = [...controllers, ...motors, ...wheels, ...sensors, ...actuators, ...power, ...structure, ...technic];
+export const PARTS: readonly PartDef[] = [...controllers, ...boards, ...motors, ...wheels, ...sensors, ...actuators, ...power, ...structure, ...technic];
 const INDEX = new Map(PARTS.map((p) => [p.id, p]));
-export const partDef = (ref: string) => INDEX.get(ref);
+export const partDef = (ref: string): PartDef | undefined => INDEX.get(ref) ?? customDef(ref);
 
 /** peças reais que servem de modelo para um sensor deste tipo, no robô por medidas */
 export const sensorModels = (kind: SensorKind) => PARTS.filter((p) => p.sensor?.kinds.includes(kind) && !p.sensor.offsets);

@@ -140,6 +140,9 @@ export function lift(r: RobotSpec, grams: number): Lift | null {
   const servos = r.parts.flatMap((p) => partDef(p.ref) ?? []).filter((d) => d.servo);
   // motor sem roda é o do mecanismo
   const spare = driveTrain(placeParts(r.parts)).find((x) => !x.wheel)?.motor.def ?? r.parts.flatMap((p) => partDef(p.ref) ?? []).find((d) => d.motor && !d.motor.traction);
+  // o servo que já vem na garra conta junto com os soltos
+  const inside = g.def.gripper?.servo ? partDef(g.def.gripper.servo) : null;
+  if (inside) servos.push(inside);
   const best = servos.sort((a, b) => b.servo!.torque - a.servo!.torque)[0];
   const lego = g.def.system === "lego";
   const def = lego ? spare : (best ?? partDef("sg90"));
@@ -177,6 +180,15 @@ const FIX: Record<string, [n: number, nuts: number, size: string]> = {
   "roda-boba": [2, 2, "M3 × 10"],
   mpu6050: [2, 2, "M3 × 10"],
   mg996r: [4, 4, "M4 × 12"],
+  pca9685: [4, 4, "M2 × 10"],
+  tca9548a: [2, 2, "M2 × 10"],
+  "camera-pi": [4, 4, "M2 × 10"],
+  "lcd-1602": [4, 4, "M3 × 12"],
+  "garra-concha": [4, 4, "M3 × 12"],
+  "garra-paralela": [4, 4, "M3 × 12"],
+  "cacamba-servo": [4, 4, "M3 × 12"],
+  "coletor-rolo": [4, 4, "M3 × 12"],
+  fs90r: [2, 2, "M2 × 10"],
   sg90: [2, 2, "M2 × 10"],
   mg90s: [2, 2, "M2 × 10"],
 };

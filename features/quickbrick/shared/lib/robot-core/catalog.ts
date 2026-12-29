@@ -70,7 +70,9 @@ export interface PartDef {
   controller?: { motors: number; sensors: number; /** portas que servem para motor ou sensor */ shared?: boolean; pins?: number; gyro?: boolean };
   driver?: { channels: number };
   /** `shaft`: eixo de saída em relação ao centro (y) e à base (z); motores de tração giram em torno de x */
-  motor?: { rpm: number; torque: number; responseMs: number; shaft: { y: number; z: number }; /** o eixo só sai para a direita: do outro lado, o motor vai virado */ oneSided?: boolean; traction: boolean };
+  motor?: { rpm: number; torque: number; responseMs: number; shaft: { y: number; z: number }; /** o eixo só sai para a direita: do outro lado, o motor vai virado */ oneSided?: boolean; traction: boolean; /** conta as voltas da roda */ encoder?: true };
+  /** força do servo a 4,8 V, N·cm */
+  servo?: { torque: number };
   wheel?: { diameter: number; width: number; grip: number };
   caster?: true;
   track?: { diameter: number; width: number; base: number; grip: number };
@@ -124,18 +126,21 @@ const controllers: PartDef[] = [
   { id: "microbit", name: "BBC micro:bit", group: "controlador", system: "arduino", look: "board", size: [52, 42, 11], mass: 9, color: "#16181d", approx: true, bus: "pinos", controller: { motors: 0, sensors: 12, pins: 16 }, note: "3,3 V, com bússola e acelerômetro." },
   { id: "l298n", name: "Ponte H L298N", group: "controlador", system: "arduino", look: "board", size: [43, 43, 26.6], mass: 30, color: "#c62a1c", approx: true, bus: "pinos", pins: 6, driver: { channels: 2 }, note: "Dois motores. Perde cerca de 2 V no caminho." },
   { id: "tb6612", name: "Ponte H TB6612FNG", group: "controlador", system: "arduino", look: "board", size: [20, 20, 3.5], mass: 4, color: "#c62a1c", approx: true, bus: "pinos", pins: 6, driver: { channels: 2 }, note: "Dois motores pequenos, com pouca perda." },
+  { id: "drv8833", name: "Ponte H DRV8833", group: "controlador", system: "arduino", look: "board", size: [16, 18.5, 3.5], mass: 2, color: "#5b2a86", approx: true, bus: "pinos", pins: 4, driver: { channels: 2 }, note: "Dois motores pequenos, com até 10 V. Usa quatro pinos com PWM." },
   { id: "shield-l293d", name: "Shield de motores L293D", group: "controlador", system: "arduino", look: "board", size: [53.4, 68.6, 21], mass: 32, color: "#1554a5", approx: true, bus: "pinos", pins: 6, driver: { channels: 4 }, note: "Encaixa no Uno ou no Mega e aciona quatro motores." },
 ];
 
 const motors: PartDef[] = [
-  { id: "spike-motor-g", name: "Motor angular grande SPIKE", group: "motor", system: "lego", look: "motor", size: [32, 72, 40], mass: 72, color: WHITE, design: "54675", kit: 1, approx: true, bus: "lpf2", motor: { rpm: 175, torque: 25, responseMs: 90, shaft: { y: 24, z: 20 }, oneSided: true, traction: true } },
-  { id: "spike-motor-m", name: "Motor angular médio SPIKE", group: "motor", system: "lego", look: "motor", size: [32, 71.6, 24], mass: 52, color: WHITE, design: "54696", kit: 2, approx: true, bus: "lpf2", motor: { rpm: 185, torque: 18, responseMs: 80, shaft: { y: 24, z: 12 }, oneSided: true, traction: true } },
-  { id: "ev3-motor-g", name: "Motor grande EV3", group: "motor", system: "lego", look: "motor", size: [40, 107, 55], mass: 76, color: WHITE, design: "95658", approx: true, bus: "ev3", motor: { rpm: 165, torque: 42, responseMs: 100, shaft: { y: 42, z: 11.6 }, traction: true } },
-  { id: "ev3-motor-m", name: "Motor médio EV3", group: "motor", system: "lego", look: "servo", size: [24, 72.4, 31], mass: 36, color: WHITE, design: "99455", approx: true, bus: "ev3", motor: { rpm: 245, torque: 12, responseMs: 70, shaft: { y: 36, z: 19.6 }, traction: false }, note: "Eixo na ponta: bom para garras." },
+  { id: "spike-motor-g", name: "Motor angular grande SPIKE", group: "motor", system: "lego", look: "motor", size: [32, 72, 40], mass: 72, color: WHITE, design: "54675", kit: 1, approx: true, bus: "lpf2", motor: { rpm: 175, torque: 25, responseMs: 90, shaft: { y: 24, z: 20 }, oneSided: true, traction: true, encoder: true } },
+  { id: "spike-motor-m", name: "Motor angular médio SPIKE", group: "motor", system: "lego", look: "motor", size: [32, 71.6, 24], mass: 52, color: WHITE, design: "54696", kit: 2, approx: true, bus: "lpf2", motor: { rpm: 185, torque: 18, responseMs: 80, shaft: { y: 24, z: 12 }, oneSided: true, traction: true, encoder: true } },
+  { id: "ev3-motor-g", name: "Motor grande EV3", group: "motor", system: "lego", look: "motor", size: [40, 107, 55], mass: 76, color: WHITE, design: "95658", approx: true, bus: "ev3", motor: { rpm: 165, torque: 42, responseMs: 100, shaft: { y: 42, z: 11.6 }, traction: true, encoder: true } },
+  { id: "ev3-motor-m", name: "Motor médio EV3", group: "motor", system: "lego", look: "servo", size: [24, 72.4, 31], mass: 36, color: WHITE, design: "99455", approx: true, bus: "ev3", motor: { rpm: 245, torque: 12, responseMs: 70, shaft: { y: 36, z: 19.6 }, traction: false, encoder: true }, note: "Eixo na ponta: bom para garras." },
   { id: "tt-motor", name: "Motor TT 1:48 (amarelo)", group: "motor", system: "arduino", look: "gearmotor", size: [18, 70, 22], mass: 30.6, color: "#f2c31b", bus: "pinos", motor: { rpm: 200, torque: kgcm(0.8), responseMs: 130, shaft: { y: 24, z: 11 }, traction: true }, note: "Valores a 6 V. Fraco para rampa com robô pesado." },
   { id: "tt-motor-120", name: "Motor TT 1:120", group: "motor", system: "arduino", look: "gearmotor", size: [18, 70, 22], mass: 31, color: "#f2c31b", approx: true, bus: "pinos", motor: { rpm: 100, torque: kgcm(2), responseMs: 120, shaft: { y: 24, z: 11 }, traction: true }, note: "Metade da velocidade e cerca de 2,5 vezes a força do 1:48." },
   { id: "motor-25d", name: "Motorredutor 25 mm 34:1, 12 V", group: "motor", system: "arduino", look: "gearmotor", size: [52, 25, 25], mass: 88, color: "#d3d8de", bus: "pinos", motor: { rpm: 230, torque: kgcm(4.7), responseMs: 100, shaft: { y: 0, z: 12.5 }, oneSided: true, traction: true }, note: "Pololu 25D MP. A 6 V, metade da velocidade e da força." },
+  { id: "motor-25d-encoder", name: "Motorredutor 25 mm 34:1 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [66, 25, 25], mass: 104, color: "#d3d8de", approx: true, bus: "pinos", pins: 2, motor: { rpm: 230, torque: kgcm(4.7), responseMs: 100, shaft: { y: 0, z: 12.5 }, oneSided: true, traction: true, encoder: true }, note: "12 V, com 48 contagens por volta do motor: cerca de 1.633 por volta da roda." },
   { id: "motor-n20", name: "Micro motorredutor N20", group: "motor", system: "arduino", look: "gearmotor", size: [34, 12, 10], mass: 10, color: "#aeb4bd", approx: true, bus: "pinos", motor: { rpm: 200, torque: kgcm(1.2), responseMs: 90, shaft: { y: 0, z: 5 }, oneSided: true, traction: true }, note: "Muda muito com a redução: confira o seu." },
+  { id: "motor-n20-encoder", name: "Micro motorredutor N20 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [42, 12, 12], mass: 14, color: "#aeb4bd", approx: true, bus: "pinos", pins: 2, motor: { rpm: 200, torque: kgcm(1.2), responseMs: 90, shaft: { y: 0, z: 6 }, oneSided: true, traction: true, encoder: true }, note: "As contagens por volta mudam com a redução: confira o seu." },
 ];
 
 const wheels: PartDef[] = [
@@ -178,8 +183,9 @@ const actuators: PartDef[] = [
   { id: "pa-servo", name: "Pá com servo", group: "atuador", system: "arduino", look: "scoop", size: [100, 70, 30], mass: 50, color: "#f97316", approx: true, bus: "pinos", pins: 1, gripper: { kind: "scoop", reach: 70, opening: 100 } },
   { id: "garra-lego", name: "Garra Technic", group: "atuador", system: "lego", look: "claw", size: [72, 80, 32], mass: 40, color: "#dc2626", approx: true, gripper: { kind: "claw", reach: 80, opening: 72 }, note: "Precisa de um motor para mexer." },
   { id: "pa-lego", name: "Pá Technic", group: "atuador", system: "lego", look: "scoop", size: [96, 72, 32], mass: 36, color: "#dc2626", approx: true, gripper: { kind: "scoop", reach: 72, opening: 96 }, note: "Precisa de um motor para mexer." },
-  { id: "sg90", name: "Micro servo SG90", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.2, 31], mass: 9, color: "#2059c9", bus: "pinos", pins: 1, note: "1,8 kgf·cm a 4,8 V." },
-  { id: "mg996r", name: "Servo MG996R", group: "atuador", system: "arduino", look: "servo", size: [20, 54, 43], mass: 55, color: "#202228", bus: "pinos", pins: 1, note: "9,4 kgf·cm a 4,8 V. Não alimente pela placa." },
+  { id: "sg90", name: "Micro servo SG90", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.2, 31], mass: 9, color: "#2059c9", bus: "pinos", pins: 1, servo: { torque: kgcm(1.8) }, note: "1,8 kgf·cm a 4,8 V." },
+  { id: "mg90s", name: "Micro servo MG90S", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.5, 35], mass: 13.4, color: "#22252c", approx: true, bus: "pinos", pins: 1, servo: { torque: kgcm(1.8) }, note: "Como o SG90, com engrenagens de metal." },
+  { id: "mg996r", name: "Servo MG996R", group: "atuador", system: "arduino", look: "servo", size: [20, 54, 43], mass: 55, color: "#202228", bus: "pinos", pins: 1, servo: { torque: kgcm(9.4) }, note: "9,4 kgf·cm a 4,8 V. Não alimente pela placa." },
   { id: "oled", name: "Display OLED 0,96\"", group: "atuador", system: "arduino", look: "display", size: [27, 4, 27], mass: 5, color: "#1554a5", approx: true, bus: "pinos", pins: 0, note: "I2C. Mostra leituras durante o treino." },
   { id: "led", name: "LED", group: "atuador", system: "arduino", look: "light", size: [5, 5, 9], mass: 0.3, color: "#22c55e", approx: true, bus: "pinos", pins: 1 },
   { id: "buzzer", name: "Buzzer", group: "atuador", system: "arduino", look: "standoff", size: [12, 12, 10], mass: 2, color: "#15171c", approx: true, bus: "pinos", pins: 1 },

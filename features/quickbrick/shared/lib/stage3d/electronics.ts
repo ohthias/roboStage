@@ -420,6 +420,18 @@ const tb6612: Sheet = {
   silk: silk(20, 20, { pads: [...padRow(8, -8.6, 0, "y"), ...padRow(8, 8.6, 0, "y")], texts: [text("TB6612FNG", 0, -7.6, 1.3), ...col(["VM", "VCC", "GND", "AO1", "AO2", "BO2", "BO1", "GND"], -5.9, 8.9, -P, 1), ...col(["PWMA", "AIN2", "AIN1", "STBY", "BIN1", "BIN2", "PWMB", "GND"], 5.7, 8.9, -P, 0.95)] }),
 };
 
+const drv8833: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(16, 18.5, "#5b2a86", [], 0.5),
+    ...chip(4.4, 5, 1.1, 0, 0.6, 8),
+    ...smd(-3.6, 6, "x", TAN),
+    ...smd(3.6, 6, "x", TAN),
+    ...smd(0, -5.4, "x", TAN),
+  ],
+  silk: silk(16, 18.5, { pads: [...padRow(6, -6.8, 0, "y"), ...padRow(6, 6.8, 0, "y")], texts: [text("DRV8833", 0, -8, 1.2)] }),
+};
+
 const l293d: Sheet = {
   pose: "turned",
   solids: raise(
@@ -764,6 +776,19 @@ function breadboard(rows: number, w: number, l: number, rails: boolean): Sheet {
   };
 }
 
+/** o mesmo motor com a plaquinha do encoder e o ímã no eixo de trás */
+function withEncoder(motor: Sheet, back: number, d: number, axis: number): Sheet {
+  return {
+    ...motor,
+    solids: [
+      ...motor.solids,
+      rod("x", d * 0.36, 3, [back - 4.5, 0, axis], "#1b1d22", "matte", 20),
+      box(1.6, d, d, back - 7, 0, axis - d / 2, PCB_GREEN),
+      box(4, d * 0.6, 2.4, back - 9.6, 0, axis - 1.2, WHITE),
+    ],
+  };
+}
+
 /** ficha de cada peça do catálogo que não vem da biblioteca LEGO */
 export const SHEETS: Readonly<Record<string, Sheet>> = {
   "arduino-uno": classic(68.6, false),
@@ -775,6 +800,7 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   microbit,
   l298n,
   tb6612,
+  drv8833,
   "shield-l293d": l293d,
   lm2596,
   "hc-sr04": hcsr04,
@@ -788,11 +814,14 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   bno055,
   microswitch,
   sg90: servo(12.2, 22.7, 22.5, 32.2, "#2059c9", false),
+  mg90s: servo(12.2, 22.8, 27, 32.5, "#22252c", false),
   mg996r: servo(20, 40.6, 36, 54, "#202228", true),
   "tt-motor": tt("#f2c31b"),
   "tt-motor-120": tt("#f2c31b"),
   "motor-25d": metalGear(25, 31, 21, 4),
+  "motor-25d-encoder": withEncoder(metalGear(25, 31, 21, 4), -26, 24, 12.5),
   "motor-n20": n20,
+  "motor-n20-encoder": withEncoder(n20, -17, 11.6, 5),
   oled,
   led: ledPart,
   buzzer,

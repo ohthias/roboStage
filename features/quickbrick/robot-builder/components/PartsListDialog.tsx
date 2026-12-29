@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { ToolButton, ToolDialog } from "@robostage/stageui";
 import { download } from "@/features/quickbrick/arena-builder/lib/export";
 import { countParts } from "@/features/quickbrick/shared/lib/robot-core/bench";
+import { screws } from "@/features/quickbrick/shared/lib/robot-core/engineering";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import { Thumb } from "./PartsTray";
@@ -14,11 +15,12 @@ const cell = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
 /** Tudo o que a equipe precisa separar para montar o robô. */
 export default function PartsListDialog({ open, robot, onClose, onShow }: { open: boolean; robot: RobotSpec; onClose: () => void; onShow: (id: string) => void }) {
   const list = countParts(robot.parts);
+  const fixings = screws(robot);
   const over = list.filter((x) => x.def.kit && x.n > x.def.kit);
   const spike = robot.parts.some((p) => p.ref === "spike-hub");
   const extra = spike ? list.filter((x) => !x.def.kit) : [];
   function csv() {
-    const rows = [["Peça", "Número LEGO", "Quantidade", "Peso de cada (g)"], ...list.map(({ def, n }) => [def.name, def.design ?? "", n, br(def.mass)])];
+    const rows = [["Peça", "Número LEGO", "Quantidade", "Peso de cada (g)"], ...list.map(({ def, n }) => [def.name, def.design ?? "", n, br(def.mass)]), ...fixings.flatMap((s) => [[`Parafuso ${s.size} (estimado)`, "", s.screws, ""], ...(s.nuts ? [[`Porca ${s.size.split(" ")[0]} (estimada)`, "", s.nuts, ""]] : [])])];
     download(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }), `${slugify(robot.name, "robo")}-pecas.csv`);
   }
   return (
@@ -50,6 +52,12 @@ export default function PartsListDialog({ open, robot, onClose, onShow }: { open
           </li>
         ))}
       </ul>
+      {fixings.length > 0 && (
+        <p className="mb-3 text-sm leading-relaxed">
+          <b>Parafusos, estimados: </b>
+          {fixings.map((s) => `${s.screws} de ${s.size}${s.nuts ? ` com ${s.nuts} porcas` : ""}`).join("; ")}.
+        </p>
+      )}
       <p className="pb-2 text-xs leading-relaxed text-base-content/55">
         Medidas das fichas dos fabricantes; as de peças vendidas por várias marcas são aproximadas. Formas das peças LEGO: biblioteca LDraw.org, CC BY 2.0. LEGO®, SPIKE™ e MINDSTORMS® são marcas do LEGO Group, que não patrocina nem apoia este site.
       </p>

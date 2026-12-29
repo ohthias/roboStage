@@ -107,6 +107,14 @@ export interface RobotGripper {
   opening: number;
 }
 
+/** fio de sinal: do terminal `pin` da peça até um pino, uma porta ou um canal da ponte H */
+export interface RobotWire {
+  part: string;
+  pin: string;
+  /** "5", "A0", "B" (porta) ou "<id da ponte>/A+" */
+  to: string;
+}
+
 export interface RobotAppearance {
   body: string;
   accent: string;
@@ -135,6 +143,8 @@ export interface RobotSpec {
    * sensores, garra e peso) sai delas: ver `assembly.ts`. Vazio = robô por medidas.
    */
   parts: RobotPart[];
+  /** ligações das peças; ver `wiring.ts`. Vazio = nada ligado ainda */
+  wiring: RobotWire[];
   appearance: RobotAppearance;
   notes: string;
 }

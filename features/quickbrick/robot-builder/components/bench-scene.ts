@@ -26,7 +26,7 @@ export function benchSpec(): StageSpec {
   };
 }
 
-export type View = "iso" | "front" | "side" | "top";
+export type View = "iso" | "front" | "side" | "top" | "under";
 
 export function benchCamera(view: View, r: RobotSpec): NonNullable<CameraRequest["pose"]> {
   const f = robotFootprint(r);
@@ -37,6 +37,8 @@ export function benchCamera(view: View, r: RobotSpec): NonNullable<CameraRequest
     front: { x: BENCH_CENTER, y: BENCH_CENTER + s * 2, z: z + s * 0.12 },
     side: { x: BENCH_CENTER - s * 2, y: BENCH_CENTER, z: z + s * 0.12 },
     top: { x: BENCH_CENTER, y: BENCH_CENTER + 1, z: s * 2.3 },
+    // o robô é que vira de cabeça para baixo, como na mão
+    under: { x: BENCH_CENTER, y: BENCH_CENTER + s * 0.7, z: s * 2.2 },
   }[view];
   return { position: at, target: { x: BENCH_CENTER, y: BENCH_CENTER, z: view === "top" ? 0 : z }, fov: 40, ortho: false };
 }

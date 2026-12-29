@@ -9,6 +9,7 @@ import {
   type RobotPart,
   type RobotSensor,
   type RobotSpec,
+  type RobotWire,
   type SensorKind,
 } from "./contract";
 
@@ -77,6 +78,7 @@ export function defaultRobot(name = "Meu robô"): RobotSpec {
     gripper: null,
     mass: 900,
     parts: [],
+    wiring: [],
     appearance: { body: "#2563eb", accent: "#facc15", wheels: "#1f2937", led: "#22d3ee" },
     notes: "",
   };
@@ -124,6 +126,17 @@ function sanitizeParts(raw: unknown): RobotPart[] {
         color: p.color === null || p.color === undefined ? null : color(p.color, "") || null,
       };
     });
+}
+
+/** o que o fio pode ligar é conferido em `cleanWiring`; aqui só entra texto curto, de peça que existe */
+function sanitizeWiring(raw: unknown, parts: RobotPart[]): RobotWire[] {
+  const known = new Set(parts.map((p) => p.id));
+  const text = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max;
+  return (Array.isArray(raw) ? raw : [])
+    .slice(0, MAX_PARTS * 8)
+    .map(obj)
+    .filter((w) => known.has(w.part as string) && text(w.pin, 12) && text(w.to, 70))
+    .map((w) => ({ part: w.part as string, pin: w.pin as string, to: w.to as string }));
 }
 
 /** lê um robô de arquivo, navegador ou cena salva; `null` se não for um robô desta versão */
@@ -205,6 +218,7 @@ export function sanitizeRobot(raw: unknown): RobotSpec | null {
     gripper,
     mass: num(r.mass, d.mass, LIMITS.mass),
     parts,
+    wiring: sanitizeWiring(r.wiring, parts),
     appearance: {
       body: color(a.body, d.appearance.body),
       accent: color(a.accent, d.appearance.accent),

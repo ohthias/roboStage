@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowDownToLine, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, FlipHorizontal2, ListChecks, ListOrdered, Mountain, RotateCw, Trash2, Wand2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowDownToLine, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Cable, Calculator, Copy, FlipHorizontal2, ListChecks, ListOrdered, Mountain, RotateCw, Trash2, Wand2, X } from "lucide-react";
 import { IconButton, Segmented, ToolButton } from "@robostage/stageui";
 import { ToolRange, ToolSpinner } from "@/components/kit";
 import { ColorField, NumField, TextField } from "@/features/quickbrick/shared/components/stage/fields";
@@ -12,10 +12,12 @@ import { partDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { COLOR_NAME } from "@/features/quickbrick/shared/lib/robot-core/lego-parts";
 import { LIMITS, MAX_PARTS } from "@/features/quickbrick/shared/lib/robot-core/spec";
+import EngineeringPanel from "./EngineeringPanel";
 import PartsListDialog from "./PartsListDialog";
 import PartsPlan2D from "./PartsPlan2D";
 import PartsTray, { facts, Thumb } from "./PartsTray";
 import SlopeTest from "./SlopeTest";
+import WiringPanel from "./WiringPanel";
 
 const RobotView3D = dynamic(() => import("./RobotView3D"), {
   ssr: false,
@@ -42,7 +44,7 @@ interface Props {
 
 /** Bancada de montagem: robô no centro, bandeja embaixo, conferência do lado. */
 export default function Bench({ robot, selected, onSelect, read, live, commit, checkpoint, beams, onBeams, onAuto }: Props) {
-  const [mode, setMode] = useState<"build" | "steps" | "slope">("build");
+  const [mode, setMode] = useState<"build" | "steps" | "slope" | "wires" | "calc">("build");
   const [plan, setPlan] = useState<"3d" | "2d">("3d");
   const [both, setBoth] = useState(true);
   const [step, setStep] = useState(0);
@@ -120,6 +122,23 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
       </section>
     );
 
+  if (mode === "wires" || mode === "calc")
+    return (
+      <section aria-label={mode === "wires" ? "Ligar os fios" : "Engenharia"} className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
+        <div className="grid lg:h-[68vh] lg:min-h-[32rem] lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-1">
+          <div className="relative h-[40vh] min-h-64 lg:h-full">
+            <RobotView3D robot={robot} selected={selected} onSelect={onSelect} beams={false} onBeams={onBeams} />
+            <ToolButton className="absolute left-2 top-2" size="sm" icon={<ArrowLeft />} onClick={() => setMode("build")}>
+              Voltar às peças
+            </ToolButton>
+          </div>
+          <div className="flex min-h-0 flex-col border-t border-base-300 lg:border-l lg:border-t-0 [&>*]:flex-1">
+            {mode === "wires" ? <WiringPanel robot={robot} selected={selected} onSelect={onSelect} commit={commit} /> : <EngineeringPanel robot={robot} commit={(r) => commit(withParts(r, r.parts))} onSelect={onSelect} />}
+          </div>
+        </div>
+      </section>
+    );
+
   const drag = (id: string, q: Partial<RobotPart>) => slide(id, q);
   return (
     <section className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
@@ -140,6 +159,12 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
           Organizar peças
         </ToolButton>
         <span className="flex-1" />
+        <ToolButton size="sm" icon={<Cable />} disabled={!parts.length} onClick={() => setMode("wires")}>
+          Ligar os fios
+        </ToolButton>
+        <ToolButton size="sm" icon={<Calculator />} disabled={!parts.length} onClick={() => setMode("calc")}>
+          Engenharia
+        </ToolButton>
         <ToolButton size="sm" icon={<Mountain />} onClick={() => setMode("slope")}>
           Testar na rampa
         </ToolButton>

@@ -16,6 +16,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "front", label: "Frente" },
   { id: "side", label: "Lado" },
   { id: "top", label: "De cima" },
+  { id: "under", label: "Por baixo" },
 ];
 
 export default function RobotView3D({
@@ -40,6 +41,7 @@ export default function RobotView3D({
   const [spec] = useState(benchSpec);
   const nonce = useRef(0);
   const [cam, setCam] = useState<CameraRequest>(() => ({ nonce: 0, pose: camera("iso", robot) }));
+  const [under, setUnder] = useState(false);
   const [running, setRunning] = useState(false);
   const [t, setT] = useState(0);
   const origin = useRef<RobotPart | null>(null);
@@ -73,7 +75,8 @@ export default function RobotView3D({
         detail: { beams, highlight: selected, pickParts: true },
         x: C,
         y: C,
-        z: 0,
+        z: under ? f.h + 6 : 0,
+        ...(under ? { roll: 180 } : {}),
         angle: 0,
         scale: 1,
         opacity: 1,
@@ -83,10 +86,11 @@ export default function RobotView3D({
         pose: { anim: null, phase: running ? t : 0, speed: running ? 90 : 0, arm: running ? cycle : 0, claw: cycle, turret: 0, led: null },
       },
     ];
-  }, [robot, beams, selected, running, t]);
+  }, [robot, beams, selected, running, t, under]);
 
   const partId = (id: string) => id.slice(id.indexOf(":") + 1);
-  const drag = onMove && {
+  // virado, arrastar iria para o lado contrário
+  const drag = under ? undefined : onMove && {
     canGrab: (id: string) => id.startsWith("part:"),
     onGrab: (id: string, d: { x: number; y: number; z: number }, phase: "start" | "move" | "end") => {
       if (phase === "start") {
@@ -120,7 +124,11 @@ export default function RobotView3D({
       <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">
         <div className={toolGroup} role="group" aria-label="Câmera">
           {VIEWS.map((v) => (
-            <ToolButton key={v.id} variant="ghost" size="xs" className="bg-base-100/90" onClick={() => setCam({ nonce: ++nonce.current, pose: camera(v.id, robot) })}>
+            <ToolButton key={v.id} variant="ghost" size="xs" className="bg-base-100/90" active={v.id === "under" && under}
+              onClick={() => {
+                setUnder(v.id === "under");
+                setCam({ nonce: ++nonce.current, pose: camera(v.id, robot) });
+              }}>
               {v.label}
             </ToolButton>
           ))}

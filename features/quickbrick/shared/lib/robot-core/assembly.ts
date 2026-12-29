@@ -182,7 +182,17 @@ export function deriveRobot(r: RobotSpec): RobotSpec {
 }
 
 /** troca as peças e refaz as medidas */
-export const withParts = (r: RobotSpec, parts: RobotPart[]): RobotSpec => deriveRobot({ ...r, parts: parts.slice(0, MAX_PARTS) });
+export const withParts = (r: RobotSpec, parts: RobotPart[]): RobotSpec => {
+  const next = { ...r, parts: parts.slice(0, MAX_PARTS) };
+  // a peça que saiu leva os fios dela
+  const ids = new Set(next.parts.map((p) => p.id));
+  const kept = next.wiring.filter((w) => ids.has(w.part) && (!w.to.includes("/") || ids.has(w.to.slice(0, w.to.lastIndexOf("/")))));
+  if (kept.length < next.wiring.length) next.wiring = kept;
+  return deriveRobot(next);
+};
+
+/** o motor conta as voltas? No robô por medidas não há como saber: vale que sim */
+export const hasEncoder = (r: RobotSpec) => !r.parts.length || r.parts.some((p) => partDef(p.ref)?.motor?.traction && partDef(p.ref)?.motor?.encoder);
 
 export function newPart(ref: string, q: Partial<RobotPart> = {}): RobotPart {
   return { id: robotUid("p-"), ref, name: "", x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, color: null, ...q };

@@ -8,6 +8,8 @@ import { resolveStagebookScope, scopeOwnership } from "@/features/stagebook/lib/
 import { scopeWhere } from "@/features/stagebook/lib/permissions";
 import { nextPosition } from "@/features/stagebook/lib/position";
 import { cleanText, optionalText } from "@/features/stagebook/lib/validation";
+import { checkAdmin } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { runAction } from "@/lib/action-result";
 
 const DEFAULT_COLUMNS = ["A fazer", "Em andamento", "Concluído"];
@@ -117,9 +119,14 @@ export async function renameBoard(
 export async function deleteBoard(id: string) {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
-    await db
+    const [gone] = await db
       .delete(boards)
-      .where(and(eq(boards.id, id), scopeWhere(scope, { userId: boards.userId, teamId: boards.teamId })));
+      .where(and(eq(boards.id, id), scopeWhere(scope, { userId: boards.userId, teamId: boards.teamId })))
+      .returning({ name: boards.name });
+    if (gone) {
+      await recordAccountEvent(scope.userId, "item_deleted", { what: "o quadro", name: gone.name });
+      await checkAdmin(scope.userId, null);
+    }
     revalidatePath("/dashboard/kanban", "layout");
   });
 }

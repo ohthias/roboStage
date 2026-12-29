@@ -9,6 +9,8 @@ import { ToolTag } from "@/components/kit";
 import { useToast } from "@/components/providers/ToastContext";
 import { createDocument, renameDocument, updateDocumentContent, updateDocumentIcon } from "@/features/stagebook/documents/actions/documents";
 import { unwrapAction } from "@/lib/action-result";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
+import { scanLesson } from "@/features/trust/actions/guard";
 import { markTeachingDoc, publishLesson, unpublishLesson } from "../actions/lessons";
 import type { TeachingDoc } from "../lib/lessons.server";
 import type { Activity } from "../import/parse-activities";
@@ -20,6 +22,7 @@ export default function LessonsView({ docs, canPublish, startOpen }: { docs: Tea
   const [busy, run] = useTransition();
   const [importing, setImporting] = useState(false);
   const [hint, setHint] = useState(startOpen);
+  const { guard, dialog: guardDialog } = useDataGuard();
   const { addToast } = useToast();
   const router = useRouter();
   const create = (kind: "aula" | "plano") =>
@@ -62,6 +65,9 @@ export default function LessonsView({ docs, canPublish, startOpen }: { docs: Tea
   const copy = (slug: string) => navigator.clipboard.writeText(link(slug)).then(() => addToast("Link copiado.", "success"), () => addToast(link(slug), "info"));
   const publish = (id: string) =>
     run(async () => {
+      const scan = await scanLesson(id).catch(() => null);
+      if (!scan?.ok) return addToast(scan?.error ?? "Sem conexão.", "error");
+      if (!(await guard({ found: scan.data, audience: "public", action: "Publicar" }))) return;
       const r = await publishLesson(id).catch(() => null);
       if (!r?.ok) return addToast(r?.error ?? "Sem conexão.", "error");
       await copy(r.data.slug);
@@ -124,6 +130,7 @@ export default function LessonsView({ docs, canPublish, startOpen }: { docs: Tea
 
   return (
     <div className="space-y-8">
+      {guardDialog}
       <div className={`flex flex-wrap items-center gap-2 rounded-xl p-1 ${hint ? "ring-2 ring-primary" : ""}`} onFocus={() => setHint(false)}>
         <ToolButton variant="primary" icon={<NotebookText />} disabled={busy} onClick={() => create("plano")}>
           Novo plano de aula

@@ -21,6 +21,7 @@ import type {
 import { ValidationError, isUuid } from "@/features/stagebook/lib/validation";
 import { StagebookAuthError, type StagebookScope } from "@/features/stagebook/lib/scope";
 import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
+import { checkTelemetry } from "@/features/trust/lib/integrity.server";
 import { runAction } from "@/lib/action-result";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { activeSessionIdFor } from "@/features/stagebook/lib/training-core";
@@ -383,6 +384,7 @@ export async function endAnatixSession(input: {
         aggregate: false,
       });
     }
+    if (!session.endedAt) await checkTelemetry(session.userId, { id: session.id, label: lab.name });
 
     revalidatePath(`${BASE_PATH}/${lab.id}`);
   });

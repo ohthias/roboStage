@@ -108,7 +108,7 @@ export function NotificationsBell({
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-medium">{n.title}</span>
-                    <span className="shrink-0 text-[10px] text-base-content/40">
+                    <span suppressHydrationWarning className="shrink-0 text-[10px] text-base-content/40">
                       {formatRelative(n.createdAt)}
                     </span>
                   </span>

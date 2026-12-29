@@ -400,7 +400,7 @@ export function OnboardingForm({
                 </div>
                 {ageBand === "under_12" && (
                   <p role="status" className="mt-4 rounded-tl-xl rounded-br-xl border border-warning bg-warning/10 p-4 text-sm leading-6">
-                    Chame um adulto responsável para terminar o cadastro com você. O ideal é usar o espaço da equipe ou a conta do mentor.
+                    Chame um adulto para terminar o cadastro com você. No fim, pedimos o e-mail do seu responsável: o painel só abre depois que ele autorizar.
                   </p>
                 )}
               </fieldset>

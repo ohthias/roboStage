@@ -2,6 +2,8 @@ import "server-only";
 
 import { hit, visitorKey } from "@/features/quickscout/lib/server/rate-limit";
 import { ValidationError } from "@/features/stagebook/lib/validation";
+import { assertNotRestricted } from "@/features/trust/lib/account-state.server";
+import type { MeasureScope } from "@/features/trust/lib/catalog";
 import { sha256 } from "./secrets";
 
 /**
@@ -91,11 +93,24 @@ export const ACTION_LIMITS = {
   createQuestion: [300, HOUR, "Muitas questões criadas na última hora. Tente de novo mais tarde."],
   importFile: [30, HOUR, "Muitas importações na última hora. Tente de novo mais tarde."],
   publish: [60, HOUR, "Muitas publicações na última hora. Tente de novo mais tarde."],
+  report: [20, HOUR, "Muitos envios na última hora. Se for urgente, escreva para robostage.dev@gmail.com."],
 } as const satisfies Record<string, readonly [number, number, string]>;
 export type LimitedAction = keyof typeof ACTION_LIMITS;
 
+/** O que cada restrição de conta cobre (Termos, 33). Ação nova destes tipos já nasce coberta. */
+const RESTRICTED_BY: Partial<Record<LimitedAction, MeasureScope>> = {
+  upload: "upload",
+  createTeam: "invite",
+  invite: "invite",
+  comment: "comment",
+  review: "comment",
+  publish: "publish",
+};
+
 /** Recusa com a mensagem do limite. Chame depois de saber quem é a pessoa e antes do trabalho caro. */
 export async function limitAction(action: LimitedAction, userId: string): Promise<void> {
+  const scope = RESTRICTED_BY[action];
+  if (scope) await assertNotRestricted(userId, scope);
   const [limit, windowSec, message] = ACTION_LIMITS[action];
   if (!(await hit(`act:${action}:${sha256(userId)}`, limit, windowSec)).ok) throw new ValidationError(message);
 }

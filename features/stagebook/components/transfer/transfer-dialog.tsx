@@ -28,6 +28,8 @@ import {
   cn,
 } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
+import { scanTransfer } from "@/features/trust/actions/guard";
 import { searchTransferCandidates, transferItemsToTeam } from "@/features/stagebook/actions/transfer";
 import { teamToolHref } from "@/features/stagebook/team/lib/team-links";
 import {
@@ -94,6 +96,7 @@ export function TransferDialog(props: TransferDialogProps) {
 
 function TransferDialogBody({ onClose, teams, fixedTeamId, initialKind, onDone }: TransferDialogProps) {
   const router = useRouter();
+  const { guard, dialog: guardDialog } = useDataGuard();
   const { addToast } = useToast();
   const [step, setStep] = useState<Step>("pick");
   const [teamId, setTeamId] = useState(fixedTeamId ?? teams[0]?.id ?? "");
@@ -140,6 +143,9 @@ function TransferDialogBody({ onClose, teams, fixedTeamId, initialKind, onDone }
   async function run() {
     if (!teamId || !picked.length) return;
     setPending(true);
+    // O aviso é um cuidado a mais: se a conferência falhar, a transferência segue.
+    const scan = await scanTransfer(picked.map((c) => c.id)).catch(() => null);
+    if (scan?.ok && !(await guard({ found: scan.data, audience: "team", action: "Transferir" }))) return setPending(false);
     const res = await transferItemsToTeam(
       teamId,
       picked.map((c) => ({ kind: c.kind, id: c.id })),
@@ -211,6 +217,7 @@ function TransferDialogBody({ onClose, teams, fixedTeamId, initialKind, onDone }
     );
 
   return (
+    <>
     <ToolDialog open onClose={onClose} size="md" title={title} description={description} footer={footer}>
       {step === "pick" && (
         <div className="space-y-3 pb-2">
@@ -358,6 +365,8 @@ function TransferDialogBody({ onClose, teams, fixedTeamId, initialKind, onDone }
         </div>
       )}
     </ToolDialog>
+    {guardDialog}
+    </>
   );
 }
 

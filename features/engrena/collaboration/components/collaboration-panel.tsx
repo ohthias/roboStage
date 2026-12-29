@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { AtSign, Check, ChevronDown, Loader2, MessageSquare, Send, Trash2, UserCheck, X } from "lucide-react";
+import Link from "next/link";
+import { AtSign, Check, ChevronDown, Flag, Loader2, MessageSquare, Send, Trash2, UserCheck, X } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
 import { answerReview, askReview, getCollaboration, postComment, removeComment, type CollaborationData } from "../actions";
 import type { ResourceKind } from "../../shared/resources";
 import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
-import { ToolSelectBox, ToolTextarea, ToolTag } from "@/components/kit";
+import { ToolSelectBox, ToolTextarea, ToolTag, toolButton } from "@/components/kit";
+import { reportHref } from "@/features/trust/lib/catalog";
 import { cn } from "@robostage/stageui/lib";
 
 const REVIEW_LABEL = {
@@ -154,6 +156,12 @@ export function CollaborationPanel({
                   <CommentBody body={c.body} names={mentionNames} />
                 </p>
               </div>
+              {c.author.id !== data.me && (
+                <Link href={reportHref({ comment: c.id })} title="Denunciar comentário" className={toolButton({ variant: "ghost", size: "xs", square: true, className: "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100" })}>
+                  <Flag size={12} aria-hidden />
+                  <span className="sr-only">Denunciar comentário</span>
+                </Link>
+              )}
               {c.canDelete && (
                 <IconButton label="Apagar comentário" icon={<Trash2 size={12} />} size="xs" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" type="button" onClick={() => run(() => removeComment(c.id))} />
               )}

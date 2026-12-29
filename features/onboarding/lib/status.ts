@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { userLeagueInterests, userPreferences, users } from "@/db/schema";
+import { getAccountState } from "@/features/trust/lib/account-state.server";
+import { TRUST } from "@/features/trust/lib/catalog";
 import { missingOnboardingFields, type OnboardingMissing } from "./completeness";
 
 /**
@@ -68,6 +70,8 @@ export async function requireOnboardingComplete(): Promise<string> {
 
   const missing = await getOnboardingMissing(userId);
   if (missing.length > 0) redirect("/onboarding");
+  // Conta suspensa ou esperando o responsável: a página explica e mostra o que fazer.
+  if ((await getAccountState(userId)) !== "active") redirect(TRUST.status);
 
   return userId;
 }

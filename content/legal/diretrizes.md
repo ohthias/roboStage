@@ -1,6 +1,6 @@
 # Diretrizes da Comunidade
 
-**Última atualização: 20 de dezembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 O **RoboStage** reúne competidores, mentores, técnicos, organizadores, voluntários e famílias. Muitas dessas pessoas são crianças e adolescentes.
 
@@ -83,13 +83,13 @@ Em todo lugar do ecossistema em que pessoas criam, compartilham ou interagem:
 
 ## 7. Como denunciar
 
-Viu algo que viola estas Diretrizes? Escreva para o contato oficial com:
+Viu algo que viola estas Diretrizes? Use a página **[Denunciar](/denunciar)**. Não precisa de conta. Relatos do Faz Parte e comentários têm um botão que já leva a cópia do conteúdo. Conte:
 
 * o endereço da página ou o nome do espaço;
 * o que aconteceu e quando;
-* se possível, uma captura de tela.
+* quem está envolvido, se souber.
 
-**E-mail:** [robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)
+Você recebe um protocolo e acompanha a resposta em Configurações → Denúncias e pedidos. Se preferir, escreva para [robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)
 
 Denúncias que envolvem crianças e adolescentes têm prioridade. Se alguém estiver em perigo agora, procure um adulto de confiança e as autoridades (polícia: 190). Para crimes contra crianças e adolescentes, veja também a **[Política de Proteção de Crianças e Adolescentes](/legal/protecao-infantojuvenil)**.
 
@@ -110,7 +110,7 @@ As medidas são proporcionais à gravidade e ao histórico. Casos graves, como c
 
 ## 9. Se você discordar de uma decisão
 
-Você pode pedir uma revisão pelo contato oficial, explicando o que aconteceu. Sempre que possível e seguro, informamos o motivo da decisão e a regra aplicada.
+Em Configurações → Denúncias e pedidos, você lê o motivo e contesta. Com a conta suspensa, a mesma opção aparece ao entrar. Também dá para escrever ao contato oficial. Sempre que possível e seguro, informamos o motivo da decisão e a regra aplicada.
 
 ## 10. Mudanças
 

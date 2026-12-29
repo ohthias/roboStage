@@ -23,6 +23,7 @@ import {
 } from "../../lib/story-rules";
 import { toneVarOf } from "../Glyphs";
 import { StoryEditor } from "./StoryEditor";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
 import { ToolCheckbox } from "@/components/kit";
 import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
@@ -102,6 +103,7 @@ export function StoryForm({
   accountMinor?: boolean;
   initial: { id: string | null; status: StoryStatus; input: StoryInput; coverUrl: string | null; rejectionReason: string | null } | null;
 }) {
+  const { guard, dialog: guardDialog } = useDataGuard();
   const { addToast } = useToast();
   const [id, setId] = useState<string | null>(initial?.id ?? null);
   const [status, setStatus] = useState<StoryStatus>(initial?.status ?? "draft");
@@ -192,6 +194,8 @@ export function StoryForm({
       focusFirstError(clientErrors);
       return;
     }
+    // Relato é público: endereço, telefone e documento pedem confirmação antes.
+    if (!(await guard({ content: [input.title, input.body, input.coverAlt], audience: "public", action: "Enviar" }))) return;
     setSubmitting(true);
     if (savingRef.current) await savingRef.current;
     const res = await submitStory(idRef.current, input);
@@ -290,6 +294,8 @@ export function StoryForm({
   const theme = STORY_THEMES.find((t) => t.key === input.theme);
 
   return (
+    <>
+    {guardDialog}
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-10">
       {initial?.rejectionReason && status === "rejected" && (
         <div role="note" className="rounded-tl-2xl rounded-br-2xl border border-primary/40 bg-primary/5 p-5">
@@ -553,5 +559,6 @@ export function StoryForm({
         {theme && <span className="sr-only">Tema escolhido: {theme.label}</span>}
       </div>
     </form>
+    </>
   );
 }

@@ -28,7 +28,8 @@ Quando o usuário cria ou utiliza uma conta, podemos receber informações como:
 * identificadores relacionados à conta;
 * informações necessárias para autenticação e segurança da conta;
 * **faixa de idade** (menos de 12, de 12 a 17, 18 ou mais). Não pedimos a data de nascimento;
-* a versão dos Termos e desta Política que você aceitou, e quando.
+* a versão dos Termos e desta Política que você aceitou, e quando;
+* um **histórico de atividades** da conta, como entradas, trocas de cargo, exclusões e exportações, que só você vê. Ele não guarda IP nem conteúdo.
 
 Quando a autenticação for realizada por um serviço externo, como um provedor de identidade, algumas dessas informações poderão ser fornecidas pelo respectivo serviço, de acordo com suas próprias políticas.
 
@@ -76,6 +77,15 @@ Quando essas informações estiverem associadas a uma pessoa identificável, ela
 Quem responde uma prova pelo código **não precisa de conta**. Nesse caso guardamos só o nome que a pessoa digita, as respostas, a nota e os horários de início e entrega. Não pedimos e-mail, idade nem escola, e um apelido combinado com o professor basta.
 
 Quem vê o nome, as respostas e a nota é **quem aplicou a prova** e, em prova de equipe, os técnicos e mentores dela. Outros professores e alunos não veem. O professor pode apagar a entrega de um aluno a qualquer momento.
+
+#### Denúncias, pedidos e análise de anomalias
+
+* **Denúncia:** o que você escreveu, a página, a cópia do relato ou comentário denunciado e, se você não tem conta, o e-mail que quiser deixar. A pessoa denunciada não fica sabendo quem enviou.
+* **Pedidos e contestações:** o texto, a resposta e as datas.
+* **Análise de anomalias (Stage Integrity):** o tipo do alerta, o item, os valores que o dispararam, as suas explicações e as decisões. Só você e quem revisa veem.
+* **Medidas sobre a conta:** motivo, regra, prazo e quem decidiu.
+
+O aviso de dados pessoais antes de exportar ou publicar confere o texto no navegador ou, em alguns casos, no servidor. Nada do que ele encontra é guardado.
 
 ### 2.5. Dados sensíveis
 
@@ -142,7 +152,11 @@ O RoboStage não incentiva e não autoriza a utilização dos dados da plataform
 | Medir visitas e desempenho, sem cookies | Página, país, tipo de aparelho | Legítimo interesse (art. 7º, IX) |
 | Enviar novidades por e-mail | E-mail | Consentimento (art. 7º, I), desligado por padrão e só para maiores de 18 anos |
 | Publicar um relato no Faz Parte | Texto, nome público, imagem | Consentimento específico (art. 11, I) |
-| Pedir a autorização do responsável | Nome e e-mail do responsável | Consentimento do responsável (art. 14, § 1º) |
+| Pedir a autorização do responsável, para um relato ou para a conta de menor de 12 anos | Nome e e-mail do responsável | Consentimento do responsável (art. 14, § 1º) |
+| Analisar denúncias e proteger as pessoas | O que foi enviado, cópia do conteúdo, conta envolvida | Legítimo interesse (art. 7º, IX) e, com menores, melhor interesse (art. 14) |
+| Identificar registros fora do padrão | Valores do registro, explicações e decisões | Legítimo interesse (art. 7º, IX), com direito a revisão (art. 20) |
+| Responder aos seus pedidos sobre dados | Pedido e resposta | Obrigação legal (art. 7º, II) |
+| Mostrar o histórico da sua conta | Tipo da ação e data | Legítimo interesse (art. 7º, IX) |
 
 ## 6. Compartilhamento de dados
 
@@ -207,9 +221,16 @@ Se um incidente de segurança puder causar risco ou dano relevante a você, vamo
 | Respostas de prova feitas sem login | 1 ano |
 | Respostas de prova feitas com login | Até a prova ou a conta ser excluída |
 | Códigos de limite de uso (calculados a partir do IP) | Até 2 dias |
-| Pedido ao responsável sem resposta | 14 dias. O relato volta a ser rascunho |
+| Pedido ao responsável sem resposta | 14 dias. O relato volta a ser rascunho; a conta continua fechada |
 | Pedido ao responsável recusado ou retirado | 30 dias |
-| Pedido ao responsável autorizado | Enquanto o relato existir, como prova da autorização |
+| Pedido ao responsável autorizado | Enquanto o relato ou a conta existir, como prova da autorização |
+| Versões dos Termos que você aceitou | Até excluir a conta |
+| Histórico de atividades da conta | 1 ano |
+| Alerta de integridade encerrado sem problema | 180 dias |
+| Alerta de integridade confirmado | 2 anos depois da decisão |
+| Denúncias, pedidos e contestações | 2 anos depois de encerrados |
+| Medidas sobre a conta | Até excluir a conta |
+| Registro das ações da equipe de revisão | 5 anos |
 
 Cópias de segurança dos nossos fornecedores podem guardar dados por um período curto depois da exclusão.
 
@@ -219,6 +240,7 @@ Você pode excluir a conta em **Configurações → Dados**. A exclusão acontec
 
 * **O que é apagado:** conta, preferências, espaço pessoal, arquivos pessoais, relatos e reflexões.
 * **O que fica:** o que você criou dentro de uma equipe, porque o trabalho é dela. O seu nome, e-mail e foto somem, e a autoria aparece como **"Desconhecido"**. Se você escreveu dados pessoais no meio de um texto da equipe, apague-os antes ou peça a remoção.
+* **Denúncias:** as que você enviou e as que tratam de você continuam guardadas pelo prazo da seção 10, sem o seu nome, e-mail ou identificador.
 * **Se você era o único técnico:** o cargo passa para o membro mais antigo da equipe, que recebe um aviso.
 * **Se só você estava na equipe:** ela é apagada com os arquivos.
 
@@ -232,12 +254,12 @@ Você pode, a qualquer momento e de graça:
 
 * **ver e baixar os seus dados:** Configurações → Dados → Baixar meus dados;
 * **corrigir** nome, foto e e-mail: Configurações;
-* **corrigir a faixa de idade:** ela é informada uma vez, no cadastro, e não muda pelas telas, para que as proteções de menores não sejam desligadas. Se estiver errada ou você completou 18 anos, peça a correção pelo contato da seção 17;
+* **corrigir a faixa de idade:** ela é informada uma vez, no cadastro, e não muda pelas telas, para que as proteções de menores não sejam desligadas. Se estiver errada ou você completou 18 anos, peça a correção em Configurações → Denúncias e pedidos;
 * **excluir** a conta ou parte do conteúdo: Configurações → Dados;
 * **retirar um consentimento:** e-mails de novidades em Configurações → Preferências; relatos em Faz Parte → Meus relatos;
 * saber com quem os dados são compartilhados, opor-se a um tratamento ou pedir anonimização, bloqueio ou portabilidade.
 
-Para o que não estiver nas telas, escreva para o contato da seção 17. Respondemos em até **15 dias**. Podemos confirmar a sua identidade antes, para não entregar os seus dados a outra pessoa.
+Faça o pedido em **Configurações → Denúncias e pedidos** ou escreva para o contato da seção 17. Respondemos em até **15 dias**. Podemos confirmar a sua identidade antes, para não entregar os seus dados a outra pessoa.
 
 Se não ficar satisfeito com a resposta, você pode reclamar à [ANPD](https://www.gov.br/anpd).
 
@@ -247,7 +269,7 @@ O RoboStage é usado por muitas crianças e adolescentes, e o **melhor interesse
 
 * O cadastro pergunta a **faixa de idade**, sem pedir documentos. Depois do cadastro, ela não pode ser mudada pela própria pessoa.
 * Para menores de 18 anos, os convites de equipe começam desligados e os e-mails de novidades não podem ser ligados.
-* Menores de 12 anos devem fazer o cadastro e usar a plataforma com um adulto responsável.
+* A conta de um menor de 12 anos só funciona depois que o responsável **autoriza por um link enviado ao e-mail dele**. Pelo mesmo link, ele retira a autorização ou pede a exclusão dos dados.
 * Um relato de menor no Faz Parte só é publicado se o responsável **ler e autorizar por um link enviado ao e-mail dele**. Pelo mesmo link, ele pode voltar atrás.
 
 Pais e responsáveis podem pedir acesso, correção ou exclusão dos dados de um menor pelo contato da seção 17.

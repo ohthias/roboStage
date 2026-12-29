@@ -361,3 +361,14 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - `lib/event-core.ts`: regras puras (datas em Brasília, filtros, `.ics`, JSON-LD, o que conta como mudança).
 - `lib/events.server.ts`: lê as publicações do tipo Evento. O estado separa "vazio" de "NECTA fora do ar" e de "colunas ainda não criadas" (`docs/necta/`).
 - Adicionar grava `necta_slug` e uma foto (`necta_snapshot`) em `calendar_events`. `notifyEventChanges` compara com o NECTA quando o editor chama `/api/revalidate/news` e uma vez por dia (`/api/cron/eventos`). O compromisso só muda com a confirmação da pessoa.
+
+## Central de Segurança
+
+`features/trust/`. A pessoa usa em Configurações, `/denunciar` e `/conta/situacao`; a revisão, em `/dashboard/moderacao/seguranca`. Guia de operação: `docs/lgpd/central-de-seguranca.md`.
+
+- `lib/catalog.ts`: categorias, textos, regras e rotas. `lib/integrity-rules.ts` e `lib/data-guard.ts`: regras puras, com teste.
+- `requireAuthenticatedUser` recusa conta suspensa e menor de 12 anos sem autorização. O que precisa funcionar mesmo assim (contestar, baixar, apagar, denunciar) usa `requireSignedInUser`.
+- `limitAction` também aplica as restrições de conta: ação nova de um tipo da lista `RESTRICTED_BY` já nasce coberta.
+- As verificações `check…` do Stage Integrity rodam depois de salvar, engolem os próprios erros e nunca bloqueiam. Regra nova: função em `integrity-rules.ts`, texto em `RULE_TEXT` e `EVIDENCE_LABEL`, chamada em `integrity.server.ts`.
+- Ação de revisão: `requireTrustReviewer()`, depois `recordAudit()`, depois a mudança. Nessa ordem.
+- Texto que sai da plataforma: `const { guard, dialog } = useDataGuard()`.

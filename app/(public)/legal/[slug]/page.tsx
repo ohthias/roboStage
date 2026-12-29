@@ -15,6 +15,10 @@ const titles: Record<string, string> = {
   terms: "Termos de Uso",
   privacy: "Política de Privacidade",
   cookies: "Política de Cookies",
+  seguranca: "Central de Segurança e Transparência",
+  diretrizes: "Diretrizes da Comunidade",
+  acessibilidade: "Política de Acessibilidade",
+  "protecao-infantojuvenil": "Proteção de Crianças e Adolescentes",
 };
 
 export async function generateMetadata({

@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { exportUserData } from "@/features/account/lib/export.server";
 import { hit } from "@/features/quickscout/lib/server/rate-limit";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { sha256 } from "@/lib/security/secrets";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export async function GET() {
 
   const data = await exportUserData(userId);
   if (!data) return Response.json({ error: "Conta não encontrada" }, { status: 404 });
+  await recordAccountEvent(userId, "data_downloaded");
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",

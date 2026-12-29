@@ -30,6 +30,7 @@ Regra: chave só existe nas variáveis da Vercel, marcada como **Sensitive**, co
 
 - `drizzle/0020_banco_protegido.sql`: o banco recusa mudar a faixa de idade e mexer no registro "Desconhecido".
 - `lib/security/limits.ts`: limite geral por minuto (300 gravações por conta, 60 por endereço sem login, 900 leituras e 6000 buscas que o próprio site faz para os links) e limites próprios para o que custa caro.
+- `drizzle/0030_central_de_seguranca.sql`: auditoria só de inclusão; evidência e explicação do Stage Integrity não mudam.
 - `tests/attacks.test.ts`: tentativas de injeção, listas repetidas e abuso.
 - `npm run build` termina com `scripts/check-client-secrets.mjs`: se um segredo aparecer no que vai para o navegador, o deploy falha.
 - `tests/security.test.ts`: variável secreta só pode ser lida em arquivo de servidor.

@@ -7,7 +7,8 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { isAgeBand, isMinorBand, type AgeBand } from "@/features/account/lib/age";
 import { LEGAL_VERSION } from "@/features/account/lib/legal-version";
-import { leagues, userLeagueInterests, userPreferences, users } from "@/db/schema";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
+import { legalAcceptances, leagues, userLeagueInterests, userPreferences, users } from "@/db/schema";
 import { isPersonaType, type PersonaType } from "@/features/stagebook/lib/persona";
 import {
   describeMissing,
@@ -182,7 +183,10 @@ export async function completeOnboarding(
         target: userPreferences.userId,
         set: { ...preferences, updatedAt: now },
       }),
+    // Uma linha por versão: o histórico de aceites aparece na Central.
+    db.insert(legalAcceptances).values({ userId, version: LEGAL_VERSION, acceptedAt: now }).onConflictDoNothing(),
   ]);
+  if (existing?.legalVersion !== LEGAL_VERSION) await recordAccountEvent(userId, "legal_accepted", { version: LEGAL_VERSION });
 
   // Mantém o nome igual no Clerk: o webhook user.updated sobrescreve users.name
   // com first/last name do Clerk. Falhar aqui não deve travar o onboarding.

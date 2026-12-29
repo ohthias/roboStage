@@ -44,6 +44,8 @@ import { ValidationError, isUuid, requireUuidList } from "@/features/stagebook/l
 import { runAction } from "@/lib/action-result";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { activeSessionIdFor, scoreExecutions } from "@/features/stagebook/lib/training-core";
+import { checkAdmin, checkDenied, checkExecution } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { teamMembers } from "@/db/schema/teams";
 import { normalizeStatus } from "@/features/labtest/lib/catalog";
 
@@ -995,6 +997,7 @@ async function deleteTestRecord(testId: string) {
 
   // Na equipe, membros excluem só o que criaram; técnicos e mentores, qualquer teste.
   if (scope.type === "team" && !canDeleteResource(scope.role, existing.creatorId, scope.userId)) {
+    await checkDenied(scope.userId, "exclusão de testes de outras pessoas");
     throw new StagebookAuthError(
       "Só técnicos e mentores podem excluir testes criados por outras pessoas.",
     );
@@ -1011,6 +1014,8 @@ async function deleteTestRecord(testId: string) {
       data: { name: existing.name },
     });
   }
+  await recordAccountEvent(scope.userId, "item_deleted", { what: "o teste", name: existing.name });
+  await checkAdmin(scope.userId, null);
   revalidatePath("/dashboard/labtest");
 }
 
@@ -1161,6 +1166,9 @@ export async function createTestExecution(input: {
         trainingSessionId,
       });
     }
+
+    // Stage Integrity: roda depois de salvar e nunca impede o lançamento.
+    await checkExecution(scope.userId, { id: owned.id, name: owned.name }, created);
 
     revalidatePath(`/dashboard/labtest/${input.testId}`);
 

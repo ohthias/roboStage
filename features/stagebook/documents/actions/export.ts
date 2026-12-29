@@ -7,6 +7,8 @@ import { documents } from "@/db/schema";
 import { runAction } from "@/lib/action-result";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { ValidationError } from "@/features/stagebook/lib/validation";
+import { checkExport } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { liveDocumentWhere } from "../lib/history-core";
 
 /** Limite por exportação (cada página carrega o conteúdo inteiro). */
@@ -45,6 +47,10 @@ export async function getDocumentsForExport(ids: string[]) {
       })
       .from(documents)
       .where(and(inArray(documents.id, clean), liveDocumentWhere(scope)));
+    if (rows.length) {
+      await recordAccountEvent(scope.userId, "exported", { count: rows.length });
+      await checkExport(scope.userId);
+    }
     return rows.map((r) => ({
       ...r,
       properties: (r.properties ?? {}) as Record<string, unknown>,

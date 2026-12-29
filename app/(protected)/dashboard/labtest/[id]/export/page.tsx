@@ -31,6 +31,7 @@ import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
 import { isObrConfig } from "@/features/labtest/lib/obr";
 import { loadSeasonMissions } from "@/lib/data/missions-client";
 
+import { useDataGuard } from "@/features/trust/components/DataGuard";
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
 import type { LabTestViewData } from "@/features/labtest/lib/view-data";
 import { unwrapAction } from "@/lib/action-result";
@@ -187,6 +188,7 @@ export default function LabTestExportPage() {
   const [exportError, setExportError] = useState<string | null>(null);
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
   const [sections, setSections] = useState<Sections>({ summary: true, charts: true, table: true, notes: true });
+  const { guard, dialog: guardDialog } = useDataGuard();
   const modKey = useModKey();
 
   useEffect(() => {
@@ -207,8 +209,12 @@ export default function LabTestExportPage() {
   const report = useMemo(() => (data ? buildReport(data, seasonMissions) : null), [data, seasonMissions]);
   const slug = fileSlug(data?.test.name ?? "");
 
+  /** Data Guard: nome, descrição e comentários das execuções. */
+  const okToExport = () =>
+    guard({ content: [data?.test.name, data?.test.description, data?.entries.map((e: TestEntry) => [e.notes, e.values])], audience: "file", action: "Exportar" });
+
   const exportPdf = async () => {
-    if (!reportRef.current || !data) return;
+    if (!reportRef.current || !data || !(await okToExport())) return;
     setExporting(true);
     setExportError(null);
     try {
@@ -273,8 +279,8 @@ export default function LabTestExportPage() {
     }
   };
 
-  const exportCsv = () => {
-    if (!report) return;
+  const exportCsv = async () => {
+    if (!report || !(await okToExport())) return;
     const blob = new Blob([reportCsv(report)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -319,6 +325,7 @@ export default function LabTestExportPage() {
 
   return (
     <div className="export-page">
+      {guardDialog}
       <div className="export-layout">
         {/* Painel de opções (não entra no PDF nem na impressão) */}
         <aside className="export-aside motion-safe:animate-rise" data-export-ignore="true">
@@ -347,7 +354,7 @@ export default function LabTestExportPage() {
                   <ToolButton icon={<FileSpreadsheet />} onClick={exportCsv} disabled={data.entries.length === 0}>
                     CSV
                   </ToolButton>
-                  <ToolButton icon={<Printer />} onClick={() => window.print()} disabled={nothing}>
+                  <ToolButton icon={<Printer />} onClick={async () => (await okToExport()) && window.print()} disabled={nothing}>
                     Imprimir
                   </ToolButton>
                 </div>

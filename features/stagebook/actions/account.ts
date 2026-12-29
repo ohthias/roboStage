@@ -19,7 +19,8 @@ import {
   thinklab,
   users,
 } from "@/db/schema";
-import { requireAuthenticatedUser } from "../lib/scope";
+import { requireAuthenticatedUser, requireSignedInUser } from "../lib/scope";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { eraseUser, previewTeamsAfterErasure, type TeamFate } from "../lib/account-erasure";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { PERSONA_META, PERSONA_TYPES, type PersonaType } from "../lib/persona";
@@ -80,6 +81,7 @@ export async function updatePersonaType(persona: PersonaType): Promise<ActionRes
     const now = new Date();
     const once = choices?.mode === "professor" ? { personaSwitchedAt: now, personaPrevious: me!.personaType } : {};
     await db.update(users).set({ personaType: next, updatedAt: now, ...once }).where(eq(users.id, userId));
+    await recordAccountEvent(userId, "persona_changed", { to: PERSONA_META[next].label });
     refresh();
     return next;
   });
@@ -177,6 +179,7 @@ export async function clearPersonalData(input: {
       ).length;
     }
 
+    await recordAccountEvent(userId, "personal_cleaned", { count: Object.values(result).reduce<number>((sum, n) => sum + (n ?? 0), 0) });
     refresh();
     return result;
   });
@@ -188,7 +191,7 @@ export async function clearPersonalData(input: {
 
 /** O que acontece com cada equipe da pessoa se ela excluir a conta agora. */
 export async function getAccountDeletionPreview(): Promise<TeamFate[]> {
-  return previewTeamsAfterErasure(await requireAuthenticatedUser());
+  return previewTeamsAfterErasure(await requireSignedInUser());
 }
 
 /**
@@ -201,7 +204,7 @@ export async function getAccountDeletionPreview(): Promise<TeamFate[]> {
  */
 export async function deleteMyAccount(confirmation: string): Promise<ActionResult> {
   return runAction(async () => {
-    const userId = await requireAuthenticatedUser();
+    const userId = await requireSignedInUser();
 
     if (String(confirmation ?? "").trim().toLowerCase() !== "excluir") {
       throw new ValidationError("Digite “excluir” para confirmar.");

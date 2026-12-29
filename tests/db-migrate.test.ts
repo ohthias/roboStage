@@ -56,6 +56,7 @@ describe("db:migrate", () => {
     expect(missing.map((m) => [m.name, m.missing])).toEqual([
       ["0019_seguranca_lgpd.sql", ["registro:deleted_user"]],
       ["0020_banco_protegido.sql", ["gatilho:users_trava_idade", "gatilho:users_protege_desconhecido"]],
+      ["0030_central_de_seguranca.sql", ["gatilho:trust_audit_log_trava", "gatilho:trust_audit_log_trava_tudo", "gatilho:integrity_responses_trava", "gatilho:integrity_events_trava"]],
     ]);
   });
   it("falha desfaz o arquivo inteiro e diz qual foi", async () => {

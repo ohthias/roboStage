@@ -22,7 +22,7 @@ const TABS: { value: string; label: string }[] = [
 ];
 
 /** Fila da moderação: mais antigos primeiro, com os sinais que pedem atenção. */
-export function ModerationQueue({ items, counts, filter }: { items: ModerationListItem[]; counts: Record<string, number>; filter: string }) {
+export function ModerationQueue({ items, counts, filter, reviewer = false }: { items: ModerationListItem[]; counts: Record<string, number>; filter: string; reviewer?: boolean }) {
   const waiting = (counts.pending ?? 0) + (counts.in_review ?? 0);
   return (
     <PageShell width="lg">
@@ -33,9 +33,16 @@ export function ModerationQueue({ items, counts, filter }: { items: ModerationLi
         sticker={false}
         description="Leia com calma, confira as autorizações e proteja quem escreve e quem é citado. Rascunhos e reflexões privadas não chegam aqui."
         actions={
+          <>
+          {reviewer && (
+            <Link href="/dashboard/moderacao/seguranca" className="text-sm font-semibold text-primary hover:underline">
+              Denúncias e segurança
+            </Link>
+          )}
           <Link href={eetHref.home} className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" target="_blank">
             Ver o site <ArrowUpRight size={14} aria-hidden />
           <NewTabNote /></Link>
+          </>
         }
       >
         <div className="flex flex-wrap gap-3">

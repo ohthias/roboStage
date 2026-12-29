@@ -7,6 +7,7 @@ import { IconButton, InlineAlert, Panel, ToolButton, ToolDialog, ToolEmpty, Tool
 import { ToolCheckbox, ToolSelectBox, ToolTag, ToolTextarea } from "@/components/kit";
 import { useToast } from "@/components/providers/ToastContext";
 import type { ExamItem, ExamKind } from "@/db/schema";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
 import { importQuestions, publishExam, saveExam, saveQuestion, type ExamSettings } from "../actions/exams";
 import { MAX_ITEMS, REVEALS, publishProblems, questionProblem, type QuestionInput } from "../lib/exam-core";
 import QuestionForm, { EMPTY_QUESTION, LEVELS } from "./QuestionForm";
@@ -34,6 +35,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
   const [keep, setKeep] = useState(true);
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, run] = useTransition();
+  const { guard, dialog: guardDialog } = useDataGuard();
   const { addToast } = useToast();
   const router = useRouter();
   const noun = kind === "simulado" ? "simulado" : "prova";
@@ -72,6 +74,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
       const found = publishProblems({ title: s.title, items, opensAt: s.opensAt ? new Date(s.opensAt) : null, closesAt: s.closesAt ? new Date(s.closesAt) : null }, new Date());
       setProblems(found);
       if (found.length || !(await save())) return;
+      if (!(await guard({ content: [s.title, items], audience: team ? "team" : "public", action: "Abrir a prova" }))) return;
       const r = await publishExam(id).catch(() => null);
       if (!r?.ok) return addToast(r?.error ?? "Sem conexão.", "error");
       addToast(team ? "Aberta. A equipe foi avisada." : "Aberta. Passe o código para a turma.", "success");
@@ -111,6 +114,7 @@ export default function ExamEditor({ id, kind, team, live, initial, folders }: {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      {guardDialog}
       <div className="space-y-4">
         <Labeled label="Título">
           <ToolInput className="h-11 w-full text-base font-semibold" maxLength={160} value={s.title} onChange={(e) => set({ title: e.target.value })} />

@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { requireAuthenticatedUser, StagebookAuthError } from "@/features/stagebook/lib/scope";
+import { requireAuthenticatedUser, requireSignedInUser, StagebookAuthError } from "@/features/stagebook/lib/scope";
 
 /**
  * Quem pode moderar os relatos do Faz Parte.
@@ -45,8 +45,13 @@ export async function sessionUserId(): Promise<string | null> {
   }
 }
 
-/** Exige login e garante a linha em `users` (FK das tabelas). */
+/** Exige login e garante a linha em `users` (FK das tabelas). Para ver, corrigir e apagar o que é da pessoa. */
 export async function requireUser(): Promise<string> {
+  return requireSignedInUser();
+}
+
+/** Para escrever e enviar: a conta também precisa estar liberada (sem suspensão, com responsável se menor de 12). */
+export async function requireWriter(): Promise<string> {
   return requireAuthenticatedUser();
 }
 

@@ -16,6 +16,8 @@ import {
 } from "@/features/labtest/lib/catalog";
 import { createTestExecution as createTestExecutionAction } from "./create";
 import { ValidationError, isUuid } from "@/features/stagebook/lib/validation";
+import { checkReopen } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { runAction } from "@/lib/action-result";
 import type { FolderOption } from "@/features/stagebook/types/folders";
 import { loadLabTestViewData } from "@/features/labtest/lib/view-data.server";
@@ -286,6 +288,8 @@ export async function updateTestCompletion(
       });
 
     if (!updated) throw new ValidationError("O estado do teste mudou. Atualize a página e tente novamente.");
+    await recordAccountEvent(scope.userId, "test_reopened", { name: existing.name, test: testId });
+    await checkReopen(scope.userId, { id: testId, name: existing.name });
     revalidatePath("/dashboard/labtest");
     revalidatePath(`/dashboard/labtest/${testId}`);
     return updated;

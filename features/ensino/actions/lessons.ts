@@ -11,6 +11,7 @@ import { liveDocumentWhere } from "@/features/stagebook/documents/lib/history-co
 import { requireCapability } from "@/features/stagebook/lib/permissions";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { ValidationError, requireOneOf, requireUuid } from "@/features/stagebook/lib/validation";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { runAction } from "@/lib/action-result";
 import { publicContent } from "../lib/lessons.server";
 
@@ -54,6 +55,7 @@ export async function publishLesson(id: string) {
       .where(eq(teachingDocs.documentId, doc.id));
     revalidatePath(PATH, "layout");
     revalidatePath(`/aula/${slug}`);
+    await recordAccountEvent(scope.userId, "published", { what: "a aula", name: doc.title });
     return { slug };
   });
 }

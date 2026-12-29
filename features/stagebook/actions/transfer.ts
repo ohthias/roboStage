@@ -11,6 +11,7 @@ import { requireAuthenticatedUser, requireTeamAccess } from "../lib/scope";
 import { recordTeamActivity } from "../lib/team-activity";
 import { listTransferCandidates, transferToTeam } from "../lib/transfer-core";
 import { ValidationError, requireUuid } from "../lib/validation";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import {
   TRANSFER_KINDS,
   isTransferKind,
@@ -77,6 +78,8 @@ export async function transferItemsToTeam(
       data: { count: result.moved.length, first: result.moved[0]?.title ?? null, pages: result.pages },
       aggregate: false,
     });
+    const [team] = await db.select({ name: teams.name }).from(teams).where(eq(teams.id, scope.teamId)).limit(1);
+    await recordAccountEvent(scope.userId, "transferred", { count: result.moved.length, team: team?.name ?? null });
     revalidatePath("/dashboard", "layout");
     return result;
   });

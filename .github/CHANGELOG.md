@@ -13,6 +13,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Criador de Robôs e Simulador: fios, engenharia e Arena real
+
+* Criador de Robôs, **Ligar os fios**: cada peça num pino, numa porta ou num canal da ponte H, com ligação automática e aviso de conflito. "Testar na mesa" mostra qual roda gira e o valor de cada sensor. O programa inicial, com os pinos do robô, pode ser baixado em `.ino`.
+* Criador de Robôs, **Engenharia**: folga até tombar, com sugestão de onde pôr a bateria; carga que a garra aguenta; peso de cada peça; parafusos estimados, que também vão para a lista de peças.
+* Vista **Por baixo** e quatro peças novas: ponte H DRV8833, servo MG90S e dois motores com encoder.
+* Simulador: o C++ aceita `pinMode`, `digitalWrite`, `analogWrite`, `digitalRead`, `analogRead`, `pulseIn` e `delayMicroseconds`, valendo os fios do robô. Há blocos para os pinos e para a rotação das rodas.
+* Simulador, **Arena real**: largada, motores, luz e vítimas mudam a cada rodada. "Repetir" testa o programa dez vezes e deixa assistir a qualquer uma.
+
 ### Carro autônomo, RoboSports e um só visual nos pontuadores
 
 * `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).

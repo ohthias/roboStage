@@ -35,6 +35,18 @@ export const isModerator = cache(async (userId: string | null | undefined): Prom
   }
 });
 
+/**
+ * Mostrar o link "Moderação" no menu do painel? Lê o cargo do token da sessão,
+ * sem consultar o Clerk a cada página. É só o menu: quem protege a página e as
+ * ações é `requireModerator`.
+ */
+export async function canSeeModeration(userId: string): Promise<boolean> {
+  if (idsFromEnv().has(userId)) return true;
+  const { sessionClaims } = await auth();
+  const role = (sessionClaims?.publicMetadata as { role?: unknown } | undefined)?.role;
+  return typeof role === "string" && MODERATOR_ROLES.includes(role);
+}
+
 /** Id da sessão atual, sem exigir login (páginas públicas). */
 export async function sessionUserId(): Promise<string | null> {
   try {

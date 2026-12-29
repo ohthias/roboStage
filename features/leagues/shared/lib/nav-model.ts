@@ -188,7 +188,8 @@ function competitionEntries(key: CompetitionKey, base: string): NavEntry[] {
   return entries;
 }
 
-function mainEntries(): NavEntry[] {
+/** Entradas do site fora das competições (também no menu do celular, dentro delas). */
+export function siteEntries(): NavEntry[] {
   return [
     ...NAVIGATION_MAIN_LINKS.map<NavEntry>((link) => ({
       kind: "link",
@@ -215,7 +216,7 @@ function mainEntries(): NavEntry[] {
 /** Resolve a navegação a partir do parâmetro `competicao` da rota. */
 export function buildNavModel(competicao?: string | null): NavModel {
   if (!competicao) {
-    return { label: "", fullName: "", homeHref: "/", entries: mainEntries() };
+    return { label: "", fullName: "", homeHref: "/", entries: siteEntries() };
   }
 
   const key: CompetitionKey = isCompetitionKey(competicao) ? competicao : "fll";

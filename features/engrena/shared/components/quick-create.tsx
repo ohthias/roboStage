@@ -29,6 +29,7 @@ import { QUICK_CREATE_ORDER } from "@/features/stagebook/shell/nav-model";
 import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
 import type { AccountCapabilities, Capability } from "@/features/account/lib/capabilities";
 import { toolButton } from "@/components/kit";
+import { ShellMenu } from "@/features/stagebook/shell/components/shell-menu";
 
 export type QuickCreateItem = {
   id: string;
@@ -129,40 +130,41 @@ export function QuickCreateMenu({ persona = null }: { persona?: PersonaType | nu
   const { create, busy } = useQuickCreate();
   const items = quickCreateFor(persona, useAccountCapabilities());
   return (
-    <div className="dropdown dropdown-end shrink-0">
-      <div
-        tabIndex={0}
-        role="button"
-        aria-label="Criar"
-        title="Criar (página, projeto, quadro, evento…)"
-        className={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
-      >
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-        <span className="max-md:sr-only">Criar</span>
-      </div>
-      <ul
-        tabIndex={0}
-        className="dropdown-content z-50 mt-2 w-64 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-xl"
-      >
-        {items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={() => {
-                (document.activeElement as HTMLElement | null)?.blur();
-                void create(item);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-base-200 disabled:opacity-50"
-            >
-              {busy === item.id ? <Loader2 size={16} className="animate-spin" /> : <item.Icon size={16} className="opacity-70" />}
-              <span className="flex-1">{item.label}</span>
-              <span className="text-[11px] text-base-content/40">{item.hint}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ShellMenu
+      label="Criar"
+      title="Criar (página, projeto, quadro, evento…)"
+      className="dropdown-end shrink-0"
+      triggerClassName={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
+      panelClassName="mt-2 w-64 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-xl"
+      trigger={
+        <>
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+          <span className="max-md:sr-only">Criar</span>
+        </>
+      }
+    >
+      {(close) => (
+        <ul>
+          {items.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                disabled={!!busy}
+                onClick={() => {
+                  close();
+                  void create(item);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-base-200 disabled:opacity-50"
+              >
+                {busy === item.id ? <Loader2 size={16} className="animate-spin" /> : <item.Icon size={16} className="opacity-70" />}
+                <span className="flex-1">{item.label}</span>
+                <span className="text-[11px] text-base-content/40">{item.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ShellMenu>
   );
 }
 
@@ -176,13 +178,7 @@ const shortLabel = (label: string) => {
  * Grade de atalhos de criação (Bancada). `pegboard` desenha cada atalho como
  * uma ferramenta pendurada no painel perfurado da Bancada (ver bancada.css).
  */
-export function QuickCreateGrid({
-  persona = null,
-  variant = "default",
-}: {
-  persona?: PersonaType | null;
-  variant?: "default" | "pegboard";
-}) {
+export function QuickCreateGrid({ persona = null, variant = "default" }: { persona?: PersonaType | null; variant?: "default" | "pegboard" }) {
   const { create, busy } = useQuickCreate();
   const items = quickCreateFor(persona, useAccountCapabilities());
   if (variant === "pegboard") {

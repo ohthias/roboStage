@@ -13,15 +13,16 @@ import { openShortcuts } from "../lib/shortcuts";
 import { openDashboardTour } from "../tour/tour-events";
 import {
   HOME_LINK,
-  MORE_LINKS,
   SETTINGS_LINK,
   findActiveNav,
   navGroups,
   toNavContext,
+  visibleMoreLinks,
   type NavContext,
   type NavGroup,
   type NavItem,
 } from "../nav-model";
+import { ShellMenu } from "./shell-menu";
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 /**
@@ -72,7 +73,9 @@ function NavRow({
         >
           <Icon className="size-[18px] shrink-0 text-base-content/45 group-hover:text-primary" strokeWidth={1.8} />
           <span className="min-w-0 truncate lg:is-drawer-close:hidden">{item.label}</span>
-          <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-auto lg:is-drawer-close:hidden">ao vivo</ToolBadge>
+          <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-auto lg:is-drawer-close:hidden">
+            ao vivo
+          </ToolBadge>
         </a>
       </li>
     );
@@ -100,9 +103,7 @@ function NavRow({
           className={`size-[18px] shrink-0 ${active ? "text-primary" : "text-base-content/45 group-hover:text-base-content/80"}`}
           strokeWidth={active ? 2.2 : 1.8}
         />
-        <span className="min-w-0 truncate lg:is-drawer-close:hidden">
-          {item.label}
-        </span>
+        <span className="min-w-0 truncate lg:is-drawer-close:hidden">{item.label}</span>
       </Link>
     </li>
   );
@@ -241,13 +242,8 @@ export function NavLinks({
               aria-label="ShowLive (abre em nova aba)"
               className={`${ROW} text-base-content/60 hover:bg-base-300/50 hover:text-base-content`}
             >
-              <Radio
-                className="size-[18px] shrink-0 text-base-content/45 group-hover:text-primary"
-                strokeWidth={1.8}
-              />
-              <span className="min-w-0 truncate lg:is-drawer-close:hidden">
-                ShowLive
-              </span>
+              <Radio className="size-[18px] shrink-0 text-base-content/45 group-hover:text-primary" strokeWidth={1.8} />
+              <span className="min-w-0 truncate lg:is-drawer-close:hidden">ShowLive</span>
               <ToolBadge tone="primary" className="h-4 px-1 text-[10px] ml-auto lg:is-drawer-close:hidden">
                 ao vivo
               </ToolBadge>
@@ -255,11 +251,7 @@ export function NavLinks({
           </li>
         </ul>
       )}
-      <PinnedSection
-        pins={pins}
-        pathname={pathname}
-        onNavigate={closeDrawerOnMobile}
-      />
+      <PinnedSection pins={pins} pathname={pathname} onNavigate={closeDrawerOnMobile} />
       {ctx.persona && (
         <Link
           href="/dashboard/settings?tab=perfil"
@@ -275,110 +267,101 @@ export function NavLinks({
   );
 }
 
-function closeMenus() {
-  (document.activeElement as HTMLElement | null)?.blur();
-}
-
 /** Rodapé fixo: Configurações + "Mais" (ligas, tags, notícias, site). */
 export function NavFooter({ activeTeamId = null, context }: { activeTeamId?: string | null; context?: NavContext }) {
   const ctx = context ?? toNavContext(activeTeamId);
   const { activeHref } = useActiveHref(ctx);
   const { signOut } = useClerk();
+  // Moderação só para quem modera.
+  const moreLinks = visibleMoreLinks(ctx);
   // Se a persona já tem o link na barra (ex.: Ligas no Explorar), ele acende lá, não no "Mais".
   const inSidebar = navGroups(ctx).some((g) => g.items.some((i) => i.href === activeHref));
-  const moreActive = !inSidebar && MORE_LINKS.some((l) => l.href === activeHref);
+  const moreActive = !inSidebar && moreLinks.some((l) => l.href === activeHref);
 
   return (
     <ul className="flex flex-col gap-0.5 lg:is-drawer-open:flex-row lg:is-drawer-open:items-center">
-      <NavRow
-        item={SETTINGS_LINK}
-        activeHref={activeHref}
-        className="lg:is-drawer-open:flex-1"
-      />
+      <NavRow item={SETTINGS_LINK} activeHref={activeHref} className="lg:is-drawer-open:flex-1" />
       <li data-tip="Mais">
-        <div className="dropdown dropdown-top dropdown-end w-full lg:is-drawer-close:dropdown-right lg:is-drawer-close:dropdown-end">
-          <div
-            tabIndex={0}
-            role="button"
-            aria-label="Mais opções"
-            className={`${ROW} lg:is-drawer-open:w-9 lg:is-drawer-open:justify-center lg:is-drawer-open:px-0 ${
-              moreActive
-                ? "text-primary"
-                : "text-base-content/55 hover:bg-base-300/50 hover:text-base-content"
-            }`}
-          >
-            <Ellipsis className="size-[18px] shrink-0" />
-            <span className="lg:hidden">Mais</span>
-          </div>
-          <ul
-            tabIndex={0}
-            className="dropdown-content z-50 mb-2 w-56 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-xl lg:is-drawer-close:bottom-0 lg:is-drawer-close:left-full lg:is-drawer-close:top-auto lg:is-drawer-close:m-0 lg:is-drawer-close:ml-4"
-          >
-            {MORE_LINKS.map(({ href, label, Icon }) => (
-              <li key={href}>
-                <Link
-                  href={href}
+        <ShellMenu
+          label="Mais opções"
+          className="dropdown-top dropdown-end w-full lg:is-drawer-close:dropdown-right lg:is-drawer-close:dropdown-end"
+          triggerClassName={`${ROW} lg:is-drawer-open:w-9 lg:is-drawer-open:justify-center lg:is-drawer-open:px-0 ${
+            moreActive ? "text-primary" : "text-base-content/55 hover:bg-base-300/50 hover:text-base-content"
+          }`}
+          panelClassName="mb-2 w-56 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-xl lg:is-drawer-close:bottom-0 lg:is-drawer-close:left-full lg:is-drawer-close:top-auto lg:is-drawer-close:m-0 lg:is-drawer-close:ml-4"
+          trigger={
+            <>
+              <Ellipsis className="size-[18px] shrink-0" />
+              <span className="lg:hidden">Mais</span>
+            </>
+          }
+        >
+          {(close) => (
+            <ul>
+              {moreLinks.map(({ href, label, Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={() => {
+                      close();
+                      closeDrawerOnMobile();
+                    }}
+                    aria-current={href === activeHref ? "page" : undefined}
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-base-200 ${
+                      href === activeHref ? "font-semibold text-primary" : "text-base-content/75"
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0 opacity-70" />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
                   onClick={() => {
-                    closeMenus();
+                    close();
                     closeDrawerOnMobile();
+                    // Espera o drawer do celular fechar antes de medir os alvos.
+                    window.setTimeout(openDashboardTour, 250);
                   }}
-                  aria-current={href === activeHref ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-base-200 ${
-                    href === activeHref
-                      ? "font-semibold text-primary"
-                      : "text-base-content/75"
-                  }`}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
                 >
-                  <Icon className="size-4 shrink-0 opacity-70" />
-                  {label}
-                </Link>
+                  <Compass className="size-4 shrink-0 opacity-70" />
+                  Rever tour do painel
+                </button>
               </li>
-            ))}
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenus();
-                  closeDrawerOnMobile();
-                  // Espera o drawer do celular fechar antes de medir os alvos.
-                  window.setTimeout(openDashboardTour, 250);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
-              >
-                <Compass className="size-4 shrink-0 opacity-70" />
-                Rever tour do painel
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenus();
-                  closeDrawerOnMobile();
-                  openShortcuts();
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
-              >
-                <Keyboard className="size-4 shrink-0 opacity-70" />
-                Atalhos de teclado
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenus();
-                  closeDrawerOnMobile();
-                  void signOut({ redirectUrl: "/" });
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
-              >
-                <LogOut className="size-4 shrink-0 opacity-70" />
-                Sair da conta
-              </button>
-            </li>
-          </ul>
-        </div>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    closeDrawerOnMobile();
+                    openShortcuts();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
+                >
+                  <Keyboard className="size-4 shrink-0 opacity-70" />
+                  Atalhos de teclado
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    closeDrawerOnMobile();
+                    void signOut({ redirectUrl: "/" });
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-base-content/75 hover:bg-base-200"
+                >
+                  <LogOut className="size-4 shrink-0 opacity-70" />
+                  Sair da conta
+                </button>
+              </li>
+            </ul>
+          )}
+        </ShellMenu>
       </li>
     </ul>
   );

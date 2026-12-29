@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { EllipsisVertical } from "lucide-react";
 import { ButtonLink } from "@robostage/stageui";
 import { isShortcutActive, navbarShortcuts, type NavContext, type NavItem } from "../nav-model";
+import { ShellMenu } from "./shell-menu";
 import { toolButton, toolMenuPanel } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
 
 /** Link externo (ShowLive) abre em nova aba. */
-const externalProps = (item: NavItem) =>
-  item.external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+const externalProps = (item: NavItem) => (item.external ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
 /**
  * Atalhos da navbar. Padrão: Diário, Calendário e Pastas; com tipo de conta,
@@ -45,33 +45,35 @@ export function NavShortcuts({ context }: { context?: NavContext }) {
         );
       })}
 
-      <div className="dropdown dropdown-end shrink-0 md:hidden">
-        <div tabIndex={0} role="button" aria-label="Mais opções" className={toolButton({ variant: "ghost", square: true })}>
-          <EllipsisVertical size={18} />
-        </div>
-        <ul
-          tabIndex={0}
-          className={cn(toolMenuPanel, "dropdown-content z-50 mt-2 w-52")}
-        >
-          {shortcuts.map((item) => {
-            const active = isShortcutActive(item, pathname);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={active ? "font-semibold text-primary" : undefined}
-                  {...externalProps(item)}
-                  onClick={() => (document.activeElement as HTMLElement | null)?.blur()}
-                >
-                  <item.Icon size={16} />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <ShellMenu
+        label="Atalhos"
+        className="dropdown-end shrink-0 md:hidden"
+        triggerClassName={toolButton({ variant: "ghost", square: true })}
+        panelClassName="mt-2"
+        trigger={<EllipsisVertical size={18} />}
+      >
+        {(close) => (
+          <ul className={cn(toolMenuPanel, "w-52")}>
+            {shortcuts.map((item) => {
+              const active = isShortcutActive(item, pathname);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={active ? "font-semibold text-primary" : undefined}
+                    {...externalProps(item)}
+                    onClick={close}
+                  >
+                    <item.Icon size={16} />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </ShellMenu>
     </>
   );
 }

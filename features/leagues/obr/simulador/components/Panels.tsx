@@ -6,7 +6,8 @@ import { CircleAlert, Flag, Gauge, MapPin } from "lucide-react";
 import { InlineAlert, ToolBadge, ToolEmpty } from "@robostage/stageui/tool/Tool";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { useSim, type SimStore } from "../hooks/useSimulation";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { useSim, type Batch, type SimStore } from "../hooks/useSimulation";
 import { API, COLOR_LABEL, UNSUPPORTED } from "../lib/lang/api";
 import { FAILURES } from "../lib/sim/failures";
 import type { FailureLog, Stage } from "../lib/sim/referee";
@@ -73,6 +74,11 @@ export function SensorsPanel({ store, robot }: { store: SimStore; robot: RobotSp
           {v.touch[i] ? "apertado" : "solto"}
         </Row>
       ))}
+      {v.rotation && (
+        <Row name="rotação das rodas">
+          <span className="font-mono tabular-nums">{`esq ${Math.round(v.rotation[0])}°  dir ${Math.round(v.rotation[1])}°`}</span>
+        </Row>
+      )}
       {v.gyro !== null && (
         <Row name="giro e inclinação">
           <span className="font-mono tabular-nums">{`${Math.round(v.gyro)}°  ${Math.round(frame.pose.pitch)}°`}</span>
@@ -207,6 +213,50 @@ export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: P
   );
 }
 
+/* ------------------------------ várias rodadas ------------------------------ */
+
+const avg = (list: number[]) => list.reduce((a, b) => a + b, 0) / (list.length || 1);
+
+export function BatchPanel({ batch, onRun, onWatch, disabled }: { batch: Batch | null; onRun: () => void; onWatch: (seed: number) => void; disabled: boolean }) {
+  const list = batch?.results ?? [];
+  const running = !!batch && !batch.error && list.length < batch.total;
+  const good = list.filter((r) => r.finished && !r.failures).length;
+  const points = list.map((r) => r.points);
+  const reasons = new Map<string, number>();
+  for (const r of list) if (r.why) reasons.set(r.why, (reasons.get(r.why) ?? 0) + 1);
+  const common = [...reasons].sort((a, b) => b[1] - a[1])[0];
+  return (
+    <div className="flex flex-col gap-3 text-xs leading-relaxed">
+      <p className="text-base-content/70">Roda o mesmo programa em dez rodadas de Arena real: largada um pouco torta, motores e luz diferentes, vítimas em outros lugares. Mostra se ele acerta sempre ou se teve sorte.</p>
+      <ToolButton className="self-start" variant="primary" size="sm" disabled={disabled || running} onClick={onRun}>
+        {running ? `Rodando ${list.length + 1} de ${batch!.total}` : list.length ? "Testar de novo" : "Testar dez rodadas"}
+      </ToolButton>
+      {batch?.error && <InlineAlert type="error">{batch.error}</InlineAlert>}
+      {list.length > 0 && (
+        <>
+          <div role="status">
+            <p className="text-lg font-bold leading-tight">{`${good} de ${list.length} sem falhas`}</p>
+            <p className="text-base-content/70">{`Média de ${pts(Math.round(avg(points)))}, de ${Math.min(...points)} a ${Math.max(...points)}.${common ? ` O que mais aconteceu primeiro: ${common[0].replace(/\.$/, "")} (${common[1]}×).` : ""}`}</p>
+          </div>
+          <ol className="flex flex-col">
+            {list.map((r, i) => (
+              <li key={r.seed} className="flex items-center gap-3 border-b border-base-300/60 py-1.5 last:border-0">
+                <span className="w-4 text-right text-base-content/60 tabular-nums">{i + 1}</span>
+                <span className="w-20 shrink-0 font-semibold tabular-nums">{pts(r.points)}</span>
+                <span className="w-10 shrink-0 tabular-nums">{clock(r.t)}</span>
+                <span className="min-w-0 flex-1 text-base-content/70">{r.why ? `${r.failures ? `${r.failures} ${r.failures === 1 ? "falha" : "falhas"}. ` : ""}${r.why}` : "Chegou sem falhas"}</span>
+                <ToolButton size="xs" aria-label={`Assistir à rodada ${i + 1}`} onClick={() => onWatch(r.seed)}>
+                  Assistir
+                </ToolButton>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
 /* -------------------------------- ajuda -------------------------------- */
 
 export function HelpPanel() {
@@ -253,7 +303,7 @@ export function HelpPanel() {
       </section>
       <section>
         <h3 className="mb-1 text-xs font-bold">O que a simulação não faz</h3>
-        <p>As rodas não deslizam de lado, a bateria não acaba e a luz do ambiente não muda. Ligue o ruído para ver se o programa aguenta leituras imperfeitas, e sempre teste no robô de verdade.</p>
+        <p>As rodas não deslizam de lado, a bateria não acaba no meio da rodada e a folga das engrenagens não existe. Use a Arena real para ver se o programa aguenta largada torta, motores desiguais e outra luz, e sempre teste no robô de verdade.</p>
       </section>
     </div>
   );

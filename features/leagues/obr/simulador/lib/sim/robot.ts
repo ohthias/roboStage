@@ -73,6 +73,13 @@ export class Robot {
   /** giro acumulado (não volta a zero em 360°) */
   heading = 0;
   gyroZero = 0;
+  /** quanto cada roda girou, mm no contorno; é o que o encoder conta */
+  private spun: [number, number] = [0, 0];
+  private spunZero: [number, number] = [0, 0];
+  /** diferença entre os motores e a bateria (1 = igual à ficha) */
+  gain: [number, number] = [1, 1];
+  /** luz do lugar: quanto a leitura de linha encolhe e sobe */
+  light = { scale: 1, lift: 0 };
   claw = { open: true, up: false };
   held: Victim | null = null;
   slipping = false;
@@ -128,6 +135,7 @@ export class Robot {
     this.grounded = this.supports.map(() => true);
     this.heading = 0;
     this.gyroZero = 0;
+    this.spunZero = [...this.spun];
     this.claw = { open: true, up: false };
   }
 
@@ -196,7 +204,7 @@ export class Robot {
     this.slipping = false;
     for (const i of [0, 1] as const) {
       const p = this.power[i] / 100;
-      let want = p * this.vmax;
+      let want = p * this.vmax * this.gain[i];
       // na subida sobra menos força; na descida o peso empurra. Parado, a redução segura o robô.
       if (p !== 0) want -= slope * this.load * this.vmax;
       if (p > 0) want = Math.max(0, want);
@@ -206,6 +214,8 @@ export class Robot {
       // roda pequena sente mais a lombada
       if (bump) want *= Math.max(0.2, 1 - (1.13 * bump) / (spec.drive.wheelDiameter / 2));
       this.speed[i] += (want - this.speed[i]) * k;
+
+      this.spun[i] += this.speed[i] * dt;
 
       const touching = this.supports.some((s, n) => s.side === i && this.grounded[n]);
       if (!touching) {
@@ -426,7 +436,7 @@ export class Robot {
     const s = this.sensors.line[i];
     const cs = this.spot(s);
     const v = cs.reduce((n, c) => n + (c === VOID ? 100 : DARKNESS[c]), 0) / cs.length;
-    return Math.round(Math.max(0, Math.min(100, v + this.jitter(12))));
+    return Math.round(Math.max(0, Math.min(100, v * this.light.scale + this.light.lift + this.jitter(12))));
   }
 
   color(i: number) {
@@ -456,6 +466,14 @@ export class Robot {
     const p = this.point(s.x, s.y);
     const a = (this.pose.angle + s.angle) * DEG;
     return this.world.raycast(p.x, p.y, this.pose.z + s.z, -Math.sin(a), Math.cos(a), 25) < 20;
+  }
+
+  /** graus que a roda girou desde a última vez que zerou */
+  rotation(side: 0 | 1) {
+    return ((this.spun[side] - this.spunZero[side]) / (Math.PI * this.spec.drive.wheelDiameter)) * 360;
+  }
+  zeroRotation() {
+    this.spunZero = [...this.spun];
   }
 
   gyro() {

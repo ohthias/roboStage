@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AArrowDown, AArrowUp, AlignStartVertical, Box, Code2, Columns2, Copy, Download, Flag, FolderOpen, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Puzzle, Redo2, RotateCcw, Search, StepForward, Undo2, Upload } from "lucide-react";
+import { AArrowDown, AArrowUp, AlignStartVertical, Box, Cable, Code2, Columns2, Copy, Download, Flag, FolderOpen, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Puzzle, Redo2, RotateCcw, Search, StepForward, Undo2, Upload } from "lucide-react";
 import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, ToolSwitch, ToolTabs, useToolConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { ToolSelectBox, ToolSpinner, toolButton } from "@/components/kit";
@@ -18,8 +18,9 @@ import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/li
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { loadRobot } from "@/features/quickbrick/shared/lib/robot-core/library";
 import { robotTemplate } from "@/features/quickbrick/shared/lib/robot-core/templates";
+import { sketch } from "@/features/quickbrick/shared/lib/robot-core/wiring";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
-import { useSim, useSimulation } from "../hooks/useSimulation";
+import { useBatch, useSim, useSimulation } from "../hooks/useSimulation";
 import { EMPTY_CPP, EXAMPLES } from "../lib/examples";
 import { blocksToCpp, type WorkspaceJson } from "../lib/lang/blocks";
 import { compile, MAX_SOURCE, type CompileError } from "../lib/lang/compiler";
@@ -28,7 +29,7 @@ import { STAGES, type Stage } from "../lib/sim/referee";
 import { cannotRun } from "../lib/sim/runner";
 import type { BlockEditorHandle } from "./BlockEditor";
 import type { CodeEditorHandle } from "./CodeEditor";
-import { clock, HelpPanel, MessagesPanel, ResultPanel, SensorsPanel } from "./Panels";
+import { BatchPanel, clock, HelpPanel, MessagesPanel, ResultPanel, SensorsPanel } from "./Panels";
 import SimMap2D from "./SimMap2D";
 import type { Camera } from "./SimView3D";
 
@@ -48,7 +49,10 @@ const SPEEDS = ["0.25", "1", "2", "5", "20"] as const;
 type Speed = (typeof SPEEDS)[number];
 /** espera a pessoa parar de digitar antes de conferir o programa, ms */
 const CHECK_DELAY = 700;
-type Tab = "result" | "sensors" | "messages" | "help";
+type Tab = "result" | "batch" | "sensors" | "messages" | "help";
+/** rodadas do teste de repetição */
+const BATCH = 10;
+const newSeed = () => 1 + Math.floor(Math.random() * 1e9);
 const EMPTY_BLOCKS: WorkspaceJson = { blocks: { blocks: [{ type: "obr_sempre", id: "inicio", x: 24, y: 24 } as never] } };
 
 const library = () => createLibrary<Project>(window.localStorage, ARENA_LIBRARY);
@@ -115,6 +119,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const editor = useRef<CodeEditorHandle>(null);
   const blockEditor = useRef<BlockEditorHandle>(null);
   const sim = useSimulation();
+  const { batch, start: startBatch, clear: clearBatch } = useBatch();
   const { store, status } = sim;
   const { addToast } = useToast();
   const { confirm, dialog } = useToolConfirm();
@@ -189,8 +194,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const { stop } = sim;
   const reset = useCallback(() => {
     stop();
+    clearBatch();
     setErrors([]);
-  }, [stop]);
+  }, [stop, clearBatch]);
   const patch = (q: Partial<SimState>) => setState((s) => ({ ...s, ...q }));
   /** `only`: só o editor; sair devolve a disposição de antes */
   function showFull(on: boolean, only = false) {
@@ -206,7 +212,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const patchProgram = (q: SavedProgram) => setState((s) => ({ ...s, programs: { ...s.programs, [s.arena]: { ...s.programs[s.arena], ...q } } }));
   const editing = (q: SavedProgram) => {
     patchProgram(q);
-    if (status !== "idle") reset();
+    if (status !== "idle" || batch) reset();
     else if (errors.length) setErrors([]);
   };
 
@@ -222,8 +228,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   }
 
   /* ------------------------------ execução ------------------------------ */
-  function prepare(): boolean {
-    if (why) return false;
+  /** confere o programa; mostra os erros e devolve `null` se não der para rodar */
+  function build() {
+    if (why) return null;
     const b = state.mode === "blocks" ? blocksToCpp(blocks) : null;
     const r = b?.errors.length ? null : compile(b?.source ?? cpp);
     if (!r?.ok) {
@@ -232,12 +239,29 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
       if (state.mode === "cpp" && list[0]) editor.current?.goTo(list[0].line, list[0].col);
       // o erro está no programa: não adianta ele ficar escondido
       if (layout === "arena") patch({ layout: "split" });
-      return false;
+      return null;
     }
     setErrors([]);
     setChoosing(false);
-    sim.load({ arena, robot, program: r.program, stage: state.stage, noise: state.noise ? 1 : 0, seed: 20260 });
+    return { arena, robot, program: r.program, stage: state.stage };
+  }
+  /** `seed`: repete uma rodada da Arena real */
+  function prepare(seed?: number): boolean {
+    const base = build();
+    if (!base) return false;
+    const real = seed !== undefined || state.real;
+    // sem Arena real, a mesma semente sempre: o mesmo programa dá o mesmo resultado
+    sim.load({ ...base, noise: real || state.noise ? 1 : 0, real, seed: seed ?? (real ? newSeed() : 20260) });
     return true;
+  }
+  function testMany() {
+    const base = build();
+    if (base) startBatch({ ...base, noise: 1, real: true, seed: 0 }, Array.from({ length: BATCH }, newSeed));
+  }
+  function watch(seed: number) {
+    if (!prepare(seed)) return;
+    setTab("result");
+    sim.run(Number(speed));
   }
   const fresh = status === "idle" || status === "ended" || status === "crashed";
   function play() {
@@ -291,6 +315,13 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     } catch {
       addToast("Arquivo inválido: não parece um programa de blocos do simulador.", "error");
     }
+  }
+  const withPins = useMemo(() => (robot.wiring.length ? sketch(robot) : null), [robot]);
+  async function startWithPins() {
+    if (!withPins) return;
+    if (saved.cpp && saved.cpp !== withPins && !(await confirm({ title: "Substituir seu C++?", message: "Já existe um programa em C++ para esta arena. Ele será trocado pelo programa com os pinos do robô.", confirmLabel: "Substituir" }))) return;
+    editing({ cpp: withPins });
+    patch({ mode: "cpp" });
   }
   async function restore() {
     const ok = await confirm({
@@ -403,14 +434,19 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
               }}
               options={(Object.keys(STAGES) as Stage[]).map((s) => ({ value: s, label: STAGES[s].label, title: STAGES[s].note }))}
             />
-            <ToolSwitch
-              label="Ruído nos sensores"
-              className="gap-3"
-              checked={state.noise}
-              onChange={(noise) => {
-                patch({ noise });
+            <span className={`${label} mt-1`}>Condições</span>
+            <Segmented<"ideal" | "noise" | "real">
+              label="Condições da rodada"
+              value={state.real ? "real" : state.noise ? "noise" : "ideal"}
+              onChange={(c) => {
+                patch({ noise: c === "noise", real: c === "real" });
                 reset();
               }}
+              options={[
+                { value: "ideal", label: "Ideal", title: "Sensores perfeitos: o mesmo programa dá sempre o mesmo resultado" },
+                { value: "noise", label: "Com ruído", title: "Os sensores leem com pequenos erros" },
+                { value: "real", label: "Arena real", title: "Largada, motores, luz e vítimas mudam um pouco a cada rodada" },
+              ]}
             />
           </div>
         </section>
@@ -517,6 +553,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 items={[
                   { label: "Abrir arquivo…", icon: <Upload />, onSelect: () => file.current?.click() },
                   { label: "Salvar arquivo", icon: <Download />, onSelect: save },
+                  ...(withPins ? [{ label: "Começar com os pinos do robô", icon: <Cable />, onSelect: () => void startWithPins() }] : []),
                   "divider",
                   { label: "Voltar ao inicial", icon: <RotateCcw />, danger: true, onSelect: () => void restore() },
                 ]}
@@ -645,6 +682,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 onChange={setTab}
                 tabs={[
                   { value: "result", label: "Resultado" },
+                  { value: "batch", label: "Repetir" },
                   { value: "sensors", label: "Sensores" },
                   { value: "messages", label: "Mensagens" },
                   { value: "help", label: "Ajuda" },
@@ -652,6 +690,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
               />
               <div className="min-h-40 flex-1 overflow-auto p-3">
                 {tab === "result" && <ResultPanel store={store} arena={arena} stage={state.stage} />}
+                {tab === "batch" && <BatchPanel batch={batch} onRun={testMany} onWatch={watch} disabled={!!why} />}
                 {tab === "sensors" && <SensorsPanel store={store} robot={robot} />}
                 {tab === "messages" && <MessagesPanel store={store} />}
                 {tab === "help" && <HelpPanel />}

@@ -27,7 +27,7 @@ export interface BlocksCpp {
   errors: CompileError[];
 }
 
-const RESERVED = new Set("int float bool void if else for while do return break continue const true false setup loop robo Serial delay millis abs min max constrain map sqrt random long short byte unsigned char double static HIGH LOW PI BRANCO PRETO VERDE VERMELHO PRATA NENHUMA VIVA MORTA switch class struct auto String goto template boolean".split(" "));
+const RESERVED = new Set("int float bool void if else for while do return break continue const true false setup loop robo Serial delay millis abs min max constrain map sqrt random long short byte unsigned char double static HIGH LOW PI BRANCO PRETO VERDE VERMELHO PRATA NENHUMA VIVA MORTA switch class struct auto String goto template boolean ESQUERDA DIREITA INPUT OUTPUT INPUT_PULLUP pinMode digitalWrite analogWrite digitalRead analogRead pulseIn delayMicroseconds A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A13 A14 A15".split(" "));
 
 /** nome de variável ou função aceito pelo C++ */
 export function identifier(name: string, used: Set<string>) {
@@ -77,6 +77,19 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
     return e ? expr(e) : empty;
   };
 
+  /** modo de cada pino usado: os blocos escrevem o pinMode sozinhos, no começo do setup */
+  const modes = new Map<string, string>();
+  function pin(b: BlockJson, mode: string | null): string {
+    const p = field(b, "PINO").trim().toUpperCase();
+    if (!/^(A?\d{1,2})$/.test(p)) {
+      bad(b, `“${field(b, "PINO")}” não é um pino. Escreva um número, como 5, ou um analógico, como A0.`);
+      return "0";
+    }
+    if (mode && modes.has(p) && modes.get(p) !== mode) bad(b, `O pino ${p} está como entrada em um bloco e como saída, ou com outro resistor, em outro.`);
+    if (mode) modes.set(p, mode);
+    return p;
+  }
+
   function expr(b: BlockJson): string {
     switch (b.type) {
       case "math_number": {
@@ -119,6 +132,12 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
         return "robo.inclinacao()";
       case "obr_vitima":
         return `(robo.vitima() == ${field(b, "TIPO") || "VIVA"})`;
+      case "obr_rotacao":
+        return `robo.rotacao(${field(b, "LADO") === "DIREITA" ? "DIREITA" : "ESQUERDA"})`;
+      case "obr_ler_analogico":
+        return `analogRead(${pin(b, null)})`;
+      case "obr_ler_digital":
+        return `(digitalRead(${pin(b, field(b, "MODO") === "PULLUP" ? "INPUT_PULLUP" : "INPUT")}) == ${field(b, "NIVEL") === "LOW" ? "LOW" : "HIGH"})`;
       case "obr_tempo":
         return "millis()";
       default:
@@ -172,6 +191,12 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
         return say("robo.parar();");
       case "obr_esperar":
         return say(`delay(${value(b, "MS", "0")});`);
+      case "obr_zerar_rotacao":
+        return say("robo.zerarRotacao();");
+      case "obr_pino":
+        return say(`digitalWrite(${pin(b, "OUTPUT")}, ${field(b, "NIVEL") === "LOW" ? "LOW" : "HIGH"});`);
+      case "obr_pwm":
+        return say(`analogWrite(${pin(b, "OUTPUT")}, ${value(b, "VALOR", "0")});`);
       case "obr_zerar_giro":
         return say("robo.zerarGiro();");
       case "obr_garra":
@@ -191,6 +216,8 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
     }
   }
 
+  /** onde o setup começa */
+  let at = 0;
   const only = (type: string) => tops.filter((b) => b.type === type);
   for (const f of only("obr_funcao")) {
     const key = field(f, "NOME").trim().toLowerCase();
@@ -211,9 +238,16 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
   ]) {
     const all = only(type);
     put(`void ${name}() {`, all[0]?.id ?? null);
+    if (name === "setup") at = lines.length;
     all.forEach((b) => chain(sub(b, "DO"), "  "));
     put("}");
     if (name === "setup") put("");
+  }
+  if (modes.size) {
+    const set = [...modes].map(([p, m]) => `  pinMode(${p}, ${m});`);
+    lines.splice(at, 0, ...set);
+    ids.splice(at, 0, ...set.map(() => null));
+    for (const e of errors) if (e.line > at) e.line += set.length;
   }
   return { source: lines.join("\n"), blocks: ids, errors };
 }

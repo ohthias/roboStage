@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FromSim, ToSim } from "../lib/sim/protocol";
-import type { Frame, SimConfig } from "../lib/sim/runner";
+import type { Frame, RunSummary, SimConfig } from "../lib/sim/runner";
 
 export type SimStatus = "idle" | "running" | "paused" | "ended" | "crashed";
 /** sem resposta por este tempo, o worker é encerrado */
@@ -120,6 +120,7 @@ export function useSimulation() {
         if (worker.current !== w) return;
         heard.current = performance.now();
         if (e.data.type === "crash") return fail(e.data.message);
+        if (e.data.type !== "frame") return;
         store.push(e.data.frame);
         if (e.data.frame.end) setStatus("ended");
       };
@@ -171,4 +172,50 @@ export function useSimulation() {
       setStatus("idle");
     },
   };
+}
+
+export interface Batch {
+  total: number;
+  results: RunSummary[];
+  error: string | null;
+}
+
+/** várias rodadas seguidas, sem desenhar, num worker à parte: a rodada da tela continua de pé */
+export function useBatch() {
+  const [batch, setBatch] = useState<Batch | null>(null);
+  const worker = useRef<Worker | null>(null);
+  const stop = useCallback(() => {
+    worker.current?.terminate();
+    worker.current = null;
+  }, []);
+  useEffect(() => stop, [stop]);
+  const clear = useCallback(() => {
+    stop();
+    setBatch(null);
+  }, [stop]);
+  const start = useCallback(
+    (config: SimConfig, seeds: number[]) => {
+      stop();
+      setBatch({ total: seeds.length, results: [], error: null });
+      const w = new Worker(new URL("../lib/sim/sim.worker.ts", import.meta.url), { type: "module" });
+      worker.current = w;
+      const fail = (error: string) => {
+        if (worker.current !== w) return;
+        stop();
+        setBatch((b) => b && { ...b, error });
+      };
+      w.onmessage = (e: MessageEvent<FromSim>) => {
+        if (worker.current !== w) return;
+        if (e.data.type === "crash") return fail(e.data.message);
+        if (e.data.type !== "batch") return;
+        const { results } = e.data;
+        setBatch((b) => b && { ...b, results });
+        if (results.length >= seeds.length) stop();
+      };
+      w.onerror = () => fail("Não foi possível iniciar a simulação neste navegador.");
+      w.postMessage({ type: "batch", config, seeds } satisfies ToSim);
+    },
+    [stop],
+  );
+  return { batch, start, clear };
 }

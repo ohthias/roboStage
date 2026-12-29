@@ -6,10 +6,13 @@
 import { ridePose } from "@/features/quickbrick/arena-builder/lib/arena-stage";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { API, VICTIMS } from "../lang/api";
+import { darkToAdc, PinBoard, sharpToAdc, type PinUse } from "@/features/quickbrick/shared/lib/robot-core/pins";
+import { hasEncoder } from "@/features/quickbrick/shared/lib/robot-core/assembly";
+import { API, PIN_MODES, VICTIMS } from "../lang/api";
 import type { Program } from "../lang/compiler";
 import { RuntimeError, Vm } from "../lang/vm";
 import { Referee, STAGES, type Failure, type FailureLog, type Score, type Stage } from "./referee";
+import { VICTIM_RADIUS } from "./world";
 import { Robot, seeded, type Pose3, type Rng } from "./robot";
 import { World } from "./world";
 
@@ -30,6 +33,8 @@ export interface SimConfig {
   /** 0 = sem ruído; 1 = ruído de sensores baratos */
   noise: number;
   seed: number;
+  /** largada torta, motores e luz um pouco diferentes e vítimas sorteadas, como num evento */
+  real?: boolean;
 }
 
 export type EndReason = "finish" | "time" | "error" | "failures";
@@ -45,7 +50,7 @@ export interface Frame {
   rolled: number;
   claw: { open: boolean; up: boolean };
   line: number;
-  sensors: { line: number[]; color: number[]; distance: number[]; touch: boolean[]; gyro: number | null };
+  sensors: { line: number[]; color: number[]; distance: number[]; touch: boolean[]; gyro: number | null; rotation: [number, number] | null };
   victims: { id: string; kind: "alive" | "dead"; x: number; y: number; z: number; zone: "green" | "red" | null }[];
   /** gangorras fora da posição de partida */
   tilts: Record<string, number>;
@@ -91,6 +96,13 @@ export class Simulation {
   private out: { t: number; text: string }[] = [];
   private partial = "";
   private total = 0;
+  private readonly pins: PinBoard;
+  private modes = new Map<string, number>();
+  /** o TRIG mandou um pulso e o eco ainda não foi lido */
+  private pinged = new Set<string>();
+  private readonly encoder: boolean;
+  /** sorteio só da Arena real: ligá-la não muda as outras rodadas */
+  private chance: Rng;
 
   constructor(private cfg: SimConfig) {
     this.world = new World(cfg.arena);
@@ -99,7 +111,34 @@ export class Simulation {
     this.dice = seeded(cfg.seed + 1);
     this.robot = new Robot(cfg.robot, this.world, cfg.noise, this.rng);
     this.referee = new Referee(this.world, this.world.ride);
+    this.pins = new PinBoard(cfg.robot);
+    this.encoder = hasEncoder(cfg.robot);
+    this.chance = seeded(cfg.seed + 2);
+    if (cfg.real) this.shuffle();
     this.startAt(0);
+  }
+
+  /** de −1 a 1, com o meio mais provável */
+  private vary = () => this.chance() + this.chance() - 1;
+
+  /** o que muda de uma rodada para outra num evento */
+  private shuffle() {
+    const { robot, world } = this;
+    const battery = 0.93 + 0.07 * this.chance();
+    robot.gain = [battery * (1 + 0.04 * this.vary()), battery * (1 + 0.04 * this.vary())];
+    robot.light = { scale: 0.86 + 0.14 * this.chance(), lift: 7 * this.chance() };
+    const { x, y, w, d } = world.room;
+    const far = 4 * VICTIM_RADIUS;
+    const done: { x: number; y: number }[] = [];
+    for (const v of world.victims) {
+      for (let n = 0; n < 60; n++) {
+        const at = { x: x + far + this.chance() * (w - 2 * far), y: y + far + this.chance() * (d - 2 * far) };
+        if (world.zoneAt(at.x, at.y) || done.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < far)) continue;
+        Object.assign(v, at);
+        break;
+      }
+      done.push(v);
+    }
   }
 
   private get programTime() {
@@ -112,7 +151,16 @@ export class Simulation {
     const s = index === 0 ? 0 : ride.tiles[index].mid;
     const pose = ridePose(ride, s, 10);
     if (s === 0) Object.assign(pose, ridePose(ride, 20, 10), { x: pose.x, y: pose.y, z: pose.z });
+    if (this.cfg.real) {
+      // quem põe o robô na pista erra um pouco a posição e o ângulo
+      const a = (pose.angle * Math.PI) / 180;
+      const off = 8 * this.vary();
+      Object.assign(pose, { x: pose.x + Math.cos(a) * off, y: pose.y + Math.sin(a) * off, angle: pose.angle + 4 * this.vary() });
+    }
     this.robot.place(pose);
+    this.pins.clear();
+    this.modes.clear();
+    this.pinged.clear();
     this.referee.resume(this.time / 1000, index, pose);
     this.pickUp = null;
     this.started = this.time;
@@ -194,10 +242,98 @@ export class Simulation {
     }
   }
 
+  private needEncoder() {
+    if (!this.encoder) throw new Error("Os motores deste robô não têm encoder. Troque por um motor com encoder no Criador de Robôs.");
+  }
+
   private pick<T>(list: T[], i: number, what: string) {
     if (!list.length) throw new Error(`Este robô não tem sensor de ${what}. Adicione um no Criador de Robôs.`);
     if (!(i >= 1 && i <= list.length)) throw new Error(`Este robô tem ${list.length} ${list.length === 1 ? "sensor" : "sensores"} de ${what}; o programa pediu o número ${i}.`);
     return i - 1;
+  }
+
+  /* ------------------------------ pinos ------------------------------ */
+
+  private pin(n: number): string {
+    const { board } = this.pins;
+    if (!board || board.ports) throw new Error("Este robô não tem uma placa com pinos. Use as funções robo., ou monte um robô com Arduino, ESP32 ou Pico no Criador de Robôs.");
+    const p = this.pins.name(n);
+    if (p) return p;
+    throw new Error(n >= 1000 ? `Esta placa não tem o pino A${n - 1000}.` : `A placa deste robô não tem o pino ${n} livre para usar.`);
+  }
+  private mode(p: string, what: string) {
+    const m = this.modes.get(p);
+    if (m === undefined) throw new Error(`Falta pinMode(${p}, ${what}) no setup.`);
+    return m;
+  }
+  private wired(p: string): PinUse {
+    const u = this.pins.uses.get(p);
+    if (!u) throw new Error(`Não há nada ligado no pino ${p}. Confira em “Ligar os fios”, no Criador de Robôs.`);
+    return u;
+  }
+  private drive(p: string, level: number) {
+    const was = this.pins.read(p);
+    if (this.pins.write(p, level)) {
+      const [e, d] = this.pins.sides();
+      this.robot.power = [e * 100, d * 100];
+    }
+    const u = this.pins.uses.get(p);
+    if (u?.terminal.id === "TRIG" && was > 0 && level === 0) this.pinged.add(u.part.id);
+  }
+  /** número do sensor daquela peça, na lista do tipo dele */
+  private sensorAt(u: PinUse, kind: "line" | "distance" | "touch") {
+    return kind === "line" ? this.pins.lineSensor(u) : this.robot.sensors[kind].findIndex((s) => s.id === u.part.id);
+  }
+  private pinCall(name: string, n: number[]): number {
+    const p = this.pin(n[0]);
+    const board = this.pins.board!;
+    const info = board.pins.find((x) => x.id === p)!;
+    const r = this.robot;
+    switch (name) {
+      case "pinMode":
+        if (n[1] === PIN_MODES.OUTPUT && info.inputOnly) throw new Error(`O pino ${p} desta placa só lê: não pode ser OUTPUT.`);
+        this.modes.set(p, n[1]);
+        return 0;
+      case "digitalWrite":
+        if (this.mode(p, "OUTPUT") === PIN_MODES.OUTPUT) this.drive(p, n[1] ? 1 : 0);
+        return 0;
+      case "analogWrite":
+        if (info.inputOnly || (!info.pwm && n[1] > 0 && n[1] < 255)) throw new Error(`O pino ${p} desta placa não tem PWM. Os que têm: ${board.pins.filter((x) => x.pwm).map((x) => x.id).join(", ")}.`);
+        this.drive(p, n[1] / 255);
+        return 0;
+      case "analogRead": {
+        if (!info.analog) throw new Error(`O pino ${p} desta placa não é analógico. Os que são: ${board.pins.filter((x) => x.analog).map((x) => x.id).join(", ")}.`);
+        const u = this.wired(p);
+        const line = this.sensorAt(u, "line");
+        if (line >= 0) return darkToAdc(r.line(line), board.adc);
+        if (u.def.id === "sharp-2y0a21") return sharpToAdc(r.distance(this.sensorAt(u, "distance")), board.volts, board.adc);
+        throw new Error(`${u.def.name}, no pino ${p}, não se lê com analogRead.`);
+      }
+      case "digitalRead": {
+        const mode = this.mode(p, "INPUT");
+        if (mode === PIN_MODES.OUTPUT) return this.pins.read(p) > 0 ? 1 : 0;
+        const u = this.wired(p);
+        const line = this.sensorAt(u, "line");
+        if (line >= 0) return r.line(line) >= 50 ? 1 : 0;
+        const touch = this.sensorAt(u, "touch");
+        if (touch >= 0) {
+          if (mode !== PIN_MODES.INPUT_PULLUP) throw new Error(`Use pinMode(${p}, INPUT_PULLUP): a chave só liga o pino ao GND, e solta ele fica sem valor certo.`);
+          return r.touch(touch) ? 0 : 1;
+        }
+        throw new Error(u.def.motor ? "No simulador, leia o encoder com robo.rotacao(ESQUERDA) ou robo.rotacao(DIREITA)." : `${u.def.name}, no pino ${p}, não se lê com digitalRead no simulador.`);
+      }
+      case "pulseIn": {
+        const u = this.wired(p);
+        if (u.terminal.id !== "ECHO") throw new Error(`pulseIn mede o ECHO do HC-SR04, e o pino ${p} está em ${u.def.name} (${u.terminal.id}).`);
+        // sem pulso no TRIG não há eco, como no sensor de verdade
+        if (!this.pinged.delete(u.part.id)) return 0;
+        const i = this.sensorAt(u, "distance");
+        const cm = r.distance(i);
+        const us = Math.round(cm * 58);
+        return cm * 10 >= r.sensors.distance[i].range || us > (n[2] ?? Infinity) ? 0 : us;
+      }
+    }
+    return 0;
   }
 
   private call(name: string, a: (number | string)[]): number {
@@ -232,6 +368,21 @@ export class Simulation {
         gyro();
         r.gyroZero = r.heading;
         return 0;
+      case "robo.rotacao":
+        this.needEncoder();
+        if (n[0] !== 1 && n[0] !== 2) throw new Error("Use robo.rotacao(ESQUERDA) ou robo.rotacao(DIREITA).");
+        return r.rotation(n[0] === 1 ? 0 : 1);
+      case "robo.zerarRotacao":
+        this.needEncoder();
+        r.zeroRotation();
+        return 0;
+      case "pinMode":
+      case "digitalWrite":
+      case "analogWrite":
+      case "digitalRead":
+      case "analogRead":
+      case "pulseIn":
+        return this.pinCall(name, n);
       case "robo.inclinacao":
         gyro();
         return r.pose.pitch;
@@ -298,6 +449,7 @@ export class Simulation {
         distance: r.sensors.distance.map((_, i) => r.distance(i)),
         touch: r.sensors.touch.map((_, i) => r.touch(i)),
         gyro: r.sensors.gyro ? r.gyro() : null,
+        rotation: this.encoder ? [r.rotation(0), r.rotation(1)] : null,
       })),
       victims: this.world.victims.map(({ id, kind, x, y, z, zone }) => ({ id, kind, x, y, z, zone })),
       tilts: Object.fromEntries(this.world.tilts),
@@ -326,5 +478,26 @@ export function runToEnd(cfg: SimConfig): Frame {
   while (!sim.end) sim.step();
   return sim.frame();
 }
+
+/** o que importa comparar entre rodadas */
+export interface RunSummary {
+  seed: number;
+  points: number;
+  failures: number;
+  t: number;
+  finished: boolean;
+  /** onde e por que a primeira falha, ou o erro do programa */
+  why: string | null;
+  error: RunError | null;
+}
+export const summarize = (seed: number, f: Frame): RunSummary => ({
+  seed,
+  points: f.score.total,
+  failures: f.failures.length,
+  t: f.t,
+  finished: f.end?.reason === "finish",
+  why: f.end?.error?.message ?? f.failures[0]?.reason ?? (f.end?.reason === "time" ? "O tempo acabou." : null),
+  error: f.end?.error ?? null,
+});
 
 export const API_GROUPS = [...new Set(API.map((a) => a.group))];

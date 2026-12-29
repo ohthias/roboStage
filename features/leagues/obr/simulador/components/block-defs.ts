@@ -10,6 +10,9 @@ const MOUTH = [{ type: "input_dummy" }, { type: "input_statement", name: "DO" }]
 const menu = (name: string, options: [string, string][]) => ({ type: "field_dropdown", name, options });
 const value = (name: string, check?: string) => ({ type: "input_value", name, ...(check ? { check } : {}) });
 
+const PIN = (text: string) => ({ type: "field_input", name: "PINO", text });
+const LEVELS = menu("NIVEL", [["HIGH", "HIGH"], ["LOW", "LOW"]]);
+
 export const BLOCK_DEFS = [
   { type: "obr_inicio", message0: "ao começar %1 %2", args0: MOUTH, style: "comeco", tooltip: "Roda uma vez, quando o robô é ligado." },
   { type: "obr_sempre", message0: "repetir sempre %1 %2", args0: MOUTH, style: "comeco", tooltip: "Repete enquanto o robô estiver ligado." },
@@ -25,7 +28,14 @@ export const BLOCK_DEFS = [
   { type: "obr_giro", message0: "giro do robô (graus)", output: "Number", style: "sensor", tooltip: "Positivo para a direita, desde o último “zerar giro”." },
   { type: "obr_zerar_giro", message0: "zerar giro", ...STACK, style: "sensor" },
   { type: "obr_inclinacao", message0: "inclinação (graus)", output: "Number", style: "sensor", tooltip: "Positiva subindo, negativa descendo." },
+  { type: "obr_rotacao", message0: "rotação da roda %1 (graus)", args0: [menu("LADO", [["esquerda", "ESQUERDA"], ["direita", "DIREITA"]])], output: "Number", style: "sensor", tooltip: "Quanto a roda girou desde o último “zerar rotação”. Precisa de motor com encoder." },
+  { type: "obr_zerar_rotacao", message0: "zerar rotação das rodas", ...STACK, style: "sensor" },
   { type: "obr_tempo", message0: "tempo ligado (ms)", output: "Number", style: "sensor" },
+
+  { type: "obr_pino", message0: "pino %1 em %2", args0: [PIN("13"), LEVELS], ...STACK, style: "pino", tooltip: "digitalWrite. O número é o que está em “Ligar os fios”, no Criador de Robôs." },
+  { type: "obr_pwm", message0: "PWM do pino %1 em %2", args0: [PIN("5"), value("VALOR", "Number")], ...STACK, style: "pino", tooltip: "analogWrite, de 0 a 255. Só nos pinos com PWM." },
+  { type: "obr_ler_analogico", message0: "ler o pino analógico %1", args0: [PIN("A0")], output: "Number", style: "pino", tooltip: "analogRead. De 0 a 1023 no Uno, Nano, Mega e Pico; até 4095 no ESP32." },
+  { type: "obr_ler_digital", message0: "pino %1 está em %2 %3", args0: [PIN("2"), LEVELS, menu("MODO", [["sem resistor", "NORMAL"], ["com resistor interno", "PULLUP"]])], output: "Boolean", style: "pino", tooltip: "digitalRead. Para uma chave ligada ao GND, use o resistor interno: LOW é apertado." },
 
   { type: "obr_garra", message0: "%1 a garra", args0: [menu("ACAO", [["abrir", "ABRIR"], ["fechar", "FECHAR"], ["levantar", "LEVANTAR"], ["baixar", "BAIXAR"]])], ...STACK, style: "garra" },
   { type: "obr_vitima", message0: "a garra segura vítima %1", args0: [menu("TIPO", [["viva", "VIVA"], ["morta", "MORTA"], ["nenhuma", "NENHUMA"]])], output: "Boolean", style: "garra" },
@@ -64,8 +74,9 @@ export const TOOLBOX = {
   contents: [
     category("Começo", "comeco", "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5", [block("obr_inicio"), block("obr_sempre")]),
     category("Motores", "motor", "m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0", [block("obr_motores", { ESQ: num(30), DIR: num(30) }), block("obr_parar"), block("obr_fim")]),
-    category("Sensores", "sensor", "M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", ["obr_linha", "obr_cor", "obr_distancia", "obr_toque", "obr_giro", "obr_zerar_giro", "obr_inclinacao", "obr_tempo"].map((t) => block(t))),
+    category("Sensores", "sensor", "M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", ["obr_linha", "obr_cor", "obr_distancia", "obr_toque", "obr_giro", "obr_zerar_giro", "obr_inclinacao", "obr_rotacao", "obr_zerar_rotacao", "obr_tempo"].map((t) => block(t))),
     category("Garra", "garra", "M12 2v6M7 8h10M7 8c-3.5 4-2.5 9 2 12M17 8c3.5 4 2.5 9-2 12", [block("obr_garra"), block("obr_vitima")]),
+    category("Pinos", "pino", "M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 9h6v6H9z", [block("obr_pino"), block("obr_pwm", { VALOR: num(120) }), block("obr_ler_analogico"), block("obr_ler_digital")]),
     category("Controle", "controle", "m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3", [
       block("obr_esperar", { MS: num(500) }),
       block("controls_if"),

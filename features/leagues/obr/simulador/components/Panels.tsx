@@ -7,6 +7,7 @@ import { InlineAlert, ToolBadge, ToolEmpty } from "@robostage/stageui/tool/Tool"
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { CAMERA_H, CAMERA_W, SEEN_COLOR, type CameraImage } from "../lib/sim/camera";
 import { useSim, type Batch, type SimStore } from "../hooks/useSimulation";
 import { API, COLOR_LABEL, UNSUPPORTED } from "../lib/lang/api";
 import { FAILURES } from "../lib/sim/failures";
@@ -45,8 +46,19 @@ export function SensorsPanel({ store, robot }: { store: SimStore; robot: RobotSp
   const by = (k: string) => robot.sensors.filter((s) => s.kind === k);
   if (!frame) return <ToolEmpty icon={<Gauge />} title="Sensores desligados" description="Inicie a simulação para ver o que o robô está lendo." />;
   const { sensors: v } = frame;
+  const cap = robot.gripper?.capacity ?? 0;
   return (
     <ul className="divide-y divide-base-300/60">
+      {frame.camera && (
+        <li className="pb-2">
+          <CameraView image={frame.camera} />
+        </li>
+      )}
+      {cap > 0 && (
+        <Row name="carga() vítimas">
+          <span className="tabular-nums">{frame.cargo ? `${frame.cargo} de ${cap}` : "vazia"}</span>
+        </Row>
+      )}
       <Row name="Motores">
         <span className="font-mono tabular-nums">{`esq ${Math.round(frame.power[0])}  dir ${Math.round(frame.power[1])}`}</span>
       </Row>
@@ -85,6 +97,25 @@ export function SensorsPanel({ store, robot }: { store: SimStore; robot: RobotSp
         </Row>
       )}
     </ul>
+  );
+}
+
+/** o que a câmera enxerga, já separado por cor */
+function CameraView({ image }: { image: CameraImage }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = canvas.current?.getContext("2d");
+    if (!c) return;
+    image.forEach((code, i) => {
+      c.fillStyle = SEEN_COLOR[code] ?? "#000";
+      c.fillRect(i % CAMERA_W, Math.floor(i / CAMERA_W), 1, 1);
+    });
+  }, [image]);
+  return (
+    <figure className="flex flex-col gap-1">
+      <canvas ref={canvas} width={CAMERA_W} height={CAMERA_H} role="img" aria-label="Imagem da câmera do robô" className="w-full max-w-60 rounded-md border border-base-300 [image-rendering:pixelated]" />
+      <figcaption className="text-xs text-base-content/65">O que a câmera vê, separado por cor. As vítimas vivas aparecem em prata, e as mortas em cinza escuro.</figcaption>
+    </figure>
   );
 }
 
@@ -132,7 +163,7 @@ export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: P
       {e && (
         <div role="status">
           <InlineAlert type={e.type} title={e.title}>
-            {end.error ? `Linha ${end.error.line}: ${end.error.message}` : e.text}
+            {end.error ? `${end.error.second ? "Placa 2, linha" : "Linha"} ${end.error.line}: ${end.error.message}` : e.text}
           </InlineAlert>
         </div>
       )}
@@ -303,7 +334,7 @@ export function HelpPanel() {
       </section>
       <section>
         <h3 className="mb-1 text-xs font-bold">O que a simulação não faz</h3>
-        <p>As rodas não deslizam de lado, a bateria não acaba no meio da rodada e a folga das engrenagens não existe. Use a Arena real para ver se o programa aguenta largada torta, motores desiguais e outra luz, e sempre teste no robô de verdade.</p>
+        <p>A imagem da câmera é calculada, sem sombra nem borrão, e o programa dela é este mesmo C++, não Python. O formato do dedo da garra muda o desenho e a peça impressa, mas não a chance de pegar a vítima. As rodas não deslizam de lado, a bateria não acaba no meio da rodada e a folga das engrenagens não existe. Use a Arena real para ver se o programa aguenta largada torta, motores desiguais e outra luz, e sempre teste no robô de verdade.</p>
       </section>
     </div>
   );

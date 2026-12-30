@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowDownToLine, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Cable, Calculator, Copy, FlipHorizontal2, ListChecks, ListOrdered, Mountain, RotateCw, Trash2, Wand2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowDownToLine, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Cable, Calculator, Copy, FlipHorizontal2, ListChecks, ListOrdered, Mountain, RotateCw, Ruler, Trash2, Wand2, X } from "lucide-react";
 import { IconButton, Segmented, ToolButton } from "@robostage/stageui";
 import { ToolRange, ToolSpinner } from "@/components/kit";
 import { ColorField, NumField, TextField } from "@/features/quickbrick/shared/components/stage/fields";
@@ -10,8 +10,11 @@ import { dropPart, newPart, planFrom, assemble, snapStep, withParts } from "@/fe
 import { addPart, buildSteps, changePart, readiness, removePart, twinOf } from "@/features/quickbrick/shared/lib/robot-core/bench";
 import { partDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { isCustom } from "@/features/quickbrick/shared/lib/robot-core/custom";
+import { turnRobot } from "@/features/quickbrick/shared/lib/robot-core/studio-import";
 import { COLOR_NAME } from "@/features/quickbrick/shared/lib/robot-core/lego-parts";
 import { LIMITS, MAX_PARTS } from "@/features/quickbrick/shared/lib/robot-core/spec";
+import CreatePartDialog from "./CreatePartDialog";
 import EngineeringPanel from "./EngineeringPanel";
 import PartsListDialog from "./PartsListDialog";
 import PartsPlan2D from "./PartsPlan2D";
@@ -49,6 +52,8 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
   const [both, setBoth] = useState(true);
   const [step, setStep] = useState(0);
   const [list, setList] = useState(false);
+  /** peça própria aberta: `null` fechado, "" nova, ou a que está sendo mudada */
+  const [making, setMaking] = useState<string | null>(null);
   const { parts } = robot;
   const part = parts.find((p) => p.id === selected) ?? null;
   const steps = useMemo(() => buildSteps(parts), [parts]);
@@ -146,6 +151,9 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
         <ToolButton size="sm" icon={<Wand2 />} onClick={onAuto}>
           Montagem automática
         </ToolButton>
+        <ToolButton size="sm" icon={<Ruler />} onClick={() => setMaking("")}>
+          Criar peça
+        </ToolButton>
         <ToolButton
           size="sm"
           disabled={!planFrom(parts)}
@@ -157,6 +165,9 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
           }}
         >
           Organizar peças
+        </ToolButton>
+        <ToolButton size="sm" icon={<RotateCw />} disabled={!parts.length} title="Vira o robô inteiro um quarto de volta: a frente dele é para onde a linha segue" onClick={() => put(turnRobot(parts))}>
+          Virar o robô
         </ToolButton>
         <span className="flex-1" />
         <ToolButton size="sm" icon={<Cable />} disabled={!parts.length} onClick={() => setMode("wires")}>
@@ -228,7 +239,7 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
               <IconButton label="Criar igual do outro lado" icon={<FlipHorizontal2 />} disabled={parts.length >= MAX_PARTS || part.x === 0 || !!twinOf(parts, part)} onClick={act.mirror} />
               <IconButton label="Excluir (Delete)" icon={<Trash2 />} variant="danger" onClick={act.remove} />
             </div>
-            <PartCard key={part.id} part={part} paired={both && !!twinOf(parts, part)} onChange={(q) => slide(part.id, q)} onTurn={act.turn} checkpoint={checkpoint} onClose={() => onSelect(null)} />
+            <PartCard key={part.id} part={part} paired={both && !!twinOf(parts, part)} onChange={(q) => slide(part.id, q)} onTurn={act.turn} onMeasure={isCustom(part.ref) ? () => setMaking(part.ref) : undefined} checkpoint={checkpoint} onClose={() => onSelect(null)} />
           </>
         ) : (
           <ReadyCard robot={robot} onShow={onSelect} />
@@ -254,15 +265,34 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
           parts={parts}
           both={both}
           onBoth={setBoth}
-          onAdd={(ref) => {
+          onCreate={() => setMaking("")}
+          onAdd={(ref, name) => {
             const next = addPart(parts, ref, both);
             if (!next) return;
-            put(next.parts);
+            put(name ? next.parts.map((p, i) => (i >= parts.length ? { ...p, name } : p)) : next.parts);
             onSelect(next.id);
           }}
         />
       )}
 
+      {making !== null && (
+        <CreatePartDialog
+          key={making}
+          initial={making || null}
+          onClose={() => setMaking(null)}
+          onUse={(ref, name) => {
+            if (making && part) put(changePart(parts, part.id, { ref, ...(name ? { name } : {}) }, both).map((p) => (both && twinOf(parts, part)?.id === p.id ? { ...p, ref } : p)));
+            else {
+              const next = addPart(parts, ref, both);
+              if (next) {
+                put(name ? next.parts.map((p, i) => (i >= parts.length ? { ...p, name } : p)) : next.parts);
+                onSelect(next.id);
+              }
+            }
+            setMaking(null);
+          }}
+        />
+      )}
       <PartsListDialog
         open={list}
         robot={robot}
@@ -314,7 +344,7 @@ function ReadyCard({ robot, onShow }: { robot: RobotSpec; onShow: (id: string) =
   );
 }
 
-function PartCard({ part, paired, onChange, onTurn, checkpoint, onClose }: { part: RobotPart; paired: boolean; onChange: (q: Partial<RobotPart>) => void; onTurn: (k: "pitch" | "roll") => void; checkpoint: () => void; onClose: () => void }) {
+function PartCard({ part, paired, onChange, onTurn, onMeasure, checkpoint, onClose }: { part: RobotPart; paired: boolean; onChange: (q: Partial<RobotPart>) => void; onTurn: (k: "pitch" | "roll") => void; onMeasure?: () => void; checkpoint: () => void; onClose: () => void }) {
   const d = partDef(part.ref)!;
   const offset = { unit: "mm", min: LIMITS.offset[0], max: LIMITS.offset[1], step: d.system === "lego" ? 4 : 1, digits: 1, onFocus: checkpoint };
   return (
@@ -331,6 +361,11 @@ function PartCard({ part, paired, onChange, onTurn, checkpoint, onClose }: { par
         <IconButton size="xs" label="Fechar" icon={<X />} onClick={onClose} />
       </div>
       {paired && <p className="text-xs text-base-content/65">A peça do outro lado muda junto.</p>}
+      {onMeasure && (
+        <ToolButton size="sm" variant="primary" onClick={onMeasure}>
+          Mudar medidas ou imprimir
+        </ToolButton>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <NumField label="Direita" {...offset} value={part.x} onChange={(x) => onChange({ x })} />
         <NumField label="Frente" {...offset} value={part.y} onChange={(y) => onChange({ y })} />

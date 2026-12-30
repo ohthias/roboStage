@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AArrowDown, AArrowUp, AlignStartVertical, Box, Cable, Code2, Columns2, Copy, Download, Flag, FolderOpen, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Puzzle, Redo2, RotateCcw, Search, StepForward, Undo2, Upload } from "lucide-react";
-import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolMenu, ToolScope, ToolSwitch, ToolTabs, useToolConfirm } from "@robostage/stageui";
+import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolEmpty, ToolMenu, ToolScope, ToolSwitch, ToolTabs, useToolConfirm } from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import { ToolSelectBox, ToolSpinner, toolButton } from "@/components/kit";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
@@ -18,7 +18,10 @@ import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/li
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { loadRobot } from "@/features/quickbrick/shared/lib/robot-core/library";
 import { robotTemplate } from "@/features/quickbrick/shared/lib/robot-core/templates";
-import { sketch } from "@/features/quickbrick/shared/lib/robot-core/wiring";
+import { programmed, sketch } from "@/features/quickbrick/shared/lib/robot-core/wiring";
+import RoomBar from "@/features/quickbrick/room/components/RoomBar";
+import { fetchRoom, useRoom } from "@/features/quickbrick/room/hooks/useRoom";
+import { roomIdFrom, type RoomProgram, type RoomState } from "@/features/quickbrick/room/lib/room";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import { useBatch, useSim, useSimulation } from "../hooks/useSimulation";
 import { EMPTY_CPP, EXAMPLES } from "../lib/examples";
@@ -55,6 +58,16 @@ const BATCH = 10;
 const newSeed = () => 1 + Math.floor(Math.random() * 1e9);
 const EMPTY_BLOCKS: WorkspaceJson = { blocks: { blocks: [{ type: "obr_sempre", id: "inicio", x: 24, y: 24 } as never] } };
 
+/** arena da sala: vem do servidor, não da biblioteca deste navegador */
+const ROOM = "my:sala";
+/** chave do programa da segunda placa */
+const second = (arena: string) => `${arena}#2`;
+/** programas da sala no formato da tela */
+const roomPrograms = (p: RoomProgram): SimState["programs"] => {
+  const one = (cpp: string | null, blocks: object | null): SavedProgram => ({ ...(cpp === null ? {} : { cpp }), ...(blocks ? { blocks: blocks as WorkspaceJson } : {}) });
+  return { [ROOM]: one(p.cpp, p.blocks), [second(ROOM)]: one(p.cpp2, p.blocks2) };
+};
+
 const library = () => createLibrary<Project>(window.localStorage, ARENA_LIBRARY);
 /** arena escolhida e o programa que vem com ela */
 function openArena(key: string): { arena: Project; example: (typeof EXAMPLES)[number] | null } | null {
@@ -71,12 +84,25 @@ function openArena(key: string): { arena: Project; example: (typeof EXAMPLES)[nu
 }
 
 export default function Simulador() {
-  const [boot, setBoot] = useState<{ state: SimState; robot: RobotSpec } | null>(null);
+  const [boot, setBoot] = useState<{ state: SimState; robot: RobotSpec; room?: RoomState } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     (async () => {
       const state = readState();
       const query = new URLSearchParams(window.location.search);
+      const roomId = roomIdFrom(window.location.search);
+      if (roomId) {
+        try {
+          const room = await fetchRoom(roomId);
+          const p = room.data.program;
+          const next = { ...state, arena: ROOM, robot: null, checkpoints: {}, programs: p ? roomPrograms(p) : {}, mode: p?.mode ?? "blocks" };
+          if (alive) setBoot({ state: next, robot: room.data.robot ?? robotTemplate("tpl-resgate")!, room });
+        } catch (e) {
+          if (alive) setFailed(e instanceof Error ? e.message : "Não foi possível abrir a sala.");
+        }
+        return;
+      }
       const asked = query.get("arena");
       // vindo do Criador de Robôs: abre já com o robô que a pessoa montou
       const mine = query.get("robot");
@@ -91,10 +117,22 @@ export default function Simulador() {
       alive = false;
     };
   }, []);
+  if (failed)
+    return (
+      <ToolEmpty
+        title="A sala não abriu"
+        description={failed}
+        action={
+          <Link className={toolButton({ variant: "primary" })} href="/dashboard/quickbrick/salas">
+            Ver as salas
+          </Link>
+        }
+      />
+    );
   return boot ? <Workbench {...boot} /> : <div className="grid h-[60vh] place-items-center">{wait("Abrindo o simulador")()}</div>;
 }
 
-function Workbench({ state: initial, robot: firstRobot }: { state: SimState; robot: RobotSpec }) {
+function Workbench({ state: initial, robot: firstRobot, room: firstRoom = null }: { state: SimState; robot: RobotSpec; room?: RoomState | null }) {
   const [state, setState] = useState(initial);
   const [robot, setRobot] = useState(firstRobot);
   const [speed, setSpeed] = useState<Speed>("1");
@@ -114,6 +152,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const [typing, setTyping] = useState<CompileError[]>([]);
   /** muda quando o editor de blocos precisa recarregar o conteúdo */
   const [load, setLoad] = useState(0);
+  /** placa cujo programa está no editor */
+  const [slot, setSlot] = useState<0 | 1>(0);
+  const [roomArena, setRoomArena] = useState<Project | null>(() => (firstRoom ? (firstRoom.data.arena ?? EXAMPLES[0].arena()) : null));
   const [mine, setMine] = useState<LibraryItem[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const editor = useRef<CodeEditorHandle>(null);
@@ -126,7 +167,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const shown = choosing ? "2d" : (view ?? (mobile ? "2d" : "3d"));
   const layout: Layout = mobile ? "split" : state.layout;
 
-  const { arena: original, example } = useMemo(() => openArena(state.arena) ?? { arena: EXAMPLES[0].arena(), example: EXAMPLES[0] }, [state.arena]);
+  const { arena: original, example } = useMemo(() => (roomArena ? { arena: roomArena, example: null } : (openArena(state.arena) ?? { arena: EXAMPLES[0].arena(), example: EXAMPLES[0] })), [state.arena, roomArena]);
   // sem escolha aqui, valem os checkpoints que a arena já traz
   const chosen = state.checkpoints[state.arena];
   const arena = useMemo(() => (chosen === undefined ? original : withCheckpoints(original, chosen === "auto" ? null : chosen)), [original, chosen]);
@@ -136,16 +177,24 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     return ride ? checkpointIndexes(arena, ride).map((i) => tileKey(ride.tiles[i].at)) : [];
   }, [arena]);
 
-  const saved: SavedProgram = state.programs[state.arena] ?? {};
-  const cpp = saved.cpp ?? example?.cpp ?? EMPTY_CPP;
-  const blocks = saved.blocks ?? example?.blocks ?? EMPTY_BLOCKS;
+  const two = programmed(robot).length > 1;
+  // robô trocado por um de uma placa só: o editor volta para a primeira
+  const board = two ? slot : 0;
+  const key = board ? second(state.arena) : state.arena;
+  const saved: SavedProgram = state.programs[key] ?? {};
+  // o programa que vem com a arena é o da primeira placa
+  const given = board ? null : example;
+  const cpp = saved.cpp ?? given?.cpp ?? EMPTY_CPP;
+  const blocks = saved.blocks ?? given?.blocks ?? EMPTY_BLOCKS;
   const fromBlocks = useMemo(() => (state.mode === "blocks" || cppOpen ? blocksToCpp(blocks) : null), [state.mode, blocks, cppOpen]);
   const why = useMemo(() => cannotRun(arena, robot), [arena, robot]);
 
   useEffect(() => {
+    // o que é da sala não fica entre os programas deste navegador
+    if (firstRoom) return;
     const id = setTimeout(() => writeState(state), 300);
     return () => clearTimeout(id);
-  }, [state]);
+  }, [state, firstRoom]);
   useEffect(() => {
     const read = () => {
       try {
@@ -197,6 +246,34 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     clearBatch();
     setErrors([]);
   }, [stop, clearBatch]);
+
+  /* -------------------------------- sala -------------------------------- */
+  const room = useRoom(firstRoom?.id ?? null, firstRoom, (data) => {
+    if (data.robot) setRobot(data.robot);
+    if (data.arena) setRoomArena(data.arena);
+    if (data.program) {
+      const p = data.program;
+      setState((s) => ({ ...s, mode: p.mode, programs: roomPrograms(p) }));
+      setLoad((n) => n + 1);
+    }
+    reset();
+  });
+  /** programa e arena da sala: só mexe quem está no lugar */
+  const locked = !!room && !room.mine("program");
+  const arenaLocked = !!room && !room.mine("arena");
+  const push = room?.push;
+  const holdsProgram = !!room && !locked;
+  const holdsArena = !!room && !arenaLocked;
+  const { programs, mode } = state;
+  useEffect(() => {
+    if (!holdsProgram || !push) return;
+    const [a, b] = [programs[ROOM], programs[second(ROOM)]];
+    push("program", { mode, cpp: a?.cpp ?? null, cpp2: b?.cpp ?? null, blocks: a?.blocks ?? null, blocks2: b?.blocks ?? null });
+  }, [holdsProgram, push, programs, mode]);
+  useEffect(() => {
+    if (holdsArena && roomArena) push?.("arena", roomArena);
+  }, [holdsArena, push, roomArena]);
+
   const patch = (q: Partial<SimState>) => setState((s) => ({ ...s, ...q }));
   /** `only`: só o editor; sair devolve a disposição de antes */
   function showFull(on: boolean, only = false) {
@@ -209,8 +286,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
       setBefore(null);
     }
   }
-  const patchProgram = (q: SavedProgram) => setState((s) => ({ ...s, programs: { ...s.programs, [s.arena]: { ...s.programs[s.arena], ...q } } }));
+  const patchProgram = (q: SavedProgram) => setState((s) => ({ ...s, programs: { ...s.programs, [key]: { ...s.programs[key], ...q } } }));
   const editing = (q: SavedProgram) => {
+    if (locked) return;
     patchProgram(q);
     if (status !== "idle" || batch) reset();
     else if (errors.length) setErrors([]);
@@ -218,7 +296,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
 
   /* ---------------------------- checkpoints ---------------------------- */
   const setCheckpoints = (list: string[] | "auto") => {
-    setState((s) => ({ ...s, checkpoints: { ...s.checkpoints, [s.arena]: list } }));
+    if (arenaLocked) return;
+    if (room) setRoomArena((a) => a && withCheckpoints(a, list === "auto" ? null : list));
+    else setState((s) => ({ ...s, checkpoints: { ...s.checkpoints, [s.arena]: list } }));
     if (status !== "idle") reset();
   };
   function pickCheckpoint(key: string) {
@@ -231,19 +311,29 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   /** confere o programa; mostra os erros e devolve `null` se não der para rodar */
   function build() {
     if (why) return null;
-    const b = state.mode === "blocks" ? blocksToCpp(blocks) : null;
-    const r = b?.errors.length ? null : compile(b?.source ?? cpp);
-    if (!r?.ok) {
-      const list = r?.errors ?? b!.errors;
+    const built = [0, ...(two ? [1] : [])].map((i) => {
+      const own = state.programs[i ? second(state.arena) : state.arena] ?? {};
+      // segunda placa sem programa neste modo: fica parada
+      if (i && !(state.mode === "blocks" ? own.blocks : own.cpp)) return null;
+      const from = i ? null : example;
+      const b = state.mode === "blocks" ? blocksToCpp(own.blocks ?? from?.blocks ?? EMPTY_BLOCKS) : null;
+      return b?.errors.length ? { ok: false as const, errors: b.errors } : compile(b?.source ?? own.cpp ?? from?.cpp ?? EMPTY_CPP);
+    });
+    const bad = built.findIndex((x) => x && !x.ok);
+    const wrong = built[bad];
+    if (wrong && !wrong.ok) {
+      const list = wrong.errors;
       setErrors(list);
-      if (state.mode === "cpp" && list[0]) editor.current?.goTo(list[0].line, list[0].col);
+      if (bad !== board) setSlot(bad as 0 | 1);
+      else if (state.mode === "cpp" && list[0]) editor.current?.goTo(list[0].line, list[0].col);
       // o erro está no programa: não adianta ele ficar escondido
       if (layout === "arena") patch({ layout: "split" });
       return null;
     }
     setErrors([]);
     setChoosing(false);
-    return { arena, robot, program: r.program, stage: state.stage };
+    const [first, other] = built.map((x) => (x?.ok ? x.program : null));
+    return first && { arena, robot, program: first, program2: other ?? null, stage: state.stage };
   }
   /** `seed`: repete uma rodada da Arena real */
   function prepare(seed?: number): boolean {
@@ -278,14 +368,16 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
   const line = useSim(store, (s) => s.frame?.line ?? 0, status === "running" ? 80 : 0);
   // acima de 2× a linha muda rápido demais para ajudar
   const showLine = status === "paused" || (status === "running" && Number(speed) <= 2) || (status === "ended" && errors.length === 0);
-  const current = showLine ? line : 0;
+  // a linha que o quadro traz é a da primeira placa
+  const current = showLine && !board ? line : 0;
 
   /* ------------------------------ arquivos ------------------------------ */
   function changeArena(key: string) {
     const next = openArena(key);
-    if (!next) return;
+    if (!next || arenaLocked) return;
     reset();
     setChoosing(false);
+    if (room) return setRoomArena(next.arena);
     patch({ arena: key });
     setLoad((n) => n + 1);
     if (next.example) {
@@ -299,6 +391,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     else download(new Blob([JSON.stringify({ format: "robostage.blocos", version: 1, blocks }, null, 2)], { type: "application/json" }), `${name}.blocos.json`);
   }
   async function openFile(f: File) {
+    if (locked) return addToast("Para mexer no programa da sala, toque em “Editar” na barra da sala.", "error");
     if (f.size > MAX_SOURCE * 5) return addToast("Arquivo grande demais para o simulador.", "error");
     const text = await f.text();
     if (!/\.json$/i.test(f.name)) {
@@ -316,7 +409,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
       addToast("Arquivo inválido: não parece um programa de blocos do simulador.", "error");
     }
   }
-  const withPins = useMemo(() => (robot.wiring.length ? sketch(robot) : null), [robot]);
+  const withPins = useMemo(() => (robot.wiring.length && !board ? sketch(robot) : null), [robot, board]);
   async function startWithPins() {
     if (!withPins) return;
     if (saved.cpp && saved.cpp !== withPins && !(await confirm({ title: "Substituir seu C++?", message: "Já existe um programa em C++ para esta arena. Ele será trocado pelo programa com os pinos do robô.", confirmLabel: "Substituir" }))) return;
@@ -331,9 +424,9 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
     });
     if (!ok) return;
     setState((s) => {
-      const p = { ...s.programs[s.arena] };
+      const p = { ...s.programs[key] };
       delete p[s.mode];
-      return { ...s, programs: { ...s.programs, [s.arena]: p } };
+      return { ...s, programs: { ...s.programs, [key]: p } };
     });
     reset();
     setLoad((n) => n + 1);
@@ -363,12 +456,14 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
         }}
       />
 
+      {!full && room && <RoomBar room={room} parts={["program", "arena"]} other={{ href: `/obr/quickbrick/criador-de-robos?sala=${room.id}`, label: "Ver o robô" }} />}
       {!full && (
         <section aria-label="Preparação" className="grid items-start gap-x-4 gap-y-3 rounded-lg border border-base-300 bg-base-100 p-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_auto_auto]">
           <div className="flex min-w-0 flex-col gap-1">
             <label className="flex min-w-0 flex-col gap-1">
               <span className={label}>Arena</span>
-              <ToolSelectBox className="h-8 w-full text-xs" value={state.arena} onChange={(e) => changeArena(e.target.value)}>
+              <ToolSelectBox className="h-8 w-full text-xs" value={state.arena} disabled={arenaLocked} onChange={(e) => changeArena(e.target.value)}>
+                {room && <option value={ROOM}>{`Da sala: ${arena.name}`}</option>}
                 <optgroup label="Para treinar">
                   {EXAMPLES.map((e) => (
                     <option key={e.id} value={`ex:${e.id}`}>
@@ -387,28 +482,36 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 )}
               </ToolSelectBox>
             </label>
-            <p className="text-xs leading-relaxed text-base-content/65">{example?.goal ?? "Arena feita no Criador de Arenas deste navegador."}</p>
+            <p className="text-xs leading-relaxed text-base-content/65">{room ? "Quem edita a arena pode trocar por outra da lista: a sala fica com uma cópia." : (example?.goal ?? "Arena feita no Criador de Arenas deste navegador.")}</p>
             <Link href="/obr/quickbrick/criador-de-arenas" className={toolButton({ variant: "ghost", size: "xs", className: "-ml-2 self-start" })}>
               <Puzzle /> Criar uma arena
             </Link>
           </div>
-          <RobotPicker
-            value={robot}
-            emptyLabel={null}
-            label="Robô"
-            onChange={(r) => {
-              if (!r) return;
-              setRobot(r);
-              patch({ robot: r.id });
-              reset();
-            }}
-          />
+          {room ? (
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className={label}>Robô da sala</span>
+              <span className="truncate text-sm font-semibold">{robot.name}</span>
+            </div>
+          ) : (
+            <RobotPicker
+              value={robot}
+              emptyLabel={null}
+              label="Robô"
+              onChange={(r) => {
+                if (!r) return;
+                setRobot(r);
+                patch({ robot: r.id });
+                reset();
+              }}
+            />
+          )}
           <div className="flex flex-col items-start gap-1">
             <span className={label}>{`Checkpoints: ${marks.length} de ${MAX_CHECKPOINTS}`}</span>
             <Segmented<"auto" | "manual">
               label="Checkpoints"
               value={manual ? "manual" : "auto"}
               onChange={(m) => {
+                if (arenaLocked) return;
                 setCheckpoints(m === "auto" ? "auto" : marks);
                 setChoosing(m === "manual");
               }}
@@ -417,7 +520,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 { value: "manual", label: "Escolher", title: "Você marca os ladrilhos no mapa" },
               ]}
             />
-            {manual && !choosing && (
+            {manual && !choosing && !arenaLocked && (
               <ToolButton size="xs" variant="ghost" className="-ml-2" icon={<Flag />} onClick={() => setChoosing(true)}>
                 Mudar no mapa
               </ToolButton>
@@ -512,10 +615,22 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
         {layout !== "arena" && (
           <section aria-label="Programa" className={`order-2 lg:order-1 ${panel}`}>
             <div className={bar}>
+              {two && (
+                <Segmented<"0" | "1">
+                  label="Programa de qual placa"
+                  value={board ? "1" : "0"}
+                  onChange={(v) => {
+                    setSlot(v === "1" ? 1 : 0);
+                    setErrors([]);
+                  }}
+                  options={programmed(robot).map((d, i) => ({ value: i ? "1" : "0", label: `Placa ${i + 1}`, title: d.name }))}
+                />
+              )}
               <Segmented<Mode>
                 label="Linguagem"
                 value={state.mode}
                 onChange={(mode) => {
+                  if (locked) return;
                   patch({ mode });
                   reset();
                 }}
@@ -525,7 +640,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 ]}
               />
               <span className="flex-1" />
-              {state.mode === "cpp" && !mobile && (
+              {state.mode === "cpp" && !mobile && !locked && (
                 <div className="flex items-center" role="group" aria-label="Editor">
                   <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={() => editor.current?.undo()} />
                   <IconButton label="Refazer (Ctrl+Y)" icon={<Redo2 />} onClick={() => editor.current?.redo()} />
@@ -534,7 +649,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                   <IconButton label="Aumentar a letra" icon={<AArrowUp />} disabled={size >= FONT_SIZES.length - 1} onClick={() => patch({ fontSize: FONT_SIZES[size + 1] })} />
                 </div>
               )}
-              {state.mode === "blocks" && !mobile && (
+              {state.mode === "blocks" && !mobile && !locked && (
                 <div className="flex items-center" role="group" aria-label="Editor">
                   <IconButton label="Desfazer (Ctrl+Z)" icon={<Undo2 />} onClick={() => blockEditor.current?.undo()} />
                   <IconButton label="Refazer (Ctrl+Y)" icon={<Redo2 />} onClick={() => blockEditor.current?.redo()} />
@@ -551,11 +666,10 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 icon={<FolderOpen />}
                 align="end"
                 items={[
-                  { label: "Abrir arquivo…", icon: <Upload />, onSelect: () => file.current?.click() },
+                  ...(locked ? [] : [{ label: "Abrir arquivo…", icon: <Upload />, onSelect: () => file.current?.click() }]),
                   { label: "Salvar arquivo", icon: <Download />, onSelect: save },
-                  ...(withPins ? [{ label: "Começar com os pinos do robô", icon: <Cable />, onSelect: () => void startWithPins() }] : []),
-                  "divider",
-                  { label: "Voltar ao inicial", icon: <RotateCcw />, danger: true, onSelect: () => void restore() },
+                  ...(withPins && !locked ? [{ label: "Começar com os pinos do robô", icon: <Cable />, onSelect: () => void startWithPins() }] : []),
+                  ...(locked ? [] : ["divider" as const, { label: "Voltar ao inicial", icon: <RotateCcw />, danger: true, onSelect: () => void restore() }]),
                 ]}
               />
               {!mobile && !(full && layout === "program") && <IconButton variant="outline" label="Só o editor, em tela cheia" icon={<Maximize2 />} onClick={() => showFull(true, true)} />}
@@ -572,7 +686,8 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 {state.mode === "blocks" ? (
                   <BlockEditor
                     ref={blockEditor}
-                    key={`${state.arena}:${load}`}
+                    key={`${key}:${load}:${locked}`}
+                    readOnly={locked}
                     initial={blocks}
                     onChange={(b) => editing({ blocks: b })}
                     running={(current && fromBlocks?.blocks[current - 1]) || null}
@@ -581,6 +696,8 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
                 ) : (
                   <CodeEditor
                     ref={editor}
+                    key={key}
+                    readOnly={locked}
                     label="Programa em C++"
                     value={cpp}
                     onChange={(v) => editing({ cpp: v })}
@@ -734,6 +851,7 @@ function Workbench({ state: initial, robot: firstRobot }: { state: SimState; rob
             </ToolButton>
             <ToolButton
               variant="primary"
+              disabled={locked}
               onClick={async () => {
                 if (saved.cpp && saved.cpp !== source && !(await confirm({ title: "Substituir seu C++?", message: "Já existe um programa em C++ para esta arena. Ele será trocado por este.", confirmLabel: "Substituir" }))) return;
                 editing({ cpp: source });

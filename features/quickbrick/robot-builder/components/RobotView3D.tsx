@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Pause, Play, ScanEye } from "lucide-react";
+import { Cable, Eye, Pause, Play, ScanEye } from "lucide-react";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
 import { toolGroup } from "@/components/kit";
 import Viewport3D, { type CameraRequest } from "@/features/quickbrick/shared/components/stage/Viewport3D";
@@ -27,6 +27,7 @@ export default function RobotView3D({
   onBeams,
   onMoveStart,
   onMove,
+  plain = false,
 }: {
   robot: RobotSpec;
   /** peça ou sensor em destaque; mais de um no passo a passo */
@@ -37,10 +38,13 @@ export default function RobotView3D({
   /** com as duas, as peças se arrastam no próprio 3D */
   onMoveStart?: () => void;
   onMove?: (id: string, q: Pick<RobotPart, "x" | "y" | "z">) => void;
+  /** só a peça: sem os botões de sensores e fios */
+  plain?: boolean;
 }) {
   const [spec] = useState(benchSpec);
   const nonce = useRef(0);
   const [cam, setCam] = useState<CameraRequest>(() => ({ nonce: 0, pose: camera("iso", robot) }));
+  const [wires, setWires] = useState(true);
   const [under, setUnder] = useState(false);
   const [running, setRunning] = useState(false);
   const [t, setT] = useState(0);
@@ -72,7 +76,7 @@ export default function RobotView3D({
         color: robot.appearance.body,
         ...f,
         robot,
-        detail: { beams, highlight: selected, pickParts: true },
+        detail: { beams, wires, highlight: selected, pickParts: true },
         x: C,
         y: C,
         z: under ? f.h + 6 : 0,
@@ -86,7 +90,7 @@ export default function RobotView3D({
         pose: { anim: null, phase: running ? t : 0, speed: running ? 90 : 0, arm: running ? cycle : 0, claw: cycle, turret: 0, led: null },
       },
     ];
-  }, [robot, beams, selected, running, t, under]);
+  }, [robot, beams, selected, running, t, under, wires]);
 
   const partId = (id: string) => id.slice(id.indexOf(":") + 1);
   // virado, arrastar iria para o lado contrário
@@ -133,11 +137,18 @@ export default function RobotView3D({
             </ToolButton>
           ))}
         </div>
+        {!plain && robot.wiring.length > 0 && (
+          <ToolButton size="xs" className="bg-base-100/90" active={wires} aria-pressed={wires} icon={<Cable />} onClick={() => setWires(!wires)}>
+            Fios
+          </ToolButton>
+        )}
+        {!plain && (
         <ToolButton size="xs" className="bg-base-100/90" active={beams} aria-pressed={beams} title="O que cada sensor enxerga" icon={beams ? <ScanEye /> : <Eye />} onClick={() => onBeams(!beams)}>
           Sensores
         </ToolButton>
+        )}
         <ToolButton size="xs" className="bg-base-100/90" active={running} aria-pressed={running} icon={running ? <Pause /> : <Play />} onClick={() => setRunning(!running)}>
-          {running ? "Parar" : "Girar rodas"}
+          {running ? "Parar" : "Testar peças"}
         </ToolButton>
       </div>
     </div>

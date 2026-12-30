@@ -35,21 +35,21 @@ function ProjectFields({ values, set, creating }: { values: Values; set: (patch:
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-[4.5rem_1fr] gap-2">
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="mb-1 text-xs font-medium text-base-content/60">Ícone</span>
           <ToolInput className="w-full text-center" value={values.icon} maxLength={8} onChange={(e) => set({ icon: e.target.value })} placeholder="🤖" aria-label="Ícone (emoji)" />
         </label>
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="mb-1 text-xs font-medium text-base-content/60">Nome</span>
           <ToolInput className="w-full" value={values.name} maxLength={80} required autoFocus onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Robô da temporada 2027" />
         </label>
       </div>
-      <label className="form-control">
+      <label className="flex flex-col">
         <span className="mb-1 text-xs font-medium text-base-content/60">Descrição</span>
         <ToolTextarea className="w-full" rows={2} maxLength={600} value={values.description} onChange={(e) => set({ description: e.target.value })} placeholder="Qual problema o projeto resolve?" />
       </label>
       <div className="grid gap-2 sm:grid-cols-3">
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="mb-1 text-xs font-medium text-base-content/60">Modalidade</span>
           <ToolSelectBox
             className="w-full"
@@ -67,11 +67,11 @@ function ProjectFields({ values, set, creating }: { values: Values; set: (patch:
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="mb-1 text-xs font-medium text-base-content/60">Temporada</span>
           <ToolInput className="w-full" maxLength={40} value={values.season} onChange={(e) => set({ season: e.target.value })} placeholder="2026/27" />
         </label>
-        <label className="form-control">
+        <label className="flex flex-col">
           <span className="mb-1 text-xs font-medium text-base-content/60">Status</span>
           <ToolSelectBox className="w-full" value={values.status} onChange={(e) => set({ status: e.target.value as ProjectStatus })}>
             {PROJECT_STATUSES.map((s) => (

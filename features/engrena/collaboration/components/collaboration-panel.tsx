@@ -9,7 +9,6 @@ import type { ResourceKind } from "../../shared/resources";
 import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolSelectBox, ToolTextarea, ToolTag, toolButton } from "@/components/kit";
 import { reportHref } from "@/features/trust/lib/catalog";
-import { cn } from "@robostage/stageui/lib";
 
 const REVIEW_LABEL = {
   pendente: { label: "Aguardando", tone: "warning" },
@@ -233,7 +232,7 @@ export function CollaborationPanel({
 
       {data.team && (
         <div className="border-t border-base-300 pt-3">
-          <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-base-content/45">
+          <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-base-content/75">
             <UserCheck size={12} /> Revisões
           </h3>
           {data.reviews.length > 0 && (

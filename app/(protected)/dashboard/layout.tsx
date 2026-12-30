@@ -11,7 +11,7 @@ import { SidebarTooltips } from "@/features/stagebook/shell/components/sidebar-t
 import { Logo } from "@robostage/stageui/layout/Brand";
 import { Lock, Menu, PanelLeft, X } from "lucide-react";
 import { NavBreadcrumb } from "@/features/stagebook/shell/components/nav-breadcrumb";
-import { NavShortcuts } from "@/features/stagebook/shell/components/nav-shortcuts";
+import { MobileBar } from "@/features/stagebook/shell/components/mobile-bar";
 import { ThemeController } from "@/components/providers/ThemeController";
 import { SidebarSpaceSwitcher } from "@/features/stagebook/components/sidebar-space-switcher";
 import { getPinsForScope } from "@/features/stagebook/lib/pins-core";
@@ -40,7 +40,8 @@ import { AccountAccessProvider } from "@/features/account/components/AccountAcce
 import { isTrustReviewer } from "@/features/trust/lib/access.server";
 import { MinorAccountProvider } from "@/features/trust/components/DataGuard";
 import { isMinorBand } from "@/features/account/lib/age";
-import { getAccountAccess } from "@/features/account/lib/capabilities.server";
+import { BenchSettings } from "@/features/bench/components/bench-settings";
+import { benchContext } from "@/features/bench/lib/prefs.server";
 import { PERSONA_META } from "@/features/stagebook/lib/persona";
 import { loadNavCompetition } from "@/features/stagebook/shell/lib/nav-context.server";
 import type { NavContext } from "@/features/stagebook/shell/nav-model";
@@ -80,7 +81,7 @@ export default async function DashboardLayout({
   const activeTeamId = scope.type === "team" ? scope.teamId : null;
   const activeTeam = teams.find((t) => t.id === activeTeamId) ?? null;
   const spaceLabel = activeTeam ? activeTeam.name : "Espaço pessoal";
-  const [pins, me, competition, tourSeenVersion, access, moderator, reviewer] = await Promise.all([
+  const [pins, me, competition, tourSeenVersion, { access, bench }, moderator, reviewer] = await Promise.all([
     getPinsForScope(scope).catch(() => []),
     db
       .select({
@@ -94,15 +95,15 @@ export default async function DashboardLayout({
       .then((rows) => rows[0] ?? null),
     loadNavCompetition(scope),
     getDashboardTourSeenVersion(scope.userId),
-    getAccountAccess(scope.userId),
+    benchContext(scope),
     canSeeModeration(scope.userId),
     isTrustReviewer(scope.userId),
   ]);
 
-  // Tipo de conta: decide a barra, os atalhos, o "Criar", a busca e o que a conta usa.
+  // O tipo de conta decide o que a conta usa e a função principal; as funções ligadas completam a barra.
   const { persona, capabilities, examsEnabled } = access;
-  const showliveUrl = prefs.showliveEnabled || persona === "organizador" ? SHOWLIVE_URL : null;
-  const navContext: NavContext = { activeTeamId, persona, competition, showliveUrl, examsEnabled, canModerate: moderator || reviewer };
+  const showliveUrl = prefs.showliveEnabled || bench.hooks.includes("showlive") ? SHOWLIVE_URL : null;
+  const navContext: NavContext = { activeTeamId, persona, hooks: bench.hooks, competition, showliveUrl, examsEnabled, canModerate: moderator || reviewer };
 
   // Tour do painel: conta nova → boas-vindas; quem já usava → o que mudou.
   const tourMode = resolveTourMode({
@@ -185,6 +186,9 @@ export default async function DashboardLayout({
               userName={me?.name ?? null}
             />
           </div>
+          <div className="shrink-0 px-3 pt-2 lg:is-drawer-close:px-2" data-tour="mode">
+            <BenchSettings trigger="sidebar" persona={persona} on={bench.extras.map((f) => f.id)} blocks={bench.blocks} inTeam={activeTeamId !== null} />
+          </div>
 
           {/* A barra tem sempre a altura da janela (fixa no desktop, ver
               dashboard-shell.css). Só esta parte rola, então o rodapé fica
@@ -196,7 +200,6 @@ export default async function DashboardLayout({
               <NavLinks
                 pins={pins}
                 activeTeamId={activeTeamId}
-                showliveUrl={showliveUrl}
                 context={navContext}
               />
             </Suspense>
@@ -240,14 +243,10 @@ export default async function DashboardLayout({
           {/* Busca unificada do Engrena (Ctrl/Cmd + K) e criação rápida. */}
           <div className="flex min-w-0 shrink-0 items-center gap-1 lg:ml-2" data-tour="search">
             <EngrenaSearch />
-            <QuickCreateMenu persona={persona} />
+            <QuickCreateMenu order={bench.create} />
           </div>
 
           <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2">
-            {/* Diário, Calendário e Pastas (no celular, agrupados em "Mais opções"). */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2" data-tour="shortcuts">
-              <NavShortcuts context={navContext} />
-            </div>
             <div className="flex shrink-0 items-center gap-1" data-tour="alerts">
               <NotificationsBell initialNotifications={notifications} />
               <ThemeController className="max-sm:hidden" />
@@ -276,6 +275,9 @@ export default async function DashboardLayout({
             {children}
           </LayoutPrefsProvider>
         </main>
+        <Suspense fallback={null}>
+          <MobileBar context={navContext} />
+        </Suspense>
       </div>
 
       <DashboardShortcuts />

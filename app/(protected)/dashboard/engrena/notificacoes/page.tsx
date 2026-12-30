@@ -1,6 +1,7 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { Bell, Settings2, UserCheck } from "lucide-react";
-import { PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { getMutedTypes, listNotifications, myReviews } from "@/features/engrena/collaboration/lib/collaboration.server";
 import { NOTIFICATION_TYPES } from "@/features/engrena/collaboration/lib/notification-types";
@@ -23,11 +24,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
 
   return (
     <PageShell width="xl">
-      <PageHeader
-        kicker="Engrena · Equipe"
-        title="Notifica"
-        highlight="ções"
-        sticker={false}
+      <ToolHeader
+        title="Notificações"
         description="Menções, pedidos de revisão, tarefas atribuídas, lembretes e escalas — e o controle do que você quer receber."
       />
       <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
@@ -65,7 +63,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             )}
             {reviews.sent.length > 0 && (
               <>
-                <p className="mb-1 mt-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-base-content/45">Que você pediu</p>
+                <p className="mb-1 mt-3 text-[13px] font-bold text-base-content/75">Que você pediu</p>
                 <ul className="space-y-0.5">
                   {reviews.sent.slice(0, 6).map((r) => (
                     <ItemRow key={r.id} href={r.resource!.href} leading={<ResourceIcon kind={r.resource!.kind} />} title={r.resource!.title} context={`${r.reviewer.name ?? "?"} · ${REVIEW[r.status]}`} />

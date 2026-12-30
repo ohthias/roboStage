@@ -1,7 +1,8 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@robostage/stageui/lib";
-import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { InlineAlert, KeyValue, Panel, ToolBadge, ToolEmpty } from "@robostage/stageui/tool/Tool";
 import { ToolTable } from "@/components/kit";
 import { textLink } from "@/components/kit/TextLink";
@@ -62,7 +63,11 @@ export async function ReviewQueue({ tab }: { tab: ReviewTab }) {
   const counts = await reviewCounts();
   return (
     <PageShell width="lg">
-      <PageHeader kicker="Moderação · segurança" title="Fila de" highlight="revisão" sticker={false} description="Abrir um caso fica registrado. Você vê só o que faz parte dele." actions={<Link href="/dashboard/moderacao" className={textLink()}>Relatos do Faz Parte</Link>} />
+      <ToolHeader
+        title="Fila de revisão"
+        description="Abrir um caso fica registrado. Você vê só o que faz parte dele."
+        actions={<Link href="/dashboard/moderacao" className={textLink()}>Relatos do Faz Parte</Link>}
+      />
       <nav aria-label="Filas" className="-mx-1 overflow-x-auto">
         <ul className="flex gap-1 border-b border-base-300 px-1">
           {REVIEW_TABS.map((t) => (
@@ -182,7 +187,10 @@ export function CaseDetail({ data }: { data: NonNullable<Awaited<ReturnType<type
   return (
     <PageShell width="lg" density="compact">
       <Back fila={TAB_OF[row.kind]} />
-      <PageHeader kicker={`${CASE_KIND_LABEL[row.kind]} · ${row.code}`} title={caseCategoryLabel(row.kind, row.category)} sticker={false} description={`Recebido em ${formatMoment(row.createdAt)}${row.dueAt ? `. Responder até ${formatDay(row.dueAt)}` : ""}`} />
+      <ToolHeader
+        title={caseCategoryLabel(row.kind, row.category)}
+        description={`${CASE_KIND_LABEL[row.kind]} ${row.code}. Recebido em ${formatMoment(row.createdAt)}${row.dueAt ? `. Responder até ${formatDay(row.dueAt)}` : ""}`}
+      />
       {row.category === "minor_abuse" && row.status !== "closed" && (
         <InlineAlert type="error" title="Tolerância zero">Não copie nem baixe imagens. Preserve o endereço, retire o conteúdo do ar, suspenda a conta e comunique às autoridades (Disque 100, Polícia Federal). Não avise a pessoa antes de agir.</InlineAlert>
       )}
@@ -217,7 +225,10 @@ export function AlertDetail({ data }: { data: NonNullable<Awaited<ReturnType<typ
   return (
     <PageShell width="lg" density="compact">
       <Back fila={row.category === "authorship" ? "acessos" : "integridade"} />
-      <PageHeader kicker={`Stage Integrity · ${ALERT_CATEGORY_LABEL[row.category as AlertCategory]}`} title={row.resourceLabel ?? row.product} sticker={false} description={RULE_TEXT[row.rule]} />
+      <ToolHeader
+        title={row.resourceLabel ?? row.product}
+        description={`Stage Integrity, ${ALERT_CATEGORY_LABEL[row.category as AlertCategory]}. ${RULE_TEXT[row.rule]}`}
+      />
       <InlineAlert type="info">Um alerta não é prova. Pontuação alta pode ser só um robô melhor. Leia a explicação antes de decidir.</InlineAlert>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">

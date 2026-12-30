@@ -17,6 +17,7 @@
     --dash-nav-h   altura da navbar do dashboard (min-h-14)
     --dash-side-w  largura ocupada pela barra (0 no celular) — use em barras
                    `fixed` de rodapé: left-[var(--dash-side-w)]
+    --dash-bar-h   altura da barra do celular (0 quando ela não aparece)
 
   Utilitários
   -----------
@@ -29,14 +30,25 @@
 :root {
   --dash-nav-h: 3.5rem;
   --dash-side-w: 0px;
+  --dash-bar-h: 0px;
+}
+
+/* A barra do celular só existe nas páginas de lista (mobile-bar.tsx). */
+@media (max-width: 63.99rem) {
+  .dash-shell:has(.dash-mobile-bar) {
+    --dash-bar-h: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  .dash-shell > .drawer-content {
+    padding-bottom: var(--dash-bar-h);
+  }
 }
 
 @utility dash-screen {
-  height: calc(100dvh - var(--dash-nav-h));
+  height: calc(100dvh - var(--dash-nav-h) - var(--dash-bar-h));
 }
 
 @utility dash-fill {
-  min-height: calc(100dvh - var(--dash-nav-h));
+  min-height: calc(100dvh - var(--dash-nav-h) - var(--dash-bar-h));
 }
 
 @utility dash-sticky {
@@ -94,4 +106,12 @@
       transition: width 0.2s ease-out;
     }
   }
+}
+
+.dash-mobile-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 15;
+  padding-bottom: env(safe-area-inset-bottom);
 }

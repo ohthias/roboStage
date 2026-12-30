@@ -24,6 +24,7 @@ import {
   type CreateTestMode,
 } from "@/features/labtest/hooks/useCreateTest";
 import { createProtocolTest, createTest, type CreateTestInput } from "@/features/labtest/actions/create";
+import { connectResources } from "@/features/engrena/connections/actions";
 import { linkStudyToTest } from "@/features/labtest/actions/links";
 import { LABTEST_MODES } from "@/features/labtest/modes";
 import {
@@ -147,6 +148,11 @@ export default function CreateTest() {
   const modality = shownModalityRef ? getModality(shownModalityRef.competition, shownModalityRef.modality) : null;
   // Estudo técnico aberto a partir de uma falha de um teste competitivo.
   const originTestId = /^[0-9a-f-]{36}$/i.test(searchParams.get("origem") ?? "") ? searchParams.get("origem") : null;
+  /** Caderno do QuickBrick de onde o teste nasceu: os dois ficam ligados. */
+  const notebookId = /^[0-9a-f-]{36}$/i.test(searchParams.get("caderno") ?? "") ? searchParams.get("caderno") : null;
+  const linkToNotebook = async (testId: string) => {
+    if (notebookId) await connectResources({ sourceKind: "quickbrick", sourceId: notebookId, targetKind: "test", targetId: testId, relation: "origina" }).catch(() => undefined);
+  };
   const originFailure = searchParams.get("falha")?.slice(0, 120) ?? null;
   const requestedProtocol = protocolId ? getProtocol(protocolId) : null;
   const protocolLocked = Boolean(
@@ -439,7 +445,8 @@ export default function CreateTest() {
               compare: protocol.compares ? serializeCompareGroups(compareGroups) : undefined,
             }),
           );
-          addToast(`Teste "${created.name}" criado.`, "success");
+          await linkToNotebook(created.id);
+        addToast(`Teste "${created.name}" criado.`, "success");
           router.push(`/dashboard/labtest/${created.id}`);
         } catch (err) {
           const message = err instanceof Error ? err.message : "Erro ao salvar o teste.";
@@ -460,6 +467,7 @@ export default function CreateTest() {
         if (originTestId && created.mode !== "runs") {
           await linkStudyToTest({ fromTestId: originTestId, toTestId: created.id, failure: originFailure }).catch(() => undefined);
         }
+        await linkToNotebook(created.id);
         addToast(`Teste "${created.name}" criado.`, "success");
         router.push(`/dashboard/labtest/${created.id}`);
       } catch (err) {

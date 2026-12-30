@@ -91,6 +91,7 @@ import {
 import { deleteTest } from "@/features/labtest/actions/create";
 import { PinToggle } from "@/features/stagebook/components/pin-toggle";
 import { ChartInThinkLab } from "@/features/thinklab/components/ChartInThinkLab";
+import { PassAlong } from "@/features/bench/components/pass-along";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 import {
   IconButton,
@@ -1656,6 +1657,8 @@ export default function LabTestView() {
                   </div>
                 )}
               </Panel>
+
+              {entries.length > 0 && !isCancelled && <PassAlong testId={test.id} />}
 
               {(test.mode === "runs" || test.mode === "individual" || test.mode === "custom") && (
                 <TestLinksPanel

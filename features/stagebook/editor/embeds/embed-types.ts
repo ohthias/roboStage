@@ -52,7 +52,7 @@ export const EMBED_HREF: Record<EmbedKind, (id: string, extra?: string) => strin
   "quickbrick-photo": (_id, notebookId) => `/dashboard/quickbrick/${notebookId ?? ""}`,
   "quickbrick-diagram": (id, notebookId) => `/dashboard/quickbrick/${notebookId ?? ""}/diagramas/${id}`,
   // refId = "tipo:id"; o link real vem do bloco (EngrenaBlock.href).
-  "engrena-block": () => `/dashboard/engrena`,
+  "engrena-block": () => `/dashboard`,
   "engrena-related": () => `/dashboard/engrena/trama`,
 };
 

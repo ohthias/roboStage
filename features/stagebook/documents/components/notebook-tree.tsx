@@ -374,7 +374,7 @@ export function NotebookTree({ tree, trashCount = 0 }: { tree: TreeNode[]; trash
       {/* Botão que abre a árvore em telas pequenas */}
       <ToolButton
         type="button"
-        className="fixed bottom-4 left-4 z-30 gap-1.5 lg:hidden no-print"
+        className="fixed bottom-[calc(1rem+var(--dash-bar-h))] left-4 z-30 gap-1.5 lg:hidden no-print"
         onClick={() => setMobileOpen(true)}
         aria-label="Abrir lista de páginas"
       >

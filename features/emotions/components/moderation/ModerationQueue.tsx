@@ -1,7 +1,8 @@
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { ArrowUpRight, Baby, ImageIcon, MessageSquareWarning, Trash } from "lucide-react";
 import { cn } from "@robostage/stageui";
-import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { ToolEmpty } from "@robostage/stageui/tool/Tool";
 import { eetHref, storyTheme } from "../../lib/content";
 import { STATUS_META, type StoryStatus } from "../../lib/story-rules";
@@ -26,11 +27,8 @@ export function ModerationQueue({ items, counts, filter, reviewer = false }: { i
   const waiting = (counts.pending ?? 0) + (counts.in_review ?? 0);
   return (
     <PageShell width="lg">
-      <PageHeader
-        kicker="Faz Parte · moderação"
-        title="Relatos da"
-        highlight="comunidade"
-        sticker={false}
+      <ToolHeader
+        title="Relatos da comunidade"
         description="Leia com calma, confira as autorizações e proteja quem escreve e quem é citado. Rascunhos e reflexões privadas não chegam aqui."
         actions={
           <>
@@ -46,12 +44,12 @@ export function ModerationQueue({ items, counts, filter, reviewer = false }: { i
         }
       >
         <div className="flex flex-wrap gap-3">
-          <HeaderStat filled label="aguardando leitura" value={waiting} />
-          <HeaderStat label="aprovados, não publicados" value={counts.approved ?? 0} />
-          <HeaderStat label="publicados" value={counts.published ?? 0} />
-          <HeaderStat label="pedidos abertos" value={counts.requests ?? 0} />
+          <ToolFact label="aguardando leitura" value={waiting} />
+          <ToolFact label="aprovados, não publicados" value={counts.approved ?? 0} />
+          <ToolFact label="publicados" value={counts.published ?? 0} />
+          <ToolFact label="pedidos abertos" value={counts.requests ?? 0} />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       <nav aria-label="Filtrar por status" className="-mx-1 overflow-x-auto">
         <ul className="flex gap-1 border-b border-base-300 px-1">

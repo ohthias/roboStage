@@ -1,8 +1,9 @@
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listTagsWithUsage } from "@/features/stagebook/actions/tags";
 import { listMilestonesWithUsage } from "@/features/stagebook/actions/milestones";
 import { LabelsManager } from "@/features/stagebook/components/labels/labels-manager";
-import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 
 export default async function LabelsPage() {
   const scope = await resolveStagebookScope();
@@ -17,20 +18,17 @@ export default async function LabelsPage() {
 
   return (
     <PageShell>
-      <PageHeader
-        kicker={scope.type === "personal" ? "Organizar · espaço pessoal" : "Organizar · equipe"}
-        title="Tags &"
-        highlight="metas"
-        sticker="sparkle"
+      <ToolHeader
+        title="Tags e metas"
         description="Um catálogo só para Kanban, Documentos, Calendário, ThinkLab, LabTest, QuickBrick e Diário. Tags dizem do que um item trata; metas dizem para onde ele leva."
       >
         <div className="flex flex-wrap gap-3">
-          <HeaderStat filled label={tags.length === 1 ? "tag" : "tags"} value={tags.length} />
-          <HeaderStat label={openMilestones.length === 1 ? "meta em andamento" : "metas em andamento"} value={openMilestones.length} />
-          <HeaderStat label={overdue === 1 ? "meta atrasada" : "metas atrasadas"} value={overdue} />
-          <HeaderStat label={unusedTags === 1 ? "tag sem uso" : "tags sem uso"} value={unusedTags} />
+          <ToolFact label={tags.length === 1 ? "tag" : "tags"} value={tags.length} />
+          <ToolFact label={openMilestones.length === 1 ? "meta em andamento" : "metas em andamento"} value={openMilestones.length} />
+          <ToolFact label={overdue === 1 ? "meta atrasada" : "metas atrasadas"} value={overdue} />
+          <ToolFact label={unusedTags === 1 ? "tag sem uso" : "tags sem uso"} value={unusedTags} />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       <LabelsManager initialTags={tags} initialMilestones={milestones} canDelete={canDelete} />
     </PageShell>

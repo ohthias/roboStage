@@ -1,6 +1,8 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell, SkeletonBlock } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
 import {
@@ -12,6 +14,7 @@ import {
   type ProjectStatus,
 } from "@/features/engrena/projects/lib/project-core";
 import { NewProjectButton } from "@/features/engrena/projects/components/project-form";
+import { ProjectLead } from "@/features/bench/components/tool-leads";
 import { ProjectCard } from "@/features/engrena/projects/components/project-card";
 import { EmptyHint } from "@/features/engrena/shared/components/ui";
 import { ToolSelectBox, toolButton } from "@/components/kit";
@@ -19,7 +22,7 @@ import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export const metadata = { title: "Projetos · Engrena" };
 
-type Search = { status?: string; modalidade?: string; temporada?: string };
+type Search = { status?: string; modalidade?: string; temporada?: string; projeto?: string };
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -37,23 +40,26 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   return (
     <PageShell width="full">
-      <PageHeader
-        kicker="Engrena"
-        title="Proje"
-        highlight="tos"
-        sticker="gear"
-        stickerTone="accent"
-        description="Espaços de desenvolvimento que reúnem páginas, quadros, testes, eventos e metas de uma mesma iniciativa — sem copiar nada."
+      <ToolHeader
+        title="Projetos"
+        description="Páginas, quadros, testes, eventos e metas da mesma iniciativa, reunidos sem copiar nada."
         actions={
           <Suspense>
             <NewProjectButton />
           </Suspense>
         }
+        nav={<EngrenaNav />}
       />
 
+      {!sp.status && !sp.modalidade && !sp.temporada && (
+        <Suspense fallback={<SkeletonBlock className="h-56" />}>
+          <ProjectLead scope={scope} projects={all.filter((p) => OPEN_STATUSES.includes(p.status))} wanted={sp.projeto ?? null} />
+        </Suspense>
+      )}
+
       <form action="/dashboard/engrena/projetos" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar projetos">
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Status</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Status</span>
           <ToolSelectBox name="status" defaultValue={sp.status ?? ""} className="w-44">
             <option value="">Em andamento</option>
             <option value="todos">Todos</option>
@@ -64,8 +70,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Modalidade</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Modalidade</span>
           <ToolSelectBox name="modalidade" defaultValue={sp.modalidade ?? ""} className="w-44">
             <option value="">Todas</option>
             {PROJECT_MODALITIES.map((m) => (
@@ -75,8 +81,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Temporada</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Temporada</span>
           <ToolSelectBox name="temporada" defaultValue={sp.temporada ?? ""} className="w-36">
             <option value="">Todas</option>
             {seasons.map((s) => (

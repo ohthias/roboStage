@@ -1,14 +1,13 @@
 /**
- * O que cada ferramenta do painel é, em uma frase, para o tour.
+ * O que cada ferramenta do painel é, em uma frase: página de ferramentas e tour.
  * Chave = href do item em nav-model.ts. As páginas da competição
  * (/fll/score, /obr/timers…) são reconhecidas pelo fim do caminho.
- * Item novo na barra sem frase aqui aparece no tour só com o nome
+ * Ferramenta nova sem frase aqui aparece só com o nome
  * (o teste dashboard-tour.test.ts avisa).
  */
 import type { NavItem } from "../nav-model";
 
 const BY_HREF: Record<string, string> = {
-  "/dashboard/engrena": "o resumo do seu espaço: o que continuar, tarefas, prazos e o que a equipe anda fazendo.",
   "/dashboard/engrena/projetos":
     "junta páginas, quadros, testes, eventos e metas de uma mesma iniciativa, sem copiar nada.",
   "/dashboard/documents": "páginas e pastas da equipe, com blocos que trazem testes, metas e projetos para o texto.",
@@ -28,7 +27,8 @@ const BY_HREF: Record<string, string> = {
   "/dashboard/team": "membros, funções e atividade da equipe.",
   "/dashboard/engrena/notificacoes": "menções, pedidos de revisão e avisos, com filtros e tipos que você pode silenciar.",
   "/dashboard/labtest":
-    "testes do robô: escolha um modo, registre cada execução e acompanhe a evolução. Com o Anatix, a telemetria chega ao vivo.",
+    "testes do robô: escolha um modo, registre cada execução e acompanhe a evolução.",
+  "/dashboard/labtest/anatix": "a telemetria do robô: sensores, motores e estados ao vivo, com cada sessão guardada para comparar.",
   "/dashboard/quickbrick":
     "o caderno do robô: cada versão com fotos e anotações, o projeto 3D do Studio 2.0 e as estratégias, riscos e missões.",
   "/dashboard/ensino/provas": "provas com código para a turma ou direto para a equipe, com correção na hora e resultado por aluno, questão e tema.",
@@ -51,11 +51,12 @@ export function describeTool(item: NavItem): string | null {
     return "o que a equipe aprendeu e construiu, guardado para as próximas temporadas.";
   }
   // Páginas da competição: /fll, /fll/score, /obr/timers, /fll/rubric, /obr/artistica/rubric, /ftc/arena
-  if (/^\/(fll|ftc|obr)$/.test(item.href)) return "regras, temporada e recursos da competição.";
+  if (/^\/(fll|ftc|obr|wro|frc)$/.test(item.href)) return "regras, temporada e recursos da competição.";
   if (item.href.endsWith("/score")) return "calcula a pontuação de uma partida, missão por missão.";
   if (item.href.endsWith("/timers")) return "cronômetros de partida para treinos e eventos.";
   if (item.href.endsWith("/rubric")) return "as rubricas de avaliação dos juízes, para preencher e exportar.";
   if (item.href.endsWith("/artistica")) return "fichas, ensaios e cronograma da OBR Artística.";
+  if (item.href.endsWith("/docs")) return "manuais, regras e documentos oficiais da temporada.";
   if (item.href.endsWith("/arena")) return "a arena e as regras da temporada.";
   return null;
 }

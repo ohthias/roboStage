@@ -1,6 +1,7 @@
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
 import { categoriesOf, deadlinesInRange } from "@/features/stagebook/calendar/lib/planning.server";
 import { leagueEventsInRange } from "@/features/events/lib/calendar.server";
-import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { listEventsInRange } from "@/features/stagebook/calendar/actions";
 import { CalendarView } from "@/features/stagebook/calendar/components/calendar-view";
 import { listMyTeams } from "@/features/stagebook/actions/teams";
@@ -86,21 +87,19 @@ export default async function CalendarPage({
 
   return (
     <PageShell width="full">
-      <PageHeader
-        kicker={scope.type === "team" ? "Organizar · equipe" : "Organizar · espaço pessoal"}
+      <ToolHeader
         title="Calendário"
-        sticker="flower"
         description="Treinos, reuniões, prazos e competições do mês. Clique num dia para ver a agenda; dois cliques criam um evento."
       >
         <div className="flex flex-wrap gap-3">
-          <HeaderStat filled label={monthCount === 1 ? "evento no mês" : "eventos no mês"} value={monthCount} />
-          <HeaderStat label="hoje" value={todayEvents.length} />
-          <HeaderStat
+          <ToolFact label={monthCount === 1 ? "evento no mês" : "eventos no mês"} value={monthCount} />
+          <ToolFact label="hoje" value={todayEvents.length} />
+          <ToolFact
             label={nextCompetition ? `competição · ${clip(nextCompetition.title, 22)}` : "sem competição no período"}
             value={nextCompetition ? fmtShort(nextCompetition.startAt) : "—"}
           />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       <CalendarView
         monthStart={dateKey(monthStart)}

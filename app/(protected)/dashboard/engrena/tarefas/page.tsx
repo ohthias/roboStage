@@ -1,5 +1,7 @@
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
-import { PageHeader, PageShell, HeaderStat } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listMyTasks, taskFilterOptions, type MyTask, type TaskFilters } from "@/features/engrena/overview/lib/my-tasks.server";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
@@ -64,11 +66,8 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
 
   return (
     <PageShell width="xl">
-      <PageHeader
-        kicker="Engrena · Planejamento"
-        title="Minhas "
-        highlight="tarefas"
-        sticker={false}
+      <ToolHeader
+        title="Minhas tarefas"
         description={scope.type === "team" ? "Os cartões atribuídos a você em todos os quadros da equipe." : "Os cartões de todos os seus quadros."}
         actions={
           <div className={toolGroup}>
@@ -82,12 +81,13 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
             ))}
           </div>
         }
+        nav={<EngrenaNav />}
       >
         <div className="flex gap-2">
-          <HeaderStat label="tarefas" value={tasks.length} filled />
-          <HeaderStat label="atrasadas" value={late} />
+          <ToolFact label="tarefas" value={tasks.length} />
+          <ToolFact label="atrasadas" value={late} />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       <form action="/dashboard/engrena/tarefas" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar tarefas">
         <input type="hidden" name="view" value={view} />
@@ -99,8 +99,8 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
           { name: "projeto", label: "Projeto", value: filters.project ?? "", opts: [["", "Todos"], ...projects.map((p) => [p.id, p.name])] },
           { name: "tag", label: "Tag", value: filters.tag ?? "", opts: [["", "Todas"], ...options.tags.map((t) => [t.id, t.name])] },
         ].map((f) => (
-          <label key={f.name} className="form-control">
-            <span className="mb-1 text-[11px] font-medium text-base-content/55">{f.label}</span>
+          <label key={f.name} className="flex flex-col">
+            <span className="mb-1 text-xs font-medium text-base-content/75">{f.label}</span>
             <ToolSelectBox name={f.name} defaultValue={f.value} className="w-40">
               {f.opts.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -121,7 +121,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
       ) : view === "lista" ? (
         groups.map((g) => (
           <section key={g.name} aria-label={g.name}>
-            <h2 className={`mb-2 text-xs font-semibold uppercase tracking-[0.12em] ${g.name === "Atrasadas" ? "text-error" : "text-base-content/45"}`}>
+            <h2 className={`mb-2 text-lg font-black tracking-tight ${g.name === "Atrasadas" ? "text-error" : ""}`}>
               {g.name} · {g.items.length}
             </h2>
             <ul className="divide-y divide-base-300 rounded-2xl border border-base-300 bg-base-100">

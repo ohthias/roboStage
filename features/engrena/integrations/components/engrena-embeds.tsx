@@ -26,7 +26,7 @@ export function EngrenaBlockEmbed({ refId, label, onRemove }: { refId: string; l
             <div className="flex items-start gap-3">
               {isResourceKind(kind) && <ResourceIcon kind={kind as ResourceKind} size="size-9" iconSize={16} />}
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-base-content/45">
+                <p className="text-[13px] font-bold text-base-content/75">
                   {data.label}
                   {data.status ? ` · ${data.status}` : ""}
                 </p>

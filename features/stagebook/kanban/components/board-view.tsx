@@ -650,7 +650,7 @@ export function BoardView({
                     </div>
                   )}
 
-                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto [&>*]:shrink-0 px-2 pb-2">
                     {openCards.map((card) => renderCard(card, column))}
 
                     {openCards.length === 0 && (

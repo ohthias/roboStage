@@ -1,5 +1,7 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
-import { PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
 import { RASTRO_TOOLS, RASTRO_TOOL_LABEL, loadRastro, rastroPeople, type RastroTool } from "@/features/engrena/timeline/lib/rastro.server";
@@ -27,18 +29,14 @@ export default async function RastroPage({ searchParams }: { searchParams: Promi
 
   return (
     <PageShell>
-      <PageHeader
-        kicker="Engrena"
-        title="Ras"
-        highlight="tro"
-        highlightTone="secondary"
-        sticker="gear"
-        stickerTone="accent"
-        description="A evolução do trabalho: páginas editadas, testes executados, tarefas e metas concluídas, conexões e decisões. Para entender não só o que foi feito, mas como e por quê."
+      <ToolHeader
+        title="Rastro"
+        description="A linha do tempo do trabalho: o que foi feito, por quem e por quê."
+        nav={<EngrenaNav />}
       />
       <form action="/dashboard/engrena/rastro" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar o Rastro">
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Pessoa</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Pessoa</span>
           <ToolSelectBox name="pessoa" defaultValue={person ?? ""} className="w-44">
             <option value="">Todas</option>
             {people.map((p) => (
@@ -48,8 +46,8 @@ export default async function RastroPage({ searchParams }: { searchParams: Promi
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Ferramenta</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Ferramenta</span>
           <ToolSelectBox name="ferramenta" defaultValue={tool ?? ""} className="w-40">
             <option value="">Todas</option>
             {RASTRO_TOOLS.filter((t) => t !== "equipe" || scope.type === "team").map((t) => (
@@ -59,8 +57,8 @@ export default async function RastroPage({ searchParams }: { searchParams: Promi
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Projeto</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Projeto</span>
           <ToolSelectBox name="projeto" defaultValue={project ?? ""} className="w-44">
             <option value="">Todos</option>
             {projects.map((p) => (
@@ -70,8 +68,8 @@ export default async function RastroPage({ searchParams }: { searchParams: Promi
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Período</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Período</span>
           <ToolSelectBox name="periodo" defaultValue={String(days)} className="w-36">
             {PERIODS.map((d) => (
               <option key={d} value={d}>

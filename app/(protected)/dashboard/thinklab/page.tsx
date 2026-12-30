@@ -1,5 +1,6 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import { redirect } from "next/navigation";
-import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { listMilestones } from "@/features/stagebook/actions/milestones";
 import { getResourcesTags } from "@/features/stagebook/actions/tags";
 import { PersonalTransferButton } from "@/features/stagebook/components/transfer/personal-transfer-button";
@@ -34,7 +35,11 @@ export default async function ThinkLabPage({ searchParams }: { searchParams?: Pr
 
   return (
     <PageShell>
-      <PageHeader title="Think" highlight="Lab" highlightTone="accent" description="Gráficos, diagramas e desenhos para o caderno, os slides e o dia a dia da equipe." actions={<PersonalTransferButton kind="thinklab" />} />
+      <ToolHeader
+        title="ThinkLab"
+        description="Gráficos, diagramas e desenhos para o caderno, os slides e o dia a dia da equipe."
+        actions={<PersonalTransferButton kind="thinklab" />}
+      />
       <ThinkLabList items={items} leagues={leagues} onCreate={create} openTemplates={novo === "modelo"} />
     </PageShell>
   );

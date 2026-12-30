@@ -1,6 +1,8 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listDecisions } from "@/features/engrena/decisions/lib/decisions.server";
 import { DECISION_STATUSES, DECISION_STATUS_META, type DecisionStatus } from "@/features/engrena/decisions/lib/decision-core";
@@ -18,27 +20,23 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
 
   return (
     <PageShell>
-      <PageHeader
-        kicker="Engrena · Decisões"
-        title="Deci"
-        highlight="sões"
-        highlightTone="secondary"
-        sticker="gear"
-        stickerTone="accent"
-        description="Registros de decisão: o contexto, as alternativas, o que foi escolhido e por quê. Para que a equipe de hoje — e a do ano que vem — entenda o caminho."
+      <ToolHeader
+        title="Decisões"
+        description="O contexto, as alternativas e o que foi escolhido, para a equipe de hoje e a do ano que vem."
         actions={
           <Link href="/dashboard/engrena/decisoes/nova" className={toolButton({ variant: "primary", className: "gap-1.5" })}>
             <Plus size={16} /> Registrar decisão
           </Link>
         }
+        nav={<EngrenaNav />}
       />
       <form action="/dashboard/engrena/decisoes" className="flex flex-wrap items-end gap-2" role="search">
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Buscar</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Buscar</span>
           <ToolInput name="q" defaultValue={sp.q ?? ""} className="w-56" placeholder="Título, problema, justificativa…" />
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Status</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Status</span>
           <ToolSelectBox name="status" defaultValue={status ?? ""} className="w-40">
             <option value="">Todos</option>
             {DECISION_STATUSES.map((s) => (
@@ -61,7 +59,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
         <ul className="grid gap-3">
           {decisions.map((d) => (
             <li key={d.id}>
-              <Link href={`/dashboard/engrena/decisoes/${d.id}`} className="flex gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-[#D96936]/50">
+              <Link href={`/dashboard/engrena/decisoes/${d.id}`} className="flex gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-base-content/40">
                 <ResourceIcon kind="decision" size="size-9" iconSize={16} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

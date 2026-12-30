@@ -80,8 +80,8 @@ export default async function ProjectPage({
       <nav aria-label="Trilha" className="text-xs text-base-content/55">
         <ol className="flex items-center gap-1.5">
           <li>
-            <Link href="/dashboard/engrena" className="hover:text-primary">
-              Engrena
+            <Link href="/dashboard" className="hover:text-primary">
+              Bancada
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -160,7 +160,7 @@ export default async function ProjectPage({
                 {PROJECT_TABS.filter((t) => t.kinds.length).map((t) => {
                   const n = project.resources.filter((r) => (t.kinds as readonly string[]).includes(r.kind)).length;
                   return (
-                    <Link key={t.id} href={`${base}?aba=${t.id}`} className="rounded-tl-xl rounded-br-xl border border-base-300 px-3 py-2 hover:border-[#D96936]/50">
+                    <Link key={t.id} href={`${base}?aba=${t.id}`} className="rounded-tl-xl rounded-br-xl border border-base-300 px-3 py-2 hover:border-base-content/40">
                       <p className="text-xl font-black leading-none">{n}</p>
                       <p className="stage-label mt-1 text-base-content/55">{t.label}</p>
                     </Link>

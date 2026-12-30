@@ -59,7 +59,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
           ) : (
             [...byKind.entries()].map(([kind, list]) => (
               <div key={kind}>
-                <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-base-content/45">{RESOURCE_PLURAL[kind]}</h3>
+                <h3 className="mb-1.5 text-[13px] font-bold text-base-content/75">{RESOURCE_PLURAL[kind]}</h3>
                 <ul className="grid gap-1.5 md:grid-cols-2">
                   {list.map((r) => (
                     <li key={r.linkId} className="flex items-center gap-2 rounded-xl border border-base-300 bg-base-100 pr-2">

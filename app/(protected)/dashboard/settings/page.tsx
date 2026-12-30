@@ -1,3 +1,4 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { Suspense } from "react";
 import { currentUser } from "@clerk/nextjs/server";
@@ -22,7 +23,7 @@ import {
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { cn } from "@robostage/stageui/lib";
-import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { requireAuthenticatedUser } from "@/features/stagebook/lib/scope";
 import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";
@@ -103,11 +104,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <PageShell width="xl">
-      <PageHeader
-        kicker="Conta"
+      <ToolHeader
         title="Configurações"
-        sticker="gear"
-        stickerTone="primary"
         description="Seus dados, o acesso à conta e como o RoboStage se comporta para você. As mudanças valem só para a sua conta."
         actions={
           <Link

@@ -1,5 +1,6 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import { asc } from "drizzle-orm";
-import { PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { db } from "@/db/client";
 import { folders } from "@/db/schema";
 import { unavailable } from "@/features/account/components/UnavailableArea";
@@ -30,7 +31,10 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   const tags = await getResourcesTags("question", rows.map((r) => r.id));
   return (
     <PageShell>
-      <PageHeader kicker={scope.type === "team" ? "Ensino · equipe" : "Ensino · espaço pessoal"} title="Banco de " highlight="questões" sticker="sparkle" description={scope.type === "team" ? "As questões da equipe, com gabarito. Só técnicos e mentores veem." : "As suas questões, com gabarito. Só você vê."} />
+      <ToolHeader
+        title="Banco de questões"
+        description={scope.type === "team" ? "As questões da equipe, com gabarito. Só técnicos e mentores veem." : "As suas questões, com gabarito. Só você vê."}
+      />
       <QuestionBank
         key={sp.questao ?? "lista"}
         canCreate={canCreate}

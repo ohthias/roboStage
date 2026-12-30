@@ -3,6 +3,8 @@
 @layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "@robostage/stageui/styles.css";
+/* Barra e navbar fixas, altura útil das telas de trabalho (dash-screen…). Sem esta linha elas soltam. */
+@import "../features/stagebook/shell/dashboard-shell.css";
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {

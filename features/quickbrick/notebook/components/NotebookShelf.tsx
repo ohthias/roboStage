@@ -43,7 +43,6 @@ export function NotebookShelf({
   const [leagueId, setLeagueId] = useState<string | null>(null);
 
   const supported = leagues.filter((l) => l.supported);
-  const soon = leagues.filter((l) => !l.supported);
 
   // Competições que aparecem nos cadernos (para o filtro).
   const notebookLeagues = useMemo(() => {
@@ -77,11 +76,11 @@ export function NotebookShelf({
       <PageShell>
         <ToolHeader
           title="QuickBrick Studio"
-          description="O caderno de cada robô: versões com foto, modelo 3D, estratégia e riscos."
+          description="O caderno de cada robô: versões com foto, modelo 3D, conexões, programa, peças e estratégia."
           actions={
             <>
               {headerAction}
-              <Link href="/fll/quickbrick" className={toolButton({ size: "md" })}>
+              <Link href={`/${toolsOf(supported)}/quickbrick`} className={toolButton({ size: "md" })}>
                 <Wrench /> Ferramentas avulsas
               </Link>
               <button type="button" className={toolButton({ variant: "primary", size: "md" })} onClick={() => setCreating(true)}>
@@ -101,7 +100,7 @@ export function NotebookShelf({
 
         {supported.length > 0 && lead}
 
-        <CompetitionsStrip supported={supported} soon={soon} />
+        <CompetitionsStrip leagues={supported} />
 
         {notebooks.length > 0 && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -256,22 +255,22 @@ function NotebookCover({ notebook: n }: { notebook: NotebookCardDTO }) {
   );
 }
 
-/** Faixa com as competições do usuário e o suporte de cada uma ao QuickBrick. */
-function CompetitionsStrip({ supported, soon }: { supported: QuickbrickLeague[]; soon: QuickbrickLeague[] }) {
-  if (supported.length === 0) {
+/** As ferramentas públicas da primeira liga da conta. */
+const toolsOf = (leagues: QuickbrickLeague[]) => {
+  const profile = leagues[0]?.profile;
+  return profile === "ftc" ? "ftc" : profile?.startsWith("obr") ? "obr" : "fll";
+};
+
+/** De onde vêm as ligas dos cadernos, ou como começar sem nenhuma. */
+function CompetitionsStrip({ leagues }: { leagues: QuickbrickLeague[] }) {
+  if (leagues.length === 0) {
     return (
-      <div className="flex flex-col gap-3 rounded-tl-2xl rounded-br-2xl border border-accent/40 bg-accent/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-start gap-3 text-sm text-base-content/75">
-          <span className="grid size-8 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-accent text-accent-content">
-            <Trophy className="size-4" />
-          </span>
-          <span>
-            O QuickBrick Studio está disponível para a <b>FIRST LEGO League Challenge</b> e a <b>OBR Resgate</b>.
-            Adicione uma delas às suas competições para criar cadernos
-            {soon.length ? ` — ${soon.map((l) => l.code).join(", ")} ainda não têm suporte.` : "."}
-          </span>
+      <div className="flex flex-col gap-3 rounded-xl border border-base-300 bg-base-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-prose text-sm leading-relaxed">
+          <strong className="block text-base">Escolha a competição da equipe</strong>
+          Ela decide os diagramas do caderno. FLL Challenge, FTC e OBR têm os da própria prova; as outras usam os do robô.
         </p>
-        <Link href="/dashboard/leagues" className={buttonClasses({ tone: "primary", size: "sm", className: "shrink-0" })}>
+        <Link href="/dashboard/leagues" className={toolButton({ variant: "primary", size: "md", className: "shrink-0" })}>
           Ligas e Competições
         </Link>
       </div>
@@ -279,8 +278,7 @@ function CompetitionsStrip({ supported, soon }: { supported: QuickbrickLeague[];
   }
   return (
     <p className="text-sm leading-relaxed text-base-content/80">
-      Seus cadernos seguem as ligas <strong className="text-base-content">{supported.map((l) => l.code).join(", ")}</strong>.
-      {soon.length > 0 && ` ${soon.map((l) => l.code).join(", ")} ${soon.length === 1 ? "ainda não tem" : "ainda não têm"} suporte.`}
+      Seus cadernos seguem as ligas <strong className="text-base-content">{leagues.map((l) => l.code).join(", ")}</strong>.
     </p>
   );
 }

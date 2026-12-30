@@ -15,7 +15,9 @@ import {
   requestPhotoUpload,
 } from "@/features/quickbrick/shared/actions";
 import {
+  DIAGRAM_GROUPS,
   DIAGRAM_META,
+  type DiagramGroup,
   type DiagramKind,
   type NotebookPhotoDTO,
   type QuickbrickProfile,
@@ -192,7 +194,7 @@ export function NewDiagramModal({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const kinds = PROFILE_DIAGRAMS[profile ?? "fll"];
+  const kinds = PROFILE_DIAGRAMS[profile ?? "geral"];
   const [kind, setKind] = useState<DiagramKind>(kinds[0]);
   const [title, setTitle] = useState("");
   const [season, setSeason] = useState(() => seasonForProfile(defaultSeason, profile));
@@ -213,12 +215,9 @@ export function NewDiagramModal({
     <FormDialog
       open={open}
       onClose={onClose}
-      eyebrow="QuickBrick · Diagrama"
       title="Novo diagrama"
       description={
-        profile === "obr-resgate"
-          ? "Ferramentas da OBR Resgate, salvas dentro do caderno. As marcadas como exclusivas só existem aqui."
-          : "As mesmas ferramentas do QuickBrick, salvas dentro do caderno."
+        "Fica salvo no caderno e vira bloco nos Documentos. Vários já abrem com um exemplo para editar."
       }
       size="lg"
       busy={pending}
@@ -238,25 +237,32 @@ export function NewDiagramModal({
         </>
       }
     >
-      <FieldGroup legend="Ferramenta">
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de diagrama">
-          {kinds.map((k) => {
-            const m = DIAGRAM_META[k];
-            return (
-              <OptionCard
-                key={k}
-                active={k === kind}
-                onClick={() => setKind(k)}
-                color={m.color}
-                icon={<DiagramIcon kind={k} className="size-4" />}
-                title={m.label}
-                badge={profile && isExclusiveDiagram(k, profile) ? `Exclusivo ${PROFILE_LABEL[profile]}` : undefined}
-                description={m.description}
-              />
-            );
-          })}
-        </div>
-      </FieldGroup>
+      {(Object.keys(DIAGRAM_GROUPS) as DiagramGroup[]).map((g) => {
+        const list = kinds.filter((k) => DIAGRAM_META[k].group === g);
+        return (
+          list.length > 0 && (
+            <FieldGroup key={g} legend={DIAGRAM_GROUPS[g]}>
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={DIAGRAM_GROUPS[g]}>
+                {list.map((k) => {
+                  const m = DIAGRAM_META[k];
+                  return (
+                    <OptionCard
+                      key={k}
+                      active={k === kind}
+                      onClick={() => setKind(k)}
+                      color={m.color}
+                      icon={<DiagramIcon kind={k} className="size-4" />}
+                      title={m.label}
+                      badge={profile && isExclusiveDiagram(k, profile) ? `Só ${PROFILE_LABEL[profile]}` : undefined}
+                      description={m.description}
+                    />
+                  );
+                })}
+              </div>
+            </FieldGroup>
+          )
+        );
+      })}
 
       <div className={`grid gap-4 ${meta.needsSeason ? "sm:grid-cols-2" : ""}`}>
         <Field label="Título (opcional)" hint={`Se ficar vazio, usamos “${meta.label}”.`}>
@@ -265,7 +271,6 @@ export function NewDiagramModal({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
             placeholder={meta.label}
-            autoFocus
           />
         </Field>
         {meta.needsSeason && (

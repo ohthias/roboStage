@@ -109,6 +109,19 @@ Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 - Ferramenta nova com tag e meta: adaptador em `labels-core.ts`, linha em `PLACES` (`label-items.server.ts`) e a tabela em `mergeTags`.
 - Vista, dia, tag e meta do calendário ficam no endereço: `/dashboard/calendar?view=&date=&tag=&meta=&evento=`.
 
+## QuickBrick Studio (caderno do robô)
+
+O perfil da liga (`quickbrickProfile` em `features/stagebook/lib/league-features.ts`: `fll`, `ftc`, `obr-resgate`, `obr-artistica`, `geral`) decide os diagramas e as temporadas, em `notebook/lib/notebook-profiles.ts`.
+
+Para criar um diagrama:
+
+1. A lógica em `features/quickbrick/robot-diagrams/lib/<nome>.ts`: `sanitize…` (aceita qualquer lixo e, aplicada duas vezes, dá o mesmo resultado), contas, avisos e `summarize…`. Regra de competição não se copia: importe de `features/leagues/`.
+2. Registre em `DIAGRAM_KINDS`, `DIAGRAM_META`, `DiagramData` e `summarizeDiagram` (`notebook.ts`), em `SANITIZE` (`robot-diagrams/lib/index.ts`), no perfil e em `diagram-icon.tsx`.
+3. A visualização só de leitura em `diagram-views.tsx` ou `league-views.tsx`: ela serve à impressão, aos Documentos e ao dossiê (`/dashboard/quickbrick/[id]/dossie`).
+4. O editor em `robot-diagrams/components/`, com `EditorLayout` e `useDiagram`, e o caso em `DiagramEditor.tsx`.
+
+`saveDiagram` recebe a versão de onde a tela partiu (`updatedAt`). Se outra pessoa salvou antes, devolve `conflict` e não grava. `updatedAt` do diagrama marca o conteúdo: renomear não mexe nele.
+
 ## Robô universal do QuickBrick
 
 Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramentas.

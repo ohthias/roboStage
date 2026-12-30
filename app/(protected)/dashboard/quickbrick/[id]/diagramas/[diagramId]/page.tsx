@@ -17,11 +17,5 @@ export default async function DiagramPage({
   const diagram = await getDiagram(diagramId);
   if (!diagram || diagram.notebookId !== id) notFound();
   // `key` recria o editor se outro diagrama for aberto na mesma rota.
-  return (
-    <>
-      {/* O plano da rodada já tem o próprio título. */}
-      {diagram.kind !== "plano-rodada" && <h1 className="sr-only">{diagram.title}</h1>}
-      <DiagramEditor key={diagram.id} diagram={diagram} />
-    </>
-  );
+  return <DiagramEditor key={diagram.id} diagram={diagram} />;
 }

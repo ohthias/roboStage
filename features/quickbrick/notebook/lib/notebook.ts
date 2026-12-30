@@ -24,6 +24,23 @@ import {
   type ChallengeCounts,
   type LabTestLink,
 } from "@/features/quickbrick/obr-resgate/lib/labtest-sync";
+import type { StrategyPlan } from "@/features/leagues/ftc/lib/strategy";
+import type { GamepadProfile } from "@/features/quickbrick/gamepad/types";
+import { summarizeArtScore, type ArtScore } from "@/features/quickbrick/robot-diagrams/lib/art-score";
+import { summarizeScript, type Script } from "@/features/quickbrick/robot-diagrams/lib/art-script";
+import { summarizeControls } from "@/features/quickbrick/robot-diagrams/lib/controls";
+import { summarizeRoute, type AutoRoute } from "@/features/quickbrick/robot-diagrams/lib/ftc-auto";
+import { summarizeMatch } from "@/features/quickbrick/robot-diagrams/lib/ftc-match";
+import { summarizePid, type PidLog } from "@/features/quickbrick/robot-diagrams/lib/pid";
+import { summarizeSensors, type SensorSheet } from "@/features/quickbrick/robot-diagrams/lib/sensors";
+import { summarizeWiring, type Wiring } from "@/features/quickbrick/robot-diagrams/lib/wiring";
+import { summarizeProgram, type Program } from "@/features/quickbrick/robot-diagrams/lib/program";
+import { summarizeEnergy, type Energy } from "@/features/quickbrick/robot-diagrams/lib/energy";
+import { summarizeParts, type PartList } from "@/features/quickbrick/robot-diagrams/lib/parts";
+import { summarizeDecision, type Decision } from "@/features/quickbrick/robot-diagrams/lib/decision";
+import { summarizeEvolution, type Evolution } from "@/features/quickbrick/robot-diagrams/lib/evolution";
+import { summarizeChecklist, type Checklist } from "@/features/quickbrick/robot-diagrams/lib/checklist";
+import { summarizeRuns, type RunPlan } from "@/features/quickbrick/robot-diagrams/lib/runs";
 import {
   PROFILE_SEASONS,
   seasonsFor,
@@ -61,12 +78,36 @@ export const DIAGRAM_KINDS = [
   "desafios-resgate",
   "plano-rodada",
   "nota-nacional",
+  // Do robô, em qualquer liga
+  "conexoes",
+  "programa",
+  "energia",
+  "pecas",
+  "decisao",
+  "evolucao",
+  "checklist",
+  // Exclusivo da FLL
+  "saidas",
+  // Exclusivos da FTC
+  "autonomo-ftc",
+  "partida-ftc",
+  "controles-ftc",
+  // Robôs que seguem linha
+  "sensores-linha",
+  "ajuste-pid",
+  // Exclusivos da OBR Artística
+  "roteiro-artistica",
+  "nota-artistica",
 ] as const;
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
 
+/** Para que serve: agrupa "Novo diagrama" e a lista do caderno. */
+export const DIAGRAM_GROUPS = { competicao: "Na competição", robo: "Construir o robô", decidir: "Decidir e provar" } as const;
+export type DiagramGroup = keyof typeof DIAGRAM_GROUPS;
+
 export const DIAGRAM_META: Record<
   DiagramKind,
-  { label: string; short: string; description: string; color: string; needsSeason: boolean }
+  { label: string; short: string; description: string; color: string; needsSeason: boolean; group: DiagramGroup }
 > = {
   estrategia: {
     label: "Estratégia de Mesa",
@@ -74,6 +115,7 @@ export const DIAGRAM_META: Record<
     description: "Rotas, zonas e lançamentos do robô desenhados sobre a mesa.",
     color: "#cf2a2a",
     needsSeason: false,
+    group: "competicao",
   },
   "matriz-risco": {
     label: "Matriz de Risco",
@@ -81,6 +123,7 @@ export const DIAGRAM_META: Record<
     description: "Impacto × probabilidade dos riscos do robô e das missões.",
     color: "#e5a52f",
     needsSeason: false,
+    group: "decidir",
   },
   swot: {
     label: "Matriz SWOT",
@@ -88,6 +131,7 @@ export const DIAGRAM_META: Record<
     description: "Forças, fraquezas, oportunidades e ameaças do projeto.",
     color: "#4f7a2a",
     needsSeason: false,
+    group: "decidir",
   },
   "swot-missoes": {
     label: "SWOT de Missões",
@@ -95,6 +139,7 @@ export const DIAGRAM_META: Record<
     description: "As missões da temporada distribuídas nos quadrantes SWOT.",
     color: "#2c6e9e",
     needsSeason: true,
+    group: "decidir",
   },
   "tabela-missoes": {
     label: "Tabela de Missões",
@@ -102,6 +147,7 @@ export const DIAGRAM_META: Record<
     description: "Pontuação, dificuldade, tempo e status de cada missão.",
     color: "#1e459f",
     needsSeason: true,
+    group: "competicao",
   },
   heatmap: {
     label: "Mapa de Calor",
@@ -109,6 +155,7 @@ export const DIAGRAM_META: Record<
     description: "Onde o robô passa e pontua com mais frequência na mesa.",
     color: "#c43c22",
     needsSeason: false,
+    group: "competicao",
   },
   "arena-resgate": {
     label: "Arena do Resgate",
@@ -116,6 +163,7 @@ export const DIAGRAM_META: Record<
     description: "Percurso, perigos e sala de resgate montados no Criador de Arenas, salvos no caderno.",
     color: "#0f7b5f",
     needsSeason: false,
+    group: "competicao",
   },
   "mapa-falhas": {
     label: "Mapa de Falhas",
@@ -123,6 +171,7 @@ export const DIAGRAM_META: Record<
     description: "Toque no ladrilho onde o robô falhou e veja os pontos fracos do percurso.",
     color: "#c2410c",
     needsSeason: false,
+    group: "competicao",
   },
   "desafios-resgate": {
     label: "Tabela de Desafios",
@@ -130,6 +179,7 @@ export const DIAGRAM_META: Record<
     description: "Gaps, interseções, rampas, obstáculos e resgate: pontos, taxa de acerto e prioridade.",
     color: "#6d28d9",
     needsSeason: false,
+    group: "competicao",
   },
   "plano-rodada": {
     label: "Plano de Rodada",
@@ -137,6 +187,7 @@ export const DIAGRAM_META: Record<
     description: "Os 8 minutos repartidos, o procedimento de falha, a sala de resgate e a ficha do capitão para imprimir.",
     color: "#1e459f",
     needsSeason: false,
+    group: "competicao",
   },
   "nota-nacional": {
     label: "Nota da Nacional",
@@ -144,6 +195,127 @@ export const DIAGRAM_META: Record<
     description: "Três rodadas, desafio técnico, pôster e relatório na conta do manual, e onde ainda dá para somar.",
     color: "#7a5a12",
     needsSeason: false,
+    group: "competicao",
+  },
+  conexoes: {
+    label: "Mapa de Conexões",
+    short: "Conexões",
+    description: "O que vai em cada porta ou pino, com conferência de conflito e o começo do código.",
+    color: "#0f766e",
+    needsSeason: false,
+    group: "robo",
+  },
+  programa: {
+    label: "Fluxo do Programa",
+    short: "Programa",
+    description: "Passos, decisões e repetições escritos em lista. O fluxograma e o pseudocódigo saem prontos.",
+    color: "#1d4ed8",
+    needsSeason: false,
+    group: "robo",
+  },
+  energia: {
+    label: "Energia e Autonomia",
+    short: "Energia",
+    description: "Quanto a bateria dura e se ela aguenta quando os motores travam.",
+    color: "#a16207",
+    needsSeason: false,
+    group: "robo",
+  },
+  pecas: {
+    label: "Lista de Peças",
+    short: "Peças",
+    description: "Quantidade, massa, custo e o que falta comprar. Conta sozinha a partir do modelo do Studio 2.0.",
+    color: "#9a3412",
+    needsSeason: false,
+    group: "robo",
+  },
+  decisao: {
+    label: "Matriz de Decisão",
+    short: "Decisão",
+    description: "Compara opções com critérios e pesos, e mostra se a escolha resiste.",
+    color: "#6d28d9",
+    needsSeason: false,
+    group: "decidir",
+  },
+  evolucao: {
+    label: "Evolução do Robô",
+    short: "Evolução",
+    description: "Medidas de cada versão em gráfico, para provar que a mudança melhorou.",
+    color: "#3f6212",
+    needsSeason: false,
+    group: "decidir",
+  },
+  checklist: {
+    label: "Checklist de Mesa",
+    short: "Checklist",
+    description: "O que conferir antes de cada rodada, com histórico do que mais se esquece. Feito para o celular.",
+    color: "#be123c",
+    needsSeason: false,
+    group: "competicao",
+  },
+  saidas: {
+    label: "Plano de Saídas",
+    short: "Saídas",
+    description: "Cada saída com tempo, troca de anexo e pontos dentro dos 2:30, e a ordem que mais rende.",
+    color: "#9d174d",
+    needsSeason: true,
+    group: "competicao",
+  },
+  "autonomo-ftc": {
+    label: "Rota do Autônomo",
+    short: "Autônomo",
+    description: "Pontos no campo da BIOBUZZ com tempo, distância e conferência de parede e HIVE. Sai em código do Road Runner.",
+    color: "#c2410c",
+    needsSeason: false,
+    group: "competicao",
+  },
+  "partida-ftc": {
+    label: "Plano de Partida",
+    short: "Partida",
+    description: "O que cada robô da aliança faz no AUTO e no TELEOP, com pontos, RP de bônus e avisos.",
+    color: "#1e40af",
+    needsSeason: false,
+    group: "competicao",
+  },
+  "controles-ftc": {
+    label: "Mapa dos Controles",
+    short: "Controles",
+    description: "O que cada botão dos dois pilotos faz, com ficha para imprimir e código do SDK.",
+    color: "#6d28d9",
+    needsSeason: false,
+    group: "robo",
+  },
+  "sensores-linha": {
+    label: "Calibração dos Sensores",
+    short: "Sensores",
+    description: "Leituras de branco, preto e verde viram o limiar de cada sensor, com aviso de folga.",
+    color: "#15803d",
+    needsSeason: false,
+    group: "robo",
+  },
+  "ajuste-pid": {
+    label: "Ajuste do PID",
+    short: "PID",
+    description: "Cada tentativa na linha com Kp, Ki, Kd e tempo, e o que mudar na próxima.",
+    color: "#0369a1",
+    needsSeason: false,
+    group: "robo",
+  },
+  "roteiro-artistica": {
+    label: "Roteiro da Apresentação",
+    short: "Roteiro",
+    description: "Cena por cena: robôs, pessoas, música e os quatro recursos, dentro do tempo do manual.",
+    color: "#a21caf",
+    needsSeason: false,
+    group: "competicao",
+  },
+  "nota-artistica": {
+    label: "Nota da Artística",
+    short: "Nota",
+    description: "As fichas oficiais da Estadual e da Nacional, a nota final e onde ganhar mais pontos.",
+    color: "#7e22ce",
+    needsSeason: false,
+    group: "competicao",
   },
 };
 
@@ -187,6 +359,21 @@ export type DiagramData = {
   };
   "plano-rodada": Partial<RoundPlan>;
   "nota-nacional": Partial<NationalScore>;
+  conexoes: Partial<Wiring>;
+  programa: Partial<Program>;
+  energia: Partial<Energy>;
+  pecas: Partial<PartList>;
+  decisao: Partial<Decision>;
+  evolucao: Partial<Evolution>;
+  checklist: Partial<Checklist>;
+  saidas: Partial<RunPlan>;
+  "autonomo-ftc": Partial<AutoRoute>;
+  "partida-ftc": Partial<StrategyPlan>;
+  "controles-ftc": Partial<GamepadProfile>;
+  "sensores-linha": Partial<SensorSheet>;
+  "ajuste-pid": Partial<PidLog>;
+  "roteiro-artistica": Partial<Script>;
+  "nota-artistica": Partial<ArtScore>;
 };
 
 const count = (v: unknown) => (Array.isArray(v) ? v.length : 0);
@@ -234,6 +421,36 @@ export function summarizeDiagram(kind: DiagramKind, raw: unknown): string {
       return summarizePlan(data);
     case "nota-nacional":
       return summarizeNational(data);
+    case "conexoes":
+      return summarizeWiring(data);
+    case "programa":
+      return summarizeProgram(data);
+    case "energia":
+      return summarizeEnergy(data);
+    case "pecas":
+      return summarizeParts(data);
+    case "decisao":
+      return summarizeDecision(data);
+    case "evolucao":
+      return summarizeEvolution(data);
+    case "checklist":
+      return summarizeChecklist(data);
+    case "saidas":
+      return summarizeRuns(data);
+    case "autonomo-ftc":
+      return summarizeRoute(data);
+    case "partida-ftc":
+      return summarizeMatch(data);
+    case "controles-ftc":
+      return summarizeControls(data);
+    case "sensores-linha":
+      return summarizeSensors(data);
+    case "ajuste-pid":
+      return summarizePid(data);
+    case "roteiro-artistica":
+      return summarizeScript(data);
+    case "nota-artistica":
+      return summarizeArtScore(data);
     case "mapa-falhas": {
       const links = sanitizeLinks(data.labtest);
       const text = summarizeFailures(data.failures);
@@ -278,7 +495,7 @@ export type QuickbrickLeague = {
   id: string;
   code: string;
   name: string;
-  /** Liberado por completo (FLL Challenge e OBR Resgate). */
+  /** Tem caderno do robô. Hoje, todas as ligas. */
   supported: boolean;
   /** Perfil do Studio (diagramas e temporadas). `null` = sem suporte. */
   profile: QuickbrickProfile | null;
@@ -328,7 +545,12 @@ export function seasonName(id: string | null | undefined) {
 export function matchSeason(text: string | null | undefined, profile: QuickbrickProfile | null = "fll"): string | null {
   const t = (text ?? "").toLowerCase();
   const list = seasonsFor(profile);
-  if (profile === "obr-resgate") {
+  if (profile === "geral") {
+    const year = /\b(?:20)?(\d\d)\s*[/-]\s*(?:20)?\d\d\b/.exec(t)?.[1] ?? /\b20(\d\d)\b/.exec(t)?.[1];
+    return list.find((s) => year && s.id.endsWith(year))?.id ?? null;
+  }
+  if (profile === "ftc") return /biobuzz|2026|\b26\b/.test(t) ? "ftc-biobuzz" : null;
+  if (profile === "obr-resgate" || profile === "obr-artistica") {
     const year = /\b(20\d\d)\b/.exec(t)?.[1];
     return list.find((s) => year && s.id.endsWith(year))?.id ?? null;
   }

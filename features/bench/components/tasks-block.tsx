@@ -11,7 +11,7 @@ import { ToolInput } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 import { quickTask } from "../actions";
 import type { BenchTask } from "../lib/blocks.server";
-import { DUE_LABEL, DUE_ORDER, dayLabel, dueOf } from "../lib/time";
+import { DUE_LABEL, DUE_ORDER, dueLabel, dueOf } from "../lib/time";
 
 const PRIORITY: Record<string, string> = { urgente: "Urgente", alta: "Prioridade alta" };
 
@@ -85,7 +85,7 @@ export function TasksBlock({ items, now }: { items: BenchTask[]; now: string }) 
                         {PRIORITY[task.priority] && <span className="font-semibold text-base-content">, {PRIORITY[task.priority].toLowerCase()}</span>}
                       </p>
                     </div>
-                    {task.dueAt && due !== "hoje" && <span className={cn("shrink-0 py-2.5 text-[13px] tabular-nums", due === "atrasadas" ? "font-semibold text-error" : "text-base-content/70")}>{dayLabel(task.dueAt, today)}</span>}
+                    {task.dueAt && due !== "hoje" && <span className={cn("shrink-0 py-2.5 text-[13px] tabular-nums", due === "atrasadas" ? "font-semibold text-error" : "text-base-content/70")}>{dueLabel(task.dueAt, today)}</span>}
                   </li>
                 );
               })}

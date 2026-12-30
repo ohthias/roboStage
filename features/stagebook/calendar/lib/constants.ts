@@ -17,3 +17,12 @@ export const EVENT_TYPES = [
 export const EVENT_TYPE_COLOR: Record<string, string> = Object.fromEntries(
   EVENT_TYPES.map((t) => [t.value, t.color]),
 );
+
+export const EVENT_STATUS = [
+  { value: "confirmado", label: "Confirmado" },
+  { value: "tentativo", label: "A confirmar" },
+  { value: "cancelado", label: "Cancelado" },
+] as const;
+
+/** Cores das categorias. Texto branco passa de 4,5:1 em todas. */
+export const CATEGORY_COLORS = ["#b45309", "#4d7c0f", "#0f766e", "#1d4ed8", "#6d28d9", "#be123c", "#9d174d", "#475569"] as const;

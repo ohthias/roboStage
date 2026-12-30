@@ -6,6 +6,7 @@ import { calendarEvents } from "@/db/schema";
 import { notifyUsers } from "@/features/stagebook/lib/notify-internal";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
 import { addDays, changesBetween, leaguesOf, snapshotKey, snapshotOf, type EventSnapshot, type NectaEvent } from "./event-core";
+import { dayKey } from "@/lib/day";
 import { getEvents } from "./events.server";
 
 export const REMOVED = "removido";
@@ -46,7 +47,7 @@ export async function notifyEventChanges(): Promise<{ checked: number; notified:
       type: "event.changed",
       title: `Mudou: ${row.title}`,
       message: `${change.changes.join(" ")} Seu calendário continua igual até você confirmar.`,
-      data: { href: `/dashboard/calendar?month=${row.startAt.toISOString().slice(0, 7)}`, eventId: row.id },
+      data: { href: `/dashboard/calendar?date=${dayKey(row.startAt)}&evento=${row.id}`, eventId: row.id },
     });
     notified++;
   }
@@ -63,6 +64,6 @@ export async function leagueEventsInRange(userId: string, from: string, to: stri
     .flatMap((e) => {
       const days: string[] = [];
       for (let d = e.start < from ? from : e.start; d <= e.end && d <= to && days.length < 42; d = addDays(d, 1)) days.push(d);
-      return days.map((d) => ({ id: `${e.slug}:${d}`, kind: "necta" as const, title: e.title, at: `${d}T12:00:00.000Z`, href: `/news/${encodeURIComponent(e.slug)}`, context: `Evento ${e.league} · NECTA` }));
+      return days.map((d) => ({ id: `${e.slug}:${d}`, kind: "necta" as const, title: e.title, at: d, href: `/news/${encodeURIComponent(e.slug)}`, context: `Evento ${e.league} no NECTA` }));
     });
 }

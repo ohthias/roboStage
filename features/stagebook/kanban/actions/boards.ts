@@ -1,5 +1,6 @@
 "use server";
 
+import { lateBefore } from "@/lib/day";
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -48,7 +49,7 @@ export async function listBoardStats(boardIds: string[]) {
       boardId: boardCards.boardId,
       total: sql<number>`count(*)::int`,
       done: sql<number>`count(${boardCards.completedAt})::int`,
-      overdue: sql<number>`count(*) filter (where ${boardCards.completedAt} is null and ${boardCards.dueAt} < date_trunc('day', now()))::int`,
+      overdue: sql<number>`count(*) filter (where ${boardCards.completedAt} is null and ${boardCards.dueAt} < ${lateBefore().toISOString()})::int`,
     })
     .from(boardCards)
     .where(inArray(boardCards.boardId, visible))

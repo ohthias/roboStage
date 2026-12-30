@@ -85,9 +85,9 @@ export const QUICK_CREATE: QuickCreateItem[] = [
   { id: "question", label: "Nova questão", hint: "Ensino", Icon: CircleHelp, needs: "exams.create", run: async () => "/dashboard/ensino/questoes?novo=1" },
   { id: "plan", label: "Novo plano ou aula", hint: "Ensino", Icon: NotebookText, needs: "exams.create", run: async () => "/dashboard/ensino/planos?novo=1" },
   { id: "test", label: "Novo teste", hint: "LabTest", Icon: FlaskConical, needs: "labtest", run: async () => "/dashboard/labtest/new" },
-  { id: "event", label: "Novo evento", hint: "Calendário", Icon: CalendarPlus, run: async () => "/dashboard/calendar" },
+  { id: "event", label: "Novo evento", hint: "Calendário", Icon: CalendarPlus, run: async () => "/dashboard/calendar?novo=1" },
   { id: "journal", label: "Nova entrada no diário", hint: "Diário de bordo", Icon: NotebookPen, run: async () => "/dashboard/diario/novo" },
-  { id: "milestone", label: "Nova meta", hint: "Metas", Icon: Flag, run: async () => "/dashboard/labels" },
+  { id: "milestone", label: "Nova meta", hint: "Metas", Icon: Flag, run: async () => "/dashboard/labels?aba=metas&nova=1" },
 ];
 
 export function useQuickCreate() {

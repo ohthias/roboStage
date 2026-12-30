@@ -53,7 +53,7 @@ export function testPage(input: { id: string; name: string; runs: number; conclu
 export function eventPage(event: { title: string; startAt: Date; endAt: Date | null; allDay: boolean; location: string | null }) {
   const time = event.allDay ? "" : `, ${timeLabel(event.startAt)}${event.endAt ? ` às ${timeLabel(event.endAt)}` : ""}`;
   return doc([
-    p(text("Quando: ", true), text(`${shortDate(event.startAt)}${time}`)),
+    p(text("Quando: ", true), text(`${shortDate(event.startAt, event.allDay)}${time}`)),
     p(text("Onde: ", true), text(event.location ?? "a definir")),
     h2("Programação"),
     list(["Chegada e credenciamento", "Abertura", "Rodadas da manhã", "Almoço", "Rodadas da tarde", "Premiação"], true),

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDue } from "@/lib/day";
 import { useState, useTransition } from "react";
 import { CalendarClock, Check, CircleCheck, Milestone as MilestoneIcon, Plus, Settings2 } from "lucide-react";
 import { Input, Select, Stepper, SwitchRow } from "@robostage/stageui/core/Form";
@@ -182,7 +183,7 @@ export function ColumnRulesModal({
               {milestones.map((milestone) => (
                 <option key={milestone.id} value={milestone.id}>
                   {milestone.name}
-                  {milestone.dueAt ? ` — ${new Date(milestone.dueAt).toLocaleDateString("pt-BR")}` : ""}
+                  {milestone.dueAt ? ` — ${formatDue(milestone.dueAt)}` : ""}
                 </option>
               ))}
             </Select>

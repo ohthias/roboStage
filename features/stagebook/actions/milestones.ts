@@ -1,17 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { milestones } from "@/db/schema";
+import { boardColumns, boards, milestones } from "@/db/schema";
 import {
   requireTeamAccess,
   resolveStagebookScope,
   scopeOwnership,
   type StagebookScope,
 } from "../lib/scope";
-import { requireCapability } from "../lib/permissions";
+import { requireCapability, scopeWhere } from "../lib/permissions";
 import { recordTeamActivity } from "../lib/team-activity";
+import { dueDay } from "@/lib/day";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { roleCan } from "../lib/team-permissions";
 import {
@@ -25,6 +26,7 @@ import { normalizeHexColor } from "../lib/label-colors";
 import {
   adapterFor,
   assertKind,
+  cardsByMilestone,
   milestoneColumns,
   milestoneScope,
   milestoneUsageByKind,
@@ -65,10 +67,11 @@ export async function listMilestones(): Promise<MilestoneDTO[]> {
 
 export async function listMilestonesWithUsage(): Promise<MilestoneWithUsage[]> {
   const items = await listMilestones();
-  const { usage, empty } = await milestoneUsageByKind(items.map((m) => m.id));
+  const ids = items.map((m) => m.id);
+  const [{ usage, empty }, cards] = await Promise.all([milestoneUsageByKind(ids), cardsByMilestone(ids)]);
   return items.map((m) => {
     const u = usage.get(m.id) ?? empty();
-    return { ...m, usage: u, total: Object.values(u).reduce((a, b) => a + b, 0) };
+    return { ...m, usage: u, total: Object.values(u).reduce((a, b) => a + b, 0), cards: cards.get(m.id) ?? { done: 0, total: 0 } };
   });
 }
 
@@ -92,7 +95,7 @@ async function insertMilestone(scope: StagebookScope, input: MilestoneInput): Pr
     .insert(milestones)
     .values({
       ...scopeOwnership(scope),
-      name: requireText(input.name, "o nome da milestone", { maxLength: 100 }),
+      name: requireText(input.name, "o nome da meta", { maxLength: 100 }),
       dueAt: parseDueAt(input.dueAt),
       color: parseColor(input.color),
       description: optionalText(input.description, 1000),
@@ -120,7 +123,7 @@ async function patchMilestone(
   input: MilestoneInput,
 ): Promise<MilestoneDTO> {
   requireCapability(scope, "milestone.manage");
-  requireUuid(id, "milestone");
+  requireUuid(id, "meta");
   const current = await requireMilestoneInScope(scope, id);
 
   const patch: Partial<typeof milestones.$inferInsert> = { updatedAt: new Date() };
@@ -133,7 +136,7 @@ async function patchMilestone(
     });
   }
   if (input.name !== undefined) {
-    patch.name = requireText(input.name, "o nome da milestone", { maxLength: 100 });
+    patch.name = requireText(input.name, "o nome da meta", { maxLength: 100 });
   }
   if (input.dueAt !== undefined) patch.dueAt = parseDueAt(input.dueAt);
   if (input.color !== undefined) patch.color = parseColor(input.color);
@@ -151,26 +154,26 @@ async function patchMilestone(
 /** Exclui a milestone; os itens ficam sem milestone (FK `set null`). */
 async function removeMilestone(scope: StagebookScope, id: string): Promise<void> {
   requireCapability(scope, "milestone.manage");
-  requireUuid(id, "milestone");
+  requireUuid(id, "meta");
   await requireMilestoneInScope(scope, id);
+  // A regra "só cards desta meta" de uma coluna ficaria apontando para o nada, e a coluna não aceitaria mais nenhum card.
+  await db
+    .update(boardColumns)
+    .set({ rules: sql`${boardColumns.rules} - 'milestoneId'` })
+    .where(and(sql`${boardColumns.rules}->>'milestoneId' = ${id}`, inArray(boardColumns.boardId, db.select({ id: boards.id }).from(boards).where(scopeWhere(scope, { userId: boards.userId, teamId: boards.teamId })))));
   await db.delete(milestones).where(and(eq(milestones.id, id), milestoneScope(scope)));
   refresh();
 }
 
-/** Data de prazo opcional, mas se vier preenchida precisa ser uma data válida. */
+/** Prazo opcional. Guarda só o dia (meia-noite UTC), como o campo de data envia. */
 function parseDueAt(value: unknown): Date | null {
   if (value === null || value === undefined || value === "") return null;
   const date = optionalDate(value);
   if (!date) throw new ValidationError("Prazo inválido.");
-  return date;
+  return new Date(`${dueDay(date)}T00:00:00Z`);
 }
 
-export async function createMilestone(input: {
-  name: string;
-  dueAt?: string | null;
-  color?: string | null;
-  description?: string | null;
-}): Promise<ActionResult<MilestoneDTO>> {
+export async function createMilestone(input: MilestoneInput & { name: string }): Promise<ActionResult<MilestoneDTO>> {
   return runAction(async () => {
     return insertMilestone(await resolveStagebookScope(), input);
   });
@@ -200,7 +203,7 @@ export async function getMilestoneAccess(): Promise<{ canManage: boolean }> {
  * critérios continua sendo de técnico/mentor.
  */
 async function markCriterion(scope: StagebookScope, id: string, criterionId: string, done: boolean): Promise<MilestoneDTO> {
-  requireUuid(id, "milestone");
+  requireUuid(id, "meta");
   if (typeof criterionId !== "string" || !criterionId) throw new ValidationError("Critério inválido.");
   const current = await requireMilestoneInScope(scope, id);
   const target = current.criteria.find((c) => c.id === criterionId);
@@ -235,7 +238,7 @@ async function markCriterion(scope: StagebookScope, id: string, criterionId: str
 /** Conclui (ou reabre) a meta. Técnico/mentor na equipe. */
 async function markCompleted(scope: StagebookScope, id: string, completed: boolean): Promise<MilestoneDTO> {
   requireCapability(scope, "milestone.manage");
-  requireUuid(id, "milestone");
+  requireUuid(id, "meta");
   const current = await requireMilestoneInScope(scope, id);
   if (!!current.completedAt === completed) return current;
   const [updated] = await db
@@ -329,7 +332,7 @@ export async function setResourceMilestone(
 
     let milestone: MilestoneDTO | null = null;
     if (milestoneId) {
-      requireUuid(milestoneId, "milestone");
+      requireUuid(milestoneId, "meta");
       milestone = await requireMilestoneInScope(scope, milestoneId);
     }
     await adapterFor(kind).setMilestone(id, milestone?.id ?? null);

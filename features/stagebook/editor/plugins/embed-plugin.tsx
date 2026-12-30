@@ -1,5 +1,6 @@
 "use client";
 
+import { dayKey, floatingDay, formatDay, formatDue } from "@/lib/day";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
@@ -35,7 +36,7 @@ import {
 } from "@/features/stagebook/documents/actions/embeds";
 import { createBoard } from "@/features/thinklab/actions/thinklab";
 import { $createEmbedNode } from "../nodes/embed-node";
-import { EVENT_TYPE_COLOR } from "../embeds/calendar-event-embed";
+import { EVENT_TYPE_COLOR } from "@/features/stagebook/calendar/lib/constants";
 import {
   EMBED_LABELS,
   type CardPickerItem,
@@ -102,7 +103,7 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
         <span className="block truncate text-sm font-medium">{c.title}</span>
         <span className="block truncate text-xs text-base-content/50">
           {c.boardName} › {c.columnName}
-          {c.dueAt ? ` · prazo ${shortDate(c.dueAt)}` : ""}
+          {c.dueAt ? ` · prazo ${formatDue(c.dueAt)}` : ""}
         </span>
       </>
     ),
@@ -125,7 +126,7 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
     },
     id: (e) => e.id,
     label: (e) => e.title,
-    searchText: (e: EventPickerItem) => `${e.title} ${e.type} ${shortDate(e.startAt)}`,
+    searchText: (e: EventPickerItem) => `${e.title} ${e.type} ${formatDay(e.allDay ? floatingDay(e.startAt) : dayKey(e.startAt), { day: "2-digit", month: "short", year: "numeric" })}`,
     row: (e: EventPickerItem) => (
       <span className="flex items-center gap-2">
         <span
@@ -135,7 +136,7 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{e.title}</span>
           <span className="block truncate text-xs text-base-content/50">
-            {shortDate(e.startAt)}
+            {formatDay(e.allDay ? floatingDay(e.startAt) : dayKey(e.startAt), { day: "2-digit", month: "short", year: "numeric" })}
             {e.allDay ? " · dia inteiro" : ""}
           </span>
         </span>

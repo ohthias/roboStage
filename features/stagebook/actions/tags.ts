@@ -137,6 +137,19 @@ export async function deleteTag(tagId: string): Promise<ActionResult<void>> {
   });
 }
 
+/** Exclui várias de uma vez (limpeza das que ninguém usa). Id de outro espaço é ignorado. */
+export async function deleteTags(tagIds: string[]): Promise<ActionResult<{ deleted: number }>> {
+  return runAction(async () => {
+    const scope = await resolveStagebookScope();
+    requireRole(scope, ["owner", "mentor"]);
+    const ids = requireUuidList(tagIds, "tag", 500);
+    if (!ids.length) return { deleted: 0 };
+    const gone = await db.delete(tags).where(and(inArray(tags.id, ids), tagScope(scope))).returning({ id: tags.id });
+    refresh();
+    return { deleted: gone.length };
+  });
+}
+
 /** Junta `fromId` em `intoId`: itens com a primeira passam a ter a segunda. */
 export async function mergeTags(fromId: string, intoId: string): Promise<ActionResult<void>> {
   return runAction(async () => {

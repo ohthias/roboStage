@@ -135,12 +135,12 @@ async function Today({ loads }: { loads: BenchLoads }) {
         "Nenhuma tarefa com prazo para hoje"
       )}
       .{" "}
-      {next && daysFromToday(next.at) <= 7 && (
+      {next && daysFromToday(next.at, undefined, next.allDay) <= 7 && (
         <>
           <Link href={next.href} className={link}>
             {next.title}
           </Link>{" "}
-          {dayLabel(next.at)}
+          {dayLabel(next.at, undefined, next.allDay)}
           {!next.allDay && ` às ${timeLabel(next.at)}`}.
         </>
       )}

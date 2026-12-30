@@ -58,6 +58,8 @@ export const calendarEvents = pgTable(
       until?: string | null;
       count?: number | null;
       byWeekday?: number[];
+      /** Dias (AAAA-MM-DD) tirados da série. */
+      except?: string[];
     } | null>(),
     reminderMinutes: integer("reminder_minutes"),
     categoryId: uuid("category_id"),

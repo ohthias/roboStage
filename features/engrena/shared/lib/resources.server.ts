@@ -1,5 +1,6 @@
 import "server-only";
 
+import { dayKey, dueDay, formatDay } from "@/lib/day";
 import { and, desc, eq, inArray, isNull, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { canSeeKind } from "@/features/account/lib/capabilities";
@@ -80,6 +81,9 @@ function lexicalTextMatches(column: AnyColumn, q: string): SQL | undefined {
   if (q.length < 3) return undefined;
   return sql`exists (select 1 from jsonb_path_query(${column}, '$.** ? (@.type == "text").text') as t(v) where t.v #>> '{}' ilike ${escapeLike(q)})`;
 }
+
+/** Dia do evento (AAAA-MM-DD): dia inteiro é só a data; com hora, o dia de Brasília. */
+const eventDay = sql<string>`to_char(${calendarEvents.startAt} at time zone (case when ${calendarEvents.allDay} then 'UTC' else 'America/Sao_Paulo' end), 'YYYY-MM-DD')`;
 
 const docOwnerWhere = (scope: StagebookScope) =>
   scope.type === "personal"
@@ -300,7 +304,7 @@ const SOURCES: Record<ResourceKind, Source> = {
           userId: calendarEvents.userId,
           teamId: calendarEvents.teamId,
           updatedAt: calendarEvents.updatedAt,
-          date: calendarEvents.startAt,
+          date: eventDay,
         })
         .from(calendarEvents)
         .where(inArray(calendarEvents.id, ids)),
@@ -313,7 +317,7 @@ const SOURCES: Record<ResourceKind, Source> = {
           userId: calendarEvents.userId,
           teamId: calendarEvents.teamId,
           updatedAt: calendarEvents.updatedAt,
-          date: calendarEvents.startAt,
+          date: eventDay,
         })
         .from(calendarEvents)
         .where(
@@ -650,20 +654,17 @@ function isoDate(value: Date | string | null | undefined): string | null {
   return typeof value === "string" ? value : value.toISOString();
 }
 
-function fmtDay(iso: string | null) {
-  if (!iso) return null;
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
-}
+const fmtDay = (iso: string | null) => (iso ? formatDay(iso.length === 10 ? iso : dayKey(iso), { day: "2-digit", month: "short" }) : null);
+const fmtDue = (iso: string | null) => (iso ? formatDay(dueDay(iso), { day: "2-digit", month: "short" }) : null);
 
 function contextFor(kind: ResourceKind, row: SourceRow): string | null {
   const date = isoDate(row.date);
   switch (kind) {
     case "card":
-      return [row.context, date ? `prazo ${fmtDay(date)}` : null].filter(Boolean).join(" · ") || null;
-    case "event":
+      return [row.context, date ? `prazo ${fmtDue(date)}` : null].filter(Boolean).join(" · ") || null;
     case "milestone":
-      return fmtDay(date);
+      return fmtDue(date);
+    case "event":
     case "journal":
       return fmtDay(date);
     case "test":

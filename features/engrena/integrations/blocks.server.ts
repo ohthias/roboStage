@@ -1,3 +1,4 @@
+import { dayKey, floatingDay, formatDay, formatDue, formatTime } from "@/lib/day";
 import "server-only";
 
 import { and, count, desc, eq, isNotNull, max, sql } from "drizzle-orm";
@@ -74,7 +75,7 @@ export async function getBlock(scope: StagebookScope, kind: string, id: string):
       const criteria = m?.criteria ?? [];
       b.body = m?.description ?? null;
       b.status = m?.completedAt ? "Concluída" : "Em andamento";
-      b.fields = [...field("Prazo", day(m?.dueAt ?? null))];
+      b.fields = [...field("Prazo", m?.dueAt && formatDue(m.dueAt))];
       b.items = criteria.map((c) => ({ title: c.text, done: Boolean(c.done) }));
       b.progress = criteria.length ? { done: criteria.filter((c) => c.done).length, total: criteria.length, label: "critérios" } : null;
       return b;
@@ -144,7 +145,7 @@ export async function getBlock(scope: StagebookScope, kind: string, id: string):
       const subs = await db.select({ title: boardCardSubtasks.title, done: boardCardSubtasks.done }).from(boardCardSubtasks).where(eq(boardCardSubtasks.cardId, id)).orderBy(boardCardSubtasks.position);
       b.status = c.card.completedAt ? "Concluída" : c.column;
       b.body = c.card.description;
-      b.fields = [...field("Coluna", c.column), ...field("Prazo", day(c.card.dueAt)), ...field("Prioridade", c.card.priority), ...field("Estimativa", c.card.estimate !== null ? `${c.card.estimate} h` : null)];
+      b.fields = [...field("Coluna", c.column), ...field("Prazo", c.card.dueAt && formatDue(c.card.dueAt)), ...field("Prioridade", c.card.priority), ...field("Estimativa", c.card.estimate !== null ? `${c.card.estimate} h` : null)];
       b.items = subs.map((x) => ({ title: x.title, done: x.done }));
       b.progress = subs.length ? { done: subs.filter((x) => x.done).length, total: subs.length, label: "subtarefas" } : null;
       return b;
@@ -161,7 +162,7 @@ export async function getBlock(scope: StagebookScope, kind: string, id: string):
       const [e] = await db.select().from(calendarEvents).where(eq(calendarEvents.id, id)).limit(1);
       if (!e) return null;
       b.body = e.description;
-      b.fields = [...field("Quando", e.startAt.toLocaleString("pt-BR", { day: "2-digit", month: "short", year: "numeric", hour: e.allDay ? undefined : "2-digit", minute: e.allDay ? undefined : "2-digit" })), ...field("Local", e.location), ...field("Tipo", e.type)];
+      b.fields = [...field("Quando", `${formatDay(e.allDay ? floatingDay(e.startAt) : dayKey(e.startAt), { day: "2-digit", month: "short", year: "numeric" })}${e.allDay ? "" : ` às ${formatTime(e.startAt)}`}`), ...field("Local", e.location), ...field("Tipo", e.type)];
       return b;
     }
     case "document": {

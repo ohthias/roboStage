@@ -39,6 +39,34 @@ export const LABELABLE_LABELS: Record<LabelableKind, string> = {
   question: "Questões",
 };
 
+const LABELABLE_ONE: Record<LabelableKind, string> = {
+  "kanban-card": "card do Kanban",
+  document: "página",
+  "calendar-event": "evento",
+  thinklab: "quadro do ThinkLab",
+  labtest: "teste do LabTest",
+  quickbrick: "caderno do QuickBrick",
+  journal: "entrada do Diário",
+  exam: "prova ou simulado",
+  question: "questão",
+};
+const LABELABLE_MANY: Record<LabelableKind, string> = {
+  "kanban-card": "cards do Kanban",
+  document: "páginas",
+  "calendar-event": "eventos",
+  thinklab: "quadros do ThinkLab",
+  labtest: "testes do LabTest",
+  quickbrick: "cadernos do QuickBrick",
+  journal: "entradas do Diário",
+  exam: "provas e simulados",
+  question: "questões",
+};
+/** "1 evento, 3 páginas". */
+export const usageText = (usage: Record<LabelableKind, number>) =>
+  LABELABLE_KINDS.filter((k) => usage[k] > 0)
+    .map((k) => `${usage[k]} ${(usage[k] === 1 ? LABELABLE_ONE : LABELABLE_MANY)[k]}`)
+    .join(", ");
+
 export type TagDTO = {
   id: string;
   name: string;
@@ -112,9 +140,27 @@ export function milestoneProgress(
 export type MilestoneWithUsage = MilestoneDTO & {
   usage: Record<LabelableKind, number>;
   total: number;
+  /** Tarefas do Kanban ligadas à meta. */
+  cards: { done: number; total: number };
 };
 
 export type ResourceLabels = {
   tags: TagDTO[];
   milestone: MilestoneDTO | null;
 };
+
+/** Nome reduzido para comparar: sem acento, espaço, pontuação nem "s" final. */
+const tagRoot = (name: string) => {
+  const root = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return root.length > 3 ? root.replace(/s$/, "") : root;
+};
+
+/** Tags que parecem a mesma ("autonomo" e "Autônomos"), a mais usada primeiro. */
+export function similarTags<T extends { name: string; total: number }>(list: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const tag of list) {
+    const root = tagRoot(tag.name);
+    if (root) groups.set(root, [...(groups.get(root) ?? []), tag]);
+  }
+  return [...groups.values()].filter((g) => g.length > 1).map((g) => [...g].sort((a, b) => b.total - a.total));
+}

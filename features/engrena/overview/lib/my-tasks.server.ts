@@ -1,3 +1,4 @@
+import { lateBefore } from "@/lib/day";
 import "server-only";
 
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
@@ -43,8 +44,9 @@ export async function listMyTasks(scope: StagebookScope, f: TaskFilters = {}): P
     projectCards = members.filter((m) => m.kind === "card").map((m) => m.id);
     projectBoards = members.filter((m) => m.kind === "board").map((m) => m.id);
   }
-  const now = new Date();
-  const week = new Date(now.getTime() + 7 * 86_400_000);
+  // Prazo é só a data: a tarefa de hoje ainda não atrasou.
+  const now = lateBefore();
+  const week = new Date(now.getTime() + 7 * 86_400_000 + 86_399_999);
   const base = db
     .select({
       id: boardCards.id,

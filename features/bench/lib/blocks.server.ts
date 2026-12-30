@@ -42,7 +42,9 @@ import { getActiveSessionRef, getUpcomingDutiesFor } from "@/features/stagebook/
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
 import { describeError } from "@/lib/security/log";
 import type { NavCompetition } from "@/features/stagebook/shell/nav-model";
-import { dayLabel } from "./time";
+import { dueLabel } from "./time";
+import { dayKey, dueDay, floatingDay, isLate, lateBefore } from "@/lib/day";
+import { eventsBetween, upcomingEvents, type Occurrence } from "@/features/stagebook/calendar/lib/events.server";
 import type { EventFacts, LeagueFacts, LessonFacts } from "./thread";
 
 const DAY = 86_400_000;
@@ -84,31 +86,32 @@ export async function loadAgenda(scope: StagebookScope): Promise<{ rows: AgendaR
   const until = new Date(now.getTime() + 14 * DAY);
   const teamId = scope.type === "team" ? scope.teamId : null;
   const eventScope = scopeWhere(scope, { userId: calendarEvents.userId, teamId: calendarEvents.teamId });
-  const columns = { id: calendarEvents.id, title: calendarEvents.title, at: calendarEvents.startAt, allDay: calendarEvents.allDay, location: calendarEvents.location };
-  const toRow = (e: { id: string; title: string; at: Date; allDay: boolean; location: string | null }): AgendaRow => ({
+  const today = lateBefore(now);
+  const toRow = (e: Occurrence): AgendaRow => ({
     id: e.id,
     kind: "evento",
     title: e.title,
-    at: e.at.toISOString(),
+    at: e.startAt.toISOString(),
     allDay: e.allDay,
     detail: e.location,
-    href: resourceHref("event", e.id, { date: e.at.toISOString() }),
+    href: `/dashboard/calendar?date=${e.allDay ? floatingDay(e.startAt) : dayKey(e.startAt)}&evento=${e.id}`,
   });
   const [events, goals, duties, session, [competition]] = await Promise.all([
-    db.select(columns).from(calendarEvents).where(and(eventScope, gte(calendarEvents.startAt, from), lte(calendarEvents.startAt, until))).orderBy(asc(calendarEvents.startAt)).limit(8),
+    // Dia inteiro de hoje começou à meia-noite, mas ainda é hoje.
+    eventsBetween(eventScope, new Date(Math.min(from.getTime(), today.getTime())), until),
     db
       .select({ id: milestones.id, title: milestones.name, at: milestones.dueAt })
       .from(milestones)
-      .where(and(scopeWhere(scope, { userId: milestones.userId, teamId: milestones.teamId }), isNull(milestones.completedAt), gte(milestones.dueAt, from), lte(milestones.dueAt, until)))
+      .where(and(scopeWhere(scope, { userId: milestones.userId, teamId: milestones.teamId }), isNull(milestones.completedAt), gte(milestones.dueAt, today), lte(milestones.dueAt, until)))
       .orderBy(asc(milestones.dueAt))
       .limit(4),
     teamId ? getUpcomingDutiesFor(teamId, scope.userId) : Promise.resolve([]),
     teamId ? getActiveSessionRef(teamId) : Promise.resolve(null),
-    db.select(columns).from(calendarEvents).where(and(eventScope, eq(calendarEvents.type, "competicao"), gte(calendarEvents.startAt, until))).orderBy(asc(calendarEvents.startAt)).limit(1),
+    upcomingEvents(eventScope, { from: until, limit: 1, extra: eq(calendarEvents.type, "competicao") }),
   ]);
   const rows: AgendaRow[] = [
-    ...events.map(toRow),
-    ...goals.map((g) => ({ id: g.id, kind: "meta" as const, title: g.title, at: g.at!.toISOString(), allDay: true, detail: "Prazo da meta", href: "/dashboard/labels" })),
+    ...events.filter((e) => e.status !== "cancelado" && (e.allDay || e.startAt >= from)).slice(0, 8).map(toRow),
+    ...goals.map((g) => ({ id: g.id, kind: "meta" as const, title: g.title, at: `${dueDay(g.at!)}T00:00:00.000Z`, allDay: true, detail: "Prazo da meta", href: `/dashboard/labels/meta/${g.id}` })),
     ...duties
       .filter((d) => d.when && new Date(d.when) <= until)
       .map((d) => ({ id: d.sessionId, kind: "funcao" as const, title: d.duties.map((x) => x.label).join(" e "), at: d.when!, allDay: false, detail: `Sua função em ${d.sessionTitle}`, href: `/dashboard/team/${teamId}/treinos/${d.sessionId}` })),
@@ -147,7 +150,7 @@ export async function loadDecisions(scope: StagebookScope): Promise<DecisionRow[
           .select({ value: count() })
           .from(boardCards)
           .innerJoin(boards, eq(boards.id, boardCards.boardId))
-          .where(and(eq(boards.teamId, scope.teamId), isNull(boardCards.completedAt), lt(boardCards.dueAt, now)))
+          .where(and(eq(boards.teamId, scope.teamId), isNull(boardCards.completedAt), lt(boardCards.dueAt, lateBefore(now))))
       : Promise.resolve([]),
   ]);
   const overdue = late[0]?.value ?? 0;
@@ -156,7 +159,7 @@ export async function loadDecisions(scope: StagebookScope): Promise<DecisionRow[
     ...drafts.map((s) => ({ id: `esc-${s.id}`, title: `Publicar a escala de “${s.title}”`, detail: "A equipe só vê as funções depois de publicada.", href: `/dashboard/team/${scope.teamId}/treinos/${s.id}` })),
     ...goals.map((g) => {
       const open = g.criteria.filter((c) => !c.done).length;
-      return { id: `meta-${g.id}`, title: `Meta “${g.name}” ${g.dueAt! < now ? "venceu" : "vence"} ${dayLabel(g.dueAt!)}`, detail: open ? `${open} de ${g.criteria.length} critérios ainda abertos.` : "Todos os critérios foram cumpridos: falta só concluir.", href: "/dashboard/labels" };
+      return { id: `meta-${g.id}`, title: `Meta “${g.name}” ${isLate(g.dueAt, now) ? "venceu" : "vence"} ${dueLabel(g.dueAt!, now)}`, detail: open ? `${open} de ${g.criteria.length} critérios ainda abertos.` : "Todos os critérios foram cumpridos: falta só concluir.", href: `/dashboard/labels/meta/${g.id}` };
     }),
     ...(overdue ? [{ id: "atrasadas", title: overdue === 1 ? "1 tarefa da equipe atrasou" : `${overdue} tarefas da equipe atrasaram`, detail: "Redistribua ou mude o prazo no Kanban.", href: "/dashboard/kanban" }] : []),
   ];
@@ -175,7 +178,7 @@ export async function loadMembers(teamId: string): Promise<{ rows: MemberRow[]; 
       .select({
         id: boardCardAssignees.userId,
         open: sql<number>`count(*) filter (where ${boardCards.completedAt} is null)`.mapWith(Number),
-        late: sql<number>`count(*) filter (where ${boardCards.completedAt} is null and ${boardCards.dueAt} < ${now.toISOString()})`.mapWith(Number),
+        late: sql<number>`count(*) filter (where ${boardCards.completedAt} is null and ${boardCards.dueAt} < ${lateBefore(now).toISOString()})`.mapWith(Number),
         done: sql<number>`count(*) filter (where ${boardCards.completedAt} >= ${week.toISOString()})`.mapWith(Number),
       })
       .from(boardCardAssignees)
@@ -267,12 +270,9 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 /** O próximo evento do calendário e o que já saiu dele. */
 export async function loadEventFacts(scope: StagebookScope, live: ShowLiveEvent[] | null): Promise<EventFacts> {
   const now = new Date();
-  const [event] = await db
-    .select({ id: calendarEvents.id, title: calendarEvents.title, at: calendarEvents.startAt, location: calendarEvents.location })
-    .from(calendarEvents)
-    .where(and(scopeWhere(scope, { userId: calendarEvents.userId, teamId: calendarEvents.teamId }), eq(calendarEvents.type, "competicao"), gte(calendarEvents.startAt, new Date(now.getTime() - DAY / 2))))
-    .orderBy(asc(calendarEvents.startAt))
-    .limit(1);
+  const [event] = (
+    await upcomingEvents(scopeWhere(scope, { userId: calendarEvents.userId, teamId: calendarEvents.teamId }), { from: new Date(now.getTime() - DAY / 2), limit: 1, extra: eq(calendarEvents.type, "competicao") })
+  ).map((e) => ({ id: e.id, title: e.title, at: e.startAt, allDay: e.allDay, location: e.location }));
   const [links, [attached]] = event
     ? await Promise.all([
         connectionsOf(scope, "event", event.id),

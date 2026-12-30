@@ -1,3 +1,5 @@
+import { dueIn, formatDue, lateBefore } from "@/lib/day";
+import { dueLabel } from "@/features/bench/lib/time";
 import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
 import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
@@ -5,7 +7,7 @@ import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listMyTasks, taskFilterOptions, type MyTask, type TaskFilters } from "@/features/engrena/overview/lib/my-tasks.server";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
-import { EmptyHint, relativeDay } from "@/features/engrena/shared/components/ui";
+import { EmptyHint } from "@/features/engrena/shared/components/ui";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
 import { ToolSelectBox, toolButton, toolGroup } from "@/components/kit";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -24,10 +26,7 @@ const PRIORITY: Record<string, { label: string; cls: string }> = {
 function bucket(t: MyTask) {
   if (t.completedAt) return "Concluídas";
   if (!t.dueAt) return "Sem prazo";
-  const d = new Date(t.dueAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diff = Math.floor((d.getTime() - today.getTime()) / 86_400_000);
+  const diff = dueIn(t.dueAt);
   if (diff < 0) return "Atrasadas";
   if (diff === 0) return "Hoje";
   if (diff <= 7) return "Próximos 7 dias";
@@ -54,9 +53,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
 
   // Linha do tempo: semanas a partir de hoje, cada tarefa no intervalo início → prazo.
   const dated = tasks.filter((t) => t.dueAt);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - 7);
+  const start = new Date(lateBefore().getTime() - 7 * 86_400_000);
   const span = 42 * 86_400_000;
   const pos = (iso: string) => Math.min(100, Math.max(0, ((new Date(iso).getTime() - start.getTime()) / span) * 100));
   const qs = (patch: Partial<Search>) => {
@@ -137,7 +134,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
                       </span>
                     </span>
                     <span className={`text-xs ${PRIORITY[t.priority]?.cls ?? ""}`}>{PRIORITY[t.priority]?.label ?? t.priority}</span>
-                    <span className="w-24 text-right text-xs text-base-content/50">{t.dueAt ? relativeDay(t.dueAt) : "—"}</span>
+                    <span className="w-24 text-right text-xs text-base-content/50">{t.dueAt ? dueLabel(t.dueAt) : "—"}</span>
                   </Link>
                 </li>
               ))}
@@ -149,7 +146,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
           <div className="relative mb-2 ml-48 h-5 min-w-[40rem] text-[10px] text-base-content/45">
             {Array.from({ length: 7 }, (_, i) => (
               <span key={i} className="absolute -translate-x-1/2" style={{ left: `${(i / 6) * 100}%` }}>
-                {new Date(start.getTime() + i * 7 * 86_400_000).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+                {formatDue(new Date(start.getTime() + i * 7 * 86_400_000), { day: "2-digit", month: "short" })}
               </span>
             ))}
           </div>
@@ -166,7 +163,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
                     <span
                       className={`absolute top-1 h-3 rounded ${t.completedAt ? "bg-success/60" : bucket(t) === "Atrasadas" ? "bg-error/70" : "bg-[#D96936]/70"}`}
                       style={{ left: `${begin}%`, width: `${Math.max(1.5, end - begin)}%` }}
-                      title={`${t.startAt ? new Date(t.startAt).toLocaleDateString("pt-BR") + " → " : ""}${new Date(t.dueAt!).toLocaleDateString("pt-BR")}`}
+                      title={`${t.startAt ? formatDue(t.startAt) + " → " : ""}${formatDue(t.dueAt!)}`}
                     />
                   </div>
                 </li>

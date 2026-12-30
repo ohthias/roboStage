@@ -19,7 +19,7 @@ import type { StagebookScope } from "@/features/stagebook/lib/scope";
 import { attempt, loadCompetitions, loadDecisions, loadGoals, loadLeagues, loadMembers, loadRecent, loadTelemetry, type loadAgenda, type loadTasks } from "../lib/blocks.server";
 import { byVersion, type Focus } from "../lib/focus.server";
 import { BLOCKS, type BlockId } from "../lib/profile";
-import { dayLabel, dayNumber, shortDate, timeLabel } from "../lib/time";
+import { dayLabel, dayNumber, dueLabel, shortDate, timeLabel } from "../lib/time";
 import { ShareButton } from "./share-button";
 import { TasksBlock } from "./tasks-block";
 
@@ -81,18 +81,18 @@ async function Tasks({ tasks }: BenchLoads) {
 async function Agenda({ agenda }: BenchLoads) {
   const data = await agenda;
   const days = new Map<number, NonNullable<typeof data>["rows"]>();
-  for (const row of data?.rows ?? []) days.set(dayNumber(row.at), [...(days.get(dayNumber(row.at)) ?? []), row]);
+  for (const row of data?.rows ?? []) days.set(dayNumber(row.at, row.allDay), [...(days.get(dayNumber(row.at, row.allDay)) ?? []), row]);
   return (
     <BlockFrame id="agenda" more={{ href: "/dashboard/calendar", label: "Calendário" }}>
       {!data ? (
         <Failed />
       ) : !data.rows.length && !data.far ? (
-        <Empty action={{ href: "/dashboard/calendar", label: "Marcar algo" }}>Nada marcado nos próximos 14 dias.</Empty>
+        <Empty action={{ href: "/dashboard/calendar?novo=1", label: "Marcar algo" }}>Nada marcado nos próximos 14 dias.</Empty>
       ) : (
         <Rows>
           {[...days].map(([day, rows]) => (
             <li key={day} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-3 py-3">
-              <p className="text-[13px] font-bold leading-snug first-letter:uppercase">{dayLabel(rows[0].at)}</p>
+              <p className="text-[13px] font-bold leading-snug first-letter:uppercase">{dayLabel(rows[0].at, undefined, rows[0].allDay)}</p>
               <ul className="space-y-2.5">
                 {rows.map((r) => (
                   <li key={`${r.kind}-${r.id}`}>
@@ -107,12 +107,12 @@ async function Agenda({ agenda }: BenchLoads) {
           ))}
           {data.far && (
             <li className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-3 py-3">
-              <p className="text-[13px] font-bold leading-snug">{shortDate(data.far.at)}</p>
+              <p className="text-[13px] font-bold leading-snug">{shortDate(data.far.at, data.far.allDay)}</p>
               <div>
                 <Link href={data.far.href} className={rowLink}>
                   {data.far.title}
                 </Link>
-                <p className={sub}>Próxima competição, em {dayNumber(data.far.at) - dayNumber(new Date())} dias</p>
+                <p className={sub}>Próxima competição, em {dayNumber(data.far.at, data.far.allDay) - dayNumber(new Date())} dias</p>
               </div>
             </li>
           )}
@@ -311,21 +311,21 @@ async function Telemetry({ scope }: BenchLoads) {
 async function Goals({ scope }: BenchLoads) {
   const rows = await attempt("metas", () => loadGoals(scope));
   return (
-    <BlockFrame id="metas" more={{ href: "/dashboard/labels", label: "Tags e metas" }}>
+    <BlockFrame id="metas" more={{ href: "/dashboard/labels?aba=metas", label: "Tags e metas" }}>
       {!rows ? (
         <Failed />
       ) : !rows.length ? (
-        <Empty action={{ href: "/dashboard/labels", label: "Criar meta" }}>Uma meta junta critérios e prazo. Testes, tarefas e páginas podem apontar para ela.</Empty>
+        <Empty action={{ href: "/dashboard/labels?aba=metas&nova=1", label: "Criar meta" }}>Uma meta junta critérios e prazo. Testes, tarefas e páginas podem apontar para ela.</Empty>
       ) : (
         <Rows>
           {rows.map((m) => (
             <li key={m.id} className="py-3">
-              <Link href="/dashboard/labels" className={rowLink}>
+              <Link href={`/dashboard/labels/meta/${m.id}`} className={rowLink}>
                 {m.name}
               </Link>
               <p className={`mt-0.5 ${sub}`}>
                 {m.total ? `${m.done} de ${m.total} critérios` : "Sem critérios"}
-                {m.dueAt && `, prazo ${dayLabel(m.dueAt)}`}
+                {m.dueAt && `, prazo ${dueLabel(m.dueAt)}`}
               </p>
               {m.total > 0 && (
                 <div className="mt-2 flex gap-1" aria-hidden="true">

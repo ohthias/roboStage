@@ -1,5 +1,6 @@
 "use client";
 
+import { dueIn, formatDue, isLate } from "@/lib/day";
 import { MoveSelect } from "@robostage/stageui/tool/MoveSelect";
 import { createElement, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -88,32 +89,12 @@ const PRIORITY_FILTERS = [
 ];
 
 
-function isDueToday(dueAt: string | null) {
-  if (!dueAt) return false;
-  const due = new Date(dueAt);
-  const today = new Date();
-  return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth() && due.getDate() === today.getDate();
-}
+const isDueToday = (dueAt: string | null) => dueAt !== null && dueIn(dueAt) === 0;
 
 /** Prazo entre ontem e os próximos 7 dias. */
-function inWeek(dueAt: string | null) {
-  if (!dueAt) return false;
-  const t = new Date(dueAt).getTime();
-  const now = Date.now();
-  return t >= now - 86_400_000 && t <= now + 7 * 86_400_000;
-}
+const inWeek = (dueAt: string | null) => dueAt !== null && dueIn(dueAt) >= -1 && dueIn(dueAt) <= 7;
 
-function isOverdue(dueAt: string | null) {
-  if (!dueAt) return false;
-  const due = new Date(dueAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return due < today && !isDueToday(dueAt);
-}
-
-function formatDue(dueAt: string) {
-  return new Date(dueAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
-}
+const isOverdue = (dueAt: string | null) => isLate(dueAt);
 
 export function BoardView({
   boardId,

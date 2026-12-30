@@ -77,6 +77,7 @@ export const ACTION_LIMITS = {
   search: [120, 60, "Muitas buscas seguidas. Espere um minuto."],
   bulkExport: [40, HOUR, "Muitas exportações na última hora. Tente de novo mais tarde."],
   transfer: [30, HOUR, "Muitas transferências na última hora. Tente de novo mais tarde."],
+  createRoom: [20, 24 * HOUR, "Muitas salas criadas hoje. Tente de novo amanhã."],
   createExam: [60, HOUR, "Muitas provas criadas na última hora. Tente de novo mais tarde."],
   createQuestion: [300, HOUR, "Muitas questões criadas na última hora. Tente de novo mais tarde."],
   importFile: [30, HOUR, "Muitas importações na última hora. Tente de novo mais tarde."],

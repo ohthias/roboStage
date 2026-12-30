@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { toolButton } from "@/components/kit";
 import { unavailable } from "@/features/account/components/UnavailableArea";
 import { NotebookShelf } from "@/features/quickbrick/notebook/components/NotebookShelf";
 import { listNotebooks, listQuickbrickLeagues } from "@/features/quickbrick/shared/actions";
@@ -10,5 +12,12 @@ export default async function QuickBrickStudioPage() {
   if (blocked) return blocked;
 
   const [notebooks, leagues] = await Promise.all([listNotebooks(), listQuickbrickLeagues()]);
-  return <NotebookShelf notebooks={notebooks} leagues={leagues} headerAction={<PersonalTransferButton kind="quickbrick" />} />;
+  return <NotebookShelf notebooks={notebooks} leagues={leagues} headerAction={
+        <>
+          <Link href="/dashboard/quickbrick/salas" className={toolButton()}>
+            Salas da equipe
+          </Link>
+          <PersonalTransferButton kind="quickbrick" />
+        </>
+      } />;
 }

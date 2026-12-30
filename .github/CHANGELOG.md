@@ -13,6 +13,17 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Garras, peças próprias, câmera e sala da equipe
+
+* **Antes do deploy, rodar `drizzle/0033_salas_de_robo.sql`** (só acrescenta, pode rodar mais de uma vez).
+* Criador de Robôs, **garras**: dedos que giram ou deslizam em paralelo, caçamba e coletor de rolo, com engrenagens e servo desenhados. Dá para escolher movimento, formato do dedo, altura e quantas vítimas cabem.
+* Os **fios** aparecem no 3D, saindo do pino certo de cada placa. O botão "Fios" esconde.
+* **Criar peça**: garra, caçamba, chapa, cantoneira, suportes, viga, roda, engrenagem, espaçador e caixa, por medidas. A peça entra no robô e baixa em STL ou 3MF.
+* **Abrir do BrickLink Studio**: arquivos `.io`, `.ldr` e `.mpd`, com a lista do que não tem correspondência.
+* 46 peças novas: 12 eletrônicas e garras (câmera do Raspberry Pi, PCA9685, TCA9548A, power bank, LCD) e 34 LEGO Technic.
+* Simulador: **câmera** com imagem ao vivo e funções para linha, cor e vítima; **segunda placa** com programa próprio e troca de mensagens; garras que levam mais de uma vítima.
+* **Salas da equipe** em `/dashboard/quickbrick/salas`: robô, programa e arena compartilhados, uma pessoa por parte. Só membros da equipe entram, e não há conversa livre.
+
 ### Criador de Robôs e Simulador: fios, engenharia e Arena real
 
 * Criador de Robôs, **Ligar os fios**: cada peça num pino, numa porta ou num canal da ponte H, com ligação automática e aviso de conflito. "Testar na mesa" mostra qual roda gira e o valor de cada sensor. O programa inicial, com os pinos do robô, pode ser baixado em `.ino`.

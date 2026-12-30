@@ -92,6 +92,23 @@ Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 - Função nova: id em `FUNCTION_IDS`, entrada em `FUNCTIONS` e os perfis que podem ligar em `PROFILES`.
 - Cor cheia, malha e fita ficam só no fio do topo. O resto usa linha e texto.
 
+## Datas, calendário, tags e metas
+
+**Dia e hora** passam por `lib/day.ts`, em Brasília. O servidor roda em UTC: `new Date().getDate()` e
+`toLocaleDateString` sem `timeZone` erram o dia. Três tipos de valor: hora marcada (`dayKey`), dia inteiro
+(`floatingDay`) e prazo de tarefa ou meta (`dueDay`, `dueIn`, `isLate`; no SQL, `lateBefore()`).
+
+| Onde | O quê |
+|---|---|
+| `calendar/lib/events.server.ts` | `eventsBetween` e `upcomingEvents`: toda lista de eventos sai daqui, com as séries abertas |
+| `calendar/lib/recurrence.ts` | regra da série; `except` guarda os dias tirados |
+| `calendar/lib/layout.ts` | faixas do mês e colunas da grade de horas |
+| `calendar/actions.ts` | `updateEvent`, `moveEvent` e `deleteEvent` recebem `{ occurrence, scope: "one" \| "following" \| "all" }` |
+| `lib/label-items.server.ts` | tudo o que leva uma tag ou uma meta |
+
+- Ferramenta nova com tag e meta: adaptador em `labels-core.ts`, linha em `PLACES` (`label-items.server.ts`) e a tabela em `mergeTags`.
+- Vista, dia, tag e meta do calendário ficam no endereço: `/dashboard/calendar?view=&date=&tag=&meta=&evento=`.
+
 ## Robô universal do QuickBrick
 
 Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramentas.

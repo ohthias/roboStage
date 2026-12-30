@@ -38,10 +38,10 @@ function closed(g: THREE.BufferGeometry) {
 describe("peças próprias", () => {
   it("a referência guarda as medidas, limita e recusa o que não conhece", () => {
     const ref = customRef("chapa", { w: 9999, l: 80, t: 3, r: 4, f: 2 });
-    expect(readCustom(ref)!.values).toMatchObject({ w: 250, l: 80 });
+    expect(readCustom(ref)!.values).toMatchObject({ w: 300, l: 80 });
     expect(customRef("chapa", readCustom(ref)!.values)).toBe(ref);
     for (const bad of ["meu:nada:w=1", "meu:chapa:w=<b>", "chapa", "meu:__proto__:a=1"]) expect(customDef(bad), bad).toBeUndefined();
-    expect(partDef(ref)!.size).toEqual([250, 80, 3]);
+    expect(partDef(ref)!.size).toEqual([300, 80, 3]);
   });
   it("vão no arquivo do robô", () => {
     const r = withParts(defaultRobot(), [newPart(customRef("viga", { n: 7, t: 8 }))]);
@@ -139,7 +139,8 @@ describe("garras e fios em 3D", () => {
     const runs = wireRuns(r);
     expect(runs.length).toBeGreaterThanOrEqual(r.wiring.length);
     const boxes = placeParts(r.parts);
-    const near = (v: THREE.Vector3) => boxes.some((p) => Math.abs(v.x - p.center.x) < p.box[0] / 2 + 10 && Math.abs(v.y - p.center.y) < p.box[1] / 2 + 10 && Math.abs(v.z - p.center.z) < p.box[2] / 2 + 10);
+    // a bateria e o servo têm um pedaço de cabo para fora do corpo
+    const near = (v: THREE.Vector3) => boxes.some((p) => [v.x - p.center.x, v.y - p.center.y, v.z - p.center.z].every((d, i) => Math.abs(d) < p.box[i] / 2 + (p.def.battery ? 26 : 10)));
     for (const w of runs) {
       expect(near(w.a.at), `saída de ${w.part}`).toBe(true);
       expect(near(w.b.at), `chegada de ${w.part}`).toBe(true);

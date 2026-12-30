@@ -8,10 +8,10 @@ import * as THREE from "three";
 import { newPart } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { partDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotGripper } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { bucket, gripBase, slideFinger, swingFinger } from "./custom-parts";
+import { bucket, bucketArm, clawArm, fingerTall, gripBase, rollerParts, slideFinger, swingFinger } from "./custom-parts";
 import { drawPart } from "./parts";
 import { mat, MM, type RigParts } from "./procedural";
-import { circle, disc, gearShape, gripLayout, prism, rect, TO_MODEL } from "./shapes";
+import { circle, disc, gearShape, gripLayout, prism, TO_MODEL } from "./shapes";
 
 type Mat = THREE.Material;
 const METAL = "#c3c7cb";
@@ -60,7 +60,7 @@ export function drawGripper(g: RobotGripper, look: GripperLook, rig: RigParts): 
   const rubber = mat("#2a2c30", "matte");
   rig.arm = root;
   // os dedos descem até 6 mm do chão, onde a vítima fica apoiada
-  const tall = Math.max(12, Math.min(g.height, 60));
+  const tall = fingerTall(g.height);
   const drop = Math.max(0, g.z - 6 - tall);
   const pivotBar = prism(disc(5), Math.min(g.opening * 0.7, 70), "x", [-Math.min(g.opening * 0.7, 70) / 2, 0, 0], 16);
   root.add(solid(pivotBar, metal));
@@ -70,7 +70,7 @@ export function drawGripper(g: RobotGripper, look: GripperLook, rig: RigParts): 
     const slide = g.style === "parallel";
     // braço da fixação até o pulso, e o pulso na altura dos dedos
     const wristZ = 6 + tall - g.z + 0;
-    for (const s of [-1, 1]) root.add(solid(prism(rect(10, Math.max(16, wrist + 6), 0, wrist / 2 - 2, 3), 3, "z", [s * Math.min(14, spacing / 2), 0, 0]), base));
+    for (const s of [-1, 1]) root.add(solid(prism(clawArm(wrist), 3, "z", [s * Math.min(14, spacing / 2), 0, 0]), base));
     if (drop > 4) for (const s of [-1, 1]) root.add(solid(pin(5, drop, s * Math.min(14, spacing / 2), wrist * 0.55, -drop), metal));
     const head = at(0, 0, wristZ);
     root.add(head);
@@ -120,23 +120,18 @@ export function drawGripper(g: RobotGripper, look: GripperLook, rig: RigParts): 
   const low = 4 - g.z;
   if (g.style === "roller") {
     // laterais, rampa fina e rolo com aletas que puxam a bola para dentro
-    const D = Math.min(38, g.height * 0.86);
     const len = g.reach;
+    const p = rollerParts(wide, len, g.height);
     const tray = at(0, 0, low);
     root.add(tray);
-    const cheek = () => {
-      const s = new THREE.Shape([[0, 0], [len, 0], [len, 5], [len * 0.92, g.height], [0, g.height + 6]].map(([x, y]) => new THREE.Vector2(x, y)));
-      s.holes.push(circle(len * 0.72, g.height * 0.72, 5));
-      return s;
-    };
-    add(tray, [-1, 1].map((s) => prism(cheek(), 3, "x", [s > 0 ? wide / 2 : -wide / 2 - 3, 0, 0])), paint);
-    add(tray, [prism(rect(wide, len * 0.8, 0, len * 0.4), 2), prism(rect(wide, g.height * 0.7, 0, g.height * 0.35), 2.5, "y")], paint);
-    const roll = at(0, len * 0.72, g.height * 0.72);
+    add(tray, [-1, 1].map((s) => prism(p.cheek, 3, "x", [s > 0 ? wide / 2 : -wide / 2 - 3, 0, 0])), paint);
+    add(tray, p.tray, paint);
+    const roll = at(0, ...p.axle);
     tray.add(roll);
-    add(roll, [prism(disc(D * 0.42), wide - 4, "x", [-(wide - 4) / 2, 0, 0], 20)], base);
+    add(roll, [p.core], base);
     for (let i = 0; i < 6; i++) {
       const fin = new THREE.Group();
-      add(fin, [prism(rect(2, D * 0.34, 0, D * 0.34), wide - 8, "x", [-(wide - 8) / 2, 0, 0])], rubber);
+      add(fin, [p.fin()], rubber);
       fin.rotation.x = (i / 6) * Math.PI * 2;
       roll.add(fin);
     }
@@ -157,12 +152,7 @@ export function drawGripper(g: RobotGripper, look: GripperLook, rig: RigParts): 
   const tray = at(0, back, low);
   add(tray, bucket(wide, length, g.height, 2.4, g.capacity), paint);
   root.add(tray);
-  const up = -low;
-  for (const s of [-1, 1]) {
-    const arm = new THREE.Shape([[-5, -5], [5, -5], [back + 1, -up + g.height - 14], [back + 1, -up + g.height - 4], [-5, 6]].map(([x, y]) => new THREE.Vector2(x, y)));
-    arm.holes.push(circle(0, 0, 4));
-    root.add(solid(prism(arm, 3, "x", [s * Math.min(wide / 2 - 6, 34) - 1.5, 0, 0]), base));
-  }
+  for (const s of [-1, 1]) root.add(solid(prism(bucketArm(g), 3, "x", [s * Math.min(wide / 2 - 6, 34) - 1.5, 0, 0]), base));
   if (look.servo) {
     const s = servo(look.servo, rig, "side");
     // atrás da caçamba, entre os braços

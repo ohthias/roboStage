@@ -12,6 +12,7 @@ import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robo
 import { SHEETS } from "@/features/quickbrick/shared/lib/stage3d/electronics";
 import { customSolids } from "@/features/quickbrick/shared/lib/stage3d/custom-parts";
 import { drawGripper } from "@/features/quickbrick/shared/lib/stage3d/grippers";
+import { isPlate, isRound, plateFlat, plateFrame, plateMounts, type Mount } from "@/features/quickbrick/shared/lib/stage3d/flat";
 import { partMesh } from "@/features/quickbrick/shared/lib/stage3d/part-meshes";
 import { geo, keep, mat, mesh, MM, unitBox, type RigParts } from "@/features/quickbrick/shared/lib/stage3d/procedural";
 import { TO_MODEL } from "@/features/quickbrick/shared/lib/stage3d/shapes";
@@ -23,6 +24,7 @@ type Paint = (color: string, kind?: Finish) => THREE.Material;
 
 const DARK = "#111827";
 const METAL = "#cbd5e1";
+const STEEL = "#aeb3b9";
 const HOLE = 2.4;
 
 /** caixa com o centro em (x, y, z), mm: largura, altura e comprimento */
@@ -215,26 +217,64 @@ function legoMesh(g: THREE.Group, d: PartDef, paint: Paint, rig: RigParts) {
 /** caixa simples no lugar da peça LEGO cuja malha não veio */
 const block: Draw = (g, d, paint) => g.add(box(paint(d.color), ...([d.size[0], d.size[2], d.size[1]] as const)));
 
-const plate: Draw = (g, d, paint) => {
-  const [w, l, h] = d.size;
-  const m = whole(
-    geo(`part-plate-${w}-${l}-${h}`, () => {
-      const r = Math.min(8, w / 4);
-      const [a, b] = [w / 2, l / 2];
-      const s = new THREE.Shape();
-      s.moveTo(-a + r, -b);
-      s.lineTo(a - r, -b).quadraticCurveTo(a, -b, a, -b + r);
-      s.lineTo(a, b - r).quadraticCurveTo(a, b, a - r, b);
-      s.lineTo(-a + r, b).quadraticCurveTo(-a, b, -a, b - r);
-      s.lineTo(-a, -b + r).quadraticCurveTo(-a, -b, -a + r, -b);
-      // malha de furos M3
-      const [nx, ny] = [Math.floor((w - 16) / 20), Math.floor((l - 16) / 20)];
-      for (const i of range(nx + 1)) for (const j of range(ny + 1)) s.holes.push(new THREE.Path().absarc((i - nx / 2) * 20, (j - ny / 2) * 20, 1.6, 0, Math.PI * 2, true) as THREE.Path);
-      return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -h / 2).rotateX(-Math.PI / 2).scale(MM, MM, MM);
-    }),
-    paint(d.color),
-  );
-  g.add(m);
+/** chapa com a quina quebrada e os furos do que está preso nela */
+function drawPlate(d: PartDef, paint: Paint, mounts: readonly Mount[] = []) {
+  const make = () => {
+    const { shape, t } = plateFlat(d, mounts);
+    // a quina de 0,25 mm pega luz e separa a borda da face
+    const e = Math.min(0.25, t / 6);
+    return new THREE.ExtrudeGeometry(shape, { depth: t - 2 * e, bevelEnabled: true, bevelSize: e, bevelOffset: -e, bevelThickness: e, bevelSegments: 1, curveSegments: isRound(d) || d.custom ? 24 : 6 }).translate(0, 0, e - t / 2).applyMatrix4(TO_MODEL);
+  };
+  // com furos próprios a malha é só desta chapa; sem eles, todas iguais dividem uma
+  return whole(mounts.length ? make() : geo(`part-plate-${d.id}`, make), paint(d.color));
+}
+const plate: Draw = (g, d, paint) => g.add(drawPlate(d, paint));
+
+/** parafusos, porcas e calços de tudo o que está preso na chapa */
+function fasteners(p: Placed, mounts: readonly Mount[]): THREE.Group {
+  const g = new THREE.Group();
+  const at = plateFrame(p);
+  const half = p.def.size[2] / 2;
+  const bits = new Map<string, THREE.BufferGeometry[]>();
+  const put = (color: string, b: THREE.BufferGeometry) => bits.set(color, [...(bits.get(color) ?? []), b.applyMatrix4(at)]);
+  /** cilindro em pé que cresce para o lado `s` a partir de `z` */
+  const can = (m: Mount, d: number, h: number, z: number, s: number, sides: number, top = d) => new THREE.CylinderGeometry((s > 0 ? top : d) / 2, (s > 0 ? d : top) / 2, h, sides).rotateX(Math.PI / 2).translate(m.x, m.y, z + (s * h) / 2);
+  const head = (m: Mount, z: number, s: number) => {
+    put(STEEL, can(m, m.d * 1.8, m.d * 0.55, z, s, 20, m.d * 1.55));
+    put(DARK, can(m, m.d * 0.72, 0.12, z + s * m.d * 0.52, s, 6));
+  };
+  for (const m of mounts) {
+    // do outro lado também há um espaçador: o parafuso fica por dentro
+    if (m.kind === "post" ? mounts.some((o) => o !== m && o.kind === "post" && o.face !== m.face && Math.hypot(o.x - m.x, o.y - m.y) < 1) : false) continue;
+    if (m.kind === "post") head(m, -m.face * half, -m.face);
+    else {
+      head(m, m.face * (half + m.gap + m.thick), m.face);
+      if (m.gap > 0.6) put("#e9e7df", can(m, m.d * 1.8, m.gap, m.face * half, m.face, 16));
+      put(STEEL, can(m, m.d * 1.95, m.d * 0.8, -m.face * half, -m.face, 6));
+    }
+  }
+  for (const [color, list] of bits) {
+    const o = whole(mergeGeometries(list)!.applyMatrix4(TO_MODEL), mat(color, color === STEEL ? "metal" : "plastic"));
+    list.forEach((x) => x.dispose());
+    o.raycast = () => {};
+    g.add(o);
+  }
+  return g;
+}
+
+/** perfil de alumínio 20 × 20 com canal em T nas quatro faces */
+const profile: Draw = (g, d, paint) => {
+  const [, l] = d.size;
+  const make = () => {
+    const pts: [number, number][] = [];
+    // um quarto do contorno, girado quatro vezes
+    const quarter: [number, number][] = [[3.1, -10], [9, -10], [10, -9], [10, -3.1], [8.2, -3.1], [8.2, -5.6], [7.1, -5.6], [4, -2.5]];
+    for (let k = 0; k < 4; k++) for (const [x, y] of quarter) pts.push(k === 0 ? [x, y] : k === 1 ? [-y, x] : k === 2 ? [-x, -y] : [y, -x]);
+    const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+    s.holes.push(new THREE.Path().absarc(0, 0, 2.1, 0, Math.PI * 2, true) as THREE.Path);
+    return new THREE.ExtrudeGeometry(s, { depth: l, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -l / 2).scale(MM, MM, MM);
+  };
+  g.add(whole(geo(`part-profile-${l}`, make), paint(d.color, "metal")));
 };
 
 const brick: Draw = (g, d, paint) => {
@@ -291,6 +331,7 @@ const DRAW: Partial<Record<PartDef["look"], Draw>> = {
     }
   },
   custom: (g, d, paint, rig) => {
+    if (isPlate(d)) return void g.add(drawPlate(d, paint));
     const [, , h] = d.size;
     const to = new THREE.Group();
     if (d.wheel) {
@@ -301,6 +342,7 @@ const DRAW: Partial<Record<PartDef["look"], Draw>> = {
     customSolids(d.id).forEach((s, i) => to.add(whole(geo(`custom-${d.id}-${i}`, () => s.translate(0, 0, -h / 2).applyMatrix4(TO_MODEL)), paint(d.color))));
   },
   plate,
+  profile,
   standoff: (g, d, paint) => g.add(rod(paint(d.color, d.group === "estrutura" ? "metal" : "plastic"), "y", d.size[0], d.size[2], 0, 0, 0, d.group === "estrutura" ? 6 : 16)),
   beam: holes(() => true),
   frame: holes((c, r, cols, rows) => c === 0 || r === 0 || c === cols - 1 || r === rows - 1),
@@ -352,7 +394,7 @@ function placeGroup(g: THREE.Group, p: Placed) {
   g.position.set(-p.center.x * MM, p.center.z * MM, p.center.y * MM);
 }
 
-function drawPlaced(p: Placed, rig: RigParts, hi: boolean) {
+function drawPlaced(p: Placed, rig: RigParts, hi: boolean, mounts?: readonly Mount[]) {
   const paint: Paint = (color, kind = "plastic") => {
     if (hi) return mat("#38bdf8", "emissive");
     return mat(p.part.color && color === p.def.color ? p.part.color : color, kind);
@@ -368,7 +410,8 @@ function drawPlaced(p: Placed, rig: RigParts, hi: boolean) {
     return holder;
   }
   const g = new THREE.Group();
-  if (!(p.def.design && legoMesh(g, p.def, paint, rig))) (SHEETS[p.def.id] ? sheet : (DRAW[p.def.look] ?? block))(g, p.def, paint, rig);
+  if (mounts?.length) g.add(drawPlate(p.def, paint, mounts));
+  else if (!(p.def.design && legoMesh(g, p.def, paint, rig))) (SHEETS[p.def.id] ? sheet : (DRAW[p.def.look] ?? block))(g, p.def, paint, rig);
   placeGroup(g, p);
   return g;
 }
@@ -388,8 +431,11 @@ let line: THREE.LineBasicMaterial | null = null;
 const lineMaterial = () => (line ??= keep(new THREE.LineBasicMaterial({ color: "#e0241b", depthTest: false, transparent: true })));
 
 export function buildParts(body: THREE.Group, r: RobotSpec, rig: RigParts, detail: { highlight?: string | readonly string[] | null; pickParts?: boolean }) {
+  const mounts = plateMounts(r.parts);
   for (const p of placeParts(r.parts)) {
-    const g = drawPlaced(p, rig, false);
+    const g = drawPlaced(p, rig, false, mounts.get(p.part.id));
+    // aparece na árvore do arquivo .glb
+    g.name = p.part.name || p.def.name;
     const { highlight } = detail;
     // selecionada: contorno em volta, para a peça continuar com a cor dela
     if (typeof highlight === "string" ? highlight === p.part.id : highlight?.includes(p.part.id)) g.add(outline(p.def.size));
@@ -398,5 +444,7 @@ export function buildParts(body: THREE.Group, r: RobotSpec, rig: RigParts, detai
       g.userData.pickKind = "participant";
     }
     body.add(g);
+    const held = mounts.get(p.part.id);
+    if (held?.length) body.add(fasteners(p, held));
   }
 }

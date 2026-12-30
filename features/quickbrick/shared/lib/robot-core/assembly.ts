@@ -363,10 +363,13 @@ export function assemble(plan: Plan): RobotPart[] {
     put(`chapa-${deckW}x${deckL}`, { z: deckZ + 3 + gap });
     // bateria e ponte H entre as chapas
     if (plan.battery) put(plan.battery, { y: -front / 2 + 4, z: deckZ + 3, yaw: 90 });
-    if (plan.driver) put(plan.driver, { y: front / 2 - 6, z: deckZ + 3 });
+    if (plan.driver && plan.driver !== "shield-l293d") put(plan.driver, { y: front / 2 - 6, z: deckZ + 3 });
     top = deckZ + 6 + gap;
   }
-  put(plan.controller, { y: lego ? -8 : -front / 2 + 40, z: top });
+  const boardY = lego ? -8 : -front / 2 + 40;
+  put(plan.controller, { y: boardY, z: top });
+  // o shield encaixa em cima da placa, com as barras de pinos alinhadas pela ponta do USB
+  if (plan.driver === "shield-l293d" && !lego) put(plan.driver, { y: boardY - (controller.size[1] - partDef(plan.driver)!.size[1]) / 2, z: top + 1.6 });
   /** coluna de espaçadores entre duas alturas */
   const column = (x: number, y: number, from: number, to: number) => {
     let z = from;
@@ -488,7 +491,7 @@ export function verifyParts(parts: RobotPart[]): PartIssue[] {
   // dois motores do mesmo lado podem dividir um canal
   if (direct && channels === 0) add("driver", "error", "Falta a ponte H", "A placa não aguenta ligar motor direto no pino. Adicione uma ponte H ou um shield de motores.");
   else if (direct > channels * 2) add("driver", "error", "Ponte H pequena", `São ${direct} motores para ${channels} canais, com no máximo dois motores em cada.`);
-  const eye = placed.find((p) => p.def.sensor?.kinds.includes("camera"));
+  const eye = placed.find((p) => p.def.sensor?.kinds.includes("camera") && !p.def.smart);
   const pi = placed.find((p) => p.def.sees);
   if (eye && !pi) add("camera", "error", "Câmera sem Raspberry Pi", "O cabo da câmera só entra no Raspberry Pi. Adicione um em Placas e hubs.", eye.part.id);
   if (pi && !placed.some((p) => ["power-bank", "lm2596"].includes(p.def.id))) add("pi-power", "warning", "Raspberry Pi sem 5 V próprios", "Ele pede 5 V e até 3 A. Adicione um power bank ou um regulador LM2596.", pi.part.id);
@@ -521,6 +524,9 @@ export function verifyParts(parts: RobotPart[]): PartIssue[] {
   const solid = placed.filter((p) => !["technic", "estrutura"].includes(p.def.group) && !p.def.caster && !p.def.gripper);
   for (let i = 0; i < solid.length; i++)
     for (let j = i + 1; j < solid.length; j++) {
+      // o shield se encaixa na placa: as barras de pinos entram uma na outra
+      const pair = [solid[i].def.id, solid[j].def.id];
+      if (pair.includes("shield-l293d") && pair.some((x) => x === "arduino-uno" || x === "arduino-mega") && Math.abs(solid[i].part.z - solid[j].part.z) > 1) continue;
       const n = overlap(solid[i], solid[j]);
       if (n > 4) add(`hit-${solid[i].part.id}-${solid[j].part.id}`, "warning", "Peças no mesmo lugar", `${solid[i].part.name || solid[i].def.name} e ${solid[j].part.name || solid[j].def.name} se atravessam ${Math.round(n)} mm.`, solid[j].part.id);
     }

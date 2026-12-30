@@ -13,6 +13,7 @@ import type { RobotPart, RobotSensor, RobotSpec, SensorKind } from "@/features/q
 import { newPart } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { partDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import { robotWheels } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { bodyFloors, bodyOutline, bodyPlate, bodyPosts, SHEET } from "@/features/quickbrick/shared/lib/stage3d/flat";
 import { drawGripper } from "@/features/quickbrick/shared/lib/stage3d/grippers";
 import { buildParts, drawPart } from "@/features/quickbrick/shared/lib/stage3d/parts";
 import { buildWires } from "@/features/quickbrick/shared/lib/stage3d/wires";
@@ -36,8 +37,6 @@ const DARK = "#1a1b1d";
 const HILITE = "#38bdf8";
 const BEAM = "#38bdf8";
 const RAD = Math.PI / 180;
-/** espessura da chapa cortada a laser, mm */
-const SHEET = 3;
 
 /** cilindro com o eixo na horizontal, de um lado ao outro do robô */
 const axleCyl = () => geo("robot-axle", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 28).rotateZ(Math.PI / 2));
@@ -50,29 +49,9 @@ const solid = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) 
 };
 const rounded = (m: THREE.Material, w: number, h: number, d: number, y: number, radius: number) => solid(new RoundedBoxGeometry(w, h, d, 3, Math.min(radius, w / 2.1, h / 2.1, d / 2.1)), m, 0, y + h / 2);
 
-/** contorno de chapa, em mm: retangular com cantos chanfrados ou redondo */
-function outline(w: number, l: number, round: boolean): THREE.Shape {
-  const s = new THREE.Shape();
-  if (round) return s.absellipse(0, 0, w / 2, l / 2, 0, Math.PI * 2, false, 0) as THREE.Shape;
-  const [a, b] = [w / 2, l / 2];
-  const c = Math.min(12, w * 0.14, l * 0.14);
-  return s.moveTo(-a + c, -b).lineTo(a - c, -b).lineTo(a, -b + c).lineTo(a, b - c).lineTo(a - c, b).lineTo(-a + c, b).lineTo(-a, b - c).lineTo(-a, -b + c).closePath() as THREE.Shape;
-}
-
-/** chapa com furos de fixação e, se houver espaço, dois rasgos para os cabos */
-function sheet(m: THREE.Material, w: number, l: number, z: number, round: boolean, posts: [number, number][]) {
-  const s = outline(w, l, round);
-  const hole = (x: number, y: number, r: number) => s.holes.push(new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, true) as THREE.Path);
-  // furos entre os espaçadores, longe da borda
-  const [nx, ny] = [Math.floor((w * 0.62) / 16), Math.floor((l * 0.62) / 16)];
-  for (let i = 0; i <= nx; i++)
-    for (let j = 0; j <= ny; j++) {
-      const [x, y] = [(i - nx / 2) * 16, (j - ny / 2) * 16];
-      if (posts.every(([px, py]) => Math.hypot(px - x, py - y) > 8)) hole(x, y, 1.6);
-    }
-  const g = new THREE.ExtrudeGeometry(s, { depth: SHEET - 0.6, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3, bevelSegments: 1, curveSegments: round ? 40 : 6 }).rotateX(-Math.PI / 2).translate(0, 0.3, 0).scale(MM, MM, MM);
-  return solid(g, m, 0, z * MM);
-}
+/** chapa com furos de fixação; o contorno é o mesmo do arquivo de corte */
+const sheet = (m: THREE.Material, c: RobotSpec["chassis"], z: number) =>
+  solid(new THREE.ExtrudeGeometry(bodyPlate(c), { depth: SHEET - 0.6, bevelEnabled: true, bevelSize: 0.3, bevelOffset: -0.3, bevelThickness: 0.3, bevelSegments: 1, curveSegments: c.shape === "round" ? 40 : 6 }).rotateX(-Math.PI / 2).translate(0, 0.3, 0).scale(MM, MM, MM), m, 0, z * MM);
 
 /** o maior componente da lista que cabe no espaço, em mm */
 const fits = (ids: string[], w: number, l: number, h = Infinity) => ids.map((id) => partDef(id)!).find((d) => d.size[0] <= w && d.size[1] <= l && d.size[2] <= h);
@@ -89,12 +68,9 @@ function buildChassis(body: THREE.Group, r: RobotSpec, rig: RigParts) {
   };
 
   if (c.shape === "plates" || c.shape === "round") {
-    const round = c.shape === "round";
-    const k = round ? 0.3 : 0.5;
-    const posts = [-1, 1].flatMap((sx) => [-1, 1].map((sy): [number, number] => [sx * (w * k - (round ? 0 : 9)), sy * (l * k - (round ? 0 : 14))]));
-    // robô alto ganha um andar a mais, como na montagem de verdade
-    const floors = h > 110 ? 3 : 2;
-    for (let i = 0; i < floors; i++) body.add(sheet(main, w, l, z0 + ((h - SHEET) * i) / (floors - 1), round, posts));
+    const posts = bodyPosts(c);
+    const floors = bodyFloors(c);
+    for (let i = 0; i < floors; i++) body.add(sheet(main, c, z0 + ((h - SHEET) * i) / (floors - 1)));
     for (const [x, y] of posts) {
       body.add(mesh(geo("robot-standoff", () => new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0)), mat(BRASS, "metal"), 0.0058, (h - 2 * SHEET) * MM, 0.0058, -x * MM, (z0 + SHEET) * MM, y * MM));
       body.add(mesh(unitCyl(14), mat(METAL, "metal"), 0.0056, 0.0017, 0.0056, -x * MM, top * MM, y * MM));
@@ -108,7 +84,7 @@ function buildChassis(body: THREE.Group, r: RobotSpec, rig: RigParts) {
     const lid = Math.min(6, h * 0.16);
     body.add(rounded(main, w * MM, (h - lid - 0.8) * MM, l * MM, z0 * MM, soft ? 0.014 : 0.004));
     body.add(mesh(unitBox(), mat(DARK, "matte"), (w - 3) * MM, 0.0016, (l - 3) * MM, 0, (top - lid - 1.2) * MM));
-    body.add(solid(geo(`robot-lid-${w}-${l}-${lid}-${soft}`, () => new THREE.ExtrudeGeometry(outline(w, l, false), { depth: lid - 1, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.5, bevelSegments: 2 }).rotateX(-Math.PI / 2).translate(0, 0.5, 0).scale(MM, MM, MM)), main, 0, (top - lid) * MM));
+    body.add(solid(geo(`robot-lid-${w}-${l}-${lid}-${soft}`, () => new THREE.ExtrudeGeometry(bodyOutline(w, l, false), { depth: lid - 1, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.5, bevelSegments: 2 }).rotateX(-Math.PI / 2).translate(0, 0.5, 0).scale(MM, MM, MM)), main, 0, (top - lid) * MM));
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) body.add(mesh(unitCyl(14), mat(METAL, "metal"), 0.005, 0.0012, 0.005, sx * (w / 2 - 11) * MM, top * MM, sy * (l / 2 - 14) * MM));
   }
 

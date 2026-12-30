@@ -259,3 +259,18 @@ describe("placas com programa próprio", () => {
     expect(programmed({ ...defaultRobot(), parts: parts.slice(0, 1) })).toHaveLength(1);
   });
 });
+
+describe("pontes H novas", () => {
+  it.each([["mx1508", 1], ["bts7960", 2]] as const)("%s: liga os dois motores e o programa gerado anda", (id, n) => {
+    const base = assemble(KITS.arduino.plan("linha")).filter((p) => p.ref !== "l298n");
+    const r = autoWire(withParts(defaultRobot(), [...base, ...Array.from({ length: n }, (_, i) => newPart(id, { x: i * 60 - 30, y: 0, z: 60 }))]));
+    expect(checkWiring(r).filter((c) => c.level === "error")).toEqual([]);
+    const code = compile(sketch(r)!);
+    if (!code.ok) throw new Error(code.errors.map((e) => e.message).join("\n"));
+    const s = new Simulation({ arena: EXAMPLES[0].arena(), robot: r, program: code.program, stage: "regional", noise: 0, seed: 1 } as SimConfig);
+    const start = s.frame().pose;
+    for (let i = 0; i < 400; i++) s.step();
+    const now = s.frame().pose;
+    expect(Math.hypot(now.x - start.x, now.y - start.y)).toBeGreaterThan(30);
+  });
+});

@@ -112,6 +112,8 @@ const I2C = [t("SDA", "dados do I2C", "sda"), t("SCL", "relógio do I2C", "scl")
 export const DRIVERS: Readonly<Record<string, Record<string, { en: string | null; a: string; b: string }>>> = {
   l298n: { A: { en: "ENA", a: "IN1", b: "IN2" }, B: { en: "ENB", a: "IN3", b: "IN4" } },
   tb6612: { A: { en: "PWMA", a: "AIN1", b: "AIN2" }, B: { en: "PWMB", a: "BIN1", b: "BIN2" } },
+  mx1508: { A: { en: null, a: "IN1", b: "IN2" }, B: { en: null, a: "IN3", b: "IN4" } },
+  bts7960: { A: { en: null, a: "RPWM", b: "LPWM" } },
   drv8833: { A: { en: null, a: "AIN1", b: "AIN2" }, B: { en: null, a: "BIN1", b: "BIN2" } },
 };
 /** encaixa na placa e usa estes pinos por dentro */
@@ -121,11 +123,17 @@ const JUMPER = "Sem fio, deixe o jumper da placa no lugar: o canal fica sempre l
 const TERMINALS: Readonly<Record<string, Terminal[]>> = {
   l298n: [t("ENA", "velocidade do canal A", "pwm", JUMPER), t("IN1", "canal A, frente", "digital"), t("IN2", "canal A, trás", "digital"), t("IN3", "canal B, frente", "digital"), t("IN4", "canal B, trás", "digital"), t("ENB", "velocidade do canal B", "pwm", JUMPER)],
   tb6612: [t("PWMA", "velocidade do canal A", "pwm"), t("AIN1", "canal A, frente", "digital"), t("AIN2", "canal A, trás", "digital"), t("BIN1", "canal B, frente", "digital"), t("BIN2", "canal B, trás", "digital"), t("PWMB", "velocidade do canal B", "pwm")],
+  mx1508: [t("IN1", "canal A, frente", "pwm"), t("IN2", "canal A, trás", "pwm"), t("IN3", "canal B, frente", "pwm"), t("IN4", "canal B, trás", "pwm")],
+  bts7960: [t("RPWM", "frente", "pwm"), t("LPWM", "trás", "pwm")],
   drv8833: [t("AIN1", "canal A, frente", "pwm"), t("AIN2", "canal A, trás", "pwm"), t("BIN1", "canal B, frente", "pwm"), t("BIN2", "canal B, trás", "pwm")],
   "shield-l293d": [],
   tcrt5000: [t("OUT", "leitura", "read")],
   "hc-sr04": [t("TRIG", "dispara o som", "digital"), t("ECHO", "ouve o eco", "input")],
   vl53l0x: [...I2C, t("XSHUT", "liga e desliga o sensor", "digital", "Só é preciso quando há outra peça no mesmo endereço.")],
+  vl53l1x: [...I2C, t("XSHUT", "liga e desliga o sensor", "digital", "Só é preciso quando há outra peça no mesmo endereço.")],
+  rele: [t("SINAL", "liga o relé", "digital")],
+  botao: [t("SINAL", "apertado em LOW", "digital")],
+  "fita-ws2812": [t("SINAL", "dados dos LEDs", "digital")],
   "sharp-2y0a21": [t("OUT", "leitura", "analog")],
   microswitch: [t("NO", "contato", "digital")],
   "garra-concha": [t("ABRIR", "servo que abre", "servo"), t("ERGUER", "servo que levanta", "servo")],
@@ -154,19 +162,19 @@ function baseTerminals(def: PartDef): Terminal[] {
 /** fios que não vão a um pino de sinal */
 export function powerHint(def: PartDef, volts: number): string | null {
   if (def.bus !== "pinos" || def.controller) return null;
-  if (def.driver) return def.id === SHIELD.id ? "Encaixe o shield na placa e ligue a bateria no borne EXT_PWR." : `Bateria na entrada do motor. GND da bateria, da ponte H e da placa no mesmo ponto.${def.id === "tb6612" ? " STBY em 5 V." : def.id === "drv8833" ? " SLEEP em nível alto, se a sua placa tiver." : ""}`;
+  if (def.driver) return def.id === SHIELD.id ? "Encaixe o shield na placa e ligue a bateria no borne EXT_PWR." : `Bateria na entrada do motor. GND da bateria, da ponte H e da placa no mesmo ponto.${def.id === "tb6612" ? " STBY em 5 V." : def.id === "drv8833" ? " SLEEP em nível alto, se a sua placa tiver." : def.id === "bts7960" ? " VCC, R_EN e L_EN em 5 V." : ""}`;
   if (def.expands) return def.expands === "servo" ? "Ligue 5 V para os servos no borne da placa e una os GND." : "VCC e GND da placa. Cada sensor vai a um par SD e SC.";
   if (def.motor) return def.motor.encoder ? "Alimente o encoder com a tensão da placa." : null;
   if (def.servo || def.gripper) return "Alimente o servo por um regulador de 5 V, não pela placa, e una os GND.";
   if (def.id === "microswitch") return "O outro contato vai no GND.";
   if (def.id === "led") return "Resistor de 220 Ω a 330 Ω em série, e a outra perna no GND.";
-  if (def.id === "buzzer") return "O outro pino vai no GND.";
+  if (def.id === "buzzer" || def.id === "botao") return "O outro pino vai no GND.";
   if (def.id === "hc-sr04" && volts < 5) return "VCC em 5 V e GND. O ECHO sai em 5 V: baixe com um divisor de tensão antes do pino.";
   return `VCC em ${volts === 5 ? "5 V" : "3,3 V"} e GND.`;
 }
 
 /** peças que podem dividir o mesmo par de fios, com o endereço de fábrica */
-const ADDRESS: Record<string, string> = { pca9685: "0x40", tca9548a: "0x70", "lcd-1602": "0x27", tcs34725: "0x29", vl53l0x: "0x29", mpu6050: "0x68", bno055: "0x28", oled: "0x3C" };
+const ADDRESS: Record<string, string> = { pca9685: "0x40", tca9548a: "0x70", "lcd-1602": "0x27", tcs34725: "0x29", vl53l0x: "0x29", vl53l1x: "0x29", apds9960: "0x39", mpu6050: "0x68", mpu9250: "0x68", pixy2: "0x54", huskylens: "0x32", "oled-13": "0x3C", bno055: "0x28", oled: "0x3C" };
 
 /* ------------------------------ destinos ------------------------------ */
 
@@ -334,15 +342,18 @@ export function autoWire(r: RobotSpec): RobotSpec {
   }
 
   // motores: um lado do robô em cada canal; com canais de sobra, um motor em cada
-  const [driver] = drivers(r);
+  const [driver, ...others] = drivers(r);
   if (driver) {
     const motors = placeParts(r.parts).filter((p) => p.def.motor && p.def.bus === "pinos");
-    const { channels } = driver;
+    // ponte de um canal só trabalha em par: uma de cada lado
+    const pool = (driver.channels.length > 1 ? [driver] : [driver, ...others]).flatMap((d) => d.channels.map((c) => `${d.part.id}/${c}+`));
+    const half = Math.ceil(pool.length / 2);
     for (const side of [0, 1]) {
-      const half = channels.length / 2;
+      const lanes = side ? pool.slice(half) : pool.slice(0, half);
+      if (!lanes.length) continue;
       const mine = motors.filter((m) => sideOf(m) === side).sort((a, b) => b.center.y - a.center.y);
       mine.forEach((m, i) => {
-        if (!has(m.part.id, "MOTOR")) wiring.push({ part: m.part.id, pin: "MOTOR", to: `${driver.part.id}/${channels[side * half + (i % half)]}+` });
+        if (!has(m.part.id, "MOTOR")) wiring.push({ part: m.part.id, pin: "MOTOR", to: lanes[i % lanes.length] });
       });
     }
   }
@@ -469,17 +480,24 @@ export function sketch(r: RobotSpec): string | null {
     const to = motors.filter((m) => sideOf(m) === s).map((m) => at(m.part.id, "MOTOR")).find(Boolean);
     return to ? readChannel(to) : null;
   });
-  const driver = parts.find((p) => p.part.id === sides[0]?.driver);
-  const map = driver && DRIVERS[driver.def.id];
+  // os dois lados podem estar na mesma ponte ou em pontes separadas
+  const bridges = [...new Set(sides.map((s) => s?.driver))].flatMap((id) => parts.filter((p) => p.part.id === id && DRIVERS[p.def.id]));
   let moves = false;
-  if (driver && map && sides[0] && sides[1] && sides[1].driver === sides[0].driver) {
-    const name: Record<string, string | null> = {};
-    for (const x of driver.terminals) {
-      const to = at(driver.part.id, x.id);
-      name[x.id] = to && pin(unique(x.id), to, "OUTPUT");
-    }
+  if (sides[0] && sides[1] && sides.every((s) => bridges.some((d) => d.part.id === s!.driver))) {
+    const names = new Map(
+      bridges.map((d) => [
+        d.part.id,
+        Object.fromEntries(
+          d.terminals.map((x) => {
+            const to = at(d.part.id, x.id);
+            return [x.id, to && pin(unique(x.id), to, "OUTPUT")];
+          }),
+        ) as Record<string, string | null>,
+      ]),
+    );
     const calls = sides.map((s, i) => {
-      const c = map[s!.channel];
+      const name = names.get(s!.driver)!;
+      const c = DRIVERS[bridges.find((d) => d.part.id === s!.driver)!.def.id][s!.channel];
       const en = c.en && name[c.en];
       return { ok: !!name[c.a] && !!name[c.b], en: !!en, text: `  canal(${name[c.a]}, ${name[c.b]}, ${en ? `${en}, ` : ""}${s!.sign < 0 ? "-" : ""}${i ? "direita" : "esquerda"});` };
     });

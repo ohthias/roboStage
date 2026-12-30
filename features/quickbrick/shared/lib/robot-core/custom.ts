@@ -48,10 +48,19 @@ export const CUSTOM_KINDS: CustomKind[] = [
     description: "Recolhe rente ao chão e leva uma ou mais vítimas.",
     fields: [mm("a", "Largura", 100, 50, 200), mm("r", "Comprimento", 75, 40, 140), mm("h", "Altura da lateral", 35, 10, 80), mm("t", "Espessura", 2, 1.2, 5, 0.2), { key: "c", label: "Vítimas que cabem", min: 1, max: 3, value: 2 }, pick("s", "Quem move", ["Servo SG90", "Servo MG90S", "Servo MG996R", "Motor LEGO"], 3)],
   },
-  { id: "chapa", label: "Chapa", description: "Base do robô ou andar de cima, com malha de furos.", fields: [mm("w", "Largura", 100, 16, 250), mm("l", "Comprimento", 150, 16, 250), mm("t", "Espessura", 3, 1.2, 10, 0.2), mm("r", "Canto arredondado", 6, 0, 60), HOLES] },
+  { id: "chapa", label: "Chapa", description: "Base do robô ou andar de cima, com malha de furos.", fields: [mm("w", "Largura", 100, 16, 300), mm("l", "Comprimento", 150, 16, 400), mm("t", "Espessura", 3, 1.2, 10, 0.2), mm("r", "Canto arredondado", 6, 0, 60), HOLES] },
+  {
+    id: "base",
+    label: "Base do robô",
+    description: "Chapa com recorte para as rodas e rasgos para os cabos. Pronta para o laser ou para a impressora.",
+    fields: [mm("w", "Largura", 140, 60, 300), mm("l", "Comprimento", 180, 60, 400), mm("t", "Espessura", 3, 1.2, 10, 0.2), mm("r", "Canto arredondado", 12, 0, 60), mm("n", "Recorte da roda", 72, 0, 200), mm("p", "Fundura do recorte", 16, 0, 60), mm("y", "Eixo à frente do meio", 20, -150, 150), pick("s", "Rasgos para cabos", ["Nenhum", "Atrás", "Atrás e na frente"], 3), HOLES],
+  },
+  { id: "disco", label: "Chapa redonda", description: "Base ou andar para robô redondo.", fields: [mm("d", "Diâmetro", 150, 40, 300), mm("t", "Espessura", 3, 1.2, 10, 0.2), HOLES] },
   { id: "canto", label: "Cantoneira", description: "Prende uma peça em pé sobre a chapa.", fields: [mm("w", "Largura", 24, 8, 120), mm("a", "Base", 24, 8, 80), mm("b", "Altura", 24, 8, 120), mm("t", "Espessura", 3, 1.6, 8, 0.2), HOLES] },
   { id: "sonar", label: "Suporte do HC-SR04", description: "Os dois olhos do ultrassom encaixam nos furos.", fields: [mm("b", "Altura", 26, 22, 60), mm("a", "Base", 16, 10, 40), mm("t", "Espessura", 3, 2, 6, 0.2)] },
   { id: "motor", label: "Suporte do motor TT", description: "Prende o motor amarelo embaixo da chapa.", fields: [mm("w", "Comprimento", 34, 26, 60), mm("a", "Base", 14, 10, 30), mm("t", "Espessura", 3, 2, 6, 0.2)] },
+  { id: "metal", label: "Suporte de motor metálico", description: "Em L, com o furo do eixo e os da face do motor.", fields: [pick("m", "Motor", ["25 mm", "37 mm"]), mm("a", "Base", 24, 14, 50), mm("t", "Espessura", 4, 3, 8, 0.2)] },
+  { id: "servo", label: "Suporte de servo", description: "O corpo passa pela janela e as abas parafusam.", fields: [pick("m", "Servo", ["SG90 ou MG90S", "MG996R ou DS3218"]), mm("a", "Base", 18, 12, 40), mm("t", "Espessura", 3, 2, 6, 0.2)] },
   { id: "viga", label: "Viga com furos", description: "Furos de 4,9 mm a cada 8 mm: encaixa em pinos LEGO.", fields: [{ key: "n", label: "Furos", min: 2, max: 25, value: 9 }, mm("t", "Espessura", 7.8, 3, 16, 0.2)] },
   { id: "roda", label: "Roda", description: "Aro para usar com elástico ou anel de borracha em volta.", fields: [mm("d", "Diâmetro", 65, 24, 140), mm("w", "Largura", 14, 5, 40), SHAFT] },
   { id: "engrenagem", label: "Engrenagem", description: "Módulo 1, a mesma medida dos dentes LEGO.", fields: [{ key: "z", label: "Dentes", min: 8, max: 80, value: 24 }, mm("w", "Largura", 7.8, 3, 20, 0.2), SHAFT] },
@@ -128,6 +137,18 @@ function build(id: string, { kind, values: v }: CustomPart): PartDef {
     }
     case "chapa":
       return plain([v.w, v.l, v.t], v.w * v.l * v.t * 0.92, `Chapa ${n(v.w)} × ${n(v.l)}`);
+    case "base":
+      return plain([v.w, v.l, v.t], (v.w * v.l - 2 * Math.min(v.n, v.l) * v.p) * v.t * 0.92, `Base ${n(v.w)} × ${n(v.l)}`);
+    case "disco":
+      return plain([v.d, v.d, v.t], Math.PI * (v.d / 2) ** 2 * v.t * 0.92, `Chapa redonda de ${n(v.d)} mm`);
+    case "metal": {
+      const s = v.m === 2 ? 44 : 32;
+      return plain([v.a, s, s], s * v.t * (v.a + s), `Suporte de motor de ${v.m === 2 ? 37 : 25} mm`);
+    }
+    case "servo": {
+      const [L, h] = v.m === 2 ? [63.5, 32.6] : [42, 24.6];
+      return plain([L, v.a, h], L * v.t * (v.a + h) * 0.7, v.m === 2 ? "Suporte de servo padrão" : "Suporte de micro servo");
+    }
     case "canto":
       return plain([v.w, v.a, v.b], v.w * v.t * (v.a + v.b), `Cantoneira ${n(v.w)} × ${n(v.a)} × ${n(v.b)}`);
     case "sonar":

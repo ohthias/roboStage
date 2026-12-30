@@ -18,6 +18,19 @@ type P2 = readonly [number, number];
 const { PI } = Math;
 
 export const circle = (x: number, y: number, d: number) => new THREE.Path().absarc(x, y, d / 2, 0, PI * 2, true) as THREE.Path;
+/** centro e diâmetro de um furo redondo; `null` se for rasgo ou outra forma */
+export function holeOf(p: THREE.Path): { x: number; y: number; d: number } | null {
+  const c = p.curves.length === 1 ? p.curves[0] : null;
+  return c instanceof THREE.EllipseCurve && c.xRadius === c.yRadius && Math.abs(c.aEndAngle - c.aStartAngle) > 6.28 ? { x: c.aX, y: c.aY, d: c.xRadius * 2 } : null;
+}
+/** rasgo arredondado, para cabos e abraçadeiras; `w` na largura e `l` no comprimento, com as pontas redondas */
+export function slot(w: number, l: number, x: number, y: number): THREE.Path {
+  const p = new THREE.Path();
+  const [r, wide] = [Math.min(w, l) / 2, w > l];
+  const k = Math.abs(w - l) / 2;
+  if (wide) return p.moveTo(x + k, y - r).lineTo(x - k, y - r).absarc(x - k, y, r, -PI / 2, PI / 2, true).lineTo(x + k, y + r).absarc(x + k, y, r, PI / 2, -PI / 2, true) as THREE.Path;
+  return p.moveTo(x - r, y - k).lineTo(x - r, y + k).absarc(x, y + k, r, PI, 0, true).lineTo(x + r, y - k).absarc(x, y - k, r, 0, -PI, true) as THREE.Path;
+}
 export const polygon = (pts: readonly P2[]) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
 export function rect(w: number, l: number, x = 0, y = 0, r = 0) {
   const [a, b] = [w / 2, l / 2];

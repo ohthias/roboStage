@@ -36,6 +36,7 @@ export type PartLook =
   | "battery"
   | "plate"
   | "standoff"
+  | "profile"
   | "beam"
   | "frame"
   | "angle"
@@ -94,6 +95,8 @@ export interface PartDef {
   custom?: true;
   /** computador que recebe a câmera */
   sees?: true;
+  /** câmera que já traz o próprio computador */
+  smart?: true;
   /** aumenta o que a placa liga: saídas de servo ou canais I2C */
   expands?: "servo" | "i2c";
   battery?: { volts: number };
@@ -132,10 +135,14 @@ const controllers: PartDef[] = [
   { id: "esp32-devkit", name: "ESP32 DevKit", group: "controlador", system: "arduino", look: "board", size: [28, 52, 14], mass: 10, color: "#16181d", approx: true, bus: "pinos", controller: { motors: 0, sensors: 24, pins: 24 }, note: "3,3 V: não ligue saída de 5 V direto nos pinos." },
   { id: "pi-pico", name: "Raspberry Pi Pico", group: "controlador", system: "arduino", look: "board", size: [21, 51, 4], mass: 3, color: "#1c8a45", approx: true, bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, note: "3,3 V." },
   { id: "raspberry-pi-4", name: "Raspberry Pi 4", group: "controlador", system: "arduino", look: "board", size: [56, 85, 17], mass: 46, color: "#157a3c", bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, sees: true, note: "3,3 V nos pinos. Recebe a câmera e conversa com a outra placa." },
+  { id: "raspberry-pi-5", name: "Raspberry Pi 5", group: "controlador", system: "arduino", look: "board", size: [56, 85, 17], mass: 46, color: "#157a3c", bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, sees: true, note: "3,3 V nos pinos. Pede fonte de 5 V e 5 A. A câmera precisa do cabo estreito." },
+  { id: "raspberry-pi-zero-2", name: "Raspberry Pi Zero 2 W", group: "controlador", system: "arduino", look: "board", size: [30, 65, 5], mass: 11, color: "#157a3c", approx: true, bus: "pinos", controller: { motors: 0, sensors: 26, pins: 26 }, sees: true, note: "Pequeno e leve, com Wi-Fi. A câmera precisa do cabo estreito." },
   { id: "microbit", name: "BBC micro:bit", group: "controlador", system: "arduino", look: "board", size: [52, 42, 11], mass: 9, color: "#16181d", approx: true, bus: "pinos", controller: { motors: 0, sensors: 12, pins: 16 }, note: "3,3 V, com bússola e acelerômetro." },
   { id: "l298n", name: "Ponte H L298N", group: "controlador", system: "arduino", look: "board", size: [43, 43, 26.6], mass: 30, color: "#c62a1c", approx: true, bus: "pinos", pins: 6, driver: { channels: 2 }, note: "Dois motores. Perde cerca de 2 V no caminho." },
   { id: "tb6612", name: "Ponte H TB6612FNG", group: "controlador", system: "arduino", look: "board", size: [20, 20, 3.5], mass: 4, color: "#c62a1c", approx: true, bus: "pinos", pins: 6, driver: { channels: 2 }, note: "Dois motores pequenos, com pouca perda." },
   { id: "drv8833", name: "Ponte H DRV8833", group: "controlador", system: "arduino", look: "board", size: [16, 18.5, 3.5], mass: 2, color: "#5b2a86", approx: true, bus: "pinos", pins: 4, driver: { channels: 2 }, note: "Dois motores pequenos, com até 10 V. Usa quatro pinos com PWM." },
+  { id: "mx1508", name: "Mini ponte H MX1508", group: "controlador", system: "arduino", look: "board", size: [21, 24.7, 5], mass: 5, color: "#c62a1c", approx: true, bus: "pinos", pins: 4, driver: { channels: 2 }, note: "Dois motores pequenos, de 2 a 10 V, com até 1,5 A em cada." },
+  { id: "bts7960", name: "Ponte H BTS7960", group: "controlador", system: "arduino", look: "board", size: [50, 50, 43], mass: 66, color: "#1c8a45", approx: true, bus: "pinos", pins: 2, driver: { channels: 1 }, note: "Um motor forte. Use duas, uma de cada lado." },
   { id: "shield-l293d", name: "Shield de motores L293D", group: "controlador", system: "arduino", look: "board", size: [53.4, 68.6, 21], mass: 32, color: "#1554a5", approx: true, bus: "pinos", pins: 6, driver: { channels: 4 }, note: "Encaixa no Uno ou no Mega e aciona quatro motores." },
 ];
 
@@ -153,6 +160,7 @@ const motors: PartDef[] = [
   { id: "tt-motor-120", name: "Motor TT 1:120", group: "motor", system: "arduino", look: "gearmotor", size: [18, 70, 22], mass: 31, color: "#f2c31b", approx: true, bus: "pinos", motor: { rpm: 100, torque: kgcm(2), responseMs: 120, shaft: { y: 24, z: 11 }, traction: true }, note: "Metade da velocidade e cerca de 2,5 vezes a força do 1:48." },
   { id: "motor-25d", name: "Motorredutor 25 mm 34:1, 12 V", group: "motor", system: "arduino", look: "gearmotor", size: [52, 25, 25], mass: 88, color: "#d3d8de", bus: "pinos", motor: { rpm: 230, torque: kgcm(4.7), responseMs: 100, shaft: { y: 0, z: 12.5 }, oneSided: true, traction: true }, note: "Pololu 25D MP. A 6 V, metade da velocidade e da força." },
   { id: "motor-25d-encoder", name: "Motorredutor 25 mm 34:1 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [66, 25, 25], mass: 104, color: "#d3d8de", approx: true, bus: "pinos", pins: 2, motor: { rpm: 230, torque: kgcm(4.7), responseMs: 100, shaft: { y: 0, z: 12.5 }, oneSided: true, traction: true, encoder: true }, note: "12 V, com 48 contagens por volta do motor: cerca de 1.633 por volta da roda." },
+  { id: "motor-37d", name: "Motorredutor 37 mm, 12 V", group: "motor", system: "arduino", look: "gearmotor", size: [54, 37, 37], mass: 160, color: "#d3d8de", approx: true, bus: "pinos", motor: { rpm: 110, torque: kgcm(8), responseMs: 120, shaft: { y: 0, z: 18.5 }, oneSided: true, traction: true }, note: "Forte e pesado. Muda muito com a redução: confira o seu. Pede ponte H de 5 A ou mais." },
   { id: "motor-n20", name: "Micro motorredutor N20", group: "motor", system: "arduino", look: "gearmotor", size: [34, 12, 10], mass: 10, color: "#aeb4bd", approx: true, bus: "pinos", motor: { rpm: 200, torque: kgcm(1.2), responseMs: 90, shaft: { y: 0, z: 5 }, oneSided: true, traction: true }, note: "Muda muito com a redução: confira o seu." },
   { id: "motor-n20-encoder", name: "Micro motorredutor N20 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [42, 12, 12], mass: 14, color: "#aeb4bd", approx: true, bus: "pinos", pins: 2, motor: { rpm: 200, torque: kgcm(1.2), responseMs: 90, shaft: { y: 0, z: 6 }, oneSided: true, traction: true, encoder: true }, note: "As contagens por volta mudam com a redução: confira o seu." },
 ];
@@ -161,6 +169,8 @@ const wheels: PartDef[] = [
   { id: "roda-tt", name: "Roda 65 × 26 para TT", group: "roda", system: "arduino", look: "wheel", size: [26, 65, 65], mass: 35, color: DARK, approx: true, wheel: { diameter: 65, width: 26, grip: 0.8 } },
   { id: "roda-80", name: "Roda 80 × 10 de silicone", group: "roda", system: "arduino", look: "wheel", size: [10, 80, 80], mass: 20, color: DARK, approx: true, wheel: { diameter: 80, width: 10, grip: 0.95 } },
   { id: "roda-n20", name: "Roda 43 × 19 para N20", group: "roda", system: "arduino", look: "wheel", size: [19, 43, 43], mass: 14, color: DARK, approx: true, wheel: { diameter: 43, width: 19, grip: 0.85 } },
+  { id: "roda-70", name: "Roda 70 × 8 Pololu", group: "roda", system: "arduino", look: "wheel", size: [8, 70, 70], mass: 11, color: DARK, approx: true, wheel: { diameter: 70, width: 8, grip: 0.9 } },
+  { id: "roda-mecanum-60", name: "Roda mecanum 60 mm", group: "roda", system: "geral", look: "omni", size: [31, 60, 60], mass: 62, color: GREY, approx: true, wheel: { diameter: 60, width: 31, grip: 0.6 }, note: "No simulador, o robô com ela só anda e gira: não desliza de lado." },
   { id: "lego-roda-56", name: "Roda LEGO 56 × 14", group: "roda", system: "lego", look: "wheel", size: [14, 56, 56], mass: 18, color: LEGO_BLACK, design: "39367p01", kit: 4, approx: true, wheel: { diameter: 56, width: 14, grip: 0.85 } },
   { id: "lego-roda-88", name: "Roda LEGO 88 × 14", group: "roda", system: "lego", look: "wheel", size: [14, 88, 88], mass: 36, color: LEGO_BLACK, design: "49295p01", approx: true, wheel: { diameter: 88, width: 14, grip: 0.85 } },
   { id: "lego-roda-56-28", name: "Roda LEGO 56 × 28", group: "roda", system: "lego", look: "wheel", size: [28, 56, 56], mass: 27, color: LEGO_GREY, design: "56908", approx: true, wheel: { diameter: 56, width: 28, grip: 0.9 } },
@@ -182,13 +192,19 @@ const sensors: PartDef[] = [
   { id: "ev3-toque", name: "Sensor de toque EV3", group: "sensor", system: "lego", look: "switch", size: [24, 43.6, 31.2], mass: 13, color: WHITE, design: "95648", approx: true, bus: "ev3", sensor: { kinds: ["touch"] } },
   { id: "tcrt5000", name: "Sensor de linha TCRT5000", group: "sensor", system: "arduino", look: "ir-bar", size: [11, 32, 9], mass: 3, color: "#1554a5", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["line"], spot: 6, best: [1, 8] } },
   { id: "tcrt-5x", name: "Barra com 5 sensores de linha", group: "sensor", system: "arduino", look: "ir-bar", size: [80, 17, 9], mass: 9, color: "#16181d", approx: true, bus: "pinos", pins: 5, sensor: { kinds: ["line"], offsets: row(5, 16), spot: 8, best: [2, 10] } },
+  { id: "tcrt-3x", name: "Barra com 3 sensores de linha", group: "sensor", system: "arduino", look: "ir-bar", size: [50, 17, 9], mass: 6, color: "#16181d", approx: true, bus: "pinos", pins: 3, sensor: { kinds: ["line"], offsets: row(3, 16), spot: 8, best: [2, 10] } },
   { id: "qtr-8a", name: "Barra QTR-8A (8 sensores)", group: "sensor", system: "arduino", look: "ir-bar", size: [75, 12.7, 3.2], mass: 3.1, color: "#157a3c", bus: "pinos", pins: 8, sensor: { kinds: ["line"], offsets: row(8, 9.525), spot: 6, best: [2, 6] }, note: "Melhor a 3 mm da pista; no máximo a 6 mm." },
   { id: "tcs34725", name: "Sensor de cor TCS34725", group: "sensor", system: "arduino", look: "eye-down", size: [20, 20, 4], mass: 3, color: "#16181d", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["color"], spot: 12, best: [3, 15] }, note: "I2C com endereço fixo: para usar dois, junte um multiplexador TCA9548A." },
+  { id: "apds9960", name: "Sensor de cor e gestos APDS-9960", group: "sensor", system: "arduino", look: "eye-down", size: [15.3, 20, 4], mass: 2, color: "#5b2a86", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["color"], spot: 14, best: [5, 25] }, note: "I2C, 3,3 V. Endereço diferente do TCS34725: dá para usar um de cada." },
   { id: "hc-sr04", name: "Ultrassom HC-SR04", group: "sensor", system: "arduino", look: "sonar", size: [45, 16, 20], mass: 8.5, color: "#1554a5", bus: "pinos", pins: 2, sensor: { kinds: ["distance"], range: 4000, fov: 15 }, note: "De 2 a 400 cm. O eco sai em 5 V." },
   { id: "vl53l0x", name: "Laser VL53L0X", group: "sensor", system: "arduino", look: "emitter", size: [18, 3, 13], mass: 2, color: "#5b2a86", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["distance"], range: 1200, fov: 25 }, note: "I2C. Bom para medir de perto." },
+  { id: "vl53l1x", name: "Laser VL53L1X", group: "sensor", system: "arduino", look: "emitter", size: [18, 3, 13], mass: 2, color: "#16181d", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["distance"], range: 4000, fov: 27 }, note: "I2C. Até 4 m no escuro; com muita luz, bem menos." },
   { id: "sharp-2y0a21", name: "Infravermelho Sharp 2Y0A21", group: "sensor", system: "arduino", look: "emitter", size: [44.5, 13.5, 18.9], mass: 4, color: "#1b1d23", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["distance"], range: 800, fov: 5 }, note: "De 10 a 80 cm: mais perto que isso, a leitura engana." },
   { id: "mpu6050", name: "Giroscópio MPU-6050", group: "sensor", system: "arduino", look: "board", size: [16, 21, 4], mass: 2, color: "#1554a5", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["gyro"] }, note: "I2C, com acelerômetro." },
   { id: "bno055", name: "Orientação BNO055", group: "sensor", system: "arduino", look: "board", size: [20, 27, 3], mass: 3, color: "#1b4f9c", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["gyro"] }, note: "I2C. Já entrega o ângulo pronto." },
+  { id: "mpu9250", name: "Giroscópio e bússola MPU-9250", group: "sensor", system: "arduino", look: "board", size: [15, 25, 3.5], mass: 3, color: "#5b2a86", approx: true, bus: "pinos", pins: 0, sensor: { kinds: ["gyro"] }, note: "I2C. A bússola se confunde perto dos motores." },
+  { id: "pixy2", name: "Câmera Pixy2", group: "sensor", system: "geral", look: "emitter", size: [42, 15, 38], mass: 10, color: "#157a3c", approx: true, bus: "pinos", pins: 0, smart: true, sensor: { kinds: ["camera"], range: 600, fov: 60 }, note: "I2C. Acha cores e linhas sozinha: não precisa de Raspberry Pi." },
+  { id: "huskylens", name: "Câmera HuskyLens", group: "sensor", system: "geral", look: "emitter", size: [52, 17, 44.5], mass: 30, color: "#17191f", approx: true, bus: "pinos", pins: 0, smart: true, sensor: { kinds: ["camera"], range: 600, fov: 60 }, note: "I2C, com tela atrás. Aprende cores, linhas e objetos." },
   { id: "camera-pi", name: "Câmera do Raspberry Pi", group: "sensor", system: "geral", look: "emitter", size: [25, 9, 24], mass: 3.4, color: "#157a3c", approx: true, sensor: { kinds: ["camera"], range: 600, fov: 62 }, note: "Módulo v2, pelo cabo chato. Precisa de um Raspberry Pi no robô." },
   { id: "microswitch", name: "Chave fim de curso", group: "sensor", system: "arduino", look: "switch", size: [20, 12.2, 6.4], mass: 2, color: "#17191f", approx: true, bus: "pinos", pins: 1, sensor: { kinds: ["touch"] } },
 ];
@@ -210,6 +226,11 @@ const actuators: PartDef[] = [
   { id: "sg90", name: "Micro servo SG90", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.2, 31], mass: 9, color: "#2059c9", bus: "pinos", pins: 1, servo: { torque: kgcm(1.8) }, note: "1,8 kgf·cm a 4,8 V." },
   { id: "mg90s", name: "Micro servo MG90S", group: "atuador", system: "arduino", look: "servo", size: [12.2, 32.5, 35], mass: 13.4, color: "#22252c", approx: true, bus: "pinos", pins: 1, servo: { torque: kgcm(1.8) }, note: "Como o SG90, com engrenagens de metal." },
   { id: "mg996r", name: "Servo MG996R", group: "atuador", system: "arduino", look: "servo", size: [20, 54, 43], mass: 55, color: "#202228", bus: "pinos", pins: 1, servo: { torque: kgcm(9.4) }, note: "9,4 kgf·cm a 4,8 V. Não alimente pela placa." },
+  { id: "ds3218", name: "Servo DS3218 de 20 kg", group: "atuador", system: "arduino", look: "servo", size: [20, 54, 43], mass: 60, color: "#b3261e", approx: true, bus: "pinos", pins: 1, servo: { torque: kgcm(18) }, note: "Digital, com engrenagens de metal. Puxa até 2 A: regulador próprio." },
+  { id: "rele", name: "Módulo relé de 1 canal", group: "atuador", system: "arduino", look: "board", size: [17, 43, 19], mass: 14, color: "#1554a5", approx: true, bus: "pinos", pins: 1, note: "Liga e desliga uma bomba, um ímã ou uma luz. Só com a tensão da bateria." },
+  { id: "botao", name: "Botão de largada", group: "atuador", system: "arduino", look: "light", size: [12, 12, 12], mass: 2, color: "#d3262b", approx: true, bus: "pinos", pins: 1, note: "Entre o pino e o GND, com INPUT_PULLUP." },
+  { id: "fita-ws2812", name: "Barra com 8 LEDs WS2812", group: "atuador", system: "arduino", look: "light", size: [54, 10.2, 3], mass: 3, color: "#16181d", approx: true, bus: "pinos", pins: 1, note: "Um fio só para os oito LEDs coloridos." },
+  { id: "oled-13", name: "Display OLED 1,3\"", group: "atuador", system: "arduino", look: "display", size: [35.4, 4, 33.5], mass: 8, color: "#1554a5", approx: true, bus: "pinos", pins: 0, note: "I2C. Pede a biblioteca do SH1106." },
   { id: "oled", name: "Display OLED 0,96\"", group: "atuador", system: "arduino", look: "display", size: [27, 4, 27], mass: 5, color: "#1554a5", approx: true, bus: "pinos", pins: 0, note: "I2C. Mostra leituras durante o treino." },
   { id: "lcd-1602", name: "Display LCD 16 × 2", group: "atuador", system: "arduino", look: "display", size: [80, 11, 36], mass: 38, color: "#157a3c", approx: true, bus: "pinos", pins: 0, note: "I2C. Duas linhas de texto." },
   { id: "led", name: "LED", group: "atuador", system: "arduino", look: "light", size: [5, 5, 9], mass: 0.3, color: "#22c55e", approx: true, bus: "pinos", pins: 1 },
@@ -220,7 +241,12 @@ const power: PartDef[] = [
   { id: "power-bank", name: "Power bank de 5 V, 5000 mAh", group: "energia", system: "geral", look: "battery", size: [62, 96, 13], mass: 128, color: "#2b2d33", approx: true, battery: { volts: 5 }, note: "Para o Raspberry Pi. Confira se entrega 3 A." },
   { id: "bateria-18650", name: "Duas 18650 com suporte", group: "energia", system: "geral", look: "battery", size: [40, 77, 21], mass: 110, color: "#1d8f8a", approx: true, battery: { volts: 7.4 }, note: "Use com proteção e carregador próprio." },
   { id: "lipo-3s", name: "LiPo 3S 1000 mAh", group: "energia", system: "geral", look: "battery", size: [35, 72, 21], mass: 90, color: "#8c1d1d", approx: true, battery: { volts: 11.1 }, note: "Boa para motores de 12 V. Carregue sempre em local seguro." },
+  { id: "lipo-2s", name: "LiPo 2S 1000 mAh", group: "energia", system: "geral", look: "battery", size: [30, 71, 13], mass: 55, color: "#1f4f9c", approx: true, battery: { volts: 7.4 }, note: "Leve. Carregue sempre em local seguro." },
+  { id: "bateria-18650-3", name: "Três 18650 com suporte", group: "energia", system: "geral", look: "battery", size: [60, 77, 21], mass: 162, color: "#1d8f8a", approx: true, battery: { volts: 11.1 }, note: "Para motores de 12 V. Use com proteção e carregador próprio." },
   { id: "pilhas-aa", name: "Quatro pilhas AA", group: "energia", system: "geral", look: "battery", size: [63, 58, 16], mass: 115, color: "#22242a", approx: true, battery: { volts: 6 } },
+  { id: "mini360", name: "Regulador Mini360", group: "energia", system: "arduino", look: "board", size: [11, 17, 4], mass: 1.5, color: "#1554a5", approx: true, note: "Minúsculo, até 1,8 A. Ajuste a saída antes de ligar a placa." },
+  { id: "ubec-5v", name: "UBEC de 5 V, 3 A", group: "energia", system: "geral", look: "battery", size: [17, 43, 7.2], mass: 11, color: "#17191f", approx: true, note: "Regulador pronto para servos, sem ajuste." },
+  { id: "chave-geral", name: "Chave liga e desliga", group: "energia", system: "geral", look: "switch", size: [15, 21, 24], mass: 6, color: "#15171c", approx: true, note: "No fio positivo da bateria. Furo de encaixe de 13 × 19 mm." },
   { id: "lm2596", name: "Regulador LM2596", group: "energia", system: "arduino", look: "board", size: [21, 43, 14], mass: 11, color: "#1554a5", approx: true, note: "Baixa a tensão da bateria para a placa e os servos." },
 ];
 
@@ -230,7 +256,12 @@ const structure: PartDef[] = [
   plate(100, 150),
   plate(120, 180),
   plate(160, 200),
-  ...[5, 10, 15, 25, 40].map((h): PartDef => ({ id: `espacador-${h}`, name: `Espaçador M3 de ${h} mm`, group: "estrutura", system: "geral", look: "standoff", size: [6, 6, h], mass: h / 8, color: "#d4a94a", approx: true })),
+  plate(100, 100),
+  plate(150, 150),
+  plate(200, 200),
+  { ...plate(150, 150), id: "chapa-redonda-150", name: "Chapa redonda de acrílico de 150 mm", mass: 63 },
+  ...[100, 200].map((l): PartDef => ({ id: `perfil-2020-${l}`, name: `Perfil de alumínio 20 × 20, ${l} mm`, group: "estrutura", system: "geral", look: "profile", size: [20, l, 20], mass: Math.round(l * 0.46), color: "#c3c7cb", approx: true, note: "Prende com porca T e parafuso M5." })),
+  ...[5, 10, 15, 20, 25, 30, 40, 50].map((h): PartDef => ({ id: `espacador-${h}`, name: `Espaçador M3 de ${h} mm`, group: "estrutura", system: "geral", look: "standoff", size: [6, 6, h], mass: h / 8, color: "#d4a94a", approx: true })),
   { id: "protoboard-400", name: "Protoboard de 400 pontos", group: "estrutura", system: "arduino", look: "brick", size: [55, 82, 9], mass: 38, color: "#f3f2ec", approx: true },
   { id: "protoboard-170", name: "Miniprotoboard de 170 pontos", group: "estrutura", system: "arduino", look: "brick", size: [35, 47, 9], mass: 14, color: "#f3f2ec", approx: true },
 ];

@@ -47,6 +47,10 @@ describe("painel", () => {
     expect(layout.indexOf('id="lt-sidebar"')).toBeGreaterThan(0);
     expect(layout.indexOf('id="lt-sidebar"')).toBeLessThan(layout.indexOf('id="conteudo"'));
   });
+  it("o CSS da barra e da navbar fixas está ligado", () => {
+    // Já se perdeu uma vez, numa refatoração do globals.css, e nada acusou.
+    expect(readFileSync("app/globals.css", "utf8")).toContain("features/stagebook/shell/dashboard-shell.css");
+  });
   it("menu fechado: botão de verdade, e nada do conteúdo no caminho do Tab", () => {
     const html = renderToStaticMarkup(
       createElement(ShellMenu, { label: "Criar", trigger: "+" } as Parameters<typeof ShellMenu>[0], (() => createElement("a", { href: "/x" }, "Item")) as never),
@@ -60,7 +64,6 @@ describe("painel", () => {
       "features/stagebook/components/notifications-bell.tsx",
       "features/stagebook/components/sidebar-space-switcher.tsx",
       "features/stagebook/shell/components/nav-links.tsx",
-      "features/stagebook/shell/components/nav-shortcuts.tsx",
     ]) {
       const code = readFileSync(f, "utf8");
       expect(code, f).toContain("<ShellMenu");

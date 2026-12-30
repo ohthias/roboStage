@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BancadaGrid } from "@/features/engrena/overview/components/bancada-view";
-import { DEFAULT_LAYOUT, visibleWidgets } from "@/features/engrena/overview/lib/widgets";
-import type { BancadaData } from "@/features/engrena/overview/lib/bancada.server";
 import { TramaList } from "@/features/engrena/connections/components/trama-view";
 import { TramaMap } from "@/features/engrena/connections/components/trama-map";
 import { ProjectCard } from "@/features/engrena/projects/components/project-card";
@@ -33,33 +30,6 @@ const ref = (kind: "document" | "test" | "project", id: string, title: string) =
 });
 
 describe("Engrena · renderização", () => {
-  it("Bancada com todos os widgets e com dados vazios", () => {
-    const full: BancadaData = {
-      layout: DEFAULT_LAYOUT,
-      visible: visibleWidgets(DEFAULT_LAYOUT),
-      continue: [{ ...ref("document", "d1", "Caderno"), visitedAt: now }],
-      projects: [],
-      tasks: [{ id: "c1", title: "Trocar pneu", dueAt: now, priority: "alta", href: "/k", boardName: "Robô", columnName: "A fazer", overdue: true }],
-      agenda: [{ id: "e1", kind: "event", title: "Regional", at: now, allDay: false, href: "/c", context: "Ginásio" }],
-      goals: [{ id: "m1", name: "Robô pronto", color: null, dueAt: now, done: 1, total: 3, overdue: false }],
-      documents: [{ id: "d1", title: "Caderno", icon: "📒", href: "/d", updatedAt: now }],
-      thinklab: [],
-      tests: [{ id: "t1", title: "Giro", icon: null, href: "/t", updatedAt: now, context: "3 execuções" }],
-      pins: [],
-      activity: null,
-      indicators: { executions: 4, cardsDone: 2, docsEdited: 1, connections: 3, openProjects: 1 },
-      attention: [],
-    };
-    const html = renderToStaticMarkup(createElement(BancadaGrid, { data: full, team: false }));
-    expect(html).toContain("Continue de onde parou");
-    expect(html).toContain("Trocar pneu");
-    expect(html).toContain("1/3 critérios");
-    expect(html).toContain("No espaço pessoal não há feed de equipe");
-
-    const empty = renderToStaticMarkup(createElement(BancadaGrid, { data: { layout: DEFAULT_LAYOUT, visible: [] }, team: true }));
-    expect(empty).toContain("Todos os widgets estão ocultos");
-  });
-
   it("Trama em lista e mapa", () => {
     const graph: TramaGraph = {
       nodes: [ref("document", "a", "Hipóteses"), ref("test", "b", "Giro")],
@@ -105,7 +75,7 @@ describe("Engrena · renderização", () => {
     expect(rastro).toContain("Hoje");
 
     const nav = renderToStaticMarkup(createElement(NavLinks, { activeTeamId: "11111111-1111-1111-1111-111111111111" }));
-    for (const label of ["Bancada", "Projetos", "Documentos", "Trama", "Rastro", "Legado", "LabTest"]) expect(nav).toContain(label);
+    for (const label of ["Bancada", "À mão", "Documentos", "LabTest", "Todas as ferramentas"]) expect(nav).toContain(label);
     expect(nav).toContain('aria-current="page"');
   });
 });

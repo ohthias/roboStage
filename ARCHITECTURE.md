@@ -73,6 +73,25 @@ Não escreva `btn`, `input`, `select`, `badge`, `alert`, `modal`, `tabs` ou `car
 
 Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 
+## Bancada (dashboard)
+
+`/dashboard` é a bancada: um fio de trabalho no topo e blocos embaixo. Tudo parte do perfil.
+
+| Onde | O quê |
+|---|---|
+| `features/bench/lib/profile.ts` | perfis, funções, ferramentas à mão, blocos e as regras de ligar e desligar |
+| `features/bench/lib/thread.ts` | os fios (teste, aula, evento, liga, caderno, projeto): cada etapa e a ação que leva à próxima |
+| `features/bench/actions.ts` | o que cria a etapa seguinte já preenchida e ligada (tarefa, página, quadro) |
+| `features/bench/components/blocks.tsx` | um componente por bloco |
+| `features/stagebook/shell/nav-model.ts` | catálogo das ferramentas por finalidade; a barra e `/dashboard/ferramentas` leem daqui |
+| `components/kit/ToolPage.tsx` | cabeçalho de toda ferramenta: `ToolHeader`, `ToolFact`, `ToolNav` |
+
+- A função principal vem de `users.personaType` e não se troca na bancada. As outras funções ligam e desligam
+  em "Organizar a bancada" e ficam em `user_preferences.bancada_layout`, por perfil.
+- Função não dá acesso: quem decide é `accountCapabilities`.
+- Função nova: id em `FUNCTION_IDS`, entrada em `FUNCTIONS` e os perfis que podem ligar em `PROFILES`.
+- Cor cheia, malha e fita ficam só no fio do topo. O resto usa linha e texto.
+
 ## Robô universal do QuickBrick
 
 Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramentas.

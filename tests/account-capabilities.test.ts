@@ -21,7 +21,7 @@ import { PERSONA_TYPES, type PersonaType } from "@/features/stagebook/lib/person
 import { personaChoices } from "@/features/stagebook/lib/persona-lock";
 import { getPinsForScope } from "@/features/stagebook/lib/pins-core";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
-import { navGroups, navbarShortcuts, type NavContext } from "@/features/stagebook/shell/nav-model";
+import { handTools, navGroups, type NavContext } from "@/features/stagebook/shell/nav-model";
 import { goShortcutsFor } from "@/features/stagebook/shell/lib/shortcuts";
 import { buildTourSteps } from "@/features/stagebook/shell/tour/tour-model";
 import { call } from "./helpers/actions";
@@ -69,8 +69,8 @@ describe("menu, criar, atalhos, tour e estações", () => {
     const caps = accountCapabilities("professor");
     const everywhere = [
       ...labels(c),
-      ...navbarShortcuts(c).map((i) => i.label),
-      ...quickCreateFor("professor", caps).map((i) => i.hint),
+      ...handTools(c).map((i) => i.label),
+      ...quickCreateFor(null, caps).map((i) => i.hint),
       ...goShortcutsFor(caps).map((s) => s.label),
       ...buildTourSteps({ mode: "welcome", context: c, onHome: true }).map((s) => s.description),
     ].join("|");
@@ -83,7 +83,7 @@ describe("menu, criar, atalhos, tour e estações", () => {
     for (const p of [...PERSONA_TYPES, null]) {
       const links = (teaching: TeachingAreas) => {
         const c = ctx(p, { examsEnabled: true, teaching });
-        return [...navGroups(c).flatMap((g) => g.items), ...navbarShortcuts(c)].map((i) => i.href).filter((h) => /ensino|provas/.test(h));
+        return [...navGroups(c).flatMap((g) => g.items), ...handTools(c)].map((i) => i.href).filter((h) => /ensino|provas/.test(h));
       };
       expect(links(OFF)).toEqual([]);
       for (const h of links(TEACHING_AREAS)) expect(existsSync(`app/(protected)${h}/page.tsx`), h).toBe(true);
@@ -91,21 +91,13 @@ describe("menu, criar, atalhos, tour e estações", () => {
   });
   it("com as áreas publicadas, cada conta vê a sua", () => {
     const on = { teaching: READY };
-    expect(navGroups(ctx("professor", on))[0]).toMatchObject({ label: "Ensino", items: [{ label: "Provas" }, { label: "Simulados" }, { label: "Banco de questões" }, { label: "Planos" }] });
-    expect(navbarShortcuts(ctx("professor", on)).map((i) => i.label)).toEqual(["Provas", "Banco de questões", "Calendário"]);
+    expect(navGroups(ctx("professor", on)).find((g) => g.id === "ensino")!.items.map((i) => i.label)).toEqual(["Planos", "Provas", "Simulados", "Banco de questões", "Minhas provas"]);
+    expect(handTools(ctx("professor", on)).slice(0, 3).map((i) => i.label)).toEqual(["Planos", "Provas", "Banco de questões"]);
     expect(labels(ctx("mentor_tecnico", on))).not.toContain("Provas");
-    const ids = navGroups(ctx("mentor_tecnico", { ...on, examsEnabled: true })).map((g) => g.id);
-    expect(ids.indexOf("ensino")).toBe(ids.indexOf("ferramentas") + 1);
+    expect(labels(ctx("mentor_tecnico", { ...on, examsEnabled: true }))).toContain("Provas");
     expect(labels(ctx("competidor", on))).toContain("Minhas provas");
     for (const p of ["competidor", "organizador", null] as const) expect(labels(ctx(p, on))).not.toContain("Provas");
-    expect(navGroups(ctx("entusiasta", on)).find((g) => g.id === "criar")!.items.map((i) => i.label)).toContain("Provas");
-  });
-  it("Entusiasta: Explorar, Criar e testar e o resto em Mais recursos", () => {
-    expect(navGroups(ctx("entusiasta")).map((g) => g.label)).toEqual(["Explorar", "Criar e testar", "Mais recursos"]);
-  });
-  it("Professor: Equipe só com equipe ativa", () => {
-    expect(navGroups(ctx("professor")).some((g) => g.id === "equipe")).toBe(false);
-    expect(navGroups(ctx("professor", { activeTeamId: "t1" })).some((g) => g.id === "equipe")).toBe(true);
+    expect(labels(ctx("entusiasta", on))).toContain("Provas");
   });
 });
 

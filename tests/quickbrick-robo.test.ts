@@ -15,7 +15,7 @@ import { autoAssign, sanitizeWiring, wiringCode, wiringIssues } from "@/features
 import { finalScore } from "@/features/leagues/obr/artistica/lib/sheets";
 import { sanitizeArtScore, setPoints } from "@/features/quickbrick/robot-diagrams/lib/art-score";
 import { sanitizeScript, scriptIssues, scriptTimes } from "@/features/quickbrick/robot-diagrams/lib/art-script";
-import { controlCode, controlIssues, sanitizeControls } from "@/features/quickbrick/robot-diagrams/lib/controls";
+import { controlCode, controlIssues, moveMapping, sanitizeControls } from "@/features/quickbrick/robot-diagrams/lib/controls";
 import { flipRoute, routeCode, routeIssues, routeResult, sanitizeRoute } from "@/features/quickbrick/robot-diagrams/lib/ftc-auto";
 import { bonusNames, sanitizeMatch } from "@/features/quickbrick/robot-diagrams/lib/ftc-match";
 import { bestTrial, pidIssues, sanitizePid } from "@/features/quickbrick/robot-diagrams/lib/pid";
@@ -210,6 +210,9 @@ describe("FTC", () => {
     expect(controlCode(p)).toContain("boolean abrirGarra = gamepad1.a;");
     expect(controlCode(p)).toContain("double andarY = -gamepad1.left_stick_y;");
     expect(controlCode(p)).toContain("boolean abrirGarra2 = gamepad2.right_trigger > 0.5;");
+    const moved = moveMapping(p, "g1", "a", "lstick").gamepads.g1;
+    expect([moved.a?.action, moved.lstick?.action]).toEqual(["Andar", "Abrir garra"]);
+    expect(moveMapping(p, "g1", "b", "a")).toBe(p);
     const back = importProfile(exportProfile(p));
     expect(back.ok && back.profile.gamepads).toEqual(p.gamepads);
     expect(sanitizeControls({ gamepads: { g1: {}, g2: {} } }).gamepads.g1).toEqual({});

@@ -272,7 +272,7 @@ export function DiagramEditor({ diagram }: { diagram: DiagramDetail }) {
 function SaveBadge({ state, error, onRetry }: { state: SaveState; error: string | null; onRetry: () => void }) {
   const map: Record<SaveState, [React.ReactNode, string, string?]> = {
     idle: [<Check key="i" />, "Tudo salvo"],
-    pending: [<Pencil key="i" />, "Ainda não salvo"],
+    pending: [<Pencil key="i" />, "Não salvo"],
     saving: [<Loader2 key="i" className="motion-safe:animate-spin" />, "Salvando"],
     saved: [<Check key="i" />, "Salvo"],
     error: [<CloudOff key="i" />, error ?? "Não salvou", "font-semibold text-error"],
@@ -281,7 +281,7 @@ function SaveBadge({ state, error, onRetry }: { state: SaveState; error: string 
   const [icon, text, tone] = map[state];
   return (
     <span className="inline-flex items-center gap-2">
-      <span role="status" className={cn("inline-flex items-center gap-1.5 text-sm text-base-content/80 [&_svg]:size-4", tone)}>
+      <span role="status" className={cn("inline-flex items-center gap-1.5 min-w-24 text-sm text-base-content/80 [&_svg]:size-4", tone)}>
         {icon}
         {text}
       </span>

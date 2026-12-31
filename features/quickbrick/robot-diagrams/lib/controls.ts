@@ -1,6 +1,6 @@
 /** Mapa dos Controles (FTC): o que cada botão faz. Mesmo formato do Na Mão, para levar de um ao outro. */
 import { INPUTS } from "@/features/quickbrick/gamepad/lib/layout";
-import { mappedList, newProfile, sanitizeProfile } from "@/features/quickbrick/gamepad/lib/profiles";
+import { mappedList, newProfile, sanitizeProfile, setMapping } from "@/features/quickbrick/gamepad/lib/profiles";
 import type { GamepadProfile, InputId, Slot } from "@/features/quickbrick/gamepad/types";
 import { obj, plural, type Issue } from "./shared";
 import { identifier } from "./wiring";
@@ -14,6 +14,11 @@ export function sanitizeControls(raw: unknown): GamepadProfile {
   const d = obj(raw);
   // Sem `gamepads` é diagrama novo ou lixo: começa pelo modelo. Um mapa esvaziado de propósito continua vazio.
   return (d.gamepads ? sanitizeProfile({ ...d, v: 1 }) : null) ?? starterControls();
+}
+/** Leva a ação para outro botão. Se ele já tem uma, as duas trocam de lugar. */
+export function moveMapping(p: GamepadProfile, slot: Slot, from: InputId, to: InputId): GamepadProfile {
+  const { [from]: a, [to]: b } = p.gamepads[slot];
+  return from === to || !a ? p : setMapping(setMapping(p, slot, from, b ?? null), slot, to, a);
 }
 const same = (s: string) => s.trim().toLocaleLowerCase("pt-BR");
 

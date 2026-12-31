@@ -16,6 +16,7 @@ import { bonusNames, robotName, sanitizeMatch } from "../lib/ftc-match";
 import { BEHAVIORS, bestTrial, pidChart, sanitizePid } from "../lib/pid";
 import { calibrate, QUALITY, sanitizeSensors, sensorName, SURFACES, type LineSensor } from "../lib/sensors";
 import { clock, fmt } from "../lib/shared";
+import { ControllerMap } from "./ControllerMap";
 import { Empty, MetricChart, right, td, th } from "./view-kit";
 
 export type LeagueKind = "autonomo-ftc" | "partida-ftc" | "controles-ftc" | "sensores-linha" | "ajuste-pid" | "roteiro-artistica" | "nota-artistica";
@@ -200,36 +201,25 @@ function MatchView({ data }: { data: unknown }) {
 
 function ControlsView({ data }: { data: unknown }) {
   const p = sanitizeControls(data);
+  const used = PADS.filter((pad) => mappedList(p, pad.slot).length);
+  if (!used.length) return <Empty>Nenhum comando ainda.</Empty>;
   return (
-    <div className="grid gap-x-8 gap-y-5 p-1 sm:grid-cols-2 print:grid-cols-2">
-      {PADS.map((pad) => {
-        const list = mappedList(p, pad.slot);
-        return (
-          <section key={pad.slot}>
-            <h4 className="text-base font-bold">{pad.label}</h4>
-            {list.length ? (
-              <table className="mt-1 w-full border-collapse">
-                <tbody>
-                  {list.map((m) => (
-                    <tr key={m.input.id}>
-                      <th scope="row" className={cn(td, "w-2/5 text-left font-semibold")}>
-                        {m.input.label}
-                        {m.input.ps && <span className="block text-[13px] font-normal text-base-content/80">{m.input.ps}</span>}
-                      </th>
-                      <td className={td}>
-                        {m.entry.action}
-                        {m.entry.note && <span className="block text-[13px] text-base-content/80">{m.entry.note}</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="mt-1 text-sm">Sem comandos.</p>
-            )}
-          </section>
-        );
-      })}
+    <div className="space-y-8 p-1">
+      {used.map((pad) => (
+        <section key={pad.slot} className="break-inside-avoid">
+          <h4 className="text-lg font-bold">{pad.label}</h4>
+          <ControllerMap mapped={p.gamepads[pad.slot]} title={`${pad.label}: ${mappedList(p, pad.slot).map((m) => `${m.input.label}, ${m.entry.action}`).join("; ")}`} />
+          <ul className="text-sm sm:hidden print:hidden">
+            {mappedList(p, pad.slot).map((m) => (
+              <li key={m.input.id} className="flex gap-3 border-b border-base-300 py-1.5">
+                <strong className="w-28 shrink-0">{m.input.label}</strong>
+                {[m.entry.action, m.entry.note].filter(Boolean).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {p.notes && <p className="whitespace-pre-line text-sm">{p.notes}</p>}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   legalAcceptances,
   safetyCases,
   teachingDocs,
+  teachingTrails,
   teamMembers,
   teams,
 } from "@/db/schema";
@@ -38,9 +39,10 @@ export async function getAccessOverview(userId: string) {
     .where(eq(teamMembers.userId, userId))
     .orderBy(asc(teams.name));
 
-  const [stories, lessons, openExams] = await Promise.all([
+  const [stories, lessons, trails, openExams] = await Promise.all([
     db.select({ id: eetStories.id, title: eetStories.title, slug: eetStories.slug, anonymous: eetStories.anonymous }).from(eetStories).where(and(eq(eetStories.authorId, userId), eq(eetStories.status, "published"), isNull(eetStories.removalRequestedAt))),
     db.select({ id: documents.id, title: teachingDocs.publishedTitle, slug: teachingDocs.slug }).from(teachingDocs).innerJoin(documents, eq(documents.id, teachingDocs.documentId)).where(and(isNotNull(teachingDocs.slug), or(eq(documents.userId, userId), eq(documents.createdBy, userId)))),
+    db.select({ id: teachingTrails.id, title: teachingTrails.title, slug: teachingTrails.slug }).from(teachingTrails).where(and(eq(teachingTrails.userId, userId), isNotNull(teachingTrails.slug))),
     db.select({ id: exams.id, title: exams.title }).from(exams).where(and(eq(exams.userId, userId), eq(exams.status, "open"), isNotNull(exams.code))),
   ]);
   return {
@@ -48,6 +50,7 @@ export async function getAccessOverview(userId: string) {
     open: [
       ...stories.map((s) => ({ id: s.id, what: s.anonymous ? "Relato anônimo no Faz Parte" : "Relato no Faz Parte", title: s.title, seen: "Qualquer pessoa", href: `/faz-parte/relatos/${s.slug}`, manage: "/faz-parte/relatos/meus" })),
       ...lessons.map((l) => ({ id: l.id, what: "Aula publicada", title: l.title ?? "Sem título", seen: "Quem tem o link", href: `/aula/${l.slug}`, manage: "/dashboard/ensino/planos" })),
+      ...trails.map((t) => ({ id: t.id, what: "Trilha de aulas publicada", title: t.title, seen: "Quem tem o link", href: `/aula/trilha/${t.slug}`, manage: "/dashboard/ensino/planos" })),
       ...openExams.map((e) => ({ id: e.id, what: "Prova aberta", title: e.title, seen: "Quem tem o código", href: `/dashboard/ensino/provas/${e.id}`, manage: `/dashboard/ensino/provas/${e.id}` })),
     ],
   };

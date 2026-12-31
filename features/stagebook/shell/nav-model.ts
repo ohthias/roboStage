@@ -160,7 +160,7 @@ function catalog(ctx: NavContext): Record<ToolKey, NavItem | null> {
     rastro: { href: "/dashboard/engrena/rastro", label: "Rastro", Icon: Workflow },
     decisoes: { href: "/dashboard/engrena/decisoes", label: "Decisões", Icon: Gavel },
 
-    planos: only(can.planning && teaching.plans, { href: "/dashboard/ensino/planos", label: "Planos", Icon: NotebookText }),
+    planos: only(can.planning && teaching.plans, { href: "/dashboard/ensino/planos", label: "Planos", Icon: NotebookText, match: ["/dashboard/ensino/montar"] }),
     provas: only(can["exams.create"] && teaching.exams, { href: "/dashboard/ensino/provas", label: "Provas", Icon: ClipboardCheck }),
     simulados: only(can["exams.create"] && teaching.mocks, { href: "/dashboard/ensino/simulados", label: "Simulados", Icon: ListChecks }),
     questoes: only(can["exams.create"] && teaching.questions, { href: "/dashboard/ensino/questoes", label: "Banco de questões", Icon: Library }),

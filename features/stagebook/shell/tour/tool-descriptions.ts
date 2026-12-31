@@ -34,7 +34,7 @@ const BY_HREF: Record<string, string> = {
   "/dashboard/ensino/provas": "provas com código para a turma ou direto para a equipe, com correção na hora e resultado por aluno, questão e tema.",
   "/dashboard/ensino/simulados": "simulados prontos da OBR Teórica ou montados por você, com várias tentativas.",
   "/dashboard/ensino/questoes": "as suas questões, com gabarito, para usar em quantas provas quiser.",
-  "/dashboard/ensino/planos": "planos de aula para você e aulas para publicar à turma, escritos no editor de Documentos.",
+  "/dashboard/ensino/planos": "monte a aula com momentos prontos, organize por turma e data, dê no telão e publique para a turma.",
   "/dashboard/minhas-provas": "as provas da sua equipe, o que você começou e os resultados liberados. Aqui também entra o código do professor.",
   "/dashboard/diario": "o registro do dia: o que você fez, resolveu e aprendeu, em branco ou a partir de um template.",
   "/dashboard/leagues": "as competições de que você participa ou acompanha e o que cada liga libera nas ferramentas.",

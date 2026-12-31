@@ -288,7 +288,7 @@ export function publicSitemapPaths(): string[] {
  * inclusive endereços digitados errado (`/fl`, `/sobre`), que deveriam dar
  * 404. Agora quem não existe chega na página 404 com status 404.
  */
-export const PROTECTED_PREFIXES: readonly string[] = ["/dashboard", "/conta"];
+export const PROTECTED_PREFIXES: readonly string[] = ["/dashboard", "/conta", "/apresentar"];
 
 /** APIs abertas; as demais rotas em `/api` exigem login. */
 export const PUBLIC_API_PREFIXES: readonly string[] = [

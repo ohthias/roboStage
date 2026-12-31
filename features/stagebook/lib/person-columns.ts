@@ -106,6 +106,7 @@ export const OWNED_COLUMNS: readonly PersonColumn[] = [
   col(s.userPreferences, s.userPreferences.userId),
   col(s.userLeagueInterests, s.userLeagueInterests.userId),
   col(s.userPins, s.userPins.userId),
+  col(s.teachingTrails, s.teachingTrails.userId),
   col(s.notifications, s.notifications.userId),
   col(s.teamMembers, s.teamMembers.userId),
   col(s.folders, s.folders.userId),

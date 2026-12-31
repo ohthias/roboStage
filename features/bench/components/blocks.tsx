@@ -5,7 +5,8 @@ import { ToolTable, ToolTag, toolButton } from "@/components/kit";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
 import { RESOURCE_LABEL } from "@/features/engrena/shared/resources";
 import { teachingOverview } from "@/features/ensino/lib/exams.server";
-import { listTeachingDocs } from "@/features/ensino/lib/lessons.server";
+import { listTeachingDocs, type TeachingDoc } from "@/features/ensino/lib/lessons.server";
+import { dayKey } from "@/lib/day";
 import { PhaseTag } from "@/features/ensino/components/ui";
 import { showCode } from "@/features/ensino/lib/exam-core";
 import { TYPE_LABEL, brasiliaToday, dateLabel, daysUntil, placeLabel } from "@/features/events/lib/event-core";
@@ -411,6 +412,13 @@ async function ClassRoom({ scope }: BenchLoads) {
   );
 }
 
+/** A aula de hoje vem antes do que foi editado por último. */
+function todayFirst(docs: TeachingDoc[]) {
+  const today = dayKey(new Date());
+  const now = docs.filter((d) => d.scheduledOn === today && !d.taughtAt && d.kind === "aula");
+  return [...now, ...docs.filter((d) => !now.includes(d))].slice(0, 5);
+}
+
 async function Lessons({ scope }: BenchLoads) {
   const docs = await attempt("aulas", () => listTeachingDocs(scope));
   return (
@@ -418,14 +426,19 @@ async function Lessons({ scope }: BenchLoads) {
       {!docs ? (
         <Failed />
       ) : !docs.length ? (
-        <Empty action={{ href: "/dashboard/ensino/planos?novo=1", label: "Novo plano" }}>Planos ficam só com você. Aulas podem ser publicadas para a turma por link.</Empty>
+        <Empty action={{ href: "/dashboard/ensino/montar", label: "Montar aula" }}>Planos ficam só com você. Aulas podem ser publicadas para a turma por link.</Empty>
       ) : (
         <Rows>
-          {docs.slice(0, 5).map((d) => (
+          {todayFirst(docs).map((d) => (
             <li key={d.id} className="py-3">
               <Link href={`/dashboard/documents/${d.id}`} className={rowLink}>
                 {d.title || "Sem título"}
               </Link>
+              {d.kind === "aula" && d.scheduledOn === dayKey(new Date()) && !d.taughtAt && (
+                <Link href={`/apresentar/${d.id}`} className="mt-1 block w-fit text-sm font-semibold underline underline-offset-4">
+                  Dar aula{d.className && `, ${d.className}`}
+                </Link>
+              )}
               <p className={`mt-0.5 ${sub}`}>
                 {d.kind === "plano" ? "Plano" : d.slug ? (d.changed ? "Aula publicada, com mudanças por publicar" : "Aula publicada") : "Aula em rascunho"}, {dayLabel(d.updatedAt)}
               </p>

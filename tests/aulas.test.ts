@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { documents, exams, quickscoutRateLimits, teachingDocs, teachingTrails } from "@/db/schema";
 import { GET as liveRoute } from "@/app/api/aula/[slug]/ao-vivo/route";
 import { checkLesson, markTeachingDoc, publishLesson, unpublishLesson } from "@/features/ensino/actions/lessons";
-import { changeTeachingKind, deleteTrail, orderTrail, organizeLessons, pairLessons, publishTrail, saveTrail, searchPages, setLiveStep, unmarkTeachingDoc } from "@/features/ensino/actions/organize";
+import { changeTeachingKind, deleteTrail, orderTrail, organizeLessons, pairLessons, publishTrail, saveTrail, searchPages, saveLook, setLiveStep, unmarkTeachingDoc } from "@/features/ensino/actions/organize";
 import { lessonState, planState } from "@/features/ensino/lib/build-lesson";
 import { parseClassEntry } from "@/features/ensino/lib/entry";
 import { getPresentation, getPublicLesson, getPublicTrail, listTeachingDocs, listTrails, liveStep } from "@/features/ensino/lib/lessons.server";
@@ -15,6 +15,7 @@ import { leftOf, mmss, presentReducer, readState, type PresentState } from "@/fe
 import { parseProgress, partKey } from "@/features/ensino/lib/progress";
 import { liveNow, LIVE_TIMEOUT_MS, splitSections, splitTitle } from "@/features/ensino/lib/sections";
 import { requiresAuth } from "@/features/leagues/shared/lib/routes";
+import { DEFAULT_LOOK } from "@/features/ensino/lib/slides";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { qrMatrix } from "@/lib/qr";
 import { call } from "./helpers/actions";
@@ -123,7 +124,7 @@ describe("estante e turma", () => {
 });
 
 describe("apresentação", () => {
-  const s0: PresentState = { step: 0, clock: { left: 60, endsAt: null } };
+  const s0: PresentState = { step: 0, page: 0, beat: 0, clock: { left: 60, endsAt: null } };
   it("o relógio anda, pausa, soma e zera", () => {
     const run = presentReducer(s0, { type: "start", now: 1000 });
     expect(leftOf(run.clock, 31_000)).toBe(30);
@@ -134,11 +135,15 @@ describe("apresentação", () => {
     expect(mmss(89.2)).toBe("1:30");
   });
   it("trocar de parte prepara o tempo dela, parado", () => {
-    expect(presentReducer({ ...s0, clock: { left: 5, endsAt: 9 } }, { type: "go", step: 9, minutes: 20, count: 3 })).toEqual({ step: 2, clock: { left: 1200, endsAt: null } });
+    const going = { ...s0, clock: { left: 5, endsAt: 9 } };
+    expect(presentReducer(going, { type: "go", to: { step: 2, page: 0, beat: 0 }, minutes: 20 })).toEqual({ step: 2, page: 0, beat: 0, clock: { left: 1200, endsAt: null } });
+    // Outro slide da mesma parte: o tempo continua correndo.
+    expect(presentReducer(going, { type: "go", to: { step: 0, page: 1, beat: 0 }, minutes: 20 })).toEqual({ step: 0, page: 1, beat: 0, clock: going.clock });
   });
   it("a outra janela só manda estado conhecido", () => {
-    expect(readState({ step: 1, clock: { left: 3, endsAt: null } }, 2)).toEqual({ step: 1, clock: { left: 3, endsAt: null } });
-    for (const bad of [null, "x", { step: 5, clock: { left: 1 } }, { step: 0 }, { step: 0.5, clock: { left: 1 } }]) expect(readState(bad, 2)).toBeNull();
+    const ok = { step: 1, page: 2, beat: 0, clock: { left: 3, endsAt: null } };
+    expect(readState(ok, 2)).toEqual(ok);
+    for (const bad of [null, "x", { ...ok, step: 5 }, { step: 0 }, { ...ok, step: 0.5 }, { ...ok, page: -1 }, { ...ok, beat: "1" }]) expect(readState(bad, 2)).toBeNull();
   });
   it("andamento do aluno aguenta lixo e título repetido", () => {
     expect(parseProgress("{quebrado")).toEqual({ done: [], checks: [], finished: false });
@@ -231,12 +236,21 @@ describe("no servidor", () => {
     const id = await lesson("Telão", "aula", state(heading("Um (5 min)"), para("oi"), { type: "stagebook-embed", embedKind: "kanban-card", refId: "x", label: "Tarefa interna" }));
     await call(pairLessons(plan, id));
     const p = (await getPresentation(await resolveStagebookScope(), id))!;
-    expect(p.sections).toMatchObject([{ title: "Um", minutes: 5 }]);
+    expect(p.sections).toMatchObject([{ title: "Um", minutes: 5, slides: [{ auto: "frase" }] }]);
     expect(JSON.stringify(p.sections)).not.toContain("Tarefa interna");
     expect(p.plan?.html).toContain("Pergunte ao fundo");
     expect(await getPresentation(await resolveStagebookScope(), plan)).toBeNull();
     const { slug } = await call(publishLesson(id));
     expect(JSON.stringify(await getPublicLesson(slug))).not.toContain("Pergunte ao fundo");
+  });
+
+  it("o visual fica na aula, sem mexer no texto nem na página no ar", async () => {
+    const id = await lesson("Visual");
+    await call(publishLesson(id));
+    await call(saveLook(id, { theme: "quadro", big: true, cover: false, reveal: true, layouts: { "Um/0": "pergunta", x: "inventado" }, extra: "<script>" } as never));
+    const p = (await getPresentation(await resolveStagebookScope(), id))!;
+    expect(p.look).toEqual({ theme: "quadro", big: true, cover: false, reveal: true, layouts: { "Um/0": "pergunta" } });
+    expect(p.changed).toBe(false);
   });
 
   it("ao vivo: só publicada e sem mudança pendente; tirar do ar encerra", async () => {
@@ -280,7 +294,7 @@ describe("no servidor", () => {
       await call(markTeachingDoc(x, "aula"));
       return x;
     })();
-    for (const attack of [organizeLessons([id], { className: "x" }), organizeLessons([mine], { trailId: trail }), changeTeachingKind(id, "plano"), unmarkTeachingDoc(id), pairLessons(id, mine), saveTrail(trail, { title: "x" }), deleteTrail(trail), orderTrail(trail, [mine]), publishTrail(trail, true), setLiveStep(id, 0), checkLesson(id)]) await expect(call(attack as never)).rejects.toThrow(/não encontrad/);
+    for (const attack of [organizeLessons([id], { className: "x" }), organizeLessons([mine], { trailId: trail }), changeTeachingKind(id, "plano"), unmarkTeachingDoc(id), pairLessons(id, mine), saveTrail(trail, { title: "x" }), deleteTrail(trail), orderTrail(trail, [mine]), publishTrail(trail, true), setLiveStep(id, 0), checkLesson(id), saveLook(id, DEFAULT_LOOK)]) await expect(call(attack as never)).rejects.toThrow(/não encontrad/);
     expect(await getPresentation(await resolveStagebookScope(), id)).toBeNull();
     expect((await listTrails(await resolveStagebookScope())).map((t) => t.id)).not.toContain(trail);
     expect((await db.select().from(teachingTrails).where(eq(teachingTrails.id, trail)))[0].title).toBe("Minha trilha");
@@ -293,6 +307,6 @@ describe("no servidor", () => {
 });
 
 it("a migração cria o que o schema pede", () => {
-  const sql = readFileSync("drizzle/0031_aulas_organizadas.sql", "utf8");
-  for (const c of ["class_name", "subject", "minutes", "scheduled_on", "taught_at", "trail_id", "trail_order", "pair_id", "live_step", "live_at"]) expect(sql).toContain(`"${c}"`);
+  const sql = readFileSync("drizzle/0031_aulas_organizadas.sql", "utf8") + readFileSync("drizzle/0032_visual_da_aula.sql", "utf8");
+  for (const c of ["class_name", "subject", "minutes", "scheduled_on", "taught_at", "trail_id", "trail_order", "pair_id", "live_step", "live_at", "look"]) expect(sql).toContain(`"${c}"`);
 });

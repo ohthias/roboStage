@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowDownToLine, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Cable, Calculator, Copy, FlipHorizontal2, ListChecks, ListOrdered, Mountain, RotateCw, Ruler, Trash2, Wand2, X } from "lucide-react";
-import { IconButton, Segmented, ToolButton } from "@robostage/stageui";
+import { ArrowDown, ArrowLeft, ArrowDownToLine, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Cable, Calculator, Copy, FlipHorizontal2, ListChecks, ListOrdered, Mountain, Printer, RotateCw, Ruler, Trash2, Wand2, X } from "lucide-react";
+import { IconButton, Segmented, ToolButton, ToolMenu } from "@robostage/stageui";
 import { ToolRange, ToolSpinner } from "@/components/kit";
 import { ColorField, NumField, TextField } from "@/features/quickbrick/shared/components/stage/fields";
 import { dropPart, newPart, planFrom, assemble, snapStep, withParts } from "@/features/quickbrick/shared/lib/robot-core/assembly";
@@ -43,10 +43,11 @@ interface Props {
   beams: boolean;
   onBeams: (v: boolean) => void;
   onAuto: () => void;
+  onExport: () => void;
 }
 
 /** Bancada de montagem: robô no centro, bandeja embaixo, conferência do lado. */
-export default function Bench({ robot, selected, onSelect, read, live, commit, checkpoint, beams, onBeams, onAuto }: Props) {
+export default function Bench({ robot, selected, onSelect, read, live, commit, checkpoint, beams, onBeams, onAuto, onExport }: Props) {
   const [mode, setMode] = useState<"build" | "steps" | "slope" | "wires" | "calc">("build");
   const [plan, setPlan] = useState<"3d" | "2d">("3d");
   const [both, setBoth] = useState(true);
@@ -154,21 +155,31 @@ export default function Bench({ robot, selected, onSelect, read, live, commit, c
         <ToolButton size="sm" icon={<Ruler />} onClick={() => setMaking("")}>
           Criar peça
         </ToolButton>
-        <ToolButton
-          size="sm"
-          disabled={!planFrom(parts)}
-          title="Põe as peças que você escolheu no lugar e refaz a estrutura. Precisa de placa, motor e roda."
-          onClick={() => {
-            const p = planFrom(parts);
-            if (p) put(assemble(p));
-            onSelect(null);
-          }}
-        >
-          Organizar peças
+        <ToolButton size="sm" icon={<Printer />} disabled={!parts.length} title="Modelo 3D inteiro, corte a laser e impressão 3D" onClick={onExport}>
+          Exportar
         </ToolButton>
-        <ToolButton size="sm" icon={<RotateCw />} disabled={!parts.length} title="Vira o robô inteiro um quarto de volta: a frente dele é para onde a linha segue" onClick={() => put(turnRobot(parts))}>
-          Virar o robô
-        </ToolButton>
+        {parts.length > 0 && (
+          <ToolMenu
+            label="Arrumar"
+            icon={<RotateCw />}
+            items={[
+              // só com placa, motor e roda dá para refazer a estrutura
+              ...(planFrom(parts)
+                ? [
+                    {
+                      label: "Organizar peças",
+                      onSelect: () => {
+                        const p = planFrom(parts);
+                        if (p) put(assemble(p));
+                        onSelect(null);
+                      },
+                    },
+                  ]
+                : []),
+              { label: "Virar o robô um quarto de volta", onSelect: () => put(turnRobot(parts)) },
+            ]}
+          />
+        )}
         <span className="flex-1" />
         <ToolButton size="sm" icon={<Cable />} disabled={!parts.length} onClick={() => setMode("wires")}>
           Ligar os fios

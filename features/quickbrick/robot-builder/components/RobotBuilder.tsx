@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Blocks,
+  Printer,
   Bot,
   Box,
   CircleAlert,
@@ -85,6 +86,8 @@ import Bench from "./Bench";
 import RobotPlan2D from "./RobotPlan2D";
 import { textLink } from "@/components/kit/TextLink";
 
+// traz o gerador de arquivos 3D: só carrega quando a pessoa abre
+const ExportDialog = dynamic(() => import("./ExportDialog"), { ssr: false });
 const RobotView3D = dynamic(() => import("./RobotView3D"), {
   ssr: false,
   loading: () => (
@@ -169,7 +172,7 @@ function StudioReport({ found, onClose }: { found: StudioImport; onClose: () => 
       }
     >
       <div className="flex flex-col gap-3 pb-2 text-sm leading-relaxed">
-        <p>O arquivo não diz para que lado o robô anda. Se a frente estiver errada, use “Virar o robô”. Os cabos também não vêm: abra “Ligar os fios”.</p>
+        <p>O arquivo não diz para que lado o robô anda. Se a frente estiver errada, use “Arrumar” e “Virar o robô”. Os cabos também não vêm: abra “Ligar os fios”.</p>
         {found.dropped > 0 && <p>{`Ficaram de fora ${found.dropped} peças pequenas, a maior parte pinos: o limite é de ${MAX_PARTS} por robô.`}</p>}
         {out > 0 && (
           <div>
@@ -230,7 +233,7 @@ function Editor({ initial, wasSaved, room: firstRoom, onOpen, onFound }: { initi
   const [picked, setSelected] = useState<string | null>(null);
   const [beams, setBeams] = useState(true);
   const [state, setState] = useState<SaveState>(wasSaved ? "saved" : "new");
-  const [modal, setModal] = useState<null | "library" | "new" | "auto">(null);
+  const [modal, setModal] = useState<null | "library" | "new" | "auto" | "export">(null);
   const file = useRef<HTMLInputElement>(null);
   const studio = useRef<HTMLInputElement>(null);
 
@@ -412,6 +415,7 @@ function Editor({ initial, wasSaved, room: firstRoom, onOpen, onFound }: { initi
             "divider",
             { label: "Abrir arquivo .json…", icon: <Upload />, onSelect: () => file.current?.click() },
             { label: "Abrir do BrickLink Studio…", icon: <Blocks />, onSelect: () => studio.current?.click() },
+            { label: "Exportar em 3D, laser ou impressão…", icon: <Printer />, onSelect: () => setModal("export") },
             {
               label: "Salvar arquivo .json",
               icon: <FileJson />,
@@ -461,7 +465,7 @@ function Editor({ initial, wasSaved, room: firstRoom, onOpen, onFound }: { initi
       </header>
 
       {building && (
-        <Bench robot={robot} selected={selected} onSelect={select} read={() => ref.current} live={live} commit={commit} checkpoint={checkpoint} beams={beams} onBeams={setBeams} onAuto={() => setModal("auto")} />
+        <Bench robot={robot} selected={selected} onSelect={select} read={() => ref.current} live={live} commit={commit} checkpoint={checkpoint} beams={beams} onBeams={setBeams} onAuto={() => setModal("auto")} onExport={() => setModal("export")} />
       )}
 
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -528,6 +532,7 @@ function Editor({ initial, wasSaved, room: firstRoom, onOpen, onFound }: { initi
           if (ok) await deleteRobot(r.id);
         }}
       />
+      {modal === "export" && <ExportDialog robot={robot} onClose={() => setModal(null)} />}
       <AutoBuildDialog
         open={modal === "auto"}
         onClose={() => setModal(null)}

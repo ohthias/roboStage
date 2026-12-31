@@ -13,6 +13,7 @@ import { ValidationError, optionalText, requireOneOf, requireText, requireUuid }
 import { runAction } from "@/lib/action-result";
 import { isDayKey } from "@/lib/day";
 import { limitAction } from "@/lib/security/limits";
+import { readLook, type Look } from "../lib/slides";
 
 const PATH = "/dashboard/ensino/planos";
 const refresh = () => revalidatePath(PATH, "layout");
@@ -196,5 +197,14 @@ export async function setLiveStep(id: string, step: number | null) {
       if (row.updatedAt.getTime() > row.publishedAt.getTime() + 1000) throw new ValidationError("A aula mudou depois de publicada. Publique as mudanças para o telão e a turma ficarem iguais.");
     }
     await db.update(teachingDocs).set({ liveStep: step, liveAt: step === null ? null : new Date() }).where(eq(teachingDocs.documentId, row.id));
+  });
+}
+
+/** O visual do telão. O texto da aula não muda, então a página no ar também não. */
+export async function saveLook(id: string, look: Look) {
+  return runAction(async () => {
+    const scope = await planning();
+    const [row] = await requireTeachingDocs(scope, [id]);
+    await db.update(teachingDocs).set({ look: readLook(look) }).where(eq(teachingDocs.documentId, row.id));
   });
 }

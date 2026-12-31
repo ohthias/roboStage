@@ -12,6 +12,7 @@ import { collectImageAssetIds, documentToFragment, type JsonNode } from "@/featu
 import type { StagebookScope } from "@/features/stagebook/lib/scope";
 import { examPhase, showCode } from "./exam-core";
 import { liveNow, splitSections } from "./sections";
+import { readLook, slidesOf, type Look, type Slide } from "./slides";
 
 /** Aulas e planos do espaço: páginas do Engrena marcadas em `teaching_docs`. */
 export async function listTeachingDocs(scope: StagebookScope) {
@@ -110,7 +111,8 @@ export async function liveStep(slug: string): Promise<number | null> {
 
 /* --------------------------------------------------------------- apresentar */
 
-export type Presentation = { id: string; title: string; className: string | null; slug: string | null; changed: boolean; sections: LessonSection[]; plan: { title: string; html: string } | null };
+export type PresentSection = { title: string; minutes: number | null; slides: Slide[] };
+export type Presentation = { id: string; title: string; className: string | null; slug: string | null; changed: boolean; look: Look; sections: PresentSection[]; plan: { title: string; html: string } | null };
 
 /** A aula para o telão. É o rascunho, limpo como na publicação: o telão também é público. */
 export async function getPresentation(scope: StagebookScope, id: string): Promise<Presentation | null> {
@@ -118,7 +120,7 @@ export async function getPresentation(scope: StagebookScope, id: string): Promis
   const load = async (docId: string) =>
     (
       await db
-        .select({ title: documents.title, content: documents.content, updatedAt: documents.updatedAt, kind: teachingDocs.kind, slug: teachingDocs.slug, publishedAt: teachingDocs.publishedAt, className: teachingDocs.className, pairId: teachingDocs.pairId })
+        .select({ title: documents.title, content: documents.content, updatedAt: documents.updatedAt, kind: teachingDocs.kind, slug: teachingDocs.slug, publishedAt: teachingDocs.publishedAt, className: teachingDocs.className, pairId: teachingDocs.pairId, look: teachingDocs.look })
         .from(teachingDocs)
         .innerJoin(documents, eq(documents.id, teachingDocs.documentId))
         .where(and(eq(documents.id, docId), liveDocumentWhere(scope)))
@@ -127,6 +129,7 @@ export async function getPresentation(scope: StagebookScope, id: string): Promis
   const row = await load(id);
   if (!row || row.kind !== "aula") return null;
   const content = publicContent((row.content ?? {}) as Record<string, unknown>);
+  const images = await privateImages(scope, content);
   const pair = row.pairId ? await load(row.pairId) : undefined;
   return {
     id,
@@ -134,7 +137,8 @@ export async function getPresentation(scope: StagebookScope, id: string): Promis
     className: row.className,
     slug: row.slug,
     changed: !!row.publishedAt && row.updatedAt.getTime() > row.publishedAt.getTime() + 1000,
-    sections: sectionsOf(content, await privateImages(scope, content)),
+    look: readLook(row.look),
+    sections: splitSections(content).map((s) => ({ title: s.title, minutes: s.minutes, slides: slidesOf(s.title, s.nodes, { images, renderMath }) })),
     plan: pair ? { title: pair.title, html: documentToFragment(publicContent((pair.content ?? {}) as Record<string, unknown>), { renderMath }) } : null,
   };
 }

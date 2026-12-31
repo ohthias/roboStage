@@ -12,6 +12,9 @@ import { SIMULATOR_CHALLENGES } from "@/features/leagues/obr/simulador/lib/chall
 import { createFromDraft } from "../lib/create-pages";
 import type { Trail } from "../lib/lessons.server";
 import { draftIssues, fitTo, materialsOf, MAX_MOMENTS, MOMENT_KINDS, MOMENTS, readDraft, READY_LESSONS, totalMinutes, type LessonDraft, type Moment, type MomentKind } from "../lib/moments";
+import { SHEET_MARKS } from "../lib/sheet";
+import { THEMES, type Theme } from "../lib/slides";
+import { MomentSlides, ThemeSample } from "./MomentSlides";
 import { Labeled } from "./ui";
 
 const KEY = "robostage:montar-aula:v1";
@@ -81,6 +84,8 @@ export default function LessonBuilder({ trails, classes, subjects }: { trails: T
     list.splice(to, 0, ...list.splice(from, 1));
     put({ moments: list });
   };
+  const [level, setLevel] = useState("");
+  const themes = useMemo(() => [...new Set(READY_LESSONS.map((l) => l.subject))], []);
   const startFrom = async (id: string) => {
     const l = READY_LESSONS.find((x) => x.id === id);
     if (!l) return;
@@ -114,9 +119,15 @@ export default function LessonBuilder({ trails, classes, subjects }: { trails: T
       )}
 
       <section aria-labelledby={`${ids}-prontas`}>
-        <h2 id={`${ids}-prontas`} className="text-lg font-black tracking-tight">Começar de uma aula pronta</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id={`${ids}-prontas`} className="text-lg font-black tracking-tight">Começar de uma aula pronta</h2>
+          <ToolSelectBox className="w-48" aria-label="Tema das aulas prontas" value={level} onChange={(e) => setLevel(e.target.value)}>
+            <option value="">Todos os temas</option>
+            {themes.map((t) => <option key={t}>{t}</option>)}
+          </ToolSelectBox>
+        </div>
         <ul className="mt-3 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
-          {READY_LESSONS.map((l) => (
+          {READY_LESSONS.filter((l) => !level || l.subject === level).map((l) => (
             <li key={l.id} className="border-b border-base-300">
               <button type="button" onClick={() => void startFrom(l.id)} className="block w-full py-3 text-left hover:bg-base-content/5">
                 <span className="block font-bold">{l.title}</span>
@@ -235,9 +246,23 @@ export default function LessonBuilder({ trails, classes, subjects }: { trails: T
                         <Labeled label="A turma faz" className="sm:col-span-3">
                           <ToolTextarea rows={3} maxLength={400} value={x.students} onChange={(e) => patch(x.id, { students: e.target.value })} />
                         </Labeled>
-                        <Labeled label="O que a turma lê no telão e no celular" hint="Comece a linha com hífen para virar item de marcar." className="sm:col-span-6">
-                          <ToolTextarea rows={5} maxLength={2000} value={x.sheet} onChange={(e) => patch(x.id, { sheet: e.target.value })} />
+                        <Labeled label="O que a turma lê no telão e no celular" hint="Escolha um modelo embaixo ou use as marcas da ajuda." className="sm:col-span-6">
+                          <ToolTextarea rows={8} maxLength={2000} value={x.sheet} onChange={(e) => patch(x.id, { sheet: e.target.value })} />
                         </Labeled>
+                        <div className="space-y-4 sm:col-span-6">
+                          <details className="text-sm">
+                            <summary className="w-fit cursor-pointer font-semibold underline underline-offset-4">Marcas que mudam o slide</summary>
+                            <dl className="mt-2 grid gap-x-8 gap-y-1 sm:grid-cols-2">
+                              {SHEET_MARKS.map(([mark, what]) => (
+                                <div key={mark} className="flex gap-3">
+                                  <dt className="w-24 shrink-0 font-mono text-[13px]">{mark}</dt>
+                                  <dd>{what}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </details>
+                          <MomentSlides title={x.title} sheet={x.sheet} theme={d.theme} onSheet={(sheet) => patch(x.id, { sheet: sheet.slice(0, 2000) })} />
+                        </div>
                         <Labeled label="Materiais, separados por vírgula" className="sm:col-span-3">
                           <ToolInput key={x.id} defaultValue={x.materials.join(", ")} maxLength={400} onBlur={(e) => patch(x.id, { materials: e.target.value.split(",").map((m) => m.trim()).filter(Boolean).slice(0, 12) })} />
                         </Labeled>
@@ -276,6 +301,14 @@ export default function LessonBuilder({ trails, classes, subjects }: { trails: T
                 <ul className="mt-1 list-disc pl-5 text-sm">{materials.map((m) => <li key={m}>{m}</li>)}</ul>
               </div>
             )}
+            <div>
+              <Labeled label="Visual no telão">
+                <ToolSelectBox className="w-full" value={d.theme} onChange={(e) => put({ theme: e.target.value as Theme })}>
+                  {(Object.keys(THEMES) as Theme[]).map((t) => <option key={t} value={t}>{THEMES[t].label}</option>)}
+                </ToolSelectBox>
+              </Labeled>
+              <ThemeSample theme={d.theme} title={d.title} className={d.className} />
+            </div>
             {trails.length > 0 && (
               <Labeled label="Pôr na trilha">
                 <ToolSelectBox className="w-full" value={trail} onChange={(e) => setTrail(e.target.value)}>

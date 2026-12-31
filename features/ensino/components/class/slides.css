@@ -1,0 +1,222 @@
+/*
+ * Slides do telão. O tamanho vem da própria caixa (cqw), então o mesmo slide
+ * serve ao projetor, à miniatura e ao papel. `--fit` encolhe o que não cabe.
+ */
+.look {
+  --sl-bg: #fff;
+  --sl-fg: #171717;
+  --sl-muted: #525252;
+  --sl-line: #d4d4d4;
+  --sl-soft: #f4f4f3;
+  --sl-mark: #c62424;
+  --sl-link: #1e459f;
+  --sl-block: #1e459f;
+  --sl-on: #fff;
+  --sl-grid: none;
+  background-color: var(--sl-bg);
+  background-image: var(--sl-grid);
+  background-size: 2rem 2rem;
+  color: var(--sl-fg);
+  text-align: left;
+  color-scheme: light;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.look[data-look="papel"] {
+  --sl-bg: #fefefe;
+  --sl-line: #b9c6e4;
+  --sl-soft: #eef2fb;
+  --sl-grid: linear-gradient(#1e459f1f 1px, transparent 1px), linear-gradient(90deg, #1e459f1f 1px, transparent 1px);
+}
+.look:is([data-look="noite"], [data-look="quadro"], [data-look="projeto"], [data-look="contraste"]) {
+  color-scheme: dark;
+}
+.look[data-look="noite"] {
+  --sl-bg: #1c1815;
+  --sl-fg: #f6f3ee;
+  --sl-muted: #c9c3ba;
+  --sl-line: #57504a;
+  --sl-soft: #2b2622;
+  --sl-mark: #ff7a70;
+  --sl-link: #9dbcff;
+  --sl-block: #2a55b8;
+}
+.look[data-look="quadro"] {
+  --sl-bg: #1f3a30;
+  --sl-fg: #f5f3e7;
+  --sl-muted: #cbd8cf;
+  --sl-line: #5c7c6e;
+  --sl-soft: #294a3e;
+  --sl-mark: #ffd666;
+  --sl-link: #ffe39a;
+  --sl-block: #f5f3e7;
+  --sl-on: #1f3a30;
+}
+.look[data-look="projeto"] {
+  --sl-bg: #1b3f93;
+  --sl-fg: #fff;
+  --sl-muted: #d5e0fb;
+  --sl-line: #7f9ce0;
+  --sl-soft: #17357c;
+  --sl-mark: #ffd34d;
+  --sl-link: #ffe28a;
+  --sl-block: #fff;
+  --sl-on: #1b3f93;
+  --sl-grid: linear-gradient(#ffffff17 1px, transparent 1px), linear-gradient(90deg, #ffffff17 1px, transparent 1px);
+}
+.look[data-look="contraste"] {
+  --sl-bg: #000;
+  --sl-fg: #fff;
+  --sl-muted: #fff;
+  --sl-line: #fff;
+  --sl-soft: #000;
+  --sl-mark: #ffe600;
+  --sl-link: #ffe600;
+  --sl-block: #ffe600;
+  --sl-on: #000;
+}
+
+.slide {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden auto;
+}
+.slide-in {
+  --base: calc(clamp(1.15rem, 2.35cqw, 3.2rem) * var(--fit, 1) * var(--size, 1));
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding: clamp(1rem, 3.5cqh, 3rem) clamp(1.25rem, 5cqw, 6rem);
+  font-size: var(--base);
+}
+.slide[data-big] { --size: 1.25; }
+.slide-title {
+  margin: 0;
+  font-size: 2.1em;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.slide-body { margin-top: 0.9em; }
+
+/* O HTML da página traz cores de papel branco: aqui elas seguem o visual. */
+.slide .aula {
+  --fg: var(--sl-fg);
+  --muted: var(--sl-muted);
+  --line: var(--sl-line);
+  --soft: var(--sl-soft);
+  color: var(--sl-fg);
+  line-height: 1.45;
+}
+.slide .aula a { color: var(--sl-link); }
+.slide .aula p { margin: 0.35em 0; }
+.slide .aula p.empty { display: none; }
+.slide .aula :is(h3, h4, h5, h6) { margin: 0 0 0.35em; font-size: 1.15em; font-weight: 800; line-height: 1.2; }
+.slide .aula blockquote { border-left: 0.2em solid var(--sl-mark); color: var(--sl-fg); font-style: normal; font-weight: 600; }
+.slide .aula :is(ul, ol) { margin: 0.4em 0; }
+.slide .aula li { padding: 0.18em 0; }
+.slide .aula li::marker { color: var(--sl-mark); font-weight: 800; }
+.slide .aula .sb-checklist { padding-left: 0; }
+.slide .aula .sb-checklist li { cursor: pointer; }
+.slide .aula .sb-checklist input { width: 0.85em; height: 0.85em; margin-right: 0.45em; accent-color: var(--sl-mark); vertical-align: -0.05em; }
+.slide .aula code { background: var(--sl-soft); color: var(--sl-mark); }
+.slide .aula pre { border-color: var(--sl-line); background: var(--sl-soft); color: var(--sl-fg); font-size: 0.9em; line-height: 1.5; }
+.slide .aula pre code { color: inherit; }
+.slide .aula .sb-callout { align-items: center; border: 0; border-radius: 0; padding: 0.55em 0.8em; background: var(--sl-block); color: var(--sl-on); font-weight: 700; }
+.slide .aula .sb-callout .sb-callout-icon { color: inherit; padding: 0; }
+.slide .aula .sb-callout-icon svg { width: 1.1em; height: 1.1em; }
+.slide .aula mark { background: var(--sl-mark); color: var(--sl-bg); }
+.slide .aula :is(th, td) { padding: 0.5em 0.6em; border-width: 0 0 2px; font-size: 0.9em; }
+.slide .aula th { background: none; border-bottom-color: var(--sl-fg); font-weight: 800; }
+.slide .aula td:empty::after { content: "\00a0"; }
+.slide .aula details { margin: 0.8em 0 0; border-top: 2px solid var(--sl-line); padding-top: 0.6em; }
+.slide .aula summary { width: fit-content; font-weight: 800; color: var(--sl-mark); }
+.slide .aula .sb-toggle-content { padding: 0; font-weight: 600; }
+.slide .aula .sb-figure { margin: 0; }
+.slide .aula .sb-figure figcaption { font-size: 0.65em; }
+.slide .aula .sb-step::before { border-color: var(--sl-line); background: var(--sl-bg); color: var(--sl-fg); }
+
+/* ----- desenhos ----- */
+.slide:is([data-layout="frase"], [data-layout="titulo"], [data-layout="numero"]) .slide-in { justify-content: center; }
+.slide[data-layout="titulo"] .slide-title { font-size: 3.6em; }
+.slide[data-layout="frase"] .slide-title { font-size: 1.15em; color: var(--sl-mark); letter-spacing: -0.01em; }
+.slide[data-layout="frase"] .slide-body { font-size: 2.35em; font-weight: 800; letter-spacing: -0.02em; margin-top: 0.35em; }
+.slide[data-layout="frase"] .aula { line-height: 1.15; text-wrap: balance; }
+.slide[data-layout="frase"] .aula blockquote { border: 0; margin: 0; padding: 0; }
+
+.slide[data-layout="pergunta"] { background: var(--sl-block); color: var(--sl-on); }
+.slide[data-layout="pergunta"] .slide-in { justify-content: center; }
+.slide[data-layout="pergunta"] .aula { --fg: var(--sl-on); color: var(--sl-on); line-height: 1.2; text-wrap: balance; }
+.slide[data-layout="pergunta"] .aula :is(a, blockquote) { color: inherit; border-color: currentColor; }
+.slide[data-layout="pergunta"] .slide-title { font-size: 1.15em; }
+.slide[data-layout="pergunta"] .slide-body { font-size: 2.3em; font-weight: 800; letter-spacing: -0.02em; margin-top: 0.35em; }
+/* A pergunta está no próprio título: ele cresce, e o texto acompanha. */
+.slide[data-layout="pergunta"][data-asks="title"] .slide-title { font-size: 3em; }
+.slide[data-layout="pergunta"][data-asks="title"] .slide-body { font-size: 1.15em; font-weight: 500; letter-spacing: 0; margin-top: 0.9em; }
+
+.slide[data-layout="numero"] .slide-title { font-size: 1.15em; }
+.slide[data-layout="numero"] .slide-body { margin-top: 0; }
+.slide[data-layout="numero"] .aula > :first-child { margin: 0; font-size: 6.2em; font-weight: 900; line-height: 1.05; letter-spacing: -0.045em; color: var(--sl-mark); }
+.slide[data-layout="numero"] .aula > :not(:first-child) { max-width: 36ch; font-size: 1.2em; text-wrap: balance; }
+
+.slide[data-layout="passos"] .slide-body { display: flex; flex: 1; flex-direction: column; }
+.slide[data-layout="passos"] .aula > ol { display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.slide[data-layout="passos"] .aula > ol > li { display: flex; align-items: center; gap: 0.7em; padding: 0.3em 0; border-top: 2px solid var(--sl-line); flex: 1; counter-increment: passo; font-size: 1.12em; }
+.slide[data-layout="passos"] .aula > ol > li::before { content: counter(passo); position: static; width: 1.1em; height: auto; flex: none; border: 0; background: none; font-size: 1.7em; font-weight: 900; line-height: 1; color: var(--sl-mark); }
+.slide[data-layout="passos"] .aula > ol > li::after { display: none; }
+
+.slide[data-layout="lista"] .aula > ul > li { font-size: 1.08em; }
+
+.slide[data-layout="colunas"] .slide-body { display: flex; flex: 1; flex-direction: column; }
+.slide[data-layout="colunas"] .aula .sb-columns { flex: 1; gap: 0; margin: 0; }
+.slide[data-layout="colunas"] .aula .sb-columns > div { border-left: 2px solid var(--sl-line); padding: 0 1.1em; }
+.slide[data-layout="colunas"] .aula .sb-columns > div:first-child { border-left: 0; padding-left: 0; }
+.slide[data-layout="colunas"] .aula .sb-columns h3 { font-size: 1.35em; font-weight: 900; color: var(--sl-mark); }
+/* Lista comum em duas colunas, quando o professor escolhe. */
+.slide[data-layout="colunas"][data-flow] .aula { display: block; columns: 2; column-gap: 2em; }
+.slide[data-layout="colunas"][data-flow] .aula > * { break-inside: avoid; }
+
+.slide[data-layout="codigo"] .aula pre { border: 0; border-left: 0.25em solid var(--sl-mark); border-radius: 0; padding: 0.7em 0.9em; font-size: 1.05em; }
+
+.slide[data-layout="quiz"] .slide-title { font-size: 1.75em; }
+.slide[data-layout="quiz"] .aula > ol { display: grid; margin: 0.6em 0; padding: 0; list-style: none; counter-reset: letra; }
+.slide[data-layout="quiz"] .aula > ol > li { display: flex; align-items: center; gap: 0.7em; border-top: 2px solid var(--sl-line); padding: 0.42em 0; counter-increment: letra; font-size: 1.12em; font-weight: 600; }
+.slide[data-layout="quiz"] .aula > ol > li::before { content: counter(letra, upper-alpha); display: grid; width: 1.6em; height: 1.6em; flex: none; place-items: center; background: var(--sl-fg); color: var(--sl-bg); font-weight: 900; }
+
+.slide[data-layout="foto"] .slide-in { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+.slide[data-layout="foto"] .slide-body { min-height: 0; }
+.slide[data-layout="foto"] .aula { display: grid; grid-auto-flow: dense; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-content: start; gap: 0 1.5em; height: 100%; }
+.slide[data-layout="foto"] .aula > * { grid-column: 1; }
+.slide[data-layout="foto"] .aula > .sb-figure { grid-column: 2; grid-row: 1 / span 12; width: auto !important; min-height: 0; }
+.slide[data-layout="foto"] .aula > .sb-figure:only-child { grid-column: 1 / -1; }
+.slide[data-layout="foto"] .aula .sb-figure img { max-height: 68cqh; width: 100%; object-fit: contain; border-radius: 0; }
+
+/* Capa: o título da aula sobre a pista, com o robô na largada. */
+.slide[data-layout="capa"] .slide-in { justify-content: flex-end; }
+.slide[data-layout="capa"] .slide-title { font-size: 4em; max-width: 18ch; }
+.slide-cover-line { position: absolute; inset: 0 0 auto; height: 48%; width: 100%; }
+
+/* Itens que ainda não chegaram: guardam o lugar, para o texto não pular. */
+.slide .aula .later { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide .aula .arrived { animation: chega 0.25s ease-out; }
+  @keyframes chega { from { opacity: 0; transform: translateY(0.25em); } }
+}
+
+@container (max-width: 640px) {
+  .slide .aula .sb-columns { grid-template-columns: 1fr !important; gap: 1em; }
+  .slide[data-layout="colunas"] .aula .sb-columns > div { border-left: 0; border-top: 2px solid var(--sl-line); padding: 0.6em 0 0; }
+  .slide[data-layout="colunas"][data-flow] .aula { columns: 1; }
+  .slide[data-layout="foto"] .slide-in { height: auto; display: flex; }
+  .slide[data-layout="foto"] .aula { display: flex; flex-direction: column; gap: 0.8em; height: auto; }
+  .slide[data-layout="numero"] .aula > :first-child { font-size: 3.6em; }
+  .slide[data-layout="capa"] .slide-title { font-size: 2.6em; }
+  .slide:is([data-layout="frase"], [data-layout="pergunta"]) .slide-body { font-size: 1.7em; }
+  .slide[data-layout="titulo"] .slide-title { font-size: 2.5em; }
+  .slide[data-layout="pergunta"][data-asks="title"] .slide-title { font-size: 2.1em; }
+}

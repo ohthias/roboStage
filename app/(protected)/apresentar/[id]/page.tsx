@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "katex/dist/katex.min.css";
 import "@/features/stagebook/editor/editor-palette.css";
+import "@/features/ensino/components/class/slides.css";
 import { Presenter } from "@/features/ensino/components/class/Presenter";
+import { SlideSheet } from "@/features/ensino/components/class/SlideDeck";
 import { managesExams } from "@/features/ensino/lib/exams.server";
 import { getPresentation } from "@/features/ensino/lib/lessons.server";
 import { requireOnboardingComplete } from "@/features/onboarding/lib/status";
@@ -20,7 +22,7 @@ export default async function PresentPage({ params, searchParams }: { params: Pr
   return (
     <>
       <style>{fragmentCss(".aula")}</style>
-      <Presenter lesson={lesson} view={visao === "professor" ? "professor" : "telao"} canGoLive={managesExams(scope)} />
+      {visao === "slides" ? <SlideSheet lesson={lesson} /> : <Presenter lesson={lesson} view={visao === "professor" ? "professor" : "telao"} canGoLive={managesExams(scope)} />}
     </>
   );
 }

@@ -2,29 +2,36 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AppWindow, ArrowLeft, ArrowRight, Maximize, Pause, PenLine, Play, QrCode, Radio, Shuffle, Trophy, Users, X } from "lucide-react";
+import { AppWindow, ArrowLeft, ArrowRight, LayoutGrid, Maximize, Palette, Pause, PenLine, Play, QrCode, Radio, Shuffle, Trophy, Users, X } from "lucide-react";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
 import { cn } from "@robostage/stageui/lib";
 import { toolButton } from "@/components/kit";
 import { useToast } from "@/components/providers/ToastContext";
 import { qrMatrix, qrPath } from "@/lib/qr";
-import { setLiveStep } from "../../actions/organize";
+import { saveLook, setLiveStep } from "../../actions/organize";
 import type { Presentation } from "../../lib/lessons.server";
 import { leftOf, mmss, presentReducer, readState, type PresentAction, type PresentState } from "../../lib/presentation";
+import { back, clampPos, deckOf, forward, readLook, THEMES, type Look, type Pos } from "../../lib/slides";
 import { Blackboard } from "./Blackboard";
 import { ClassPicker, GroupMaker, Scoreboard } from "./ClassTools";
 import { LessonHtml } from "./LessonHtml";
 import { LessonTrack } from "./LessonTrack";
+import { LookPanel, pageOf, partsOf, slideKey, SlideGrid, viewOf } from "./SlideDeck";
+import { lookProps, SlideThumb, StageSlide } from "./StageSlide";
 
 type View = "telao" | "professor";
-type Msg = { state?: unknown; hello?: true };
+type Msg = { state?: unknown; look?: unknown; hello?: true };
 
 /** As duas janelas mandam: quem muda avisa a outra, que só copia. */
-function useShared(id: string, first: number | null, count: number) {
-  const [state, dispatch] = useReducer((s: PresentState, a: PresentAction | { type: "copy"; state: PresentState }) => (a.type === "copy" ? a.state : presentReducer(s, a)), { step: 0, clock: { left: (first ?? 0) * 60, endsAt: null } });
+function useShared(id: string, first: number | null, count: number, look: Look, setLook: (l: Look) => void) {
+  const [state, dispatch] = useReducer((s: PresentState, a: PresentAction | { type: "copy"; state: PresentState }) => (a.type === "copy" ? a.state : presentReducer(s, a)), { step: 0, page: 0, beat: 0, clock: { left: (first ?? 0) * 60, endsAt: null } });
   const channel = useRef<BroadcastChannel | null>(null);
   const latest = useRef(state);
   const mine = useRef(false);
+  const seen = useRef(look);
+  useEffect(() => {
+    seen.current = look;
+  }, [look]);
   useEffect(() => {
     latest.current = state;
     if (mine.current) channel.current?.postMessage({ state } satisfies Msg);
@@ -35,7 +42,8 @@ function useShared(id: string, first: number | null, count: number) {
     const c = new BroadcastChannel(`robostage:aula:${id}`);
     channel.current = c;
     c.onmessage = (e: MessageEvent<Msg>) => {
-      if (e.data?.hello) c.postMessage({ state: latest.current } satisfies Msg);
+      if (e.data?.hello) c.postMessage({ state: latest.current, look: seen.current } satisfies Msg);
+      if (e.data?.look) setLook(readLook(e.data.look));
       const next = readState(e.data?.state, count);
       if (next) dispatch({ type: "copy", state: next });
     };
@@ -44,12 +52,13 @@ function useShared(id: string, first: number | null, count: number) {
       channel.current = null;
       c.close();
     };
-  }, [id, count]);
+  }, [id, count, setLook]);
   const send = useCallback((a: PresentAction) => {
     mine.current = true;
     dispatch(a);
   }, []);
-  return [state, send] as const;
+  const tellLook = useCallback((l: Look) => channel.current?.postMessage({ look: l } satisfies Msg), []);
+  return [state, send, tellLook] as const;
 }
 
 function useNow(running: boolean) {
@@ -83,14 +92,19 @@ function beep() {
   }
 }
 
-const PANELS = { sorteio: "Sortear", grupos: "Formar grupos", placar: "Placar", turma: "Link da turma" } as const;
+const PANELS = { visual: "Visual", sorteio: "Sortear", grupos: "Grupos", placar: "Placar", turma: "Link da turma" } as const;
 type Panel = keyof typeof PANELS;
 
 export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; view: View; canGoLive: boolean }) {
   const { sections } = lesson;
   const count = sections.length;
-  const [state, send] = useShared(lesson.id, sections[0]?.minutes ?? null, count);
-  const { step, clock } = state;
+  const [look, setLook] = useState(lesson.look);
+  const [state, send, tellLook] = useShared(lesson.id, sections[0]?.minutes ?? null, count, look, setLook);
+  const { clock } = state;
+  const parts = useMemo(() => partsOf(lesson, look), [lesson, look]);
+  const deck = useMemo(() => deckOf(parts), [parts]);
+  const at = clampPos(state, deck, look.reveal);
+  const { step, page } = at;
   const running = clock.endsAt !== null;
   const now = useNow(running);
   const left = running && now === 0 ? clock.left : leftOf(clock, now);
@@ -101,19 +115,36 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
   const [live, setLive] = useState(false);
   const { addToast } = useToast();
   const titles = useMemo(() => sections.map((s) => s.title), [sections]);
-  const go = useCallback((i: number) => i >= 0 && i < count && send({ type: "go", step: i, minutes: sections[i].minutes, count }), [send, sections, count]);
+  const goTo = useCallback((to: Pos | null) => to && send({ type: "go", to, minutes: sections[to.step].minutes }), [send, sections]);
+  const go = useCallback((i: number) => i >= 0 && i < count && goTo({ step: i, page: 0, beat: 0 }), [goTo, count]);
+  const ahead = count ? forward(state, deck, look.reveal) : null;
+  const behind = count ? back(state, deck, look.reveal) : null;
+  const [grid, setGrid] = useState(false);
+  const [dark, setDark] = useState(false);
 
-  const [shown, setShown] = useState(step);
-  if (shown !== step) {
-    setShown(step);
+  // Guarda depois de parar de mexer. Quem só vê a equipe muda apenas a própria tela.
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const changeLook = (l: Look) => {
+    setLook(l);
+    tellLook(l);
+    if (!canGoLive) return;
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = setTimeout(
+      () =>
+        void saveLook(lesson.id, l)
+          .catch(() => null)
+          .then((r) => !r?.ok && addToast(r?.error ?? "Sem conexão. O visual vale só nesta tela.", "error")),
+      700,
+    );
+  };
+
+  const here = `${step}/${page}`;
+  const [shown, setShown] = useState(here);
+  if (shown !== here) {
+    setShown(here);
     setChallenge(null);
+    setGrid(false);
   }
-  const stage = useRef<HTMLDivElement>(null);
-  // Entre chaves: em Chrome novo, `scrollTo` devolve uma promessa, e o React a tomaria por limpeza.
-  useEffect(() => {
-    stage.current?.scrollTo({ top: 0 });
-  }, [step]);
-
   // O aviso sonoro toca uma vez, e só no telão.
   useEffect(() => {
     if (over && view === "telao") beep();
@@ -122,9 +153,13 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input,textarea,select,[contenteditable]")) return;
-      if (e.key === "ArrowRight" || e.key === "PageDown") go(step + 1);
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") go(step - 1);
+      // Passador de slides manda PageDown, PageUp e "b" ou "." para apagar a tela.
+      if (e.key === "ArrowRight" || e.key === "PageDown") goTo(ahead);
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") goTo(behind);
+      else if (e.key === "b" || e.key === "B" || e.key === ".") setDark((d) => !d);
       else if (e.key === "Escape") {
+        setGrid(false);
+        setDark(false);
         setPanel(null);
         setBoard(false);
         setChallenge(null);
@@ -133,7 +168,7 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, step]);
+  }, [goTo, ahead, behind]);
 
   // Ao vivo: avisa a cada troca e a cada minuto, para o celular da turma saber que continua.
   useEffect(() => {
@@ -174,6 +209,7 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
     );
 
   const s = sections[step];
+  const slide = parts[step].slides[page];
   const next = sections[step + 1];
   const timer = (
     <div className="flex items-center gap-1.5">
@@ -193,9 +229,9 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
   );
   const move = (
     <div className="flex gap-1.5">
-      <ToolButton size="md" icon={<ArrowLeft />} aria-label="Parte anterior" disabled={step === 0} onClick={() => go(step - 1)} />
-      <ToolButton size="md" variant="primary" icon={<ArrowRight />} disabled={!next} onClick={() => go(step + 1)}>
-        {next ? "Próxima parte" : "Última parte"}
+      <ToolButton size="md" icon={<ArrowLeft />} aria-label="Voltar" disabled={!behind} onClick={() => goTo(behind)} />
+      <ToolButton size="md" variant="primary" icon={<ArrowRight />} disabled={!ahead} onClick={() => goTo(ahead)}>
+        {ahead ? "Avançar" : "Fim da aula"}
       </ToolButton>
     </div>
   );
@@ -209,6 +245,7 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
           <div>
             <p className="text-sm">
               Parte {step + 1} de {count}
+              {parts[step].slides.length > 1 && `, slide ${page + 1} de ${parts[step].slides.length}`}
             </p>
             <p className="text-2xl font-black leading-tight">{s.title}</p>
             <p className="mt-1 text-sm">{next ? `Depois: ${next.title}` : "É a última parte."}</p>
@@ -219,6 +256,18 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
           </div>
         </div>
         <LessonTrack titles={titles} current={step} onGo={go} className="my-3" />
+        <div className="mb-5 flex flex-wrap gap-5">
+          <figure>
+            <SlideThumb slide={viewOf(lesson, parts, look, step, page)} look={look} width={320} className="border border-base-content/30" />
+            <figcaption className="mt-1 text-sm">No telão{look.reveal && slide.items > 0 && `, ${at.beat} de ${slide.items} itens`}</figcaption>
+          </figure>
+          {ahead && (ahead.step !== step || ahead.page !== page) && (
+            <figure>
+              <SlideThumb slide={viewOf(lesson, parts, look, ahead.step, ahead.page)} look={look} width={224} className="border border-base-content/30" />
+              <figcaption className="mt-1 text-sm">Depois</figcaption>
+            </figure>
+          )}
+        </div>
         {lesson.plan ? (
           <article data-theme="lightScheme" className="rounded-xl bg-white p-5 text-neutral-900 [color-scheme:light]">
             <h2 className="text-2xl font-black">{lesson.plan.title}</h2>
@@ -232,11 +281,11 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
 
   const tool = (id: Panel, icon: ReactNode) => (
     <ToolButton size="md" icon={icon} aria-pressed={panel === id} aria-label={PANELS[id]} title={PANELS[id]} onClick={() => setPanel(panel === id ? null : id)}>
-      <span className="max-xl:hidden">{PANELS[id]}</span>
+      <span className={id === "visual" ? "max-xl:hidden" : "max-2xl:hidden"}>{PANELS[id]}</span>
     </ToolButton>
   );
   return (
-    <main id="conteudo" data-theme="lightScheme" className="flex h-dvh flex-col bg-white text-neutral-900 [color-scheme:light]">
+    <main id="conteudo" {...lookProps(look)} className="look flex h-dvh flex-col">
       <header className="flex items-center gap-4 px-4 pt-2 sm:px-8">
         <LessonTrack titles={titles} current={step} onGo={go} className="mx-auto h-[4.5rem] max-w-6xl flex-1" />
       </header>
@@ -249,25 +298,27 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
                   Voltar para a aula
                 </ToolButton>
               </div>
-              <iframe src={challenge} title="Simulador do resgate" className="w-full flex-1 border-t border-neutral-300" />
+              <iframe src={challenge} title="Simulador do resgate" className="w-full flex-1 border-t border-(--sl-line)" />
             </div>
           ) : (
-            <div ref={stage} className="h-full overflow-y-auto px-6 pb-10 pt-4 sm:px-14">
-              <div className="mx-auto max-w-6xl">
-                <h1 className="text-[clamp(2.25rem,5vw,4.75rem)] font-black leading-[1.05] tracking-tight [overflow-wrap:anywhere]">{s.title}</h1>
-                {/* Letra grande: a última fileira também lê. */}
-                <LessonHtml key={step} html={s.html} onCheck={() => {}} onChallenge={setChallenge} className="aula mt-6 text-[clamp(1.25rem,2.2vw,2.25rem)] [&_.sb-checklist_input]:mr-3 [&_.sb-checklist_input]:size-[0.9em] [&_.sb-checklist_li]:cursor-pointer [&_.sb-checklist_li]:py-1.5 [&_pre]:text-[0.7em] [&_:is(th,td)]:text-[0.75em]" />
-              </div>
-            </div>
+            <StageSlide key={`slide-${here}`} slide={viewOf(lesson, parts, look, step, page)} big={look.big} beat={look.reveal ? at.beat : null} onChallenge={setChallenge} />
           )}
-          {board && <Blackboard key={step} onClose={() => setBoard(false)} />}
+          {board && <Blackboard key={`quadro-${here}`} dark={THEMES[look.theme].dark} onClose={() => setBoard(false)} />}
+          {parts[step].slides.length > 1 && !challenge && (
+            <p className="pointer-events-none absolute bottom-2 right-4 text-sm font-semibold tabular-nums opacity-80">
+              <span className="sr-only">Slide </span>
+              {page + 1}/{parts[step].slides.length}
+            </p>
+          )}
         </section>
+        {grid && <SlideGrid lesson={lesson} parts={parts} look={look} at={at} onPick={(st, pg) => { goTo({ step: st, page: pg, beat: 0 }); setGrid(false); }} />}
         {panel && (
-          <aside aria-label={PANELS[panel]} className="absolute inset-y-0 right-0 z-20 w-full overflow-y-auto border-l border-neutral-300 bg-white p-5 sm:relative sm:w-96 sm:shrink-0">
+          <aside aria-label={PANELS[panel]} className="absolute inset-y-0 right-0 z-20 w-full overflow-y-auto border-l border-base-300 bg-base-100 p-5 text-base-content sm:relative sm:w-96 sm:shrink-0">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="text-2xl font-black tracking-tight">{PANELS[panel]}</h2>
               <ToolButton icon={<X />} aria-label="Fechar" onClick={() => setPanel(null)} />
             </div>
+            {panel === "visual" && <LookPanel look={look} slide={slide} slideId={slideKey(s.title, pageOf(step, page, look))} onChange={changeLook} saved={canGoLive} />}
             {panel === "sorteio" && <ClassPicker className={lesson.className} />}
             {panel === "grupos" && <GroupMaker className={lesson.className} />}
             {panel === "placar" && <Scoreboard id={lesson.id} />}
@@ -275,9 +326,13 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
           </aside>
         )}
       </div>
-      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-neutral-300 px-4 py-2.5 sm:px-8">
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-(--sl-line) px-4 py-2.5 sm:px-6">
         {timer}
         <div role="toolbar" aria-label="Ferramentas da aula" className="flex flex-wrap gap-1.5">
+          <ToolButton size="md" icon={<LayoutGrid />} aria-pressed={grid} aria-label="Todos os slides" title="Todos os slides" onClick={() => setGrid(!grid)}>
+            <span className="max-xl:hidden">Slides</span>
+          </ToolButton>
+          {tool("visual", <Palette />)}
           <ToolButton size="md" icon={<PenLine />} aria-pressed={board} aria-label="Quadro" title="Desenhar por cima" onClick={() => setBoard(!board)}>
             <span className="max-xl:hidden">Quadro</span>
           </ToolButton>
@@ -293,6 +348,9 @@ export function Presenter({ lesson, view, canGoLive }: { lesson: Presentation; v
         </div>
         {move}
       </footer>
+      {dark && (
+        <button type="button" autoFocus onClick={() => setDark(false)} className="fixed inset-0 z-50 cursor-pointer bg-black" aria-label="Tela apagada. Toque para voltar." />
+      )}
     </main>
   );
 }

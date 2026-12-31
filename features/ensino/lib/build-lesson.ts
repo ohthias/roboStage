@@ -1,30 +1,56 @@
 /** Rascunho da montagem → páginas do Engrena. Roda no navegador, com o Lexical carregado na hora. */
-import type { LexicalNode } from "lexical";
+import { $createTextNode, type LexicalNode } from "lexical";
 import { $challengeLink } from "@/features/stagebook/editor/teaching-templates";
-import { columns, h, list, p, table } from "@/features/stagebook/editor/template-nodes";
+import { $setListMarker } from "@/features/stagebook/editor/list-markers";
+import { $createCalloutNode } from "@/features/stagebook/editor/nodes/callout-node";
+import { $buildCollapsible } from "@/features/stagebook/editor/nodes/collapsible-nodes";
+import { code, columns, divider, h, list, p, quote, table } from "@/features/stagebook/editor/template-nodes";
 import { templateToEditorState } from "@/features/stagebook/editor/template-state";
 import type { DocTemplate } from "@/features/stagebook/editor/templates";
 import { formatDay } from "@/lib/day";
 import { challengeOf, materialsOf, totalMinutes, type LessonDraft } from "./moments";
+import { ANSWER_LABEL, parseSheet, type SheetBlock } from "./sheet";
+import type { SlideModel } from "./slide-models";
 
-/** Linhas viram parágrafos; "- " seguidos viram uma lista de marcar. */
+/** O texto da montagem em blocos do editor. A prévia usa `sheetJson`: os dois têm de sair iguais (há teste). */
 export function sheetNodes(sheet: string): LexicalNode[] {
-  const out: LexicalNode[] = [];
-  let items: string[] = [];
-  const flush = () => {
-    if (items.length) out.push(list("check", items));
-    items = [];
-  };
-  for (const line of sheet.split("\n").map((l) => l.trim()).filter(Boolean)) {
-    if (/^[-•*]\s+/.test(line)) items.push(line.replace(/^[-•*]\s+/, ""));
-    else {
-      flush();
-      out.push(p(line));
-    }
-  }
-  flush();
-  return out;
+  return blockNodes(parseSheet(sheet));
 }
+function blockNodes(blocks: SheetBlock[]): LexicalNode[] {
+  return blocks.map((b): LexicalNode => {
+    switch (b.type) {
+      case "text":
+        return p(b.text);
+      case "heading":
+        return h("h3", b.text);
+      case "quote":
+        return quote(b.text);
+      case "note":
+        return $createCalloutNode("info").append($createTextNode(b.text));
+      case "answer": {
+        const box = $buildCollapsible("p", [$createTextNode(ANSWER_LABEL)], [p(b.text)]);
+        box.setOpen(false);
+        return box;
+      }
+      case "list": {
+        const l = list(b.kind === "letter" ? "number" : b.kind, b.items);
+        if (b.kind === "letter") $setListMarker(l, "upper-alpha");
+        return l;
+      }
+      case "table":
+        return table(b.rows);
+      case "code":
+        return code("text", b.text);
+      case "columns":
+        return columns(b.columns.map(() => "1fr").join(" "), b.columns.map(blockNodes));
+      case "break":
+        return divider();
+    }
+  });
+}
+/** Um modelo de slide, com o título que abre a parte. Usar dentro de editor.update(). */
+export const $slideModelNodes = (m: SlideModel): LexicalNode[] => [h("h2", m.heading), ...sheetNodes(m.sheet)];
+
 const template = (build: () => LexicalNode[]): DocTemplate => ({ id: "montagem", title: "", description: "", emoji: "", accent: "blue", build }) as DocTemplate;
 
 export function planState(d: LessonDraft) {

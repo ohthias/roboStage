@@ -2,8 +2,9 @@
 import { createDocument, renameDocument, updateDocumentContent, updateDocumentIcon } from "@/features/stagebook/documents/actions/documents";
 import { unwrapAction } from "@/lib/action-result";
 import { markTeachingDoc } from "../actions/lessons";
-import { organizeLessons, pairLessons } from "../actions/organize";
+import { organizeLessons, pairLessons, saveLook } from "../actions/organize";
 import { totalMinutes, type LessonDraft } from "./moments";
+import { DEFAULT_LOOK } from "./slides";
 
 export async function createTeachingPage(kind: "aula" | "plano", title: string, content: Record<string, unknown>, emoji = kind === "aula" ? "🎓" : "🧭"): Promise<string> {
   const doc = unwrapAction(await createDocument(null, null));
@@ -24,5 +25,6 @@ export async function createFromDraft(d: LessonDraft, trailId: string | null): P
   unwrapAction<unknown>(await organizeLessons([plan], shelf));
   unwrapAction<unknown>(await organizeLessons([lesson], { ...shelf, trailId }));
   unwrapAction<unknown>(await pairLessons(plan, lesson));
+  if (d.theme !== DEFAULT_LOOK.theme) unwrapAction<unknown>(await saveLook(lesson, { ...DEFAULT_LOOK, theme: d.theme }));
   return { plan, lesson };
 }

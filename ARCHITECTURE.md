@@ -402,6 +402,8 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - Aula e plano são documentos; `teaching_docs` guarda o tipo e a versão publicada, sem blocos vivos (`publicContent`).
 - A estante (turma, tema, data, trilha, par plano e aula) também é de `teaching_docs`: organizar não mexe na página. Trilha é `teaching_trails`; a pública (`/aula/trilha/[slug]`) só lista aula no ar.
 - `lib/sections.ts` parte a aula pelos títulos grandes e lê o tempo em "Prática (20 min)". Telão (`/apresentar/[id]`), passo a passo do aluno e ao vivo usam a mesma divisão, então toda aula já escrita serve.
+- Slides: o divisor da página separa os de uma mesma parte. `lib/slides.ts` escolhe o desenho pelo conteúdo e guarda no `look` de `teaching_docs` só o que o professor trocou. Desenho novo: `LAYOUTS`, a regra em `detectLayout` e o estilo em `components/class/slides.css`. Modelo novo: `lib/slide-models.ts`; aparece na montagem e no menu "/".
+- O texto da montagem segue `lib/sheet.ts`. Prévia (`sheetJson`) e página (`sheetNodes`) têm de gerar o mesmo HTML: `tests/slides.test.ts` confere.
 - Ao vivo guarda só o número da parte (`live_step`, `live_at`). O celular pergunta em `/api/aula/[slug]/ao-vivo`; sem notícia por 3 minutos, acabou.
 - Nome de aluno (sorteio, grupos, placar) e andamento de quem lê ficam no navegador. Não crie ação que os receba.
 - `import/`: leitura de PDF, Markdown, Excel e CSV. Roda **no navegador**, carregada só quando alguém escolhe um arquivo (`read-file.ts` → texto ou planilha → `parse-*.ts`, puros e testados). O servidor só recebe as questões confirmadas e refaz a limpeza (`importable`); sem gabarito válido, recusa a importação inteira. `lesson.ts` transforma a atividade em página do Engrena.

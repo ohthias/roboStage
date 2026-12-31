@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageShell } from "@robostage/stageui";
 import { ToolHeader } from "@/components/kit/ToolPage";
+import "@/features/ensino/components/class/slides.css";
+import { fragmentCss } from "@/features/stagebook/editor/export-document";
 import { unavailable } from "@/features/account/components/UnavailableArea";
 import LessonBuilder from "@/features/ensino/components/LessonBuilder";
 import { managesExams } from "@/features/ensino/lib/exams.server";
@@ -21,6 +23,7 @@ export default async function BuildLessonPage() {
   const [docs, trails] = await Promise.all([listTeachingDocs(scope), listTrails(scope)]);
   return (
     <PageShell>
+      <style>{fragmentCss(".aula")}</style>
       <div>
         <Link href="/dashboard/ensino/planos" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium hover:underline">
           <ArrowLeft className="size-4" /> Planos e aulas

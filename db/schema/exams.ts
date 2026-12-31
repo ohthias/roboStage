@@ -204,6 +204,8 @@ export const teachingDocs = pgTable(
     trailOrder: integer("trail_order").notNull().default(0),
     /** O plano desta aula, ou a aula deste plano. */
     pairId: uuid("pair_id").references(() => documents.id, { onDelete: "set null" }),
+    /** Visual do telão (`Look`, em features/ensino/lib/slides.ts). */
+    look: jsonb("look").$type<Record<string, unknown>>(),
     /** Aula ao vivo: a parte que está no telão. Vale só enquanto `live_at` é recente. */
     liveStep: integer("live_step"),
     liveAt: timestamp("live_at", { withTimezone: true }),

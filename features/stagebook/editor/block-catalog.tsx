@@ -27,6 +27,7 @@ import {
   Gavel,
   History,
   PanelTop,
+  Presentation,
   RefreshCcw,
   Route,
   FlaskConical,
@@ -71,6 +72,8 @@ import { openBora } from "./bora/bora";
 import type { EmbedKind } from "./embeds/embed-types";
 import { $insertTemplateAt, TEMPLATES, type DocTemplate } from "./templates";
 import { DocIcon } from "./doc-icon";
+import { $slideModelNodes } from "@/features/ensino/lib/build-lesson";
+import { SLIDE_MODELS } from "@/features/ensino/lib/slide-models";
 import { $challengeLink } from "./teaching-templates";
 import { SIMULATOR_CHALLENGES } from "@/features/leagues/obr/simulador/lib/challenges";
 import { $getTopLevelBlock, $transformBlock, type BlockType } from "./block-utils";
@@ -297,7 +300,22 @@ function createBlockCommandCatalog(editor: LexicalEditor, leagueTemplates: reado
       }),
   }));
 
-  return [...basics, ...toggles, ...callouts, ...smartBlocks, ...reuse, ...advanced, ...integrations, ...layouts];
+  // Cada modelo é um título e seus blocos: no telão, um slide; na página, texto comum.
+  const slides: BlockCommand[] = SLIDE_MODELS.map((m) => ({
+    id: `slide-${m.id}`,
+    title: `Slide: ${m.title}`,
+    description: m.hint,
+    icon: <Presentation size={18} />,
+    keywords: ["slide", "aula", "apresentacao", "telao", "modelo", ...m.keywords],
+    group: "Slides da aula",
+    run: () =>
+      editor.update(() => {
+        const s = $getSelection();
+        if ($isRangeSelection(s)) $insertTemplateAt({ id: m.id, title: m.title, description: m.hint, emoji: "", accent: "blue", build: () => $slideModelNodes(m) }, s.anchor.getNode());
+      }),
+  }));
+
+  return [...basics, ...toggles, ...callouts, ...smartBlocks, ...reuse, ...advanced, ...integrations, ...slides, ...layouts];
 }
 
 export function normalizeQuery(value: string) {

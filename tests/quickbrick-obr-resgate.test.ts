@@ -35,13 +35,13 @@ import { actAs } from "./helpers/context";
 import { REAL_LEAGUES, applySchema, createUser, joinLeagues } from "./helpers/db";
 
 describe("perfil do QuickBrick Studio por liga", () => {
-  it("libera FLL Challenge e OBR Resgate (com tabulação no código); o resto fica em breve", () => {
+  it("libera FLL Challenge e OBR Resgate (com tabulação no código); o resto usa os diagramas do robô", () => {
     expect(quickbrickProfile(REAL_LEAGUES.FLL[0])).toBe("fll");
     expect(quickbrickProfile(REAL_LEAGUES.OBR_RES[0])).toBe("obr-resgate");
-    expect(quickbrickProfile(REAL_LEAGUES.OBR_ART[0])).toBeNull();
-    expect(quickbrickProfile(REAL_LEAGUES.FE[0])).toBeNull();
-    expect(quickbrickProfile(REAL_LEAGUES.FTC[0])).toBeNull();
-    expect(supportsQuickbrick({ code: "OBR", name: "Olimpíada Brasileira de Robótica" })).toBe(false);
+    expect(quickbrickProfile(REAL_LEAGUES.OBR_ART[0])).toBe("obr-artistica");
+    expect(quickbrickProfile(REAL_LEAGUES.FE[0])).toBe("geral");
+    expect(quickbrickProfile(REAL_LEAGUES.FTC[0])).toBe("ftc");
+    expect(supportsQuickbrick({ code: "OBR", name: "Olimpíada Brasileira de Robótica" })).toBe(true);
   });
 
   it("cada perfil tem os seus diagramas; os exclusivos não vazam", () => {
@@ -137,7 +137,7 @@ describe("Server Actions do Studio com a OBR Resgate", () => {
     const leagues = await listQuickbrickLeagues();
     obrId = leagues.find((l) => l.profile === "obr-resgate")!.id;
     fllId = leagues.find((l) => l.profile === "fll")!.id;
-    expect(leagues.find((l) => l.code.startsWith("OBR Art"))?.supported).toBe(false);
+    expect(leagues.find((l) => l.code.startsWith("OBR Art"))?.profile).toBe("obr-artistica");
   });
 
   it("cria caderno da OBR Resgate com temporada da OBR", async () => {

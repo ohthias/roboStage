@@ -32,11 +32,11 @@ describe("Bancada · estações por liga", () => {
     }
   });
 
-  it("libera conforme o perfil da liga: QuickBrick completo na FLL, em breve na FTC", () => {
+  it("libera conforme o perfil da liga: QuickBrick completo na FLL e na FTC, CalibraBot em breve na FTC", () => {
     const [fll, ftc] = buildStations([league("FLL"), league("FTC")]);
     const tool = (s: typeof fll, id: string) => s.platform.find((t) => t.id === id)!;
     expect(tool(fll, "quickbrick")).toMatchObject({ level: "full", href: "/dashboard/quickbrick" });
-    expect(tool(ftc, "quickbrick")).toMatchObject({ level: "soon", href: null });
+    expect(tool(ftc, "quickbrick")).toMatchObject({ level: "full", href: "/dashboard/quickbrick" });
     expect(tool(ftc, "calibrabot").href).toBeNull();
     expect(tool(fll, "runs").href).toBe("/dashboard/labtest/competitivo?competicao=fll%2Fchallenge");
     expect(tool(fll, "calibrabot").href).toContain("biblioteca=fll-challenge");

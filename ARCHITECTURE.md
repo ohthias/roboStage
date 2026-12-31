@@ -91,6 +91,9 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 | `robot-core/engineering.ts` | folga até tombar, força da garra, peso por peça e parafusos estimados |
 | `robot-core/custom.ts` | peças por medidas: a referência (`meu:chapa:w=80;l=120`) guarda tudo, então a peça viaja com o robô sem cadastro |
 | `robot-core/studio-import.ts` | abre LDraw. `ldraw-origins.json` diz a origem de cada desenho e é gerado por `scripts/lego-meshes.py` |
+| `stage3d/flat.ts` | contorno único de cada chapa, usado na tela, no laser e na impressora; `plateMounts` calcula os furos pelo que está montado nela |
+| `stage3d/{wires,connectors,spots}.ts` | de onde sai e aonde chega cada fio, o conector de cada ponta e o caminho em feixe. Peça nova com pinos próprios entra em `PINS` |
+| `stage3d/cut-files.ts` e `robot-files.ts` | DXF R12 e SVG em mm (camadas CORTE e MARCA), folha de corte, e a lista de partes do robô com STL, 3MF, GLB e OBJ |
 | `stage3d/{grippers,custom-parts,wires,print-files}.ts` | garras com mecanismo, peças próprias, fios e STL/3MF. Constantes comuns ficam em `shapes.ts`, sem imports internos: importação circular as deixa `NaN` |
 | `features/quickbrick/room/` | sala da equipe: um lugar por parte, versão por parte e consulta a cada 4 s. O servidor recusa quem não está no lugar ou partiu de versão velha |
 | `app/api/quickbrick/abrir` | abre o `.io` no servidor, porque a senha do formato não vai ao navegador; não guarda nada |

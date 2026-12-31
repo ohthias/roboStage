@@ -13,6 +13,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Conexões reais, mais peças e exportação para laser e impressora 3D
+
+* **Fios em 3D** com o conector de verdade em cada ponta: Dupont, borne de parafuso, solda, plugues do SPIKE e do EV3, XT60, USB e o cabo chato da câmera. Fios da mesma peça andam juntos, contornam as chapas pela borda e levam abraçadeira. A energia passa pela chave geral e pelo regulador, quando o robô os tem.
+* **Chapas** com os furos do que está preso nelas (placas eletrônicas e espaçadores), mais parafusos, porcas e calços. O shield L293D agora encaixa em cima do Arduino.
+* **Exportar**: robô inteiro em GLB, OBJ ou STL; bases e partes uma a uma em DXF, SVG, STL e 3MF; folha de corte arrumada por tamanho de chapa; tudo num `.zip` com a lista.
+* **53 peças novas**: 32 entre placas, pontes H, sensores, câmeras (Pixy2, HuskyLens), servo de 20 kg, baterias, reguladores, chapas e perfis, e 21 LEGO Technic.
+* **Criar peça** ganhou base do robô (com recorte das rodas e rasgos para cabos), chapa redonda, suporte de motor metálico e suporte de servo.
+
 ### Garras, peças próprias, câmera e sala da equipe
 
 * **Antes do deploy, rodar `drizzle/0033_salas_de_robo.sql`** (só acrescenta, pode rodar mais de uma vez).

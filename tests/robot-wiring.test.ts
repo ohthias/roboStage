@@ -130,7 +130,7 @@ describe("pinos no simulador", () => {
     expect(says("analogRead(5);")).toMatch(/não é analógico/);
     expect(says("analogRead(A5);")).toMatch(/nada ligado/);
     expect(says("analogRead(A9);")).toMatch(/não tem o pino A9/);
-    expect(says("pinMode(A0, INPUT);", robotTemplate("tpl-resgate")!)).toMatch(/placa com pinos/);
+    expect(says("pinMode(A0, INPUT);", defaultRobot())).toMatch(/placa com pinos/);
   });
   it("sensor de linha: preto lê alto; 14 e A0 são o mesmo pino no Uno", () => {
     const r = build("arduino");

@@ -18,6 +18,41 @@ type P2 = readonly [number, number];
 const { PI } = Math;
 
 export const circle = (x: number, y: number, d: number) => new THREE.Path().absarc(x, y, d / 2, 0, PI * 2, true) as THREE.Path;
+/** polígono com o raio pedido em cada canto; o arco encolhe quando o lado é curto */
+export function rounded(pts: readonly { x: number; y: number; r: number }[]): THREE.Shape {
+  const s = new THREE.Shape();
+  const n = pts.length;
+  const ccw = pts.reduce((a, p, i) => a + p.x * pts[(i + 1) % n].y - pts[(i + 1) % n].x * p.y, 0) > 0;
+  const list = ccw ? pts : [...pts].reverse();
+  list.forEach((p, i) => {
+    const [a, b] = [list[(i + n - 1) % n], list[(i + 1) % n]];
+    const [u, v] = [new THREE.Vector2(a.x - p.x, a.y - p.y), new THREE.Vector2(b.x - p.x, b.y - p.y)];
+    const [lu, lv] = [u.length(), v.length()];
+    const half = Math.acos(Math.max(-1, Math.min(1, u.dot(v) / (lu * lv || 1)))) / 2;
+    const cut = Math.min(p.r / Math.tan(half || 1), lu * 0.49, lv * 0.49);
+    const r = cut * Math.tan(half);
+    const to = (x: number, y: number) => (i ? s.lineTo(x, y) : s.moveTo(x, y));
+    if (!(r > 0.05) || half > 1.5) return void to(p.x, p.y);
+    const from = u.clone().setLength(cut).add(new THREE.Vector2(p.x, p.y));
+    const end = v.clone().setLength(cut).add(new THREE.Vector2(p.x, p.y));
+    const c = u.clone().normalize().add(v.clone().normalize()).setLength(Math.hypot(cut, r)).add(new THREE.Vector2(p.x, p.y));
+    to(from.x, from.y);
+    // canto para fora gira no sentido do contorno; canto para dentro, ao contrário
+    s.absarc(c.x, c.y, r, Math.atan2(from.y - c.y, from.x - c.x), Math.atan2(end.y - c.y, end.x - c.x), u.x * v.y - u.y * v.x > 0);
+  });
+  s.closePath();
+  return s;
+}
+/** abertura retangular de cantos redondos, no sentido dos furos */
+export function opening(x: number, y: number, w: number, l: number, r = 4): THREE.Path {
+  const q = Math.min(r, w / 2 - 0.01, l / 2 - 0.01);
+  const [a, b] = [w / 2, l / 2];
+  const p = new THREE.Path();
+  p.moveTo(x - a, y - b + q).lineTo(x - a, y + b - q).absarc(x - a + q, y + b - q, q, PI, PI / 2, true);
+  p.lineTo(x + a - q, y + b).absarc(x + a - q, y + b - q, q, PI / 2, 0, true);
+  p.lineTo(x + a, y - b + q).absarc(x + a - q, y - b + q, q, 0, -PI / 2, true);
+  return p.lineTo(x - a + q, y - b).absarc(x - a + q, y - b + q, q, -PI / 2, -PI, true) as THREE.Path;
+}
 /** centro e diâmetro de um furo redondo; `null` se for rasgo ou outra forma */
 export function holeOf(p: THREE.Path): { x: number; y: number; d: number } | null {
   const c = p.curves.length === 1 ? p.curves[0] : null;

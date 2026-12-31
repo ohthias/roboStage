@@ -7,10 +7,11 @@ import * as THREE from "three";
 import { placeParts, turnPoint, type Placed } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import type { PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import type { RobotPart, RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { isPlateRef } from "@/features/quickbrick/shared/lib/robot-core/plate";
 import { isCustom, readCustom } from "@/features/quickbrick/shared/lib/robot-core/custom";
 import { customPlate } from "./custom-parts";
 import { SHEETS } from "./electronics";
-import { circle, disc, holeOf, rect } from "./shapes";
+import { circle, disc, holeOf, opening, rect } from "./shapes";
 import { onSheet } from "./spots";
 
 /** furo de fixação pedido por uma peça, nos eixos da chapa */
@@ -18,17 +19,20 @@ export interface Mount {
   x: number;
   y: number;
   d: number;
-  kind: "post" | "board";
+  /** `panel`: peça que atravessa a chapa por uma janela, como a chave geral */
+  kind: "post" | "board" | "panel";
   /** face da chapa em que a peça está: 1 em cima, −1 embaixo */
   face: 1 | -1;
   /** distância entre a chapa e a placa, mm */
   gap: number;
   /** espessura da placa presa */
   thick: number;
+  /** janela da peça de painel */
+  w?: number;
+  l?: number;
 }
 
-const PLATES = ["chapa", "disco", "base"];
-export const isPlate = (def: PartDef) => def.look === "plate" || (isCustom(def.id) && PLATES.includes(readCustom(def.id)?.kind.id ?? ""));
+export const isPlate = (def: PartDef) => isPlateRef(def.id);
 export const isRound = (def: PartDef) => def.id.startsWith("chapa-redonda");
 
 /** folga mínima entre dois furos e entre o furo e a borda, mm */
@@ -62,11 +66,17 @@ function catalogPlate(def: PartDef): THREE.Shape {
 }
 
 /** abre os furos pedidos e tira os da malha que ficariam colados neles */
-export function drill(s: THREE.Shape, mounts: readonly Pick<Mount, "x" | "y" | "d">[]): THREE.Shape {
-  if (!mounts.length) return s;
+export function drill(s: THREE.Shape, all: readonly Pick<Mount, "x" | "y" | "d" | "w" | "l">[]): THREE.Shape {
+  if (!all.length) return s;
+  const mounts = all.filter((m) => !m.w);
   const pts = outlineOf(s);
   const done: { x: number; y: number; d: number }[] = [];
   const slots = s.holes.filter((h) => !holeOf(h));
+  const boxes = slots.map((h) => new THREE.Box2().setFromPoints(h.getPoints(12)));
+  // janela em cima de outra abertura não é aberta: a conferência da chapa avisa
+  const windows = all
+    .flatMap((m) => (m.w && m.l ? [{ x: m.x, y: m.y, w: m.w, l: m.l }] : []))
+    .filter((q) => !boxes.some((b) => b.intersectsBox(new THREE.Box2(new THREE.Vector2(q.x - q.w / 2 - 0.5, q.y - q.l / 2 - 0.5), new THREE.Vector2(q.x + q.w / 2 + 0.5, q.y + q.l / 2 + 0.5)))));
   for (const m of mounts) {
     if (edgeGap(pts, m.x, m.y) < m.d / 2 + WALL) continue;
     if (slots.some((h) => edgeGap(h.getPoints(12), m.x, m.y) > -(m.d / 2 + WALL))) continue;
@@ -76,9 +86,11 @@ export function drill(s: THREE.Shape, mounts: readonly Pick<Mount, "x" | "y" | "
   }
   s.holes = s.holes.filter((h) => {
     const o = holeOf(h);
+    if (o && windows.some((q) => Math.abs(o.x - q.x) < q.w / 2 + o.d / 2 + WALL && Math.abs(o.y - q.y) < q.l / 2 + o.d / 2 + WALL)) return false;
     return !o || done.every((m) => Math.hypot(o.x - m.x, o.y - m.y) >= (o.d + m.d) / 2 + WALL);
   });
   for (const m of done) s.holes.push(circle(m.x, m.y, m.d));
+  for (const q of windows) if ([-1, 1].every((a) => [-1, 1].every((b) => edgeGap(pts, q.x + (a * q.w) / 2, q.y + (b * q.l) / 2) > WALL))) s.holes.push(opening(q.x + 0.0137, q.y + 0.0091, q.w, q.l, 0.6));
   return s;
 }
 
@@ -125,6 +137,17 @@ export function plateMounts(parts: RobotPart[]): Map<string, Mount[]> {
   };
   const put = (hit: NonNullable<ReturnType<typeof seat>>, q: Pick<Mount, "d" | "kind" | "thick">) => hit.list.push({ x: Math.round(hit.x * 100) / 100, y: Math.round(hit.y * 100) / 100, face: hit.face, gap: hit.gap, ...q });
   for (const p of placed) {
+    if (p.def.id === "chave-geral") {
+      // de encaixe: o corpo desce pela chapa e a aba fica em cima
+      for (const s of plates) {
+        const c = new THREE.Vector3(p.center.x, p.center.y, p.center.z).applyMatrix4(s.back);
+        if (Math.abs(c.z) > p.def.size[2] / 2 || edgeGap(s.pts, c.x, c.y) < 9) continue;
+        const long = new THREE.Vector3(0, 1, 0).applyMatrix4(plateFrame(p)).applyMatrix4(s.back).sub(c);
+        const up = Math.abs(long.y) > Math.abs(long.x);
+        s.list.push({ x: Math.round(c.x * 100) / 100, y: Math.round(c.y * 100) / 100, d: 19.4, kind: "panel", face: 1, gap: 0, thick: 0, w: up ? 13.4 : 19.4, l: up ? 19.4 : 13.4 });
+      }
+      continue;
+    }
     if (isPost(p.def)) {
       const axis = plateFrame(p);
       const h = p.def.size[2] / 2;

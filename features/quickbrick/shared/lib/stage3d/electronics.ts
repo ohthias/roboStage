@@ -819,6 +819,11 @@ const tt = (label: string): Sheet => ({
   ],
 });
 
+/** o eixo de trás ganha o ímã e a plaquinha com os dois sensores; o centro da peça recua 2 mm */
+const ttEncoder: Sheet = {
+  pose: "flat",
+  solids: [...raise(tt("#f2c31b").solids, 0).map((s) => ({ ...s, at: [s.at[0], s.at[1] + 2, s.at[2]] as V3 })), rod("y", 8, 2, [0, -33.4, 11], "#1b1d22", "matte"), box(16, 1.4, 16, 0, -35.4, 3, PCB_BLUE), ...spread(4).map((x) => box(2.4, 2.4, 2.4, x, -36.8, 10, BLACK))],
+};
 /** motorredutor metálico deitado no eixo x, com o eixo saindo para a direita */
 const metalGear = (d: number, can1: number, gear: number, shaft: number): Sheet => {
   const L = can1 + gear;
@@ -985,6 +990,82 @@ const rocker: Sheet = {
   ],
 };
 
+/* ------------------------------ fixação ------------------------------ */
+
+const ALU = "#c3c7cb";
+/** chapa dobrada: a aba com os furos vem primeiro, e é dela que saem os furos da base */
+const foot = (w: number, l: number, t: number, holes: [number, number, number][], color: string, z = 0): Solid => ({ k: "sheet", size: [w, l, t], at: [0, 0, z + t / 2], round: 1.5, holes, color, finish: color === ALU ? "metal" : "plastic" });
+/** parede em pé no plano yz, com um furo grande e os da face do motor */
+function wallX(x: number, l: number, h: number, t: number, bore: number, screws: [number, number][], color: string): Solid[] {
+  const metal: MaterialKind = color === ALU ? "metal" : "plastic";
+  const side = (l - bore) / 2;
+  return [
+    ...[-1, 1].map((s) => box(t, side, h, x, s * (l / 2 - side / 2), 0, color, metal)),
+    box(t, bore, (h - bore) / 2, x, 0, 0, color, metal),
+    box(t, bore, (h - bore) / 2, x, 0, (h + bore) / 2, color, metal),
+    ...screws.map(([y, z]) => rod("x", 5, t + 2.4, [x, y, z], STEEL, "metal", 6)),
+  ];
+}
+const ttBracket: Sheet = {
+  // aba em cima, encostada na chapa; o motor fica do lado
+  pose: "flat",
+  solids: [foot(14, 34, 2, [[2, -12, 3.2], [2, 12, 3.2]], ALU, 23), box(2, 34, 23, -6, 0, 0, ALU, "metal"), ...[3.4, 20.4].map((z) => rod("x", 5.4, 4.4, [-6, 0, z], STEEL, "metal", 6))],
+};
+const n20Bracket: Sheet = {
+  pose: "flat",
+  solids: [foot(10, 26, 1.8, [[0, -10, 2.2], [0, 10, 2.2]], "#17191f"), ...[-1, 1].map((s) => box(10, 1.6, 11.4, 0, s * 6.9, 0, "#17191f")), box(10, 15.4, 1.6, 0, 0, 10.4, "#17191f", "plastic", 0.5)],
+};
+const faceBracket = (w: number, s: number, h: number, bore: number, ring: number, n: number): Sheet => ({
+  pose: "flat",
+  solids: [foot(w, s, 2.5, [-1, 1].flatMap((a) => [-1, 1].map((b): [number, number, number] => [2 + (a * (w - 12)) / 2, b * (s / 2 - 5), 3.2])), ALU), ...wallX(-w / 2 + 1.25, s, h, 2.5, bore, Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * Math.PI * 2) * ring, h / 2 + Math.sin((i / n) * Math.PI * 2) * ring]), ALU)],
+});
+const sonarBracket: Sheet = {
+  pose: "flat",
+  solids: [
+    foot(50, 16, 2, [[-19, 2, 3.2], [19, 2, 3.2]], PCB_BLUE),
+    // moldura em volta dos dois olhos
+    box(50, 2, 6, 0, -7, 0, PCB_BLUE), box(50, 2, 2.6, 0, -7, 23.4, PCB_BLUE), ...[-23, 0, 23].map((x) => box(x ? 4 : 9, 2, 18, x, -7, 5.8, PCB_BLUE)),
+    ...[-13, 13].map((x) => rod("y", 19.4, 2, [x, -7, 14.7], PCB_BLUE, "plastic", 32, 16.6)),
+  ],
+};
+const angle20: Sheet = { pose: "flat", solids: [foot(20, 20, 2, [[0, 3, 3.2]], ALU), box(20, 2, 20, 0, -9, 0, ALU, "metal"), rod("y", 5, 2.2, [0, -9, 13], "#4b4e57", "matte", 18)] };
+const hinge: Sheet = {
+  pose: "flat",
+  solids: [foot(25, 32, 1.2, [-8, 8].flatMap((x) => [-11, 11].map((y): [number, number, number] => [x, y, 2.6])), "#d4a94a"), rod("x", 4.4, 25, [0, 0, 2.4], "#d4a94a", "metal"), ...[-8, 0, 8].map((x) => rod("x", 4.5, 0.4, [x + 4, 0, 2.4], "#8a6a22", "metal"))],
+};
+const velcro: Sheet = {
+  pose: "flat",
+  solids: [box(48, 16, 1.2, 0, 0, 22.8, "#17191f", "matte"), ...[-1, 1].map((s) => box(1.2, 16, 24, s * 23.4, 0, 0, "#17191f", "matte")), box(18, 16.2, 1.1, 8, 0, 23.4, "#2d3038", "matte"), box(5, 18, 2.4, -16, 0, 22.4, STEEL, "metal")],
+};
+const bumper: Sheet = { pose: "flat", solids: [foot(70, 6, 3, [[-30, -1, 3.2], [30, -1, 3.2]], "#22252b", 5.5), rod("x", 13, 80, [0, 1, 7], "#22252b", "matte", 28), ...[-40, 40].map((x): Solid => ({ k: "ball", d: 13, at: [x, 1, 7], color: "#22252b", finish: "matte" }))] };
+const steelCaster: Sheet = {
+  pose: "flat",
+  solids: [foot(44, 22, 1.6, [[-17, 0, 3.2], [17, 0, 3.2]], ALU, 21.9), can(22, 13, 0, 0, 9, ALU, "metal", 32), can(24, 1.6, 0, 0, 8.4, "#9aa1ab", "metal", 32), { k: "ball", d: 19, at: [0, 0, 9.5], color: "#e6e9ed", finish: "metal" }],
+};
+const swivel: Sheet = {
+  pose: "flat",
+  solids: [
+    foot(38, 32, 1.6, [-14, 14].flatMap((x) => [-11, 11].map((y): [number, number, number] => [x, y, 3.2])), ALU, 36.4),
+    can(20, 4, 0, 0, 32.4, "#9aa1ab", "metal", 28),
+    ...[-1, 1].map((s) => box(1.8, 14, 22, s * 8.4, -4, 11, ALU, "metal")),
+    box(18.6, 16, 1.8, 0, -2, 31, ALU, "metal"),
+    rod("x", 25, 13, [0, -5, 12.5], "#22252b", "matte", 36), rod("x", 13, 13.4, [0, -5, 12.5], "#9aa1ab"), rod("x", 4, 21, [0, -5, 12.5], STEEL, "metal", 8),
+  ],
+};
+const splitter: Sheet = {
+  pose: "flat",
+  solids: [pcb(40, 22, PCB_GREEN, corners(40, 22, 2.6, 2.8), 1), ...terminal(6, 0, 5.4, "x", 1, "#c5281c", 5), ...terminal(6, 0, -5.4, "x", -1, "#17191f", 5)],
+  silk: silk(40, 22, { texts: [text("5V", -17.4, 5, 1.8, true), text("GND", -17.4, -5, 1.6, true)] }),
+};
+const voltmeter: Sheet = {
+  pose: "stand",
+  solids: [box(30, 11, 7, 0, 0, 0, "#17191f", "plastic", 0.4), box(22.5, 10, 4, 0, 0, 7, "#17191f"), box(20, 8, 0.1, 0, 0, 11, "#3a0d0d", "glass"), ...[-6, 0, 6].flatMap((x) => [box(3, 0.7, 0.1, x, 2.6, 11.05, "#ff4b3a", "emissive"), box(3, 0.7, 0.1, x, -2.6, 11.05, "#ff4b3a", "emissive"), box(0.7, 5, 0.1, x + 1.6, 0, 11.05, "#ff4b3a", "emissive")])],
+};
+const fuse: Sheet = {
+  pose: "flat",
+  solids: [foot(16, 40, 3, [[0, -15, 3.2], [0, 15, 3.2]], "#17191f"), box(12, 22, 7, 0, 0, 3, "#17191f", "plastic", 0.6), box(5, 19, 9, 0, 0, 5, "#e0662a", "glass", 0.6), box(4, 18, 3, 0, 0, 11, "#e0662a")],
+};
+
 function breadboard(rows: number, w: number, l: number, rails: boolean): Sheet {
   const h = 8.5;
   const dots: [number, number][] = [];
@@ -1048,6 +1129,20 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   mini360,
   "ubec-5v": ubec,
   "chave-geral": rocker,
+  "suporte-tt": ttBracket,
+  "suporte-n20": n20Bracket,
+  "suporte-25d": faceBracket(22, 30, 27, 8, 8.5, 2),
+  "suporte-37d": faceBracket(28, 44, 42, 13, 15.5, 6),
+  "suporte-hcsr04": sonarBracket,
+  "cantoneira-20": angle20,
+  dobradica: hinge,
+  "cinta-velcro": velcro,
+  "para-choque": bumper,
+  "roda-boba-metal": steelCaster,
+  rodizio: swivel,
+  "borne-distribuicao": splitter,
+  voltimetro: voltmeter,
+  "porta-fusivel": fuse,
   microbit,
   l298n,
   tb6612,
@@ -1075,6 +1170,8 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   mg996r: servo(20, 40.6, 36, 54, "#202228", true),
   "tt-motor": tt("#f2c31b"),
   "tt-motor-120": tt("#f2c31b"),
+  "tt-motor-encoder": ttEncoder,
+  "tt-motor-120-encoder": ttEncoder,
   "motor-25d": metalGear(25, 31, 21, 4),
   "motor-25d-encoder": withEncoder(metalGear(25, 31, 21, 4), -26, 24, 12.5),
   "motor-n20": n20,

@@ -14,6 +14,7 @@ import { buildRobot } from "@/features/quickbrick/shared/lib/stage3d/robot";
 import { cutSheets, piecesZip, robotPieces, toObj, worldMeshes } from "@/features/quickbrick/shared/lib/stage3d/robot-files";
 import { circle, holeOf, rect, slot } from "@/features/quickbrick/shared/lib/stage3d/shapes";
 import { wirePaths } from "@/features/quickbrick/shared/lib/stage3d/wires";
+import { ROBOT_TEMPLATES } from "@/features/quickbrick/shared/lib/robot-core/templates";
 
 /** com ROBO_OUT, os arquivos vão para uma pasta, para abrir em outro programa */
 const OUT = process.env.ROBO_OUT;
@@ -91,7 +92,7 @@ describe("arquivo de corte", () => {
 describe("partes do robô", () => {
   const measured = (shape: "plates" | "round" | "box") => ({ ...defaultRobot(), name: `por medidas ${shape}`, chassis: { ...defaultRobot().chassis, shape }, gripper: newGripper({ kind: "claw", style: "parallel" }) });
   const own = withParts({ ...defaultRobot(), name: "peças próprias" }, [newPart(customRef("base", {})), newPart(customRef("base", {}), { z: 40 }), newPart(customRef("disco", { d: 120 }), { z: 80 }), newPart(customRef("engrenagem", { z: 40, w: 5 })), newPart(customRef("servo", {})), newPart(customRef("metal", { m: 2 })), newPart("coletor-rolo"), newPart("cacamba-servo"), newPart("garra-lego")]);
-  it.each([kit("arduino", "linha"), kit("arduino", "resgate"), kit("forte", "resgate"), measured("plates"), measured("round"), measured("box"), own])("$name", async (r) => {
+  it.each([kit("arduino", "linha"), kit("arduino", "resgate"), kit("forte", "resgate"), measured("plates"), measured("round"), measured("box"), own, ...ROBOT_TEMPLATES.map((t) => t.build())])("$name", async (r) => {
     const list = robotPieces(r);
     expect(list.length).toBeGreaterThan(0);
     expect(new Set(list.map((p) => p.name)).size).toBe(list.length);
@@ -99,6 +100,16 @@ describe("partes do robô", () => {
       const solids = p.solids();
       expect(volume(solids), p.name).toBeGreaterThan(0);
       expect(Math.min(...triangles(solids).flat().map((v) => v[2]))).toBeCloseTo(0);
+      if (p.flat) {
+        // malha fechada: cada aresta é percorrida uma vez em cada sentido
+        const edges = new Map<string, number>();
+        const key = (v: readonly number[]) => v.map((n) => Math.round(n * 1e3)).join();
+        for (const t of triangles(solids)) t.forEach((v, i) => {
+          const [a, b] = [key(v), key(t[(i + 1) % 3])];
+          if (a !== b) edges.set(a < b ? `${a}|${b}` : `${b}|${a}`, (edges.get(a < b ? `${a}|${b}` : `${b}|${a}`) ?? 0) + (a < b ? 1 : -1));
+        });
+        expect([...edges].filter(([, n]) => n !== 0), p.name).toEqual([]);
+      }
       if (p.flat) expect(p.flat.drawing.contours.map(svgPath).join("")).not.toMatch(/NaN|undefined/);
     }
     const blob = await piecesZip(r, list, { w: 600, h: 400 });

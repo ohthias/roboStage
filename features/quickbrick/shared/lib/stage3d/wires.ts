@@ -10,7 +10,8 @@ import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/cont
 import { brains, readChannel } from "@/features/quickbrick/shared/lib/robot-core/wiring";
 import { connector, REACH, ribbonCable, type Bit, type End } from "./connectors";
 import { SHEETS } from "./electronics";
-import { isPlate } from "./flat";
+import { readPlate } from "@/features/quickbrick/shared/lib/robot-core/plate";
+import { isPlate, plateFrame } from "./flat";
 import { mat } from "./procedural";
 import { gripLayout, TO_MODEL } from "./shapes";
 import { onBox, onPart, onSheet, type Spot } from "./spots";
@@ -123,6 +124,7 @@ const PINS: Record<string, Record<string, Own>> = {
   mini360: { "IN+": [-7, 4, 1.7, UP, "pad"], "IN-": [-7, -4, 1.7, UP, "pad"], "OUT+": [7, 4, 1.7, UP, "pad"], "OUT-": [7, -4, 1.7, UP, "pad"] },
   "ubec-5v": { "IN+": [-0.7, -21.5, 3.6, BACK, "join"], "IN-": [0.7, -21.5, 3.6, BACK, "join"], "OUT+": [-0.7, 21.5, 3.6, [0, 1, 0], "join"], "OUT-": [0.7, 21.5, 3.6, [0, 1, 0], "join"] },
   "chave-geral": { "1": [0, -4.6, 0, DOWN, "solder"], "2": [0, 4.6, 0, DOWN, "solder"] },
+  ...Object.fromEntries(["tt-motor-encoder", "tt-motor-120-encoder"].map((id) => [id, Object.fromEntries(["VCC", "C1", "C2", "GND"].map((n, i) => [n, [(i - 1.5) * P, -38, 11.2, BACK, "pin"] as Own]))])),
   led: { SINAL: [1.3, -2.8, 0.5, BACK, "solder"], GND: [-1.3, -2.8, 0.5, BACK, "solder"] },
   buzzer: { SINAL: [3, -6, 1, BACK, "solder"], GND: [-3, -6, 1, BACK, "solder"] },
   botao: { SINAL: [3.2, -6, 1, BACK, "solder"], GND: [-3.2, -6, 1, BACK, "solder"] },
@@ -132,6 +134,8 @@ const PINS: Record<string, Record<string, Own>> = {
 /** contatos dos motores: ponto do "+", do "−" e a direção */
 const MOTOR_ENDS: Record<string, [plus: V3, minus: V3, out: V3]> = {
   "tt-motor": [[7.2, -32.6, 13.4], [-7.2, -32.6, 13.4], BACK],
+  "tt-motor-encoder": [[7.2, -30.6, 13.4], [-7.2, -30.6, 13.4], BACK],
+  "tt-motor-120-encoder": [[7.2, -30.6, 13.4], [-7.2, -30.6, 13.4], BACK],
   "tt-motor-120": [[7.2, -32.6, 13.4], [-7.2, -32.6, 13.4], BACK],
   "motor-25d": [[-29.4, 6, 12.5], [-29.4, -6, 12.5], [-1, 0, 0]],
   "motor-37d": [[-30.4, 8.9, 18.5], [-30.4, -8.9, 18.5], [-1, 0, 0]],
@@ -155,7 +159,7 @@ export function partSpot(p: Placed, pin: string, i: number, n: number): Tip {
   if (own) return tip(onSheet(p, own[0], own[1], own[2], own[3]), own[4]);
   const motor = MOTOR_ENDS[def.id];
   if (motor) {
-    if (pin === "+" || pin === "-") return tip(onSheet(p, ...motor[pin === "+" ? 0 : 1], motor[2]), def.motor?.encoder ? "join" : "solder");
+    if (pin === "+" || pin === "-") return tip(onSheet(p, ...motor[pin === "+" ? 0 : 1], motor[2]), def.motor?.encoder && !def.id.startsWith("tt") ? "join" : "solder");
     const [x, y, z] = motor[0];
     const step = def.id.includes("n20") ? 1 : 2;
     return tip(onSheet(p, x, y + step * ({ C1: 2, C2: 3, VCC: 4, GND: 5 }[pin] ?? 2), z, motor[2]), "join");
@@ -340,10 +344,21 @@ interface Block {
   l: number;
   h: number;
   plate: boolean;
+  /** passagens de cabo, no robô: centro, direção do lado comprido e quantos feixes cabem */
+  slots: { at: THREE.Vector3; along: THREE.Vector3; lanes: number }[];
+}
+
+/** rasgos da chapa livre por onde os cabos descem */
+function cableWays(p: Placed): Block["slots"] {
+  const d = readPlate(p.part.ref);
+  if (!d) return [];
+  const m = plateFrame(p);
+  const zero = new THREE.Vector3().applyMatrix4(m);
+  return d.slots.filter((s) => s.cable).map((s) => ({ at: new THREE.Vector3(s.x, s.y, 0).applyMatrix4(m), along: (s.w >= s.l ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).applyMatrix4(m).sub(zero), lanes: Math.max(1, Math.floor((Math.max(s.w, s.l) - 5) / 7)) }));
 }
 
 /** por onde passa o feixe de `a` até `b`, contornando as chapas pela borda mais curta */
-function route(a: THREE.Vector3, b: THREE.Vector3, blocks: Block[], k: number): THREE.Vector3[] {
+function route(a: THREE.Vector3, b: THREE.Vector3, blocks: Block[], k: number, width: number): THREE.Vector3[] {
   const over = (q: Block, x: number, y: number, m = 0) => Math.abs(x - q.x) < q.w / 2 + m && Math.abs(y - q.y) < q.l / 2 + m;
   const half = a.clone().lerp(b, 0.5);
   const dir = Math.sign(b.z - a.z) || 1;
@@ -351,7 +366,7 @@ function route(a: THREE.Vector3, b: THREE.Vector3, blocks: Block[], k: number): 
   let from = a;
   for (const q of blocks.filter((x) => x.plate && (a.z - x.z) * (b.z - x.z) < 0).sort((p, s) => (p.z - s.z) * dir)) {
     const t = (q.z - a.z) / (b.z - a.z);
-    if (!over(q, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 2)) continue;
+    if (!over(q, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 30)) continue;
     const out = 4 + (k % 3) * 1.6;
     const near = (v: number, c: number, size: number) => Math.max(c - size / 2 + 14, Math.min(c + size / 2 - 14, v));
     const options = [
@@ -365,8 +380,14 @@ function route(a: THREE.Vector3, b: THREE.Vector3, blocks: Block[], k: number): 
       const busy = blocks.some((o) => !o.plate && over(o, x, y, 2) && Math.abs(o.z - q.z) < o.h / 2 + 8);
       return { v, cost: from.distanceTo(v) + v.distanceTo(b) + (busy ? 80 : 0) };
     });
-    const { v } = options.sort((p, s) => p.cost - s.cost)[0];
-    stops.push(v);
+    // rasgo de cabos: desce reto por ele, cada feixe na sua faixa
+    const ways = width > 6.4 ? [] : q.slots.map((s) => {
+      const v = s.at.clone().addScaledVector(s.along, ((k % s.lanes) - (s.lanes - 1) / 2) * 7);
+      return { v, cost: from.distanceTo(v) + v.distanceTo(b) - 12, down: true };
+    });
+    const { v, down } = [...options.map((o) => ({ ...o, down: false })), ...ways].sort((p, s) => p.cost - s.cost)[0];
+    // cruza a altura da chapa em pé, para a curva não cortar a quina
+    for (const z of down ? [-9, 0, 9] : [-6, 0, 6]) stops.push(v.clone().setZ(q.z + z * dir));
     from = v;
   }
   if (!stops.length) {
@@ -391,14 +412,15 @@ interface Bundle {
 
 /** curvas de todos os fios, em feixes */
 export function wirePaths(r: RobotSpec, runs = wireRuns(r)): Bundle[] {
-  const blocks = placeParts(r.parts).map((p): Block => ({ x: p.center.x, y: p.center.y, z: p.center.z, w: p.box[0], l: p.box[1], h: p.box[2], plate: isPlate(p.def) && p.box[2] < 14 }));
+  const blocks = placeParts(r.parts).map((p): Block => ({ x: p.center.x, y: p.center.y, z: p.center.z, w: p.box[0], l: p.box[1], h: p.box[2], plate: isPlate(p.def) && p.box[2] < 14, slots: isPlate(p.def) ? cableWays(p) : [] }));
   const groups = new Map<string, Run[]>();
   for (const w of runs) groups.set(`${w.part}|${w.to}|${w.flat ?? 0}`, [...(groups.get(`${w.part}|${w.to}|${w.flat ?? 0}`) ?? []), w]);
   return [...groups.values()].map((list, k) => {
     const leave = (t: Tip, extra: number) => t.at.clone().addScaledVector(t.out, REACH[t.end] + extra);
     const [ca, cb] = [mean(list.map((w) => leave(w.a, 4))), mean(list.map((w) => leave(w.b, 4)))];
     const far = ca.distanceTo(cb);
-    const mid = route(ca, cb, blocks, k);
+    const wide = list.some((w) => w.flat) ? 99 : Math.max(...list.map((w) => w.thick)) * (list.length > 7 ? 5 : list.length > 1 ? 3 : 1) + 0.6;
+    const mid = route(ca, cb, blocks, k, wide);
     // o feixe se junta um pouco depois dos conectores
     const chain = far > 34 ? [ca.clone().lerp(mid[0], 0.35), ...mid, cb.clone().lerp(mid[mid.length - 1], 0.35)] : mid;
     const pitch = Math.max(...list.map((w) => w.thick)) + 0.15;

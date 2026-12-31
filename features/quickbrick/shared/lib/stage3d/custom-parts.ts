@@ -1,9 +1,10 @@
 /** Sólidos das peças feitas pela pessoa, para a tela e para a impressora 3D. */
 import * as THREE from "three";
+import { insetOf, plateBox, readPlate, type PlateDesign } from "@/features/quickbrick/shared/lib/robot-core/plate";
 import { customRef, readCustom, type CustomPart } from "@/features/quickbrick/shared/lib/robot-core/custom";
 import { customDef } from "@/features/quickbrick/shared/lib/robot-core/custom";
 import type { RobotGripper } from "@/features/quickbrick/shared/lib/robot-core/contract";
-import { bucketLine, circle, disc, fingerLine, gearShape, gripLayout, holeOf, polygon, prism, rackShape, rect, ribbon, shaftHole, slot, type GripSize } from "./shapes";
+import { bucketLine, circle, disc, fingerLine, gearShape, gripLayout, holeOf, opening, polygon, prism, rackShape, rect, ribbon, rounded, shaftHole, slot, type GripSize } from "./shapes";
 
 const { PI } = Math;
 /** uma coisa que sai da impressora: um ou mais prismas que se sobrepõem */
@@ -89,8 +90,32 @@ function basePlate(v: CustomPart["values"]): THREE.Shape {
   });
   return s;
 }
+function freePlate(d: PlateDesign): THREE.Shape {
+  const s = rounded(d.points);
+  const { x, y, w, l } = plateBox(d.points);
+  const holes = d.holes.map((h) => ({ ...h }));
+  const [step, dia, edge] = d.grid === 2 ? [w * l > 45000 ? 16 : 8, 4.9, 4] : [d.grid === 3 ? 16 : 20, 3.2, 6];
+  if (d.grid) {
+    const [nx, ny] = [Math.floor((w - 2 * edge) / step), Math.floor((l - 2 * edge) / step)];
+    const pts = s.getPoints(10);
+    for (let i = 0; i <= nx; i++)
+      for (let j = 0; j <= ny; j++) {
+        const [px, py] = [x + (i - nx / 2) * step, y + (j - ny / 2) * step];
+        // a malha respeita a borda, os furos desenhados e as aberturas
+        if (insetOf(pts, px, py) < dia / 2 + 2) continue;
+        if (d.holes.some((h) => Math.hypot(h.x - px, h.y - py) < (h.d + dia) / 2 + 1.2)) continue;
+        if (d.slots.some((q) => Math.abs(px - q.x) < q.w / 2 + dia / 2 + 1.5 && Math.abs(py - q.y) < q.l / 2 + dia / 2 + 1.5)) continue;
+        holes.push({ x: px, y: py, d: dia });
+      }
+  }
+  // um fio de cabelo fora do lugar: pontos alinhados (entre si também) confundem a triangulação
+  s.holes = [...d.slots.map((q, i) => opening(q.x + 0.0137 + i * 0.0071, q.y + 0.0091 + i * 0.0053, q.w, q.l, q.cable ? Math.min(q.w, q.l) / 2 : 4)), ...holes.map((h) => circle(h.x, h.y, h.d))];
+  return s;
+}
 /** chapas próprias, em (x, y) com o centro na origem; `null` para o que não é chapa */
 export function customPlate(ref: string): THREE.Shape | null {
+  const own = readPlate(ref);
+  if (own) return freePlate(own);
   const c = readCustom(ref);
   if (!c) return null;
   const v = c.values;

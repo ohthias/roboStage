@@ -37,6 +37,7 @@ export type PartLook =
   | "plate"
   | "standoff"
   | "profile"
+  | "bracket"
   | "beam"
   | "frame"
   | "angle"
@@ -158,6 +159,8 @@ const motors: PartDef[] = [
   { id: "ev3-motor-m", name: "Motor médio EV3", group: "motor", system: "lego", look: "servo", size: [24, 72.4, 31], mass: 36, color: WHITE, design: "99455", approx: true, bus: "ev3", motor: { rpm: 245, torque: 12, responseMs: 70, shaft: { y: 36, z: 19.6 }, traction: false, encoder: true }, note: "Eixo na ponta: bom para garras." },
   { id: "tt-motor", name: "Motor TT 1:48 (amarelo)", group: "motor", system: "arduino", look: "gearmotor", size: [18, 70, 22], mass: 30.6, color: "#f2c31b", bus: "pinos", motor: { rpm: 200, torque: kgcm(0.8), responseMs: 130, shaft: { y: 24, z: 11 }, traction: true }, note: "Valores a 6 V. Fraco para rampa com robô pesado." },
   { id: "tt-motor-120", name: "Motor TT 1:120", group: "motor", system: "arduino", look: "gearmotor", size: [18, 70, 22], mass: 31, color: "#f2c31b", approx: true, bus: "pinos", motor: { rpm: 100, torque: kgcm(2), responseMs: 120, shaft: { y: 24, z: 11 }, traction: true }, note: "Metade da velocidade e cerca de 2,5 vezes a força do 1:48." },
+  { id: "tt-motor-encoder", name: "Motor TT 1:48 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [18, 74, 22], mass: 36, color: "#f2c31b", approx: true, bus: "pinos", pins: 2, motor: { rpm: 200, torque: kgcm(0.8), responseMs: 130, shaft: { y: 26, z: 11 }, traction: true, encoder: true }, note: "Conta as voltas pelo eixo de trás. As contagens mudam com a marca: confira o seu." },
+  { id: "tt-motor-120-encoder", name: "Motor TT 1:120 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [18, 74, 22], mass: 37, color: "#f2c31b", approx: true, bus: "pinos", pins: 2, motor: { rpm: 100, torque: kgcm(2), responseMs: 120, shaft: { y: 26, z: 11 }, traction: true, encoder: true }, note: "Mais força e metade da velocidade do 1:48. Confira as contagens por volta do seu." },
   { id: "motor-25d", name: "Motorredutor 25 mm 34:1, 12 V", group: "motor", system: "arduino", look: "gearmotor", size: [52, 25, 25], mass: 88, color: "#d3d8de", bus: "pinos", motor: { rpm: 230, torque: kgcm(4.7), responseMs: 100, shaft: { y: 0, z: 12.5 }, oneSided: true, traction: true }, note: "Pololu 25D MP. A 6 V, metade da velocidade e da força." },
   { id: "motor-25d-encoder", name: "Motorredutor 25 mm 34:1 com encoder", group: "motor", system: "arduino", look: "gearmotor", size: [66, 25, 25], mass: 104, color: "#d3d8de", approx: true, bus: "pinos", pins: 2, motor: { rpm: 230, torque: kgcm(4.7), responseMs: 100, shaft: { y: 0, z: 12.5 }, oneSided: true, traction: true, encoder: true }, note: "12 V, com 48 contagens por volta do motor: cerca de 1.633 por volta da roda." },
   { id: "motor-37d", name: "Motorredutor 37 mm, 12 V", group: "motor", system: "arduino", look: "gearmotor", size: [54, 37, 37], mass: 160, color: "#d3d8de", approx: true, bus: "pinos", motor: { rpm: 110, torque: kgcm(8), responseMs: 120, shaft: { y: 0, z: 18.5 }, oneSided: true, traction: true }, note: "Forte e pesado. Muda muito com a redução: confira o seu. Pede ponte H de 5 A ou mais." },
@@ -178,6 +181,8 @@ const wheels: PartDef[] = [
   { id: "roda-omni", name: "Roda omni 58 mm", group: "roda", system: "geral", look: "omni", size: [24, 58, 58], mass: 40, color: GREY, approx: true, wheel: { diameter: 58, width: 24, grip: 0.6 } },
   { id: "esteira", name: "Esteira de borracha (um lado)", group: "roda", system: "geral", look: "track", size: [28, 168, 48], mass: 90, color: DARK, approx: true, track: { diameter: 48, width: 28, base: 120, grip: 1 } },
   { id: "roda-boba", name: "Roda boba de esfera", group: "roda", system: "geral", look: "caster", size: [22, 30, 20], mass: 12, color: "#cbd5e1", approx: true, caster: true },
+  { id: "roda-boba-metal", name: "Roda boba de metal, esfera de 19 mm", group: "roda", system: "geral", look: "caster", size: [44, 22, 23.5], mass: 28, color: "#cbd5e1", approx: true, caster: true, note: "Aba com dois furos M3. Rola melhor que a de plástico." },
+  { id: "rodizio", name: "Rodízio giratório pequeno", group: "roda", system: "geral", look: "caster", size: [38, 32, 38], mass: 26, color: "#c3c7cb", approx: true, caster: true, note: "Passa bem por lombada, mas atrasa um pouco ao virar." },
   { id: "lego-roda-boba", name: "Esfera de apoio LEGO", group: "roda", system: "lego", look: "caster", size: [22.4, 39.2, 38.2], mass: 12, color: "#36aebf", design: "39370", kit: 1, approx: true, caster: true },
 ];
 
@@ -246,6 +251,9 @@ const power: PartDef[] = [
   { id: "pilhas-aa", name: "Quatro pilhas AA", group: "energia", system: "geral", look: "battery", size: [63, 58, 16], mass: 115, color: "#22242a", approx: true, battery: { volts: 6 } },
   { id: "mini360", name: "Regulador Mini360", group: "energia", system: "arduino", look: "board", size: [11, 17, 4], mass: 1.5, color: "#1554a5", approx: true, note: "Minúsculo, até 1,8 A. Ajuste a saída antes de ligar a placa." },
   { id: "ubec-5v", name: "UBEC de 5 V, 3 A", group: "energia", system: "geral", look: "battery", size: [17, 43, 7.2], mass: 11, color: "#17191f", approx: true, note: "Regulador pronto para servos, sem ajuste." },
+  { id: "borne-distribuicao", name: "Borne de distribuição", group: "energia", system: "geral", look: "board", size: [40, 22, 14], mass: 11, color: "#157a3c", approx: true, note: "Reparte 5 V e GND: acaba com vários fios no mesmo pino." },
+  { id: "voltimetro", name: "Voltímetro de painel", group: "energia", system: "geral", look: "display", size: [30, 12, 11], mass: 4, color: "#17191f", approx: true, note: "Mostra a carga da bateria antes da rodada." },
+  { id: "porta-fusivel", name: "Porta-fusível com fusível", group: "energia", system: "geral", look: "board", size: [16, 40, 14], mass: 6, color: "#17191f", approx: true, note: "No fio positivo, perto da bateria. Use 5 A ou 10 A." },
   { id: "chave-geral", name: "Chave liga e desliga", group: "energia", system: "geral", look: "switch", size: [15, 21, 24], mass: 6, color: "#15171c", approx: true, note: "No fio positivo da bateria. Furo de encaixe de 13 × 19 mm." },
   { id: "lm2596", name: "Regulador LM2596", group: "energia", system: "arduino", look: "board", size: [21, 43, 14], mass: 11, color: "#1554a5", approx: true, note: "Baixa a tensão da bateria para a placa e os servos." },
 ];
@@ -262,6 +270,15 @@ const structure: PartDef[] = [
   { ...plate(150, 150), id: "chapa-redonda-150", name: "Chapa redonda de acrílico de 150 mm", mass: 63 },
   ...[100, 200].map((l): PartDef => ({ id: `perfil-2020-${l}`, name: `Perfil de alumínio 20 × 20, ${l} mm`, group: "estrutura", system: "geral", look: "profile", size: [20, l, 20], mass: Math.round(l * 0.46), color: "#c3c7cb", approx: true, note: "Prende com porca T e parafuso M5." })),
   ...[5, 10, 15, 20, 25, 30, 40, 50].map((h): PartDef => ({ id: `espacador-${h}`, name: `Espaçador M3 de ${h} mm`, group: "estrutura", system: "geral", look: "standoff", size: [6, 6, h], mass: h / 8, color: "#d4a94a", approx: true })),
+  { id: "suporte-tt", name: "Suporte de alumínio para motor TT", group: "estrutura", system: "arduino", look: "bracket", size: [14, 34, 25], mass: 5, color: "#c3c7cb", approx: true, note: "Em L: dois parafusos no motor e dois na chapa." },
+  { id: "suporte-n20", name: "Suporte para motor N20", group: "estrutura", system: "arduino", look: "bracket", size: [10, 26, 12], mass: 2, color: "#17191f", approx: true, note: "Abraça a caixa de redução. Dois parafusos M2." },
+  { id: "suporte-25d", name: "Suporte para motor de 25 mm", group: "estrutura", system: "arduino", look: "bracket", size: [22, 30, 27], mass: 10, color: "#c3c7cb", approx: true, note: "Prende o motor pela face do eixo." },
+  { id: "suporte-37d", name: "Suporte para motor de 37 mm", group: "estrutura", system: "arduino", look: "bracket", size: [28, 44, 42], mass: 24, color: "#c3c7cb", approx: true, note: "Prende o motor pela face do eixo, com seis parafusos." },
+  { id: "suporte-hcsr04", name: "Suporte em pé para HC-SR04", group: "estrutura", system: "arduino", look: "bracket", size: [50, 16, 26], mass: 5, color: "#1554a5", approx: true, note: "Os dois olhos passam pelos furos." },
+  { id: "cantoneira-20", name: "Cantoneira de alumínio 20 × 20", group: "estrutura", system: "geral", look: "bracket", size: [20, 20, 20], mass: 5, color: "#c3c7cb", approx: true, note: "Une duas chapas em ângulo reto." },
+  { id: "dobradica", name: "Dobradiça pequena", group: "estrutura", system: "geral", look: "bracket", size: [25, 32, 5], mass: 4, color: "#d4a94a", approx: true, note: "Para tampa ou rampa de vítimas." },
+  { id: "cinta-velcro", name: "Cinta de velcro para bateria", group: "estrutura", system: "geral", look: "bracket", size: [48, 16, 24], mass: 3, color: "#17191f", approx: true, note: "Passa por dois rasgos da chapa e segura a bateria." },
+  { id: "para-choque", name: "Para-choque de borracha", group: "estrutura", system: "geral", look: "bracket", size: [90, 14, 14], mass: 12, color: "#22252b", approx: true, note: "Amortece a batida no obstáculo." },
   { id: "protoboard-400", name: "Protoboard de 400 pontos", group: "estrutura", system: "arduino", look: "brick", size: [55, 82, 9], mass: 38, color: "#f3f2ec", approx: true },
   { id: "protoboard-170", name: "Miniprotoboard de 170 pontos", group: "estrutura", system: "arduino", look: "brick", size: [35, 47, 9], mass: 14, color: "#f3f2ec", approx: true },
 ];

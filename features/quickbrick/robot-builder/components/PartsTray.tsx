@@ -6,7 +6,7 @@ import { Plus, Search } from "lucide-react";
 import { ToolButton, ToolInput, ToolSwitch, ToolTabs } from "@robostage/stageui";
 import { ToolSelectBox } from "@/components/kit";
 import { GROUP_LABEL, GROUPS, partDef, PARTS, SYSTEM_LABEL, type PartDef, type PartGroup, type PartSystem } from "@/features/quickbrick/shared/lib/robot-core/catalog";
-import { readCustom } from "@/features/quickbrick/shared/lib/robot-core/custom";
+import { PLATE_PREFIX, readCustom } from "@/features/quickbrick/shared/lib/robot-core/custom";
 import { listMyParts, ROBOTS_CHANGED, type MyPart } from "@/features/quickbrick/shared/lib/robot-core/library";
 import type { RobotPart } from "@/features/quickbrick/shared/lib/robot-core/contract";
 import { MAX_PARTS } from "@/features/quickbrick/shared/lib/robot-core/spec";
@@ -34,6 +34,10 @@ export function facts(d: PartDef): string {
 const SHAPE: Record<string, string> = {
   garra: "M12 4v6M7 10h10M7 10c-4 3-4 7 1 10M17 10c4 3 4 7-1 10",
   pa: "M4 6v7c0 4 3 5 7 5h9M4 6l12 3 4 9",
+  base: "M6 3h12v5h-3v8h3v5H6v-5h3V8H6zM12 6h.01M12 18h.01",
+  disco: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7h.01M12 17h.01M7 12h.01M17 12h.01",
+  metal: "M5 4h3v13h12v3H5zM6.5 9h.01",
+  servo: "M4 5h16v11H4zM8 8h8v5H8zM4 16v3h16v-3",
   chapa: "M4 6h16v12H4zM8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01",
   canto: "M6 4v14h14M6 4h3v11h11v3",
   sonar: "M3 6h18v9H3zM8.5 10.5m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15.5 10.5m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M6 15v4h12v-4",
@@ -45,11 +49,11 @@ const SHAPE: Record<string, string> = {
   caixa: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
 };
 export function Thumb({ id, size = 40 }: { id: string; size?: number }) {
-  const own = readCustom(id);
-  if (own)
+  const kind = id.startsWith(PLATE_PREFIX) ? "base" : readCustom(id)?.kind.id;
+  if (kind)
     return (
       <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden className="shrink-0 rounded bg-white p-1 text-[#c2491a]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-        <path d={SHAPE[own.kind.id]} />
+        <path d={SHAPE[kind]} />
       </svg>
     );
   return <Photo id={id} size={size} />;

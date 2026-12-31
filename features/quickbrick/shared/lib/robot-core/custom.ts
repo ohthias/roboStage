@@ -4,6 +4,7 @@
  * sem cadastro. O desenho e os arquivos de impressão saem de `stage3d/custom-parts.ts`.
  */
 import type { PartDef } from "./catalog";
+import { plateArea, plateBox, readPlate } from "./plate";
 
 export interface CustomField {
   key: string;
@@ -74,6 +75,8 @@ export interface CustomPart {
   kind: CustomKind;
   values: CustomValues;
 }
+/** chapa desenhada à mão: quem lê é `plate.ts` */
+export const PLATE_PREFIX = "meu:placa:";
 export const isCustom = (ref: string) => ref.startsWith("meu:");
 
 /** medida dentro do limite do campo; opções são inteiras */
@@ -105,10 +108,20 @@ export function customDef(ref: string): PartDef | undefined {
   const hit = cache.get(ref);
   if (hit !== undefined) return hit ?? undefined;
   const c = readCustom(ref);
-  const def = c && build(ref, c);
+  const def = ref.startsWith(PLATE_PREFIX) ? buildPlate(ref) : c && build(ref, c);
   if (cache.size > 500) cache.clear();
   cache.set(ref, def);
   return def ?? undefined;
+}
+
+function buildPlate(id: string): PartDef | null {
+  const d = readPlate(id);
+  if (!d) return null;
+  const { w, l } = plateBox(d.points);
+  // 1,19 g/cm³ é o acrílico, o material mais comum do laser
+  const mass = Math.max(0.5, Math.round((plateArea(d) * d.t * 1.19) / 100) / 10);
+  const n = (x: number) => x.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+  return { id, name: `Chapa livre ${n(w)} × ${n(l)}`, group: "estrutura", system: "geral", look: "custom", size: [w, l, d.t], mass, color: "#2563eb", approx: true, custom: true };
 }
 
 function build(id: string, { kind, values: v }: CustomPart): PartDef {

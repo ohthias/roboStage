@@ -244,6 +244,7 @@ function fasteners(p: Placed, mounts: readonly Mount[]): THREE.Group {
     put(DARK, can(m, m.d * 0.72, 0.12, z + s * m.d * 0.52, s, 6));
   };
   for (const m of mounts) {
+    if (m.kind === "panel") continue;
     // do outro lado também há um espaçador: o parafuso fica por dentro
     if (m.kind === "post" ? mounts.some((o) => o !== m && o.kind === "post" && o.face !== m.face && Math.hypot(o.x - m.x, o.y - m.y) < 1) : false) continue;
     if (m.kind === "post") head(m, -m.face * half, -m.face);

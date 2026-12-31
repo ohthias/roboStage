@@ -90,6 +90,8 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 | `robot-core/pins.ts` | o que cada pino aciona ou lê (`PinBoard`): o teste na mesa e o simulador usam a mesma conta |
 | `robot-core/engineering.ts` | folga até tombar, força da garra, peso por peça e parafusos estimados |
 | `robot-core/custom.ts` | peças por medidas: a referência (`meu:chapa:w=80;l=120`) guarda tudo, então a peça viaja com o robô sem cadastro |
+| `robot-core/plate.ts` e `robot-builder/components/PlateEditor.tsx` | chapa livre (`meu:placa:…`): contorno, furos, aberturas, ferramentas automáticas, andares e conferência. `cable: true` na abertura deixa o fio passar |
+| `robot-core/designs.ts` e `templates.ts` | os robôs base, montados com peças. Sem three: telas leves usam. Mexeu nas medidas, rode `tests/obr-sim-run` (os exemplos do simulador dependem delas) |
 | `robot-core/studio-import.ts` | abre LDraw. `ldraw-origins.json` diz a origem de cada desenho e é gerado por `scripts/lego-meshes.py` |
 | `stage3d/flat.ts` | contorno único de cada chapa, usado na tela, no laser e na impressora; `plateMounts` calcula os furos pelo que está montado nela |
 | `stage3d/{wires,connectors,spots}.ts` | de onde sai e aonde chega cada fio, o conector de cada ponta e o caminho em feixe. Peça nova com pinos próprios entra em `PINS` |

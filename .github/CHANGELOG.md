@@ -13,6 +13,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Editor de chapas e robôs base redesenhados
+
+* Criador de Robôs, **Chapas**: desenhar o contorno arrastando os cantos, furar e abrir janelas, com a sombra das peças presas e o outro lado igual. O editor ajusta a chapa às peças, abre espaço para as rodas, faz a passagem dos cabos, alivia o peso e põe um andar novo com espaçadores. A conferência avisa o que raspa, racha ou perde apoio.
+* Os **fios** atravessam a chapa só pela borda ou pela passagem de cabos. A chave geral ganhou a janela dela.
+* **Robôs base** refeitos com peças, chapas, fios e furos prontos: Seguidor de linha, Resgate completo, Resgate com câmera (novo), Esteira com caçamba e Omni para o palco. As medidas mudaram um pouco, e o exemplo avançado do simulador foi ajustado.
+* **16 peças novas**: suportes de motor e de sensor, cantoneira, dobradiça, velcro, para-choque, rodízios, borne de distribuição, voltímetro, porta-fusível e dois motores TT com encoder.
+
 ### Conexões reais, mais peças e exportação para laser e impressora 3D
 
 * **Fios em 3D** com o conector de verdade em cada ponta: Dupont, borne de parafuso, solda, plugues do SPIKE e do EV3, XT60, USB e o cabo chato da câmera. Fios da mesma peça andam juntos, contornam as chapas pela borda e levam abraçadeira. A energia passa pela chave geral e pelo regulador, quando o robô os tem.

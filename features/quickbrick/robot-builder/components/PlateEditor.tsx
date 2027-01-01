@@ -131,11 +131,11 @@ function Editor({ parts, part, commit, onSelect }: { parts: RobotPart[]; part: R
   }
   /** novo canto no meio de um lado */
   function split(i: number) {
-    if (stored!.points.length + (both ? 2 : 1) > PLATE_LIMITS.points) return addToast(`São no máximo ${PLATE_LIMITS.points} cantos.`, "error");
     const pts = stored!.points;
     const mid = (k: number) => ({ x: (pts[k].x + pts[(k + 1) % pts.length].x) / 2, y: (pts[k].y + pts[(k + 1) % pts.length].y) / 2, r: 6 });
     const here = mid(i);
     const other = both && Math.abs(here.x) > 0.6 ? pts.findIndex((_, k) => k !== i && Math.abs(mid(k).x + here.x) < 0.6 && Math.abs(mid(k).y - here.y) < 0.6) : -1;
+    if (stored!.points.length + (other >= 0 ? 2 : 1) > PLATE_LIMITS.points) return addToast(`S�o no m�ximo ${PLATE_LIMITS.points} cantos.`, "error");
     save({ ...stored!, points: pts.flatMap((p, k) => (k === i || k === other ? [p, mid(k)] : [p])) });
   }
   const change = (kind: keyof typeof LIST, i: number, q: Record<string, number | boolean>, base = stored!): PlateDesign => {

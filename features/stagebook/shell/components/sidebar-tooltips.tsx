@@ -35,7 +35,8 @@ export function SidebarTooltips({ rootId }: { rootId: string }) {
         !root.contains(el) ||
         !isCollapsed() ||
         // Não cobre um dropdown aberto (ex.: "Mais").
-        el.querySelector(".dropdown:focus-within")
+        el.closest(".dropdown-open") ||
+        el.querySelector(".dropdown-open")
       ) {
         hide();
         return;

@@ -89,7 +89,7 @@ function highlight(json: string) {
   // Destaque simples: chaves em cinza, textos em verde-água, números em âmbar.
   return json.split(/("(?:[^"\\]|\\.)*"\s*:?|-?\d+(?:\.\d+)?|true|false|null)/g).map((part, i) => {
     if (!part) return null;
-    if (/^".*":$/.test(part.trim())) return <span key={i} className="text-neutral-content/55">{part}</span>;
+    if (/^".*":$/.test(part.trim())) return <span key={i} className="text-neutral-content/85">{part}</span>;
     if (part.startsWith('"')) return <span key={i} className="text-secondary">{part}</span>;
     if (/^-?\d/.test(part) || /^(true|false|null)$/.test(part)) return <span key={i} className="text-[color-mix(in_oklab,var(--color-warning)_30%,var(--color-base-content))]">{part}</span>;
     return <span key={i}>{part}</span>;
@@ -111,7 +111,7 @@ export function AtpPacketExplorer() {
       />
 
       <div role="tabpanel" aria-label={`Pacote ${current.type}`} className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
-        <pre className="stage-night overflow-x-auto rounded-tl-2xl rounded-br-2xl bg-neutral p-5 font-mono text-xs leading-6 text-neutral-content">
+        <pre tabIndex={0} className="stage-night overflow-x-auto rounded-tl-2xl rounded-br-2xl bg-neutral p-5 font-mono text-xs leading-6 text-neutral-content">
           <code>{highlight(current.json)}</code>
         </pre>
 

@@ -35,6 +35,9 @@ import {
 import { eraseTeam } from "@/features/stagebook/lib/account-erasure";
 import { hit } from "@/features/quickscout/lib/server/rate-limit";
 import { sha256 } from "@/lib/security/secrets";
+import { checkAdmin, checkDenied } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
+import { roleLabel } from "@/features/stagebook/lib/team-permissions";
 import { switchStagebookScope } from "@/features/stagebook/actions/teams";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { clerkRoleKeyFor, forgetClerkRoleKeys } from "@/features/stagebook/lib/clerk-org-roles";
@@ -350,7 +353,10 @@ export async function updateTeamMemberRole(
     const targetRole: TeamRole = isTeamRole(target.role) ? target.role : "colaborador";
 
     const denied = memberChangeError(scope.role, targetRole, nextRole);
-    if (denied) throw new StagebookAuthError(denied);
+    if (denied) {
+      await checkDenied(scope.userId, "troca de cargos");
+      throw new StagebookAuthError(denied);
+    }
     if (targetRole === nextRole) return;
 
     // Sempre sobra ao menos um técnico: sem ele ninguém exclui a equipe nem
@@ -400,6 +406,10 @@ export async function updateTeamMemberRole(
       data: { userId: targetUserId, name: targetUser?.name ?? null, from: targetRole, to: nextRole },
       aggregate: false,
     });
+    const change = { team: team.name, from: roleLabel(targetRole), to: roleLabel(nextRole) };
+    await recordAccountEvent(targetUserId, "role_changed", change);
+    if (targetUserId !== scope.userId) await recordAccountEvent(scope.userId, "role_changed_by_me", change);
+    await checkAdmin(scope.userId, team);
     refresh();
   });
 }
@@ -425,7 +435,10 @@ export async function removeTeamMember(teamId: string, userId: string): Promise<
       isTeamRole(target.role) ? target.role : "colaborador",
       null,
     );
-    if (denied) throw new StagebookAuthError(denied);
+    if (denied) {
+      await checkDenied(scope.userId, "remoção de membros");
+      throw new StagebookAuthError(denied);
+    }
 
     // Clerk é a fonte de verdade da membership — remove lá primeiro.
     const client = await clerkClient();
@@ -447,6 +460,9 @@ export async function removeTeamMember(teamId: string, userId: string): Promise<
       .delete(teamMembers)
       .where(and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, targetUserId)));
 
+    await recordAccountEvent(targetUserId, "team_removed", { team: team.name });
+    await recordAccountEvent(scope.userId, "member_removed_by_me", { team: team.name });
+    await checkAdmin(scope.userId, team);
     refresh();
   });
 }
@@ -531,7 +547,7 @@ export async function deleteTeamOrganization(
   confirmedName: string,
 ): Promise<ActionResult> {
   return runAction(async () => {
-    const { team } = await requireTeamCapability(teamId, "team.delete");
+    const { scope, team } = await requireTeamCapability(teamId, "team.delete");
 
     if (cleanText(confirmedName, { maxLength: 200 }) !== team.name) {
       throw new ValidationError("O nome digitado não confere com o nome da equipe.");
@@ -541,6 +557,7 @@ export async function deleteTeamOrganization(
     const client = await clerkClient();
     // Arquivos e banco primeiro: se falhar, o técnico ainda tem acesso para tentar de novo.
     await eraseTeam(team.id);
+    await recordAccountEvent(scope.userId, "team_deleted", { team: team.name });
     try {
       await client.organizations.deleteOrganization(team.clerkOrgId);
     } catch (error) {

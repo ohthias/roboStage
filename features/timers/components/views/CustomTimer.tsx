@@ -367,7 +367,7 @@ export const CustomTimer: React.FC<{ backHref?: string }> = ({
                     )}
                   >
                     <span className="font-mono text-sm font-bold leading-none">{p.label}</span>
-                    <span className="mt-0.5 text-[9px] leading-none opacity-60">{p.unit}</span>
+                    <span className="mt-0.5 text-[9px] leading-none opacity-90">{p.unit}</span>
                   </button>
                 );
               })}

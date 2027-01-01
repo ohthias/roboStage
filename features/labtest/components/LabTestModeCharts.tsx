@@ -372,7 +372,7 @@ function CustomComparisonChart({
               onClick={() => toggle(field.fieldKey)}
             >
               {field.label}
-              {field.unit ? <span className="font-normal opacity-60">{field.unit}</span> : null}
+              {field.unit ? <span className="font-normal opacity-80">{field.unit}</span> : null}
             </ToolButton>
           ))}
         </div>

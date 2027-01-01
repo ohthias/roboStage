@@ -16,7 +16,7 @@ describe("perfil de recursos da OBR", () => {
       ["calibrabot", "full"],
       ["custom", "full"],
       ["anatix", "full"],
-      ["quickbrick", "soon"],
+      ["quickbrick", "full"],
     ]);
     expect(access.note).toContain("artística");
     expect(access.note).not.toContain("resgate");

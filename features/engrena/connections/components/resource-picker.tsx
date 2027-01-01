@@ -125,7 +125,7 @@ function PickerBody({
 
       {withRelation && (
         <div className="mt-4 grid gap-3 border-t border-base-300 pt-4 sm:grid-cols-2">
-          <label className="form-control">
+          <label className="flex flex-col">
             <span className="mb-1 text-xs font-medium text-base-content/60">Tipo de relação</span>
             <ToolSelectBox className="w-full" value={relation} onChange={(e) => setRelation(e.target.value)}>
               {RELATION_PRESETS.filter((r) => r.id !== "contem").map((r) => (
@@ -137,7 +137,7 @@ function PickerBody({
             </ToolSelectBox>
           </label>
           {relation === "__custom" ? (
-            <label className="form-control">
+            <label className="flex flex-col">
               <span className="mb-1 text-xs font-medium text-base-content/60">Nome da relação</span>
               <ToolInput
                 className="w-full"
@@ -148,7 +148,7 @@ function PickerBody({
               />
             </label>
           ) : (
-            <label className="form-control">
+            <label className="flex flex-col">
               <span className="mb-1 text-xs font-medium text-base-content/60">Nota (opcional)</span>
               <ToolInput className="w-full" value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder="Por que estão ligados?" />
             </label>

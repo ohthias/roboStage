@@ -64,15 +64,15 @@ export function NewCycleButton() {
           <ToolInput className="w-full" placeholder="Nome do ciclo" value={v.name} maxLength={100} onChange={(e) => setV({ ...v, name: e.target.value })} aria-label="Nome" />
           <ToolTextarea className="w-full" rows={2} placeholder="Objetivo" value={v.goal} maxLength={1000} onChange={(e) => setV({ ...v, goal: e.target.value })} aria-label="Objetivo" />
           <div className="grid grid-cols-3 gap-2">
-            <label className="form-control">
+            <label className="flex flex-col">
               <span className="mb-1 text-[11px] text-base-content/55">Início</span>
               <ToolInput type="date" className="max-w-xs" value={v.startsOn} onChange={(e) => setV({ ...v, startsOn: e.target.value })} />
             </label>
-            <label className="form-control">
+            <label className="flex flex-col">
               <span className="mb-1 text-[11px] text-base-content/55">Fim</span>
               <ToolInput type="date" className="max-w-xs" value={v.endsOn} onChange={(e) => setV({ ...v, endsOn: e.target.value })} />
             </label>
-            <label className="form-control">
+            <label className="flex flex-col">
               <span className="mb-1 text-[11px] text-base-content/55">Status</span>
               <ToolSelectBox className="max-w-xs" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as CycleStatus })}>
                 {CYCLE_STATUSES.map((s) => (
@@ -121,7 +121,7 @@ export function CycleEditor({
           ))}
         </ToolSelectBox>
       </div>
-      <label className="form-control">
+      <label className="flex flex-col">
         <span className="mb-1 text-xs font-semibold text-base-content/60">Retrospectiva</span>
         <ToolTextarea className="w-full" rows={4} maxLength={6000} value={v.retrospective} onChange={(e) => setV({ ...v, retrospective: e.target.value })} placeholder="O que funcionou, o que não funcionou e o que levar para o próximo ciclo." />
       </label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { dueIn, formatDue, isLate } from "@/lib/day";
 import { MoveSelect } from "@robostage/stageui/tool/MoveSelect";
 import { createElement, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -88,32 +89,12 @@ const PRIORITY_FILTERS = [
 ];
 
 
-function isDueToday(dueAt: string | null) {
-  if (!dueAt) return false;
-  const due = new Date(dueAt);
-  const today = new Date();
-  return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth() && due.getDate() === today.getDate();
-}
+const isDueToday = (dueAt: string | null) => dueAt !== null && dueIn(dueAt) === 0;
 
 /** Prazo entre ontem e os próximos 7 dias. */
-function inWeek(dueAt: string | null) {
-  if (!dueAt) return false;
-  const t = new Date(dueAt).getTime();
-  const now = Date.now();
-  return t >= now - 86_400_000 && t <= now + 7 * 86_400_000;
-}
+const inWeek = (dueAt: string | null) => dueAt !== null && dueIn(dueAt) >= -1 && dueIn(dueAt) <= 7;
 
-function isOverdue(dueAt: string | null) {
-  if (!dueAt) return false;
-  const due = new Date(dueAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return due < today && !isDueToday(dueAt);
-}
-
-function formatDue(dueAt: string) {
-  return new Date(dueAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
-}
+const isOverdue = (dueAt: string | null) => isLate(dueAt);
 
 export function BoardView({
   boardId,
@@ -414,9 +395,9 @@ export function BoardView({
         toggleLocked={locked}
         draggable
         tabIndex={0}
-        role="button"
+        aria-roledescription="tarefa"
         data-card-id={card.id}
-        aria-label={`Abrir tarefa ${card.title}`}
+        aria-label={card.title}
         aria-describedby="kanban-teclado"
         aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
         onKeyDown={(e) => {
@@ -474,13 +455,13 @@ export function BoardView({
           </div>
           <div role="toolbar" aria-label="Ações do board" className="flex flex-wrap items-center gap-1.5">
             <ToolButton variant="ghost" icon={<Tags />} onClick={() => setTagsModalOpen(true)}>
-              <span className="hidden md:inline">Tags</span>
+              <span className="max-md:sr-only">Tags</span>
             </ToolButton>
             <ToolButton variant="ghost" icon={<MilestoneIcon />} onClick={() => setMilestonesModalOpen(true)}>
-              <span className="hidden md:inline">Milestones</span>
+              <span className="max-md:sr-only">Milestones</span>
             </ToolButton>
             <ToolButton icon={<Pencil />} onClick={() => setBoardSettingsOpen(true)}>
-              <span className="hidden md:inline">Editar</span>
+              <span className="max-md:sr-only">Editar</span>
             </ToolButton>
           </div>
         </div>
@@ -512,7 +493,7 @@ export function BoardView({
             label="Visualização"
             value={viewMode}
             onChange={setViewMode}
-            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="hidden md:inline">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
+            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="max-md:sr-only">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
           />
           <ToolInput
             icon={<Search />}
@@ -650,7 +631,7 @@ export function BoardView({
                     </div>
                   )}
 
-                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto [&>*]:shrink-0 px-2 pb-2">
                     {openCards.map((card) => renderCard(card, column))}
 
                     {openCards.length === 0 && (

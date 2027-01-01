@@ -34,6 +34,7 @@ export default async function EntradaPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <TrackVisit kind="journal" id={entry.id} />
+      <h1 className="sr-only">{entry.title || formatJournalDate(entry.entryDate, "weekday")}</h1>
       <JournalEditor mode="edit" scope={scopeInfo} templates={templates} entry={entry} author={entry.author} />
     </>
   );

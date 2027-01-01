@@ -73,6 +73,55 @@ Não escreva `btn`, `input`, `select`, `badge`, `alert`, `modal`, `tabs` ou `car
 
 Versão nova da biblioteca: `npm install @robostage/stageui@latest`.
 
+## Bancada (dashboard)
+
+`/dashboard` é a bancada: um fio de trabalho no topo e blocos embaixo. Tudo parte do perfil.
+
+| Onde | O quê |
+|---|---|
+| `features/bench/lib/profile.ts` | perfis, funções, ferramentas à mão, blocos e as regras de ligar e desligar |
+| `features/bench/lib/thread.ts` | os fios (teste, aula, evento, liga, caderno, projeto): cada etapa e a ação que leva à próxima |
+| `features/bench/actions.ts` | o que cria a etapa seguinte já preenchida e ligada (tarefa, página, quadro) |
+| `features/bench/components/blocks.tsx` | um componente por bloco |
+| `features/stagebook/shell/nav-model.ts` | catálogo das ferramentas por finalidade; a barra e `/dashboard/ferramentas` leem daqui |
+| `components/kit/ToolPage.tsx` | cabeçalho de toda ferramenta: `ToolHeader`, `ToolFact`, `ToolNav` |
+
+- A função principal vem de `users.personaType` e não se troca na bancada. As outras funções ligam e desligam
+  em "Organizar a bancada" e ficam em `user_preferences.bancada_layout`, por perfil.
+- Função não dá acesso: quem decide é `accountCapabilities`.
+- Função nova: id em `FUNCTION_IDS`, entrada em `FUNCTIONS` e os perfis que podem ligar em `PROFILES`.
+- Cor cheia, malha e fita ficam só no fio do topo. O resto usa linha e texto.
+
+## Datas, calendário, tags e metas
+
+**Dia e hora** passam por `lib/day.ts`, em Brasília. O servidor roda em UTC: `new Date().getDate()` e
+`toLocaleDateString` sem `timeZone` erram o dia. Três tipos de valor: hora marcada (`dayKey`), dia inteiro
+(`floatingDay`) e prazo de tarefa ou meta (`dueDay`, `dueIn`, `isLate`; no SQL, `lateBefore()`).
+
+| Onde | O quê |
+|---|---|
+| `calendar/lib/events.server.ts` | `eventsBetween` e `upcomingEvents`: toda lista de eventos sai daqui, com as séries abertas |
+| `calendar/lib/recurrence.ts` | regra da série; `except` guarda os dias tirados |
+| `calendar/lib/layout.ts` | faixas do mês e colunas da grade de horas |
+| `calendar/actions.ts` | `updateEvent`, `moveEvent` e `deleteEvent` recebem `{ occurrence, scope: "one" \| "following" \| "all" }` |
+| `lib/label-items.server.ts` | tudo o que leva uma tag ou uma meta |
+
+- Ferramenta nova com tag e meta: adaptador em `labels-core.ts`, linha em `PLACES` (`label-items.server.ts`) e a tabela em `mergeTags`.
+- Vista, dia, tag e meta do calendário ficam no endereço: `/dashboard/calendar?view=&date=&tag=&meta=&evento=`.
+
+## QuickBrick Studio (caderno do robô)
+
+O perfil da liga (`quickbrickProfile` em `features/stagebook/lib/league-features.ts`: `fll`, `ftc`, `obr-resgate`, `obr-artistica`, `geral`) decide os diagramas e as temporadas, em `notebook/lib/notebook-profiles.ts`.
+
+Para criar um diagrama:
+
+1. A lógica em `features/quickbrick/robot-diagrams/lib/<nome>.ts`: `sanitize…` (aceita qualquer lixo e, aplicada duas vezes, dá o mesmo resultado), contas, avisos e `summarize…`. Regra de competição não se copia: importe de `features/leagues/`.
+2. Registre em `DIAGRAM_KINDS`, `DIAGRAM_META`, `DiagramData` e `summarizeDiagram` (`notebook.ts`), em `SANITIZE` (`robot-diagrams/lib/index.ts`), no perfil e em `diagram-icon.tsx`.
+3. A visualização só de leitura em `diagram-views.tsx` ou `league-views.tsx`: ela serve à impressão, aos Documentos e ao dossiê (`/dashboard/quickbrick/[id]/dossie`).
+4. O editor em `robot-diagrams/components/`, com `EditorLayout` e `useDiagram`, e o caso em `DiagramEditor.tsx`.
+
+`saveDiagram` recebe a versão de onde a tela partiu (`updatedAt`). Se outra pessoa salvou antes, devolve `conflict` e não grava. `updatedAt` do diagrama marca o conteúdo: renomear não mexe nele.
+
 ## Robô universal do QuickBrick
 
 Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramentas.
@@ -327,6 +376,38 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
   `usePauseOffscreen()`) e com a aba escondida;
 - não importe `package.json` em componentes que possam ir para o navegador (o arquivo inteiro vai junto): a versão está em `process.env.NEXT_PUBLIC_APP_VERSION`.
 
+## ThinkLab
+
+`features/thinklab/`. O quadro é um JSON (`types.ts`, `Board` versão 2) em `thinklab.config`.
+
+| Onde | O quê |
+|---|---|
+| `lib/render.ts` | o único desenhista: item → SVG em texto, sem navegador. Editor, miniaturas, páginas do Engrena e arquivos exportados saem daqui |
+| `lib/board.ts` | porta de entrada: `readBoard` limpa o que vem do banco e do navegador e converte o formato antigo (`legacy.ts`) |
+| `lib/geometry.ts`, `layout.ts`, `edit.ts` | formas e caminho das setas; "arrumar" em camadas; operações do editor |
+| `lib/outline.ts` | texto → fluxo, mapa, linha do tempo, árvore, ciclo, colunas, escada ou causas. Modo novo: uma função em `BUILD`, um exemplo e um botão no `OutlinePanel` |
+| `lib/draw.ts`, `brush.ts` | caneta, marca-texto, pincel e "endireitar" (traço torto → forma) |
+| `lib/chart-core.ts`, `chart-svg.ts`, `test-numbers.ts`, `test-chart.ts` | gráficos e a ponte com o LabTest (o placar vem de `scoreEntries`) |
+| `lib/art.ts`, `stickers.ts`, `art-kit.ts`, `icons.ts`, `templates.ts` | peças, adesivos (gerais e por competição), os traços que eles usam, ícones e modelos |
+| `lib/leagues.ts`, `my-leagues.ts` | ligas do perfil → coleções. Não usa `resolveProfileKey`, que não conhece WRO nem FRC |
+| `hooks/useBoard.ts` | histórico e salvamento automático, com aviso quando outra pessoa salvou antes |
+| `components/Stage.tsx`, `Editor.tsx` | a folha (mouse, dedo, caneta) e a moldura |
+| `actions/integrations.ts` | LabTest → quadro; quadro → página, tarefa e Trama |
+
+- Cor é papel (`red`, `ink`…), não hex: `lib/tones.ts` resolve no claro e no escuro. Cor de equipe é o único hex aceito.
+- Imagem do site só de `/images/` (`isSafeImage`): outro caminho seria chamado com a sessão de quem abre.
+- `saveThinkLab` exige a versão aberta (`base`); sem ela, recusa.
+- Tudo que se arrasta tem caminho pelo teclado: Enter põe a forma no centro, Alt+N soma à seleção, L liga dois itens, setas andam pela folha. Ação que tira da tela o botão com foco chama `focusSheet()`, e o resultado vai em `say()`.
+- Entradas usam `.thinklab-in` e o apagado da escolha para exportar, `.thinklab-dim` (`thinklab.css`); o painel, `framer-motion`. Os dois respeitam menos movimento.
+- `thinklab.css` garante 4,5:1 nas telas com a classe `thinklab`, inclusive nos diálogos.
+- Todo texto passa por `esc` e todo item por `cleanItem`. Tipo de item novo precisa dos dois e de um `case` em `render.ts`.
+- Ids de peça, ícone e modelo, e os nomes dos campos, vão nos quadros salvos: não renomear.
+- Peça nova: um item em `ART`, com contorno de 2,5 (`stroke-width="2.5"`), porque é dele que sai a borda de adesivo do tema escuro.
+- Adesivo de competição novo: uma linha na lista da liga em `stickers.ts`. Só desenho próprio: nada de logo, mascote ou peça oficial.
+- Três traços (`Look`): `stage` (o padrão dos quadros novos, na linguagem da Stage UI), `clean` e `hand`. Só o desenho muda; tamanho e lugar são os mesmos.
+- Só `TURNS` (texto, peça, ícone, emoji e imagem) inclina: as setas dependem dos lados retos das formas.
+- `updatedAt` é a versão do desenho. Mudar nome, tags ou meta não pode mexer nele.
+
 ## Ensino
 
 `features/ensino/`. Páginas do autor em `/dashboard/ensino/*`, do aluno em `/prova`, `/prova/r/[id]` e `/dashboard/minhas-provas`; aula publicada em `/aula/[slug]`.
@@ -337,6 +418,12 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - A prova guarda uma **foto** das questões (`exams.items`) com ids sorteados. A resposta é salva pelo índice original da alternativa; a tela só conhece a posição.
 - A ordem de cada aluno sai do id da tentativa, então não é guardada.
 - Aula e plano são documentos; `teaching_docs` guarda o tipo e a versão publicada, sem blocos vivos (`publicContent`).
+- A estante (turma, tema, data, trilha, par plano e aula) também é de `teaching_docs`: organizar não mexe na página. Trilha é `teaching_trails`; a pública (`/aula/trilha/[slug]`) só lista aula no ar.
+- `lib/sections.ts` parte a aula pelos títulos grandes e lê o tempo em "Prática (20 min)". Telão (`/apresentar/[id]`), passo a passo do aluno e ao vivo usam a mesma divisão, então toda aula já escrita serve.
+- Slides: o divisor da página separa os de uma mesma parte. `lib/slides.ts` escolhe o desenho pelo conteúdo e guarda no `look` de `teaching_docs` só o que o professor trocou. Desenho novo: `LAYOUTS`, a regra em `detectLayout` e o estilo em `components/class/slides.css`. Modelo novo: `lib/slide-models.ts`; aparece na montagem e no menu "/".
+- O texto da montagem segue `lib/sheet.ts`. Prévia (`sheetJson`) e página (`sheetNodes`) têm de gerar o mesmo HTML: `tests/slides.test.ts` confere.
+- Ao vivo guarda só o número da parte (`live_step`, `live_at`). O celular pergunta em `/api/aula/[slug]/ao-vivo`; sem notícia por 3 minutos, acabou.
+- Nome de aluno (sorteio, grupos, placar) e andamento de quem lê ficam no navegador. Não crie ação que os receba.
 - `import/`: leitura de PDF, Markdown, Excel e CSV. Roda **no navegador**, carregada só quando alguém escolhe um arquivo (`read-file.ts` → texto ou planilha → `parse-*.ts`, puros e testados). O servidor só recebe as questões confirmadas e refaz a limpeza (`importable`); sem gabarito válido, recusa a importação inteira. `lesson.ts` transforma a atividade em página do Engrena.
 - No Engrena, prova em rascunho e questão são `staffOnly`: competidor não vê nem o título. Blocos nunca levam código, nota ou gabarito.
 
@@ -347,3 +434,14 @@ decidido no `<head>` antes da primeira pintura). Regras e API em `node_modules/@
 - `lib/event-core.ts`: regras puras (datas em Brasília, filtros, `.ics`, JSON-LD, o que conta como mudança).
 - `lib/events.server.ts`: lê as publicações do tipo Evento. O estado separa "vazio" de "NECTA fora do ar" e de "colunas ainda não criadas" (`docs/necta/`).
 - Adicionar grava `necta_slug` e uma foto (`necta_snapshot`) em `calendar_events`. `notifyEventChanges` compara com o NECTA quando o editor chama `/api/revalidate/news` e uma vez por dia (`/api/cron/eventos`). O compromisso só muda com a confirmação da pessoa.
+
+## Central de Segurança
+
+`features/trust/`. A pessoa usa em Configurações, `/denunciar` e `/conta/situacao`; a revisão, em `/dashboard/moderacao/seguranca`. Guia de operação: `docs/lgpd/central-de-seguranca.md`.
+
+- `lib/catalog.ts`: categorias, textos, regras e rotas. `lib/integrity-rules.ts` e `lib/data-guard.ts`: regras puras, com teste.
+- `requireAuthenticatedUser` recusa conta suspensa e menor de 12 anos sem autorização. O que precisa funcionar mesmo assim (contestar, baixar, apagar, denunciar) usa `requireSignedInUser`.
+- `limitAction` também aplica as restrições de conta: ação nova de um tipo da lista `RESTRICTED_BY` já nasce coberta.
+- As verificações `check…` do Stage Integrity rodam depois de salvar, engolem os próprios erros e nunca bloqueiam. Regra nova: função em `integrity-rules.ts`, texto em `RULE_TEXT` e `EVIDENCE_LABEL`, chamada em `integrity.server.ts`.
+- Ação de revisão: `requireTrustReviewer()`, depois `recordAudit()`, depois a mudança. Nessa ordem.
+- Texto que sai da plataforma: `const { guard, dialog } = useDataGuard()`.

@@ -6,39 +6,28 @@
  * Dois públicos:
  * - "welcome": conta nova (acabou o onboarding e nunca viu o tour) → apresenta o painel.
  * - "novidades": quem já usava o RoboStage e entra pela primeira vez neste
- *   modelo de painel (menu por tipo de conta, caminho na navbar, busca única,
- *   home por conta) → mostra o que mudou.
+ *   modelo de painel (bancada, perfil e funções, ferramentas à mão) → mostra
+ *   o que mudou.
  * - "replay": aberto à mão em "Mais › Rever tour do painel".
  */
-import { PERSONA_META, type PersonaType } from "@/features/stagebook/lib/persona";
-import { navbarShortcuts, navGroups, type NavContext } from "../nav-model";
+import { baseFunction, type ThreadKind } from "@/features/bench/lib/profile";
+import { PERSONA_META } from "@/features/stagebook/lib/persona";
+import { handTools, type NavContext } from "../nav-model";
 import { describeTool } from "./tool-descriptions";
 
 /**
  * Suba esta versão quando o painel mudar o bastante para valer um tour novo:
  * todo mundo com versão diferente vê o tour (em modo "novidades") uma vez.
  */
-export const DASHBOARD_TOUR_VERSION = "2026.12-painel";
+export const DASHBOARD_TOUR_VERSION = "2027.1-bancada";
 
 /** Até quantos dias depois do onboarding a conta ainda conta como nova. */
 export const NEW_ACCOUNT_WINDOW_DAYS = 14;
 
 export type TourMode = "welcome" | "novidades" | "replay";
 
-/** Seletor `[data-tour="…"]` de cada parte do shell (ver dashboard/layout.tsx). */
-export type TourTarget =
-  | "menu-button"
-  | "space"
-  | "nav"
-  | "breadcrumb"
-  | "search"
-  | "shortcuts"
-  | "alerts"
-  | "account"
-  | "footer"
-  | "home"
-  /** Um grupo da barra lateral (`data-tour-group` em nav-links.tsx). */
-  | `group:${string}`;
+/** Seletor `[data-tour="…"]` de cada parte do painel (layout, barra e página inicial). */
+export type TourTarget = "menu-button" | "space" | "mode" | "tools" | "search" | "alerts" | "footer" | "home" | "thread" | "organize";
 
 export type TourStep = {
   id: string;
@@ -57,8 +46,7 @@ export type TourStep = {
   fallbackCentered?: boolean;
 };
 
-export const tourSelector = (target: TourTarget) =>
-  target.startsWith("group:") ? `[data-tour-group="${target.slice(6)}"]` : `[data-tour="${target}"]`;
+export const tourSelector = (target: TourTarget) => `[data-tour="${target}"]`;
 
 /**
  * Decide se o tour abre sozinho. Null = já viu esta versão.
@@ -88,212 +76,89 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** "A, B e C" */
-function joinPt(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
-}
-
-const HOME_BY_PERSONA: Record<PersonaType, string> = {
-  mentor_tecnico: "o pulso da equipe, o que espera uma decisão sua e o desempenho por teste",
-  professor: "sua próxima aula: eventos, materiais em andamento e tarefas com prazo",
-  competidor: "o que fazer hoje: a sessão de treino, sua função na escala, tarefas e testes",
-  organizador: "o seu evento: ShowLive, eventos por estado e as ferramentas de arena",
-  entusiasta: "o que descobrir e experimentar: ligas, ferramentas e o que você abriu por último",
+const THREAD: Record<ThreadKind, string> = {
+  teste: "Do teste à conclusão, à tarefa e à página da equipe. Cada botão leva o que já existe para a próxima ferramenta, sem digitar de novo.",
+  aula: "Do plano à prova, às entregas e à revisão. O tema em que a turma mais errou vira uma tarefa com um toque.",
+  evento: "Da data ao quadro de tarefas, ao roteiro e ao placar. O quadro e o roteiro já nascem ligados ao evento.",
+  liga: "A liga que você acompanha: regras, pontuador, o próximo evento e o seu projeto.",
 };
 
 export function buildTourSteps(input: {
   mode: TourMode;
   context: NavContext;
   userName?: string | null;
-  /** O passo da home só faz sentido em /dashboard. */
+  /** Os passos da página inicial só fazem sentido em /dashboard. */
   onHome: boolean;
 }): TourStep[] {
   const { mode, context, onHome } = input;
-  const persona = context.persona;
-  const personaLabel = persona ? PERSONA_META[persona].label.toLowerCase() : null;
+  const work = baseFunction(context.persona);
   const firstName = input.userName?.trim().split(/\s+/)[0];
   const isNew = mode === "welcome";
   const isNews = mode === "novidades";
-
-  const groups = navGroups(context);
-  const mainGroups = groups.filter((g) => !g.defaultClosed).slice(0, 3).map((g) => `<strong>${escapeHtml(g.label)}</strong>`);
-  const hasMore = groups.some((g) => g.defaultClosed);
-  const shortcuts = navbarShortcuts(context).map((s) => escapeHtml(s.label));
-
-  const steps: TourStep[] = [];
-
-  // 1. Abertura
-  steps.push({
-    id: "intro",
-    target: null,
-    title: isNew
-      ? firstName
-        ? `Boas-vindas ao RoboStage, ${escapeHtml(firstName)}!`
-        : "Boas-vindas ao RoboStage!"
-      : isNews
-        ? "O painel mudou"
-        : "Tour do painel",
-    description: isNew
-      ? "Este é o seu painel: treino, equipe, documentos e eventos no mesmo lugar. Em poucos passos mostramos onde fica cada coisa e para que serve cada ferramenta."
-      : isNews
-        ? "Reorganizamos o painel em volta do seu tipo de conta. Nenhuma página foi removida, só mudaram de lugar. Veja o que há de novo e onde ficou cada ferramenta."
-        : "Um passeio rápido pelas partes do painel.",
+  const tools = handTools(context).map((item) => {
+    const what = describeTool(item);
+    return `<li><strong>${escapeHtml(item.label)}</strong>${what ? `: ${escapeHtml(what)}` : ""}</li>`;
   });
 
-  // 2. Celular: tudo da barra lateral fica atrás do botão de menu.
-  steps.push({
-    id: "menu-button",
-    target: "menu-button",
-    title: "Menu",
-    description:
-      "No celular, o menu, a troca de espaço e as configurações ficam aqui. Toque para abrir.",
-    side: "bottom",
-    align: "start",
-  });
+  const steps: TourStep[] = [
+    {
+      id: "intro",
+      target: null,
+      title: isNew ? (firstName ? `Boas-vindas ao RoboStage, ${escapeHtml(firstName)}!` : "Boas-vindas ao RoboStage!") : isNews ? "O painel virou uma bancada" : "Tour do painel",
+      description: isNew
+        ? "Esta é a sua bancada: o que fazer hoje, o trabalho em andamento e as ferramentas que você usa. Em poucos passos mostramos onde fica cada coisa."
+        : isNews
+          ? "O Início e a Bancada do Engrena agora são uma página só, e o menu ficou curto. Nenhuma página foi removida: tudo está em Todas as ferramentas."
+          : "Um passeio rápido pelas partes do painel.",
+    },
+  ];
 
-  // 3. Espaços
-  steps.push({
-    id: "space",
-    target: "space",
-    title: isNew ? "Seus espaços" : "Troca de espaço",
-    description: isNew
-      ? "Alterne entre o <strong>Espaço pessoal</strong> e as equipes de que você participa. O que você vê no painel acompanha o espaço escolhido."
-      : "O espaço pessoal e as equipes continuam aqui. Ao trocar, o menu e a home se ajustam ao espaço.",
-    side: "right",
-    align: "start",
-  });
+  if (onHome) {
+    steps.push(
+      { id: "home", target: "home", title: "O dia em uma linha", description: "O que atrasou, o que é para hoje e o próximo compromisso. Os trechos sublinhados levam direto ao lugar.", side: "bottom", align: "start" },
+      { id: "thread", target: "thread", title: "O trabalho e o próximo passo", description: THREAD[work.thread], side: "bottom", align: "center" },
+      { id: "organize", target: "organize", title: "Do seu jeito", description: "Em <strong>Organizar</strong> você esconde e ordena os blocos da página, e liga ou desliga funções.", side: "bottom", align: "end" },
+    );
+  }
 
-  // 4. Menu lateral por tipo de conta
-  const navIntro = personaLabel
-    ? `O menu está organizado para <strong>${escapeHtml(personaLabel)}</strong>: primeiro ${joinPt(mainGroups)}.`
-    : `As seções do painel ficam aqui: ${joinPt(mainGroups)}, entre outras.`;
-  const navMore = hasMore
-    ? " O que não é prioridade para o seu perfil fica em <strong>Mais recursos</strong>, recolhido no fim da lista."
-    : "";
-  steps.push({
-    id: "nav",
-    target: "nav",
-    title: isNews ? "Menu novo, por tipo de conta" : "Menu",
-    description: `${navIntro}${navMore} Clique no ícone de painel no topo da barra para expandir ou recolher. A seguir, o que é cada ferramenta.`,
-    side: "right",
-    align: "center",
-  });
-
-  // 4b. Ferramentas: um passo por grupo da barra, com o que cada uma é.
-  groups.forEach((group, i) => {
-    const items = group.items.map((item) => {
-      const what = describeTool(item);
-      return `<li><strong>${escapeHtml(item.label)}</strong>${what ? ` · ${escapeHtml(what)}` : ""}</li>`;
-    });
-    const lead = group.defaultClosed
-      ? "Fica recolhido no fim do menu. Clique no título para abrir."
-      : i === 0 && persona
-        ? "O primeiro grupo do seu menu."
-        : "";
-    steps.push({
-      id: `tools-${group.id}`,
-      target: `group:${group.id}`,
-      title: group.label,
-      description: `${lead ? `<p>${lead}</p>` : ""}<ul class="rs-tour-tools">${items.join("")}</ul>`,
+  steps.push(
+    // No celular tudo o que é da barra fica atrás do botão de menu.
+    { id: "menu-button", target: "menu-button", title: "Menu", description: "No celular, o espaço, as funções e as configurações ficam aqui. As ferramentas principais estão na barra de baixo.", side: "bottom", align: "start" },
+    { id: "space", target: "space", title: "Onde você está", description: "Alterne entre o <strong>Espaço pessoal</strong> e as suas equipes. Tudo no painel acompanha o espaço escolhido.", side: "right", align: "start" },
+    {
+      id: "mode",
+      target: "mode",
+      title: "Seu perfil e suas funções",
+      description: `${context.persona ? `O perfil <strong>${escapeHtml(PERSONA_META[context.persona].label)}</strong> traz a função principal` : "A função principal é"}: ${escapeHtml(work.label.toLowerCase())}. Aqui você liga outras, como testar, organizar ou assistir a eventos. Cada uma acrescenta ferramentas e blocos, e sai quando você desligar.`,
       side: "right",
       align: "start",
       fallbackCentered: true,
-    });
-  });
-
-  // 5. Caminho
-  steps.push({
-    id: "breadcrumb",
-    target: "breadcrumb",
-    title: "Onde você está",
-    description: isNews
-      ? "Novo: a navbar mostra <strong>Espaço › Seção › Página</strong>. Em subpáginas, clique no nome da página para voltar à lista."
-      : "Aqui aparece o caminho <strong>Espaço › Seção › Página</strong>. Clique em uma parte para voltar a ela.",
-    side: "bottom",
-    align: "start",
-  });
-
-  // 6. Busca e Criar
-  steps.push({
-    id: "search",
-    target: "search",
-    title: isNews ? "Busca única e criar rápido" : "Buscar e criar",
-    description:
-      "Encontre documentos, testes, quadros e equipes de qualquer página com <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> no Mac). Ao lado, <strong>Criar</strong> abre um item novo sem sair de onde você está.",
-    side: "bottom",
-    align: "start",
-  });
-
-  // 7. Atalhos
-  if (shortcuts.length > 0) {
-    steps.push({
-      id: "shortcuts",
-      target: "shortcuts",
-      title: "Atalhos",
-      description: `${joinPt(shortcuts)} a um clique, de qualquer página${personaLabel ? `, escolhidos para ${escapeHtml(personaLabel)}` : ""}.`,
+    },
+    {
+      id: "tools",
+      target: "tools",
+      title: "Ferramentas à mão",
+      description: `<ul class="rs-tour-tools">${tools.join("")}</ul><p>As outras estão em <strong>Todas as ferramentas</strong>. Lá você escolhe o que fica na barra.</p>`,
+      side: "right",
+      align: "start",
+      fallbackCentered: true,
+    },
+    {
+      id: "search",
+      target: "search",
+      title: "Buscar e criar",
+      description: "Encontre documentos, testes, quadros e tarefas de qualquer página com <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> no Mac). Ao lado, <strong>Criar</strong> abre um item novo sem sair de onde você está.",
       side: "bottom",
-      align: "end",
-    });
-  }
-
-  // 8. Notificações e tema
-  steps.push({
-    id: "alerts",
-    target: "alerts",
-    title: "Notificações e tema",
-    description:
-      "O sino junta convites, menções e lembretes do calendário. O botão ao lado troca entre tema claro e escuro.",
-    side: "bottom",
-    align: "end",
-  });
-
-  // 9. Conta
-  steps.push({
-    id: "account",
-    target: "account",
-    title: "Sua conta",
-    description: personaLabel
-      ? `Perfil, preferências e tipo de conta. Se você trocar de <strong>${escapeHtml(personaLabel)}</strong> para outro tipo, o menu e a home mudam na hora.`
-      : "Perfil, preferências e tipo de conta. Escolha um tipo de conta para o menu e a home se organizarem para você.",
-    side: "bottom",
-    align: "end",
-  });
-
-  // 10. Rodapé da barra
-  steps.push({
-    id: "footer",
-    target: "footer",
-    title: "Configurações e mais",
-    description:
-      "Configurações, links extras e saída da conta. Para ver este tour de novo, abra <strong>Mais › Rever tour do painel</strong>.",
-    side: "right",
-    align: "end",
-  });
-
-  // 11. Home por tipo de conta
-  if (onHome) {
-    steps.push({
-      id: "home",
-      target: "home",
-      title: isNews ? "Uma home para cada conta" : "Sua página inicial",
-      description: persona
-        ? `A página inicial mostra ${HOME_BY_PERSONA[persona]}.`
-        : `A página inicial mostra ${HOME_BY_PERSONA.entusiasta}.`,
-      side: "bottom",
-      align: "center",
-    });
-  }
-
-  // 12. Fim
-  steps.push({
-    id: "done",
-    target: null,
-    title: isNew ? "Tudo pronto" : "É isso",
-    description: isNew
-      ? "Comece pelo que mais importa para você agora. Se precisar, o tour fica em <strong>Mais › Rever tour do painel</strong>."
-      : "Bom trabalho! O tour fica em <strong>Mais › Rever tour do painel</strong> se quiser rever.",
-  });
-
+      align: "start",
+    },
+    { id: "alerts", target: "alerts", title: "Avisos e tema", description: "O sino junta convites, menções e lembretes do calendário. O botão ao lado troca entre tema claro e escuro.", side: "bottom", align: "end" },
+    { id: "footer", target: "footer", title: "Configurações e mais", description: "Conta, preferências e saída. Para ver este tour de novo, abra <strong>Mais › Rever tour do painel</strong>.", side: "right", align: "end" },
+    {
+      id: "done",
+      target: null,
+      title: isNew ? "Tudo pronto" : "É isso",
+      description: isNew ? "Comece pelo passo destacado no topo da bancada. O tour fica em <strong>Mais › Rever tour do painel</strong>." : "O tour fica em <strong>Mais › Rever tour do painel</strong> se quiser rever.",
+    },
+  );
   return steps;
 }

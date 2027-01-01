@@ -1,6 +1,7 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { GraduationCap } from "lucide-react";
-import { PageHeader, PageShell, ToolEmpty } from "@robostage/stageui";
+import { PageShell, ToolEmpty } from "@robostage/stageui";
 import { ToolTag, toolButton } from "@/components/kit";
 import CodeEntry from "@/features/ensino/components/CodeEntry";
 import { when } from "@/features/ensino/components/ui";
@@ -33,7 +34,10 @@ export default async function MyExamsPage() {
   );
   return (
     <PageShell>
-      <PageHeader kicker="Meu dia" title="Minhas " highlight="provas" sticker="flower" description="As provas da sua equipe aparecem aqui sozinhas. Para uma prova de professor, use o código." />
+      <ToolHeader
+        title="Minhas provas"
+        description="As provas da sua equipe aparecem aqui sozinhas. Para uma prova de professor, use o código."
+      />
       <CodeEntry />
       {!exams.length ? (
         <ToolEmpty icon={<GraduationCap />} title="Nenhuma prova por aqui" description="Enquanto isso, dá para treinar com o banco aberto." action={<Link href="/obr/teorica/testes" className={toolButton()}>Testes da OBR Teórica</Link>} />

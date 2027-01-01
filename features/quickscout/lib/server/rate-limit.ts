@@ -12,6 +12,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
+import { rateLimitAddress } from "@/lib/security/client-ip";
 import { serverSalt } from "@/lib/security/secrets";
 
 export type RateResult = { ok: boolean; remaining: number; retryAfterSec: number };
@@ -56,8 +57,7 @@ export async function hit(key: string, limit: number, windowSec = 60, now = Date
 
 /** Identificador anônimo do visitante (hash do IP, nunca o IP). */
 export function visitorKey(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = fwd || req.headers.get("x-real-ip") || "unknown";
+  const ip = rateLimitAddress(req.headers);
   const salt = serverSalt("quickscout", process.env.QUICKSCOUT_RATE_SALT);
   return createHash("sha256").update(`${salt}:${ip}`).digest("base64url").slice(0, 22);
 }

@@ -3,7 +3,7 @@ import { ClerkLoading } from "@clerk/nextjs";
 import { ArrowLeft } from "lucide-react";
 import Link from "@robostage/stageui/core/StageLink";
 import { Logo } from "@robostage/stageui/layout/Brand";
-import { ThemeToggle } from "@robostage/stageui/layout/Navbar";
+import { ThemeController } from "@/components/providers/ThemeController";
 import { Kicker } from "@robostage/stageui/core/Heading";
 import { StickerTag } from "@robostage/stageui/core/Tag";
 import { Marquee } from "@robostage/stageui/decor/Marquee";
@@ -124,7 +124,7 @@ export function AuthShell({ mode, children }: { mode: Mode; children: ReactNode 
           </div>
           <div className="ml-auto flex items-center gap-2">
             <BackLink className="text-base-content/60 hover:text-base-content lg:hidden" />
-            <ThemeToggle />
+            <ThemeController />
           </div>
         </header>
 

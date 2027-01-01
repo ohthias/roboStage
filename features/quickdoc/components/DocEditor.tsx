@@ -228,7 +228,7 @@ export function DocEditor({
     <div className="overflow-clip rounded-xl border border-base-300 bg-base-100">
       <Toolbar label="Documento" className="sticky top-(--stage-nav-h) z-20 flex-nowrap gap-1.5 px-2 sm:gap-2 sm:px-3">
         <ToolButton variant="ghost" icon={<ArrowLeft />} onClick={onBack} aria-label="Voltar para a biblioteca de modelos">
-          <span className="hidden sm:inline">Modelos</span>
+          <span className="max-sm:sr-only">Modelos</span>
         </ToolButton>
         <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-base-300 sm:block" />
         <span className="flex min-w-0 shrink items-center gap-2">

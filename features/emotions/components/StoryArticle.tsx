@@ -9,6 +9,7 @@ import { ShareActions } from "./ShareActions";
 import { StoryBody } from "./StoryBody";
 import { StoryCard, StoryMeta, formatStoryDate } from "./StoryCard";
 import { textLink } from "@/components/kit/TextLink";
+import { reportHref } from "@/features/trust/lib/catalog";
 
 const CONTACT = "robostage.dev@gmail.com";
 
@@ -82,6 +83,10 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
             <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Relato: ${story.slug}`)}`} className={textLink()}>
               {CONTACT}
             </a>
+            . Viu algo que não devia estar aqui?{" "}
+            <Link href={reportHref({ story: story.slug, url: eetHref.story(story.slug) })} className={textLink()}>
+              Denuncie este relato
+            </Link>
             .
           </p>
         </footer>

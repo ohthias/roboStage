@@ -2,9 +2,10 @@
 // dela, agrupados pelo tipo de treino, com a chamada de cada um, os
 // indicadores principais e os testes que a equipe já tem.
 
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { ArrowRight, FlaskConical, History, Plus, Sparkles } from "lucide-react";
-import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { ToolBadge } from "@robostage/stageui/tool/Tool";
 import { kit } from "@robostage/stageui/tool/kit-classes";
 import { getProtocol } from "@/features/labtest/competitions/registry";
@@ -68,16 +69,12 @@ export function CompetitiveHub({
 
   return (
     <PageShell width="full" className="min-h-full">
-      <PageHeader
-        kicker="LabTest"
-        title="Compe"
-        highlight="titivo"
+      <ToolHeader
+        title="Competitivo"
         description={competitive.description}
-        sticker="gear"
-        stickerTone="primary"
+        nav={<LabTestTabs active="competitivo" counts={{ competitivo: tests.length }} />}
         actions={
           <div className="flex items-center gap-2">
-            <LabTestTabs active="competitivo" counts={{ competitivo: tests.length }} />
             <Link
               href={`/dashboard/labtest/new?modo=competitivo&competicao=${competition.id}&modalidade=${modality.id}`}
               className={`${kit.btn} ${kit.sm} ${kit.primary} rounded-tl-lg rounded-br-lg rounded-tr-sm rounded-bl-sm`}
@@ -260,7 +257,10 @@ function InactiveTests({ tests }: { tests: HubTest[] }) {
 function NoLeagues({ tests, total }: { tests: HubTest[]; total: number }) {
   return (
     <PageShell width="full" className="min-h-full">
-      <PageHeader kicker="LabTest" title="Compe" highlight="titivo" description={competitive.description} sticker="gear" stickerTone="primary" />
+      <ToolHeader
+        title="Competitivo"
+        description={competitive.description}
+      />
       <section className="flex flex-col items-start gap-3 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6">
         <h2 className="text-lg font-bold">Ative suas ligas para usar o Competitivo</h2>
         <p className="max-w-2xl text-sm text-base-content/65">

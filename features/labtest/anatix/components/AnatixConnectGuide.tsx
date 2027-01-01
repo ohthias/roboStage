@@ -151,7 +151,7 @@ export function AnatixConnectGuide() {
               onClick={copy}
             />
           </figcaption>
-          <pre className="overflow-x-auto p-3 text-xs leading-relaxed">
+          <pre tabIndex={0} className="overflow-x-auto p-3 text-xs leading-relaxed">
             <code>{guide.code}</code>
           </pre>
         </figure>

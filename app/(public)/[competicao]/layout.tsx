@@ -1,9 +1,20 @@
 import { Navbar } from "@/components/layout/Navbar";
-import { isCompetitionKey } from "@/features/leagues/shared/lib/routes";
+import { COMPETITION_KEYS, isCompetitionKey } from "@/features/leagues/shared/lib/routes";
 import { notFound } from "next/navigation";
 
 import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
+
+/**
+ * As páginas das competições são iguais para todo mundo: ficam prontas no
+ * deploy em vez de serem refeitas no servidor a cada visita. São refeitas de
+ * hora em hora porque algumas mudam com a data (regra publicada, kickoff).
+ */
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return COMPETITION_KEYS.map((competicao) => ({ competicao }));
+}
 
 interface PageProps {
   params: Promise<{
@@ -71,7 +82,8 @@ export default async function Layout({
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      {children}
+      {/* Altura de uma tela: enquanto a ferramenta carrega, o rodapé não aparece e some. */}
+      <div className="min-h-[calc(100dvh-4rem)]">{children}</div>
       <Footer />
     </div>
   );

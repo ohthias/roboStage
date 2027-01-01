@@ -228,7 +228,7 @@ describe("edição · servidor", () => {
     expect(data?.otherNames).not.toContain("Medição A");
 
     await call(updateTestPlan(a.id, { paramTargets: { Distância: "95" } }));
-    const view = await getLabTestViewData(a.id);
+    const view = await call(getLabTestViewData(a.id));
     expect(view.fields.find((f) => f.fieldKey === "Distância")?.targetValue).toBe(95);
     // A execução gravada não muda.
     expect(view.entries).toHaveLength(1);

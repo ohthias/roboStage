@@ -58,7 +58,7 @@ export default function EventDetail({
               {showRaw ? "Ver mensagem" : "Ver linha original"}
             </ToolButton>
           </div>
-          <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md border border-base-300 bg-base-200/60 p-2.5 font-mono text-[12px] leading-relaxed">{showRaw ? record.raw : record.message}</pre>
+          <pre tabIndex={0} className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-md border border-base-300 bg-base-200/60 p-2.5 font-mono text-[12px] leading-relaxed">{showRaw ? record.raw : record.message}</pre>
           {showRaw && (
             <ToolButton size="xs" variant="ghost" icon={<Copy />} className="mt-1" onClick={() => copy(record.raw, "Linha original")}>
               Copiar linha original

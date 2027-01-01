@@ -192,7 +192,7 @@ export default function DebugDeck() {
             Relatório e exportação{marked.size ? ` (${marked.size})` : ""}
           </ToolButton>
           <ToolButton variant="ghost" icon={<Trash2 />} onClick={clearSession} aria-label="Limpar sessão">
-            <span className="hidden sm:inline">Limpar sessão</span>
+            <span className="max-sm:sr-only">Limpar sessão</span>
           </ToolButton>
         </div>
       </header>

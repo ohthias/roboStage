@@ -140,7 +140,7 @@ export function LiveMonitor() {
           {lines.map((l, i) => (
             <div
               key={l}
-              className={`truncate ${i === lines.length - 1 ? "opacity-100" : "opacity-60"}`}
+              className={`truncate ${i === lines.length - 1 ? "opacity-100" : "opacity-80"}`}
             >
               {l}
             </div>

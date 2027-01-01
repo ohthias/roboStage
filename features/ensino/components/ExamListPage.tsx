@@ -1,6 +1,7 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { PageHeader, PageShell, ToolEmpty } from "@robostage/stageui";
+import { PageShell, ToolEmpty } from "@robostage/stageui";
 import { toolButton } from "@/components/kit";
 import type { ExamKind } from "@/db/schema";
 import { unavailable } from "@/features/account/components/UnavailableArea";
@@ -40,10 +41,8 @@ export async function ExamListPage({ kind, startOpen }: { kind: ExamKind; startO
   const mock = kind === "simulado";
   return (
     <PageShell>
-      <PageHeader
-        kicker={scope.type === "team" ? "Ensino · equipe" : "Ensino · espaço pessoal"}
+      <ToolHeader
         title={mock ? "Simulados" : "Provas"}
-        sticker={mock ? "sparkle" : "flower"}
         description={
           scope.type === "team"
             ? "Abra e a equipe inteira recebe, sem código. Só técnicos e mentores veem o resultado de cada pessoa."

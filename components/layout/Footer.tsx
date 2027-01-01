@@ -94,7 +94,7 @@ export function Footer() {
         <div className="flex flex-col gap-x-8 gap-y-5 border-t border-base-300 py-6 text-sm text-base-content/75 lg:flex-row lg:items-center lg:justify-between">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>© {new Date().getFullYear()} RoboStage</span>
-            <TextLink href="/changelog" variant="quiet" aria-label={`Versão ${process.env.NEXT_PUBLIC_APP_VERSION}, ver changelog`}>
+            <TextLink href="/changelog" variant="quiet" aria-label={`v${process.env.NEXT_PUBLIC_APP_VERSION}, ver o que mudou`}>
               v{process.env.NEXT_PUBLIC_APP_VERSION}
             </TextLink>
             {FOOTER_COMMUNITY.length > 0 && (

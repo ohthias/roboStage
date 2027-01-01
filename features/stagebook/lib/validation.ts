@@ -67,11 +67,11 @@ export function optionalText(value: unknown, maxLength = 4000): string | null {
   return str ? str.slice(0, maxLength) : null;
 }
 
+export const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
 export function requireUuid(value: unknown, label = "id"): string {
-  if (
-    typeof value !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
-  ) {
+  if (!isUuid(value)) {
     throw new ValidationError(`${label} inválido.`);
   }
   return value;

@@ -118,7 +118,7 @@ export default function Timer({
           <>
             <span aria-hidden className="mx-1 hidden h-6 w-px bg-base-300 sm:block" />
             <ToolButton size="md" variant="danger" icon={<Trash />} onClick={onResetScore}>
-              <span className="hidden sm:inline">Zerar pontos</span>
+              <span className="max-sm:sr-only">Zerar pontos</span>
             </ToolButton>
           </>
         )

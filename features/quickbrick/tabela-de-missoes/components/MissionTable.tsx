@@ -23,8 +23,6 @@ import {
   ColumnType,
   ScoreValue,
 } from "@/features/scoring/types";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import {
   Panel,
   ToolBadge,
@@ -255,7 +253,8 @@ export const MissionTable: React.FC<MissionTableProps> = ({
     }
   };
 
-  const exportToPdf = () => {
+  const exportToPdf = async () => {
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
     const doc = new jsPDF();
 
     const tableColumn = columns.map((col) => col.label);
@@ -600,7 +599,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
         <table className="w-full border-collapse text-[13px]">
           <thead className="sticky top-0 z-10 border-b border-base-300 bg-base-200/90 text-left text-[11px] uppercase tracking-wider text-base-content/55 backdrop-blur">
             <tr>
-              <th className="px-2 py-3 w-8"></th>
+              <th className="px-2 py-3 w-8"><span className="sr-only">Mover</span></th>
               {columns.map((col) => (
                 <React.Fragment key={col.id}>
                   {col.id === "points" && (
@@ -674,7 +673,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                   </th>
                 </React.Fragment>
               ))}
-              <th className="px-4 py-3 w-16 text-center"></th>
+              <th className="px-4 py-3 w-16 text-center"><span className="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody className="bg-base-100">

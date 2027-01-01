@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDue } from "@/lib/day";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import { CalendarDays, Clock3, List, Table2 } from "lucide-react";
 import { ToolTable } from "@/components/kit";
@@ -18,7 +19,7 @@ type Card = {
 type Milestone = { id: string; name: string; color?: string | null; dueAt: string | Date | null };
 
 function formatDate(value: string | Date | null) {
-  return value ? new Date(value).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }) : "Sem prazo";
+  return value ? formatDue(value) : "Sem prazo";
 }
 
 export function BoardAlternativeViews({

@@ -1,5 +1,7 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
-import { PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listCycles } from "@/features/engrena/cycles/lib/cycles.server";
 import { CYCLE_STATUS_META } from "@/features/engrena/cycles/lib/cycle-core";
@@ -21,26 +23,22 @@ export default async function CyclesPage() {
   ];
   return (
     <PageShell>
-      <PageHeader
-        kicker="Engrena · Metas"
-        title="Ci"
-        highlight="clos"
-        highlightTone="secondary"
-        sticker="gear"
-        stickerTone="accent"
-        description="Períodos opcionais para juntar o que a equipe faz numa fase: preparação para o regional, semana de testes, nova versão do robô… Sem metodologia obrigatória."
+      <ToolHeader
+        title="Ciclos"
+        description="Fases da equipe, como a preparação para o regional, com objetivo, progresso e retrospectiva."
         actions={<NewCycleButton />}
+        nav={<EngrenaNav />}
       />
       {cycles.length === 0 ? (
         <EmptyHint>Nenhum ciclo ainda. Use “Novo ciclo” — há sugestões prontas para fases comuns de uma temporada.</EmptyHint>
       ) : (
         groups.filter((g) => g.items.length).map((g) => (
           <section key={g.title} className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-base-content/45">{g.title}</h2>
+            <h2 className="text-lg font-black tracking-tight">{g.title}</h2>
             <ul className="grid gap-3 md:grid-cols-2">
               {g.items.map((c) => (
                 <li key={c.id}>
-                  <Link href={`/dashboard/engrena/ciclos/${c.id}`} className="block rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-[#D96936]/50">
+                  <Link href={`/dashboard/engrena/ciclos/${c.id}`} className="block rounded-2xl border border-base-300 bg-base-100 p-4 hover:border-base-content/40">
                     <div className="flex items-center gap-2">
                       <h3 className="flex-1 truncate font-bold">{c.name}</h3>
                       <ToolTag tone={CYCLE_STATUS_META[c.status].tone}>{CYCLE_STATUS_META[c.status].label}</ToolTag>

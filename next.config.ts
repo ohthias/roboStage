@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 import pkg from "./package.json";
-import { FILE_ROUTES, fileHeaders, securityHeaders } from "./lib/security/headers";
+import { FILE_ROUTES, NOT_STATIC, cloudflareNoStore, fileHeaders, securityHeaders } from "./lib/security/headers";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // `tests/security-headers.test.ts` confere que esta ligação continua aqui.
+  // `tests/security.test.ts` confere que esta ligação continua aqui.
   async headers() {
     return [
       {
@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       },
       // Depois da geral: para o mesmo cabeçalho, vale a última regra.
       ...FILE_ROUTES.map((source) => ({ source, headers: fileHeaders() })),
+      { source: NOT_STATIC, headers: cloudflareNoStore() },
     ];
   },
   // Versão para o rodapé sem importar o package.json num componente: quando o

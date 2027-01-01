@@ -372,13 +372,13 @@ export function ArtisticaStage({ backHref: menuHref = "/obr/timers" }: Props) {
           <div className="stage-ink stage-shadow rounded-tl-[1.75rem] rounded-br-[1.75rem] rounded-tr-lg rounded-bl-lg bg-base-100 p-5">
             <p className="stage-kicker text-base-content/50">/ Tempo de palco · 7:00</p>
             <div className="stage-night mt-3 rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-4 text-white">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">
                 {sum.stageOverMs > 0 ? "Passou do limite" : "Restante"}
               </p>
               <p className={cn("stage-display text-5xl leading-tight tabular-nums", sum.stageOverMs > 0 ? "text-primary" : stageLeftSec <= 60 && phase !== "idle" ? "text-warning" : "")}>
                 {sum.stageOverMs > 0 ? `+${fmt(sum.stageOverMs)}` : formatTimer(stageLeftSec)}
               </p>
-              <p className="mt-1 font-mono text-[11px] opacity-60">usado {fmt(stageMs)}</p>
+              <p className="mt-1 font-mono text-[11px] opacity-90">usado {fmt(stageMs)}</p>
             </div>
 
             <dl className="mt-4 divide-y divide-dashed divide-base-300 text-sm">

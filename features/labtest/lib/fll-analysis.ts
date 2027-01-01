@@ -21,7 +21,8 @@ import {
 const NOT_ROBOT = new Set(["GP"]);
 const MAX_COMBOS = 20_000;
 
-function optionIndexes(type: FllMissionDefinition["type"]): number[] {
+/** Índices válidos de resposta de uma missão ou sub-missão. */
+export function optionIndexes(type: FllMissionDefinition["type"]): number[] {
   if (!type) return [0];
   if (type[0] === "range") {
     // Índices 0..máx (a resposta guardada é o índice, que no range é a quantidade).

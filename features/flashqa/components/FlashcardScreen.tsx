@@ -136,13 +136,13 @@ const FlashcardScreen: React.FC<FlashcardScreenProps> = ({
             onClick={() => !feedbackState && setIsFlipped(false)}
           >
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] opacity-[0.05]" />
-            <span className="relative text-[10px] font-bold uppercase tracking-[0.18em] opacity-60">
+            <span className="relative text-[10px] font-bold uppercase tracking-[0.18em] opacity-90">
               Dica
             </span>
             <p className="relative my-auto max-w-prose text-lg leading-relaxed">
               {currentQuestion.hint || "Sem dica disponível para esta pergunta."}
             </p>
-            <span className="relative flex items-center gap-2 border-t border-neutral-content/15 pt-4 text-xs font-semibold opacity-60">
+            <span className="relative flex items-center gap-2 border-t border-neutral-content/15 pt-4 text-xs font-semibold opacity-90">
               <RotateCw size={13} /> Toque para voltar à pergunta
             </span>
           </button>
@@ -173,7 +173,7 @@ const FlashcardScreen: React.FC<FlashcardScreenProps> = ({
           </span>
           <span>
             <span className="block text-sm font-bold">Foi difícil</span>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] opacity-60">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] opacity-90">
               Preciso revisar
             </span>
           </span>
@@ -201,7 +201,7 @@ const FlashcardScreen: React.FC<FlashcardScreenProps> = ({
           </span>
           <span>
             <span className="block text-sm font-bold">Respondi bem</span>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] opacity-60">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] opacity-90">
               Próxima carta
             </span>
           </span>

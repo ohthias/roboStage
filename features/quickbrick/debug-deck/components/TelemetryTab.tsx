@@ -235,10 +235,10 @@ export default function TelemetryTab({
           actions={
             <>
               <ToolButton size="xs" variant="ghost" icon={<ZoomIn />} onClick={() => zoomBy(0.5)} disabled={!view} aria-label="Ampliar">
-                <span className="hidden sm:inline">Ampliar</span>
+                <span className="max-sm:sr-only">Ampliar</span>
               </ToolButton>
               <ToolButton size="xs" variant="ghost" icon={<ZoomOut />} onClick={() => zoomBy(2)} disabled={!zoom} aria-label="Reduzir">
-                <span className="hidden sm:inline">Reduzir</span>
+                <span className="max-sm:sr-only">Reduzir</span>
               </ToolButton>
               <ToolButton size="xs" variant="ghost" icon={<ArrowLeft />} onClick={() => pan(-1)} disabled={!zoom} aria-label="Voltar no tempo" />
               <ToolButton size="xs" variant="ghost" icon={<ArrowRight />} onClick={() => pan(1)} disabled={!zoom} aria-label="Avançar no tempo" />

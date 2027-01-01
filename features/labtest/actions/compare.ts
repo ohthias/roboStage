@@ -9,7 +9,7 @@ import { db } from "@/db/client";
 import { testExecutions, tests } from "@/db/schema/labtest";
 import { MISSIONS_CATALOG } from "@/lib/data/static-data";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
-import { ValidationError } from "@/features/stagebook/lib/validation";
+import { ValidationError, isUuid } from "@/features/stagebook/lib/validation";
 import { buildLabTestViewData } from "@/features/labtest/lib/view-data";
 import { scoreEntries } from "@/features/labtest/lib/execution-score";
 import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
@@ -40,6 +40,7 @@ async function listComparableRecords(competition: string, modality: string) {
 }
 
 async function strategyComparisonRecord(testId: string): Promise<ComparisonData> {
+  if (!isUuid(testId)) throw new ValidationError("Teste não encontrado ou sem permissão.");
   const scope = await resolveToolScope("labtest");
   const inScope = creatorScopeWhere(scope, { userId: tests.userId, teamId: tests.teamId });
   const [own] = await db.select().from(tests).where(and(eq(tests.id, testId), inScope)).limit(1);

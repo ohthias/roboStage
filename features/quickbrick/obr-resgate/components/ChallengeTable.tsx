@@ -304,7 +304,7 @@ export function ChallengeTable({
                 const rate = successRate(total);
                 const status = effectiveStatus(total);
                 return (
-                  <tr key={row.id} className={`border-t border-base-300/70 align-middle ${row.count === 0 ? "opacity-55" : ""}`}>
+                  <tr key={row.id} className={`border-t border-base-300/70 align-middle ${row.count === 0 ? "opacity-80" : ""}`}>
                     <td className="px-3 py-2">
                       <p className="font-semibold">{def.label}</p>
                       <p className="text-[11px] text-base-content/50">{def.hint}</p>

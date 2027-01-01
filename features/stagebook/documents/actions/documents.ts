@@ -20,7 +20,6 @@ import {
   ValidationError,
   cleanText,
   optionalText,
-  optionalUuid,
 } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import { sanitizeDocIcon } from "@/features/stagebook/lib/doc-icon";
@@ -535,4 +534,3 @@ export async function deleteDocument(id: string) {
 // Tags e milestones de páginas: veja features/stagebook/actions/{tags,milestones}.ts
 // (kind "document").
 
-export { optionalUuid };

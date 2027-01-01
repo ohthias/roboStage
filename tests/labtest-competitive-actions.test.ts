@@ -97,7 +97,7 @@ describe("Competitivo · testes de protocolo", () => {
     const [stored] = await db.select().from(testExecutions).where(eq(testExecutions.id, first.id));
     expect(stored.versionId).toBeNull();
 
-    const view = await getLabTestViewData(test.id);
+    const view = await call(getLabTestViewData(test.id));
     expect(view.entries.map((e) => [e.executionNumber, e.versionId])).toEqual([
       [1, null],
       [2, v2.id],
@@ -105,11 +105,11 @@ describe("Competitivo · testes de protocolo", () => {
     expect(view.entries[0].values.find((v) => v.fieldKey === "success_rate")?.value).toBe(100);
     expect(view.fields.some((f) => f.fieldKey === "tempo")).toBe(true);
 
-    const journal = await getTestJournal(test.id);
+    const journal = await call(getTestJournal(test.id));
     expect(journal.versions[0]).toMatchObject({ name: "Intake com rolete", attempts: 1 });
 
     await call(createTestConclusion(test.id, { kind: "decisao", body: "Manter o rolete", versionId: v2.id }));
-    expect((await getTestJournal(test.id)).conclusions[0]).toMatchObject({ kind: "decisao", versionId: v2.id });
+    expect((await call(getTestJournal(test.id))).conclusions[0]).toMatchObject({ kind: "decisao", versionId: v2.id });
   });
 
   it("protocolo com placar alimenta o feed; sem placar devolve null", async () => {
@@ -143,14 +143,14 @@ describe("Competitivo · testes de protocolo", () => {
     expect(teamTest.teamId).toBe(teamId);
 
     actAs("user_intruso");
-    await expect(getTestJournal(teamTest.id)).rejects.toThrow("sem permissão");
+    await expect(call(getTestJournal(teamTest.id))).rejects.toThrow("sem permissão");
     await expect(call(createTestVersion(teamTest.id, { name: "invasão" }))).rejects.toThrow("sem permissão");
     await expect(
       call(createTestExecution({ testId: teamTest.id, results: { protocol: { outcome: "success" } } })),
     ).rejects.toThrow("sem permissão");
 
     actAs("user_dani", teamId);
-    await expect(getTestJournal(teamTest.id)).resolves.toMatchObject({ versions: [] });
+    await expect(call(getTestJournal(teamTest.id))).resolves.toMatchObject({ versions: [] });
   });
 
   it("testes antigos continuam como estavam (FLL por missões)", async () => {

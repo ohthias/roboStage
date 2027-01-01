@@ -2,13 +2,13 @@
 
 import { CalendarClock, Flag } from "lucide-react";
 import { resolveLabelColor } from "@/features/stagebook/lib/label-colors";
+import { formatDue, isLate } from "@/lib/day";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 
-export const fmtMilestoneDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+export const fmtMilestoneDate = (iso: string) => formatDue(iso);
 
-export const isMilestoneOverdue = (m: Pick<MilestoneDTO, "dueAt">) =>
-  Boolean(m.dueAt && new Date(m.dueAt).getTime() < Date.now());
+/** Vence no fim do dia do prazo, e concluída não atrasa. */
+export const isMilestoneOverdue = (m: Pick<MilestoneDTO, "dueAt"> & { completedAt?: string | null }) => !m.completedAt && isLate(m.dueAt);
 
 /** Milestone com a cor escolhida; vencida ganha destaque em vermelho. */
 export function MilestoneChip({
@@ -17,7 +17,7 @@ export function MilestoneChip({
   showDate = true,
   className = "",
 }: {
-  milestone: Pick<MilestoneDTO, "name" | "color" | "dueAt">;
+  milestone: Pick<MilestoneDTO, "name" | "color" | "dueAt"> & { completedAt?: string | null };
   size?: "xs" | "sm";
   showDate?: boolean;
   className?: string;
@@ -37,7 +37,7 @@ export function MilestoneChip({
       {showDate && milestone.dueAt && (
         <span className={`inline-flex shrink-0 items-center gap-0.5 ${overdue ? "text-error" : "text-base-content/55"}`}>
           <CalendarClock size={size === "xs" ? 9 : 10} />
-          {new Date(milestone.dueAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" })}
+          {formatDue(milestone.dueAt, { day: "2-digit", month: "short" })}
         </span>
       )}
     </span>

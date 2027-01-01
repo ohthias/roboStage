@@ -223,7 +223,7 @@ export function changesBetween(from: EventSnapshot, to: EventSnapshot): string[]
 
 /* ------------------------------------------------------------------ iCalendar */
 
-const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+export const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 /** Linha de no máximo 75 bytes, sem partir um caractere ao meio (RFC 5545). */
 function fold(line: string): string {
   const enc = new TextEncoder();
@@ -242,18 +242,18 @@ function fold(line: string): string {
   }
   return [...out, cur].join("\r\n ");
 }
-const utc = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
+export const icsUtc = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
+export const icsLines = (lines: string[]) => lines.map(fold).join("\r\n") + "\r\n";
 
 export function toIcs(e: NectaEvent, site: string, now = new Date()): string {
   const compact = (d: string) => d.replace(/-/g, "");
   const { startAt, endAt } = toInstants(e);
   const page = `${site}/news/${encodeURIComponent(e.slug)}`;
-  const when = e.allDay ? [`DTSTART;VALUE=DATE:${compact(e.start)}`, `DTEND;VALUE=DATE:${compact(addDays(e.end, 1))}`] : [`DTSTART:${utc(startAt)}`, ...(endAt ? [`DTEND:${utc(endAt)}`] : [])];
+  const when = e.allDay ? [`DTSTART;VALUE=DATE:${compact(e.start)}`, `DTEND;VALUE=DATE:${compact(addDays(e.end, 1))}`] : [`DTSTART:${icsUtc(startAt)}`, ...(endAt ? [`DTEND:${icsUtc(endAt)}`] : [])];
   const status = { confirmado: "CONFIRMED", a_confirmar: "TENTATIVE", adiado: "TENTATIVE", cancelado: "CANCELLED" }[e.status];
   const prefix = e.status === "cancelado" || e.status === "adiado" ? `[${STATUS_LABEL[e.status]}] ` : "";
   const place = placeLabel(e);
-  return (
-    [
+  return icsLines([
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "PRODID:-//RoboStage//NECTA//PT-BR",
@@ -261,7 +261,7 @@ export function toIcs(e: NectaEvent, site: string, now = new Date()): string {
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",
       `UID:${encodeURIComponent(e.slug)}@necta.robostage.com.br`,
-      `DTSTAMP:${utc(now)}`,
+      `DTSTAMP:${icsUtc(now)}`,
       ...when,
       `SUMMARY:${icsText(prefix + e.title)}`,
       `DESCRIPTION:${icsText([e.description, e.timeUnknown ? "Horário a confirmar." : null, e.url ? `Página oficial: ${e.url}` : null, `Mais no RoboStage: ${page}`].filter(Boolean).join("\n"))}`,
@@ -271,10 +271,7 @@ export function toIcs(e: NectaEvent, site: string, now = new Date()): string {
       "TRANSP:OPAQUE",
       "END:VEVENT",
       "END:VCALENDAR",
-    ]
-      .map(fold)
-      .join("\r\n") + "\r\n"
-  );
+  ]);
 }
 
 /* ----------------------------------------------------------- dados estruturados */

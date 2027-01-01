@@ -1,15 +1,20 @@
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
+import { Suspense } from "react";
+import { SkeletonBlock } from "@robostage/stageui";
 import { unavailable } from "@/features/account/components/UnavailableArea";
 import Link from "next/link";
-import { Layers, Plus, SearchX } from "lucide-react";
+import { Plus } from "lucide-react";
 import { kit } from "@robostage/stageui/tool/kit-classes";
-import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { LabTestPager } from "@/features/labtest/components/LabTestPager";
 import { LabTestCard } from "@/features/labtest/components/LabTestCard";
 import { LabTestToolbar } from "@/features/labtest/components/LabTestToolbar";
 import { LabTestFilters } from "@/features/labtest/components/LabTestFilters";
 import { PersonalTransferButton } from "@/features/stagebook/components/transfer/personal-transfer-button";
 import { ModeCards, type ModeSummary } from "@/features/labtest/components/home/ModeCards";
-import { ContinueStrip } from "@/features/labtest/components/home/ContinueStrip";
+import { LabTestTabs } from "@/features/labtest/components/LabTestTabs";
+import { TestLead } from "@/features/bench/components/tool-leads";
+import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { StatusTabs } from "@/features/labtest/components/home/StatusTabs";
 import { STATUS_META, normalizeStatus, type StatusKey } from "@/features/labtest/lib/catalog";
 import {
@@ -45,12 +50,12 @@ function requestTime() {
 export default async function LabTestPage({
   searchParams,
 }: {
-  searchParams?: Promise<ListParams>;
+  searchParams?: Promise<ListParams & { teste?: string }>;
 }) {
   const blocked = await unavailable("labtest");
   if (blocked) return blocked;
 
-  const [tests, access] = await Promise.all([listTests(), getCompetitiveAccess()]);
+  const [tests, access, scope] = await Promise.all([listTests(), getCompetitiveAccess(), resolveStagebookScope()]);
   const raw = (await searchParams) ?? {};
   // Só os parâmetros conhecidos seguem nos links (evita lixo na URL).
   const params: ListParams = {
@@ -164,51 +169,47 @@ export default async function LabTestPage({
     };
   });
 
-  // Testes abertos com atividade mais recente (a lista já vem nessa ordem).
-  const continueTests = !hasFilters
-    ? tests.filter((t) => !["concluido", "cancelado"].includes(normalizeStatus(t.status) ?? "")).slice(0, 3)
-    : [];
-
   const clearHref = listHref({ visualizacao: params.visualizacao, ordem: params.ordem }, {});
 
   return (
     <PageShell width="full" className="min-h-full">
-      <PageHeader
-        kicker="Testes do robô"
-        title="Lab"
-        highlight="Test"
-        description="Escolha um modo, filtre o que importa e acompanhe a evolução do robô a cada execução."
-        sticker="gear"
-        stickerTone="primary"
+      <ToolHeader
+        title="LabTest"
+        description="Rode, compare e registre o que mudou no robô."
+        nav={<LabTestTabs active="geral" counts={{ geral: tests.length, competitivo: tests.filter((t) => t.mode === "runs").length }} />}
         actions={
           <>
             <PersonalTransferButton kind="labtest" />
-            <LabTestToolbar counts={{ geral: tests.length, competitivo: tests.filter((t) => t.mode === "runs").length }} />
+            <LabTestToolbar />
           </>
         }
       >
         {tests.length > 0 && (
-          <div className="flex flex-wrap gap-2" aria-label="Resumo">
-            <HeaderStat label={tests.length === 1 ? "teste" : "testes"} value={tests.length} filled />
-            <HeaderStat label="em andamento" value={inProgress} />
-            <HeaderStat label="ativos na semana" value={activeThisWeek} />
-            <HeaderStat label={totalExecutions === 1 ? "execução" : "execuções"} value={totalExecutions} />
-            {neverRun > 0 && <HeaderStat label="nunca executados" value={neverRun} />}
+          <div aria-label="Resumo" role="group">
+            <ToolFact value={totalExecutions} label={totalExecutions === 1 ? "execução" : "execuções"} />
+            <ToolFact value={activeThisWeek} label={activeThisWeek === 1 ? "teste rodado na semana" : "testes rodados na semana"} />
+            {inProgress > 0 && <ToolFact value={inProgress} label="em andamento" />}
+            {neverRun > 0 && <ToolFact value={neverRun} label={neverRun === 1 ? "nunca rodou" : "nunca rodaram"} />}
           </div>
         )}
-      </PageHeader>
+      </ToolHeader>
+
+      {/* Com filtro ligado a pessoa está procurando: a lista vem direto. */}
+      {!hasFilters && currentPage === 1 && (
+        <Suspense fallback={<SkeletonBlock className="h-56" />}>
+          <TestLead scope={scope} wanted={raw.teste ?? null} />
+        </Suspense>
+      )}
 
       <ModeCards modes={modes} />
 
-      {currentPage === 1 && <ContinueStrip tests={continueTests} now={now} />}
-
       <section aria-labelledby="labtest-all" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="labtest-all" className="stage-label text-base-content/60">
-            / Todos os testes
+          <h2 id="labtest-all" className="text-lg font-black tracking-tight">
+            Todos os testes
           </h2>
           {filteredTests.length > 0 && (
-            <p className="text-xs text-base-content/50">Ordenados por {LIST_SORT_LABEL[filters.sort].toLowerCase()}</p>
+            <p className="text-[13px] text-base-content/70">Ordenados por {LIST_SORT_LABEL[filters.sort].toLowerCase()}</p>
           )}
         </div>
 
@@ -229,15 +230,12 @@ export default async function LabTestPage({
         />
 
         {filteredTests.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-tl-2xl rounded-br-2xl border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center motion-safe:animate-rise">
-            {hasFilters ? <SearchX className="size-9 text-base-content/25" /> : <Layers className="size-9 text-base-content/25" />}
-            <p className="text-sm font-semibold">{hasFilters ? "Nenhum teste com esses filtros" : "Nenhum teste criado ainda"}</p>
-            <p className="max-w-sm text-xs text-base-content/55">
-              {hasFilters
-                ? "Tire um dos filtros acima ou limpe todos para ver os demais testes."
-                : "Escolha um modo acima ou crie seu primeiro teste para começar a acompanhar os resultados."}
+          <div className="border-y border-base-300 py-6">
+            <p className="text-[15px] font-semibold">{hasFilters ? "Nenhum teste com esses filtros" : "Nenhum teste criado ainda"}</p>
+            <p className="mt-1 max-w-prose text-sm leading-relaxed text-base-content/75">
+              {hasFilters ? "Tire um dos filtros acima ou limpe todos para ver os demais." : "Escolha um tipo acima ou crie o primeiro teste. As execuções, a comparação e a conclusão ficam aqui."}
             </p>
-            <div className="mt-1 flex flex-wrap justify-center gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {hasFilters && (
                 <Link href={clearHref} scroll={false} className={`${kit.btn} ${kit.sm}`}>
                   Limpar filtros

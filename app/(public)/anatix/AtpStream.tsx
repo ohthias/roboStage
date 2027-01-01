@@ -15,11 +15,11 @@ const SESSION = "3E91-1";
 type Packet = { seq: number; type: string; body: string };
 
 const TYPE_TONE: Record<string, string> = {
-  telemetry: "text-secondary",
-  event: "text-[color-mix(in_oklab,var(--color-warning)_30%,var(--color-base-content))]",
-  heartbeat: "text-info",
-  pong: "text-success",
-  session_start: "text-primary",
+  telemetry: "text-[color-mix(in_oklab,var(--color-secondary)_14%,var(--color-neutral-content))]",
+  event: "text-[color-mix(in_oklab,var(--color-warning)_14%,var(--color-neutral-content))]",
+  heartbeat: "text-[color-mix(in_oklab,var(--color-info)_14%,var(--color-neutral-content))]",
+  pong: "text-[color-mix(in_oklab,var(--color-success)_14%,var(--color-neutral-content))]",
+  session_start: "text-[color-mix(in_oklab,var(--color-primary)_14%,var(--color-neutral-content))]",
 };
 
 function packetAt(k: number): Packet {
@@ -128,8 +128,8 @@ export function AtpStream() {
         {/* pacotes */}
         <div className="mt-3 bg-neutral px-5 py-4 font-mono text-[11px] leading-6 text-neutral-content sm:text-xs">
           {packets.map((p, i) => (
-            <div key={p.seq} className={cn("truncate", i === packets.length - 1 ? "opacity-100" : "opacity-55")}>
-              <span className="opacity-85">{`{"seq":${p.seq},`}</span>
+            <div key={p.seq} className="truncate">
+              <span>{`{"seq":${p.seq},`}</span>
               <span className={TYPE_TONE[p.type] ?? ""}>{`"type":"${p.type}"`}</span>
               <span>{`,${p.body}}`}</span>
             </div>

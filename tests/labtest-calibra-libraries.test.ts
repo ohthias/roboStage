@@ -182,7 +182,7 @@ describe("criar e executar um teste da biblioteca (servidor)", () => {
     expect((config.comoMedir as string[]).length).toBeGreaterThan(1);
 
     await call(createTestExecution({ testId: test.id, results: { altura_alvo: 60, altura_real: 57.5 } }));
-    const view = await getLabTestViewData(test.id);
+    const view = await call(getLabTestViewData(test.id));
     const erro = view.fields.find((f) => f.fieldKey === "erro");
     expect(erro && "lowerIsBetter" in erro ? erro.lowerIsBetter : undefined).toBe(true);
     expect(view.entries[0].values.find((v) => v.fieldKey === "erro")?.value).toBe(2.5);

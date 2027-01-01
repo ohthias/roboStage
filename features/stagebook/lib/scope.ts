@@ -10,6 +10,7 @@ import { teamMembers, users } from "@/db/schema";
 import { isTeamRole, type TeamRole } from "./team-permissions";
 import { StagebookAuthError } from "./scope-errors";
 import { requireUuid } from "./validation";
+import { requireActiveAccount } from "@/features/trust/lib/account-state.server";
 
 export type { TeamRole };
 export { StagebookAuthError };
@@ -35,6 +36,18 @@ export const STAGEBOOK_SCOPE_COOKIE = "stagebook_team_id";
 const SCOPE_COOKIE = STAGEBOOK_SCOPE_COOKIE;
 
 export async function requireAuthenticatedUser(): Promise<string> {
+  const userId = await requireSignedInUser();
+  // Conta suspensa ou de menor de 12 anos sem autorização não usa o painel.
+  await requireActiveAccount(userId);
+  return userId;
+}
+
+/**
+ * Só exige login. Para o que a pessoa pode fazer MESMO com a conta suspensa ou
+ * esperando o responsável: ver o motivo, contestar, denunciar, baixar ou apagar
+ * os próprios dados e retirar um relato. Todo o resto usa a de cima.
+ */
+export async function requireSignedInUser(): Promise<string> {
   const { userId } = await auth();
   if (!userId) throw new StagebookAuthError("Usuário não autenticado.");
   await ensureUserSynced(userId);

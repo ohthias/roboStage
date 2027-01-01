@@ -213,7 +213,7 @@ function AllianceCard({
         ].map(([label, ok, detail]) => (
           <ToolBadge key={String(label)} tone={ok ? "success" : "paper"} className={cn("h-auto gap-1 py-1 font-mono text-[11px]", ok ? "" : "text-base-content/55")}>
             {ok ? <Check size={11} /> : null}
-            {label} <span className="opacity-70">· {detail}</span>
+            {label} <span>· {detail}</span>
           </ToolBadge>
         ))}
       </div>

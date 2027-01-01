@@ -30,7 +30,7 @@ export function RastroTimeline({ entries }: { entries: RastroEntry[] }) {
     <div className="space-y-6">
       {groups.map((g) => (
         <section key={g.day} aria-label={g.day}>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-base-content/45 first-letter:uppercase">{g.day}</h2>
+          <h2 className="mb-2 text-lg font-black tracking-tight first-letter:uppercase">{g.day}</h2>
           <ol className="relative space-y-2 border-l border-base-300 pl-6">
             {g.items.map((e) => (
               <li key={e.id} className={`relative rounded-xl px-3 py-2 text-sm ${e.decision ? "border border-[#D96936]/40 bg-[#D96936]/5" : ""}`}>
@@ -39,7 +39,7 @@ export function RastroTimeline({ entries }: { entries: RastroEntry[] }) {
                 </span>
                 <p className="leading-snug">
                   {e.decision && (
-                    <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-[#D96936] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                    <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-[#B04A1C] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                       <Gavel size={10} /> decisão
                     </span>
                   )}

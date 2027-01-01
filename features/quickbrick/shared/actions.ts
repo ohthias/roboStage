@@ -5,7 +5,7 @@ import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { revalidatePath } from "next/cache";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { leagues } from "@/db/schema";
+import { leagues, teams } from "@/db/schema";
 import { quickbrickProfile, type QuickbrickProfile } from "@/features/stagebook/lib/league-features";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
 import { type StagebookScope } from "@/features/stagebook/lib/scope";
@@ -32,7 +32,6 @@ import {
   DIAGRAM_META,
   NOTEBOOK_MAX_PHOTOS,
   PHOTO_MAX_BYTES,
-  PROFILE_LABEL,
   PHOTO_TYPES,
   STUDIO_MAX_BYTES,
   diagramAllowed,
@@ -48,6 +47,8 @@ import {
   type NotebookPhotoDTO,
   type QuickbrickLeague,
 } from "@/features/quickbrick/notebook/lib/notebook";
+import { cleanDiagram, starterDiagram } from "@/features/quickbrick/robot-diagrams/lib";
+import { dayKey } from "@/lib/day";
 import { readArena, type NotebookArena } from "@/features/quickbrick/obr-resgate/lib/arena";
 import { quickbrickDiagrams, quickbrickNotebooks, quickbrickPhotos } from "@/db/schema/quickbrick";
 
@@ -59,10 +60,10 @@ import { quickbrickDiagrams, quickbrickNotebooks, quickbrickPhotos } from "@/db/
  * por `creatorScopeWhere`, então itens de outro espaço nunca vazam.
  *
  * Integração com as competições: todo caderno pertence a uma liga que o
- * usuário acompanha em "Ligas e Competições". Só ligas com o recurso
- * `quickbrick` liberado (FLL Challenge e OBR Resgate) permitem criar cadernos
- * e diagramas — ver `features/stagebook/lib/league-features.ts`. O perfil da
- * liga decide quais diagramas e temporadas valem (os exclusivos de cada uma).
+ * usuário acompanha em "Ligas e Competições". O perfil da liga (ver
+ * `features/stagebook/lib/league-features.ts`) decide quais diagramas e
+ * temporadas valem: FLL Challenge, FTC e OBR têm os seus; as outras usam os
+ * que falam do robô.
  */
 
 const MAX_DIAGRAMS = 30;
@@ -130,8 +131,6 @@ export async function listQuickbrickLeagues(): Promise<QuickbrickLeague[]> {
     .sort((a, b) => Number(b.supported) - Number(a.supported));
 }
 
-const SUPPORTED_LIST = Object.values(PROFILE_LABEL).join(" e ");
-
 function supportOf(league: { code: string; name: string }) {
   const profile = quickbrickProfile(league);
   return { profile, supported: profile !== null };
@@ -151,7 +150,7 @@ async function requireSupportedLeague(scope: StagebookScope, leagueId: unknown) 
   }
   const { profile } = supportOf(row);
   if (!profile) {
-    throw new ValidationError(`O QuickBrick Studio ainda não tem suporte para ${row.code}. Por enquanto: ${SUPPORTED_LIST}.`);
+    throw new ValidationError(`O QuickBrick Studio ainda não tem suporte para ${row.code}. `);
   }
   return { ...row, profile };
 }
@@ -664,11 +663,7 @@ export async function createDiagram(
     if (!diagramAllowed(input.kind, league.profile)) {
       throw new ValidationError(`${DIAGRAM_META[input.kind].label} não faz parte do Studio de ${league.code}.`);
     }
-    const [{ n }] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(quickbrickDiagrams)
-      .where(eq(quickbrickDiagrams.notebookId, notebookId));
-    if (n >= MAX_DIAGRAMS) throw new ValidationError(`Limite de ${MAX_DIAGRAMS} diagramas por caderno.`);
+    await requireRoom(notebookId);
 
     const meta = DIAGRAM_META[input.kind];
     const season = meta.needsSeason
@@ -681,13 +676,97 @@ export async function createDiagram(
         kind: input.kind,
         title: optionalText(input.title, 80) ?? meta.label,
         season,
-        data: {},
+        data: starterDiagram(input.kind, league.profile, input.kind === "evolucao" ? await versionsOf(notebookId) : []),
       })
       .returning({ id: quickbrickDiagrams.id });
     await touch(notebookId);
     refresh(notebookId);
     return { id: row.id };
   });
+}
+
+async function versionsOf(notebookId: string) {
+  const photos = await db
+    .select({ title: quickbrickPhotos.title, notes: quickbrickPhotos.notes, takenAt: quickbrickPhotos.takenAt })
+    .from(quickbrickPhotos)
+    .where(eq(quickbrickPhotos.notebookId, notebookId))
+    .orderBy(asc(quickbrickPhotos.takenAt));
+  return photos.map((p, i) => ({ title: p.title?.trim() || `Versão ${i + 1}`, day: dayKey(p.takenAt), notes: p.notes }));
+}
+
+async function requireRoom(notebookId: string) {
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, notebookId));
+  if (n >= MAX_DIAGRAMS) throw new ValidationError(`Limite de ${MAX_DIAGRAMS} diagramas por caderno.`);
+}
+
+/** Copia o diagrama no mesmo caderno ou leva para outro do espaço. */
+export async function copyDiagram(diagramId: string, targetNotebookId?: string): Promise<ActionResult<{ id: string; notebookId: string }>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    const { diagram } = await requireDiagram(scope, diagramId);
+    const notebookId = targetNotebookId ?? diagram.notebookId;
+    const target = await requireNotebook(scope, notebookId);
+    const league = await requireNotebookSupported(target);
+    if (!diagramAllowed(diagram.kind, league.profile)) throw new ValidationError(`${DIAGRAM_META[diagram.kind].label} não faz parte do Studio de ${league.code}.`);
+    await requireRoom(notebookId);
+    const same = notebookId === diagram.notebookId;
+    const [row] = await db
+      .insert(quickbrickDiagrams)
+      .values({ notebookId, kind: diagram.kind, title: same ? `${diagram.title.slice(0, 72)} (cópia)` : diagram.title, season: diagram.season, data: diagram.data })
+      .returning({ id: quickbrickDiagrams.id });
+    await touch(notebookId);
+    refresh(notebookId);
+    return { id: row.id, notebookId };
+  });
+}
+
+/** Caderno novo com os mesmos diagramas: ponto de partida da próxima temporada. Fotos e .io ficam no original. */
+export async function copyNotebook(id: string): Promise<ActionResult<{ id: string }>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    const source = await requireNotebook(scope, id);
+    await requireNotebookSupported(source);
+    const diagrams = await db.select().from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, id)).orderBy(asc(quickbrickDiagrams.createdAt));
+    const [created] = await db
+      .insert(quickbrickNotebooks)
+      .values({ userId: scope.userId, teamId: source.teamId, leagueId: source.leagueId, name: `${source.name.slice(0, 92)} (cópia)`, robotName: source.robotName, description: source.description, season: source.season, coverColor: source.coverColor })
+      .returning({ id: quickbrickNotebooks.id });
+    if (diagrams.length) {
+      const now = Date.now();
+      // Um milissegundo entre eles mantém a ordem da lista.
+      await db.insert(quickbrickDiagrams).values(diagrams.map((d, i) => ({ notebookId: created.id, kind: d.kind, title: d.title, season: d.season, data: d.data, createdAt: new Date(now + i) })));
+    }
+    refresh();
+    return { id: created.id };
+  });
+}
+
+/** Os cadernos do espaço que aceitam este tipo de diagrama. */
+export async function listCopyTargets(diagramId: string): Promise<ActionResult<{ id: string; name: string }[]>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    const { diagram } = await requireDiagram(scope, diagramId);
+    const rows = await db.select({ id: quickbrickNotebooks.id, name: quickbrickNotebooks.name, leagueId: quickbrickNotebooks.leagueId }).from(quickbrickNotebooks).where(notebookScope(scope)).orderBy(desc(quickbrickNotebooks.updatedAt)).limit(200);
+    const profiles = await leaguesById(rows.map((r) => r.leagueId));
+    return rows.filter((r) => r.id !== diagram.notebookId && diagramAllowed(diagram.kind, profiles.get(r.leagueId ?? "")?.profile)).map(({ id, name }) => ({ id, name }));
+  });
+}
+
+/** Todos os diagramas do caderno com o conteúdo, para o dossiê impresso. */
+export async function listDiagramContents(notebookId: string): Promise<(NotebookDiagramDTO & { data: unknown })[]> {
+  const scope = await resolveToolScope("quickbrick");
+  await requireNotebook(scope, notebookId);
+  const rows = await db.select().from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, notebookId)).orderBy(asc(quickbrickDiagrams.createdAt));
+  return rows.map((d) => ({ id: d.id, kind: d.kind, title: d.title, season: d.season, summary: summarizeDiagram(d.kind, d.data), updatedAt: iso(d.updatedAt), data: d.data }));
+}
+
+/** Nome da equipe dona do caderno (`null` no espaço pessoal). */
+export async function getNotebookTeamName(notebookId: string): Promise<string | null> {
+  const scope = await resolveToolScope("quickbrick");
+  const { teamId } = await requireNotebook(scope, notebookId);
+  if (!teamId) return null;
+  const [team] = await db.select({ name: teams.name }).from(teams).where(eq(teams.id, teamId)).limit(1);
+  return team?.name ?? null;
 }
 
 async function requireDiagram(scope: StagebookScope, diagramId: string) {
@@ -697,6 +776,7 @@ async function requireDiagram(scope: StagebookScope, diagramId: string) {
       diagram: quickbrickDiagrams,
       notebookName: quickbrickNotebooks.name,
       leagueId: quickbrickNotebooks.leagueId,
+      studioKey: quickbrickNotebooks.studioKey,
     })
     .from(quickbrickDiagrams)
     .innerJoin(quickbrickNotebooks, eq(quickbrickNotebooks.id, quickbrickDiagrams.notebookId))
@@ -717,13 +797,21 @@ export type DiagramDetail = {
   season: string | null;
   data: unknown;
   updatedAt: string;
+  /** Os outros diagramas do caderno, para trocar sem voltar. */
+  siblings: { id: string; kind: DiagramKind; title: string }[];
+  /** O caderno tem o arquivo do Studio 2.0 (a lista de peças conta por ele). */
+  hasStudio: boolean;
 };
 
 export async function getDiagram(diagramId: string): Promise<DiagramDetail | null> {
   const scope = await resolveToolScope("quickbrick");
   try {
-    const { diagram, notebookName, leagueId } = await requireDiagram(scope, diagramId);
-    const league = (await leaguesById([leagueId])).get(leagueId ?? "");
+    const { diagram, notebookName, leagueId, studioKey } = await requireDiagram(scope, diagramId);
+    const [leagueMap, siblings] = await Promise.all([
+      leaguesById([leagueId]),
+      db.select({ id: quickbrickDiagrams.id, kind: quickbrickDiagrams.kind, title: quickbrickDiagrams.title }).from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, diagram.notebookId)).orderBy(asc(quickbrickDiagrams.createdAt)),
+    ]);
+    const league = leagueMap.get(leagueId ?? "");
     return {
       id: diagram.id,
       notebookId: diagram.notebookId,
@@ -734,6 +822,8 @@ export async function getDiagram(diagramId: string): Promise<DiagramDetail | nul
       season: diagram.season,
       data: diagram.data,
       updatedAt: iso(diagram.updatedAt),
+      siblings,
+      hasStudio: !!studioKey,
     };
   } catch {
     return null;
@@ -742,7 +832,13 @@ export async function getDiagram(diagramId: string): Promise<DiagramDetail | nul
 
 const MAX_DIAGRAM_BYTES = 2 * 1024 * 1024;
 
-export async function saveDiagram(diagramId: string, data: unknown): Promise<ActionResult<{ updatedAt: string }>> {
+const CONFLICT = "Alguém salvou este diagrama enquanto você editava.";
+
+/**
+ * `base` = a versão que a tela carregou ou salvou por último. Se o banco já andou,
+ * nada é gravado: duas pessoas no mesmo diagrama apagavam o trabalho uma da outra.
+ */
+export async function saveDiagram(diagramId: string, data: unknown, base?: string): Promise<ActionResult<{ updatedAt: string } | { conflict: string }>> {
   return runAction(async () => {
     const scope = await resolveToolScope("quickbrick");
     const { diagram } = await requireDiagram(scope, diagramId);
@@ -750,8 +846,9 @@ export async function saveDiagram(diagramId: string, data: unknown): Promise<Act
     if (JSON.stringify(data).length > MAX_DIAGRAM_BYTES) {
       throw new ValidationError("O diagrama ficou grande demais para salvar (máx. 2 MB).");
     }
+    if (base && base !== iso(diagram.updatedAt)) return { conflict: CONFLICT };
     const now = new Date();
-    await db.update(quickbrickDiagrams).set({ data, updatedAt: now }).where(eq(quickbrickDiagrams.id, diagramId));
+    await db.update(quickbrickDiagrams).set({ data: cleanDiagram(diagram.kind, data), updatedAt: now }).where(eq(quickbrickDiagrams.id, diagramId));
     await touch(diagram.notebookId);
     return { updatedAt: now.toISOString() };
   });
@@ -763,8 +860,10 @@ export async function renameDiagram(diagramId: string, title: string): Promise<A
     const { diagram } = await requireDiagram(scope, diagramId);
     await db
       .update(quickbrickDiagrams)
-      .set({ title: requireText(title, "o título", { maxLength: 80 }), updatedAt: new Date() })
+      // Não mexe em `updatedAt`: ele marca a versão do conteúdo.
+      .set({ title: requireText(title, "o título", { maxLength: 80 }) })
       .where(eq(quickbrickDiagrams.id, diagramId));
+    await touch(diagram.notebookId);
     refresh(diagram.notebookId);
   });
 }

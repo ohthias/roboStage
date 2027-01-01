@@ -64,7 +64,7 @@ export function Widget({
 /** Estado vazio com o próximo passo, em vez de um "nada aqui" seco. */
 export function EmptyHint({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-base-300 px-3 py-4 text-sm text-base-content/55">
+    <div className="flex flex-col items-start gap-2 border-y border-base-300 py-5 text-sm leading-relaxed text-base-content/75">
       <p>{children}</p>
       {action}
     </div>

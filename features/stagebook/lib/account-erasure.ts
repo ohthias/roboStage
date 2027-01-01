@@ -13,6 +13,7 @@ import {
   notifications,
   quickbrickNotebooks,
   quickbrickPhotos,
+  safetyCases,
   teamActivity,
   teamMembers,
   teams,
@@ -23,7 +24,7 @@ import {
 import { deleteObjectsStrict, isR2Configured } from "@/lib/r2";
 import { clerkRoleKeyFor } from "./clerk-org-roles";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "./deleted-user";
-import { AUTHOR_COLUMNS, CREATOR_COLUMNS, JSON_WITH_PEOPLE } from "./person-columns";
+import { AUTHOR_COLUMNS, CREATOR_COLUMNS, JSON_WITH_PEOPLE, SUBJECT_COLUMNS } from "./person-columns";
 import { recordTeamActivity } from "./team-activity";
 
 /**
@@ -237,7 +238,11 @@ async function reassignAuthorship(userId: string) {
     .delete(engrenaReviewRequests)
     .where(and(eq(engrenaReviewRequests.reviewerId, userId), eq(engrenaReviewRequests.status, "pendente")));
 
-  for (const { table, column } of AUTHOR_COLUMNS) {
+  // Pedidos e contestações são só da pessoa; denúncias ficam, sem autor nem contato.
+  await db.delete(safetyCases).where(and(eq(safetyCases.reporterId, userId), inArray(safetyCases.kind, ["data", "appeal"])));
+  await db.update(safetyCases).set({ contactEmail: null }).where(eq(safetyCases.reporterId, userId));
+
+  for (const { table, column } of [...AUTHOR_COLUMNS, ...SUBJECT_COLUMNS]) {
     await db.execute(sql`update ${table} set ${sql.identifier(column.name)} = ${DELETED_USER_ID} where ${column} = ${userId}`);
   }
   for (const { table, column, teamId } of CREATOR_COLUMNS) {

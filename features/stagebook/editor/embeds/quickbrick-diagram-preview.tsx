@@ -2,6 +2,7 @@
 import { asset } from "@/lib/assets";
 
 import { useId } from "react";
+import dynamic from "next/dynamic";
 import type { Layer } from "@/features/quickbrick/estrategia/types";
 import type { Risco } from "@/features/quickbrick/matriz-risco/types";
 import type { HeatPoint, HeatmapConfig } from "@/features/quickbrick/heatmap/types";
@@ -17,7 +18,7 @@ import type { DiagramKind, SwotQuadrant } from "@/features/quickbrick/notebook/l
 // Mesmo sistema de coordenadas da Estratégia de Mesa (CanvasBoard).
 const MAT_W = 900;
 const MAT_H = 513;
-const MAT_IMAGE = asset("/images/products/quickbrick/Estrategia_fundo.png");
+const MAT_IMAGE = asset("/images/products/quickbrick/Estrategia_fundo.webp");
 
 type AnyRecord = Record<string, unknown>;
 const asRecord = (value: unknown): AnyRecord =>
@@ -43,8 +44,20 @@ export function QuickbrickDiagramPreview({ kind, data }: { kind: DiagramKind; da
       return <SwotPreview swot={asRecord(d.swot)} />;
     case "tabela-missoes":
       return <MissionsPreview missions={asArray<Mission>(d.missions)} />;
+    case "arena-resgate":
+    case "mapa-falhas":
+    case "desafios-resgate":
+    case "plano-rodada":
+    case "nota-nacional":
+      return <ObrPreview kind={kind} data={d} />;
+    default:
+      return <RobotPreview kind={kind} data={d} />;
   }
 }
+
+// Só baixa o desenho do tipo que está na página.
+const ObrPreview = dynamic(() => import("@/features/quickbrick/notebook/components/obr-previews"));
+const RobotPreview = dynamic(() => import("@/features/quickbrick/robot-diagrams/components/diagram-views").then((m) => m.RobotDiagramView));
 
 // ---------------------------------------------------------------------------
 // Estratégia de Mesa

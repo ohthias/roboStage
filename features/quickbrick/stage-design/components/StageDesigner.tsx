@@ -46,7 +46,7 @@ import { useUndoable, useUndoShortcuts } from "@/lib/hooks/useUndoable";
 import PathEditor, { type Mode, type Selection } from "@/features/quickbrick/arena-builder/components/PathEditor";
 import Viewport3D from "@/features/quickbrick/shared/components/stage/Viewport3D";
 import type { DynamicActor, StageEngine, GizmoMode } from "@/features/quickbrick/shared/lib/stage3d/engine";
-import { formatOf, parseModel, suggestUnitScale, validateModelFile } from "@/features/quickbrick/shared/lib/stage3d/models";
+import { formatOf, suggestUnitScale, validateModelFile } from "@/features/quickbrick/shared/lib/stage3d/model-file";
 import { BarDivider, DRAG_TYPE, EditorShell, FloatingBar, svgPoint } from "@/features/quickbrick/shared/components/stage/EditorShell";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
 import { emptyTile } from "@/features/quickbrick/arena-builder/lib/tiles";
@@ -349,6 +349,7 @@ function Designer({ initial }: { initial: StageSpec }) {
     if (err) return addToast(err);
     const format = formatOf(file.name)!;
     try {
+      const { parseModel } = await import("@/features/quickbrick/shared/lib/stage3d/models");
       const info = await parseModel(await file.arrayBuffer(), format);
       if (info.triangles > 400_000) return addToast(`Modelo complexo demais (${info.triangles.toLocaleString("pt-BR")} triângulos). Simplifique para até 400 mil.`);
       setPendingModel({ file, format, raw: info.rawSize, tris: info.triangles, scale: suggestUnitScale(format, info.rawSize), warnings: info.warnings });

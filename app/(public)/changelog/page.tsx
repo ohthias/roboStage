@@ -89,7 +89,7 @@ const md = {
     </span>
   ),
   pre: ({ children }: C) => (
-    <pre className="stage-night -mx-5 my-4 overflow-x-auto p-4 text-xs sm:mx-0 sm:rounded-tl-xl sm:rounded-br-xl [&_code]:bg-transparent [&_code]:p-0 [&_code]:[overflow-wrap:normal]">
+    <pre tabIndex={0} className="stage-night -mx-5 my-4 overflow-x-auto p-4 text-xs sm:mx-0 sm:rounded-tl-xl sm:rounded-br-xl [&_code]:bg-transparent [&_code]:p-0 [&_code]:[overflow-wrap:normal]">
       {children}
     </pre>
   ),

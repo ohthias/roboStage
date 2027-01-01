@@ -7,7 +7,7 @@ import {
   type TourMode,
 } from "@/features/stagebook/shell/tour/tour-model";
 import { PERSONA_TYPES } from "@/features/stagebook/lib/persona";
-import { navGroups, type NavContext } from "@/features/stagebook/shell/nav-model";
+import { handTools, navGroups, type NavContext } from "@/features/stagebook/shell/nav-model";
 import { describeTool } from "@/features/stagebook/shell/tour/tool-descriptions";
 
 const NOW = new Date("2026-12-19T20:00:00Z");
@@ -61,7 +61,7 @@ describe("tour do painel: passos", () => {
       expect(steps[0]).toMatchObject({ id: "intro", target: null });
       expect(steps.at(-1)).toMatchObject({ id: "done", target: null });
       const targets = steps.map((s) => s.target);
-      for (const t of ["menu-button", "space", "nav", "breadcrumb", "search", "shortcuts", "alerts", "account", "footer", "home"]) {
+      for (const t of ["menu-button", "space", "mode", "tools", "search", "alerts", "footer", "home", "thread", "organize"]) {
         expect(targets).toContain(t);
       }
       expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
@@ -70,7 +70,7 @@ describe("tour do painel: passos", () => {
 
   it("passo da home só em /dashboard", () => {
     const steps = buildTourSteps({ mode: "welcome", context: ctx(), onHome: false });
-    expect(steps.some((s) => s.target === "home")).toBe(false);
+    for (const t of ["home", "thread", "organize"]) expect(steps.some((s) => s.target === t)).toBe(false);
   });
 
   it("boas-vindas usa o primeiro nome e escapa HTML", () => {
@@ -81,25 +81,18 @@ describe("tour do painel: passos", () => {
 
   it("novidades explica que nada sumiu", () => {
     const [intro] = buildTourSteps({ mode: "novidades", context: ctx(), onHome: true });
-    expect(intro.title).toBe("O painel mudou");
+    expect(intro.title).toBe("O painel virou uma bancada");
     expect(intro.description).toMatch(/Nenhuma página foi removida/);
   });
 
-  it("menu, atalhos e home falam da persona", () => {
+  it("é curto e fala do perfil", () => {
     for (const persona of PERSONA_TYPES) {
       const steps = buildTourSteps({ mode: "novidades", context: ctx({ persona }), onHome: true });
-      const nav = steps.find((s) => s.id === "nav")!;
-      const home = steps.find((s) => s.id === "home")!;
-      expect(nav.description).toMatch(/organizado para/);
-      expect(home.description.length).toBeGreaterThan(30);
+      expect(steps.length).toBeLessThanOrEqual(12);
+      expect(steps.find((s) => s.id === "thread")!.description.length).toBeGreaterThan(30);
     }
     const competidor = buildTourSteps({ mode: "welcome", context: ctx({ persona: "competidor" }), onHome: true });
-    expect(competidor.find((s) => s.id === "shortcuts")!.description).toMatch(/Calendário/);
-    expect(competidor.find((s) => s.id === "nav")!.description).toMatch(/Mais recursos/);
-
-    // Mentor não tem "Mais recursos".
-    const mentor = buildTourSteps({ mode: "welcome", context: ctx({ persona: "mentor_tecnico" }), onHome: true });
-    expect(mentor.find((s) => s.id === "nav")!.description).not.toMatch(/Mais recursos/);
+    expect(competidor.find((s) => s.id === "mode")!.description).toMatch(/<strong>Competidor<\/strong>/);
   });
 });
 
@@ -119,7 +112,7 @@ describe("tour do painel: ferramentas", () => {
     ]),
   ];
 
-  it("toda ferramenta da barra tem uma frase, em qualquer conta", () => {
+  it("toda ferramenta tem uma frase, em qualquer conta", () => {
     for (const c of contexts) {
       for (const group of navGroups(c)) {
         for (const item of group.items) {
@@ -129,25 +122,11 @@ describe("tour do painel: ferramentas", () => {
     }
   });
 
-  it("um passo por grupo, logo depois do menu, listando cada ferramenta", () => {
+  it("o passo das ferramentas lista as que estão à mão", () => {
     for (const c of contexts) {
-      const steps = buildTourSteps({ mode: "welcome", context: c, onHome: true });
-      const groups = navGroups(c);
-      const navIndex = steps.findIndex((s) => s.id === "nav");
-      const toolSteps = steps.slice(navIndex + 1, navIndex + 1 + groups.length);
-      expect(toolSteps.map((s) => s.target)).toEqual(groups.map((g) => `group:${g.id}`));
-      toolSteps.forEach((step, i) => {
-        expect(step.fallbackCentered).toBe(true);
-        for (const item of groups[i].items) expect(step.description).toContain(item.label);
-      });
+      const step = buildTourSteps({ mode: "welcome", context: c, onHome: true }).find((s) => s.id === "tools")!;
+      expect(step.fallbackCentered).toBe(true);
+      for (const item of handTools(c)) expect(step.description).toContain(`<strong>${item.label}</strong>`);
     }
-  });
-
-  it("competidor vê LabTest explicado no grupo Treino", () => {
-    const steps = buildTourSteps({ mode: "welcome", context: ctx({ persona: "competidor" }), onHome: true });
-    const treino = steps.find((s) => s.id === "tools-treino")!;
-    expect(treino.title).toBe("Treino");
-    expect(treino.description).toMatch(/<strong>LabTest<\/strong> · testes do robô/);
-    expect(steps.find((s) => s.id === "tools-mais")!.description).toMatch(/recolhido/);
   });
 });

@@ -672,7 +672,7 @@ function MonthCalendar({
 
   return (
     <Panel title="Calendário" icon={<CalendarDays />} className={cn(disabled && "opacity-50")}>
-      <div className="grid grid-cols-7 gap-0.5 text-center" role="grid" aria-label="Dias do mês">
+      <div className="grid grid-cols-7 gap-0.5 text-center" role="group" aria-label="Dias do mês">
         {WEEKDAYS.map((d, i) => (
           <span key={i} className="pb-1 text-[10px] font-semibold text-base-content/40">
             {d}

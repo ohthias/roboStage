@@ -122,7 +122,7 @@ export function DebugLab() {
           <p className="flex items-center gap-2 border-b border-white/10 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/60">
             <Terminal size={13} aria-hidden /> Monitor Serial (simulado) · 9600 baud
           </p>
-          <pre className="overflow-x-auto px-3 py-3 font-mono text-[12px] leading-6" aria-label={`Leituras do caso: ${c.serialNote}`}>
+          <pre tabIndex={0} className="overflow-x-auto px-3 py-3 font-mono text-[12px] leading-6" aria-label={`Leituras do caso: ${c.serialNote}`}>
             {c.serial.map(serialLine).join("\n")}
           </pre>
           <p className="border-t border-white/10 px-3 py-2 text-xs text-white/70">{c.serialNote}</p>

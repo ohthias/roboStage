@@ -96,7 +96,7 @@ export function AssetDetail({ item, closeHref, storage }: { item: AssetItem; clo
       )}
 
       <section>
-        <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-base-content/45">Usado em</h3>
+        <h3 className="mb-1.5 text-[13px] font-bold text-base-content/75">Usado em</h3>
         {item.usedIn.length === 0 ? (
           <p className="text-xs text-base-content/50">Ainda não está ligado a nenhum recurso. Conecte abaixo ou adicione a um projeto.</p>
         ) : (
@@ -116,7 +116,7 @@ export function AssetDetail({ item, closeHref, storage }: { item: AssetItem; clo
       {item.source === "acervo" ? (
         <>
           <section className="grid gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-base-content/45">Dados</h3>
+            <h3 className="text-[13px] font-bold text-base-content/75">Dados</h3>
             <ToolInput className="w-full" placeholder="Título (opcional)" value={form.title} maxLength={160} onChange={(e) => setForm({ ...form, title: e.target.value })} aria-label="Título" />
             <ToolTextarea className="w-full" rows={2} placeholder="Descrição" value={form.description} maxLength={1000} onChange={(e) => setForm({ ...form, description: e.target.value })} aria-label="Descrição" />
             <div className="grid grid-cols-2 gap-2">

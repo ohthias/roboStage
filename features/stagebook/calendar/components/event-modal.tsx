@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
+  Copy,
   Dumbbell,
   Flag,
   Lightbulb,
@@ -21,14 +22,15 @@ import {
 import {
   createEvent,
   deleteEvent,
+  findConflicts,
   getEventWithDocuments,
   linkDocumentToEvent,
   listPagesForLinking,
   unlinkDocumentFromEvent,
   updateEvent,
+  type Conflict,
 } from "../actions";
-import { EVENT_TYPES } from "../lib/constants";
-import type { CalendarEventClient } from "./calendar-view";
+import { EVENT_STATUS, EVENT_TYPES } from "../lib/constants";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { TagSelector } from "@/features/stagebook/components/labels/tag-selector";
 import { MilestoneSelector } from "@/features/stagebook/components/labels/milestone-selector";
@@ -42,10 +44,13 @@ import { sessionFromCalendarEvent } from "@/features/stagebook/actions/training"
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
 import { unwrapAction } from "@/lib/action-result";
 import { cleanEventRecurrence, REMINDER_OPTIONS } from "../lib/recurrence";
-import { createCalendarCategory, listCalendarCategories } from "../engrena-actions";
+import { SeriesDialog, type SeriesScope } from "./calendar-dialogs";
+import { spanOf } from "../lib/layout";
+import type { CalendarCategory, CalendarEventClient } from "../types";
+import { formatDay, formatTime, isDayKey, toField } from "@/lib/day";
 import NectaChange from "@/features/events/components/NectaChange";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
-import { IconButton, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { IconButton, Segmented, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 import { ToolCheckbox, ToolSelectBox, ToolSpinner, ToolTextarea } from "@/components/kit";
 import { cn } from "@robostage/stageui/lib";
 import { textLink } from "@/components/kit/TextLink";
@@ -60,28 +65,27 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   outro: MoreHorizontal,
 };
 
-function toLocalInput(iso: string) {
-  const date = new Date(iso);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60000);
-  return local.toISOString().slice(0, 16);
-}
+const fmtWhen = (value: string, allDay: boolean) =>
+  isDayKey(value.slice(0, 10)) ? `${formatDay(value.slice(0, 10), { weekday: "long", day: "numeric", month: "long" })}${allDay ? "" : `, ${value.slice(11, 16)}`}` : "";
 
-const fmtWhen = (value: string, allDay: boolean) => {
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("pt-BR", allDay
-    ? { weekday: "long", day: "numeric", month: "long" }
-    : { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-};
+/** Valores de partida de um evento novo. Datas no formato do campo ("AAAA-MM-DDTHH:mm"). */
+export type EventDraft = Partial<Omit<CalendarEventClient, "id" | "startAt" | "endAt">> & { startAt: string; endAt?: string | null; allDay: boolean };
 
 type EventModalProps = {
   mode: "create" | "edit";
-  initialDate?: string;
+  /** Ocorrência aberta (edição). */
   event?: CalendarEventClient;
+  draft?: EventDraft;
+  categories: CalendarCategory[];
+  onEditCategories: () => void;
+  onDuplicate: (draft: EventDraft) => void;
   onClose: () => void;
-  onSaved: () => void;
+  /** `day` = onde o evento ficou. */
+  onSaved: (day?: string) => void;
 };
+
+const HOUR_MS = 3_600_000;
+const plus = (field: string, ms: number) => new Date(Date.parse(`${field}:00Z`) + ms).toISOString().slice(0, 16);
 
 export function EventModal(props: EventModalProps) {
   return <EventModalContent {...props} />;
@@ -89,44 +93,82 @@ export function EventModal(props: EventModalProps) {
 
 function EventModalContent({
   mode,
-  initialDate,
   event,
+  draft,
+  categories,
+  onEditCategories,
+  onDuplicate,
   onClose,
   onSaved,
 }: EventModalProps) {
-  const [title, setTitle] = useState(event?.title ?? "");
-  const [type, setType] = useState<string>(event?.type ?? "evento");
-  const [description, setDescription] = useState(event?.description ?? "");
-  const [location, setLocation] = useState(event?.location ?? "");
-  const [icon, setIcon] = useState<string | null>(event?.icon ?? null);
+  const from = event ?? draft;
+  const [title, setTitle] = useState(from?.title ?? "");
+  const [type, setType] = useState<string>(from?.type ?? "evento");
+  const [description, setDescription] = useState(from?.description ?? "");
+  const [location, setLocation] = useState(from?.location ?? "");
+  const [icon, setIcon] = useState<string | null>(from?.icon ?? null);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
-  const [allDay, setAllDay] = useState(event?.allDay ?? false);
-  const [startAt, setStartAt] = useState(toLocalInput(event?.startAt ?? initialDate ?? new Date().toISOString()));
-  const [endAt, setEndAt] = useState(event?.endAt ? toLocalInput(event.endAt) : "");
+  const [allDay, setAllDay] = useState(from?.allDay ?? false);
+  const [startAt, setStartAt] = useState(event ? toField(event.startAt, event.allDay) : draft!.startAt);
+  const [endAt, setEndAt] = useState(event ? (event.endAt ? toField(event.endAt, event.allDay) : "") : (draft!.endAt ?? (draft!.allDay ? "" : plus(draft!.startAt, HOUR_MS))));
+  const [status, setStatus] = useState(from?.status ?? "confirmado");
   // Engrena: repetição, lembrete e categoria.
-  const initialRec = cleanEventRecurrence(event?.recurrence);
+  const initialRec = cleanEventRecurrence(from?.recurrence);
   const [recFreq, setRecFreq] = useState<string>(initialRec?.freq ?? "");
   const [recInterval, setRecInterval] = useState(initialRec?.interval ?? 1);
   const [recDays, setRecDays] = useState<number[]>(initialRec?.byWeekday ?? []);
   const [recUntil, setRecUntil] = useState(initialRec?.until ?? "");
-  const [reminder, setReminder] = useState<string>(event?.reminderMinutes != null ? String(event.reminderMinutes) : "");
-  const [categoryId, setCategoryId] = useState<string>(event?.categoryId ?? "");
-  const [categories, setCategories] = useState<Array<{ id: string; name: string; color: string }>>([]);
-  const [newCategory, setNewCategory] = useState("");
+  const [recCount, setRecCount] = useState(initialRec?.count ?? 10);
+  const [recEnd, setRecEnd] = useState<"never" | "until" | "count">(initialRec?.until ? "until" : initialRec?.count ? "count" : "never");
+  const [reminder, setReminder] = useState<string>(from?.reminderMinutes != null ? String(from.reminderMinutes) : "");
+  const [categoryId, setCategoryId] = useState<string>(from?.categoryId ?? "");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [askScope, setAskScope] = useState<"Mudar" | "Excluir" | null>(null);
+  const [conflicts, setConflicts] = useState<Conflict[]>([]);
   // Tags/milestone de um evento NOVO ficam aqui até o evento existir.
-  const [draftTags, setDraftTags] = useState<TagDTO[]>([]);
-  const [draftMilestone, setDraftMilestone] = useState<MilestoneDTO | null>(null);
+  const [draftTags, setDraftTags] = useState<TagDTO[]>(draft?.tags ?? []);
+  const [draftMilestone, setDraftMilestone] = useState<MilestoneDTO | null>(draft?.milestone ?? null);
 
   const [availablePages, setAvailablePages] = useState<{ id: string; title: string; icon: string | null }[]>([]);
   const [linkedPageIds, setLinkedPageIds] = useState<string[]>([]);
   const [sessionError, setSessionError] = useState<string | null>(null);
 
-  const endBeforeStart = Boolean(endAt) && new Date(endAt).getTime() < new Date(startAt).getTime();
+  const endBeforeStart = Boolean(endAt) && endAt < startAt;
   const typeMeta = EVENT_TYPES.find((t) => t.value === type) ?? EVENT_TYPES[EVENT_TYPES.length - 1];
+  const series = mode === "edit" && initialRec ? event! : null;
+
+  /** Mudou o início: o fim anda junto, com a mesma duração. */
+  function changeStart(value: string) {
+    if (value && startAt && endAt) setEndAt(plus(endAt, Date.parse(`${value}:00Z`) - Date.parse(`${startAt}:00Z`)));
+    setStartAt(value);
+  }
+  function changeAllDay(on: boolean) {
+    setAllDay(on);
+    if (!startAt) return;
+    // Dia inteiro guarda só a data; ao voltar, propõe um horário em vez de meia-noite.
+    const start = `${startAt.slice(0, 10)}T${on ? "00:00" : "14:00"}`;
+    setStartAt(start);
+    setEndAt(on ? (endAt.slice(0, 10) > startAt.slice(0, 10) ? `${endAt.slice(0, 10)}T23:59` : "") : plus(endAt ? `${endAt.slice(0, 10)}T14:00` : start, HOUR_MS));
+  }
+
+  // Choque de horário: avisa, não impede.
+  const checkable = !allDay && !!startAt && !endBeforeStart;
+  useEffect(() => {
+    if (!checkable) return;
+    let alive = true;
+    const id = setTimeout(async () => {
+      const r = await findConflicts({ startAt, endAt: endAt || null, ignoreId: event?.id }).catch(() => null);
+      if (alive) setConflicts(r?.ok ? r.data : []);
+    }, 400);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [checkable, startAt, endAt, event?.id]);
+
   const whenLabel = useMemo(() => fmtWhen(startAt, allDay), [startAt, allDay]);
 
   /** Cria (ou reabre) a sessão de treino deste evento e vai para ela. */
@@ -152,65 +194,54 @@ function EventModalContent({
     }
   }, [mode, event]);
 
-  useEffect(() => {
-    let alive = true;
-    listCalendarCategories().then((r) => alive && r.ok && setCategories(r.data));
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const payload = () => ({
+    title,
+    description,
+    startAt,
+    endAt: endAt || null,
+    allDay,
+    type,
+    status,
+    icon,
+    location,
+    recurrence: recFreq
+      ? { freq: recFreq, interval: recInterval, byWeekday: recDays, until: recEnd === "until" ? recUntil || null : null, count: recEnd === "count" ? recCount : null }
+      : null,
+    reminderMinutes: reminder === "" ? null : Number(reminder),
+    categoryId: categoryId || null,
+  });
 
-  function addCategory() {
-    const name = newCategory.trim();
-    if (!name) return;
-    const palette = ["#D96936", "#82927D", "#2563eb", "#7c3aed", "#0891b2", "#be123c"];
-    startTransition(async () => {
-      const r = await createCalendarCategory(name, palette[categories.length % palette.length]);
-      if (!r.ok) return setError(r.error);
-      const list = await listCalendarCategories();
-      if (list.ok) setCategories(list.data);
-      setCategoryId(r.data.id);
-      setNewCategory("");
-    });
-  }
-
-  function submit() {
-    if (!title.trim() || endBeforeStart) return;
+  function save(scope?: SeriesScope) {
+    setAskScope(null);
     setError(null);
     startTransition(async () => {
       try {
-        const payload = {
-          title,
-          description,
-          startAt,
-          endAt: endAt || null,
-          allDay,
-          type,
-          icon,
-          location,
-          recurrence: recFreq ? { freq: recFreq, interval: recInterval, byWeekday: recDays, until: recUntil || null } : null,
-          reminderMinutes: reminder === "" ? null : Number(reminder),
-          categoryId: categoryId || null,
-        };
         if (mode === "edit" && event) {
-          unwrapAction(await updateEvent(event.id, payload));
+          unwrapAction(await updateEvent(event.id, payload(), series && scope ? { occurrence: event.startAt, scope } : {}));
         } else {
-          const created = unwrapAction(await createEvent(payload));
+          const created = unwrapAction(await createEvent(payload()));
           for (const tag of draftTags) unwrapAction(await toggleResourceTag("calendar-event", created.id, tag.id));
           if (draftMilestone) unwrapAction(await setResourceMilestone("calendar-event", created.id, draftMilestone.id));
         }
-        onSaved();
+        onSaved(startAt.slice(0, 10));
       } catch (err) {
         setError(err instanceof Error ? err.message : "Não foi possível salvar o evento.");
       }
     });
   }
 
-  function handleDelete() {
+  function submit() {
+    if (!title.trim() || !startAt || endBeforeStart) return;
+    if (series) setAskScope("Mudar");
+    else save();
+  }
+
+  function handleDelete(scope?: SeriesScope) {
     if (!event) return;
+    setAskScope(null);
     startTransition(async () => {
       try {
-        unwrapAction(await deleteEvent(event.id));
+        unwrapAction(await deleteEvent(event.id, series && scope ? { occurrence: event.startAt, scope } : {}));
         setConfirmDelete(false);
         onSaved();
       } catch (err) {
@@ -220,16 +251,21 @@ function EventModalContent({
     });
   }
 
+  function duplicate() {
+    const { recurrence, ...copy } = payload();
+    onDuplicate({ ...copy, recurrence, title: `${title} (cópia)`.slice(0, 160), tags: event?.tags ?? draftTags, milestone: event?.milestone ?? draftMilestone });
+  }
+
   function toggleLink(pageId: string) {
     if (mode !== "edit" || !event) return;
     const isLinked = linkedPageIds.includes(pageId);
-    setLinkedPageIds((prev) => (isLinked ? prev.filter((id) => id !== pageId) : [...prev, pageId]));
+    const flip = (on: boolean) => setLinkedPageIds((prev) => (on ? [...prev, pageId] : prev.filter((id) => id !== pageId)));
+    flip(!isLinked);
     startTransition(async () => {
-      if (isLinked) {
-        unwrapAction(await unlinkDocumentFromEvent(event.id, pageId));
-      } else {
-        unwrapAction(await linkDocumentToEvent(event.id, pageId));
-      }
+      const r = await (isLinked ? unlinkDocumentFromEvent(event.id, pageId) : linkDocumentToEvent(event.id, pageId)).catch(() => null);
+      if (r?.ok) return;
+      flip(isLinked);
+      setError(r?.error ?? "Sem conexão. A página não foi alterada.");
     });
   }
 
@@ -261,11 +297,14 @@ function EventModalContent({
         title="Excluir evento?"
         description={`“${event?.title ?? ""}” sai do calendário de todos. Páginas e cards vinculados continuam existindo.`}
         pending={isPending}
-        onConfirm={handleDelete}
+        onConfirm={() => handleDelete()}
         onCancel={() => setConfirmDelete(false)}
       />
+      {askScope && series && (
+        <SeriesDialog verb={askScope} day={spanOf(series).from} busy={isPending} onPick={askScope === "Mudar" ? save : handleDelete} onClose={() => setAskScope(null)} />
+      )}
       <FormDialog
-        open={!confirmDelete}
+        open={!confirmDelete && !askScope}
         onClose={onClose}
         eyebrow="Calendário"
         title={mode === "edit" ? "Editar evento" : "Novo evento"}
@@ -277,25 +316,30 @@ function EventModalContent({
               ) : (
                 <span className="size-2 rounded-full" style={{ background: typeMeta.color }} aria-hidden />
               )}
-              {typeMeta.label} · {whenLabel.charAt(0).toUpperCase() + whenLabel.slice(1)}
+              {typeMeta.label}, {whenLabel}
             </span>
           ) : undefined
         }
         size="lg"
-        busy={isPending || confirmDelete}
+        busy={isPending || confirmDelete || !!askScope}
         closeOnEscape={!iconPickerOpen}
         onSubmit={submit}
         footer={
           <>
             {mode === "edit" ? (
-              <ToolButton
-                type="button"
-                variant="ghost" className="gap-1.5 text-error"
-                onClick={() => setConfirmDelete(true)}
-                disabled={isPending}
-              >
-                <Trash2 size={14} /> Excluir
-              </ToolButton>
+              <span className="flex gap-1">
+                <ToolButton
+                  type="button"
+                  variant="ghost" className="gap-1.5 text-error"
+                  onClick={() => (series ? setAskScope("Excluir") : setConfirmDelete(true))}
+                  disabled={isPending}
+                >
+                  <Trash2 size={14} /> Excluir
+                </ToolButton>
+                <ToolButton type="button" variant="ghost" onClick={duplicate} disabled={isPending} icon={<Copy />}>
+                  Duplicar
+                </ToolButton>
+              </span>
             ) : (
               <span />
             )}
@@ -306,7 +350,7 @@ function EventModalContent({
               <ToolButton
                 type="submit"
                 variant="primary" size="md" className="gap-2"
-                disabled={isPending || !title.trim() || endBeforeStart}
+                disabled={isPending || !title.trim() || !startAt || endBeforeStart}
               >
                 {isPending ? <ToolSpinner /> : mode === "create" && <Plus size={16} />}
                 {mode === "edit" ? "Salvar" : "Criar evento"}
@@ -388,21 +432,38 @@ function EventModalContent({
           <div className="space-y-3 rounded-tl-xl rounded-br-xl border border-base-300 p-3">
             <ToggleRow
               checked={allDay}
-              onChange={setAllDay}
+              onChange={changeAllDay}
               title="Dia inteiro"
-              description="Sem horário — ocupa o dia todo no calendário."
+              description="Sem horário: vale o dia todo."
             />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Início">{dateInput(startAt, setStartAt)}</Field>
+              <Field label="Início">{dateInput(startAt, changeStart)}</Field>
               <Field label="Fim" optional>
                 {dateInput(endAt, setEndAt, true)}
               </Field>
             </div>
-            {endBeforeStart && <p className="text-xs text-error">O fim precisa ser depois do início.</p>}
+            {endBeforeStart && <p className="text-[13px] text-error">O fim precisa ser depois do início.</p>}
+            {checkable && conflicts.length > 0 && (
+              <div role="status" className="border-l-2 border-warning pl-3 text-[13px]">
+                <p className="font-semibold">No mesmo horário:</p>
+                <ul>
+                  {conflicts.map((c) => (
+                    <li key={`${c.id}:${c.startAt}`}>
+                      {c.title}, {formatTime(c.startAt)}
+                      {c.endAt ? ` às ${formatTime(c.endAt)}` : ""}
+                      {c.personal ? " (no seu espaço pessoal)" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <Field label="Situação">
+              <Segmented label="Situação do evento" value={status} onChange={setStatus} options={EVENT_STATUS.map((s) => ({ value: s.value as string, label: s.label }))} />
+            </Field>
           </div>
         </FieldGroup>
 
-        <FieldGroup legend="Repetição, lembrete e categoria" hint={mode === "edit" && event?.recurrence ? "Alterar um evento recorrente altera toda a série." : undefined}>
+        <FieldGroup legend="Repetição, lembrete e categoria" hint={series ? "Ao salvar, você escolhe se a mudança vale só para este dia ou para a série." : undefined}>
           <div className="grid gap-3 rounded-tl-xl rounded-br-xl border border-base-300 p-3 sm:grid-cols-3">
             <Field label="Repete">
               <ToolSelectBox className="h-9 text-sm w-full" value={recFreq} onChange={(e) => setRecFreq(e.target.value)}>
@@ -441,18 +502,28 @@ function EventModalContent({
                   ["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
                     <IconButton label={["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][i]} icon={d} size="xs" variant="outline" active={recDays.includes(i)} key={i} type="button" onClick={() => setRecDays((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]))} />
                   ))}
-                <label className="ml-auto flex items-center gap-1.5">
-                  até
-                  <ToolInput type="date" className="max-w-xs" value={recUntil} onChange={(e) => setRecUntil(e.target.value)} aria-label="Repetir até" />
-                </label>
+                <span className="flex flex-wrap items-center gap-2 sm:basis-full">
+                  <span>Termina</span>
+                  <ToolSelectBox className="w-40" aria-label="Quando a repetição termina" value={recEnd} onChange={(e) => setRecEnd(e.target.value as typeof recEnd)}>
+                    <option value="never">nunca</option>
+                    <option value="until">numa data</option>
+                    <option value="count">depois de</option>
+                  </ToolSelectBox>
+                  {recEnd === "until" && <ToolInput type="date" className="w-44" min={startAt.slice(0, 10)} value={recUntil} onChange={(e) => setRecUntil(e.target.value)} aria-label="Repetir até" />}
+                  {recEnd === "count" && (
+                    <>
+                      <ToolInput type="number" min={1} max={400} className="w-20" value={recCount} onChange={(e) => setRecCount(Math.min(400, Math.max(1, Number(e.target.value) || 1)))} aria-label="Número de vezes" />
+                      <span>{recCount === 1 ? "vez" : "vezes"}</span>
+                    </>
+                  )}
+                </span>
               </div>
             )}
-            <div className="flex gap-2 sm:col-span-3">
-              <ToolInput className="flex-1" value={newCategory} maxLength={40} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nova categoria (ex.: Mentoria)" aria-label="Nova categoria" />
-              <ToolButton type="button" disabled={!newCategory.trim() || isPending} onClick={addCategory}>
-                Criar categoria
-              </ToolButton>
-            </div>
+            <p className="text-sm sm:col-span-3">
+              <button type="button" className={textLink("quiet")} onClick={onEditCategories}>
+                {categories.length ? "Editar categorias" : "Criar categorias"}
+              </button>
+            </p>
           </div>
         </FieldGroup>
 
@@ -477,7 +548,7 @@ function EventModalContent({
           </Field>
         </div>
 
-        <FieldGroup legend="Tags e milestone" hint="As mesmas de páginas, kanban, ThinkLab e LabTest.">
+        <FieldGroup legend="Tags e meta" hint={series ? "Valem para a série inteira. São as mesmas das outras ferramentas." : "As mesmas de páginas, Kanban, ThinkLab e LabTest."}>
           {mode === "edit" && event ? (
             <ResourceLabels
               kind="calendar-event"

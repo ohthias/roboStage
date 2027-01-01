@@ -1,3 +1,4 @@
+import { seed as seedOf } from "@/features/torque/lib/seed.server";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +15,7 @@ import { BATCHES, type Batch, type Entry } from "@/features/torque/lib/words";
 
 const NOON = Date.parse(`${FIRST_DAY}T15:00:00Z`);
 const DAY = 86_400_000;
-const SEED = process.env.TORQUE_SEED || "torque";
+const SEED = seedOf();
 const ALL = BATCHES.flatMap((b) => b.words);
 const m = (g: string, a: string) => markGuess(g, a).map((x) => x[0]).join("");
 const firstDays = (n: number, batches: readonly Batch[] = BATCHES, seed = SEED): DayWords[] => {

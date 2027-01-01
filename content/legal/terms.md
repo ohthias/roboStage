@@ -1,6 +1,6 @@
 # Termos de Uso
 
-**Última atualização: 24 de dezembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 Bem-vindo ao **RoboStage**.
 
@@ -12,11 +12,19 @@ Estes Termos devem ser lidos junto com a **[Política de Privacidade](/legal/pri
 
 ### O que mudou nesta versão
 
+* **Conta de menor de 12 anos** só funciona com a autorização do responsável (seção 5).
+* **Denúncias, contestações e pedidos sobre dados** agora são feitos dentro da plataforma, com protocolo (seções 10 e 33).
+* **Stage Integrity** está em funcionamento, com prazos de guarda definidos (seção 8.1).
+* **Restrições** dizem o que fica limitado, por quanto tempo e por qual regra (seção 33).
+
+E, desde 24 de dezembro de 2026:
+
 * Os Termos agora cobrem **todo o ecossistema**: o site principal, o ShowLive, o NECTA, a documentação e os SDKs do Anatix (Partes I e III).
 * **Regras próprias para cada produto**: painel e equipes, LabTest, Anatix, QuickBrick Studio, ThinkLab, Engrena, ShowLive, QuickScout, Faz Parte, NECTA, Roboticar e ferramentas das ligas (Parte III).
 * **Análise de anomalias (Stage Integrity)**: como registros fora do padrão são identificados, o pedido de esclarecimento e as garantias contra decisões só automáticas (seção 8.1).
 * Novas regras sobre **propriedade do conteúdo**, **moderação e denúncias**, **acesso da equipe do RoboStage**, **avisos de serviço**, **suspensão e contestação** e **relato de falhas de segurança**.
 * **Menores de idade**, **exclusão da conta** e **legislação aplicável**.
+* A **Cloudflare** passou a proteger e entregar o site, além de guardar arquivos (seção 29).
 
 ### Como estes Termos estão organizados
 
@@ -80,7 +88,8 @@ Para manter o serviço gratuito e estável, alguns recursos têm **limites de us
 
 O RoboStage é usado em contextos educacionais e de competições que envolvem crianças e adolescentes.
 
-* O cadastro pergunta a sua faixa de idade. Informe a verdadeira: ela liga as proteções para menores e **não pode ser mudada depois** nas Configurações. Para corrigir um erro, fale com o RoboStage.
+* O cadastro pergunta a sua faixa de idade. Informe a verdadeira: ela liga as proteções para menores e **não pode ser mudada depois** nas Configurações. Para corrigir um erro, faça um pedido na Central de Segurança.
+* Se você tem **menos de 12 anos**, o painel só abre depois que o seu pai, a sua mãe ou o seu responsável legal autorizar, por um link enviado ao e-mail dele. Ele pode voltar atrás a qualquer momento. Informar o e-mail de outra pessoa como se fosse do responsável contraria estes Termos.
 * Se você tem menos de 18 anos, use a plataforma com o conhecimento dos seus pais, responsáveis legais ou mentores.
 * Mentores, técnicos e organizadores devem orientar os participantes sobre o uso adequado da plataforma e sobre quais informações podem ser inseridas.
 * Não insira dados de crianças e adolescentes além do necessário para a atividade.
@@ -189,7 +198,7 @@ Para proteger a confiabilidade dos dados, o RoboStage pode usar verificações a
 3. **Registro da resposta:** a explicação fica anexada ao alerta. **Ela nunca substitui nem apaga o registro original**, que é preservado como estava.
 4. **Revisão:** o alerta pode ser encerrado, pode ser pedida mais informação, ou o caso pode ser encaminhado para validação técnica ou para revisão por uma pessoa da equipe do RoboStage.
 
-Se você não responder, o alerta pode ser revisado com as informações disponíveis.
+Se você não responder em **7 dias**, o alerta pode ser revisado com as informações disponíveis.
 
 **Garantias**
 
@@ -197,7 +206,7 @@ Se você não responder, o alerta pode ser revisado com as informações dispon�
 * Quando uma violação for confirmada, as medidas são proporcionais e seguem a seção 33. Você pode consultar o motivo e contestar a decisão.
 * Você pode pedir a revisão de decisões tomadas com base em tratamento automatizado, como garante a Lei Geral de Proteção de Dados (art. 20).
 * Alertas **não são mostrados a outras equipes ou usuários** e não geram nenhuma pontuação pública de confiabilidade. O objetivo é proteger a integridade dos dados, não expor ou constranger ninguém, em especial crianças e adolescentes.
-* O RoboStage guarda os registros do alerta, como produto e recurso de origem, conta, data, tipo de anomalia, regra que disparou o alerta, dados antes e depois da alteração, nível de risco, respostas e decisões, pelo tempo necessário à revisão e conforme a Política de Privacidade.
+* O RoboStage guarda os registros do alerta, como produto e recurso de origem, conta, data, tipo de anomalia, regra que disparou o alerta, dados antes e depois da alteração, nível de risco, respostas e decisões, pelos prazos da Política de Privacidade (seção 10): 180 dias depois de encerrado sem problema ou 2 anos depois de confirmado.
 
 Responder com informações falsas a um pedido de esclarecimento é uma violação desta seção.
 
@@ -241,7 +250,7 @@ O RoboStage pode revisar, restringir, ocultar ou remover conteúdo que viole est
 * **Conteúdo público**, como relatos do Faz Parte, passa por moderação antes de ser publicado.
 * **Conteúdo privado**, como o de espaços pessoais e de equipe, não é revisado de forma rotineira. Ele só é analisado quando houver denúncia, suspeita fundada de violação, pedido do titular ou exigência legal.
 
-Para denunciar um conteúdo ou comportamento, escreva para o contato oficial (seção 37) com o endereço da página e uma descrição do problema. Denúncias de risco a crianças e adolescentes têm prioridade.
+Para denunciar um conteúdo ou comportamento, use a página **[Denunciar](/denunciar)**, com ou sem conta, ou escreva para o contato oficial (seção 37). Você recebe um protocolo. Denúncias de risco a crianças e adolescentes têm prioridade. **Não contamos a ninguém quem denunciou.** Ao denunciar um relato ou comentário, uma cópia do conteúdo vai junto para a análise.
 
 Sempre que possível, a pessoa afetada por uma remoção recebe o motivo e pode pedir uma revisão.
 
@@ -456,7 +465,8 @@ O RoboStage **nunca pede a sua senha nem códigos de acesso por e-mail** e não 
 * As ferramentas administrativas mostram dados de identificação e de situação da conta e contagens de uso. Elas **não mostram o conteúdo** dos seus espaços.
 * Moderadores do Faz Parte veem os relatos enviados para moderação. Eles nunca veem rascunhos nem reflexões privadas.
 * Para revisar um alerta de integridade (seção 8.1), a pessoa revisora vê apenas os registros envolvidos no alerta e as respostas enviadas.
-* Ações administrativas, como suspender uma conta, abrir a ficha de um usuário ou decidir um alerta de integridade, ficam registradas.
+* Ações administrativas, como suspender uma conta, abrir a ficha de um usuário, abrir uma denúncia ou decidir um alerta de integridade, ficam registradas. O registro da revisão não pode ser alterado nem apagado antes de cinco anos.
+* Quem revisa uma denúncia vê o que foi enviado, a cópia do conteúdo denunciado, a identificação da conta envolvida e as medidas que ela já teve, e nada além disso. Ninguém decide um caso em que está envolvido.
 
 ---
 
@@ -469,7 +479,7 @@ O RoboStage utiliza serviços, bibliotecas, APIs e outras tecnologias fornecidas
 * **Clerk**, para login e gestão de contas e equipes;
 * **Vercel**, para hospedagem e estatísticas de uso e desempenho sem cookies;
 * **Neon**, para os bancos de dados;
-* **Cloudflare R2**, para armazenamento de arquivos e imagens enviados;
+* **Cloudflare**, para proteção e entrega do site e para armazenamento de arquivos e imagens enviados (R2);
 * **Supabase**, para o conteúdo das notícias;
 * **Resend**, para o envio de e-mails;
 * fontes públicas de dados de competições, como o FTCScout.
@@ -533,7 +543,13 @@ O RoboStage pode **suspender**, **restringir** ou **encerrar** o acesso de uma c
 * pedido do próprio titular;
 * exigência legal ou de autoridade competente.
 
-A medida será proporcional à gravidade. Quando a suspeita vier de uma análise de anomalias, você recebe antes um pedido de esclarecimento (seção 8.1), salvo quando houver risco imediato à segurança de pessoas ou da plataforma. Sempre que possível e seguro, o titular recebe um aviso com o motivo e a regra violada e pode pedir uma revisão pelo contato oficial, explicando o que aconteceu.
+A medida será proporcional à gravidade. Quando a suspeita vier de uma análise de anomalias, você recebe antes um pedido de esclarecimento (seção 8.1), salvo quando houver risco imediato à segurança de pessoas ou da plataforma. Uma medida pode ser:
+
+* **orientação:** um aviso, sem limitar nada;
+* **restrição:** limita só o que for indicado, como comentar, convidar, enviar arquivos ou publicar;
+* **suspensão:** fecha o painel e as ações da conta.
+
+Toda medida é decidida por uma pessoa e mostra o motivo, a regra e, quando houver, o prazo. Você pode **contestar** na Central de Segurança ou, com a conta suspensa, na página que aparece ao entrar. Suspensa ou não, você continua podendo baixar os seus dados, retirar um relato e excluir a conta. Só deixamos de avisar antes quando isso puser alguém em risco ou atrapalhar uma investigação.
 
 Você pode deixar de usar o RoboStage e excluir a sua conta a qualquer momento (seção 6.2).
 

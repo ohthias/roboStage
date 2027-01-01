@@ -13,6 +13,13 @@
 | Autorização do responsável | Nome e e-mail | Responsáveis | Art. 14, § 1º | Neon, Resend | Sem resposta: 14 dias. Recusada: 30 dias. Autorizada: com o relato |
 | E-mails de novidades | E-mail | Maiores de 18 que ligaram | Art. 7º, I | Neon, Resend | Até desligar |
 | Limite de uso | Hash do IP com sal; hash do id | Visitantes e usuários | Art. 7º, IX | Neon | Até 2 dias |
+| Proteção e entrega do site | IP, cabeçalhos e conteúdo de cada acesso, em trânsito | Visitantes e usuários | Art. 7º, IX | Cloudflare (proxy) | Prazo da Cloudflare (conferir no painel e no contrato) |
+| Autorização da conta (menor de 12) | Nome e e-mail do responsável (`account_guardians`) | Responsáveis | Art. 14, § 1º | Neon, Resend | Sem resposta: 14 dias. Recusada ou retirada: 30 dias. Autorizada: com a conta |
+| Histórico da conta | Tipo da ação e data (`account_events`) | Usuários | Art. 7º, IX | Neon | 1 ano |
+| Denúncias, pedidos e contestações | Texto, cópia do conteúdo, conta envolvida, e-mail de quem não tem conta (`safety_cases`) | Usuários e visitantes | Arts. 7º, II e IX, e 14 | Neon, Resend | 2 anos depois de encerrado |
+| Stage Integrity | Valores do registro, explicações, decisões (`integrity_*`) | Usuários | Art. 7º, IX, com revisão (art. 20) | Neon | Sem problema: 180 dias. Confirmado: 2 anos |
+| Medidas sobre contas | Motivo, regra, prazo (`account_measures`) | Usuários | Art. 7º, IX | Neon | Até a exclusão |
+| Auditoria da revisão | Quem fez o quê (`trust_audit_log`) | Equipe do RoboStage | Art. 7º, IX | Neon | 5 anos |
 | Estatísticas | Página, país, aparelho | Visitantes | Art. 7º, IX | Vercel | Prazo da Vercel (conferir) |
 
 Fora deste registro: ShowLive, NECTA e `robostage-admin`.

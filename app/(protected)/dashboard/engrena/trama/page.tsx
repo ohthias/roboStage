@@ -1,4 +1,6 @@
-import { PageHeader, PageShell, HeaderStat } from "@robostage/stageui";
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { loadTrama } from "@/features/engrena/connections/lib/trama.server";
 import { TramaBody, TramaFiltersForm, ViewSwitch } from "@/features/engrena/connections/components/trama-view";
@@ -20,21 +22,17 @@ export default async function TramaPage({ searchParams }: { searchParams: Promis
 
   return (
     <PageShell width="full">
-      <PageHeader
-        kicker="Engrena"
-        title="Tra"
-        highlight="ma"
-        highlightTone="secondary"
-        sticker="gear"
-        stickerTone="accent"
-        description="Como as ideias, testes, tarefas e decisões da equipe se ligam. Passe o mouse num recurso para ver as conexões; clique para abrir."
+      <ToolHeader
+        title="Trama"
+        description="Como ideias, testes, tarefas e decisões se ligam. Escolha um recurso para ver as conexões e abrir."
         actions={<ViewSwitch base="/dashboard/engrena/trama" view={view} params={params} />}
+        nav={<EngrenaNav />}
       >
         <div className="flex flex-wrap gap-2">
-          <HeaderStat label="recursos conectados" value={graph.nodes.length} filled />
-          <HeaderStat label="conexões" value={graph.edges.length} />
+          <ToolFact label="recursos conectados" value={graph.nodes.length} />
+          <ToolFact label="conexões" value={graph.edges.length} />
         </div>
-      </PageHeader>
+      </ToolHeader>
       <TramaFiltersForm action="/dashboard/engrena/trama" filters={filters} options={options} view={view} />
       <TramaBody graph={graph} view={view} />
     </PageShell>

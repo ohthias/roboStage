@@ -1,6 +1,6 @@
 # Política de Proteção de Crianças e Adolescentes
 
-**Última atualização: 24 de dezembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 O **RoboStage** é usado em escolas, equipes e competições de robótica com muitas crianças e adolescentes. Proteger essas pessoas é prioridade em tudo o que construímos.
 
@@ -29,12 +29,14 @@ Nesta Política, **criança** é quem tem até 12 anos incompletos e **adolescen
     * é possível publicar como anônimo, e a moderação nunca revela um anonimato;
     * o pedido de retirada tira o relato do site na hora;
     * reflexões privadas nunca são publicadas e, sem login, não ficam salvas no aparelho.
+* **Conta de menor de 12 anos só com autorização.** O painel abre depois que o responsável autoriza por um link enviado ao e-mail dele (seção 3).
+* **Aviso de dados pessoais.** Antes de exportar ou publicar um texto com telefone, endereço ou documento, a plataforma avisa. Em contas de menores, é preciso confirmar.
 * **Equipes com responsáveis.** Cada equipe tem técnicos e mentores com poderes de administração. Qualquer pessoa pode impedir que a adicionem a equipes.
 * **Eventos com acesso controlado.** No ShowLive, códigos de mesas e salas só valem enquanto o evento está no ar e mudam a cada ativação.
 
 ## 3. Idade e cadastro
 
-O cadastro pergunta a **faixa de idade**: menos de 12, de 12 a 17, ou 18 anos ou mais. Não pedimos data de nascimento nem documentos. A resposta é dada uma vez e não muda pelas Configurações; correções passam pelo contato oficial.
+O cadastro pergunta a **faixa de idade**: menos de 12, de 12 a 17, ou 18 anos ou mais. Não pedimos data de nascimento nem documentos. A resposta é dada uma vez e não muda pelas Configurações; correções são pedidas na Central de Segurança e conferidas por uma pessoa.
 
 Para menores de 18 anos:
 
@@ -42,9 +44,9 @@ Para menores de 18 anos:
 * os e-mails de novidades **não podem ser ligados**;
 * relatos no Faz Parte sempre passam pelo responsável.
 
-Crianças com menos de 12 anos devem usar o RoboStage **acompanhadas por um adulto responsável**, de preferência pelo espaço da equipe ou pela conta do mentor.
+Contas de **menores de 12 anos** precisam da autorização do pai, da mãe ou do responsável legal. A criança informa o e-mail dele, e nós enviamos um link que explica o que é guardado. Sem a resposta, o painel fica fechado; as ferramentas sem login continuam abertas. Pelo mesmo link, o responsável pode **retirar a autorização** ou **pedir a exclusão** da conta. Mesmo autorizada, a criança deve usar o RoboStage acompanhada.
 
-A faixa é declarada pela própria pessoa. Estamos estudando formas proporcionais de conferir essa informação, seguindo o Guia da ANPD sobre aferição de idade, cujo prazo de adaptação termina em 17 de março de 2027.
+A faixa é declarada pela própria pessoa. Quem perceber uma idade errada pode avisar em **[Denunciar](/denunciar)**. Estamos estudando formas proporcionais de conferir essa informação, seguindo o Guia da ANPD sobre aferição de idade, cujo prazo de adaptação termina em 17 de março de 2027.
 
 ## 4. O que esperamos dos adultos
 
@@ -72,7 +74,7 @@ Nesses casos, o RoboStage preserva as informações necessárias para a investig
 
 ### No RoboStage
 
-Escreva para **[robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)** com o endereço da página, o que aconteceu e, se possível, uma captura de tela. Denúncias envolvendo menores têm prioridade máxima. Não compartilhe imagens de abuso, nem mesmo para denunciar: envie só o endereço.
+Use a página **[Denunciar](/denunciar)**, sem precisar de conta, ou escreva para **[robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)** com o endereço da página e o que aconteceu. Denúncias envolvendo menores têm prioridade máxima. Não compartilhe imagens de abuso, nem mesmo para denunciar: envie só o endereço.
 
 ### Canais oficiais
 
@@ -96,10 +98,8 @@ Se você é criança ou adolescente e algo deixou você com medo ou desconfortá
 Para atender ao ECA Digital, estamos trabalhando em:
 
 * formas proporcionais de conferir a idade declarada;
-* autorização do responsável para contas de menores de 12 anos;
-* avisos antes de compartilhar conteúdo com dados pessoais;
-* uma central de denúncias dentro da plataforma;
-* uma avaliação de riscos de cada produto do ecossistema.
+* formas de confirmar que quem autoriza é mesmo o responsável;
+* a revisão jurídica da avaliação de riscos de cada produto do ecossistema.
 
 Veja o andamento na **[Central de Segurança e Transparência](/legal/seguranca)**.
 

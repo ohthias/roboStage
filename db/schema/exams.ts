@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { DELETED_USER_ID } from "../../features/stagebook/lib/deleted-user";
 import { documents, folders } from "./notebook";
 import { milestones } from "./milestones";
@@ -158,6 +158,27 @@ export const examQuestionTags = pgTable(
   (t) => [uniqueIndex("exam_question_tags_key").on(t.questionId, t.tagId), index("exam_question_tags_tag_idx").on(t.tagId)],
 );
 
+/** Trilha: aulas em sequência, com um link só para a turma. */
+export const teachingTrails = pgTable(
+  "teaching_trails",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    /** Endereço público (`/aula/trilha/…`). Nulo = só o espaço vê. */
+    slug: text("slug"),
+    ...stamps,
+  },
+  (t) => [
+    uniqueIndex("teaching_trails_slug_key").on(t.slug),
+    index("teaching_trails_user_idx").on(t.userId),
+    index("teaching_trails_team_idx").on(t.teamId),
+    check("teaching_trails_ownership_xor", sql`(${t.userId} is not null) <> (${t.teamId} is not null)`),
+  ],
+);
+
 /**
  * Páginas do Engrena que são aula ou plano de aula. O conteúdo continua no
  * documento; aqui fica o tipo e, na aula publicada, a versão que os alunos veem.
@@ -172,9 +193,25 @@ export const teachingDocs = pgTable(
     publishedTitle: text("published_title"),
     publishedContent: jsonb("published_content").$type<Record<string, unknown>>(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** Turma, como o professor chama ("7º B"). Nunca nomes de alunos. */
+    className: text("class_name"),
+    subject: text("subject"),
+    minutes: integer("minutes"),
+    /** Dia da aula, em Brasília. */
+    scheduledOn: date("scheduled_on", { mode: "string" }),
+    taughtAt: timestamp("taught_at", { withTimezone: true }),
+    trailId: uuid("trail_id").references(() => teachingTrails.id, { onDelete: "set null" }),
+    trailOrder: integer("trail_order").notNull().default(0),
+    /** O plano desta aula, ou a aula deste plano. */
+    pairId: uuid("pair_id").references(() => documents.id, { onDelete: "set null" }),
+    /** Visual do telão (`Look`, em features/ensino/lib/slides.ts). */
+    look: jsonb("look").$type<Record<string, unknown>>(),
+    /** Aula ao vivo: a parte que está no telão. Vale só enquanto `live_at` é recente. */
+    liveStep: integer("live_step"),
+    liveAt: timestamp("live_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("teaching_docs_slug_key").on(t.slug)],
+  (t) => [uniqueIndex("teaching_docs_slug_key").on(t.slug), index("teaching_docs_trail_idx").on(t.trailId, t.trailOrder)],
 );
 
 export type ExamRow = typeof exams.$inferSelect;

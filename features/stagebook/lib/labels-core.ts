@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   boards,
@@ -230,7 +230,9 @@ const ADAPTERS: Record<LabelableKind, Adapter> = {
       return db
         .select({ tagId: documentTags.tagId, count: sql<number>`count(*)::int` })
         .from(documentTags)
-        .where(inArray(documentTags.tagId, tagIds))
+        .innerJoin(documents, eq(documents.id, documentTags.documentId))
+        // Página na lixeira não conta como uso.
+        .where(and(inArray(documentTags.tagId, tagIds), isNull(documents.deletedAt)))
         .groupBy(documentTags.tagId);
     },
     async setMilestone(id, milestoneId) {
@@ -248,7 +250,7 @@ const ADAPTERS: Record<LabelableKind, Adapter> = {
       const rows = await db
         .select({ milestoneId: documents.milestoneId, count: sql<number>`count(*)::int` })
         .from(documents)
-        .where(inArray(documents.milestoneId, ids))
+        .where(and(inArray(documents.milestoneId, ids), isNull(documents.deletedAt)))
         .groupBy(documents.milestoneId);
       return rows.flatMap((r) => (r.milestoneId ? [{ milestoneId: r.milestoneId, count: r.count }] : []));
     },
@@ -558,7 +560,7 @@ export async function requireResourceWritable(scope: StagebookScope, kind: Label
   await requireResourceInScope(scope, kind, id);
   const check = ADAPTERS[kind].canWrite;
   if (check && !(await check(scope, id))) {
-    throw new ValidationError("Só quem escreveu pode alterar as tags e o marco deste item.");
+    throw new ValidationError("Só quem escreveu pode alterar as tags e a meta deste item.");
   }
 }
 
@@ -677,7 +679,7 @@ export async function requireMilestoneInScope(scope: StagebookScope, milestoneId
     .from(milestones)
     .where(and(eq(milestones.id, milestoneId), milestoneScope(scope)))
     .limit(1);
-  if (!row) throw new ValidationError("Milestone não encontrada neste espaço.");
+  if (!row) throw new ValidationError("Meta não encontrada neste espaço.");
   return toMilestoneDTO(row);
 }
 
@@ -705,4 +707,15 @@ export async function milestoneUsageByKind(milestoneIds: string[]) {
     }
   }
   return { usage, empty };
+}
+
+/** Tarefas do Kanban de cada meta: feitas e total. Entram no progresso, com os critérios. */
+export async function cardsByMilestone(milestoneIds: string[]): Promise<Map<string, { done: number; total: number }>> {
+  if (!milestoneIds.length) return new Map();
+  const rows = await db
+    .select({ id: boardCards.milestoneId, total: sql<number>`count(*)::int`, done: sql<number>`count(${boardCards.completedAt})::int` })
+    .from(boardCards)
+    .where(inArray(boardCards.milestoneId, milestoneIds))
+    .groupBy(boardCards.milestoneId);
+  return new Map(rows.map((r) => [r.id!, { done: r.done, total: r.total }]));
 }

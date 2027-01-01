@@ -147,7 +147,7 @@ export function DocumentsHome({ docs, headerAction }: { docs: HomeDocument[]; he
             inserir blocos.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {headerAction}
           <ToolButton type="button" variant="ghost" className="gap-1.5 font-normal text-base-content/60" onClick={() => openExportPages(null)}>
             <Download size={15} />
@@ -274,13 +274,12 @@ function TemplatesSection({ creating, onCreate }: { creating: string | null; onC
           <LayoutTemplate size={14} className="text-base-content/40" /> Comece com um modelo
         </h2>
         {groups.length > 0 && (
-          <div role="tablist" aria-label="Modelos por competição" className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Modelos por competição" className="flex flex-wrap gap-1">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={tab.id === active}
+                aria-pressed={tab.id === active}
                 onClick={() => setPicked(tab.id)}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                   tab.id === active
@@ -305,7 +304,7 @@ function TemplatesSection({ creating, onCreate }: { creating: string | null; onC
         </p>
       )}
 
-      <ul role={groups.length > 0 ? "tabpanel" : undefined} className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((tpl) => (
           <li key={tpl.id}>
             <TemplateCard tpl={tpl} busy={creating === tpl.id} disabled={creating !== null} onClick={() => onCreate(tpl)} />

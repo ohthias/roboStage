@@ -1,6 +1,6 @@
 # Política de Cookies
 
-**Última atualização: 26 de dezembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 Esta Política explica quais cookies e outras formas de armazenamento no navegador o **RoboStage** usa, para que servem e como você pode controlá-los.
 
@@ -37,6 +37,8 @@ A autenticação do RoboStage é feita pelo **Clerk**, nosso provedor de login. 
 Os nomes e as durações exatas são definidos pelo Clerk e podem mudar com atualizações do serviço. Mais detalhes estão na política de cookies do próprio Clerk.
 
 Sem esses cookies não é possível entrar na conta nem usar as áreas que exigem login.
+
+O site é entregue pela **Cloudflare**, que o protege contra ataques. Se ela pedir uma verificação de segurança, grava o cookie `cf_clearance`, que comprova que você passou por ela e evita repeti-la. A duração é definida pela Cloudflare. Quem não recebe a verificação não recebe esse cookie.
 
 ### 3.2. Funcionais: escolhas que você fez
 

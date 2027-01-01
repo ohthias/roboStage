@@ -246,7 +246,7 @@ export function LabTestFilters({
           <div className="dropdown dropdown-end">
             <button type="button" tabIndex={0} className={filterPill(filters.sort !== "recente")}>
               <ArrowDownUp size={13} className="opacity-70" />
-              <span className="hidden sm:inline">{LIST_SORT_LABEL[filters.sort]}</span>
+              <span className="max-sm:sr-only">{LIST_SORT_LABEL[filters.sort]}</span>
               <span className="sm:hidden">Ordem</span>
               <ChevronDown size={12} className="opacity-50" />
             </button>

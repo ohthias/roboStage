@@ -33,7 +33,7 @@ export function AboutPage() {
             >
               <p className="stage-kicker text-xs opacity-60">/ {i === 0 ? "A metodologia" : "As pessoas"}</p>
               <p className="stage-display mt-4 text-3xl sm:text-4xl">{f.name}</p>
-              <p className="mt-1 text-lg font-bold text-primary">{f.translation}</p>
+              <p className={`mt-1 text-lg font-bold ${i === 0 ? "text-primary" : ""}`}>{f.translation}</p>
               <p className="mt-4 leading-7 opacity-80">{f.text}</p>
               {i === 0 && (
                 <Link href={f.href} className="mt-5 inline-flex items-center gap-1 font-bold text-primary underline-offset-4 hover:underline">

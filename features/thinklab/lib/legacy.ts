@@ -68,7 +68,7 @@ export function itemsFromElements(elements: unknown[]): Item[] {
     const back = nearestTone(e.backgroundColor);
     // Post-it e cartão colorido com contorno preto: quem manda é o fundo.
     const tone = !empty && line === "ink" && back !== "ink" ? back : line;
-    const white = /^#f?f[8-f]f?f?[8-f]?f?f?[8-f]?$/i.test(e.backgroundColor ?? "");
+    const white = /^#f?f[89a-f]f?f?[89a-f]?f?f?[89a-f]?$/i.test(e.backgroundColor ?? "");
     const fill = empty ? "none" : white ? "paper" : "soft";
     const dash = e.strokeStyle === "dashed" || e.strokeStyle === "dotted" || undefined;
     const size = finite(e.fontSize, 16);

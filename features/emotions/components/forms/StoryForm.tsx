@@ -46,14 +46,13 @@ const FIELD_ORDER: (keyof StoryErrors)[] = [
   "consent",
 ];
 
-function Step({ n, title, description, children }: { n: string; title: string; description?: string; children: ReactNode }) {
+function Step({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <fieldset className="grid gap-6 border-t border-base-300 pt-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
       <legend className="sr-only">{title}</legend>
       <div aria-hidden="true">
-        <span className="font-mono text-sm text-primary">{n}</span>
-        <p className="mt-1 text-xl font-black tracking-tight">{title}</p>
-        {description && <p className="mt-2 text-sm leading-6 text-base-content/60">{description}</p>}
+        <p className="text-2xl font-black tracking-tight">{title}</p>
+        {description && <p className="mt-2 text-sm leading-6 text-base-content/85">{description}</p>}
       </div>
       <div className="min-w-0 space-y-6">{children}</div>
     </fieldset>
@@ -259,7 +258,7 @@ export function StoryForm({
           <Check size={28} aria-hidden />
         </span>
         <h2 className="stage-display mt-6 text-4xl sm:text-5xl">Recebemos sua história.</h2>
-        <p className="mt-5 text-lg leading-8 text-base-content/75">
+        <p className="mt-5 text-lg leading-8 text-base-content/85">
           Obrigado por confiar o que você viveu a este espaço.{" "}
           {input.isMinor && (
             <strong>Enviamos um e-mail para o seu responsável. O relato só pode ser publicado depois que ele ler e autorizar. </strong>
@@ -270,12 +269,11 @@ export function StoryForm({
         <ol className="mt-8 grid gap-3 text-sm sm:grid-cols-3">
           {(["pending", "in_review", "published"] as const).map((s, i) => (
             <li key={s} className={cn("rounded-tl-xl rounded-br-xl border p-4", i === 0 ? "border-base-content bg-base-content text-base-100" : "border-base-300")}>
-              <span className="font-mono text-xs opacity-70">0{i + 1}</span>
-              <p className="mt-1 font-bold">{STATUS_META[s].label}</p>
+              <p className="text-base font-bold">{STATUS_META[s].label}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-6 text-sm text-base-content/65">
+        <p className="mt-6 text-sm text-base-content/85">
           Você acompanha o status em Meus relatos e recebe um aviso no painel quando houver novidade.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -301,7 +299,7 @@ export function StoryForm({
         <div role="note" className="rounded-tl-2xl rounded-br-2xl border border-primary/40 bg-primary/5 p-5">
           <p className="font-black">Por que este relato não foi publicado</p>
           <p className="mt-1 leading-7 text-base-content/80">{initial.rejectionReason}</p>
-          <p className="mt-2 text-sm text-base-content/60">Ajuste o que fizer sentido e envie de novo.</p>
+          <p className="mt-2 text-sm text-base-content/85">Ajuste o que fizer sentido e envie de novo.</p>
         </div>
       )}
 
@@ -318,7 +316,7 @@ export function StoryForm({
         </div>
       )}
 
-      <Step n="01" title="Sua história" description="Não precisa ser uma história de vitória, nem ter um final perfeito.">
+      <Step title="Sua história" description="Não precisa ser uma história de vitória, nem ter um final perfeito.">
         <div data-field="title">
           <Field label="Título" error={errors.title} hint="Uma frase que represente a história.">
             <Input
@@ -358,14 +356,14 @@ export function StoryForm({
           {errors.body ? (
             <p className="mt-1.5 text-xs font-semibold text-error">{errors.body}</p>
           ) : (
-            <p id="story-body-help" className="mt-1.5 text-xs text-base-content/60">
+            <p id="story-body-help" className="mt-1.5 text-xs text-base-content/85">
               Evite nomes completos, escolas e detalhes que identifiquem outras pessoas sem que elas tenham autorizado.
             </p>
           )}
         </div>
       </Step>
 
-      <Step n="02" title="Sobre você" description="Nenhum e-mail ou dado de contato aparece no site. Só o que você preencher aqui.">
+      <Step title="Sobre você" description="Nenhum e-mail ou dado de contato aparece no site. Só o que você preencher aqui.">
         <div className="rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-4 py-2">
           <SwitchRow
             label="Publicar como anônimo"
@@ -432,7 +430,7 @@ export function StoryForm({
         </div>
       </Step>
 
-      <Step n="03" title="Imagem" description="Opcional. Prefira fotos sem rostos de outras pessoas, ou com a autorização delas.">
+      <Step title="Imagem" description="Opcional. Prefira fotos sem rostos de outras pessoas, ou com a autorização delas.">
         {coverUrl ? (
           <div className="grid gap-4 sm:grid-cols-[14rem_1fr] sm:items-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -464,7 +462,7 @@ export function StoryForm({
               onChange={(files) => void onCover(files[0])}
             />
             {upload !== null && (
-              <p role="status" className="flex items-center gap-2 text-sm text-base-content/70">
+              <p role="status" className="flex items-center gap-2 text-sm text-base-content/85">
                 <Loader2 size={15} className="animate-spin" aria-hidden /> Enviando… {Math.round(upload * 100)}%
               </p>
             )}
@@ -477,7 +475,7 @@ export function StoryForm({
         )}
       </Step>
 
-      <Step n="04" title="Autorizações" description="Para publicar com cuidado, precisamos que você confirme alguns pontos.">
+      <Step title="Autorizações" description="Para publicar com cuidado, precisamos que você confirme alguns pontos.">
         <div className="rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-4 py-2">
           <SwitchRow
             label="Tenho menos de 18 anos"
@@ -532,7 +530,7 @@ export function StoryForm({
 
       <div className="sticky bottom-0 z-20 -mx-6 border-t border-base-300 bg-base-100/95 px-6 py-4 perf-lite:bg-base-100 sm:static sm:mx-0 sm:rounded-tl-2xl sm:rounded-br-2xl sm:border sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p aria-live="polite" className="flex items-center gap-2 text-sm text-base-content/60">
+          <p aria-live="polite" className="flex items-center gap-2 text-sm text-base-content/85">
             <Lock size={14} aria-hidden />
             {save.kind === "saving" && "Salvando rascunho…"}
             {save.kind === "saved" && `Rascunho salvo às ${timeFmt.format(save.at)} · só você vê`}

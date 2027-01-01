@@ -1,189 +1,120 @@
 import Link from "@robostage/stageui/core/StageLink";
-import { ArrowLeft, ArrowRight, PenLine } from "lucide-react";
-import { ButtonLink, Reveal, cn } from "@robostage/stageui";
-import { EMOTION_THEMES, eetHref, storyTheme, themeQuestionKey, type EmotionTheme } from "../lib/content";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ButtonLink } from "@robostage/stageui";
+import { TextLink } from "@/components/kit/TextLink";
+import { Estrada } from "@/features/institutional/components/site/Estrada";
+import { Bloco, Linhas, Titulo } from "@/features/institutional/components/site/Blocos";
+import { Movimento } from "@/features/institutional/components/site/Movimento";
+import { EMOTION_THEMES, eetHref, themeQuestionKey, type EmotionTheme } from "../lib/content";
 import type { PublicStoryCard } from "../types";
-import { Mark, ThemeGlyph, toneVarOf } from "./Glyphs";
+import { ThemeGlyph } from "./Glyphs";
 import { SupportNote } from "./PageIntro";
 import { StoryCard } from "./StoryCard";
 
-const ANCHORS = [
-  { id: "leitura", label: "Leitura" },
-  { id: "perguntas", label: "Perguntas" },
-  { id: "equipe", label: "Com a equipe" },
-  { id: "relatos", label: "Relatos" },
-];
-
-/** Página de leitura de um tema emocional. */
+/** A leitura de um tema: o texto, as perguntas para escrever, a conversa com a equipe e quem já viveu. */
 export function EmotionReading({ theme, stories }: { theme: EmotionTheme; stories: PublicStoryCard[] }) {
+  const n = EMOTION_THEMES.length;
   const index = EMOTION_THEMES.findIndex((t) => t.slug === theme.slug);
-  const prev = EMOTION_THEMES[(index + EMOTION_THEMES.length - 1) % EMOTION_THEMES.length];
-  const next = EMOTION_THEMES[(index + 1) % EMOTION_THEMES.length];
+  const prev = EMOTION_THEMES[(index + n - 1) % n];
+  const next = EMOTION_THEMES[(index + 1) % n];
 
   return (
     <article>
-      <header className="stage-paper relative isolate overflow-hidden border-b border-base-300 px-6 pb-16 pt-10 sm:pt-14">
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-2" style={{ background: toneVarOf[theme.tone] }} />
-        <div className="mx-auto max-w-7xl">
-          <Link href={eetHref.emotions} className="inline-flex items-center gap-2 text-sm font-semibold text-base-content/60 hover:text-base-content">
-            <ArrowLeft size={16} aria-hidden /> Todas as emoções
-          </Link>
-          <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:items-center">
-            <div>
-              <Mark number={theme.number} label="Por trás da competição" />
-              <h1 className="stage-display mt-6 text-[clamp(2.5rem,6.6vw,5.6rem)] leading-[0.9]">{theme.title}</h1>
-              <p className="mt-8 max-w-2xl text-xl font-semibold leading-relaxed tracking-tight sm:text-2xl">{theme.lead}</p>
-              <ul className="mt-8 flex flex-wrap gap-2" aria-label="O que este tema abrange">
-                {theme.points.map((p) => (
-                  <li key={p} className="rounded-full border border-base-300 bg-base-100 px-3 py-1 text-sm text-base-content/75">
-                    {p.replace(/\.$/, "")}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <ThemeGlyph shape={theme.shape} tone={theme.tone} size={280} className="mx-auto hidden max-w-full lg:block" />
+      <Movimento />
+      <header className="px-6">
+        <div className="mx-auto grid max-w-7xl gap-x-16 lg:min-h-[32rem] lg:grid-cols-12 [&>*]:min-w-0">
+          <div className="flex flex-col justify-center py-14 lg:col-span-7 lg:py-20">
+            <h1 className="stage-display text-balance text-5xl leading-[0.95] sm:text-6xl xl:text-7xl">{theme.title}</h1>
+            <p className="mt-7 max-w-2xl text-pretty text-xl font-bold leading-relaxed sm:text-2xl">{theme.lead}</p>
+          </div>
+          <div className="-mx-6 grid place-items-center bg-neutral py-10 text-base-content lg:col-span-5 lg:mx-0 lg:rounded-tl-[4rem]">
+            <ThemeGlyph shape={theme.shape} tone={theme.tone} size={320} className="h-auto w-44 sm:w-64 lg:w-80" />
           </div>
         </div>
       </header>
+      <Estrada
+        label="Nesta página"
+        items={[
+          { label: "Leitura", href: "#leitura" },
+          { label: "Perguntas", href: "#perguntas" },
+          { label: "Com a equipe", href: "#equipe" },
+          { label: "Relatos", href: "#relatos" },
+        ]}
+      />
 
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-16 sm:py-20 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Nesta página" className="hidden lg:block">
-          <ol className="sticky top-36 space-y-2 border-l border-base-300 pl-4 text-sm">
-            {ANCHORS.map((a, i) => (
-              <li key={a.id}>
-                <a href={`#${a.id}`} className="flex gap-2 text-base-content/60 hover:text-base-content">
-                  <span className="font-mono text-xs text-primary">{String(i + 1).padStart(2, "0")}</span>
-                  {a.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        <div className="min-w-0">
-          <section id="leitura" aria-label="Leitura" className="scroll-mt-36 space-y-14">
-            {theme.sections.map((s) => (
-              <div key={s.heading} className="max-w-[68ch]">
-                <h2 className="text-3xl font-black tracking-tight">{s.heading}</h2>
-                <div className="mt-4 space-y-4 text-lg leading-8 text-base-content/80">
-                  {s.paragraphs.map((p) => (
-                    <p key={p}>{p}</p>
-                  ))}
-                </div>
+      <Bloco id="leitura" className="scroll-mt-28">
+        <div className="space-y-16">
+          {theme.sections.map((s) => (
+            <section key={s.heading} className="grid gap-x-16 gap-y-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <h2 className="stage-display text-balance text-3xl sm:text-4xl">{s.heading}</h2>
+              <div className="max-w-[66ch] space-y-5 text-lg leading-8">
+                {s.paragraphs.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
               </div>
-            ))}
-            <Reveal effect="fade-up">
-              <blockquote
-                className="relative max-w-3xl border-l-8 py-2 pl-6 text-[clamp(1.6rem,3.2vw,2.5rem)] font-black leading-[1.12] tracking-tight"
-                style={{ borderColor: toneVarOf[theme.tone] }}
+            </section>
+          ))}
+        </div>
+      </Bloco>
+
+      <Bloco id="perguntas" tom="secondary" className="scroll-mt-28">
+        <p className="max-w-5xl text-balance text-3xl font-black leading-tight tracking-tight sm:text-5xl sm:leading-[1.1]">{theme.highlight}</p>
+        <h2 className="mt-16 text-2xl font-black">Escolha uma pergunta e responda só para você</h2>
+        <ul className="mt-6 border-b border-current/35">
+          {theme.questions.map((q, i) => (
+            <li key={q} className="border-t border-current/35">
+              <Link
+                href={`${eetHref.pause}?pergunta=${themeQuestionKey(theme.slug, i)}`}
+                className="group flex min-h-16 items-center justify-between gap-6 py-4 text-lg font-bold leading-snug underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-current sm:text-xl"
               >
-                {theme.highlight}
-              </blockquote>
-            </Reveal>
-          </section>
+                {q}
+                <ArrowRight size={22} aria-hidden className="shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Bloco>
 
-          <section id="perguntas" aria-labelledby="perguntas-title" className="mt-20 scroll-mt-36">
-            <div className="stage-paper rounded-tl-[2.5rem] rounded-br-[2.5rem] border border-base-300 bg-base-200/50 p-7 sm:p-10">
-              <Mark label="Perguntas para refletir" />
-              <h2 id="perguntas-title" className="mt-5 text-3xl font-black tracking-tight">
-                Sem resposta certa. Só a sua.
-              </h2>
-              <ol className="mt-8 space-y-4">
-                {theme.questions.map((q, i) => (
-                  <li key={q} className="grid gap-3 border-t border-dashed border-base-300 pt-4 sm:grid-cols-[3rem_1fr_auto] sm:items-baseline">
-                    <span className="font-mono text-sm text-primary">{String(i + 1).padStart(2, "0")}</span>
-                    <p className="text-xl font-bold leading-snug tracking-tight">{q}</p>
-                    <Link
-                      href={`${eetHref.pause}?pergunta=${themeQuestionKey(theme.slug, i)}`}
-                      className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      <PenLine size={14} aria-hidden /> Escrever
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-8 text-sm text-base-content/60">
-                O que você escreve na Pausa para sentir fica guardado só para você.
-              </p>
-            </div>
-          </section>
+      <Bloco id="equipe" className="scroll-mt-28">
+        <Titulo lead="Três jeitos de puxar o assunto sem virar sermão.">Para conversar com a equipe</Titulo>
+        <Linhas className="mt-12" items={theme.teamTips.map((t) => ({ title: t.title, text: t.text }))} />
+      </Bloco>
 
-          <section id="equipe" aria-labelledby="equipe-title" className="mt-20 scroll-mt-36">
-            <Mark label="Como conversar com a equipe" />
-            <h2 id="equipe-title" className="mt-5 max-w-2xl text-3xl font-black tracking-tight">
-              Ideias para puxar o assunto sem transformar em sermão.
-            </h2>
-            <ol className="mt-10 grid gap-5 md:grid-cols-3">
-              {theme.teamTips.map((tip, i) => (
-                <li
-                  key={tip.title}
-                  className={cn(
-                    "rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6",
-                    i === 1 && "md:translate-y-6",
-                  )}
-                >
-                  <span className="grid size-9 place-items-center rounded-tl-lg rounded-br-lg bg-base-content text-sm font-black text-base-100">
-                    {i + 1}
-                  </span>
-                  <h3 className="mt-4 text-lg font-black leading-tight">{tip.title}</h3>
-                  <p className="mt-2 leading-7 text-base-content/70">{tip.text}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section id="relatos" aria-labelledby="relatos-tema-title" className="mt-24 scroll-mt-36">
-            <Mark label="Relatos" />
-            <h2 id="relatos-tema-title" className="mt-5 text-3xl font-black tracking-tight">
-              Quem já passou por isso
-            </h2>
-            <p className="mt-2 text-base-content/60">
-              Relatos sobre {theme.storyThemes.map((k) => storyTheme(k).label.toLowerCase()).join(" e ")}.
-            </p>
-            {stories.length > 0 ? (
-              <div className="mt-10 grid gap-12 md:grid-cols-2 xl:grid-cols-3">
-                {stories.map((s) => (
-                  <StoryCard key={s.slug} story={s} />
-                ))}
-              </div>
-            ) : (
-              <p className="mt-8 max-w-xl rounded-tl-2xl rounded-br-2xl border border-dashed border-base-300 p-6 leading-7 text-base-content/70">
-                Ainda não há relatos publicados sobre isso. Se você viveu algo parecido, sua história pode ajudar alguém que está passando
-                pela mesma situação.
-              </p>
-            )}
-            <div className="mt-10 flex flex-wrap gap-3">
-              <ButtonLink href={eetHref.storiesByTheme(theme.storyThemes[0])} tone="outline" iconRight={<ArrowRight size={16} aria-hidden />}>
-                Mais relatos
-              </ButtonLink>
-              <ButtonLink href={eetHref.submit} tone="primary" iconLeft={<PenLine size={16} aria-hidden />}>
-                Compartilhe sua história
-              </ButtonLink>
-            </div>
-          </section>
-
-          <SupportNote compact className="mt-20 max-w-2xl" />
+      <Bloco id="relatos" tom="areia" bordaTopo="torn" className="scroll-mt-28">
+        <Titulo>Quem já passou por isso</Titulo>
+        {stories.length > 0 ? (
+          <div className="mt-12 grid gap-x-12 gap-y-12 md:grid-cols-2 xl:grid-cols-3">
+            {stories.map((s) => (
+              <StoryCard key={s.slug} story={s} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-8 max-w-2xl text-xl leading-8">Ainda não há relatos publicados sobre isso. Se você viveu algo parecido, sua história pode ajudar alguém na mesma situação.</p>
+        )}
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <ButtonLink href={eetHref.submit}>Contar a minha</ButtonLink>
+          <TextLink href={eetHref.storiesByTheme(theme.storyThemes[0])} variant="action" className="min-h-11">Ver mais relatos</TextLink>
         </div>
-      </div>
+      </Bloco>
 
-      <nav aria-label="Outras emoções" className="border-t border-base-300">
-        <div className="mx-auto grid max-w-7xl sm:grid-cols-2">
-          <Link href={eetHref.emotion(prev.slug)} className="group flex items-center gap-4 border-base-300 px-6 py-8 hover:bg-base-200/60 sm:border-r">
-            <ArrowLeft size={20} aria-hidden className="shrink-0 text-base-content/50 group-hover:text-primary" />
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">Anterior · {prev.number}</span>
-              <span className="mt-1 block text-lg font-black tracking-tight">{prev.title}</span>
-            </span>
-          </Link>
-          <Link href={eetHref.emotion(next.slug)} className="group flex items-center justify-end gap-4 px-6 py-8 text-right hover:bg-base-200/60">
-            <span>
-              <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">Próxima · {next.number}</span>
-              <span className="mt-1 block text-lg font-black tracking-tight">{next.title}</span>
-            </span>
-            <ArrowRight size={20} aria-hidden className="shrink-0 text-base-content/50 group-hover:text-primary" />
-          </Link>
-        </div>
-      </nav>
+      <Bloco>
+        <SupportNote />
+        <nav aria-label="Outras emoções" className="mt-20 grid gap-x-16 sm:grid-cols-2">
+          {[
+            { t: prev, Icon: ArrowLeft, label: "Antes" },
+            { t: next, Icon: ArrowRight, label: "Depois" },
+          ].map(({ t, Icon, label }) => (
+            <Link key={label} href={eetHref.emotion(t.slug)} className="group flex min-h-24 items-center gap-5 border-t-2 border-base-content py-5 focus-visible:outline-3 focus-visible:outline-primary">
+              <ThemeGlyph shape={t.shape} tone={t.tone} size={72} />
+              <span className="flex-1 text-2xl font-black leading-tight tracking-tight underline-offset-4 group-hover:underline">
+                <span className="sr-only">{label}: </span>
+                {t.title}
+              </span>
+              <Icon size={24} aria-hidden className="shrink-0" />
+            </Link>
+          ))}
+        </nav>
+      </Bloco>
     </article>
   );
 }

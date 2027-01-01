@@ -77,7 +77,7 @@ export function StoryEditor({
             type="button"
             disabled={preview}
             onClick={() => apply(t.wrap)}
-            className="grid size-8 place-items-center rounded-md text-base-content/70 hover:bg-base-300/60 hover:text-base-content disabled:opacity-30"
+            className="grid size-8 place-items-center rounded-md text-base-content/85 hover:bg-base-300/60 hover:text-base-content disabled:opacity-30"
             title={t.shortcut ? `${t.label} (Ctrl+${t.shortcut.toUpperCase()})` : t.label}
             aria-label={t.label}
           >
@@ -90,7 +90,7 @@ export function StoryEditor({
             type="button"
             aria-pressed={!preview}
             onClick={() => setPreview(false)}
-            className={cn("inline-flex items-center gap-1 rounded px-2 py-1", !preview ? "bg-base-content text-base-100" : "text-base-content/60")}
+            className={cn("inline-flex items-center gap-1 rounded px-2 py-1", !preview ? "bg-base-content text-base-100" : "text-base-content/85")}
           >
             <PenLine size={13} aria-hidden /> Escrever
           </button>
@@ -98,7 +98,7 @@ export function StoryEditor({
             type="button"
             aria-pressed={preview}
             onClick={() => setPreview(true)}
-            className={cn("inline-flex items-center gap-1 rounded px-2 py-1", preview ? "bg-base-content text-base-100" : "text-base-content/60")}
+            className={cn("inline-flex items-center gap-1 rounded px-2 py-1", preview ? "bg-base-content text-base-100" : "text-base-content/85")}
           >
             <Eye size={13} aria-hidden /> Pré-visualizar
           </button>
@@ -107,7 +107,7 @@ export function StoryEditor({
 
       {preview ? (
         <div className="min-h-80 px-5 py-6 sm:px-8">
-          {value.trim() ? <StoryBody body={value} className="text-base" /> : <p className="text-base-content/50">Nada escrito ainda.</p>}
+          {value.trim() ? <StoryBody body={value} className="text-base" /> : <p className="text-base-content/85">Nada escrito ainda.</p>}
         </div>
       ) : (
         <textarea
@@ -132,7 +132,7 @@ export function StoryEditor({
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2 text-xs text-base-content/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2 text-xs text-base-content/85">
         <span>
           **negrito** · *itálico* · ## intertítulo · &gt; citação
         </span>

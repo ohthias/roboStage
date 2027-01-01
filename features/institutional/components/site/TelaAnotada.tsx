@@ -9,7 +9,7 @@ export type Ponto = { /** Posição do marcador na tela, em %. */ x: number; y: 
 
 /**
  * O que tem na ferramenta: a tela inteira com marcadores e, ao lado, o que cada
- * parte faz. Passar o mouse ou focar uma linha destaca o marcador dela. Os
+ * parte faz. Passar o mouse numa linha destaca o marcador dela. Os
  * números existem para ligar a lista à imagem.
  */
 export function TelaAnotada({ id, points }: { id: TelaId; points: Ponto[] }) {

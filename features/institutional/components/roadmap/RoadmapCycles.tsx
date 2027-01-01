@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@robostage/stageui";
 import { Parada, Pista, Trecho, Trechos } from "@/features/institutional/components/site/Pista";
-import { cycles, itemStatusHint, itemStatusLabel, type ItemStatus } from "@/features/institutional/lib/roadmap-2027";
+import { depois as cycles, itemStatusHint, itemStatusLabel, type ItemStatus } from "@/features/institutional/lib/roadmap-2027";
 
 const STATUS = (Object.keys(itemStatusLabel) as ItemStatus[]).filter((s) => cycles.some((c) => c.items.some((i) => i.status === s)));
 
@@ -23,7 +23,7 @@ export function StatusMark({ status }: { status: ItemStatus }) {
   );
 }
 
-/** As seis versões do semestre, na ordem, com filtro pela situação de cada entrega. */
+/** As versões que faltam no semestre, na ordem, com filtro pela situação de cada entrega. */
 export function RoadmapCycles() {
   const [only, setOnly] = useState<ItemStatus | null>(null);
   const reduce = useReducedMotion();
@@ -49,7 +49,7 @@ export function RoadmapCycles() {
         ))}
       </div>
       <p aria-live="polite" className="mt-4 min-h-7 text-base-content/85">
-        {only ? itemStatusHint[only] : "O quadrado mostra a situação: cheio está pronto, pela metade começou, vazio está planejado."}
+        {only ? itemStatusHint[only] : "O quadrado mostra a situação: pela metade já começou, vazio está planejado."}
       </p>
 
       <Pista className="mt-14">
@@ -62,7 +62,6 @@ export function RoadmapCycles() {
                   <Parada className="absolute -left-14 top-1 sm:-left-18" />
                   <p className="text-lg font-bold">
                     {c.month}, {c.version}
-                    {c.status === "proximo" && <span className="ml-3 rounded-tl-md rounded-br-md bg-primary px-2 py-0.5 text-sm text-primary-content">próxima</span>}
                   </p>
                   <h3 className="stage-display mt-1 text-3xl sm:text-4xl">{c.name}</h3>
                   <p className="mt-3 max-w-md leading-7 text-base-content/85">{c.text}</p>

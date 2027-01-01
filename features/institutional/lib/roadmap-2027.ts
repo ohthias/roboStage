@@ -9,6 +9,10 @@
  * uma versão por mês, mantida por uma pessoa com a ajuda da comunidade. Por
  * isso cada ciclo fecha uma coisa já começada antes de abrir outra.
  *
+ * Em 1º/jan/2027 o que já estava pronto foi adiantado para a v2027.1: NECTA
+ * (era fevereiro), OBR, ThinkLab e ShowLive (março), WRO (abril), ensino e
+ * ferramentas Quick (maio). Só entra como "pronto" o que existe no código.
+ *
  * A v2026.11 saiu do planejamento: o novo ciclo começa direto na v2027.1.
  * Ao lançar uma versão, mova `NEXT_VERSION` para a seguinte e marque o ciclo
  * como `status: "lancado"`.
@@ -26,7 +30,7 @@ export const itemStatusLabel: Record<ItemStatus, string> = {
 };
 
 export const itemStatusHint: Record<ItemStatus, string> = {
-  pronto: "Já está no código da v2027.1.",
+  pronto: "Já dá para usar na v2027.1.",
   andamento: "Começou: há código ou uma base pronta, falta terminar e integrar.",
   planejado: "Tem ciclo marcado neste ano.",
   explorando: "Ideia em estudo. Pode ficar para 2028.",
@@ -34,12 +38,19 @@ export const itemStatusHint: Record<ItemStatus, string> = {
 
 export type RoadmapStatus = "lancado" | "proximo" | "planejado";
 
-export type RoadmapItem = { text: string; status: ItemStatus };
+/**
+ * `era`: mês em que a entrega estava marcada antes de ser adiantada.
+ * `nome` e `href`: nome curto e onde usar, para as entregas da versão que sai agora.
+ */
+export type RoadmapItem = { text: string; status: ItemStatus; era?: Mes; nome?: string; href?: string };
+
+export const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho"] as const;
+export type Mes = (typeof MESES)[number];
 
 export type RoadmapCycle = {
   version: string;
   name: string;
-  month: string;
+  month: Mes;
   theme: string;
   text: string;
   items: RoadmapItem[];
@@ -61,14 +72,22 @@ export const cycles: RoadmapCycle[] = [
     version: "v2027.1",
     name: "Built to Test",
     month: "Janeiro",
-    theme: "Um novo LabTest",
-    text: "Abre o ano com o que já está pronto: o LabTest vira uma ferramenta de experimento, o Engrena ganha a Bancada e o painel ganha um tour.",
+    theme: "Um novo LabTest, e o que era para depois",
+    text: "O LabTest vira uma ferramenta de experimento. Junto com ele sai o que ficou pronto antes da hora.",
     items: [
-      { text: "LabTest Competitivo: protocolos por liga, CalibraBot, modo Personalizado e painéis de análise", status: "pronto" },
-      { text: "Engrena com a Bancada e a Trama", status: "pronto" },
-      { text: "Tour guiado do painel", status: "pronto" },
-      { text: "Nova página inicial e Termos de Uso revisados", status: "pronto" },
-      { text: "FRC, antes do previsto: página, pontuador, cronômetro, Cycle Test, documentos e preparação para a BIOCORE", status: "pronto" },
+      { nome: "LabTest Competitivo", text: "Protocolos por liga, CalibraBot, modo Personalizado, painéis de análise e relatório em PDF e CSV.", status: "pronto", href: "/labtest" },
+      { nome: "FRC", text: "Página, pontuador de três temporadas, cronômetro, Cycle Test, documentos e preparação para a BIOCORE.", status: "pronto", href: "/frc" },
+      { nome: "WRO", text: "Página, documentos, cronômetros e pontuador, com Future Engineers e RoboSports.", status: "pronto", era: "Abril", href: "/wro" },
+      { nome: "OBR", text: "Simulador do Resgate em blocos e C++, Central da Artística e 183 questões da Teórica com simulados.", status: "pronto", era: "Março", href: "/obr" },
+      { nome: "ThinkLab", text: "Refeito e fora da beta: texto vira diagrama, com gráficos, adesivos e desenho à mão.", status: "pronto", era: "Março", href: "/engrena" },
+      { nome: "ShowLive", text: "Seleção de alianças e salas de avaliação com rubricas.", status: "pronto", era: "Março", href: "/showlive" },
+      { nome: "NECTA", text: "Notícias, eventos, comunidade, tutoriais e atualizações em uma página, com calendário.", status: "pronto", era: "Fevereiro", href: "/news" },
+      { nome: "Ensino", text: "Provas, simulados, planos e aulas com slides, para aplicar por código ou publicar por link.", status: "pronto", era: "Maio", href: "/recursos" },
+      { nome: "Criador de Robôs", text: "Monte o robô em 2D e 3D com peças reais e use o mesmo robô na arena, no simulador e no palco.", status: "pronto", era: "Maio", href: "/obr/quickbrick/criador-de-robos" },
+      { nome: "Engrena", text: "Bancada, Trama e tour guiado do painel.", status: "pronto", href: "/engrena" },
+      { nome: "Torque", text: "Um jogo de palavras de robótica por dia, igual para todo mundo.", status: "pronto", href: "/torque" },
+      { nome: "Central de Segurança", text: "Denúncia com protocolo, histórico da conta e autorização do responsável para menores de 12 anos.", status: "pronto", href: "/legal/seguranca" },
+      { nome: "Fios, chapas e sala da equipe", text: "No Criador de Robôs: ligação dos fios, chapas sob medida, arquivos para laser e impressora 3D e salas para montar em grupo.", status: "andamento" },
     ],
     tone: "primary",
     status: "proximo",
@@ -78,11 +97,10 @@ export const cycles: RoadmapCycle[] = [
     name: "Loud and Clear",
     month: "Fevereiro",
     theme: "Comunicar e jogar a BIOCORE",
-    text: "O NECTA se renova, o Bora! transforma documentos em apresentações e a FRC, que chegou antes do previsto, recebe as regras da BIOCORE em plena temporada de construção.",
+    text: "As regras da BIOCORE saem em 9 de janeiro. Depois de conferidas, entram nas ferramentas da FRC, em plena temporada de construção.",
     items: [
-      { text: "NECTA renovado: notícias, eventos, comunidade, tutoriais e atualizações", status: "andamento" },
-      { text: "Bora!: apresentações e relatórios a partir de um documento", status: "andamento" },
       { text: "FRC: pontuador, cronômetro e arena da BIOCORE, e base para scouting", status: "planejado" },
+      { text: "Bora!: apresentações e relatórios a partir de um documento", status: "andamento" },
     ],
     tone: "secondary",
     status: "planejado",
@@ -92,12 +110,10 @@ export const cycles: RoadmapCycle[] = [
     name: "Main Event",
     month: "Março",
     theme: "Mês de competição",
-    text: "Na época das etapas nacionais, a FTC, a OBR e o ShowLive ganham recursos novos, e o ThinkLab sai da beta.",
+    text: "Na época das etapas nacionais, a FTC ganha recursos novos e o evento do ShowLive passa a nascer no painel.",
     items: [
       { text: "FTC: novos recursos de scouting, estratégia e pontuação", status: "planejado" },
-      { text: "OBR: Resgate, Artística e Teórica com novos recursos", status: "planejado" },
-      { text: "ShowLive: eventos pelo painel, alianças e salas de avaliação", status: "andamento" },
-      { text: "ThinkLab oficial, fora da beta", status: "andamento" },
+      { text: "ShowLive: eventos criados pelo painel do RoboStage", status: "andamento" },
     ],
     tone: "accent",
     status: "planejado",
@@ -107,10 +123,10 @@ export const cycles: RoadmapCycle[] = [
     name: "Level Up",
     month: "Abril",
     theme: "Conquistas",
-    text: "Treinar, testar e documentar passa a render conquistas. A WRO entra, e o NECTA e o ShowLive melhoram com o que se aprendeu em março.",
+    text: "Treinar, testar e documentar passa a render conquistas. O NECTA e o ShowLive melhoram com o que se aprendeu em março.",
     items: [
       { text: "Sistema de conquistas e recursos de gamificação", status: "planejado" },
-      { text: "WRO: página, documentação, timers e pontuador; as mesas de 2027 entram com as regras", status: "andamento" },
+      { text: "WRO: regras de 2027 da RoboMission, da Future Innovators e da RoboSports, conforme a publicação", status: "planejado" },
       { text: "Melhorias no NECTA e no ShowLive", status: "planejado" },
     ],
     tone: "primary",
@@ -121,13 +137,13 @@ export const cycles: RoadmapCycle[] = [
     name: "Pass It On",
     month: "Maio",
     theme: "Legado e aprendizagem",
-    text: "A BIOGLOW é a última temporada da FLL. Maio prepara o legado dela, amplia as ferramentas técnicas e traz material de educação.",
+    text: "A BIOGLOW é a última temporada da FLL. Maio prepara o legado dela e amplia as ferramentas técnicas.",
     items: [
       { text: "Preparação do legado da FLL: temporadas, dados e ferramentas preservados", status: "planejado" },
       { text: "FRC com mais ferramentas", status: "planejado" },
-      { text: "QuickDoc com novos modelos e novas ferramentas Quick", status: "planejado" },
+      { text: "QuickDoc com novos modelos", status: "planejado" },
       { text: "Anatix v1.1: novo protocolo, modos de gravação e comparação", status: "andamento" },
-      { text: "Material de educação: trilhas e guias para equipes e mentores", status: "planejado" },
+      { text: "Guias para equipes e mentores, a partir das aulas que já existem", status: "planejado" },
     ],
     tone: "secondary",
     status: "planejado",
@@ -147,6 +163,12 @@ export const cycles: RoadmapCycle[] = [
   },
 ];
 
+/** A versão que sai agora, o resto do semestre e o que foi adiantado, do mês mais perto ao mais longe. */
+export const [agora, ...depois] = cycles;
+export const adiantados = agora.items
+  .filter((i): i is RoadmapItem & { era: Mes; nome: string } => !!i.era && !!i.nome)
+  .sort((a, b) => MESES.indexOf(a.era) - MESES.indexOf(b.era));
+
 export const secondHalf: { month: string; direction: string; text: string; tone: Tone }[] = [
   { month: "Jul", direction: "Transição", text: "Estabilidade e o legado da FLL fechado, pronto para a troca de programas.", tone: "primary" },
   { month: "Ago", direction: "Novas ligas", text: "LEGO League, o novo programa K-8 da FIRST e o Torneio Brasil de Robótica (TBR), conforme as regras forem publicadas.", tone: "secondary" },
@@ -163,10 +185,10 @@ export const fronts: RoadmapFront[] = [
     id: "competicoes",
     title: "Competições e modalidades",
     items: [
-      { text: "FTC e OBR: ferramentas completas, com novidades em março", status: "pronto" },
+      { text: "FTC e OBR: ferramentas completas; a FTC ganha mais em março", status: "pronto" },
       { text: "FLL: BIOGLOW é a última temporada e vira legado", status: "andamento" },
       { text: "FRC já na v2027.1, com a BIOCORE em fevereiro e mais ferramentas em maio", status: "andamento" },
-      { text: "WRO: preparação para 2027 no ar, com novidades em abril", status: "andamento" },
+      { text: "WRO completa já na v2027.1; as regras de 2027 que faltam entram em abril", status: "pronto" },
       { text: "LEGO League e o programa K-8 da FIRST a partir de agosto", status: "planejado" },
       { text: "TBR (Torneio Brasil de Robótica) em agosto", status: "planejado" },
     ],
@@ -178,7 +200,8 @@ export const fronts: RoadmapFront[] = [
     items: [
       { text: "QuickBrick Studio com simuladores de trajetória e engrenagens", status: "pronto" },
       { text: "QuickDoc com modelos prontos para imprimir", status: "pronto" },
-      { text: "Novos modelos do QuickDoc e novas ferramentas Quick", status: "planejado" },
+      { text: "Criador de Robôs, com o mesmo robô na arena, no simulador e no palco", status: "pronto" },
+      { text: "Novos modelos do QuickDoc em maio", status: "planejado" },
       { text: "Ferramentas reaproveitadas entre modalidades", status: "andamento" },
     ],
     tone: "secondary",
@@ -189,8 +212,8 @@ export const fronts: RoadmapFront[] = [
     items: [
       { text: "Placar ao vivo, telão, mesas de arbitragem e rubricas", status: "pronto" },
       { text: "Eventos criados pelo painel do RoboStage", status: "andamento" },
-      { text: "Novos recursos em março, abril e junho", status: "planejado" },
-      { text: "Playoffs e seleção de alianças", status: "planejado" },
+      { text: "Seleção de alianças e salas de avaliação", status: "pronto" },
+      { text: "Mais recursos em abril e junho", status: "planejado" },
     ],
     tone: "accent",
   },
@@ -201,7 +224,8 @@ export const fronts: RoadmapFront[] = [
       { text: "Competitivo no lugar do Runs, com protocolos por liga", status: "pronto" },
       { text: "Análise de consistência, destaques e comparação de estratégias", status: "pronto" },
       { text: "Anatix v1.1 integrado às tentativas", status: "andamento" },
-      { text: "Replay e exportação em CSV e JSON", status: "explorando" },
+      { text: "Relatório em PDF e CSV", status: "pronto" },
+      { text: "Replay das tentativas", status: "explorando" },
     ],
     tone: "primary",
   },
@@ -212,7 +236,7 @@ export const fronts: RoadmapFront[] = [
       { text: "Documentos, Kanban, metas, Diário e Legado", status: "pronto" },
       { text: "Bancada e Trama no Engrena", status: "pronto" },
       { text: "Bora! para apresentações e relatórios", status: "andamento" },
-      { text: "ThinkLab oficial, fora da beta", status: "andamento" },
+      { text: "ThinkLab refeito, fora da beta", status: "pronto" },
       { text: "Novos recursos do Engrena em junho", status: "planejado" },
     ],
     tone: "secondary",
@@ -221,9 +245,10 @@ export const fronts: RoadmapFront[] = [
     id: "ecossistema",
     title: "Comunidade e ecossistema",
     items: [
-      { text: "NECTA com cinco tipos de publicação", status: "andamento" },
+      { text: "NECTA com cinco tipos de publicação e calendário", status: "pronto" },
+      { text: "Provas, simulados, planos e aulas", status: "pronto" },
       { text: "Conquistas e gamificação", status: "planejado" },
-      { text: "Material de educação, primeiro passo do OpenLab", status: "planejado" },
+      { text: "Guias para equipes e mentores, primeiro passo do OpenLab", status: "planejado" },
       { text: "Stage.data e Gaveta no segundo semestre", status: "planejado" },
       { text: "Stage.dev e Encaixa!: APIs primeiro, plugins depois", status: "explorando" },
     ],
@@ -245,25 +270,25 @@ export const priorities: { level: "P0" | "P1" | "P2" | "P3"; items: { name: stri
   {
     level: "P0",
     items: [
-      { name: "Lançar a v2027.1", goal: "LabTest Competitivo e Engrena estáveis, com o banco migrado." },
-      { name: "Temporadas em andamento", goal: "BIOCORE nas ferramentas da FRC em fevereiro; FTC e OBR prontas para março." },
+      { name: "Lançar a v2027.1", goal: "Tudo o que foi adiantado, estável e com o banco migrado." },
+      { name: "Temporadas em andamento", goal: "BIOCORE nas ferramentas da FRC em fevereiro; FTC pronta para março." },
       { name: "Fim da FLL", goal: "Legado preservado e LEGO League, K-8 da FIRST e TBR em agosto." },
     ],
   },
   {
     level: "P1",
     items: [
-      { name: "NECTA e Bora!", goal: "Comunicação da comunidade e apresentações das equipes." },
-      { name: "ShowLive e ThinkLab", goal: "Eventos pelo painel e ThinkLab fora da beta." },
-      { name: "WRO", goal: "Primeiras ferramentas, começando pelo RoboMission." },
+      { name: "Bora!", goal: "Apresentações e relatórios das equipes." },
+      { name: "ShowLive", goal: "Evento criado sem sair do painel." },
+      { name: "WRO", goal: "Regras de 2027, começando pela RoboMission." },
     ],
   },
   {
     level: "P2",
     items: [
       { name: "Conquistas", goal: "Gamificação que valoriza o processo, não só o placar." },
-      { name: "QuickDoc, Quick e Anatix", goal: "Mais modelos, ferramentas e telemetria." },
-      { name: "Material de educação", goal: "Trilhas e guias para equipes e mentores." },
+      { name: "QuickDoc e Anatix", goal: "Mais modelos e telemetria." },
+      { name: "Guias", goal: "Material para equipes e mentores." },
     ],
   },
   {

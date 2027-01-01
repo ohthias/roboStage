@@ -32,7 +32,7 @@ const STORY: { when: string; title: string; text: string }[] = [
   { when: "2026.5", title: "Cada competição com o seu espaço", text: "A OBR ganha ferramentas próprias e o Anatix começa a mandar dados do robô ao vivo." },
   { when: "2026.8", title: "Treino em equipe", text: "Sessões com presença e telemetria, escala de funções e o Anatix na FLL, com Pybricks." },
   { when: "2026.9", title: "Três ligas, uma história", text: "Chega a FTC. Nascem o Diário, as Metas e o Legado, para guardar o que cada temporada ensinou." },
-  { when: "2027.1", title: NEXT_VERSION.name, text: `O LabTest vira uma ferramenta de experimento, e a FRC e a WRO entram no site. Lançamento previsto para ${launch}.` },
+  { when: "2027.1", title: NEXT_VERSION.name, text: `O LabTest vira uma ferramenta de experimento. FRC, WRO, provas e aulas, Simulador do Resgate e o novo ThinkLab chegam junto, antes do previsto. Lançamento previsto para ${launch}.` },
 ];
 
 const PRINCIPLES = [

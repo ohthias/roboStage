@@ -13,8 +13,8 @@ import "./faz-parte.css";
 const BAND_TEXT: Record<string, string> = {
   primary: "text-white",
   secondary: "text-white",
-  info: "text-white",
-  success: "text-white",
+  info: "text-info-content",
+  success: "text-success-content",
   accent: "text-[oklch(20%_0.015_60)]",
   warning: "text-[oklch(20%_0.015_60)]",
 };
@@ -40,7 +40,7 @@ type Stage = "idle" | "cutting" | "torn";
 /** O recorte atrasa a navegação: some para quem pede menos movimento. */
 const wantsLessMotion = prefersReducedMotion;
 
-function TagCard({ c, index, total }: { c: Conversation; index: number; total: string }) {
+function TagCard({ c, index }: { c: Conversation; index: number }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<Stage>("idle");
@@ -105,16 +105,10 @@ function TagCard({ c, index, total }: { c: Conversation; index: number; total: s
             style={torn ? { clipPath: zigBottom } : undefined}
           >
             <span aria-hidden="true" className="mx-auto mt-3 block h-2.5 w-14 shrink-0 rounded-full border-2 border-base-content bg-base-200" />
-            <div className={cn("mt-3 flex items-center justify-between px-5 py-2 font-mono text-[11px] font-bold", BAND_TEXT[c.tone])} style={{ background: toneVarOf[c.tone] }}>
-              <span className="uppercase tracking-[0.2em]">Faz Parte.</span>
-              <span>
-                {String(index + 1).padStart(2, "0")}/{total}
-              </span>
+            <div className={cn("mt-3 flex items-center justify-between px-5 py-2 text-sm font-black", BAND_TEXT[c.tone])} style={{ background: toneVarOf[c.tone] }}>
+              Faz Parte
             </div>
             <div className="relative flex-1 px-5 pb-6 pt-6">
-              <span aria-hidden="true" className="absolute right-4 top-1 text-[5.5rem] font-black leading-none text-base-content/10">
-                “
-              </span>
               <h3 className="relative text-[1.55rem] font-black leading-[1.08] tracking-tight">{c.title}</h3>
             </div>
           </div>
@@ -146,7 +140,7 @@ function TagCard({ c, index, total }: { c: Conversation; index: number; total: s
             </span>
 
             <span className="flex items-center justify-between text-sm font-bold">
-              <span className="text-base-content/55">{active ? "Recortando…" : "Para levar"}</span>
+              <span className="text-base-content/85">{active ? "Recortando…" : "Para levar"}</span>
               <span className="inline-flex items-center gap-1 text-primary">
                 {active ? (
                   <>
@@ -174,7 +168,6 @@ function TagCard({ c, index, total }: { c: Conversation; index: number; total: s
  * movimento", o link abre direto. No celular, a fileira rola na horizontal.
  */
 export function ConversationTags({ className }: { className?: string }) {
-  const total = String(CONVERSATIONS.length).padStart(2, "0");
   return (
     <ul
       className={cn(
@@ -183,7 +176,7 @@ export function ConversationTags({ className }: { className?: string }) {
       )}
     >
       {CONVERSATIONS.map((c, i) => (
-        <TagCard key={c.slug} c={c} index={i} total={total} />
+        <TagCard key={c.slug} c={c} index={i} />
       ))}
     </ul>
   );

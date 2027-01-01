@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { cn, toneVar, type Tone } from "@robostage/stageui";
+import { PauseOffscreen, cn, toneVar, type Tone } from "@robostage/stageui";
 
 /* ------------------------------------------------------------------ */
 /*  GearTrain — engrenagens que se encaixam de verdade (página Engrena) */
@@ -143,6 +143,7 @@ export function GearTrain({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
+      <PauseOffscreen className="absolute inset-0">
       {placed.map((g, i) => {
         const size = (g.ro + 3) * 2;
         const box: CSSProperties = {
@@ -172,6 +173,7 @@ export function GearTrain({
           </span>
         );
       })}
+      </PauseOffscreen>
 
       {/* rótulos parados por cima, no mesmo sistema de coordenadas */}
       <svg viewBox={`${minX} ${minY} ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full overflow-visible">

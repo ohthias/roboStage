@@ -117,8 +117,7 @@ export function PauseExperience({
     <div className="grid gap-14 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
       <div id="pausa-escrita" className="min-w-0 scroll-mt-36 space-y-12">
         <div>
-          <p className="font-mono text-sm text-primary">01</p>
-          <h2 className="mt-1 text-2xl font-black tracking-tight">Escolha uma pergunta</h2>
+          <h2 className="stage-display text-3xl">Escolha uma pergunta</h2>
           <div role="radiogroup" aria-label="Pergunta" className="mt-5 grid gap-2 sm:grid-cols-2">
             {prompts.map((p) => {
               const active = draft.promptKey === p.key;
@@ -126,21 +125,18 @@ export function PauseExperience({
                 <label
                   key={p.key}
                   className={cn(
-                    "flex cursor-pointer flex-col gap-1 rounded-tl-xl rounded-br-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
+                    "flex cursor-pointer flex-col gap-1 rounded-tl-xl rounded-br-xl border p-4 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
                     active ? "border-base-content bg-base-content text-base-100" : "border-base-300 bg-base-100 hover:border-base-content",
                   )}
                 >
                   <input type="radio" name="prompt" className="sr-only" checked={active} onChange={() => update({ promptKey: p.key })} />
-                  <span className={cn("text-[11px] font-semibold uppercase tracking-[0.14em]", active ? "opacity-70" : "text-base-content/50")}>
-                    {p.moment}
-                  </span>
-                  <span className="font-bold leading-snug">{p.text}</span>
+                  <span className="text-lg font-bold leading-snug">{p.text}</span>
                 </label>
               );
             })}
             <label
               className={cn(
-                "flex cursor-pointer items-center rounded-tl-xl rounded-br-xl border border-dashed p-4 font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
+                "flex cursor-pointer items-center rounded-tl-xl rounded-br-xl border border-dashed p-4 font-bold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
                 draft.promptKey === null ? "border-base-content bg-base-200" : "border-base-300 hover:border-base-content",
               )}
             >
@@ -151,9 +147,8 @@ export function PauseExperience({
         </div>
 
         <div>
-          <p className="font-mono text-sm text-primary">02</p>
-          <h2 className="mt-1 text-2xl font-black tracking-tight">Dê nome ao que você sente</h2>
-          <p className="mt-1 text-sm text-base-content/60">Opcional. Escolha quantas quiser, inclusive as que parecem não combinar.</p>
+          <h2 className="stage-display text-3xl">Dê nome ao que você sente</h2>
+          <p className="mt-1 text-sm text-base-content/85">Opcional. Escolha quantas quiser, inclusive as que parecem não combinar.</p>
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Palavras para o que sente">
             {FEELING_WORDS.map((f) => {
               const on = draft.feelings.includes(f);
@@ -164,8 +159,8 @@ export function PauseExperience({
                   aria-pressed={on}
                   onClick={() => toggleFeeling(f)}
                   className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
-                    on ? "border-primary bg-primary text-primary-content" : "border-base-300 bg-base-100 hover:border-base-content",
+                    "min-h-11 cursor-pointer rounded-tl-xl rounded-br-xl border-2 px-3.5 text-base font-bold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    on ? "border-base-content bg-base-content text-base-100" : "border-base-content/40 hover:border-base-content",
                   )}
                 >
                   {f}
@@ -176,8 +171,7 @@ export function PauseExperience({
         </div>
 
         <div>
-          <p className="font-mono text-sm text-primary">03</p>
-          <label htmlFor="pausa-texto" className="mt-1 block text-2xl font-black tracking-tight">
+          <label htmlFor="pausa-texto" className="stage-display block text-3xl">
             {prompt?.text ?? "O que está passando por aí?"}
           </label>
           <textarea
@@ -186,10 +180,10 @@ export function PauseExperience({
             onChange={(e) => update({ body: e.target.value.slice(0, BODY_MAX) })}
             rows={9}
             placeholder="Sem certo ou errado. Ninguém além de você vai ler isto."
-            className="stage-paper mt-5 block w-full resize-y rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 text-lg leading-8 outline-none placeholder:text-base-content/40 focus:border-base-content"
+            className="stage-paper mt-5 block w-full resize-y rounded-tl-[2rem] rounded-br-[2rem] border-2 border-base-content bg-neutral p-6 text-xl leading-9 text-base-content outline-none placeholder:text-base-content/80 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-sm text-base-content/60" aria-live="polite">
+            <p className="flex items-center gap-2 text-sm text-base-content/85" aria-live="polite">
               <Lock size={14} aria-hidden />
               {signedIn
                 ? justSaved
@@ -226,17 +220,17 @@ export function PauseExperience({
               Suas reflexões
             </h2>
             {reflections.length > 0 && (
-              <button type="button" onClick={onDeleteAll} className="text-xs font-semibold text-base-content/55 hover:text-primary">
+              <button type="button" onClick={onDeleteAll} className="min-h-11 cursor-pointer text-xs font-semibold text-base-content/85 hover:text-primary">
                 Apagar todas
               </button>
             )}
           </div>
           {!signedIn ? (
-            <p className="mt-4 rounded-tl-xl rounded-br-xl border border-dashed border-base-300 p-5 text-sm leading-6 text-base-content/65">
+            <p className="mt-4 rounded-tl-xl rounded-br-xl border border-dashed border-base-300 p-5 text-sm leading-6 text-base-content/85">
               Com uma conta, você guarda o que escreve e retoma depois, de qualquer aparelho. Só você vê.
             </p>
           ) : reflections.length === 0 ? (
-            <p className="mt-4 rounded-tl-xl rounded-br-xl border border-dashed border-base-300 p-5 text-sm leading-6 text-base-content/65">
+            <p className="mt-4 rounded-tl-xl rounded-br-xl border border-dashed border-base-300 p-5 text-sm leading-6 text-base-content/85">
               Nada guardado ainda. Quando você salvar uma reflexão, ela aparece aqui.
             </p>
           ) : (
@@ -249,17 +243,17 @@ export function PauseExperience({
                     draft.id === r.id ? "border-base-content" : "border-base-300",
                   )}
                 >
-                  <p className="text-xs text-base-content/55">
+                  <p className="text-sm text-base-content/85">
                     <time dateTime={r.updatedAt}>{dateFmt.format(new Date(r.updatedAt))}</time>
                   </p>
                   <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug">{findPrompt(r.promptKey)?.text ?? "Escrita livre"}</p>
-                  {r.feelings.length > 0 && <p className="mt-1 text-xs text-primary">{r.feelings.join(" · ")}</p>}
-                  {r.body && <p className="mt-2 line-clamp-2 text-sm text-base-content/70">{r.body}</p>}
-                  <div className="mt-3 flex gap-3 text-xs font-semibold">
-                    <button type="button" onClick={() => onOpen(r)} className="hover:text-primary">
+                  {r.feelings.length > 0 && <p className="mt-1 text-sm font-semibold">{r.feelings.join(", ")}</p>}
+                  {r.body && <p className="mt-2 line-clamp-2 text-sm text-base-content/85">{r.body}</p>}
+                  <div className="mt-3 flex gap-4 text-sm font-semibold">
+                    <button type="button" onClick={() => onOpen(r)} className="min-h-11 cursor-pointer hover:text-primary">
                       Abrir
                     </button>
-                    <button type="button" onClick={() => onDelete(r)} className="inline-flex items-center gap-1 text-base-content/55 hover:text-primary">
+                    <button type="button" onClick={() => onDelete(r)} className="min-h-11 cursor-pointer inline-flex items-center gap-1 text-base-content/85 hover:text-primary">
                       <Trash2 size={12} aria-hidden /> Apagar
                     </button>
                   </div>

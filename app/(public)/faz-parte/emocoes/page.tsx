@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { PageIntro } from "@/features/emotions/components/PageIntro";
-import { ThemeIndex } from "@/features/emotions/components/ThemeIndex";
+import { Jornada } from "@/features/emotions/components/Jornada";
+import { PageIntro, SupportNote } from "@/features/emotions/components/PageIntro";
+import { Bloco } from "@/features/institutional/components/site/Blocos";
 
 export const metadata: Metadata = {
   title: "Emoções · Faz Parte",
@@ -13,14 +14,13 @@ export default function EmotionsPage() {
   return (
     <>
       <PageIntro
-        label="Por trás da competição"
-        title="O que acontece com as pessoas"
-        highlight="por trás dos robôs."
-        lead="Seis experiências da jornada competitiva. Leia na ordem que fizer sentido para você: cada uma traz uma leitura curta, perguntas para pensar e ideias para conversar com a equipe."
+        title="O que acontece com as pessoas por trás dos robôs"
+        lead="Seis experiências da jornada competitiva, na ordem que fizer sentido para você. Cada uma traz uma leitura curta, perguntas para pensar e ideias para conversar com a equipe."
       />
-      <section aria-label="Temas" className="px-6 py-16 sm:py-24">
-        <ThemeIndex detailed className="mx-auto max-w-7xl" />
-      </section>
+      <Bloco className="[&>div]:pt-4 lg:[&>div]:pt-4">
+        <Jornada level={2} />
+        <SupportNote className="mt-16" />
+      </Bloco>
     </>
   );
 }

@@ -26,6 +26,13 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Movimento:** GSAP nas animações de rolagem. O modo leve não desliga mais as animações do site: em aparelho fraco elas rodam com menos quadros e sem textura. Só "reduzir movimento" para tudo.
 * **Acessibilidade:** contraste revisto nos dois temas.
 
+### Every Stage Matters, Faz Parte e roadmap
+
+* **Every Stage Matters:** página refeita. O topo é um circuito com as oito etapas, e cada parada leva direto à etapa. Cada uma mostra a pergunta, o que fazer na reunião e a tela da ferramenta que ajuda. Cinco rituais no papel e no RoboStage, cartões para imprimir e um mapa de ferramentas por etapa. Os links antigos para partes da página continuam valendo.
+* **Faz Parte:** todas as telas públicas refeitas. "Como você está chegando hoje?" leva à leitura certa em um toque, e a palavra escolhida não é enviada nem guardada. O contato do CVV aparece também na página inicial. Regras de envio, moderação e privacidade não mudaram.
+* **Roadmap:** sete entregas marcadas para fevereiro, março, abril e maio passaram para a v2027.1: NECTA, OBR, ThinkLab, ShowLive, WRO, Ensino e Criador de Robôs. A página mostra de que mês cada uma veio.
+* **Correções:** o simulador da home não fica mais preto enquanto carrega, as telas do passo a passo não deslizam com "reduzir movimento" e as engrenagens param fora da tela.
+
 ### Auditoria da branch: correções
 
 * **ThinkLab:** um quadro novo abria com o conteúdo do quadro anterior, e uma falha de rede ao abrir gravava o modelo por cima do quadro salvo. As duas coisas foram corrigidas.

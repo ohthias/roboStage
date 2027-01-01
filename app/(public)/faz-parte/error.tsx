@@ -7,9 +7,8 @@ import { Button, ButtonLink } from "@robostage/stageui";
 export default function EetError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <section className="stage-paper mx-auto max-w-2xl px-6 py-24 text-center">
-      <p className="stage-kicker opacity-60">/ Algo não carregou</p>
       <h1 className="stage-display mt-6 text-4xl sm:text-5xl">Não conseguimos abrir esta parte agora.</h1>
-      <p className="mx-auto mt-5 max-w-md leading-7 text-base-content/70">
+      <p className="mx-auto mt-5 max-w-md leading-7 text-base-content/85">
         Pode ser a conexão ou um problema do nosso lado. Nada do que você escreveu e salvou foi perdido.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">

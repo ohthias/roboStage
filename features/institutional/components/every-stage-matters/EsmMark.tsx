@@ -19,9 +19,6 @@ import { cn } from "@robostage/stageui";
   · o NÓ ACESO é Discover: toda jornada começa com uma pergunta;
   · o PONTO central é o palco, onde tudo se encontra.
 
-  Animado (`animated`): as etapas acendem uma de cada vez, em ordem, e um
-  cometa percorre o arco de volta ao começo. Só CSS (esm.css); para com
-  menos movimento, data-motion="off", modo leve e fora da tela.
   Decorativo: aria-hidden; o nome aparece sempre em texto.
 */
 
@@ -62,13 +59,10 @@ const LEAP = `M${fmt(NODES[2].x)} ${fmt(NODES[2].y)} Q${C} ${C - 44} ${fmt(NODES
 
 export function EsmMark({
   size = 160,
-  animated = false,
   surface = "var(--color-base-100)",
   className,
 }: {
   size?: number;
-  /** Etapas acendem em sequência e um cometa faz o retorno Share → Discover. */
-  animated?: boolean;
   /** Cor do fundo onde o símbolo está (base opaca dos nós). Em fundo noite: "var(--stage-night)". */
   surface?: string;
   className?: string;
@@ -79,7 +73,6 @@ export function EsmMark({
       width={size}
       height={size}
       aria-hidden="true"
-      data-esm-mark={animated ? "animated" : undefined}
       className={cn("shrink-0 overflow-visible text-base-content", className)}
     >
       {/* jornada */}
@@ -88,40 +81,15 @@ export function EsmMark({
       <path d={LEAP} fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="1 4" strokeLinecap="round" opacity="0.5" />
       {/* Evolve. Repeat. */}
       <path d={RETURN} fill="none" stroke="var(--color-accent)" strokeWidth="2.2" strokeDasharray="5 5" strokeLinecap="round" />
-      {animated && (
-        <path d={RETURN} pathLength={100} fill="none" stroke="var(--color-accent)" strokeWidth="4" strokeLinecap="round" className="esm-mark-comet" />
-      )}
 
       {/* etapas */}
       {NODES.map((n, i) => (
         <g key={i}>
           <circle cx={fmt(n.x)} cy={fmt(n.y)} r={n.r} fill={surface} />
           <circle cx={fmt(n.x)} cy={fmt(n.y)} r={n.r} fill={TONE_VAR[n.tone]} opacity={i === 0 ? 1 : 0.22} />
-          {animated && i > 0 && (
-            <circle
-              cx={fmt(n.x)}
-              cy={fmt(n.y)}
-              r={n.r}
-              fill={TONE_VAR[n.tone]}
-              className="esm-mark-step"
-              style={{ animationDelay: `${i * 0.45}s`, transformOrigin: `${fmt(n.x)}px ${fmt(n.y)}px` }}
-            />
-          )}
           <circle cx={fmt(n.x)} cy={fmt(n.y)} r={n.r} fill="none" stroke="currentColor" strokeWidth="1.1" opacity={i === 0 ? 0.9 : 0.7} />
         </g>
       ))}
-      {animated && (
-        <circle
-          cx={fmt(NODES[0].x)}
-          cy={fmt(NODES[0].y)}
-          r={NODES[0].r}
-          fill="none"
-          stroke="var(--color-primary)"
-          strokeWidth="1.6"
-          className="esm-mark-ping"
-          style={{ transformOrigin: `${fmt(NODES[0].x)}px ${fmt(NODES[0].y)}px` }}
-        />
-      )}
 
       {/* o palco */}
       <circle cx={C} cy={C} r="7" fill="currentColor" />

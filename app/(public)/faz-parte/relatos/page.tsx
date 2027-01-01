@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PenLine } from "lucide-react";
 import { ButtonLink } from "@robostage/stageui";
 import { PageIntro } from "@/features/emotions/components/PageIntro";
 import { StoriesIndex, ThemeFilter } from "@/features/emotions/components/StoriesIndex";
@@ -36,18 +35,12 @@ export default async function StoriesPage({ searchParams }: { searchParams: Sear
   return (
     <>
       <PageIntro
-        label="Relatos"
-        title="Histórias que também merecem"
-        highlight="ser contadas."
+        title="Histórias que também merecem ser contadas"
         lead={STORIES_INTRO}
         aside={
-          <div className="max-w-xs">
-            <p className="text-sm leading-6 text-base-content/65">
-              Escritos por competidores, mentores e ex-competidores. Todos passaram pela leitura da equipe RoboStage antes de serem publicados.
-            </p>
-            <ButtonLink href={eetHref.submit} tone="primary" className="mt-5" iconLeft={<PenLine size={16} aria-hidden />}>
-              Envie seu relato
-            </ButtonLink>
+          <div className="max-w-sm">
+            <p className="leading-7">Escritos por competidores, mentores e ex-competidores. A equipe RoboStage lê todos antes de publicar.</p>
+            <ButtonLink href={eetHref.submit} size="lg" className="mt-5">Enviar meu relato</ButtonLink>
           </div>
         }
       >
@@ -55,8 +48,8 @@ export default async function StoriesPage({ searchParams }: { searchParams: Sear
           <ThemeFilter active={theme} counts={counts} />
         </div>
       </PageIntro>
-      <section aria-label="Lista de relatos" className="px-6 py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl">
+      <section aria-label="Lista de relatos" className="px-6 pb-20 lg:pb-28">
+        <div className="mx-auto max-w-7xl">
           <StoriesIndex items={list.items} theme={theme} page={list.page} pageSize={list.pageSize} total={list.total} />
         </div>
       </section>

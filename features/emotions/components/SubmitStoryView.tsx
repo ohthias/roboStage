@@ -21,21 +21,17 @@ export function SubmitStoryView({ signedIn, story, accountMinor = false }: { sig
   return (
     <>
       <PageIntro
-        label="Envie seu relato"
         title={SUBMIT_INTRO.title}
         lead={SUBMIT_INTRO.text}
         aside={
-          <ol className="grid max-w-sm gap-4">
-            {GUIDANCE.map((g, i) => (
-              <li key={g.title} className="grid grid-cols-[2rem_1fr] gap-3">
-                <span className="font-mono text-sm text-primary">0{i + 1}</span>
-                <span>
-                  <span className="block font-bold">{g.title}</span>
-                  <span className="block text-sm leading-6 text-base-content/65">{g.text}</span>
-                </span>
+          <ul className="max-w-md border-b border-base-content/25">
+            {GUIDANCE.map((g) => (
+              <li key={g.title} className="border-t border-base-content/25 py-3.5">
+                <p className="text-lg font-black">{g.title}</p>
+                <p className="leading-6">{g.text}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         }
       />
 
@@ -44,7 +40,7 @@ export function SubmitStoryView({ signedIn, story, accountMinor = false }: { sig
           {!signedIn ? (
             <div className="stage-paper rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 p-8 sm:p-10">
               <p className="text-2xl font-black tracking-tight">Entre para escrever sua história</p>
-              <p className="mt-3 max-w-2xl leading-7 text-base-content/70">
+              <p className="mt-3 max-w-2xl leading-7 text-base-content/85">
                 Pedimos uma conta para que só você consiga editar o rascunho, acompanhar a análise e pedir correção ou remoção depois. Seu
                 e-mail nunca aparece no site, e você pode publicar como anônimo.
               </p>
@@ -59,9 +55,9 @@ export function SubmitStoryView({ signedIn, story, accountMinor = false }: { sig
             </div>
           ) : locked ? (
             <div className="stage-paper rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 p-8 sm:p-10">
-              <p className="stage-kicker text-xs opacity-60">/ {STATUS_META[story.status].label}</p>
+              <p className="font-bold">{STATUS_META[story.status].label}</p>
               <p className="mt-3 text-2xl font-black tracking-tight">“{story.input.title || "Sem título"}” já está com a moderação.</p>
-              <p className="mt-3 max-w-2xl leading-7 text-base-content/70">
+              <p className="mt-3 max-w-2xl leading-7 text-base-content/85">
                 {STATUS_META[story.status].author} Para mudar algo, peça uma correção em Meus relatos.
               </p>
               <ButtonLink href={eetHref.myStories} tone="primary" className="mt-6" iconRight={<ArrowRight size={16} aria-hidden />}>

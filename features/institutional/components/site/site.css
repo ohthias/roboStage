@@ -37,6 +37,9 @@
 .gear-giro {
   animation: gear-giro 18s linear infinite;
 }
+[data-paused] .gear-giro {
+  animation-play-state: paused;
+}
 html[data-motion="off"] .gear-giro {
   animation: none;
 }
@@ -60,4 +63,11 @@ html[data-motion="off"] .liga-entra {
   html:not([data-motion="full"]) .liga-entra {
     animation: none;
   }
+}
+
+/* Grifo de caneta: cheio sem JS; `Grifos` puxa a partir do zero. */
+.grifo {
+  background: linear-gradient(var(--color-primary), var(--color-primary)) 0 96% / 100% 0.16em no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }

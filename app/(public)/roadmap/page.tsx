@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
-import { ButtonLink, CountdownCard } from "@robostage/stageui";
+import { ButtonLink } from "@robostage/stageui";
+import { TextLink } from "@/components/kit/TextLink";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { Adiantados } from "@/features/institutional/components/roadmap/Adiantados";
 import { RoadmapCycles, StatusMark } from "@/features/institutional/components/roadmap/RoadmapCycles";
 import { Bloco, Fecho, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
 import { EXTERNAL_LINKS as OUT } from "@/features/institutional/lib/site-links";
-import { NEXT_VERSION, cycles, fronts, indicators, itemStatusLabel, priorities, secondHalf, structuralProjects } from "@/features/institutional/lib/roadmap-2027";
+import { NEXT_VERSION, adiantados, agora, depois, fronts, indicators, itemStatusLabel, priorities, secondHalf, structuralProjects } from "@/features/institutional/lib/roadmap-2027";
 
 export const metadata: Metadata = {
   title: "Roadmap 2027",
-  description: "O que o RoboStage planeja para 2027: seis versões no primeiro semestre, FRC e WRO, LabTest, ShowLive, Engrena e a chegada de novas ligas.",
+  description: "O que chega já em janeiro no RoboStage, antes do previsto, e o que vem de fevereiro a dezembro de 2027.",
 };
 
 const PRIORITY: Record<(typeof priorities)[number]["level"], string> = { P0: "Vem antes de tudo", P1: "Logo depois", P2: "Quando o essencial estiver firme", P3: "Segundo semestre ou 2028" };
+
+const NUM: Record<number, string> = { 5: "Cinco", 6: "Seis", 7: "Sete", 8: "Oito", 9: "Nove" };
+const launch = new Date(NEXT_VERSION.date).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
 
 export default function RoadmapPage() {
   return (
@@ -20,24 +25,44 @@ export default function RoadmapPage() {
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <Topo
-          title="O plano de 2027, mês a mês"
-          lead="Uma versão por mês no primeiro semestre. Cada ciclo termina algo já começado antes de abrir outra frente, porque o projeto é mantido por uma pessoa com a ajuda da comunidade."
+          title={`${NUM[adiantados.length] ?? adiantados.length} entregas de 2027 chegam já em janeiro`}
+          lead={`Estavam marcadas para fevereiro, março, abril e maio. Ficaram prontas antes, então saem juntas na ${NEXT_VERSION.version}, prevista para ${launch}.`}
           actions={
-            <ButtonLink href="#versoes" size="lg">
-              Ver as versões
-            </ButtonLink>
+            <>
+              <ButtonLink href="#janeiro" size="lg">
+                Ver o que chega agora
+              </ButtonLink>
+              <TextLink href="#versoes" variant="action" className="min-h-11">
+                O que vem depois
+              </TextLink>
+            </>
           }
-          aside={<CountdownCard title={NEXT_VERSION.title} date={NEXT_VERSION.date} tone="secondary" />}
+          aside={<Adiantados />}
           caminhos={[
-            { label: "Janeiro a junho", href: "#versoes" },
+            { label: "Janeiro", href: "#janeiro" },
+            { label: "Fevereiro a junho", href: "#versoes" },
             { label: "Julho a dezembro", href: "#segundo-semestre" },
             { label: "Por ferramenta", href: "#frentes" },
-            { label: "O que já mudou", href: "/changelog" },
           ]}
         />
 
+        <Bloco id="janeiro" tom="areia" bordaFim="torn">
+          <Titulo lead={agora.text}>{NEXT_VERSION.name}, a versão de janeiro</Titulo>
+          <Linhas
+            className="mt-14"
+            items={agora.items.map((i) => ({
+              title: i.nome ?? i.text,
+              text: i.text,
+              href: i.href,
+              meta: i.era ? <strong>Era para {i.era.toLowerCase()}</strong> : i.status === "andamento" ? <strong>Em revisão, pode ficar para a próxima</strong> : undefined,
+            }))}
+          />
+        </Bloco>
+
         <Bloco id="versoes">
-          <Titulo className="mb-10">{cycles.length} versões até junho</Titulo>
+          <Titulo className="mb-10" lead="Uma versão por mês. Com parte da lista adiantada, sobra tempo para terminar o que já começou.">
+            De fevereiro a junho, mais {depois.length} versões
+          </Titulo>
           <RoadmapCycles />
         </Bloco>
 

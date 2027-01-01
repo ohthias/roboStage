@@ -45,7 +45,7 @@ export function SimulatorScroll() {
       if (calm) return;
       const el = root.current!;
       const canvas = el.querySelector("canvas")!;
-      const ctx = canvas.getContext("2d", { alpha: false });
+      const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const steps = gsap.utils.toArray<HTMLElement>("[data-step]", el);
       const fills = gsap.utils.toArray<HTMLElement>("[data-fill]", el);

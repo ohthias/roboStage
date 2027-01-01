@@ -9,10 +9,10 @@ const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long"
 
 export const formatStoryDate = (iso: string) => dateFmt.format(new Date(iso));
 
-/** Linha de metadados: papel · equipe · modalidade · temporada. */
+/** Linha de metadados: papel, equipe, modalidade e temporada. */
 export function StoryMeta({ story, className }: { story: Pick<PublicStoryCard, "role" | "team" | "modality" | "season">; className?: string }) {
   const parts = [story.role, story.team, story.modality, story.season].filter(Boolean);
-  return <p className={cn("text-sm text-base-content/60", className)}>{parts.join(" · ")}</p>;
+  return <p className={cn("text-base-content/85", className)}>{parts.join(", ")}</p>;
 }
 
 /**
@@ -48,11 +48,11 @@ export function StoryCard({ story, variant = "row" }: { story: PublicStoryCard; 
         </div>
       )}
       <div className="min-w-0">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-base-content/55">
-          <span aria-hidden="true" className="inline-block size-2.5 rounded-full" style={{ background: toneVarOf[theme.tone] }} />
+        <p className="flex items-center gap-2 font-semibold">
+          <span aria-hidden="true" className="inline-block size-3.5 rounded-tl-md rounded-br-md" style={{ background: toneVarOf[theme.tone] }} />
           {theme.label}
         </p>
-        <h3 className={cn("mt-3 font-black leading-[1.05] tracking-tight", feature ? "text-3xl sm:text-5xl" : "text-2xl")}>
+        <h3 className={cn("mt-3 leading-[1.05]", feature ? "stage-display text-4xl sm:text-6xl" : "text-3xl font-black tracking-tight")}>
           <Link
             href={eetHref.story(story.slug)}
             className="underline-offset-[6px] after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-primary"
@@ -60,13 +60,13 @@ export function StoryCard({ story, variant = "row" }: { story: PublicStoryCard; 
             {story.title}
           </Link>
         </h3>
-        <p className={cn("mt-3 leading-7 text-base-content/70", feature ? "max-w-3xl text-lg sm:text-xl sm:leading-8" : "line-clamp-3")}>{story.excerpt}</p>
+        <p className={cn("mt-3 leading-7 text-base-content/85", feature ? "max-w-3xl text-lg sm:text-xl sm:leading-8" : "line-clamp-3")}>{story.excerpt}</p>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
             <p className="font-bold">{story.author}</p>
             <StoryMeta story={story} />
           </div>
-          <p className="flex items-center gap-1 text-sm font-semibold text-base-content/60 group-hover:text-primary">
+          <p className="flex items-center gap-1 font-semibold">
             {story.readingMinutes} min de leitura <ArrowUpRight size={16} aria-hidden />
           </p>
         </div>

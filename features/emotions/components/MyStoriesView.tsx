@@ -54,11 +54,11 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
   if (!signedIn) {
     return (
       <>
-        <PageIntro label="Meus relatos" title="Seus relatos ficam" highlight="com você." />
+        <PageIntro title="Seus relatos ficam com você" />
         <section className="px-6 py-16">
           <div className="mx-auto max-w-3xl rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 p-8">
             <p className="text-xl font-black">Entre para ver seus relatos</p>
-            <p className="mt-2 leading-7 text-base-content/70">Aqui você acompanha a análise, edita rascunhos e pede correção ou remoção.</p>
+            <p className="mt-2 leading-7 text-base-content/85">Aqui você acompanha a análise, edita rascunhos e pede correção ou remoção.</p>
             <ButtonLink href={signInHref(eetHref.myStories)} tone="primary" className="mt-6" iconLeft={<LogIn size={16} aria-hidden />}>
               Entrar
             </ButtonLink>
@@ -71,9 +71,7 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
   return (
     <>
       <PageIntro
-        label="Meus relatos"
-        title="Seus relatos ficam"
-        highlight="com você."
+        title="Seus relatos ficam com você"
         lead="Acompanhe a análise de cada história, continue rascunhos e peça correção ou remoção quando quiser. Pedir remoção tira o relato do site na hora."
         aside={
           <div className="flex flex-col items-start gap-3">
@@ -94,7 +92,7 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
           {stories.length === 0 ? (
             <div className="stage-paper rounded-tl-[2rem] rounded-br-[2rem] border border-dashed border-base-content/25 bg-base-200/40 px-8 py-14 text-center">
               <p className="text-2xl font-black tracking-tight">Você ainda não escreveu nenhum relato.</p>
-              <p className="mx-auto mt-3 max-w-md leading-7 text-base-content/65">
+              <p className="mx-auto mt-3 max-w-md leading-7 text-base-content/85">
                 Quando começar, o rascunho fica salvo aqui, visível só para você, até você decidir enviar.
               </p>
               <ButtonLink href={eetHref.submit} tone="primary" className="mt-8" iconLeft={<PenLine size={16} aria-hidden />}>
@@ -113,10 +111,10 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusPill status={s.status} />
                           {s.removalRequested && <span className="text-xs font-bold text-primary">Remoção pedida · fora do site</span>}
-                          <span className="text-xs text-base-content/55">{storyTheme(s.theme).label}</span>
+                          <span className="text-xs text-base-content/85">{storyTheme(s.theme).label}</span>
                         </div>
                         <h2 className="mt-3 text-2xl font-black leading-tight tracking-tight">{s.title}</h2>
-                        <p className="mt-1 text-sm text-base-content/60">
+                        <p className="mt-1 text-sm text-base-content/85">
                           {s.wordCount} palavras · atualizado em {formatStoryDate(s.updatedAt)}
                           {s.publishedAt && ` · publicado em ${formatStoryDate(s.publishedAt)}`}
                         </p>
@@ -128,7 +126,7 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
                       )}
                     </div>
 
-                    <p className="mt-4 text-sm leading-6 text-base-content/70">{STATUS_META[s.status].author}</p>
+                    <p className="mt-4 text-sm leading-6 text-base-content/85">{STATUS_META[s.status].author}</p>
                     {s.waitingGuardian && (
                       <p className="mt-2 text-sm font-semibold leading-6">
                         Aguardando a autorização do seu responsável, por e-mail. O link vale por 14 dias. Se ele não recebeu, volte o relato para rascunho e
@@ -142,10 +140,10 @@ export function MyStoriesView({ signedIn, stories, moderator }: { signedIn: bool
                       </div>
                     )}
                     {s.editedByModeration && (
-                      <p className="mt-3 text-sm text-base-content/65">A moderação fez ajustes no texto antes de publicar.</p>
+                      <p className="mt-3 text-sm text-base-content/85">A moderação fez ajustes no texto antes de publicar.</p>
                     )}
                     {openReqs.map((r) => (
-                      <p key={r.id} className="mt-3 text-sm text-base-content/65">
+                      <p key={r.id} className="mt-3 text-sm text-base-content/85">
                         {r.kind === "removal" ? "Pedido de remoção" : "Pedido de correção"} enviado em {formatStoryDate(r.createdAt)} · aguardando a
                         moderação.
                       </p>

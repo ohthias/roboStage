@@ -35,9 +35,6 @@ import type { Tone } from "@robostage/stageui";
 
 /* ============================================================ MANIFESTO */
 
-export const HERO_TEXT =
-  "Cada ideia, cada tentativa, cada erro, cada descoberta. Porque a robótica não acontece apenas no momento em que o robô entra na arena. Ela acontece em cada etapa do caminho até lá.";
-
 /**
  * Parágrafos do manifesto. Trechos entre `**` recebem destaque visual
  * (o leitor de tela lê o texto corrido, sem marcação extra).
@@ -49,8 +46,6 @@ export const MANIFESTO: string[] = [
   "Criamos o RoboStage para que **todas essas etapas** tenham seu próprio espaço. Independentemente da modalidade, da experiência ou dos recursos de uma equipe.",
   "Porque **nenhuma conquista acontece sozinha**.",
 ];
-
-export const MANIFESTO_SIGNATURE = "Cada etapa importa.";
 
 /* ================================================ MANIFESTO, POR EXTENSO */
 
@@ -86,7 +81,7 @@ export const MANIFESTO_READING: ManifestoReading[] = [
   {
     line: "Criamos o RoboStage para que todas essas etapas tenham seu próprio espaço, independentemente da modalidade, da experiência ou dos recursos.",
     meaning:
-      "As etapas valem para FLL, OBR, FTC ou qualquer outra competição, para a equipe estreante e para a veterana, com kit novo ou emprestado. A plataforma é um apoio, não um pré-requisito.",
+      "As etapas valem para FLL, OBR, FTC, WRO, FRC ou qualquer outra competição, para a equipe estreante e para a veterana, com kit novo ou emprestado. A plataforma é um apoio, não um pré-requisito.",
     practice:
       "Comece pelo que a equipe já tem: um caderno, um quadro, um cronômetro de celular. Se e quando fizer sentido, as ferramentas do RoboStage ocupam o lugar do papel.",
   },
@@ -143,7 +138,7 @@ export const RITUALS: Ritual[] = [
   {
     id: "pergunta",
     title: "A pergunta da etapa",
-    when: "No começo de cada encontro · 2 min",
+    when: "No começo de cada encontro, 2 min",
     why: "Diz para todo mundo em que momento a equipe está, e o que importa hoje.",
     icon: MessageCircleQuestion,
     colorToken: "primary",
@@ -154,11 +149,11 @@ export const RITUALS: Ritual[] = [
         "Leiam em voz alta a pergunta-guia dela (está no cartão da etapa).",
         "Cada pessoa responde em uma frase. Anotem as respostas no quadro.",
       ],
-      materials: "Os cartões das etapas (para imprimir no fim desta página) e um quadro.",
+      materials: "Os cartões das etapas, que estão nesta página para imprimir, e um quadro.",
     },
     platform: {
       steps: [
-        "Abram a etapa no ciclo desta página e leiam a pergunta-guia.",
+        "Abram a etapa no circuito desta página e leiam a pergunta-guia.",
         "Registrem as respostas como uma nota ou ideia no Engrena.",
       ],
       tools: [{ name: "Engrena", href: "/engrena" }],
@@ -167,7 +162,7 @@ export const RITUALS: Ritual[] = [
   {
     id: "registro",
     title: "O registro de três linhas",
-    when: "Depois de cada teste · 1 min",
+    when: "Depois de cada teste, 1 min",
     why: "Transforma tentativa em dado. Em uma temporada, viram centenas de pistas sobre o robô.",
     icon: NotebookPen,
     colorToken: "secondary",
@@ -196,7 +191,7 @@ export const RITUALS: Ritual[] = [
   {
     id: "decisao",
     title: "A decisão escrita",
-    when: "Sempre que a equipe escolher um caminho · 5 min",
+    when: "Sempre que a equipe escolher um caminho, 5 min",
     why: "Daqui a dois meses ninguém lembra por que escolheu a garra A e não a B. Escrito, ninguém precisa lembrar.",
     icon: ClipboardPen,
     colorToken: "accent",
@@ -204,7 +199,7 @@ export const RITUALS: Ritual[] = [
     offline: {
       steps: [
         "Escrevam o problema em uma frase.",
-        "Listem as opções que consideraram, com um prós e um contra de cada.",
+        "Listem as opções que consideraram, com um pró e um contra de cada.",
         "Anotem a escolha, o motivo e a data.",
       ],
       materials: "Uma página do caderno com o título “Decisões”.",
@@ -224,7 +219,7 @@ export const RITUALS: Ritual[] = [
   {
     id: "retro",
     title: "A retrospectiva Evolve. Repeat.",
-    when: "No fim de cada ciclo (2 a 4 semanas) · 15 min",
+    when: "No fim de cada ciclo (2 a 4 semanas), 15 min",
     why: "Fecha um ciclo e abre o próximo. É onde Share vira Discover.",
     icon: CalendarCheck,
     colorToken: "primary",
@@ -249,7 +244,7 @@ export const RITUALS: Ritual[] = [
   {
     id: "passe-adiante",
     title: "O passe adiante",
-    when: "Uma vez por mês · 30 min",
+    when: "Uma vez por mês, 30 min",
     why: "Conhecimento que circula fortalece a comunidade, e ensinar é o melhor jeito de aprender.",
     icon: Megaphone,
     colorToken: "secondary",
@@ -725,72 +720,3 @@ export const CLOSING_TEXT =
   "Não importa onde sua equipe começou, quantas vezes precisou recomeçar ou qual será seu próximo desafio. Cada etapa faz parte de uma história que merece ser construída, vivida e compartilhada.";
 
 export const INSTITUTIONAL_SIGNATURE = "O palco onde a robótica acontece.";
-
-/* ============================================================ CAPÍTULOS */
-
-/**
- * A página conta uma história em quatro capítulos, cada um respondendo a
- * uma pergunta. A barra presa no topo, o roteiro do hero e o "próximo
- * capítulo" no fim de cada um saem daqui.
- *
- * As âncoras antigas (#manifesto, #metodologia, #como-usar, #cartoes,
- * #ecossistema, #proximo-palco) continuam existindo dentro dos capítulos,
- * para links já compartilhados.
- */
-export type EsmChapter = {
-  id: "por-que" | "caminho" | "na-pratica" | "juntos";
-  number: string;
-  /** Rótulo curto (barra de capítulos). */
-  label: string;
-  /** A pergunta que o capítulo responde. */
-  question: string;
-  title: string;
-  highlight: string;
-  lead: string;
-  tone: Tone;
-};
-
-export const ESM_CHAPTERS: readonly EsmChapter[] = [
-  {
-    id: "por-que",
-    number: "01",
-    label: "Por quê",
-    question: "Por que cada etapa importa?",
-    title: "A robótica não começa",
-    highlight: "na arena.",
-    lead: "O manifesto em cinco frases. Abra cada uma para ver o que ela quer dizer e o que muda na rotina da equipe.",
-    tone: "primary",
-  },
-  {
-    id: "caminho",
-    number: "02",
-    label: "O caminho",
-    question: "Que caminho é esse?",
-    title: "Oito etapas,",
-    highlight: "nenhuma ordem obrigatória.",
-    lead: "A metodologia dá nome ao que já acontece numa temporada. Escolha uma etapa para ver a pergunta-guia, exemplos e o que ajuda.",
-    tone: "secondary",
-  },
-  {
-    id: "na-pratica",
-    number: "03",
-    label: "Na prática",
-    question: "Como começamos?",
-    title: "Com a plataforma",
-    highlight: "ou sem ela.",
-    lead: "Rituais curtos que levam o manifesto para a rotina. Cada um funciona no papel; o RoboStage só facilita guardar, comparar e compartilhar.",
-    tone: "accent",
-  },
-  {
-    id: "juntos",
-    number: "04",
-    label: "Juntos",
-    question: "Com quem fazemos isso?",
-    title: "Um ecossistema,",
-    highlight: "muitas jornadas.",
-    lead: "Cada vertente do RoboStage apoia um momento da jornada. Use as que fizerem sentido para a sua equipe.",
-    tone: "primary",
-  },
-];
-
-export const ESM_CHAPTER_BY_ID = Object.fromEntries(ESM_CHAPTERS.map((c) => [c.id, c])) as Record<EsmChapter["id"], EsmChapter>;

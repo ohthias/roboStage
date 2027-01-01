@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/features/emotions/components/PageIntro";
+import { Bloco } from "@/features/institutional/components/site/Blocos";
 import { ConversationTags } from "@/features/emotions/components/ConversationTags";
 
 export const metadata: Metadata = {
@@ -12,15 +13,13 @@ export default function ConversationsPage() {
   return (
     <>
       <PageIntro
-        label="Continue a conversa"
-        title="Frases curtas para"
-        highlight="conversas longas."
-        lead="Para mandar para alguém da equipe, colocar no caderno ou ler de novo antes da próxima partida. Cada uma tem um link próprio para compartilhar."
+        title="Frases curtas para conversas longas"
+        lead="Para mandar para alguém da equipe, colocar no caderno ou ler de novo antes da próxima partida. Cada uma tem um link próprio."
       />
-      <section aria-label="Textos" className="relative isolate overflow-hidden bg-base-200/70 px-6 py-16 sm:py-24">
-        <div aria-hidden="true" className="stage-dots absolute inset-0 -z-10 opacity-60" />
-        <ConversationTags className="mx-auto max-w-7xl" />
-      </section>
+      <Bloco tom="muted" bordaTopo="torn">
+        <h2 className="sr-only">As frases</h2>
+        <ConversationTags />
+      </Bloco>
     </>
   );
 }

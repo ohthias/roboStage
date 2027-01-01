@@ -1,9 +1,9 @@
 import Link from "@robostage/stageui/core/StageLink";
-import { ArrowLeft, PenLine } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { ButtonLink } from "@robostage/stageui";
 import { EMOTION_THEMES, eetHref, storyTheme } from "../lib/content";
 import type { PublicStory, PublicStoryCard } from "../types";
-import { Mark, toneVarOf } from "./Glyphs";
+import { toneVarOf } from "./Glyphs";
 import { ThemeChipLink } from "./home/HomeSections";
 import { ShareActions } from "./ShareActions";
 import { StoryBody } from "./StoryBody";
@@ -20,25 +20,25 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
 
   return (
     <article>
-      <header className="stage-paper relative border-b border-base-300 px-6 pb-14 pt-10 sm:pt-14">
+      <header className="stage-paper relative bg-neutral px-6 text-base-content pb-14 pt-10 sm:pt-14">
         <div className="mx-auto max-w-4xl">
-          <Link href={eetHref.stories} className="inline-flex items-center gap-2 text-sm font-semibold text-base-content/60 hover:text-base-content">
+          <Link href={eetHref.stories} className="inline-flex items-center gap-2 text-sm font-semibold text-base-content/85 hover:text-base-content">
             <ArrowLeft size={16} aria-hidden /> Relatos
           </Link>
-          <p className="mt-10 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-base-content/60">
-            <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: toneVarOf[theme.tone] }} />
+          <p className="mt-10 flex items-center gap-2 font-semibold">
+            <span aria-hidden="true" className="size-3.5 rounded-tl-md rounded-br-md" style={{ background: toneVarOf[theme.tone] }} />
             <Link href={eetHref.storiesByTheme(theme.key)} className="hover:text-base-content hover:underline">
               {theme.label}
             </Link>
           </p>
           <h1 className="stage-display mt-5 text-[clamp(2.3rem,6vw,4.8rem)] leading-[0.95]">{story.title}</h1>
-          <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-base-300 pt-5">
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t-2 border-base-content pt-5">
             <div>
               <p className="text-lg font-black">{story.author}</p>
               <StoryMeta story={story} />
             </div>
-            <p className="text-sm text-base-content/60">
-              <time dateTime={story.publishedAt}>{formatStoryDate(story.publishedAt)}</time> · {story.readingMinutes} min de leitura
+            <p className="text-sm text-base-content/85">
+              <time dateTime={story.publishedAt}>{formatStoryDate(story.publishedAt)}</time>, {story.readingMinutes} min de leitura
             </p>
           </div>
         </div>
@@ -57,19 +57,14 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
         <StoryBody body={story.body} className="mx-auto" />
 
         <footer className="mx-auto mt-16 max-w-[66ch] space-y-10">
-          <div className="flex items-center gap-4" aria-hidden="true">
-            <span className="h-px flex-1 bg-base-300" />
-            <span className="font-mono text-xs text-base-content/40">fim</span>
-            <span className="h-px flex-1 bg-base-300" />
-          </div>
-          <p className="text-base leading-7 text-base-content/70">
+          <p className="text-base leading-7 text-base-content/85">
             Obrigado, {story.author === "Anônimo" ? "pessoa que escreveu," : `${story.author},`} por compartilhar. Se esta história fez sentido
             para você, talvez faça para alguém da sua equipe também.
           </p>
           <ShareActions path={eetHref.story(story.slug)} title={story.title} text={`"${story.title}", um relato no Faz Parte.`} />
           {emotions.length > 0 && (
             <div>
-              <p className="stage-kicker text-xs opacity-55">/ Para continuar pensando</p>
+              <h2 className="text-2xl font-black">Para continuar pensando</h2>
               <div className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
                 {emotions.map((t) => (
                   <ThemeChipLink key={t.slug} slug={t.slug} />
@@ -77,7 +72,7 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
               </div>
             </div>
           )}
-          <p className="text-xs leading-5 text-base-content/50">
+          <p className="leading-7 text-base-content/85">
             Relato publicado com autorização de quem escreveu, depois de revisão da equipe RoboStage. Você aparece nesta história e quer pedir
             uma correção ou remoção? Escreva para{" "}
             <a href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Relato: ${story.slug}`)}`} className={textLink()}>
@@ -95,8 +90,7 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
       {related.length > 0 && (
         <section aria-labelledby="relacionados" className="border-t border-base-300 bg-base-200/40 px-6 py-20 stage-paper">
           <div className="mx-auto max-w-6xl">
-            <Mark label={theme.label} />
-            <h2 id="relacionados" className="mt-5 text-3xl font-black tracking-tight">
+            <h2 id="relacionados" className="stage-display text-3xl sm:text-4xl">
               Outras histórias sobre isso
             </h2>
             <div className="mt-10 grid gap-12 md:grid-cols-3">
@@ -111,8 +105,8 @@ export function StoryArticle({ story, related }: { story: PublicStory; related: 
       <section className="px-6 py-20">
         <div className="mx-auto flex max-w-4xl flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="stage-display text-3xl sm:text-4xl">Sua história também importa.</p>
-          <ButtonLink href={eetHref.submit} tone="primary" size="lg" iconLeft={<PenLine size={18} aria-hidden />}>
-            Envie seu relato
+          <ButtonLink href={eetHref.submit} tone="primary" size="lg" >
+            Enviar meu relato
           </ButtonLink>
         </div>
       </section>

@@ -127,14 +127,3 @@ export function EmotionsMark({ size = 160, className, spin = false }: { size?: n
     </svg>
   );
 }
-
-/** Numeração editorial: "03 ——— / RELATOS". */
-export function Mark({ number, label, className }: { number?: string; label: string; className?: string }) {
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
-      {number && <span className="stage-display text-2xl text-primary">{number}</span>}
-      <span aria-hidden="true" className="h-px w-12 bg-current opacity-25" />
-      <span className="stage-kicker opacity-60">/ {label}</span>
-    </div>
-  );
-}

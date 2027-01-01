@@ -42,12 +42,11 @@ export function GuardianConsentView({ token, view }: { token: string; view: Guar
   }
 
   if (answer) {
-    return <PageIntro label="Autorização do responsável" title={DONE[answer].title} lead={<p role="status">{DONE[answer].text}</p>} />;
+    return <PageIntro title={DONE[answer].title} lead={<p role="status">{DONE[answer].text}</p>} />;
   }
   if (!view) {
     return (
       <PageIntro
-        label="Autorização do responsável"
         title="Este link não vale mais"
         lead="Ele pode ter vencido, já ter sido respondido ou ter sido trocado por um mais novo. Peça para a pessoa enviar o relato outra vez."
       />
@@ -58,7 +57,6 @@ export function GuardianConsentView({ token, view }: { token: string; view: Guar
   return (
     <>
       <PageIntro
-        label="Autorização do responsável"
         title={approved ? "Relato autorizado por você" : "Leia antes de autorizar"}
         lead={
           approved
@@ -70,15 +68,15 @@ export function GuardianConsentView({ token, view }: { token: string; view: Guar
         <div className="mx-auto max-w-3xl">
           <dl className="grid gap-4 rounded-tl-2xl rounded-br-2xl border border-base-300 p-5 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-base-content/60">Aparece no site como</dt>
+              <dt className="text-base-content/85">Aparece no site como</dt>
               <dd className="mt-1 font-bold">{view.author}</dd>
             </div>
             <div>
-              <dt className="text-base-content/60">Equipe</dt>
+              <dt className="text-base-content/85">Equipe</dt>
               <dd className="mt-1 font-bold">{view.team ?? "Não aparece"}</dd>
             </div>
             <div>
-              <dt className="text-base-content/60">Imagem</dt>
+              <dt className="text-base-content/85">Imagem</dt>
               <dd className="mt-1 font-bold">{view.hasCover ? `Sim: ${view.coverAlt ?? "sem descrição"}` : "Não tem"}</dd>
             </div>
           </dl>
@@ -126,7 +124,7 @@ export function GuardianConsentView({ token, view }: { token: string; view: Guar
                 </>
               )}
             </div>
-            <p className="flex items-start gap-2 text-sm leading-6 text-base-content/60">
+            <p className="flex items-start gap-2 text-sm leading-6 text-base-content/85">
               <ShieldCheck size={16} aria-hidden className="mt-1 shrink-0" />
               <span>
                 Usamos seu nome e e-mail só para este pedido. Eles nunca aparecem no site. Saiba mais na{" "}

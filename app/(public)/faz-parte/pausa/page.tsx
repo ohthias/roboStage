@@ -22,20 +22,18 @@ export default async function PausePage({ searchParams }: { searchParams: Search
   return (
     <>
       <PageIntro
-        label="Pausa para sentir"
-        title="Antes de seguir,"
-        highlight="perceba."
+        title="Antes de seguir, perceba"
         lead="Algumas perguntas para identificar o que você está sentindo, sem julgamento e sem resposta certa. Dá para fazer em dois minutos, entre uma partida e outra."
       >
-        <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-100 px-4 py-2 text-sm font-semibold">
-          <Lock size={15} aria-hidden className="text-primary" />
+        <p className="mt-7 flex max-w-2xl items-start gap-3 text-lg font-bold leading-7">
+          <Lock size={20} aria-hidden className="mt-1 shrink-0" />
           Só você lê. Nada daqui é publicado ou compartilhado com equipe, mentores ou moderação.
         </p>
       </PageIntro>
-      <section aria-label="Escrita" className="px-6 py-14 sm:py-20">
+      <section aria-label="Escrita" className="px-6 pb-20 lg:pb-28">
         <div className="mx-auto max-w-7xl">
           <PauseExperience signedIn={Boolean(userId)} initialPrompt={prompt} initialReflections={reflections} />
-          <SupportNote className="mt-20 max-w-3xl" />
+          <SupportNote className="mt-24" />
         </div>
       </section>
     </>

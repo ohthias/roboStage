@@ -40,7 +40,8 @@ export const EET_NAV = [
   { href: eetHref.stories, label: "Relatos" },
   { href: eetHref.pause, label: "Pausa para sentir" },
   { href: eetHref.beyond, label: "Além do troféu" },
-  { href: eetHref.about, label: "Sobre o projeto" },
+  { href: eetHref.conversations, label: "Frases" },
+  { href: eetHref.about, label: "Sobre" },
 ] as const;
 
 /* ------------------------------------------------------------ Institucional */
@@ -579,6 +580,26 @@ export const FEELING_WORDS = [
   "pertencimento",
 ] as const;
 
+/** A leitura que conversa com cada palavra ("Como você está chegando hoje?"). */
+export const FEELING_THEME: Record<(typeof FEELING_WORDS)[number], string> = {
+  ansiedade: "pressao",
+  frustração: "frustracao",
+  cansaço: "continuar",
+  alívio: "continuar",
+  orgulho: "pertencer",
+  tristeza: "frustracao",
+  raiva: "frustracao",
+  insegurança: "nao-ser-suficiente",
+  medo: "pressao",
+  alegria: "pertencer",
+  gratidão: "pertencer",
+  calma: "pertencer",
+  confusão: "nao-ser-suficiente",
+  esperança: "continuar",
+  solidão: "convivencia",
+  pertencimento: "pertencer",
+};
+
 /* ------------------------------------------------------------- Além do troféu */
 
 export const BEYOND_TROPHY = [
@@ -592,7 +613,7 @@ export const BEYOND_TROPHY = [
     number: "02",
     title: "Como mudamos ao longo das temporadas",
     text: "A pessoa que entrou na equipe e a que está nela hoje não são a mesma. Essa diferença raramente aparece num placar.",
-    prompt: "O que a você de um ano atrás acharia difícil e hoje é natural?",
+    prompt: "O que era difícil para você há um ano e hoje é natural?",
   },
   {
     number: "03",

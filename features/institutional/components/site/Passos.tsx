@@ -48,13 +48,13 @@ export function Passos({ items, base = "azura" }: { items: Passo[]; base?: Base 
           <div className={cn("relative w-full overflow-hidden rounded-tl-[3rem] rounded-br-[3rem] px-9 pb-14 pt-12", BASE[base])}>
             <div className="grid">
               {items.map(({ tela }, i) => (
-                <div key={tela} className={cn("col-start-1 row-start-1 transition-[opacity,transform] duration-500 ease-out", on === i ? "opacity-100" : i < on ? "-translate-y-6 opacity-0" : "translate-y-10 opacity-0")}>
+                <div key={tela} className={cn("col-start-1 row-start-1 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none", on === i ? "opacity-100" : i < on ? "-translate-y-6 opacity-0" : "translate-y-10 opacity-0")}>
                   <Janela id={tela} link={false} sizes="50vw" />
                 </div>
               ))}
             </div>
             <span className="absolute inset-x-9 bottom-5 h-[3px] bg-white/30">
-              <span className="block h-full origin-left bg-white transition-transform duration-500 ease-out" style={{ transform: `scaleX(${(on + 1) / items.length})` }} />
+              <span className="block h-full origin-left bg-white transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${(on + 1) / items.length})` }} />
             </span>
           </div>
         </div>

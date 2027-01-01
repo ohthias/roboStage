@@ -768,7 +768,7 @@ describe("aulas e planos", () => {
     expect(page).toMatchObject({ title: "Sensores", by: "prof" });
     expect(page.html).toContain("/obr/simulador?arena=ex:iniciante");
     expect(page.html).toContain(`/api/aula/${slug}/${asset.id}`);
-    expect(page.html).not.toMatch(/Tarefa interna|<script>|\/dashboard\//);
+    expect(page.html).not.toMatch(/Tarefa interna|<script|\/dashboard\//i);
     // Só a imagem que está na versão no ar é pública.
     expect(await lessonImage(slug, asset.id)).toMatchObject({ key: "k1" });
     expect(await lessonImage(slug, NOBODY)).toBeNull();

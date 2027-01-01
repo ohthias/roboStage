@@ -76,7 +76,7 @@ describe("quadro salvo", () => {
       }),
       { title: evil },
     );
-    expect(svg).not.toMatch(/<script|<b>|<g onload|" onload/);
+    expect(svg).not.toMatch(/<script|<b>|<g onload|" onload/i);
   });
 
   it("ponta presa a item que não existe vira ponto solto", () => {
@@ -111,8 +111,15 @@ describe("segurança do quadro", () => {
     const items: Item[] = [box("a", 0, 0, { text: evil }), box("m", 0, 0, { shape: "frame", text: evil }), { ...line("a", "m"), label: evil }, { id: "t", type: "text", x: 0, y: 0, w: 9, h: 9, text: evil, tone: "ink", size: 14, align: "left", mark: true }, { id: "e", type: "emoji", x: 0, y: 0, w: 9, h: 9, emoji: "<b>" }, ...["st-carimbo", "frc-robo"].map((art): Item => ({ id: art, type: "art", art, x: 0, y: 0, w: 90, h: 90, tone: "red", tone2: "blue", cut: true, options: { texto: "<i>", numero: "<i>" } }))];
     for (const look of ["stage", "clean", "hand"] as const) {
       const { svg } = boardSvg({ look, items }, { title: evil, desc: evil });
-      expect(svg).not.toMatch(/<script|<i>|<b>/);
+      expect(svg).not.toMatch(/<script|<i>|<b>/i);
       expect(svg).toContain('role="img"');
+    }
+  });
+
+  it("cor que não é cor vira tinta, e a cor da equipe continua valendo", () => {
+    for (const theme of ["light", "dark"] as const) {
+      for (const bad of ['red" onload="x', '#7a3fa0"><script>', "", "constructor"]) expect(toneColors(bad as never, theme), bad).toEqual(toneColors("ink", theme));
+      expect(toneColors("#7A3FA0", theme).solid).toBe("#7a3fa0");
     }
   });
 

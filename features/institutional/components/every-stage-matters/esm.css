@@ -95,12 +95,6 @@ html[data-motion="off"] .esm-page .esm-anim {
 html[data-motion="off"] .esm-page .esm-pulse {
   opacity: 0;
 }
-html[data-perf="lite"] .esm-page :is(.esm-pulse, .esm-flow) {
-  animation: none;
-}
-html[data-perf="lite"] .esm-page .esm-pulse {
-  opacity: 0;
-}
 
 /* ------------------------------------------------------------------ */
 /*  Cartões das etapas para imprimir (PrintCardsButton).                */
@@ -180,7 +174,7 @@ html[data-perf="lite"] .esm-page .esm-pulse {
     opacity: 0;
   }
 }
-html:is([data-motion="off"], [data-perf="lite"]) [data-esm-mark] :is(.esm-mark-step, .esm-mark-comet, .esm-mark-ping) {
+html[data-motion="off"] [data-esm-mark] :is(.esm-mark-step, .esm-mark-comet, .esm-mark-ping) {
   animation: none;
   opacity: 0;
 }

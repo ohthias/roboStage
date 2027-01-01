@@ -87,7 +87,7 @@ export default function LicensesPage() {
         </Bloco>
 
         <Bloco tom="muted" id="fotos">
-          <Titulo lead="Vêm de projetos abertos. Foram recortadas, reduzidas e convertidas para WebP. As versões com CC BY-SA seguem com a mesma licença.">Fotos das páginas</Titulo>
+          <Titulo lead="Robôs de competição, publicados pelas próprias equipes em projetos abertos. Foram recortadas, reduzidas e convertidas para WebP. Ao reusar uma foto, siga a licença dela.">Fotos das páginas</Titulo>
           <ul className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {Object.entries(PHOTOS).map(([id, p]) => (
               <li key={id}>

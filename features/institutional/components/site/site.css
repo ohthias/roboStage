@@ -29,3 +29,35 @@
 [data-theme="darkScheme"] .tom-na-areia.text-secondary {
   color: color-mix(in oklab, var(--color-secondary) 40%, white);
 }
+
+/* Engrenagens: giram também em aparelho fraco (é só `transform`). Param com "reduzir movimento". */
+@keyframes gear-giro {
+  to { transform: rotate(360deg); }
+}
+.gear-giro {
+  animation: gear-giro 18s linear infinite;
+}
+html[data-motion="off"] .gear-giro {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .gear-giro {
+    animation: none;
+  }
+}
+
+/* Troca de competição: o painel novo entra do lado da aba. */
+@keyframes liga-entra {
+  from { opacity: 0; transform: translateX(28px); }
+}
+.liga-entra {
+  animation: liga-entra 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-motion="off"] .liga-entra {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .liga-entra {
+    animation: none;
+  }
+}

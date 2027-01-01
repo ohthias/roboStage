@@ -5,7 +5,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cn } from "@robostage/stageui";
-import { useCalmMotion } from "@/features/institutional/components/every-stage-matters/use-calm-motion";
+import { useCalmMotion, useLiteMotion } from "@/features/institutional/components/every-stage-matters/use-calm-motion";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -18,6 +18,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 export function Galeria({ title, children, label }: { title: ReactNode; children: ReactNode; label: string }) {
   const root = useRef<HTMLDivElement>(null);
   const calm = useCalmMotion();
+  const lite = useLiteMotion();
 
   useGSAP(
     () => {
@@ -29,7 +30,7 @@ export function Galeria({ title, children, label }: { title: ReactNode; children
         const far = () => row.scrollWidth - row.clientWidth;
         row.style.scrollSnapType = "none";
         const tl = gsap.timeline({
-          scrollTrigger: { trigger: root.current, start: "top top+=64", end: () => `+=${far() * 1.15}`, pin: true, scrub: 0.5, invalidateOnRefresh: true, anticipatePin: 1 },
+          scrollTrigger: { trigger: root.current, start: "top top+=64", end: () => `+=${far() * 1.15}`, pin: true, scrub: lite ? true : 0.5, invalidateOnRefresh: true, anticipatePin: 1 },
           defaults: { ease: "none" },
         });
         tl.to(row, { scrollLeft: far }, 0).fromTo(bar, { scaleX: 0 }, { scaleX: 1 }, 0);
@@ -38,7 +39,7 @@ export function Galeria({ title, children, label }: { title: ReactNode; children
         };
       });
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lite], revertOnUpdate: true },
   );
 
   return (

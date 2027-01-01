@@ -28,6 +28,9 @@
   position: absolute;
   inset: 0;
 }
+html[data-perf="lite"] .hero-print {
+  display: none;
+}
 .hero-print::before {
   background: var(--stage-crumpled) 0 0 / 720px 720px;
   mix-blend-mode: multiply;

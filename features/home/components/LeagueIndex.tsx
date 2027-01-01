@@ -12,8 +12,8 @@ import { LEAGUES, LEAGUE_ENTRIES, leaguePath, type HomeLeague } from "../lib/hom
 
 const ART: Record<HomeLeague, { src: string; alt: string; credit?: { by: string; license: string; source: string } }> = {
   fll: { src: asset("/images/competitions/fll/fll_about.jpg"), alt: "Equipe acompanha o robô na mesa da FIRST LEGO League" },
-  obr: { src: PHOTOS.sensores.src, alt: PHOTOS.sensores.alt, credit: PHOTOS.sensores },
-  ftc: { src: PHOTOS.estacao.src, alt: PHOTOS.estacao.alt, credit: PHOTOS.estacao },
+  obr: { src: PHOTOS.pista.src, alt: PHOTOS.pista.alt, credit: PHOTOS.pista },
+  ftc: { src: asset("/images/competitions/ftc/FTC_hero_2.png"), alt: "Robôs da FIRST Tech Challenge na arena durante uma partida" },
   wro: { src: asset("/images/competitions/wro/fileira.webp"), alt: "Robôs da WRO em fila antes da rodada" },
   frc: { src: asset("/images/home/banner_hero_frc.webp"), alt: "Robô vermelho da FRC em desenho 3D" },
 };

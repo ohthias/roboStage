@@ -1,7 +1,10 @@
 /**
- * Fotos das páginas institucionais. Todas vêm de projetos abertos, com licença
- * que permite usar com crédito. Foram recortadas, reduzidas e convertidas para
- * WebP. /licences lista cada uma; ao trocar uma foto, atualize a entrada aqui.
+ * Fotos das páginas institucionais: robôs de competição, publicados pelas
+ * próprias equipes em repositórios abertos, com licença que permite usar e
+ * recortar. Ninguém aparece nas fotos.
+ *
+ * Crédito não substitui licença: só entra aqui foto cuja licença permite o uso.
+ * Foram recortadas, reduzidas e convertidas para WebP. /licences lista cada uma.
  */
 import { asset, type PublicFile } from "@/lib/assets";
 
@@ -16,36 +19,34 @@ export type Photo = {
   source: string;
 };
 
-const CC = { license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" };
-const pi = (repo: string) => ({ by: "Raspberry Pi Foundation", source: `https://github.com/raspberrypilearning/${repo}`, ...CC });
-const ftc = {
-  by: "FTC Docs",
-  source: "https://github.com/FIRST-Tech-Challenge/ftcdocs",
-  license: "BSD 3-Clause",
-  licenseUrl: "https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/LICENSE",
-};
+const mit = (by: string, repo: string) => ({ by, license: "MIT", licenseUrl: `https://github.com/${repo}/blob/HEAD/LICENSE`, source: `https://github.com/${repo}` });
+const override = mit("Tanash Garg, equipe System Override", "tanashgarg10-wq/robocup-rescue-line-open-source");
+const scholar = mit("Top Scholar Engineers", "TopWRO/Top_WRO-2025-documentation");
 
 export const PHOTOS = {
-  pista: {
-    src: asset("/images/fotos/pista-alvik.webp"),
-    width: 1920,
-    height: 1080,
-    alt: "Duas pessoas colocam robôs pequenos sobre uma pista de papel preto montada na mesa",
-    by: "Arduino",
-    source: "https://github.com/arduino/docs-content",
-    ...CC,
+  noite: { src: asset("/images/fotos/resgate-noite.webp"), width: 1200, height: 1312, alt: "Robô de resgate com rodas brancas ilumina a linha preta no chão do laboratório", ...override },
+  pista: { src: asset("/images/fotos/resgate-pista.webp"), width: 1200, height: 1600, alt: "Robô de resgate azul e preto sobre as placas de uma pista de linha, com rampas ao fundo", ...override },
+  resgate: { src: asset("/images/fotos/resgate-frente.webp"), width: 1200, height: 1360, alt: "Robô de resgate de quatro rodas visto de frente, com câmera, placas e fios à mostra", ...override },
+  perfil: { src: asset("/images/fotos/carro-perfil.webp"), width: 1400, height: 1271, alt: "Carro autônomo montado com peças técnicas, visto de lado, com câmera na ponta de um braço", ...scholar },
+  frente: { src: asset("/images/fotos/carro-frente.webp"), width: 1204, height: 1400, alt: "Carro autônomo da WRO montado com peças técnicas, com a câmera apontada para a frente", ...scholar },
+  bateria: { src: asset("/images/fotos/carro-bateria.webp"), width: 1282, height: 1400, alt: "Três pilhas presas à lateral de um carro autônomo de peças técnicas", ...scholar },
+  engrenagens: {
+    src: asset("/images/fotos/engrenagens-mao.webp"),
+    width: 900,
+    height: 1200,
+    alt: "Mão aberta com engrenagens roxas recém-impressas em 3D",
+    ...mit("Equipe Renkay, Robotek", "strvaeq/Robotek-WRO2026"),
   },
-  plotter: { src: asset("/images/fotos/plotter.webp"), width: 1800, height: 1012, alt: "Máquina de desenhar feita com peças técnicas segura um lápis sobre papel quadriculado", ...pi("lego-plotter") },
-  traco: { src: asset("/images/fotos/traco.webp"), width: 1600, height: 1200, alt: "Linha verde irregular riscada por uma máquina em papel quadriculado", ...pi("lego-plotter") },
-  sensores: { src: asset("/images/fotos/sensores-linha.webp"), width: 1800, height: 1350, alt: "Dois sensores de linha ligados por fios a um robô de papelão com rodas", ...pi("rpi-python-line-following") },
-  cabos: { src: asset("/images/fotos/cabos.webp"), width: 1800, height: 1350, alt: "Sensores de linha e fios coloridos separados sobre uma base de corte verde", ...pi("rpi-python-line-following") },
-  placas: { src: asset("/images/fotos/placas-maos.webp"), width: 1800, height: 1350, alt: "Quatro mãos juntam duas placas amarelas de montar", ...pi("lego-robot-face") },
-  montagem: { src: asset("/images/fotos/montagem-maos.webp"), width: 1600, height: 1200, alt: "Mão encaixa uma mangueira flexível em uma placa amarela de montar", ...pi("lego-robot-face") },
-  carrinho: { src: asset("/images/fotos/carrinho.webp"), width: 1095, height: 1035, alt: "Carrinho programável feito com peças coloridas sobre piso de madeira", ...pi("lego-robot-car") },
-  protoboard: { src: asset("/images/fotos/protoboard.webp"), width: 1500, height: 1314, alt: "Placa de prototipagem, LEDs, resistores e fios sobre uma mesa de madeira", ...pi("lego-data-dash") },
-  motor: { src: asset("/images/fotos/motor-mesa.webp"), width: 1800, height: 1012, alt: "Motor ligado a uma placa de controle sobre uma base de corte roxa", ...pi("lego-game-controller") },
-  estacao: { src: asset("/images/fotos/estacao-ftc.webp"), width: 1000, height: 563, alt: "Bancada de pilotos de uma equipe da FTC, com dois controles e a tela do robô", ...ftc },
-  arena: { src: asset("/images/fotos/estacao-box.webp"), width: 1000, height: 563, alt: "Controles de uma equipe da FTC no chão, ao lado da arena", ...ftc },
+  rover: {
+    src: asset("/images/fotos/rover.webp"),
+    width: 1600,
+    height: 1205,
+    alt: "Rover preto de seis rodas montado por uma comunidade a partir de um projeto aberto, em uma oficina",
+    by: "NASA JPL, Open Source Rover",
+    license: "Apache 2.0",
+    licenseUrl: "https://github.com/nasa-jpl/open-source-rover/blob/master/LICENSE.txt",
+    source: "https://github.com/nasa-jpl/open-source-rover",
+  },
 } satisfies Record<string, Photo>;
 
 export type PhotoId = keyof typeof PHOTOS;

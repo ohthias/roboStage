@@ -2,26 +2,21 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { TextLink } from "@/components/kit/TextLink";
-import { cn, toneText, type Tone } from "@robostage/stageui";
 import { GearTrain, type GearSpec } from "@/features/institutional/components/product/GearTrain";
-import { Bloco, Duvidas, Fecho, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
+import { Bloco, Duvidas, Fecho, Titulo } from "@/features/institutional/components/site/Blocos";
+import { Competicoes, type UsoNaLiga } from "@/features/institutional/components/site/Competicoes";
 import { ContaCta } from "@/features/institutional/components/site/ContaCta";
-import { Parada, Pista, Trecho, Trechos } from "@/features/institutional/components/site/Pista";
+import { Moldura } from "@/features/institutional/components/site/Moldura";
+import { Palco } from "@/features/institutional/components/site/Palco";
+import { Passos, type Passo } from "@/features/institutional/components/site/Passos";
 import { RoomIndex } from "@/features/institutional/components/engrena/RoomIndex";
 
 export const metadata: Metadata = {
   title: "Engrena",
-  description: "O espaço de trabalho da equipe de robótica: documentos, ideias, tarefas e agenda ligados entre si.",
+  description: "Documentos, diagramas, tarefas, agenda e decisões da equipe de robótica, ligados entre si. Com modelos prontos para FLL, Future Edition, OBR e FTC.",
 };
 
-const heroGears: GearSpec[] = [
-  { teeth: 14, tone: "primary", label: "Traços", sublabel: "documentos" },
-  { teeth: 9, tone: "accent", angle: -35, label: "Fluxo", sublabel: "kanban" },
-  { teeth: 11, tone: "secondary", angle: 45, label: "Ritmo", sublabel: "calendário" },
-  { teeth: 7, tone: "paper", angle: 110 },
-];
-
-const mechanismGears: GearSpec[] = [
+const GEARS: GearSpec[] = [
   { teeth: 10, tone: "secondary", label: "Pessoas" },
   { teeth: 8, tone: "accent", angle: 28, label: "Ideias" },
   { teeth: 12, tone: "primary", angle: -22, label: "Páginas" },
@@ -29,65 +24,92 @@ const mechanismGears: GearSpec[] = [
   { teeth: 13, tone: "neutral", angle: -18, label: "Saber" },
 ];
 
-/** Brincadeira com o prefixo EN: cada verbo é um recurso real. */
-const enWords: { rest: string; line: string; text: string; tools: string[]; tone: Tone }[] = [
-  {
-    rest: "caixa",
-    line: "Encontre o lugar de cada ideia.",
-    text: "Pastas, páginas e subpáginas dão a cada registro um lugar óbvio para morar.",
-    tools: ["Pastas", "Subpáginas"],
-    tone: "primary",
-  },
-  {
-    rest: "contra",
-    line: "Descubra o que a equipe já sabe.",
-    text: "As mesmas tags marcam documentos e cartões: um assunto aparece em qualquer ferramenta.",
-    tools: ["Tags", "Marcos"],
-    tone: "secondary",
-  },
-  {
-    rest: "volve",
-    line: "Construa com toda a equipe.",
-    text: "Troque entre o espaço pessoal e o da equipe com um clique. O que é do time fica com o time.",
-    tools: ["Equipe", "Notificações"],
-    tone: "accent",
-  },
-  {
-    rest: "frenta",
-    line: "Transforme problemas em desafios.",
-    text: "Ishikawa, 5W2H e mapa de empatia para entender a causa antes de correr para a solução.",
-    tools: ["ThinkLab"],
-    tone: "primary",
-  },
-  {
-    rest: "sina",
-    line: "Compartilhe suas descobertas.",
-    text: "Diário, histórico de versões e páginas que ficam para a próxima geração da equipe.",
-    tools: ["Diário", "Histórico"],
-    tone: "secondary",
-  },
-  {
-    rest: "grena",
-    line: "Coloque tudo em movimento.",
-    text: "A página vira cartão, o cartão ganha data, a data vira teste. Tudo ligado.",
-    tools: ["Kanban", "Calendário"],
-    tone: "accent",
-  },
+/** A mesma história em todas as telas: a garra que soltava a semente. */
+const STEPS: Passo[] = [
+  { title: "Anote o problema", text: "“A garra solta a semente na curva.” Abra uma página, escreva o que viram e marque o assunto.", tela: "documento" },
+  { title: "Procure a causa", text: "No ThinkLab, um diagrama de causa e efeito separa o que é mesa, código, bateria e piloto.", tela: "thinklab" },
+  { title: "Divida o trabalho", text: "Cada ideia vira cartão no Kanban, com responsável, prioridade e prazo.", tela: "kanban" },
+  { title: "Marque o teste", text: "O prazo do cartão já aparece no calendário, junto com treinos, ensaios e torneios.", tela: "agenda" },
+  { title: "Registre a decisão", text: "O que escolheram, o que descartaram e por quê. É isso que o juiz pergunta.", tela: "decisao" },
+  { title: "Veja o caminho inteiro", text: "A Trama mostra como a página, o teste, a tarefa e a decisão se ligam.", tela: "trama" },
 ];
 
-const flow: { tool: string; title: string; text: string; tone: Tone }[] = [
-  { tool: "Traços", title: "Uma ideia aparece", text: "A equipe registra a possibilidade em uma página, com as tags do assunto.", tone: "primary" },
-  { tool: "ThinkLab", title: "A ideia ganha forma", text: "Um Ishikawa ou um 5W2H ajuda a entender causas e planejar a ação.", tone: "secondary" },
-  { tool: "Fluxo", title: "A ideia vira tarefa", text: "O próximo passo ganha cartão, responsável, prazo e a página vinculada.", tone: "accent" },
-  { tool: "Ritmo", title: "A tarefa ganha data", text: "O treino em que ela será testada entra no calendário, com a página anexada.", tone: "primary" },
-  { tool: "LabTest", title: "O teste gera dados", text: "As execuções são registradas, comparadas e podem ser exportadas.", tone: "secondary" },
-  { tool: "Rastro", title: "O resultado puxa a próxima ideia", text: "O que aconteceu vira conhecimento da equipe, e o ciclo gira de novo.", tone: "accent" },
+const LEAGUES: UsoNaLiga[] = [
+  {
+    liga: "fll",
+    nome: "FLL",
+    title: "As páginas seguem a rubrica",
+    usos: [
+      { title: "Projeto de Inovação", text: "Problema, pesquisa, solução e o roteiro dos cinco minutos." },
+      { title: "Design do Robô", text: "Estratégia de missões, anexos, código e versões." },
+      { title: "Plano de saídas", text: "A ordem das saídas e o registro das rodadas." },
+      { title: "Ensaio da sala", text: "Core Values, evidências e perguntas para treinar." },
+    ],
+    tela: "modelos",
+    base: "azura",
+    livre: { label: "Ver as rubricas da FLL", href: "/fll/rubric" },
+  },
+  {
+    liga: "fll-future",
+    nome: "Future Edition",
+    title: "Do projeto ao plano de partida",
+    usos: [
+      { title: "Projeto", text: "Explorar, idealizar, implementar e comunicar." },
+      { title: "Design de Engenharia", text: "Identificar, projetar e criar, iterar e comunicar." },
+      { title: "Plano de partida", text: "Estratégia, papéis na mesa e registro das partidas." },
+    ],
+    tela: "documento",
+    base: "sol",
+    livre: { label: "Ver a Future Edition", href: "/fll/future-edition" },
+  },
+  {
+    liga: "obr-resgate",
+    nome: "OBR Resgate",
+    title: "Cada rodada deixa um registro",
+    usos: [
+      { title: "Registro de rodada", text: "Perigos do percurso, sala de resgate, falhas e pontos." },
+      { title: "Calibração de sensores", text: "Leituras por cor, luz do local e ajustes do seguidor." },
+      { title: "Lógica da pista", text: "Um fluxograma pronto no ThinkLab: linha, marca verde e obstáculo." },
+      { title: "Estudo para a Teórica", text: "Assuntos, provas antigas e dúvidas." },
+    ],
+    tela: "thinklab",
+    base: "brasa",
+    livre: { label: "Fazer um simulado da Teórica", href: "/obr/teorica" },
+  },
+  {
+    liga: "obr-artistica",
+    nome: "OBR Artística",
+    title: "O roteiro na mão de todos",
+    usos: [
+      { title: "Roteiro da apresentação", text: "Cenas, tempos, robôs e recursos no palco." },
+      { title: "Recursos escolhidos", text: "Os quatro recursos: como funcionam, por que entraram e como se ligam." },
+      { title: "Ensaio da entrevista", text: "O que levar, as perguntas e quem responde." },
+    ],
+    tela: "agenda",
+    base: "noite",
+    livre: { label: "Abrir a Central da Artística", href: "/obr/artistica" },
+  },
+  {
+    liga: "ftc",
+    nome: "FTC",
+    title: "O portfólio nasce durante a temporada",
+    usos: [
+      { title: "Portfólio de engenharia", text: "Equipe, design, controle, alcance e prêmios que vocês querem." },
+      { title: "Registro de mecanismo", text: "Requisitos, opções comparadas, testes e decisão." },
+      { title: "Estratégia de partida", text: "Autônomo, TeleOp por fases e o combinado com a aliança." },
+      { title: "Scouting do evento", text: "Anotações das equipes e a lista para a seleção de alianças." },
+    ],
+    tela: "decisao",
+    base: "noite",
+    livre: { label: "Pesquisar equipes no QuickScout", href: "/ftc/scouting" },
+  },
 ];
 
 const FAQ = [
   { q: "O que aconteceu com o StageBook?", a: "Virou o Engrena. A conta e os documentos são os mesmos; só o nome mudou." },
   { q: "Preciso aprender todos esses nomes?", a: "Não. No menu, cada ambiente aparece com o nome de sempre: Documentos, Kanban, Calendário." },
   { q: "Dá para usar sozinho?", a: "Dá. Você tem um espaço pessoal e pode passar qualquer página, quadro ou pasta para a equipe depois, com o histórico." },
+  { q: "Minha liga não tem modelo. E agora?", a: "Há modelos gerais: reunião, briefing, quadro semanal, retrospectiva e registro de treino. Você também pode começar em branco." },
   { q: "Consigo tirar meus documentos de lá?", a: "Sim. As páginas saem em HTML e PDF, com os desenhos do ThinkLab." },
 ];
 
@@ -96,94 +118,72 @@ export default function EngrenaPage() {
     <>
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
-        <Topo
-          title={
-            <>
-              <span className="block text-7xl sm:text-8xl xl:text-9xl">engrena</span>
-              <span className="mt-3 block text-3xl leading-tight sm:text-4xl">Uma ideia puxa a outra</span>
-            </>
-          }
-          lead="Documentos, tarefas e agenda da equipe ligados entre si. A anotação vira tarefa, a tarefa ganha data, e a data vira teste do robô."
+        <Palco
+          title="Engrena: uma ideia puxa a outra"
+          lead="A anotação vira tarefa, a tarefa ganha data e a data vira teste do robô. Documentos, Kanban, agenda e decisões da equipe, ligados."
           actions={
             <>
-              <ContaCta tone="primary" href="/dashboard/documents" openLabel="Abrir o Engrena" />
-              <TextLink href="#caminho" variant="action" className="min-h-11">
-                Ver um exemplo
+              <ContaCta tone="primary" label="Começar uma página" href="/dashboard/documents" openLabel="Abrir o Engrena" />
+              <TextLink href="#como-usar" variant="action" className="min-h-11">
+                Seguir um exemplo
               </TextLink>
             </>
           }
-          aside={<GearTrain gears={heroGears} label="Engrenagens Traços, Fluxo e Ritmo girando juntas" className="mx-auto max-w-[34rem]" />}
+          note="Conta grátis, sozinho ou em equipe. Os dados das telas são de exemplo."
+          tela="documento"
+          segunda="kanban"
+          base="sol"
           caminhos={[
-            { label: "De ideia a teste", href: "#caminho" },
-            { label: "Os ambientes", href: "#ambientes" },
-            { label: "Seis verbos", href: "#recursos" },
+            { label: "Como usar", href: "#como-usar" },
+            { label: "O que tem dentro", href: "#dentro" },
+            { label: "Na sua competição", href: "#competicao" },
             { label: "Equipe", href: "/equipe" },
           ]}
         />
 
-        <Bloco id="caminho">
-          <div className="grid items-start gap-x-20 gap-y-14 lg:grid-cols-[1fr_1.15fr] [&>*]:min-w-0">
-            <div className="lg:sticky lg:top-28">
-              <Titulo>Uma garra com elástico, da ideia ao dado</Titulo>
-              <p className="mt-5 max-w-md text-lg leading-8 text-base-content/85">Acompanhe uma ideia qualquer de treino. Em cada parada ela muda de ferramenta, mas continua sendo a mesma história, com os links entre uma e outra.</p>
-              <GearTrain gears={mechanismGears} label="Pessoas, ideias, páginas, tarefas e saber girando como um mecanismo" secondsPerTooth={2} className="mt-12 max-w-lg" />
+        <Bloco id="como-usar">
+          <div className="grid items-end gap-x-16 gap-y-10 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
+            <div>
+              <Titulo size="xl">A garra soltava a semente</Titulo>
+              <p className="mt-6 max-w-xl text-lg leading-8 text-base-content/85">Acompanhe um problema de treino, do primeiro registro à decisão. Ele muda de ferramenta, mas continua sendo a mesma história.</p>
             </div>
-            <Pista>
-              <Trechos className="gap-y-14">
-                {flow.map(({ tool, title, text }) => (
-                  <Trecho key={tool} className="flex gap-6 sm:gap-9">
-                    <Parada className="mt-1" />
-                    <div>
-                      <h3 className="text-2xl font-black tracking-tight sm:text-3xl">{title}</h3>
-                      <p className="mt-2 max-w-md text-lg leading-8 text-base-content/85">{text}</p>
-                      <p className="mt-1 font-bold">No {tool}</p>
-                    </div>
-                  </Trecho>
-                ))}
-              </Trechos>
-            </Pista>
+            <GearTrain gears={GEARS} label="Pessoas, ideias, páginas, tarefas e saber girando como um mecanismo" secondsPerTooth={2} className="max-w-lg" />
+          </div>
+          <div className="mt-14 lg:mt-0">
+            <Passos items={STEPS} base="azura" />
           </div>
         </Bloco>
 
-        <Bloco tom="night" id="ambientes" bordaTopo="gear">
+        <Bloco tom="night" id="dentro" bordaTopo="gear">
           <Titulo lead="Os apelidos dão personalidade. No menu, cada um aparece também com o nome comum.">Nove ambientes, um mecanismo</Titulo>
           <div className="mt-14">
             <RoomIndex />
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="recursos">
-          <Titulo size="xl">Tudo começa com en</Titulo>
-          <ul className="mt-14 grid border-t-2 border-current sm:grid-cols-2 sm:gap-x-16">
-            {enWords.map(({ rest, line, text, tools, tone }) => (
-              <li key={rest} className="border-b border-current/30 py-8">
-                <h3 className="stage-display text-5xl sm:text-6xl">
-                  <span className={tone === "accent" ? undefined : cn("tom-na-areia", toneText[tone])}>en</span>
-                  {rest}
-                </h3>
-                <p className="mt-4 text-lg font-bold">{line}</p>
-                <p className="mt-1 max-w-md leading-7">{text}</p>
-                <p className="mt-2 text-sm font-semibold">{tools.join(", ")}</p>
-              </li>
-            ))}
-          </ul>
+        <Bloco tom="areia" id="competicao">
+          <Titulo lead="Os modelos de página aparecem conforme a liga da sua conta, já com os títulos que a avaliação pede.">Como usar na sua competição</Titulo>
+          <div className="mt-12">
+            <Competicoes items={LEAGUES} cta="Criar conta e usar os modelos" href="/dashboard/documents" openLabel="Abrir os modelos" />
+          </div>
         </Bloco>
 
         <Bloco>
-          <div className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
-            <Titulo size="xl">A temporada termina. O que vocês aprenderam, não.</Titulo>
-            <div className="space-y-5 text-lg leading-8 text-base-content/90">
-              <p>Uma equipe toma centenas de decisões por temporada. Quando elas ficam escritas, a próxima turma não depende da memória de quem já saiu.</p>
-              <p>O Diário guarda o dia a dia, o histórico mostra cada versão de uma página, e o Legado junta resultado, robô e prêmios de cada competição.</p>
+          <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-2 [&>*]:min-w-0">
+            <Moldura id="diario" base="brasa" inclina={-1.5} link={false} />
+            <div>
+              <Titulo>A temporada termina. O que vocês aprenderam, não.</Titulo>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-base-content/85">O Diário guarda o que cada pessoa fez no dia. O histórico mostra as versões de uma página. O Legado junta resultado, robô e prêmios de cada competição.</p>
+              <p className="mt-4 max-w-lg text-lg leading-8 text-base-content/85">Assim a próxima turma não depende da memória de quem já saiu.</p>
             </div>
           </div>
         </Bloco>
 
         <Duvidas items={FAQ} />
         <Fecho
-          title="Qual é a próxima ideia da equipe?"
-          text="Escreva. O resto do mecanismo começa a girar daí."
-          primary={<ContaCta href="/dashboard/documents" openLabel="Abrir o Engrena" />}
+          title="Qual é o problema desta semana?"
+          text="Escreva em uma página. O resto do mecanismo começa a girar daí."
+          primary={<ContaCta label="Começar uma página" href="/dashboard/documents" openLabel="Abrir o Engrena" />}
           links={[
             { label: "Criar uma equipe", href: "/equipe" },
             { label: "Levar testes do LabTest", href: "/labtest" },

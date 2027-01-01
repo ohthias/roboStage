@@ -4,7 +4,10 @@ import { Download } from "lucide-react";
 
 import { buttonClasses } from "@robostage/stageui";
 import { TextLink } from "@/components/kit/TextLink";
-import { Bloco, Duvidas, Fecho, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
+import { Bloco, Duvidas, Fecho, Linhas, Titulo } from "@/features/institutional/components/site/Blocos";
+import { Competicoes, type UsoNaLiga } from "@/features/institutional/components/site/Competicoes";
+import { Palco } from "@/features/institutional/components/site/Palco";
+import { TelaAnotada, type Ponto } from "@/features/institutional/components/site/TelaAnotada";
 import { ContaCta } from "@/features/institutional/components/site/ContaCta";
 import { CopyButton } from "@/features/labtest/anatix/components/anatix-interactive";
 import { Navbar } from "@/components/layout/Navbar";
@@ -317,32 +320,98 @@ const faq = [
 ];
 
 // =====================================================================
+const PARTS: Ponto[] = [
+  { x: 40, y: 32, title: "Erro e correção no tempo", text: "As duas linhas mostram se o PID responde na hora ou se chega atrasado na curva." },
+  { x: 86, y: 30, title: "O valor de agora", text: "O número grande, com mínimo, média e máximo da janela." },
+  { x: 24, y: 88, title: "Distribuição", text: "Se o erro se espalha para um lado só, o robô está puxando." },
+  { x: 78, y: 80, title: "Um sinal contra o outro", text: "Pontos em linha reta: a correção acompanha o erro. Espalhados: há ruído no sensor." },
+];
+
+const LEAGUES: UsoNaLiga[] = [
+  {
+    liga: "fll",
+    nome: "FLL",
+    title: "SPIKE e Robot Inventor, com Pybricks",
+    usos: [
+      { title: "O giro de 90°", text: "Compare o ângulo pedido com o do giroscópio e veja quanto sobra." },
+      { title: "A bateria", text: "Rode a mesma saída com carga cheia e com 60% e compare a velocidade." },
+      { title: "Cada etapa da saída", text: "Os estados mostram em que trecho o tempo foi embora." },
+    ],
+    tela: "anatix",
+    base: "azura",
+    livre: { label: "Ver o Anatix na FLL", href: "/fll/anatix" },
+  },
+  {
+    liga: "obr-resgate",
+    nome: "OBR Resgate",
+    title: "Por que ele perde a linha na curva?",
+    usos: [
+      { title: "Erro da linha", text: "Veja o momento em que os dois sensores saem da faixa preta." },
+      { title: "PID antes e depois", text: "Grave uma corrida com cada constante e compare as duas." },
+      { title: "Sala de resgate", text: "Acompanhe os estados e descubra em qual decisão o robô travou." },
+    ],
+    tela: "labFalhas",
+    base: "brasa",
+    livre: { label: "Ajustar um PID no simulador", href: "/obr/resgate/seguidor-de-linha" },
+  },
+  {
+    liga: "obr-artistica",
+    nome: "OBR Artística",
+    title: "A cena começa no tempo certo?",
+    usos: [
+      { title: "Gatilhos", text: "Registre quando cada cena disparou e quanto atrasou." },
+      { title: "Mais de um robô", text: "Cada robô grava a própria sessão. Compare os tempos depois do ensaio." },
+      { title: "Apresentação inteira", text: "Veja se a bateria e a memória aguentam até o fim." },
+    ],
+    tela: "labLeitura",
+    base: "noite",
+    livre: { label: "Abrir a Central da Artística", href: "/obr/artistica" },
+  },
+];
+
 export default function AnatixPage() {
   return (
     <>
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
-        <Topo
+        <Palco
           title="Anatix: veja o que o robô está pensando"
           lead="Sensores, estados e decisões do robô na tela enquanto ele roda. Grave a corrida, compare duas versões do código e escolha o próximo ajuste."
           actions={
             <>
-              <ContaCta tone="primary" href={DASHBOARD} openLabel="Abrir o Anatix" />
+              <ContaCta tone="primary" label="Conectar meu robô" href={DASHBOARD} openLabel="Abrir o Anatix" />
               <TextLink href="#instalar" variant="action" className="min-h-11">
                 Instalar no robô
               </TextLink>
             </>
           }
-          aside={<AtpStream />}
+          note="Funciona em Uno, Mega, ESP32, RP2040, SPIKE Prime e Robot Inventor."
+          tela="anatix"
+          base="azura"
           caminhos={[
-            { label: "O que investigar", href: "#possibilidades" },
+            { label: "Como usar", href: "#como-usar" },
+            { label: "Na sua competição", href: "#competicao" },
             { label: "Código", href: "#sdk" },
             { label: "Instalação", href: "#instalar" },
-            { label: "Protocolo", href: "#protocolo" },
           ]}
-        >
-          <p className="mt-6 text-base-content/85">Funciona em Uno, Mega, ESP32, RP2040, SPIKE Prime e Robot Inventor.</p>
-        </Topo>
+        />
+
+        <Bloco id="dentro">
+          <Titulo lead="Esta é uma corrida gravada de um seguidor de linha, com o robô de exemplo. Você escolhe os blocos do painel ou começa por um modelo.">O que dá para ver em uma corrida</Titulo>
+          <div className="mt-14">
+            <TelaAnotada id="anatix" points={PARTS} />
+          </div>
+        </Bloco>
+
+        <Bloco tom="muted" id="ao-vivo">
+          <div className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-2 [&>*]:min-w-0">
+            <div>
+              <Titulo>Os números mudam enquanto ele anda</Titulo>
+              <p className="mt-5 max-w-lg text-lg leading-8 text-base-content/85">O robô manda uma linha por vez, pelo cabo USB ou por Bluetooth. O navegador lê, desenha e guarda a sessão. Basta o Chrome ou o Edge: não há programa para instalar.</p>
+            </div>
+            <AtpStream />
+          </div>
+        </Bloco>
 
         <Bloco id="possibilidades">
           <Titulo lead="Cada perfil já traz nomes combinados para as variáveis. Use os do seu robô, e o painel sabe onde colocar cada gráfico.">Comece por uma pergunta</Titulo>
@@ -371,10 +440,23 @@ export default function AnatixPage() {
           </ul>
         </Bloco>
 
-        <Bloco tom="muted" id="dashboard">
+        <Bloco id="como-usar">
           <Titulo lead="Siga a ordem na primeira vez. Depois, use só as etapas que precisar.">Do cabo USB à decisão da equipe</Titulo>
           <div className="mt-12 rounded-tl-[2.5rem] rounded-br-[2.5rem] border-2 border-base-content bg-base-100 p-5 sm:p-9">
             <DashboardTour />
+          </div>
+        </Bloco>
+
+        <Bloco tom="areia" id="competicao" bordaTopo="torn">
+          <Titulo lead="O que vale a pena medir muda com a prova. Estes são os pontos de partida de cada uma.">Como usar na sua competição</Titulo>
+          <div className="mt-12">
+            <Competicoes
+              items={LEAGUES}
+              cta="Criar conta e conectar"
+              href={DASHBOARD}
+              openLabel="Abrir o Anatix"
+              note="Na FTC e na Future Edition, o Anatix ainda não tem biblioteca. Enquanto isso, registre autônomo, TeleOp e ciclos no LabTest."
+            />
           </div>
         </Bloco>
 
@@ -418,7 +500,7 @@ export default function AnatixPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="instalar" bordaTopo="torn">
+        <Bloco tom="muted" id="instalar">
           <Titulo lead="Código aberto, com exemplos prontos: Basico, PerfilSeguidorDeLinha, RotinaAutonoma e SeguidorDeLinha.">Instale do jeito que você programa</Titulo>
           <ul className="mt-14 grid border-t-2 border-current md:grid-cols-2 md:gap-x-16">
             {install.map(({ title, steps, command, href, action }) => (

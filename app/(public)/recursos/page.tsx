@@ -29,6 +29,16 @@ const SCREENS: { id: TelaId; base: Base; text: string }[] = [
   { id: "rubrica", base: "sol", text: "Avalie a própria equipe e exporte a ficha em PDF." },
 ];
 
+/** O que a conta acrescenta. Cada tela leva à página que explica a ferramenta. */
+const WITH_ACCOUNT: { id: TelaId; base: Base; title: string; text: string }[] = [
+  { id: "labLeitura", base: "azura", title: "LabTest", text: "Registre tentativas e descubra qual versão do robô acerta mais." },
+  { id: "escala", base: "brasa", title: "Equipe", text: "Presença, escala por rodada, metas e tarefas do treino." },
+  { id: "documento", base: "sol", title: "Engrena", text: "Páginas, diagramas, Kanban e agenda ligados entre si." },
+  { id: "anatix", base: "noite", title: "Anatix", text: "Os sensores do robô em gráfico, ao vivo ou gravados." },
+  { id: "telaoObr", base: "areia", title: "ShowLive", text: "Mesas, salas de avaliação e telão para o seu evento." },
+  { id: "bancada", base: "azura", title: "Bancada", text: "A primeira tela do painel: o teste em andamento, o que espera por você e os próximos dias." },
+];
+
 const GOES = ["Texto, títulos, listas e tabelas", "Imagens, código e fórmulas", "Links, inclusive os desafios do simulador"];
 const STAYS = ["Provas, simulados e questões: envie o código à parte", "Tarefas, testes do LabTest e projetos", "Links para outras páginas suas: fica só o nome"];
 
@@ -56,7 +66,7 @@ export default function ResourcesPage() {
             { label: "Ver as telas", href: "#telas" },
             { label: "Escolher um recurso", href: "#recursos" },
             { label: "Publicar uma aula", href: "#aulas" },
-            { label: "Comparar as contas", href: "#contas" },
+            { label: "O que a conta abre", href: "#com-conta" },
           ]}
         />
 
@@ -119,6 +129,20 @@ export default function ResourcesPage() {
               <LessonActions />
             </div>
           </div>
+        </Bloco>
+
+        <Bloco id="com-conta" tom="areia" bordaTopo="torn">
+          <h2 className={TITLE}>E com a conta grátis</h2>
+          <p className="mt-4 max-w-2xl text-lg leading-8">Seis telas do painel e do ShowLive, com uma equipe de exemplo. Abra uma para ver como usar na sua competição.</p>
+          <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2">
+            {WITH_ACCOUNT.map(({ id, base, title, text }, i) => (
+              <li key={id}>
+                <Moldura id={id} base={base} inclina={i % 2 ? 1.2 : -1.2} sizes="(min-width: 768px) 46vw, 100vw" />
+                <h3 className="mt-5 text-2xl font-black">{title}</h3>
+                <p className="mt-1 max-w-md text-lg leading-7">{text}</p>
+              </li>
+            ))}
+          </ul>
         </Bloco>
 
         <Bloco id="contas">

@@ -7,6 +7,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { TextLink } from "@/components/kit/TextLink";
 import { Bloco, Duvidas, Fecho, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
 import { ContaCta } from "@/features/institutional/components/site/ContaCta";
+import { Janela } from "@/features/institutional/components/site/Janela";
 import { Foto } from "@/features/institutional/components/site/Foto";
 import { Parada, Pista, Trecho, Trechos } from "@/features/institutional/components/site/Pista";
 import { NEXT_VERSION } from "@/features/institutional/lib/roadmap-2027";
@@ -68,7 +69,7 @@ export default function AboutPage() {
               </TextLink>
             </>
           }
-          photo="montagem"
+          photo="pista"
           caminhos={[
             { label: "História", href: "#historia" },
             { label: "Números", href: "#numeros" },
@@ -119,6 +120,10 @@ export default function AboutPage() {
                 />
                 <figcaption className="mt-3 text-base-content/80">O painel do primeiro ShowLive, com um torneio de demonstração.</figcaption>
               </figure>
+              <div className="mt-8">
+                <Janela id="slHub" />
+                <p className="mt-5 text-base-content/80">O hub de hoje.</p>
+              </div>
               <ul className="mt-8">
                 <li>
                   <TextLink href="/changelog" variant="action" className="min-h-11">
@@ -187,7 +192,7 @@ export default function AboutPage() {
               </div>
             </div>
             <div data-aproxima>
-              <Foto id="motor" tom="areia" revela className="aspect-[16/10] rounded-tl-[3rem] rounded-br-[3rem]" />
+              <Foto id="bateria" tom="areia" revela className="aspect-[16/10] rounded-tl-[3rem] rounded-br-[3rem]" />
             </div>
           </div>
         </Bloco>

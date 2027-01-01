@@ -6,7 +6,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ButtonLink, cn } from "@robostage/stageui";
-import { useCalmMotion } from "@/features/institutional/components/every-stage-matters/use-calm-motion";
+import { useCalmMotion, useLiteMotion } from "@/features/institutional/components/every-stage-matters/use-calm-motion";
 import { SIM_FRAMES, simFrame } from "../lib/sim-frames";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -31,23 +31,25 @@ const robotX = (frame: number) => {
  * OBR, desenhados em um canvas conforme a posição na página. A cena fica presa
  * enquanto a corrida acontece.
  *
- * Os quadros só baixam quando a seção está perto (metade deles em tela pequena).
- * Com menos movimento ou no modo leve, fica o último quadro, sem prender a tela.
+ * Os quadros só baixam quando a seção está perto: todos, metade em tela pequena e
+ * um terço em aparelho fraco, que também desenha em resolução menor. Com "reduzir
+ * movimento", fica o último quadro, sem prender a tela.
  */
 export function SimulatorScroll() {
   const root = useRef<HTMLElement>(null);
   const calm = useCalmMotion();
+  const lite = useLiteMotion();
 
   useGSAP(
     () => {
       if (calm) return;
       const el = root.current!;
       const canvas = el.querySelector("canvas")!;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) return;
       const steps = gsap.utils.toArray<HTMLElement>("[data-step]", el);
       const fills = gsap.utils.toArray<HTMLElement>("[data-fill]", el);
-      const stride = window.innerWidth < 768 ? 2 : 1;
+      const stride = lite ? 3 : window.innerWidth < 768 ? 2 : 1;
       const frames: (HTMLImageElement | undefined)[] = [];
       const run = { frame: 0 };
       let drawn: HTMLImageElement | undefined;
@@ -70,7 +72,7 @@ export function SimulatorScroll() {
 
       const size = () => {
         const r = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
         canvas.width = Math.round(r.width * dpr);
         canvas.height = Math.round(r.height * dpr);
         draw(true);
@@ -108,14 +110,14 @@ export function SimulatorScroll() {
         frame: SIM_FRAMES - 1,
         ease: "none",
         onUpdate: () => draw(),
-        scrollTrigger: { trigger: el, start: "top top+=64", end: "bottom bottom", scrub: 0.5, onUpdate: (t) => paint(t.progress) },
+        scrollTrigger: { trigger: el, start: "top top+=64", end: "bottom bottom", scrub: lite ? true : 0.5, onUpdate: (t) => paint(t.progress) },
       });
       return () => {
         ro.disconnect();
         io.disconnect();
       };
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lite], revertOnUpdate: true },
   );
 
   return (

@@ -14,8 +14,8 @@ const ROOMS: {
   { name: "ThinkLab", verb: "Imagine", fn: "Quadros visuais", text: "Ishikawa, 5W2H e mapa de empatia: experimentação criativa antes da solução.", href: "/dashboard/thinklab" },
   { name: "Fluxo", verb: "Execute", fn: "Kanban", text: "Cartões com responsáveis, prioridades, prazos e regras por coluna.", href: "/dashboard/kanban" },
   { name: "Ritmo", verb: "Planeje", fn: "Calendário", text: "Treinos, reuniões e competições da temporada, com páginas anexadas.", href: "/dashboard/calendar" },
-  { name: "Marcos", verb: "Evolua", fn: "Tags e marcos", text: "Objetivos que reúnem documentos e cartões e mostram o quanto o projeto andou.", href: "/dashboard/settings?tab=tags" },
-  { name: "Trama", verb: "Conecte", fn: "Vínculos", text: "Menções de página, blocos sincronizados e cartões ligados a documentos e eventos.", href: "#da-ideia-ao-teste" },
+  { name: "Marcos", verb: "Evolua", fn: "Tags e marcos", text: "Objetivos que reúnem documentos e cartões e mostram o quanto o projeto andou.", href: "/dashboard/labels" },
+  { name: "Trama", verb: "Conecte", fn: "Vínculos", text: "Menções de página, blocos sincronizados e cartões ligados a documentos e eventos.", href: "/dashboard/engrena/trama" },
   { name: "Rastro", verb: "Relembre", fn: "Diário e histórico", text: "O diário da equipe e as versões das páginas: a memória do que foi feito.", href: "/dashboard/diario" },
   { name: "Sintonia", verb: "Colabore", fn: "Equipe", text: "Membros, papéis e o espaço compartilhado, todos no mesmo ritmo.", href: "/dashboard/team" },
 ];

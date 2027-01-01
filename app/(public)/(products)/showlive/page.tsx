@@ -6,9 +6,12 @@ import { TextLink } from "@/components/kit/TextLink";
 import { EventCodeForm } from "@/features/home/components/EventCodeForm";
 import { ShowliveDemo } from "@/features/home/components/ShowliveDemo";
 import "@/features/home/components/home-story.css";
-import { Bloco, Duvidas, Fecho, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
-import { Foto } from "@/features/institutional/components/site/Foto";
-import { Parada, Pista, Trecho, Trechos } from "@/features/institutional/components/site/Pista";
+import { Bloco, Duvidas, Fecho, Linhas, Titulo } from "@/features/institutional/components/site/Blocos";
+import { Competicoes, type UsoNaLiga } from "@/features/institutional/components/site/Competicoes";
+import { Moldura } from "@/features/institutional/components/site/Moldura";
+import { Palco } from "@/features/institutional/components/site/Palco";
+import { Passos, type Passo } from "@/features/institutional/components/site/Passos";
+import { TelaAnotada, type Ponto } from "@/features/institutional/components/site/TelaAnotada";
 import { EXTERNAL_LINKS as OUT } from "@/features/institutional/lib/site-links";
 
 export const metadata: Metadata = {
@@ -16,19 +19,86 @@ export const metadata: Metadata = {
   description: "Organize torneios de robótica com mesas no celular, salas de avaliação com rubricas e um telão que atualiza sozinho. FLL, OBR, FTC ou o formato que você inventar.",
 };
 
-const FORMATS = [
-  { title: "FLL Challenge", text: "Missões da temporada com a conta do Pontuador e a imagem de cada missão na mesa." },
-  { title: "FLL Future Edition", text: "Itens agrupados por missão e penalidade por cartões, como no regulamento." },
-  { title: "OBR Resgate", text: "Três arenas, checkpoints e Desafio Surpresa. Valem as duas maiores notas, com desempate pelo tempo." },
-  { title: "Alianças da FTC", text: "Partidas vermelha contra azul ou cooperativas, cronograma automático e classificação por RP." },
-  { title: "Desafio personalizado", text: "Monte a súmula do zero: contagens, escolhas, tempo, penalidades. O regulamento sai pronto." },
+const LEAGUES: UsoNaLiga[] = [
+  {
+    liga: "fll",
+    nome: "FLL",
+    title: "Três rounds, a melhor nota e a conta pronta",
+    usos: [
+      { title: "Súmula da temporada", text: "As missões da BIOGLOW com imagem, na mesa do árbitro. O total sai do Pontuador." },
+      { title: "Classificação", text: "Vale o melhor round. O telão mostra os três e destaca quem subiu." },
+      { title: "Salas", text: "Rubricas de projeto, design do robô e Core Values, com cronograma por sala." },
+    ],
+    tela: "telaoFll",
+    base: "sol",
+    livre: { label: "Ver a mesa de exemplo", href: "#testar" },
+  },
+  {
+    liga: "fll-future",
+    nome: "Future Edition",
+    title: "Missões e cartões na mesma súmula",
+    usos: [
+      { title: "Itens por missão", text: "A súmula agrupa os objetivos como no regulamento." },
+      { title: "Penalidades", text: "Os cartões já descontam da nota." },
+      { title: "Rubricas próprias", text: "As fichas da Future Edition vêm prontas." },
+    ],
+    tela: "slNotas",
+    base: "azura",
+    livre: { label: "Ver a mesa de exemplo", href: "#testar" },
+  },
+  {
+    liga: "obr-resgate",
+    nome: "OBR Resgate",
+    title: "Três arenas e a soma das duas melhores",
+    usos: [
+      { title: "Uma arena por rodada", text: "Monte as três antes do evento, com perigos, checkpoints e Desafio Surpresa." },
+      { title: "Desempate pelo tempo", text: "O telão soma as duas maiores notas e mostra o tempo ao lado." },
+      { title: "Cronômetro de 5 minutos", text: "A mesa, o telão e o celular do público contam juntos." },
+    ],
+    tela: "telaoObr",
+    base: "areia",
+    livre: { label: "Pontuar uma rodada sem conta", href: "/obr/score" },
+  },
+  {
+    liga: "ftc",
+    nome: "FTC",
+    title: "Alianças, cronograma e ranking points",
+    usos: [
+      { title: "Cronograma automático", text: "O sistema sorteia as partidas de dois contra dois e equilibra os jogos." },
+      { title: "Classificação por RP", text: "O último resultado e as próximas partidas ficam no telão." },
+      { title: "Formato cooperativo", text: "Também serve para partidas em que todos jogam juntos." },
+    ],
+    tela: "telaoFtc",
+    base: "azura",
+    livre: { label: "Abrir o cronômetro da partida", href: "/ftc/timers/match" },
+  },
+  {
+    liga: "proprio",
+    nome: "Desafio próprio",
+    title: "A regra é sua",
+    usos: [
+      { title: "Súmula do zero", text: "Contagens, escolhas, tempo e penalidades. Vence quem soma mais ou quem faz em menos tempo." },
+      { title: "Regulamento pronto", text: "O texto sai das regras que você montou." },
+      { title: "Visual do evento", text: "Comece por um tema pronto e troque cores, fundo e fontes." },
+    ],
+    tela: "slVisual",
+    base: "noite",
+    livre: { label: "Ver a mesa de exemplo", href: "#testar" },
+  },
 ];
 
-const ROLES = [
-  { who: "A organização prepara", text: "Equipes, rodadas, desafio, avisos e aprovação de notas ficam no hub do evento. Só ela precisa de conta." },
-  { who: "A mesa pontua no celular", text: "O voluntário entra com o código da mesa, preenche a súmula e a conta sai na hora." },
-  { who: "A sala avalia sem papel", text: "Cada sala tem um código e vê só as próprias sessões. As fichas ficam fora do telão." },
-  { who: "O público acompanha", text: "O ranking muda quando a nota é aprovada, no telão e no celular de quem leu o QR code." },
+const PARTS: Ponto[] = [
+  { x: 52, y: 20, title: "A rodada de agora", text: "Quantas notas chegaram e o botão para ver o que falta." },
+  { x: 76, y: 5, title: "Ligar e desligar", text: "Preparação, ao vivo ou encerrado. Os códigos nascem quando o evento entra no ar." },
+  { x: 9, y: 31, title: "Preparar, conduzir, mostrar", text: "Equipes e cronograma antes; notas e salas durante; telão e premiação no fim." },
+  { x: 55, y: 74, title: "O dia em números", text: "Notas lançadas, quem está na frente e quantas equipes já passaram pela sala." },
+];
+
+const STEPS: Passo[] = [
+  { title: "Cadastre e escolha o formato", text: "Cole a lista de equipes e escolha a competição. A pontuação e o desempate já seguem a regra.", tela: "slHub" },
+  { title: "Entregue os códigos", text: "Cada mesa e cada sala entra com o próprio código, pelo celular. Ninguém cria conta para arbitrar.", tela: "slAvaliacao" },
+  { title: "Aprove as notas", text: "A mesa envia, você confere e a tabela muda. Se algo saiu errado, corrija na própria súmula.", tela: "slNotas" },
+  { title: "Mostre no telão", text: "Abra o link em qualquer projetor ou TV. O público acompanha a mesma tabela pelo celular.", tela: "telaoFll" },
 ];
 
 const SCREEN = [
@@ -51,6 +121,12 @@ const RUBRIC = [
   { c: "Inovação mecânica", lvl: 2 },
 ];
 
+const NEW_EVENT = (tone: "primary" | "accent") => (
+  <ButtonLink href={OUT.newEvent} target="_blank" rel="noopener noreferrer" tone={tone} size="lg">
+    Criar um evento
+  </ButtonLink>
+);
+
 const FAQ = [
   { q: "Quem precisa de conta?", a: "Só a organização. Árbitros, avaliadores e público entram com o código do lugar deles." },
   { q: "Os códigos podem vazar de um evento para outro?", a: "Não valem fora dele. São gerados a cada ativação e apagados quando o evento sai do ar. Dois eventos ao mesmo tempo nunca dividem um código, e cada mesa ou sala só acessa o que é dela." },
@@ -63,24 +139,25 @@ export default function ShowLivePage() {
     <>
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
-        <Topo
-          title="ShowLive: seu torneio, ao vivo"
-          lead="Mesas no celular, salas de avaliação com rubricas e um telão que atualiza sozinho. Serve para a seletiva da escola, o amistoso ou a etapa regional."
+        <Palco
+          title="Seu torneio, ao vivo"
+          lead="O ShowLive põe as mesas no celular, as rubricas nas salas e a classificação no telão. Serve para a seletiva da escola, o amistoso ou a etapa regional."
           actions={
             <>
-              <ButtonLink href={OUT.newEvent} target="_blank" rel="noopener noreferrer" size="lg">
-                Criar um evento
-              </ButtonLink>
+              {NEW_EVENT("primary")}
               <TextLink href="#codigo" variant="action" className="min-h-11">
                 Tenho um código
               </TextLink>
             </>
           }
-          photo="estacao"
+          note="Só a organização precisa de conta. Evento e equipes das telas são de exemplo."
+          tela="telaoFll"
+          segunda="slPartidas"
+          base="noite"
           caminhos={[
             { label: "Testar agora", href: "#testar" },
-            { label: "Quem faz o quê", href: "#papeis" },
-            { label: "Modalidades", href: "#modalidades" },
+            { label: "Como usar", href: "#como-usar" },
+            { label: "Na sua competição", href: "#competicao" },
             { label: "Rubricas", href: "#avaliacao" },
           ]}
         />
@@ -102,48 +179,39 @@ export default function ShowLivePage() {
           </div>
         </Bloco>
 
-        <Bloco id="papeis">
-          <div className="grid items-start gap-x-20 gap-y-14 lg:grid-cols-2 [&>*]:min-w-0">
-            <div className="lg:sticky lg:top-28">
-              <Titulo>Cada pessoa vê só a própria tela</Titulo>
-              <div className="mt-10">
-                <div data-aproxima>
-                  <Foto id="arena" tom="brasa" revela className="aspect-[16/11] rounded-tl-[3rem] rounded-br-[3rem]" />
-                </div>
-              </div>
-            </div>
-            <Pista>
-              <Trechos className="gap-y-14">
-                {ROLES.map(({ who, text }) => (
-                  <Trecho key={who} className="flex gap-6 sm:gap-9">
-                    <Parada className="mt-1" />
-                    <div>
-                      <h3 className="text-2xl font-black tracking-tight sm:text-3xl">{who}</h3>
-                      <p className="mt-2 max-w-md text-lg leading-8 text-base-content/85">{text}</p>
-                    </div>
-                  </Trecho>
-                ))}
-              </Trechos>
-            </Pista>
+        <Bloco id="como-usar">
+          <Titulo size="xl" className="mb-14 max-w-4xl lg:mb-0">
+            Da lista de equipes ao telão
+          </Titulo>
+          <Passos items={STEPS} base="azura" />
+        </Bloco>
+
+        <Bloco tom="muted" id="dentro">
+          <Titulo lead="O hub diz o que está acontecendo e o que falta fazer. É a única tela que a organização precisa deixar aberta.">O evento inteiro em uma tela</Titulo>
+          <div className="mt-14">
+            <TelaAnotada id="slHub" points={PARTS} />
           </div>
         </Bloco>
 
         <Bloco tom="night" bordaTopo="checker">
-          <Titulo lead="Ajuste no editor, confira na prévia e aplique quando estiver pronto. Quem está no celular vê a mesma tabela.">O telão tem a cara do seu evento</Titulo>
+          <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-2 [&>*]:min-w-0">
+            <div>
+              <Titulo>O telão tem a cara do seu evento</Titulo>
+              <p className="mt-5 max-w-lg text-lg leading-8 text-white/85">Ajuste no editor, confira na prévia e aplique quando estiver pronto.</p>
+            </div>
+            <Moldura id="slVisual" base="brasa" inclina={1.5} link={false} />
+          </div>
           <Linhas className="mt-14" items={SCREEN} />
         </Bloco>
 
-        <Bloco id="modalidades">
-          <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
-            <div className="lg:sticky lg:top-28">
-              <Titulo>A regra vem junto com a modalidade</Titulo>
-              <p className="mt-5 max-w-sm text-lg leading-8 text-base-content/85">Escolha um modelo e a pontuação, o desempate e o ranking já seguem o formato.</p>
-            </div>
-            <Linhas items={FORMATS} />
+        <Bloco tom="primary" id="competicao">
+          <Titulo lead="Escolha a sua. A pontuação, o desempate e o ranking já seguem o formato.">Como usar na sua competição</Titulo>
+          <div className="mt-12">
+            <Competicoes items={LEAGUES} cta="Criar um evento" action={NEW_EVENT("accent")} />
           </div>
         </Bloco>
 
-        <Bloco tom="muted" id="avaliacao">
+        <Bloco id="avaliacao">
           <div className="grid items-center gap-x-20 gap-y-12 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Titulo>Avaliação sem pilha de papel</Titulo>
@@ -200,11 +268,7 @@ export default function ShowLivePage() {
         <Fecho
           title="A próxima rodada já tem telão."
           text="Cadastre as equipes hoje e ative no dia. Os códigos de mesa, sala e telão saem na ativação."
-          primary={
-            <ButtonLink href={OUT.newEvent} target="_blank" rel="noopener noreferrer" tone="accent" size="lg">
-              Criar um evento
-            </ButtonLink>
-          }
+          primary={NEW_EVENT("accent")}
           links={[
             { label: "Ver eventos publicados", href: "/news?categoria=eventos" },
             { label: "Sugerir algo para o ShowLive", href: "https://github.com/ohthias/roboStage/issues/new?title=ShowLive%3A%20sugest%C3%A3o" },

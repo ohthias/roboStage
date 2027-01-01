@@ -21,6 +21,9 @@ import { ShowliveDemo } from "@/features/home/components/ShowliveDemo";
 import { SimulatorScroll } from "@/features/home/components/SimulatorScroll";
 import { MOVEMENTS } from "@/features/home/lib/home-data";
 import { Bloco, Duvidas, Fecho, Linhas, Titulo } from "@/features/institutional/components/site/Blocos";
+import { Janela } from "@/features/institutional/components/site/Janela";
+import { Moldura } from "@/features/institutional/components/site/Moldura";
+import type { TelaId } from "@/features/institutional/lib/telas";
 import { ContaCta } from "@/features/institutional/components/site/ContaCta";
 import { Estrada } from "@/features/institutional/components/site/Estrada";
 import { Movimento } from "@/features/institutional/components/site/Movimento";
@@ -48,6 +51,12 @@ const FAQ = [
   { q: "Como acompanho um evento ao vivo?", a: "Use o código que a organização passou em “Acessar evento”. Ele abre o telão no celular ou no computador, sem conta. Árbitros e avaliadores entram pelo mesmo lugar, cada um com o seu código." },
   { q: "Funciona no celular?", a: "Sim. Aulas, pontuador e timers foram pensados para o celular. As ferramentas de desenho do QuickBrick Studio rendem mais no computador." },
   { q: "Como sugiro uma ferramenta ou relato um problema?", a: <>Abra um <TextLink href={OUT.issues}>relato no GitHub</TextLink> ou escreva para <TextLink href={OUT.email}>robostage.dev@gmail.com</TextLink>.</> },
+];
+
+const TELOES: { id: TelaId; text: string }[] = [
+  { id: "telaoFll", text: "FLL: três rounds e vale a melhor nota." },
+  { id: "telaoObr", text: "OBR Resgate: soma as duas melhores rodadas." },
+  { id: "telaoFtc", text: "FTC: alianças, último resultado e próximas partidas." },
 ];
 
 export default async function Page() {
@@ -146,6 +155,14 @@ export default async function Page() {
           <div className="mt-14 rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-base-100 p-5 text-base-content sm:p-10">
             <ShowliveDemo />
           </div>
+          <ul className="mt-10 grid gap-8 md:grid-cols-3">
+            {TELOES.map(({ id, text }) => (
+              <li key={id}>
+                <Janela id={id} sizes="(min-width: 768px) 30vw, 100vw" className="border-white/40 shadow-none" />
+                <p className="mt-3 leading-7 text-white/85">{text}</p>
+              </li>
+            ))}
+          </ul>
           <div className="mt-14 grid items-end gap-x-16 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <h3 className="text-2xl font-black">Vai organizar um evento?</h3>
@@ -234,6 +251,13 @@ export default async function Page() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="mt-16 grid gap-x-8 gap-y-10 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
+            <Moldura id="bancada" base="brasa" inclina={-1.2} className="flex h-full items-center text-base-content [&>div]:w-full" />
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1">
+              <Moldura id="escala" base="sol" inclina={1.5} className="text-base-content" />
+              <Moldura id="trama" base="noite" inclina={-1.5} className="text-base-content" />
+            </div>
           </div>
         </Bloco>
 

@@ -36,12 +36,10 @@
   html:not([data-motion="full"]) [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping) { animation: none; }
   html:not([data-motion="full"]) [data-roboticar-mark] .roboticar-signal { animation: none; opacity: 0; }
 }
-html[data-motion="off"] [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping),
-html[data-perf="lite"] [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping) {
+html[data-motion="off"] [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping) {
   animation: none;
 }
-html[data-motion="off"] [data-roboticar-mark] .roboticar-signal,
-html[data-perf="lite"] [data-roboticar-mark] .roboticar-signal {
+html[data-motion="off"] [data-roboticar-mark] .roboticar-signal {
   animation: none;
   opacity: 0;
 }

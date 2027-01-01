@@ -228,7 +228,7 @@ RoboStage includes the following small algorithm adapted from a public source:
 
 ## Institutional Page Photographs
 
-Photographs on the institutional pages come from openly licensed repositories. They were cropped, resized and converted to WebP. The list with author, source and license of each photo lives in `features/institutional/lib/photos.ts` and is shown on `/licences#fotos`.
+Photographs on the institutional pages show competition robots published by their own teams in openly licensed repositories: Tanash Garg, System Override (MIT), Top Scholar Engineers (MIT), Team Renkay, Robotek (MIT) and NASA JPL Open Source Rover (Apache 2.0, Copyright 2018 California Institute of Technology). They were cropped, resized and converted to WebP. The list with author, source and license of each photo lives in `features/institutional/lib/photos.ts` and is shown on `/licences#fotos`.
 
 - Raspberry Pi Foundation, Raspberry Pi Projects: CC BY-SA 4.0
 - Arduino, Arduino Documentation: CC BY-SA 4.0

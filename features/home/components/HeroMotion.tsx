@@ -5,7 +5,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { Pause, Play } from "lucide-react";
-import { useCalmMotion } from "@/features/institutional/components/every-stage-matters/use-calm-motion";
+import { useCalmMotion, useLiteMotion } from "@/features/institutional/components/every-stage-matters/use-calm-motion";
 
 gsap.registerPlugin(useGSAP, MotionPathPlugin);
 
@@ -17,8 +17,10 @@ gsap.registerPlugin(useGSAP, MotionPathPlugin);
 /*  cronometrar e classificar. Depois sai por baixo, para a faixa preta  */
 /*  da página, e a volta recomeça.                                       */
 /*                                                                      */
-/*  · O SVG do servidor já é a composição pronta: sem JS, com menos      */
-/*    movimento ou no modo leve, ela fica assim.                         */
+/*  · O SVG do servidor já é a composição pronta: sem JS ou com "reduzir */
+/*    movimento", ela fica assim.                                        */
+/*  · Em aparelho fraco a volta é a mesma, sem a textura de papel por   */
+/*    cima e sem girar as 16 placas.                                     */
 /*  · Passa de 5 s, então tem botão de pausa. Para fora da tela e com a  */
 /*    aba escondida.                                                     */
 /* ------------------------------------------------------------------ */
@@ -47,6 +49,7 @@ export function HeroMotion() {
   const root = useRef<HTMLDivElement>(null);
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const calm = useCalmMotion();
+  const lite = useLiteMotion();
   const [paused, setPaused] = useState(false);
 
   useGSAP(
@@ -70,7 +73,6 @@ export function HeroMotion() {
         .to(q("[data-dash]"), { opacity: 0, duration: 0.3 }, 0.2)
         .to(q("[data-runner]"), { scale: 0, duration: 0.35, ease: "back.in(2)" }, 0)
         .to(q("[data-obstacle]"), { scale: 0, duration: 0.45, stagger: { each: 0.05, from: "random" }, ease: "back.in(1.8)", transformOrigin: "50% 50%" }, 0.1)
-        .fromTo(q("[data-tile]"), { rotation: 0 }, { rotation: 90, duration: 0.8, stagger: { each: 0.035, grid: [4, 4], from: "start" }, transformOrigin: "50% 50%", ease: "back.inOut(1.3)" }, 0.55)
         .to(q("[data-bar]"), { scaleY: 0.06, duration: 0.5, stagger: 0.04, transformOrigin: "50% 100%" }, 0.3)
         .to(q("[data-light]"), { fill: "#5b5348", duration: 0.25, stagger: 0.03 }, 0.3)
         .to(q("[data-place]"), { xPercent: -130, duration: 0.5, stagger: 0.06 }, 0.3)
@@ -81,6 +83,8 @@ export function HeroMotion() {
         .to(q("[data-tape]"), { strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }, 1.75)
         .to(q("[data-dash]"), { opacity: 1, duration: 0.4 }, 2.7)
         .to(q("[data-obstacle]"), { scale: 1, duration: 0.6, stagger: { each: 0.06, from: "random" }, ease: "back.out(2.2)" }, 2.3);
+
+      if (!lite) tl.fromTo(q("[data-tile]"), { rotation: 0 }, { rotation: 90, duration: 0.8, stagger: { each: 0.035, grid: [4, 4], from: "start" }, transformOrigin: "50% 50%", ease: "back.inOut(1.3)" }, 0.55);
 
       // 3. A peça percorre a pista e acende cada cena quando passa por ela.
       const run = 3;
@@ -122,7 +126,7 @@ export function HeroMotion() {
         timeline.current = null;
       };
     },
-    { scope: root, dependencies: [calm], revertOnUpdate: true },
+    { scope: root, dependencies: [calm, lite], revertOnUpdate: true },
   );
 
   return (

@@ -55,7 +55,7 @@ export default function SupportPage() {
               </TextLink>
             </>
           }
-          photo="cabos"
+          photo="engrenagens"
           caminhos={[
             { label: "Sem programar", href: "#sem-programar" },
             { label: "Compartilhar", href: "#compartilhe" },
@@ -125,7 +125,7 @@ export default function SupportPage() {
                 </TextLink>
               </div>
               <div className="mt-12">
-                <Foto id="plotter" tom="azura" revela className="aspect-[16/10] rounded-tl-[3rem] rounded-br-[3rem]" />
+                <Foto id="rover" tom="azura" revela className="aspect-[16/10] rounded-tl-[3rem] rounded-br-[3rem]" />
               </div>
             </div>
             <Pista>

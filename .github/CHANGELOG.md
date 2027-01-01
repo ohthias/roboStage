@@ -19,9 +19,11 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Simulador na rolagem:** 65 quadros reais do Simulador da OBR acompanham a rolagem, até o fim da pista.
 * **Busca em todo o site:** lupa no menu, ou Ctrl/⌘ + K.
 * **17 páginas refeitas:** Início, Sobre, Apoie, Ajuda, Recursos, Legal, Marca, Changelog, Roadmap, Licenças, NECTA, Roboticar, Anatix, ShowLive, LabTest, Equipe e Engrena. Cada uma tem atalhos no topo e dúvidas comuns onde ajudam.
-* **Telas e fotos:** dez telas reais das ferramentas, emolduradas, e doze fotos com licença aberta. Os créditos estão em Licenças.
+* **Páginas das ferramentas:** LabTest, Equipe, Engrena, ShowLive e Anatix mostram a tela de verdade, o que cada parte faz, o passo a passo e como usar em cada competição. A competição escolhida vale para todas.
+* **Telas do painel e do ShowLive:** 29 telas com uma equipe e eventos de exemplo, na home, em Recursos e nas páginas das ferramentas.
+* **Fotos:** oito fotos de robôs de competição, com licença aberta. Os créditos estão em Licenças.
 * **Bordas de seção:** pinos, engrenagem, trilha, bandeira, ingresso e papel rasgado, do Stage UI, em seções escolhidas.
-* **Movimento:** GSAP nas animações de rolagem. Com movimento reduzido ou aparelho fraco, tudo aparece parado e completo.
+* **Movimento:** GSAP nas animações de rolagem. O modo leve não desliga mais as animações do site: em aparelho fraco elas rodam com menos quadros e sem textura. Só "reduzir movimento" para tudo.
 * **Acessibilidade:** contraste revisto nos dois temas.
 
 ### Auditoria da branch: correções

@@ -37,8 +37,8 @@ function trackPath(stops: (Point & { turn: number })[]) {
  * Cada etapa é um `<Trecho>` com uma `<Parada>` dentro. A linha é medida na
  * tela, então serve para qualquer layout (colunas alternadas, lista no celular).
  *
- * É só apoio visual: a ordem está na lista. Com menos movimento ou no modo
- * leve, aparece inteira e parada.
+ * É só apoio visual: a ordem está na lista. Com "reduzir movimento", aparece
+ * inteira e parada.
  */
 export function Pista({ children, className }: { children: ReactNode; className?: string }) {
   const root = useRef<HTMLDivElement>(null);

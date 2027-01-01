@@ -2,11 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@robostage/stageui";
 import { TextLink } from "@/components/kit/TextLink";
 import { TimerDemo } from "@/features/guide/components/Demos";
-import { Foto } from "@/features/institutional/components/site/Foto";
 import { Moldura } from "@/features/institutional/components/site/Moldura";
 import { Parada, Pista, Trecho, Trechos } from "@/features/institutional/components/site/Pista";
-
-const shot = "overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem]";
 
 const STAGES: { title: string; text: string; links: { label: string; href: string }[]; art: ReactNode }[] = [
   {
@@ -34,7 +31,7 @@ const STAGES: { title: string; text: string; links: { label: string; href: strin
       { label: "Conhecer o LabTest", href: "/labtest" },
       { label: "Ver sensores ao vivo com o Anatix", href: "/anatix" },
     ],
-    art: <Foto id="traco" tom="sol" revela sizes="(min-width: 1024px) 45vw, 100vw" className={cn("aspect-[16/10]", shot)} />,
+    art: <Moldura id="labLeitura" base="noite" inclina={-1.5} />,
   },
   {
     title: "Ensaie a avaliação",

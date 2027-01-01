@@ -83,7 +83,7 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
               </TextLink>
             </>
           }
-          photo={all.length ? undefined : "arena"}
+          photo={all.length ? undefined : "resgate"}
           aside={
             all.length > 0 && (
               <div>

@@ -10,7 +10,7 @@ import { cn, toneVar, type Tone } from "@robostage/stageui";
 /*  duração é proporcional ao número de dentes, então as velocidades   */
 /*  batem e nada "atravessa" durante o giro.                           */
 /*                                                                     */
-/*  O giro usa `animate-spin-slow` num <span> (HTML), como os stickers */
+/*  O giro usa `gear-giro` (site.css) num <span> (HTML), como os stickers */
 /*  da Stage UI: respeita data-motion, prefers-reduced-motion e a      */
 /*  pausa fora da tela das seções.                                     */
 /* ------------------------------------------------------------------ */
@@ -162,11 +162,11 @@ export function GearTrain({
           <span key={i} className="pointer-events-none absolute" style={box}>
             {/* sombra dura fixa embaixo, girando junto */}
             <span className="absolute inset-0 translate-x-1 translate-y-1">
-              <span className={cn("block size-full", !still && "animate-spin-slow")} style={spin}>
+              <span className={cn("block size-full", !still && "gear-giro")} style={spin}>
                 <GearSvg teeth={g.teeth} fill="var(--stage-shadow)" phase={g.phase} hub={0} />
               </span>
             </span>
-            <span className={cn("absolute inset-0 block", !still && "animate-spin-slow")} style={spin}>
+            <span className={cn("absolute inset-0 block", !still && "gear-giro")} style={spin}>
               <GearSvg teeth={g.teeth} fill={toneVar[g.tone ?? "paper"]} phase={g.phase} hub={hub} />
             </span>
           </span>

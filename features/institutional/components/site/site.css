@@ -1,0 +1,31 @@
+/* Páginas institucionais: a pista preta com tracejado (Estrada e Pista). */
+.estrada-tracos {
+  background-image: linear-gradient(to right, #fff 55%, transparent 55%);
+  background-size: 28px 100%;
+  background-repeat: repeat-x;
+}
+
+/* Parada da pista: quadrado de peça. Acende quando a linha chega. */
+.parada {
+  --parada: var(--color-base-100);
+  background: var(--parada);
+  border: 4px solid var(--stage-pista);
+  transition: background-color 200ms;
+}
+.parada[data-on] {
+  --parada: var(--color-primary);
+}
+:root {
+  --stage-pista: oklch(24% 0.006 60);
+}
+[data-theme="darkScheme"] {
+  --stage-pista: oklch(46% 0.01 70);
+}
+
+/* Azul e vermelho somem na areia do tema escuro: clareiam ali, e só ali. */
+[data-theme="darkScheme"] .tom-na-areia.text-primary {
+  color: color-mix(in oklab, var(--color-primary) 30%, white);
+}
+[data-theme="darkScheme"] .tom-na-areia.text-secondary {
+  color: color-mix(in oklab, var(--color-secondary) 40%, white);
+}

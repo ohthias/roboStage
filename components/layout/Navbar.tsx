@@ -22,6 +22,7 @@ import {
 } from "@robostage/stageui";
 import { CompetitionLogo, hasCompetitionLogo } from "@/features/leagues/shared/components/CompetitionLogo";
 import { SHOWLIVE_URL } from "@/features/showlive/lib/url";
+import { SiteSearch } from "@/components/layout/SiteSearch";
 import { ThemeController } from "@/components/providers/ThemeController";
 import {
   buildNavModel,
@@ -90,16 +91,11 @@ export function Navbar() {
   const competitions = useMemo(() => competitionRows(model.competition), [model.competition]);
 
   const isCompetitionRoute = Boolean(model.competition);
-  // Posição da barra:
-  // - home ("/"): fixa e sobreposta ao hero de tela cheia (que já ocupa
-  //   100svh e centraliza o conteúdo, então nada fica por baixo);
-  // - demais páginas: sticky no fluxo, ocupando os seus 4rem.
-  // Nos dois casos a barra fica em z-40, acima do conteúdo (barras grudadas
-  // da página usam z-10..30) e abaixo de modais/sheets (z-50+). Sem z-index
-  // o backdrop-blur criava um contexto próprio e os menus suspensos (NavMenu)
-  // eram pintados por trás do conteúdo seguinte.
+  // Sticky no fluxo, com 4rem, em todas as páginas. z-40: acima do conteúdo
+  // (barras grudadas da página usam z-10..30) e abaixo de modais (z-50+). Sem
+  // z-index, o backdrop-blur criava um contexto próprio e os menus suspensos
+  // (NavMenu) eram pintados por trás do conteúdo seguinte.
   // A altura fica em --stage-nav-h (stage.css) para quem gruda abaixo dela.
-  const isIndexPage = pathname === "/";
   const homeActive = pathname === model.homeHref;
 
   const closeDrawer = () => setDrawerOpenAt(null);
@@ -160,7 +156,7 @@ export function Navbar() {
         data-site-nav=""
         className={cn(
           "stage-paper top-0 z-40 h-16 shrink-0 border-b border-base-300/70 bg-base-100/85 backdrop-blur-md supports-[backdrop-filter]:bg-base-100/75 perf-lite:bg-base-100",
-          isIndexPage ? "fixed inset-x-0" : "sticky",
+          "sticky",
         )}
       >
         <div className="flex h-full items-center gap-3 px-4 sm:px-6 xl:gap-2 xl:px-4 2xl:gap-3 2xl:px-8">
@@ -251,6 +247,7 @@ export function Navbar() {
 
           {/* Ações */}
           <div className="flex items-center gap-2">
+            <SiteSearch className="max-xl:size-10" />
             <ThemeController className="max-xl:size-10" />
             <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-base-300 xl:mx-0 2xl:mx-1 xl:block" />
             {/* A turma chega pelo celular: este botão fica visível em qualquer largura. */}
@@ -263,8 +260,8 @@ export function Navbar() {
               aria-label="Entrar na aula"
             >
               {/* Em celular bem estreito o texto inteiro cobria o logo. */}
-              <span className="min-[360px]:hidden">Aula</span>
-              <span className="hidden min-[360px]:inline">Entrar na aula</span>
+              <span className="min-[460px]:hidden">Aula</span>
+              <span className="hidden min-[460px]:inline">Entrar na aula</span>
             </ButtonLink>
             <ButtonLink
               href={EVENT_URL}

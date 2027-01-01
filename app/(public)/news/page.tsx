@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CalendarDays, Newspaper, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Newspaper } from "lucide-react";
 
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import PageHero from "@/components/layout/PageHero";
-import { ButtonLink, EmptyState, Reveal, Section, StatusBadge, TextBlock, cn } from "@robostage/stageui";
+import { TextLink } from "@/components/kit/TextLink";
+import { ButtonLink, EmptyState, Section, cn } from "@robostage/stageui";
 import EventsView from "@/features/events/components/EventsView";
 import NextEvents from "@/features/events/components/NextEvents";
 import { brasiliaToday, eventsHref, jsonLdText, readFilters, toJsonLd, upcoming } from "@/features/events/lib/event-core";
 import { getEvents } from "@/features/events/lib/events.server";
 import { NewsArchive } from "@/features/institutional/components/news/NewsArchive";
 import { NewsCard } from "@/features/institutional/components/news/NewsUI";
-import { PublicCta } from "@/features/institutional/components/public/PublicKit";
+import { Fecho, Topo } from "@/features/institutional/components/site/Blocos";
+import { EXTERNAL_LINKS as OUT } from "@/features/institutional/lib/site-links";
 import { NECTA_ORDER, NECTA_SECTIONS, nectaKindOfNews, sectionFromParam, sectionHref } from "@/features/institutional/lib/necta-sections";
 import { getPublishedNews, newsHref } from "@/features/institutional/lib/news";
 import { SITE_URL } from "@/features/leagues/shared/lib/site";
@@ -56,7 +57,6 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
   const listed = active ? all.filter((n) => nectaKindOfNews(n) === active) : all;
   const undated = listed.filter((n) => !inCalendar.has(n.slug));
   const filters = readFilters(sp);
-  const latest = all[0];
   const down = state === "error" || state === "off";
 
   return (
@@ -64,53 +64,51 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {isEvents && next.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(next.slice(0, 30).map((e) => toJsonLd(e, SITE_URL))) }} />}
-        <PageHero
-          kicker="NOTÍCIAS E EVENTOS"
-          title="NECTA"
-          highlight="notícias e eventos da robótica."
-          description="O que mudou no RoboStage, as próximas etapas e inscrições, tutoriais e histórias de quem compete."
+        <Topo
+          title={isEvents ? "Calendário de eventos de robótica" : "NECTA, as notícias da robótica"}
+          lead={isEvents ? "Etapas, seletivas, festivais e prazos de inscrição. Guarde os seus e receba aviso se a data mudar." : "O que mudou no RoboStage, as próximas etapas e inscrições, tutoriais e histórias de quem compete."}
           actions={
             <>
-              <ButtonLink href={eventsHref()} size="lg" iconLeft={<CalendarDays size={20} aria-hidden />}>
-                Ver calendário
-              </ButtonLink>
-              {latest && (
-                <ButtonLink href={newsHref(latest.slug)} tone="ghost" size="lg" shape="rounded" iconLeft={<Sparkles size={18} aria-hidden />}>
-                  Ler a mais recente
+              {isEvents ? (
+                <ButtonLink href="/news" size="lg" iconLeft={<Newspaper size={19} aria-hidden />}>
+                  Ver as notícias
+                </ButtonLink>
+              ) : (
+                <ButtonLink href={eventsHref()} size="lg" iconLeft={<CalendarDays size={19} aria-hidden />}>
+                  Ver o calendário
                 </ButtonLink>
               )}
+              <TextLink href={OUT.necta} variant="action" className="min-h-11">
+                Publicar no NECTA
+              </TextLink>
             </>
           }
+          photo={all.length ? undefined : "arena"}
           aside={
-            latest && (
-              <>
-                <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
-                  <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/70">
-                    <Newspaper size={13} className="text-primary" aria-hidden /> Últimas publicações
-                  </span>
-                  <StatusBadge status="live" />
-                </div>
-                <ul className="divide-y divide-base-300">
+            all.length > 0 && (
+              <div>
+                <h2 className="text-xl font-black">Últimas publicações</h2>
+                <ul className="mt-4 border-t-2 border-base-content">
                   {all.slice(0, 4).map((n) => (
-                    <li key={n.slug}>
-                      <Link href={newsHref(n.slug)} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-base-200/60">
-                        <time dateTime={n.date} className="w-10 shrink-0 font-mono text-xs text-base-content/70">
+                    <li key={n.slug} className="border-b border-base-content/25">
+                      <Link href={newsHref(n.slug)} className="group flex min-h-16 items-center gap-5 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                        <time dateTime={n.date} className="w-12 shrink-0 font-bold tabular-nums">
                           {n.date ? n.date.slice(8, 10) + "/" + n.date.slice(5, 7) : "s/d"}
                         </time>
-                        <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-primary">{n.title}</span>
-                        <ArrowRight size={14} aria-hidden className="shrink-0 text-base-content/40 transition-transform group-hover:translate-x-0.5" />
+                        <span className="min-w-0 flex-1 text-balance font-semibold leading-6 underline-offset-4 group-hover:underline">{n.title}</span>
+                        <ArrowRight size={18} aria-hidden className="shrink-0 transition-transform group-hover:translate-x-1" />
                       </Link>
                     </li>
                   ))}
                 </ul>
-              </>
+              </div>
             )
           }
         />
 
         {/* ========================================================= SEÇÕES */}
-        <nav aria-label="Seções do NECTA" className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
+        <nav aria-label="Seções do NECTA" className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/85 px-6 py-2 backdrop-blur">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
             {[{ kind: null, label: "Tudo", count: all.length }, ...sections.map((s) => ({ ...s, label: NECTA_SECTIONS[s.kind].label }))].map(({ kind, label, count: n }) => {
               const on = kind === active;
               return (
@@ -120,29 +118,26 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
                   scroll={false}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "stage-corner-sm inline-flex shrink-0 items-center gap-2 border px-3 py-1.5 text-sm font-semibold transition-colors",
+                    "stage-corner-sm inline-flex min-h-11 shrink-0 items-center gap-2 border px-3 py-1.5 text-sm font-semibold transition-colors",
                     on
-                      ? "stage-noise stage-shadow-sm border-base-content bg-base-content text-base-100"
+                      ? "border-base-content bg-base-content text-base-100"
                       : "border-base-300 bg-base-100 text-base-content/75 hover:border-primary hover:text-primary",
                   )}
                 >
                   {label}
-                  <span className={cn("font-mono text-xs", on ? "text-base-100/75" : "text-base-content/65")}>{n}</span>
+                  <span className={cn("text-xs tabular-nums", on ? "text-base-100/75" : "text-base-content/65")}>{n}</span>
                 </Link>
               );
             })}
           </div>
         </nav>
 
-        <Section id="lista" className="scroll-mt-32" innerClassName="py-16">
-          <div className="mx-auto max-w-6xl">
+        <Section id="lista" className="scroll-mt-32" innerClassName="py-16 lg:py-20">
+          <div className="mx-auto max-w-7xl">
             {isEvents ? (
               <div className="space-y-16">
                 <div className="space-y-8">
-                  <header className="space-y-3">
-                    <h2 className="stage-display text-4xl sm:text-5xl">Calendário de eventos</h2>
-                    <p className="max-w-2xl text-lg text-base-content/75">Etapas, seletivas, festivais e prazos de inscrição. Guarde os seus e receba aviso se a data mudar.</p>
-                  </header>
+                  <h2 className="sr-only">Eventos</h2>
                   {/* A chave refaz a tela quando um link traz outros filtros (ex.: menu de outra liga). */}
                   <EventsView key={JSON.stringify(filters)} events={events} state={state} today={today} initial={filters} />
                   {events.length > 0 && <p className="text-sm text-base-content/70">Datas no horário de Brasília. Confirme sempre na página oficial antes de viajar.</p>}
@@ -165,16 +160,12 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
                 {!active && next.length > 0 && <NextEvents events={next} today={today} />}
                 {listed.length ? (
                   <>
-                    <Reveal>
-                      <TextBlock
-                        kicker={active ? "SEÇÃO" : "PUBLICAÇÕES"}
-                        title={active ? "Publicações em" : "Tudo o que"}
-                        highlight={active ? NECTA_SECTIONS[active].label : "já saiu."}
-                        lead={`${listed.length} ${listed.length === 1 ? "publicação" : "publicações, da mais recente para a mais antiga"}.`}
-                        width="wide"
-                        className="mb-12"
-                      />
-                    </Reveal>
+                    <div className="mb-12 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+                      <h2 className="stage-display text-4xl sm:text-5xl">{active ? NECTA_SECTIONS[active].label : "Tudo o que já saiu"}</h2>
+                      <p className="text-base-content/80">
+                        {listed.length} {listed.length === 1 ? "publicação" : "publicações"}
+                      </p>
+                    </div>
                     <NewsArchive news={listed} events={inCalendar} />
                   </>
                 ) : (
@@ -193,14 +184,17 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
           </div>
         </Section>
 
-        <PublicCta
-          kicker="ACOMPANHE"
-          icon={ArrowUpRight}
-          title="Quer os detalhes técnicos de cada versão?"
-          text="O changelog lista tudo o que mudou, versão por versão. As releases e o código ficam abertos no GitHub."
-          actions={[
-            { label: "Ver changelog", href: "/changelog", variant: "accent" },
-            { label: "Releases no GitHub", href: "https://github.com/ohthias/roboStage/releases", variant: "ghost" },
+        <Fecho
+          title="Sua equipe tem uma história? Conte aqui."
+          text="Eventos, tutoriais e relatos de equipes entram no NECTA depois de uma revisão."
+          primary={
+            <ButtonLink href={OUT.necta} target="_blank" rel="noopener noreferrer" tone="accent" size="lg">
+              Publicar no NECTA
+            </ButtonLink>
+          }
+          links={[
+            { label: "Ver o que mudou em cada versão", href: "/changelog" },
+            { label: "Acessar um evento com código", href: OUT.event },
           ]}
         />
       </main>

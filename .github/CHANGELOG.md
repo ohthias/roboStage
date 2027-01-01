@@ -13,6 +13,16 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Páginas institucionais refeitas
+
+* **Início:** a página abre com uma animação: uma peça corre pela pista e liga o placar, o gráfico e o cronômetro. Há botão de pausa. Logo ao lado, a busca "O que você quer fazer?" leva direto à ferramenta. Dá para escolher quem você é e a sua competição.
+* **Simulador na rolagem:** 65 quadros reais do Simulador da OBR acompanham a rolagem, até o fim da pista.
+* **Busca em todo o site:** lupa no menu, ou Ctrl/⌘ + K.
+* **17 páginas refeitas:** Início, Sobre, Apoie, Ajuda, Recursos, Legal, Marca, Changelog, Roadmap, Licenças, NECTA, Roboticar, Anatix, ShowLive, LabTest, Equipe e Engrena. Cada uma tem atalhos no topo e dúvidas comuns onde ajudam.
+* **Telas e fotos:** dez telas reais das ferramentas, emolduradas, e doze fotos com licença aberta. Os créditos estão em Licenças.
+* **Movimento:** GSAP nas animações de rolagem. Com movimento reduzido ou aparelho fraco, tudo aparece parado e completo.
+* **Acessibilidade:** contraste revisto nos dois temas.
+
 ### Auditoria da branch: correções
 
 * **ThinkLab:** um quadro novo abria com o conteúdo do quadro anterior, e uma falha de rede ao abrir gravava o modelo por cima do quadro salvo. As duas coisas foram corrigidas.

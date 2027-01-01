@@ -19,3 +19,21 @@
   70% { opacity: 1; transform: translate(0, -120%); }
   100% { opacity: 0; transform: translate(0, -160%); }
 }
+
+/* Abertura da home: papel amassado + grão da Stage UI sobre a animação.
+   As variáveis zeram no modo leve, então a textura some lá. */
+.hero-print::before,
+.hero-print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.hero-print::before {
+  background: var(--stage-crumpled) 0 0 / 720px 720px;
+  mix-blend-mode: multiply;
+  opacity: calc(var(--stage-crumpled-opacity) * 1.5);
+}
+.hero-print::after {
+  background: var(--stage-noise) 0 0 / 200px 200px;
+  opacity: calc(var(--stage-noise-opacity) * 2.2);
+}

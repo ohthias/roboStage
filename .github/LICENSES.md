@@ -209,11 +209,30 @@ Verify the installed package's license metadata before redistribution.
 
 ---
 
+## GSAP Standard License
+
+The following dependencies are distributed under GreenSock's Standard "No Charge" License, which allows free use, including in commercial projects. See https://gsap.com/community/standard-license/.
+
+- `gsap` — GreenSock (Webflow, Inc.)
+- `@gsap/react` — GreenSock (Webflow, Inc.)
+
+---
+
 ## Code Snippets
 
 RoboStage includes the following small algorithm adapted from a public source:
 
 - **mulberry32** (seeded pseudo-random number generator) — by Tommy Ettinger, released into the public domain. Used in `@robostage/stageui/decor/BackgroundStars` to place the background stars at the same positions on the server and in the browser.
+
+---
+
+## Institutional Page Photographs
+
+Photographs on the institutional pages come from openly licensed repositories. They were cropped, resized and converted to WebP. The list with author, source and license of each photo lives in `features/institutional/lib/photos.ts` and is shown on `/licences#fotos`.
+
+- Raspberry Pi Foundation, Raspberry Pi Projects: CC BY-SA 4.0
+- Arduino, Arduino Documentation: CC BY-SA 4.0
+- FIRST Tech Challenge, FTC Docs: BSD 3-Clause
 
 ---
 

@@ -1,28 +1,15 @@
 import type { Metadata } from "next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowDown, ArrowUpRight, CalendarDays, Newspaper, Sparkles, Tag } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import PageHero from "@/components/layout/PageHero";
-import {
-  ButtonLink,
-  Card,
-  Code,
-  EmptyState,
-  Kicker,
-  Section,
-  SectionTitle,
-  StatusBadge,
-  StickerTag,
-  buttonClasses,
-  cn,
-  toneText,
-} from "@robostage/stageui";
-import { PublicCta } from "@/features/institutional/components/public/PublicKit";
+import { ButtonLink, Code, EmptyState, cn } from "@robostage/stageui";
+import { Bloco, Fecho, Topo } from "@/features/institutional/components/site/Blocos";
+import { EXTERNAL_LINKS as OUT } from "@/features/institutional/lib/site-links";
 import { getChangelog, RELEASES_URL } from "@/features/institutional/lib/changelog";
-import { NewTabNote } from "@/components/kit/TextLink";
+import { NewTabNote, TextLink } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -48,19 +35,13 @@ type C = { children?: React.ReactNode };
 
 const md = {
   h1: ({ children }: C) => (
-    <h3 className="mb-3 mt-8 flex items-start gap-2 text-lg font-bold first:mt-0 sm:mb-4 sm:mt-10 sm:text-xl">
-      <Sparkles className="mt-1 size-5 shrink-0 text-primary" />
-      <span className="min-w-0 break-words">{children}</span>
-    </h3>
+    <h3 className="mb-3 mt-8 break-words text-xl font-black first:mt-0 sm:mb-4 sm:mt-10 sm:text-2xl">{children}</h3>
   ),
   h2: ({ children }: C) => (
     <h3 className="mb-3 mt-8 break-words text-base font-bold first:mt-0 sm:mb-4 sm:mt-10 sm:text-lg">{children}</h3>
   ),
   h3: ({ children }: C) => (
-    <h4 className="mb-3 mt-6 flex items-center gap-2 border-b border-base-300 pb-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-primary first:mt-0 sm:mt-8 sm:text-xs sm:tracking-[0.15em]">
-      <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-      <span className="min-w-0 break-words">{children}</span>
-    </h4>
+    <h4 className="mb-2 mt-7 break-words text-lg font-black first:mt-0">{children}</h4>
   ),
   p: ({ children }: C) => (
     <p className="my-3 text-sm leading-7 text-base-content/75 [overflow-wrap:anywhere] sm:text-base">{children}</p>
@@ -117,83 +98,45 @@ const md = {
 export default async function ChangelogPage() {
   const { source, entries } = await getChangelog();
   const [latest] = entries;
-  const totalChanges = entries.reduce((a, e) => a + e.changes, 0);
   const sinceYear = entries.at(-1)?.date?.slice(0, 4);
 
   return (
     <>
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
-        <PageHero
-          kicker="ATUALIZAÇÕES"
-          title="Changelog"
-          highlight="versão por versão."
-          description="O histórico do RoboStage: novos recursos, melhorias, correções e mudanças importantes na plataforma, do primeiro beta até hoje."
-          actions={
+        <Topo
+          title="O que mudou em cada versão"
+          lead={
             <>
-              {latest && (
-                <ButtonLink href={`#${anchor(latest.version)}`} size="lg" iconLeft={<Sparkles size={20} aria-hidden />} className="max-sm:w-full">
-                  Ver a versão {latest.version}
-                </ButtonLink>
-              )}
-              <ButtonLink href="#versoes" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowDown size={18} aria-hidden />} className="max-sm:w-full">
-                Todas as versões
-              </ButtonLink>
+              São {entries.length} versões{sinceYear && ` desde ${sinceYear}`}. O número é o ano e a ordem: 2026.1 foi a primeira de 2026.
             </>
           }
-          aside={
-            latest ? (
-              <>
-                <div className="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3 sm:px-5">
-                  <StatusBadge status="open">versão atual</StatusBadge>
-                  <span className="stage-kicker text-[10px] text-base-content/35">
-                    {source === "github" ? "GITHUB" : "CHANGELOG.MD"}
-                  </span>
-                </div>
-                <div className="px-4 py-4 sm:px-5 sm:py-5">
-                  <p className="stage-display break-all font-mono text-4xl sm:text-5xl">{latest.version}</p>
-                  <p className="mt-2 break-words text-base font-bold sm:text-lg">{latest.title}</p>
-                  {latest.date && (
-                    <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-base-content/55">
-                      <CalendarDays size={14} className="shrink-0" /> {formatDate(latest.date)}
-                    </p>
-                  )}
-                </div>
-                <dl className="grid grid-cols-3 divide-x divide-base-300 border-t border-base-300">
-                  {[
-                    { l: "VERSÕES", v: entries.length, c: toneText.primary },
-                    { l: "MUDANÇAS", v: totalChanges, c: toneText.secondary },
-                    { l: "DESDE", v: sinceYear ?? "—", c: toneText.accent },
-                  ].map(({ l, v, c }) => (
-                    <div key={l} className="min-w-0 px-3 py-3 sm:px-4">
-                      <dt className={`truncate text-[9px] font-bold tracking-[0.1em] sm:text-[10px] sm:tracking-[0.15em] ${c}`}>{l}</dt>
-                      <dd className="mt-1 truncate font-mono text-lg font-bold tabular-nums sm:text-xl">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="stage-night px-4 py-3 font-mono text-[11px] leading-6 sm:px-5 sm:text-xs">
-                  <span className="opacity-60">versionamento:</span> <span className="text-accent">AAAA.N</span>{" "}
-                  <span className="opacity-60">· ex.</span> 2026.1 = 1ª atualização de 2026
-                </div>
-              </>
-            ) : undefined
+          actions={
+            latest && (
+              <ButtonLink href={`#${anchor(latest.version)}`} size="lg">
+                Ler a versão {latest.version}
+              </ButtonLink>
+            )
           }
+          aside={
+            latest && (
+              <div className="rounded-tl-[3.5rem] rounded-br-[3.5rem] bg-primary p-8 text-primary-content sm:p-12">
+                <p className="font-bold">A mais recente{latest.date && `, de ${formatDate(latest.date)}`}</p>
+                <p className="stage-display mt-4 break-words text-7xl leading-[0.9] sm:text-8xl">{latest.version}</p>
+                <p className="mt-5 text-balance text-2xl font-black">{latest.title}</p>
+              </div>
+            )
+          }
+          caminhos={[
+            { label: "Todas as versões", href: "#versoes" },
+            { label: "O que vem depois", href: "/roadmap" },
+            { label: "Notícias no NECTA", href: "/news" },
+          ]}
         />
 
-        <Section id="versoes" tone="muted" edgeTop="torn" innerClassName="px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-6xl">
-            <SectionTitle
-              kicker="/ HISTÓRICO"
-              title="Tudo o que"
-              highlight="já mudou."
-              highlightTone="secondary"
-              description={
-                source === "local"
-                  ? "Lido do arquivo CHANGELOG.md do projeto, porque as releases do GitHub não puderam ser carregadas agora."
-                  : "Lido diretamente das releases públicas do RoboStage no GitHub."
-              }
-            />
-
+        <Bloco id="versoes">
+          <div>
+            {source === "local" && <p className="mb-10 max-w-2xl leading-7 text-base-content/85">As versões publicadas no GitHub não carregaram agora. Esta lista vem do arquivo que acompanha o site.</p>}
             {entries.length === 0 ? (
               <div className="mt-10 sm:mt-12">
                 <EmptyState
@@ -210,7 +153,7 @@ export default async function ChangelogPage() {
               <div className="mt-10 grid grid-cols-1 gap-8 sm:mt-14 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
                 {/* índice */}
                 <nav aria-label="Versões" className="min-w-0 lg:sticky lg:top-[calc(var(--stage-nav-h)+1rem)] lg:self-start">
-                  <Kicker className="text-[10px]">VERSÕES</Kicker>
+                  <p className="font-black">Versões</p>
                   <ul
                     className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 [&::-webkit-scrollbar]:hidden
                       lg:mx-0 lg:block lg:max-h-[calc(100vh-9rem)] lg:space-y-1 lg:overflow-y-auto lg:overflow-x-visible lg:px-0 lg:pb-0 lg:pr-1 lg:[scrollbar-width:thin] lg:[&::-webkit-scrollbar]:block"
@@ -220,9 +163,9 @@ export default async function ChangelogPage() {
                         <a
                           href={`#${anchor(e.version)}`}
                           className={cn(
-                            "stage-corner-sm flex min-h-9 items-center justify-between gap-3 whitespace-nowrap border px-3 py-1.5 font-mono text-xs transition-colors",
+                            "stage-corner-sm flex min-h-9 items-center justify-between gap-3 whitespace-nowrap border px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors",
                             i === 0
-                              ? "stage-noise border-primary bg-primary text-primary-content"
+                              ? "border-primary bg-primary text-primary-content"
                               : "border-base-300 bg-base-100 text-base-content/70 hover:border-base-content/40",
                           )}
                         >
@@ -234,102 +177,53 @@ export default async function ChangelogPage() {
                   </ul>
                 </nav>
 
-                {/* linha do tempo */}
-                <div className="relative min-w-0">
-                  <div
-                    aria-hidden="true"
-                    className="absolute bottom-6 left-5 top-6 hidden w-px border-l-2 border-dashed border-base-300 md:block"
-                  />
-                  <ol className="relative space-y-6 sm:space-y-8 md:space-y-10">
-                    {entries.map((e, i) => (
-                      <li key={e.version} id={anchor(e.version)} className="relative min-w-0 scroll-mt-24 md:pl-16">
-                        <span
-                          className={cn(
-                            "absolute left-0 top-6 z-10 hidden size-10 place-items-center rounded-tl-lg rounded-br-lg md:grid",
-                            i === 0 ? "stage-noise stage-shadow-sm bg-primary text-primary-content" : "border border-base-300 bg-base-100 text-base-content/50",
-                          )}
-                        >
-                          {i === 0 ? <Sparkles size={16} /> : <Tag size={16} />}
-                        </span>
-
-                        <Card
-                          corner
-                          featured={i === 0}
-                          padded={false}
-                          className={cn("overflow-hidden border border-base-300", i === 0 && "mr-1 sm:mr-2")}
-                        >
-                          <header className="flex flex-col gap-4 border-b border-base-300 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6 md:p-8">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <StickerTag tone={i === 0 ? "primary" : "paper"} size="sm" shadow={i === 0} rotate={i === 0 ? -2 : 0}>
-                                  {i === 0 ? "Versão atual" : "Release"}
-                                </StickerTag>
-                                <Code>{e.version}</Code>
-                                {e.changes > 0 && (
-                                  <span className="font-mono text-[11px] text-base-content/45">{e.changes} mudanças</span>
-                                )}
-                              </div>
-                              <h2 className="stage-display mt-3 break-words text-xl sm:text-2xl md:text-3xl">{e.title}</h2>
-                              {e.date && (
-                                <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-base-content/55">
-                                  <CalendarDays size={14} className="shrink-0" /> {formatDate(e.date)}
-                                </p>
-                              )}
-                            </div>
-                            {e.url && (
-                              <a
-                                href={e.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={buttonClasses({ tone: "outline", size: "sm", className: "shrink-0 self-start" })}
-                              >
-                                GitHub <ArrowUpRight size={14} aria-hidden />
-                              <NewTabNote /></a>
-                            )}
-                          </header>
-
-                          {e.body ? (
-                            i === 0 ? (
-                              <div className="p-5 sm:p-6 md:p-8">
-                                <ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>
-                                  {e.body}
-                                </ReactMarkdown>
-                              </div>
-                            ) : (
-                              <details className="group">
-                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-mono text-[11px] font-bold tracking-[0.1em] text-base-content/60 hover:text-primary sm:px-6 sm:text-xs sm:tracking-[0.12em] md:px-8 [&::-webkit-details-marker]:hidden">
-                                  VER DETALHES DA VERSÃO
-                                  <ArrowDown size={14} className="shrink-0 transition-transform group-open:rotate-180" />
-                                </summary>
-                                <div className="border-t border-base-300 p-5 sm:p-6 md:p-8">
-                                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>
-                                    {e.body}
-                                  </ReactMarkdown>
-                                </div>
-                              </details>
-                            )
-                          ) : (
-                            <p className="p-5 text-sm text-base-content/60 sm:p-6 md:p-8">Esta versão não possui descrição.</p>
-                          )}
-                        </Card>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                <ol className="min-w-0 border-t-2 border-base-content">
+                  {entries.map((e) => (
+                    <li key={e.version} id={anchor(e.version)} className="min-w-0 scroll-mt-20 border-b border-base-content/25 py-10 first:pt-8">
+                      <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+                        <h2 className="stage-display min-w-0 break-words text-3xl sm:text-4xl">
+                          <span className="text-primary">{e.version}</span> {e.title}
+                        </h2>
+                        {e.date && <time dateTime={e.date} className="text-base-content/80">{formatDate(e.date)}</time>}
+                      </header>
+                      {e.body ? (
+                        <details className="group mt-4">
+                          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                            <ArrowDown size={17} aria-hidden className="transition-transform group-open:rotate-180" />
+                            {e.changes > 0 ? `Ver ${e.changes === 1 ? "a mudança" : `as ${e.changes} mudanças`}` : "Ver detalhes"}
+                          </summary>
+                          <div className="mt-4 max-w-3xl">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>
+                              {e.body}
+                            </ReactMarkdown>
+                          </div>
+                        </details>
+                      ) : (
+                        <p className="mt-4 text-base-content/80">Esta versão não tem descrição.</p>
+                      )}
+                      {e.url && (
+                        <TextLink href={e.url} variant="action" className="mt-3 min-h-11">
+                          Abrir no GitHub
+                        </TextLink>
+                      )}
+                    </li>
+                  ))}
+                </ol>
               </div>
             )}
           </div>
-        </Section>
+        </Bloco>
 
-        <PublicCta
-          kicker="ACOMPANHE O PROJETO"
-          icon={Newspaper}
-          title="Quer saber o que vem na próxima versão?"
-          text="As notícias contam o que está em desenvolvimento, e as releases no GitHub trazem cada mudança em detalhe."
-          actions={[
-            { label: "Ver o NECTA", href: "/news", variant: "accent" },
-            { label: "Releases no GitHub", href: RELEASES_URL, variant: "ghost" },
-            { label: "Sugerir uma melhoria", href: "https://github.com/ohthias/roboStage/issues/new/choose", variant: "ghost" },
+        <Fecho
+          title="Faltou alguma coisa? A próxima versão pode trazer."
+          primary={
+            <ButtonLink href={OUT.issues} target="_blank" rel="noopener noreferrer" tone="accent" size="lg">
+              Sugerir uma melhoria
+            </ButtonLink>
+          }
+          links={[
+            { label: "Ver o plano de 2027", href: "/roadmap" },
+            { label: "Todas as versões no GitHub", href: RELEASES_URL },
           ]}
         />
       </main>

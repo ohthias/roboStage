@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // "pecas": malhas e miniaturas pedidas pelo id da peça, conferidas em tests/robot-assembly.test.ts
-const IGNORE = new Set(["README.md", ".DS_Store", "pecas"]);
+// "simulador-obr": quadros numerados, pedidos por features/home/lib/sim-frames.ts
+const IGNORE = new Set(["README.md", ".DS_Store", "pecas", "simulador-obr"]);
 
 export function listPublicFiles(dir = path.join(root, "public"), base = "") {
   return readdirSync(dir)

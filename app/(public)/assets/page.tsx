@@ -1,453 +1,202 @@
-import { asset } from "@/lib/assets";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowDown, Check, Download, FileArchive, Image as ImageIcon, Printer, Monitor, Type, X } from "lucide-react";
-
+import { Check, Download, X } from "lucide-react";
+import { buttonClasses, cn } from "@robostage/stageui";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import PageHero from "@/components/layout/PageHero";
-import {
-  ButtonLink,
-  Card,
-  Chip,
-  Reveal,
-  Section,
-  SectionTitle,
-  Sparkle,
-  StickerTag,
-  buttonClasses,
-  cn,
-} from "@robostage/stageui";
-import { PublicCta } from "@/features/institutional/components/public/PublicKit";
-import ColorCard, { CopyPaletteButton, type BrandColor } from "@/features/institutional/components/ColorCard";
-import { NewTabNote } from "@/components/kit/TextLink";
+import { TextLink } from "@/components/kit/TextLink";
+import { asset, type PublicFile } from "@/lib/assets";
+import { BrandSwatches, CopyPaletteButton, type BrandColor } from "@/features/institutional/components/ColorCard";
+import { Bloco, Fecho, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
 
 export const metadata: Metadata = {
-  title: "Assets",
-  description: "Logos, ícones, cores e tipografia oficiais do RoboStage para baixar e usar.",
+  title: "Marca e logos",
+  description: "Baixe logos e ícones do RoboStage em SVG, PNG e PDF, copie as cores e veja como usar a marca.",
 };
 
-const colors: BrandColor[] = [
-  { name: "Brasa", token: "primary", value: "#CF2A2A", description: "A energia que transforma ideias em movimento robótico.", dark: false },
-  { name: "Oceano", token: "secondary", value: "#1E459F", description: "A profundidade do conhecimento que guia cada projeto.", dark: false },
-  { name: "Sol", token: "accent", value: "#FABD32", description: "A criatividade que ilumina novas soluções tecnológicas.", dark: true },
-  { name: "Fundação", token: "neutral", value: "#DED6C4", description: "A base sólida para construir, testar e inovar.", dark: true },
+const COLORS: BrandColor[] = [
+  { name: "Brasa", token: "primary", value: "#CF2A2A", description: "A cor da marca e da ação principal.", dark: false, share: 4 },
+  { name: "Azura", token: "secondary", value: "#1E459F", description: "Contraponto da Brasa, para informação e tecnologia.", dark: false, share: 3 },
+  { name: "Areia", token: "neutral", value: "#DED6C4", description: "Fundos e superfícies calmas.", dark: true, share: 2 },
+  { name: "Sol", token: "accent", value: "#FABD32", description: "Só para destaque, em pouca quantidade.", dark: true, share: 1 },
 ];
 
-const downloads = [
-  {
-    name: "Pacote completo",
-    text: "Logos e ícones em todas as versões, para tela e para impressão.",
-    href: asset("/files/downloads/robostage-assets.zip"),
-    size: "3,8 MB",
-    files: "73 arquivos",
-    featured: true,
-  },
-  {
-    name: "Kit de logos",
-    text: "Logo principal, versão clara, outline e símbolo com e sem fundo.",
-    href: asset("/files/downloads/robostage-logos.zip"),
-    size: "3,3 MB",
-    files: "45 arquivos",
-  },
-  {
-    name: "Kit de ícones",
-    text: "Símbolo do RoboStage nas versões padrão, inversa e outline.",
-    href: asset("/files/downloads/robostage-icones.zip"),
-    size: "556 KB",
-    files: "27 arquivos",
-  },
+const PACKS: { name: string; text: string; href: PublicFile; size: string }[] = [
+  { name: "Pacote completo", text: "Logos e ícones em todas as versões. 73 arquivos.", href: asset("/files/downloads/robostage-assets.zip"), size: "3,8 MB" },
+  { name: "Só os logos", text: "Principal, versão clara, contorno e símbolo. 45 arquivos.", href: asset("/files/downloads/robostage-logos.zip"), size: "3,3 MB" },
+  { name: "Só os ícones", text: "Símbolo padrão, inverso e contorno. 27 arquivos.", href: asset("/files/downloads/robostage-icones.zip"), size: "556 KB" },
 ];
 
-const jump = [
-  { href: "#logos", label: "01 Logos" },
-  { href: "#icone", label: "02 Ícone" },
-  { href: "#cores", label: "03 Cores" },
-  { href: "#tipografia", label: "04 Tipografia" },
-  { href: "#downloads", label: "05 Downloads" },
-  { href: "#uso", label: "06 Uso" },
+const LOGOS: { name: string; text: string; src: PublicFile; w: number; h: number; box: string }[] = [
+  { name: "Principal", text: "Use sempre que couber.", src: asset("/brand/full_logo_primary.png"), w: 520, h: 132, box: "bg-[#f7f4ec] lg:col-span-2 lg:min-h-96" },
+  { name: "Clara", text: "Para fundos escuros.", src: asset("/brand/full_logo_secondary.png"), w: 260, h: 66, box: "bg-(--stage-night)" },
+  { name: "Contorno", text: "Para peças com pouca tinta.", src: asset("/brand/logo_outline_colorido.png"), w: 260, h: 66, box: "bg-[#f7f4ec]" },
 ];
 
-function DownloadButton({ href, label = "Baixar" }: { href: string; label?: string }) {
-  return (
-    <a
-      href={href}
-      download
-      className={buttonClasses({ tone: "outline", size: "sm", className: "hover:border-primary hover:bg-primary hover:text-primary-content" })}
-    >
-      <Download size={15} aria-hidden />
-      {label}
-    </a>
-  );
-}
+const TYPE = [
+  { use: "Abertura", spec: "Black, entrelinha 0,95", className: "stage-display text-6xl sm:text-8xl", text: "Do treino ao torneio" },
+  { use: "Título", spec: "Black, 30 a 48 px", className: "stage-display text-3xl sm:text-5xl", text: "Meça o que mudou" },
+  { use: "Texto", spec: "Regular, 16 a 20 px", className: "text-lg leading-8 sm:text-xl", text: "Repita a saída, registre cada tentativa e compare as duas versões do robô." },
+  { use: "Ação", spec: "Bold, 14 a 18 px", className: "text-lg font-bold", text: "Pontuar a rodada toda" },
+];
 
-function Checker({ dark = false, className = "", children }: { dark?: boolean; className?: string; children: React.ReactNode }) {
-  return (
-    <div
-      className={cn("relative grid place-items-center overflow-hidden rounded-tl-2xl rounded-br-2xl border p-8", dark ? "stage-night border-neutral" : "stage-paper border-base-300 bg-[#f7f4ec]", className)}
-    >
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 opacity-[0.08] [background-image:radial-gradient(currentColor_0.8px,transparent_0.8px)] [background-size:16px_16px] ${dark ? "text-white" : "text-black"}`}
-      />
-      <div className="relative">{children}</div>
-    </div>
-  );
-}
+const DO = ["Manter as proporções originais.", "Deixar uma área livre em volta do logo.", "Escolher a versão com mais contraste no fundo.", "Creditar o RoboStage em materiais publicados."];
+const DONT = ["Esticar, girar ou recolorir o logo.", "Aplicar sombra, brilho ou gradiente.", "Usar a marca como se fosse da FIRST, da OBR ou da WRO.", "Sugerir parceria oficial sem combinar antes."];
+
+const download = (href: PublicFile, label: string) => (
+  <a href={href} download className="inline-flex min-h-11 items-center gap-2 font-bold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+    <Download size={17} aria-hidden />
+    {label}
+  </a>
+);
 
 export default function BrandPage() {
   return (
     <>
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
-        <PageHero
-          kicker="IDENTIDADE VISUAL"
-          burst="kit"
-          title="Assets"
-          highlight="a marca, pronta para usar."
-          description="Recursos oficiais da identidade visual do RoboStage para projetos, apresentações, documentos, eventos e materiais digitais."
+        <Topo
+          title="Logos e cores do RoboStage"
+          lead="Para slides, cartazes, reportagens e páginas de equipe. Tudo em SVG, PNG e PDF, com versões para tela e para impressão."
           actions={
             <>
-              <a href={asset("/files/downloads/robostage-assets.zip")} download className={buttonClasses({ size: "lg" })}>
-                <FileArchive size={20} aria-hidden />
-                Baixar pacote completo
+              <a href={PACKS[0].href} download className={buttonClasses({ size: "lg" })}>
+                <Download size={19} aria-hidden />
+                Baixar o pacote completo
               </a>
-              <ButtonLink href="#logos" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowDown size={18} aria-hidden />}>
-                Explorar assets
-              </ButtonLink>
+              <span className="text-base-content/80">ZIP, {PACKS[0].size}</span>
             </>
           }
           aside={
-            <>
-              <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
-                <span className="font-mono text-xs text-base-content/60">robostage-assets.zip</span>
-                <span className="font-mono text-[10px] tracking-widest text-base-content/35">3,8 MB</span>
+            <div className="grid aspect-[5/4] grid-cols-4 grid-rows-4 overflow-hidden rounded-tl-[4rem] rounded-br-[4rem]">
+              <div className="col-span-3 row-span-3 grid place-items-center bg-[#f7f4ec]">
+                <Image src={asset("/brand/logo_padrao.png")} alt="Símbolo do RoboStage" width={360} height={360} priority className="h-auto w-3/5" />
               </div>
-              <div className="stage-paper grid place-items-center bg-[#f7f4ec] p-8">
-                <Image src={asset("/brand/logo_padrao.png")} alt="Símbolo do RoboStage" width={180} height={180} className="h-auto w-36 sm:w-44" priority />
-              </div>
-              <div className="flex h-3">
-                {colors.map((c) => (
-                  <span key={c.name} className="flex-1" style={{ backgroundColor: c.value }} />
-                ))}
-              </div>
-              <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
-                <p>
-                  <span className="text-accent">RGB</span> <span className="opacity-60">para telas ·</span>{" "}
-                  <span className="text-[#79a94b]">CMYK</span> <span className="opacity-60">para impressão</span>
-                </p>
-                <p className="opacity-60">formatos: SVG · PNG · PDF</p>
-              </div>
-            </>
+              <div className="row-span-2 bg-[#cf2a2a]" />
+              <div className="row-span-1 bg-[#fabd32]" />
+              <div className="col-span-2 bg-[#1e459f]" />
+              <div className="col-span-2 bg-[#ded6c4]" />
+            </div>
           }
+          caminhos={[
+            { label: "Logos", href: "#logos" },
+            { label: "Cores", href: "#cores" },
+            { label: "Letras e formas", href: "#letras" },
+            { label: "Como usar", href: "#uso" },
+          ]}
         />
 
-        <nav aria-label="Seções" className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur">
-          <ul className="mx-auto flex max-w-6xl gap-2 overflow-x-auto">
-            {jump.map(({ href, label }) => (
-              <li key={href} className="shrink-0">
-                <a href={href} className="group block rounded-tl-md rounded-br-md">
-                  <Chip className="bg-base-100 text-base-content/70 group-hover:border-base-content group-hover:bg-base-content group-hover:text-base-100">{label}</Chip>
-                </a>
+        <Bloco id="logos">
+          <Titulo lead="Na dúvida, fique com o principal. O símbolo sozinho serve quando o nome RoboStage já aparece por perto.">Escolha pelo fundo</Titulo>
+          <ul className="mt-14 grid gap-x-6 gap-y-10 lg:grid-cols-4">
+            {LOGOS.map((l) => (
+              <li key={l.name} className={cn("flex min-w-0 flex-col", l.box.includes("col-span-2") && "lg:col-span-2")}>
+                <div className={cn("grid min-h-64 flex-1 place-items-center rounded-tl-[2.5rem] rounded-br-[2.5rem] p-8", l.box.replace("lg:col-span-2", ""))}>
+                  <Image src={l.src} alt={`Logo do RoboStage, versão ${l.name.toLowerCase()}`} width={l.w} height={l.h} className="h-auto w-full max-w-sm" />
+                </div>
+                <h3 className="mt-4 text-xl font-black">{l.name}</h3>
+                <p className="text-base-content/80">{l.text}</p>
+                <p>{download(l.src, "Baixar PNG")}</p>
               </li>
             ))}
           </ul>
-        </nav>
+          <ul className="mt-16 border-t-2 border-base-content">
+            {PACKS.map((p) => (
+              <li key={p.name} className="grid items-center gap-x-8 gap-y-1 border-b border-base-content/25 py-4 md:grid-cols-[1fr_1.6fr_auto]">
+                <h3 className="text-xl font-black">{p.name}</h3>
+                <p className="text-base-content/85">{p.text}</p>
+                {download(p.href, `Baixar ZIP, ${p.size}`)}
+              </li>
+            ))}
+          </ul>
+        </Bloco>
 
-        {/* ============================================================ LOGOS */}
-        <Section id="logos" className="scroll-mt-32">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ 01 · IDENTIDADE"
-                title="Logos para"
-                highlight="cada contexto."
-                description="A identidade do RoboStage tem configurações diferentes para se adaptar a cada aplicação."
-              />
-            </Reveal>
-            <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              <Reveal className="h-full lg:col-span-2">
-                <Card featured padded={false} className="flex h-full flex-col overflow-hidden border border-base-300">
-                  <div className="flex items-start justify-between gap-3 p-6">
-                    <div>
-                      <StickerTag tone="primary" size="sm" rotate={-3}>Principal</StickerTag>
-                      <h3 className="stage-display mt-3 text-2xl">Logo principal</h3>
-                      <p className="mt-1 text-sm text-base-content/60">Símbolo acompanhado do nome RoboStage. Use sempre que possível.</p>
-                    </div>
-                    <DownloadButton href={asset("/brand/full_logo_primary.png")} label="PNG" />
-                  </div>
-                  <div className="flex flex-1 flex-col px-6 pb-6">
-                    <Checker className="min-h-64 flex-1">
-                      <Image src={asset("/brand/full_logo_primary.png")} alt="Logo principal do RoboStage" width={520} height={132} className="h-auto w-full max-w-md" />
-                    </Checker>
-                  </div>
-                </Card>
-              </Reveal>
-              <div className="grid gap-5">
-                {[
-                  { title: "Versão clara", text: "Para fundos escuros.", href: asset("/brand/full_logo_secondary.png"), img: asset("/brand/full_logo_secondary.png"), dark: true },
-                  { title: "Versão outline", text: "Alternativa com contorno colorido.", href: asset("/brand/logo_outline_colorido.png"), img: asset("/brand/logo_outline_colorido.png"), dark: false },
-                ].map((l, i) => (
-                  <Reveal key={l.title} delay={80 * (i + 1)} className="h-full">
-                    <Card corner interactive className="flex h-full flex-col border border-base-300 p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h3 className="font-bold">{l.title}</h3>
-                          <p className="text-sm text-base-content/60">{l.text}</p>
-                        </div>
-                        <ImageIcon size={18} className="text-base-content/40" />
-                      </div>
-                      <div className="mt-4 flex-1">
-                        <Checker dark={l.dark}>
-                          <Image src={l.img} alt={`${l.title} do logo`} width={260} height={66} className="h-auto w-full max-w-[220px]" />
-                        </Checker>
-                      </div>
-                      <div className="mt-4">
-                        <DownloadButton href={l.href} label="Baixar PNG" />
-                      </div>
-                    </Card>
-                  </Reveal>
-                ))}
+        <Bloco tom="muted" id="cores">
+          <Titulo lead="A largura de cada faixa mostra quanto usar. Clique em um código para copiar.">Vermelho manda, amarelo pontua</Titulo>
+          <div className="mt-12">
+            <BrandSwatches colors={COLORS} />
+          </div>
+          <div className="mt-8">
+            <CopyPaletteButton colors={COLORS} />
+          </div>
+        </Bloco>
+
+        <Bloco id="letras">
+          <Titulo lead="A Roboto faz tudo, do título à legenda. A hierarquia vem do peso e do tamanho, sem trocar de família.">Uma letra só, com peso</Titulo>
+          <dl className="mt-14 border-t-2 border-base-content">
+            {TYPE.map((t) => (
+              <div key={t.use} className="grid items-baseline gap-x-10 gap-y-2 border-b border-base-content/25 py-7 md:grid-cols-[12rem_1fr]">
+                <dt>
+                  <strong className="block">{t.use}</strong>
+                  <span className="text-sm text-base-content/80">{t.spec}</span>
+                </dt>
+                <dd className={cn("min-w-0 text-balance", t.className)}>{t.text}</dd>
               </div>
+            ))}
+          </dl>
+          <TextLink href="https://fonts.google.com/specimen/Roboto" variant="action" className="mt-5 min-h-11">
+            Baixar a Roboto no Google Fonts
+          </TextLink>
+
+          <div className="mt-20 grid gap-x-16 gap-y-12 md:grid-cols-2">
+            <div>
+              <div aria-hidden className="grid h-52 place-items-center rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-base-200">
+                <span className="block size-28 rounded-tl-[2rem] rounded-br-[2rem] border-4 border-base-content bg-primary" />
+              </div>
+              <h3 className="mt-5 text-2xl font-black">O canto</h3>
+              <p className="mt-2 max-w-md leading-7 text-base-content/85">Dois cantos opostos redondos, dois retos. Vem do encaixe das peças e aparece em botões, fotos e quadros.</p>
+            </div>
+            <div>
+              <div aria-hidden className="grid h-52 place-items-center overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-base-200">
+                <svg viewBox="0 0 320 160" className="h-full w-full" fill="none">
+                  <path d="M-10 46H130Q156 46 156 72V88Q156 114 182 114H340" stroke="var(--stage-pista)" strokeWidth="22" />
+                  <path d="M-10 46H130Q156 46 156 72V88Q156 114 182 114H340" stroke="#fff" strokeWidth="3" strokeDasharray="14 12" />
+                  <rect x="144" y="68" width="24" height="24" rx="4" fill="#CF2A2A" />
+                </svg>
+              </div>
+              <h3 className="mt-5 text-2xl font-black">A pista</h3>
+              <p className="mt-2 max-w-md leading-7 text-base-content/85">Faixa preta com tracejado, curvas em ângulo reto. Liga etapas que têm ordem. Se não há sequência, não há pista.</p>
             </div>
           </div>
-        </Section>
+        </Bloco>
 
-        {/* ============================================================ ÍCONE */}
-        <Section id="icone" tone="muted" edgeTop="torn" className="scroll-mt-32">
-          <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-2 [&>*]:min-w-0">
-            <Reveal>
-              <div className="stage-paper relative grid aspect-square w-full max-w-md place-items-center justify-self-center rounded-tl-3xl rounded-br-3xl border border-base-300 bg-[#f7f4ec] p-12">
-                <Sparkle size={44} tone="accent" motion="spin" className="absolute -right-4 -top-4 z-10" />
-                <div aria-hidden="true" className="absolute inset-8 rounded-tl-2xl rounded-br-2xl border-2 border-dashed border-primary/40" />
-                <span aria-hidden="true" className="absolute left-8 top-3 font-mono text-[10px] tracking-widest text-[#cf2a2a]">ÁREA DE PROTEÇÃO</span>
-                <Image src={asset("/brand/logo_padrao.png")} alt="Ícone do RoboStage" width={260} height={260} className="relative h-auto w-3/5" />
-              </div>
-            </Reveal>
-            <Reveal delay={100}>
-              <SectionTitle
-                kicker="/ 02 · SÍMBOLO"
-                title="Dê espaço para"
-                highlight="a marca respirar."
-                highlightTone="secondary"
-                description="O símbolo pode ser usado sozinho quando o contexto já deixa clara a relação com o RoboStage. Mantenha uma área livre ao redor dele, sem textos, gráficos ou outros logos."
-              />
-              <dl className="mt-8 grid grid-cols-2 gap-3">
-                {[
-                  { l: "FORMATOS", v: "SVG · PNG · PDF" },
-                  { l: "USO MÍNIMO", v: "24 × 24 px" },
-                  { l: "PROPORÇÃO", v: "1 : 1" },
-                  { l: "COR PRINCIPAL", v: "#CF2A2A" },
-                ].map(({ l, v }) => (
-                  <Card key={l} corner className="border border-base-300 p-4">
-                    <dt className="stage-kicker text-[10px] text-base-content/45">{l}</dt>
-                    <dd className="mt-1 font-mono font-bold">{v}</dd>
-                  </Card>
-                ))}
-              </dl>
-              <div className="mt-6">
-                <DownloadButton href={asset("/files/downloads/robostage-icones.zip")} label="Baixar kit de ícones" />
-              </div>
-            </Reveal>
-          </div>
-        </Section>
-
-        {/* ============================================================ CORES */}
-        <Section id="cores" className="scroll-mt-32">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <SectionTitle
-                  kicker="/ 03 · SISTEMA VISUAL"
-                  title="Paleta"
-                  highlight="de cores."
-                  highlightTone="accent"
-                  description="Vermelho e azul como cores principais, amarelo para destaques e um neutro quente como base. Clique numa cor para copiar."
-                />
-                <CopyPaletteButton colors={colors} />
-              </div>
-            </Reveal>
-            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {colors.map((c, i) => (
-                <Reveal key={c.name} delay={i * 60} className="h-full">
-                  <ColorCard color={c} index={i} />
-                </Reveal>
-              ))}
+        <Bloco tom="areia" id="uso">
+          <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[1.1fr_1fr_1fr] [&>*]:min-w-0">
+            <div>
+              <Titulo>Pode usar. Só não mude.</Titulo>
+              <p className="mt-5 max-w-sm text-lg leading-8">O símbolo precisa de pelo menos 24 pixels de lado e de uma área livre em volta.</p>
             </div>
-            <Reveal>
-              <Card corner className="mt-8 flex flex-col gap-5 border border-base-300 bg-base-200/50 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <StickerTag size="sm" shadow={false}>Uso recomendado</StickerTag>
-                  <p className="mt-1 text-sm text-base-content/70">
-                    Equilibre vermelho e azul e use o amarelo só como destaque.
-                  </p>
-                </div>
-                <div className="flex h-12 w-full max-w-sm overflow-hidden rounded-tl-lg rounded-br-lg font-mono text-[10px]">
-                  <span className="flex-[4] bg-[#CF2A2A]" />
-                  <span className="flex-[3] bg-[#1E459F]" />
-                  <span className="flex-[2] bg-[#DED6C4]" />
-                  <span className="flex-[1] bg-[#FABD32]" />
-                </div>
-              </Card>
-            </Reveal>
-          </div>
-        </Section>
-
-        {/* ======================================================= TIPOGRAFIA */}
-        <Section id="tipografia" tone="muted" edgeTop="wave" className="scroll-mt-32">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ 04 · TIPOGRAFIA"
-                title="Roboto,"
-                highlight="do título à legenda."
-                description="A família Roboto foi escolhida pela legibilidade, neutralidade e versatilidade. Ela é gratuita no Google Fonts."
-              />
-            </Reveal>
-            <Reveal>
-              <Card featured padded={false} className="mt-14 overflow-hidden border border-base-300">
-                <div className="grid gap-8 border-b border-base-300 p-8 md:grid-cols-[auto_1fr] md:items-end md:p-12">
-                  <p className="stage-display text-8xl leading-none sm:text-9xl">Aa</p>
-                  <div>
-                    <p className="inline-flex items-center gap-2 font-mono text-xs text-base-content/55">
-                      <Type size={14} /> Roboto · Sans Serif
-                    </p>
-                    <p className="mt-3 text-2xl font-light md:text-3xl">Regular · Medium · Bold · Black</p>
-                    <p className="mt-3 break-all font-mono text-sm text-base-content/50">
-                      ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789
-                    </p>
-                  </div>
-                </div>
-                <div className="grid divide-y divide-base-300 md:grid-cols-4 md:divide-x md:divide-y-0">
-                  {[
-                    { l: "DISPLAY", c: "text-4xl font-black xl:text-5xl", s: "Black · 48px" },
-                    { l: "TÍTULO", c: "text-3xl font-bold", s: "Bold · 30px" },
-                    { l: "TEXTO", c: "text-xl font-medium", s: "Medium · 20px" },
-                    { l: "LEGENDA", c: "text-sm", s: "Regular · 14px" },
-                  ].map(({ l, c, s }) => (
-                    <div key={l} className="p-6 md:p-8">
-                      <p className="font-mono text-[10px] tracking-[0.15em] text-base-content/45">{l}</p>
-                      <p className={`mt-4 ${c}`}>RoboStage</p>
-                      <p className="mt-3 font-mono text-[11px] text-base-content/45">{s}</p>
-                    </div>
+            {[
+              { title: "Faça", items: DO, Icon: Check },
+              { title: "Evite", items: DONT, Icon: X },
+            ].map(({ title, items, Icon }) => (
+              <div key={title}>
+                <h3 className="border-b-2 border-current pb-2 text-xl font-black">{title}</h3>
+                <ul>
+                  {items.map((t) => (
+                    <li key={t} className="flex gap-3 border-b border-current/25 py-3 leading-6">
+                      <Icon size={20} aria-hidden className="mt-0.5 shrink-0" />
+                      {t}
+                    </li>
                   ))}
-                </div>
-              </Card>
-            </Reveal>
-            <ButtonLink
-              href="https://fonts.google.com/specimen/Roboto"
-              target="_blank"
-              rel="noopener noreferrer"
-              tone="ghost"
-              shape="rounded"
-              iconLeft={<Download size={15} aria-hidden />}
-              className="-ml-4 mt-6"
-            >
-              Baixar a Roboto no Google Fonts
-            <NewTabNote /></ButtonLink>
+                </ul>
+              </div>
+            ))}
           </div>
-        </Section>
+        </Bloco>
 
-        {/* ======================================================== DOWNLOADS */}
-        <Section id="downloads" className="scroll-mt-32">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ 05 · DOWNLOADS"
-                title="Baixe o que"
-                highlight="precisa."
-                description="Todos os pacotes trazem os arquivos em RGB, para telas, e em CMYK, para impressão."
-              />
-            </Reveal>
-            <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              {downloads.map(({ name, text, href, size, files, featured }, i) => (
-                <Reveal key={href} delay={i * 80} className="h-full">
-                  <Card
-                    tone={featured ? "primary" : "paper"}
-                    featured
-                    interactive
-                    className={cn("flex h-full flex-col border p-7", featured ? "border-primary" : "border-base-300")}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className={`grid size-12 place-items-center rounded-tl-xl rounded-br-xl ${featured ? "bg-primary-content/15" : "bg-primary/10 text-primary"}`}>
-                        <FileArchive size={22} />
-                      </span>
-                      <span className={`font-mono text-xs ${featured ? "text-primary-content/75" : "text-base-content/45"}`}>ZIP · {size}</span>
-                    </div>
-                    <h3 className="stage-display mt-6 text-2xl">{name}</h3>
-                    <p className={`mt-2 flex-1 text-sm leading-6 ${featured ? "text-primary-content/80" : "text-base-content/60"}`}>{text}</p>
-                    <ul className={`mt-5 flex flex-wrap gap-1.5 font-mono text-[11px] ${featured ? "text-primary-content/85" : "text-base-content/65"}`}>
-                      {[files, "RGB + CMYK", "SVG · PNG · PDF"].map((t) => (
-                        <li key={t} className={`rounded-md px-2 py-0.5 ${featured ? "bg-primary-content/15" : "bg-base-200"}`}>{t}</li>
-                      ))}
-                    </ul>
-                    <a
-                      href={href}
-                      download
-                      className={buttonClasses({ tone: featured ? "outline" : "primary", className: cn("mt-6", featured && "border-none stage-shadow stage-press") })}
-                    >
-                      <Download size={16} aria-hidden />
-                      Baixar
-                    </a>
-                  </Card>
-                </Reveal>
-              ))}
-            </div>
-            <div className="mt-6 flex flex-wrap gap-4 font-mono text-xs text-base-content/55">
-              <span className="inline-flex items-center gap-1.5"><Monitor size={14} /> RGB · site, slides, redes sociais</span>
-              <span className="inline-flex items-center gap-1.5"><Printer size={14} /> CMYK · banners, camisetas, impressos</span>
-            </div>
-          </div>
-        </Section>
-
-        {/* ============================================================== USO */}
-        <Section id="uso" tone="muted" edgeTop="scallop" className="scroll-mt-32">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ 06 · APLICAÇÃO"
-                title="Use a marca"
-                highlight="corretamente."
-                highlightTone="secondary"
-                description="Os assets são públicos, mas preservar a identidade visual é essencial para manter a consistência."
-              />
-            </Reveal>
-            <div className="mt-14 grid gap-5 md:grid-cols-2">
-              {[
-                { type: "do", title: "Faça", items: ["Mantenha as proporções originais.", "Use a versão adequada para cada fundo.", "Respeite a área de proteção.", "Prefira os arquivos SVG quando possível."] },
-                { type: "dont", title: "Evite", items: ["Distorcer ou esticar o logotipo.", "Alterar as cores oficiais.", "Adicionar sombras ou efeitos não previstos.", "Usar o logo sobre fundos que prejudiquem a leitura."] },
-              ].map(({ type, title, items }, i) => (
-                <Reveal key={title} delay={i * 80} className="h-full">
-                  <Card corner className={cn("h-full border-2 p-7", type === "do" ? "border-success/50" : "border-error/50")}>
-                    <div className="flex items-center gap-3">
-                      <span className={cn("stage-noise grid size-10 place-items-center rounded-tl-lg rounded-br-lg", type === "do" ? "bg-success text-success-content" : "bg-error text-error-content")}>
-                        {type === "do" ? <Check size={20} /> : <X size={20} />}
-                      </span>
-                      <h3 className="stage-display text-xl">{title}</h3>
-                    </div>
-                    <ul className="mt-6 space-y-3">
-                      {items.map((it) => (
-                        <li key={it} className="flex gap-3 text-sm leading-6 text-base-content/75">
-                          <span className={`mt-2 size-1.5 shrink-0 rounded-sm ${type === "do" ? "bg-success" : "bg-error"}`} />
-                          {it}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </Section>
-
-        <PublicCta
-          kicker="LEVE O ROBOSTAGE COM VOCÊ"
-          icon={Download}
-          title="Construindo experiências para a robótica."
-          text="Use os assets oficiais no seu projeto, evento ou apresentação, de forma responsável e preservando a identidade visual."
-          actions={[
-            { label: "Ir para os downloads", href: "#downloads", variant: "accent" },
-            { label: "Apoie o projeto", href: "/sponsors", variant: "ghost" },
+        <Fecho
+          title="Fez algo com a marca? Mostre para a gente."
+          primary={
+            <a href={PACKS[0].href} download className={buttonClasses({ tone: "accent", size: "lg" })}>
+              <Download size={19} aria-hidden />
+              Baixar o pacote completo
+            </a>
+          }
+          links={[
+            { label: "Enviar pelo Instagram", href: "https://www.instagram.com/robo.stage" },
+            { label: "Stage UI, os componentes em código", href: "https://github.com/RoboStage/stageui" },
+            { label: "Apoiar o projeto", href: "/sponsors" },
           ]}
         />
       </main>

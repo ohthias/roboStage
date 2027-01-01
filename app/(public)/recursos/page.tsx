@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
-import { Check, Minus, Presentation, UserPlus, X } from "lucide-react";
-import { ButtonLink, DisplayHeading, Section } from "@robostage/stageui";
+import { Check, Minus, X } from "lucide-react";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { CAPABILITIES, CAPABILITY_LABEL, isOptionalFor, personasWith } from "@/features/account/lib/capabilities";
 import ClassEntry from "@/features/ensino/components/ClassEntry";
+import { QuickFind } from "@/features/home/components/QuickFind";
+import { Bloco, Fecho, Topo } from "@/features/institutional/components/site/Blocos";
+import { Galeria } from "@/features/institutional/components/site/Galeria";
+import { Moldura, type Base } from "@/features/institutional/components/site/Moldura";
+import type { TelaId } from "@/features/institutional/lib/telas";
 import { LessonActions, LessonDemo } from "@/features/guide/components/LessonDemo";
 import { ResourceGuide } from "@/features/guide/components/ResourceGuide";
 import { DEMO_MISSIONS } from "@/features/guide/lib/demo-missions";
@@ -14,10 +18,21 @@ const description =
   "Veja na prática como usar o RoboStage: publique uma aula de teste, pontue uma rodada, responda uma questão e rode um robô no simulador.";
 export const metadata: Metadata = { title: "Recursos e como usar", description, alternates: { canonical: "/recursos" } };
 
+const SCREENS: { id: TelaId; base: Base; text: string }[] = [
+  { id: "pontuador", base: "brasa", text: "Marque o estado do tapete. A soma sai missão por missão." },
+  { id: "estrategia", base: "azura", text: "Meça cada trecho da rota em centímetros, sobre o tapete oficial." },
+  { id: "robos", base: "sol", text: "Monte com peças reais, veja se fica em pé e leve para o simulador." },
+  { id: "simulador", base: "noite", text: "Programe em blocos ou C++ e rode na pista da OBR." },
+  { id: "arenas", base: "areia", text: "Encaixe as placas, confira as regras e imprima a folha de montagem." },
+  { id: "alianca", base: "brasa", text: "Combine com o parceiro quem faz o quê em cada fase da partida da FTC." },
+  { id: "recall", base: "azura", text: "Responda como se o juiz estivesse na sua frente, com o tempo correndo." },
+  { id: "rubrica", base: "sol", text: "Avalie a própria equipe e exporte a ficha em PDF." },
+];
+
 const GOES = ["Texto, títulos, listas e tabelas", "Imagens, código e fórmulas", "Links, inclusive os desafios do simulador"];
 const STAYS = ["Provas, simulados e questões: envie o código à parte", "Tarefas, testes do LabTest e projetos", "Links para outras páginas suas: fica só o nome"];
 
-const TITLE = "stage-display text-3xl sm:text-5xl";
+const TITLE = "stage-display text-balance text-4xl sm:text-5xl";
 const LEAD = "mt-4 max-w-2xl text-base leading-7 text-base-content/80 sm:text-lg";
 
 export default function ResourcesPage() {
@@ -25,25 +40,49 @@ export default function ResourcesPage() {
     <>
       <Navbar />
       <main id="conteudo" className="overflow-x-clip bg-base-100">
-        <header className="px-6 pb-14 pt-12 sm:pt-20">
-          <div className="mx-auto grid max-w-6xl items-end gap-x-14 gap-y-8 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
-          <div>
-            <DisplayHeading as="h1" size="lg" highlight="mexendo.">
-              Aprenda a usar
-            </DisplayHeading>
-            <p className={LEAD}>
-              Siga os passos e teste os recursos aqui mesmo, antes de criar conta. O que você fizer nas demonstrações não é salvo.
-            </p>
-          </div>
-          <div className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-200/60 p-5">
-            <h2 className="mb-3 text-lg font-black">Recebeu uma aula?</h2>
-            <ClassEntry />
-          </div>
-          </div>
-        </header>
+        <Topo
+          title="Aprenda a usar mexendo"
+          lead="Oito recursos com três passos cada e uma demonstração que funciona. O que você fizer aqui não é salvo."
+          aside={
+            <div className="space-y-9">
+              <QuickFind label="Já sabe o que procura?" />
+              <div className="border-t border-base-content/25 pt-7">
+                <h2 className="mb-3 text-xl font-black">Recebeu uma aula?</h2>
+                <ClassEntry />
+              </div>
+            </div>
+          }
+          caminhos={[
+            { label: "Ver as telas", href: "#telas" },
+            { label: "Escolher um recurso", href: "#recursos" },
+            { label: "Publicar uma aula", href: "#aulas" },
+            { label: "Comparar as contas", href: "#contas" },
+          ]}
+        />
 
-        <Section id="aulas" tone="muted" className="scroll-mt-16">
-          <div className="mx-auto max-w-6xl">
+        <section id="telas" className="scroll-mt-16">
+          <Galeria title={<h2 className={TITLE}>Oito telas que abrem sem conta</h2>} label="Telas das ferramentas">
+            {SCREENS.map(({ id, base, text }, i) => (
+              <li key={id}>
+                <Moldura id={id} base={base} inclina={i % 2 ? 1.2 : -1.2} parada sizes="(min-width: 1024px) 44rem, 86vw" />
+                <p className="mt-4 max-w-lg text-lg leading-7">{text}</p>
+              </li>
+            ))}
+          </Galeria>
+        </section>
+
+        <Bloco id="recursos">
+          <div>
+            <h2 className={TITLE}>O que você precisa resolver?</h2>
+            <p className={LEAD}>Diga quem você é para ver só o que serve para você.</p>
+            <div className="mt-8">
+              <ResourceGuide missions={DEMO_MISSIONS} />
+            </div>
+          </div>
+        </Bloco>
+
+        <Bloco id="aulas" tom="muted">
+          <div>
             <h2 className={TITLE}>Publique uma aula agora</h2>
             <p className={LEAD}>Você prepara, a turma lê. Siga os passos e compare os dois lados.</p>
             <div className="mt-10">
@@ -80,20 +119,10 @@ export default function ResourcesPage() {
               <LessonActions />
             </div>
           </div>
-        </Section>
+        </Bloco>
 
-        <Section id="recursos" className="scroll-mt-16">
-          <div className="mx-auto max-w-6xl">
-            <h2 className={TITLE}>O que você precisa resolver?</h2>
-            <p className={LEAD}>Diga quem você é para ver só o que serve para você.</p>
-            <div className="mt-8">
-              <ResourceGuide missions={DEMO_MISSIONS} />
-            </div>
-          </div>
-        </Section>
-
-        <Section id="contas" tone="muted" className="scroll-mt-16 [&>div]:border-b-0">
-          <div className="mx-auto max-w-6xl">
+        <Bloco id="contas">
+          <div>
             <h2 className={TITLE}>O que cada conta usa no painel</h2>
             <p className={LEAD}>
               Aluno não precisa de conta para ler uma aula. As outras cinco são grátis, e as ferramentas abertas do site funcionam para todo mundo.
@@ -134,16 +163,17 @@ export default function ResourcesPage() {
                 </tbody>
               </table>
             </div>
-            <div className="mt-10 flex flex-wrap gap-3">
-              <ButtonLink href="/sign-up" size="lg" iconLeft={<UserPlus size={19} aria-hidden />}>
-                Criar conta grátis
-              </ButtonLink>
-              <ButtonLink href="/aula" tone="secondary" size="lg" iconLeft={<Presentation size={19} aria-hidden />}>
-                Entrar em uma aula
-              </ButtonLink>
-            </div>
           </div>
-        </Section>
+        </Bloco>
+        <Fecho
+          title="Escolheu? Então abra."
+          text="O tipo de conta pode mudar depois. O que você criou continua guardado."
+          links={[
+            { label: "Pontuar sem conta", href: "/fll/score/bioglow" },
+            { label: "Ver a aula de exemplo", href: "/aula/exemplo" },
+            { label: "Tirar uma dúvida", href: "/help" },
+          ]}
+        />
       </main>
       <Footer />
     </>

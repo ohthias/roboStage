@@ -1,41 +1,13 @@
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpenCheck,
-  Globe2,
-  Lightbulb,
-  MapPin,
-  Megaphone,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-} from "lucide-react";
 
-import Link from "@robostage/stageui/core/StageLink";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import PageHero from "@/components/layout/PageHero";
-import {
-  ButtonLink,
-  Card,
-  Chip,
-  Gear,
-  IconList,
-  Reveal,
-  Section,
-  SectionTitle,
-  Starburst,
-  StickerTag,
-  cn,
-  toneText,
-} from "@robostage/stageui";
+import { ButtonLink, cn } from "@robostage/stageui";
 import ObrChart from "@/features/institutional/components/roboticar/ObrChart";
 import InitiativesExplorer from "@/features/institutional/components/roboticar/InitiativesExplorer";
-import { FeaturedProjects } from "@/features/institutional/components/roboticar/FeaturedProjects";
 import { RoboticarMark } from "@/features/institutional/components/roboticar/RoboticarMark";
 import "@/features/institutional/components/roboticar/roboticar.css";
-import { PublicCta, extProps } from "@/features/institutional/components/public/PublicKit";
+import { Bloco, Fecho, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
 import {
   brazilStats,
   initiatives,
@@ -44,7 +16,7 @@ import {
   SUGGEST_URL,
   type Stat,
 } from "@/features/institutional/lib/roboticar";
-import { NewTabNote, textLink } from "@/components/kit/TextLink";
+import { TextLink } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Roboticar",
@@ -54,15 +26,12 @@ export const metadata: Metadata = {
 
 const sourceIndex = Object.fromEntries(sources.map((s, i) => [s.id, i + 1]));
 
-function SourceRef({ id, onDark }: { id: string; onDark?: boolean }) {
+function SourceRef({ id }: { id: string }) {
   const n = sourceIndex[id];
   return (
     <a
       href={`#fonte-${n}`}
-      className={cn(
-        "ml-1 align-super font-mono text-[10px] no-underline",
-        onDark ? "opacity-60 hover:opacity-100" : "text-base-content/45 hover:text-primary",
-      )}
+      className="ml-1 inline-block px-1 align-super text-xs font-bold underline underline-offset-2"
       aria-label={`Fonte ${n}`}
     >
       [{n}]
@@ -70,370 +39,170 @@ function SourceRef({ id, onDark }: { id: string; onDark?: boolean }) {
   );
 }
 
-const ringHover = {
-  primary: "group-hover:border-primary/30",
-  secondary: "group-hover:border-secondary/30",
-  accent: "group-hover:border-accent/50",
-} as const;
+const brasil = initiatives.filter((i) => i.region === "brasil").length;
+const featured = initiatives.filter((i) => i.featured);
 
-function StatCard({ stat, index }: { stat: Stat; index: number }) {
+/** Números em lista: o valor grande, o que ele conta e de onde veio. */
+function Stats({ items }: { items: Stat[] }) {
   return (
-    <Card corner interactive className="flex h-full flex-col overflow-hidden border border-base-300">
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute -right-10 -top-10 size-28 rounded-full border border-base-300 transition-transform duration-500 group-hover:scale-125",
-          ringHover[stat.tone],
-        )}
-      />
-      <span className="relative font-mono text-xs text-base-content/35">/{String(index + 1).padStart(2, "0")}</span>
-      <p className="stage-display relative mt-4">
-        <span className="text-4xl tabular-nums">{stat.value}</span>
-        {stat.unit && <span className="ml-1.5 text-lg text-base-content/70">{stat.unit}</span>}
-      </p>
-      <p className={cn("relative mt-1 text-sm font-bold", toneText[stat.tone])}>{stat.label}</p>
-      <p className="relative mt-3 flex-1 text-sm leading-6 text-base-content/60">
-        {stat.detail}
-        <SourceRef id={stat.source} />
-      </p>
-    </Card>
+    <ul className="grid border-t-2 border-current md:grid-cols-2 md:gap-x-16">
+      {items.map((s) => (
+        <li key={s.label} className="border-b border-current/30 py-7">
+          <p className="stage-display text-5xl tabular-nums sm:text-6xl">
+            {s.value}
+            {s.unit && <span className="ml-2 text-2xl sm:text-3xl">{s.unit}</span>}
+          </p>
+          <h3 className="mt-2 text-xl font-black">{s.label}</h3>
+          <p className="mt-1 max-w-md leading-7 opacity-90">
+            {s.detail}
+            <SourceRef id={s.source} />
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-const brasilCount = initiatives.filter((i) => i.region === "brasil").length;
-const mundoCount = initiatives.length - brasilCount;
+const OBR_NOTES = [
+  { title: "2019, o recorde", text: "204.952 inscrições, mais de 31 vezes a primeira edição." },
+  { title: "2020, a pandemia", text: "Etapa nacional virtual e queda de cerca de 39%, para 125.527." },
+  { title: "2023, a retomada", text: "198.297 inscrições, cerca de 97% do recorde, com nacional em Salvador." },
+];
 
 export default function RoboticarPage() {
   return (
     <>
       <Navbar />
-      <main id="conteudo" className="overflow-x-clip">
-        {/* =============================================================== HERO */}
-        <PageHero
-          kicker="COMUNIDADE · PROJETOS · DADOS"
-          title="Roboticar"
-          lead="Robótica se faz"
-          highlight="em rede."
-          description="Projetos de equipes do Brasil e do mundo que ajudam outras equipes a aprender, treinar e competir. E os números que mostram o tamanho da robótica educacional brasileira."
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
+        <Topo
+          title="Roboticar: equipes que ajudam equipes"
+          lead={`${initiatives.length} projetos de quem aprendeu e resolveu compartilhar, ${brasil} deles do Brasil. E os números que mostram o tamanho da robótica educacional no país.`}
           actions={
             <>
-              <ButtonLink href="#projetos" size="lg" iconLeft={<Lightbulb size={20} aria-hidden />}>
-                Ver os projetos
+              <ButtonLink href="#projetos" size="lg">
+                Procurar um projeto
               </ButtonLink>
-              <ButtonLink
-                href={SUGGEST_URL}
-                {...extProps(SUGGEST_URL)}
-                tone="ghost"
-                size="lg"
-                shape="rounded"
-                iconLeft={<Megaphone size={18} aria-hidden />}
-                iconRight={<ArrowUpRight size={16} aria-hidden />}
-              >
-                Divulgar meu projeto
-              </ButtonLink>
+              <TextLink href={SUGGEST_URL} variant="action" className="min-h-11">
+                Divulgar o meu
+              </TextLink>
             </>
           }
-          footer={
-            <>
-              <Chip icon={<Lightbulb size={11} aria-hidden />}>{initiatives.length} projetos</Chip>
-              <Chip icon={<MapPin size={11} aria-hidden />}>{brasilCount} do Brasil</Chip>
-              <Chip icon={<Globe2 size={11} aria-hidden />}>{mundoCount} do mundo</Chip>
-              <Chip soon>
-                <a href="#dados" className="hover:underline">
-                  Ver os dados
-                </a>
-              </Chip>
-            </>
-          }
-          asideFrame={false}
           aside={
-            <div className="relative mx-auto grid aspect-square w-full max-w-[17rem] place-items-center sm:max-w-[26rem]">
-              <span aria-hidden className="stage-dots absolute inset-[6%] rounded-full opacity-50" />
-              <RoboticarMark animated size={360} className="relative h-auto w-[86%]" />
-              <StickerTag tone="accent" rotate={-6} className="absolute bottom-[8%] left-[2%]">
-                {initiatives.length} projetos na rede
-              </StickerTag>
+            <div className="mx-auto grid aspect-square w-full max-w-md place-items-center">
+              <RoboticarMark animated size={440} className="h-auto w-full" />
             </div>
           }
+          caminhos={[
+            { label: "Todos os projetos", href: "#projetos" },
+            { label: "Números do Brasil", href: "#dados" },
+            { label: "Crescimento da OBR", href: "#obr" },
+            { label: "Fontes", href: "#fontes" },
+          ]}
         />
 
-        {/* ===================================================== FEITO NO BRASIL */}
-        <Section tone="muted" edgeTop="torn">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ FEITO NO BRASIL"
-                title="Projetos que"
-                highlight="fazem a rede."
-                description="Equipes brasileiras que transformaram o que aprenderam em algo que outras equipes podem usar: um programa social, um guia em português e um glossário em Libras."
-              />
-            </Reveal>
-            <div className="mt-12">
-              <FeaturedProjects />
+        {featured.length > 0 && (
+          <Bloco tom="areia">
+            <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
+              <div>
+                <Titulo>Feito no Brasil, aberto para todos</Titulo>
+                <p className="mt-5 max-w-sm text-lg leading-8">Três projetos para conhecer primeiro.</p>
+              </div>
+              <Linhas items={featured.map((p) => ({ title: p.name, text: p.description, href: p.url, meta: p.by }))} />
             </div>
-          </div>
-        </Section>
+          </Bloco>
+        )}
 
-        {/* ======================================================== INICIATIVAS */}
-        <Section id="projetos" className="scroll-mt-20">
+        <Bloco id="projetos">
           <span id="iniciativas" aria-hidden className="block scroll-mt-20" />
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <SectionTitle
-                  kicker="/ TODOS OS PROJETOS"
-                  title="Quem está construindo"
-                  highlight="junto."
-                  description="Sites, ferramentas, guias e comunidades criados por equipes e organizações. Busque pelo que sua equipe precisa; todos os links abrem o site original."
-                />
-                <ButtonLink
-                  href={SUGGEST_URL}
-                  {...extProps(SUGGEST_URL)}
-                  tone="outline"
-                  iconLeft={<Megaphone size={16} aria-hidden />}
-                  iconRight={<ArrowUpRight size={15} aria-hidden />}
-                >
-                  Sugerir projeto
-                </ButtonLink>
-              </div>
-            </Reveal>
-
-            <Reveal delay={80}>
-              <div className="mt-12">
-                <InitiativesExplorer />
-              </div>
-            </Reveal>
-          </div>
-        </Section>
-
-        {/* ========================================================= DIVULGUE */}
-        <section className="px-6 pb-24">
-          <Reveal effect="pop">
-            <div className="relative mx-auto max-w-6xl">
-              <Starburst size={80} tone="accent" rotate={12} motion="wiggle" className="absolute -right-3 -top-8 z-10 text-[11px]">
-                você!
-              </Starburst>
-              <Card corner padded={false} className="grid gap-8 overflow-hidden border border-base-300 bg-base-200/60 px-8 py-12 sm:px-12 md:grid-cols-[1.3fr_1fr] md:items-center">
-                <div aria-hidden="true" className="absolute -right-16 -top-16 size-48 rounded-full border border-secondary/20" />
-                <div className="relative">
-                  <p className="stage-kicker text-base-content/45">/ SUA EQUIPE AQUI</p>
-                  <h2 className="stage-display mt-3 text-2xl sm:text-4xl">
-                    Sua equipe criou algo que{" "}
-                    <span className="stage-noise inline-block -rotate-1 bg-primary px-2 italic text-primary-content">ajuda outras?</span>
-                  </h2>
-                  <p className="mt-5 max-w-xl text-base leading-7 text-base-content/65">
-                    Um site, um simulador, um guia, um canal ou um projeto de inovação aberto. Mande o link e uma descrição curta: o projeto
-                    entra na rede do Roboticar.
-                  </p>
-                </div>
-                <ol className="relative space-y-3 text-sm">
-                  {["Abra uma sugestão no GitHub do RoboStage", "Conte o nome, o link e quem criou", "Diga para quais competições serve"].map((t, i) => (
-                    <li key={t} className="stage-paper flex items-center gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-4 py-3">
-                      <StickerTag tone="primary" size="sm" shadow={false}>{String(i + 1).padStart(2, "0")}</StickerTag>
-                      <span className="text-base-content/75">{t}</span>
-                    </li>
-                  ))}
-                  <li>
-                    <ButtonLink href={SUGGEST_URL} {...extProps(SUGGEST_URL)} iconLeft={<Megaphone size={18} aria-hidden />} className="mt-2 w-full">
-                      Divulgar meu projeto
-                    </ButtonLink>
-                  </li>
-                </ol>
-              </Card>
-            </div>
-          </Reveal>
-        </section>
-
-        {/* ============================================================ SÍMBOLO */}
-        <section aria-labelledby="simbolo-titulo" className="px-6 pb-24">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 p-8 sm:p-12 md:grid-cols-[auto_1fr]">
-            <RoboticarMark size={180} className="mx-auto" />
+          <Titulo className="mb-12" lead="Busque pelo que a sua equipe precisa. Os links abrem o site original de cada projeto.">
+            Encontre uma ferramenta, um guia ou uma comunidade
+          </Titulo>
+          <InitiativesExplorer />
+          <div className="mt-20 grid items-end gap-x-16 gap-y-6 border-t-2 border-base-content pt-10 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
             <div>
-              <h2 id="simbolo-titulo" className="stage-display mt-3 text-2xl sm:text-3xl">
-                Uma engrenagem feita de rede.
-              </h2>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-base-content/70">
-                Da mesma família do <Link href="/every-stage-matters" className={textLink()}>Every Stage Matters</Link> e do{" "}
-                <Link href="/faz-parte" className={textLink()}>Faz Parte</Link>: traço fino, pontos e círculos.
-              </p>
-              <dl className="mt-6 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                {[
-                  ["A engrenagem", "é a robótica."],
-                  ["Os nós nos dentes", "são equipes e projetos, nenhum igual ao outro."],
-                  ["As cordas", "ligam cada nó a outro do lado oposto: a rede atravessa tudo."],
-                  ["O centro", "é o Roboticar, o ponto de encontro. O nó aceso é o próximo projeto."],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex gap-2">
-                    <dt className="shrink-0 font-bold">{k}</dt>
-                    <dd className="text-base-content/70">{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              <h3 className="stage-display text-3xl sm:text-4xl">Sua equipe criou algo que ajuda outras?</h3>
+              <p className="mt-4 max-w-xl text-lg leading-8 text-base-content/85">Um site, um simulador, um guia, um canal. Mande o nome, o link, quem criou e para quais competições serve.</p>
             </div>
-          </div>
-        </section>
-
-        {/* ============================================================== DADOS */}
-        <Section id="dados" tone="muted" edgeTop="torn" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <SectionTitle
-                kicker="/ A REDE EM NÚMEROS"
-                title="Os números de um país que"
-                highlight="compete e cria."
-                description="Olimpíadas, torneios, mostras científicas e indústria: um retrato da robótica brasileira a partir de dados oficiais e reportagens."
-              />
-            </Reveal>
-
-            <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {brazilStats.map((s, i) => (
-                <Reveal key={s.label} delay={(i % 4) * 60} className="h-full">
-                  <StatCard stat={s} index={i} />
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </Section>
-
-        {/* ================================================================ OBR */}
-        <Section>
-          <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.2fr] [&>*]:min-w-0">
-            <Reveal>
-              <SectionTitle kicker="/ OLIMPÍADA BRASILEIRA DE ROBÓTICA" title="Dezessete edições," highlight="uma curva." highlightTone="secondary" />
-              <IconList
-                columns={1}
-                className="mt-8 gap-y-5"
-                items={[
-                  {
-                    icon: <TrendingUp aria-hidden />,
-                    tone: "secondary",
-                    title: "Recorde em 2019",
-                    text: (
-                      <>
-                        204.952 inscrições, mais de 31 vezes a primeira edição.
-                        <SourceRef id="obr-invista" />
-                      </>
-                    ),
-                  },
-                  {
-                    icon: <TrendingDown aria-hidden />,
-                    tone: "primary",
-                    title: "Pandemia",
-                    text: (
-                      <>
-                        Em 2020 a etapa nacional foi virtual e as inscrições caíram cerca de 39%, para 125.527.
-                        <SourceRef id="obr-invista" />
-                      </>
-                    ),
-                  },
-                  {
-                    icon: <Trophy aria-hidden />,
-                    tone: "accent",
-                    title: "Retomada",
-                    text: (
-                      <>
-                        Em 2023 foram 198.297 inscrições, cerca de 97% do recorde, com nacional em Salvador.
-                        <SourceRef id="obr-invista" />
-                      </>
-                    ),
-                  },
-                ]}
-              />
-              <p className="mt-8 text-xs leading-5 text-base-content/50">
-                A organização publica a série completa até 2023. Os valores de 2007 e 2008 são aproximados.
-              </p>
-              <ButtonLink href="/obr" tone="ghost" shape="rounded" iconRight={<ArrowRight size={16} aria-hidden />} className="-ml-4 mt-6">
-                Ferramentas do RoboStage para a OBR
+            <div>
+              <ButtonLink href={SUGGEST_URL} target="_blank" rel="noopener noreferrer" size="lg">
+                Divulgar meu projeto
               </ButtonLink>
-            </Reveal>
-
-            <Reveal delay={100} effect="pop">
-              <ObrChart />
-            </Reveal>
-          </div>
-        </Section>
-
-        {/* ============================================================== MUNDO */}
-        <Section tone="secondary" edgeTop="wave" edgeBottom="wave" className="isolate overflow-x-clip" innerClassName="relative overflow-hidden">
-          <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] bg-[size:22px_22px] opacity-[0.08]" />
-          <Gear size={240} tone="accent" shadow={false} motion="spin" className="pointer-events-none absolute -right-24 -top-24 hidden opacity-90 sm:block" />
-          <div className="relative mx-auto max-w-6xl">
-            <Reveal>
-              <p className="stage-kicker opacity-60">/ O BRASIL NO MUNDO</p>
-              <h2 className="stage-display mt-3 max-w-3xl text-3xl sm:text-5xl">
-                Uma comunidade global, com{" "}
-                <span className="stage-noise mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">sotaque brasileiro.</span>
-              </h2>
-              <p className="mt-6 max-w-2xl text-base leading-7 opacity-80 sm:text-lg">
-                Em julho de 2025 Salvador sediou a RoboCup, o mundial de robótica e inteligência artificial, e o Brasil levou a maior
-                delegação: 45 equipes.
-                <SourceRef id="robocup-2025" onDark />
-              </p>
-            </Reveal>
-
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
-              {worldStats.map((s, i) => (
-                <Reveal key={s.label} delay={i * 80} className="h-full">
-                  <Card corner tone="secondary" texture="none" className="flex h-full flex-col border border-secondary-content/20 bg-secondary-content/10 backdrop-blur-sm">
-                    <p className="stage-display">
-                      <span className="text-4xl tabular-nums">{s.value}</span>
-                      {s.unit && <span className="ml-1.5 text-lg opacity-80">{s.unit}</span>}
-                    </p>
-                    <p className="mt-1 text-sm font-bold">{s.label}</p>
-                    <p className="mt-3 flex-1 text-sm leading-6 opacity-75">
-                      {s.detail}
-                      <SourceRef id={s.source} onDark />
-                    </p>
-                  </Card>
-                </Reveal>
-              ))}
             </div>
           </div>
-        </Section>
+        </Bloco>
 
-        {/* ============================================================ FONTES */}
-        <Section id="fontes" tone="muted" innerClassName="py-20">
-          <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
+        <Bloco tom="muted" id="dados">
+          <Titulo lead="Olimpíadas, torneios, mostras científicas e indústria. Cada número leva à fonte, no fim da página.">O Brasil compete, e muito</Titulo>
+          <div className="mt-14">
+            <Stats items={brazilStats} />
+          </div>
+        </Bloco>
+
+        <Bloco id="obr">
+          <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
             <div>
-              <SectionTitle kicker="/ FONTES" title="De onde vêm" highlight="os dados." />
-              <p className="mt-6 flex items-start gap-3 text-sm leading-6 text-base-content/60">
-                <BookOpenCheck size={18} className="mt-0.5 shrink-0 text-success" aria-hidden />
-                Cada número da página aponta para a fonte original. Encontrou algo desatualizado? Avise pelo GitHub.
+              <Titulo>A OBR em 17 edições</Titulo>
+              <Linhas compact className="mt-8" items={OBR_NOTES} />
+              <p className="mt-5 text-sm leading-6 text-base-content/80">
+                A organização publica a série completa até 2023. Os valores de 2007 e 2008 são aproximados.
+                <SourceRef id="obr-invista" />
+              </p>
+              <TextLink href="/obr" variant="action" className="mt-4 min-h-11">
+                Abrir as ferramentas da OBR
+              </TextLink>
+            </div>
+            <ObrChart />
+          </div>
+        </Bloco>
+
+        <Bloco tom="secondary">
+          <Titulo
+            lead={
+              <>
+                Em julho de 2025 Salvador sediou a RoboCup, e o Brasil levou a maior delegação: 45 equipes.
+                <SourceRef id="robocup-2025" />
+              </>
+            }
+          >
+            E o resto do mundo
+          </Titulo>
+          <div className="mt-14">
+            <Stats items={worldStats} />
+          </div>
+        </Bloco>
+
+        <Bloco id="fontes">
+          <div className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
+            <div>
+              <Titulo size="md">De onde vêm os dados</Titulo>
+              <p className="mt-4 max-w-sm leading-7 text-base-content/85">
+                Encontrou um número antigo? <TextLink href={SUGGEST_URL}>Avise pelo GitHub</TextLink>.
               </p>
             </div>
-            <ol className="space-y-3">
+            <ol className="border-b border-base-content/25">
               {sources.map((s, i) => (
-                <li key={s.id} id={`fonte-${i + 1}`} className="scroll-mt-24">
-                  <a
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="stage-paper group flex items-start gap-4 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-4 py-3 transition-colors hover:border-primary/50 target:border-primary"
-                  >
-                    <span className="font-mono text-xs font-bold text-base-content/45">[{i + 1}]</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold leading-snug group-hover:text-primary">{s.label}</span>
-                      <span className="mt-0.5 block text-xs text-base-content/55">
-                        {s.publisher} · {s.date}
-                      </span>
-                    </span>
-                    <ArrowUpRight size={15} className="mt-0.5 shrink-0 text-base-content/35" aria-hidden />
-                  <NewTabNote /></a>
+                <li key={s.id} id={`fonte-${i + 1}`} className="grid scroll-mt-28 grid-cols-[2.5rem_1fr] border-t border-base-content/25 py-4 target:bg-accent/25">
+                  <span className="font-black tabular-nums">{i + 1}</span>
+                  <div>
+                    <TextLink href={s.url} variant="quiet" className="font-bold">
+                      {s.label}
+                    </TextLink>
+                    <p className="text-sm leading-6 text-base-content/80">
+                      {s.publisher}, {s.date}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ol>
           </div>
-        </Section>
+        </Bloco>
 
-        {/* =========================================================== CTA */}
-        <PublicCta
-          kicker="E A SUA EQUIPE?"
-          title="Faça parte desses números."
-          text="Treine, pontue e registre a evolução da equipe com as ferramentas do RoboStage para FLL e OBR."
-          actions={[
-            { label: "Começar na FLL", href: "/fll", variant: "primary" },
-            { label: "Começar na OBR", href: "/obr", variant: "accent" },
-            { label: "NECTA", href: "/news", variant: "ghost" },
+        <Fecho
+          title="Sua equipe também entra nessa conta."
+          links={[
+            { label: "Começar na FLL", href: "/fll" },
+            { label: "Começar na OBR", href: "/obr" },
+            { label: "Ver as outras competições", href: "/#competicoes" },
           ]}
         />
       </main>

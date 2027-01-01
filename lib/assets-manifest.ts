@@ -54,6 +54,18 @@ export const PUBLIC_FILES = [
   "/images/competitions/wro/fileira.webp",
   "/images/competitions/wro/mesa.webp",
   "/images/competitions/wro/robos.webp",
+  "/images/fotos/cabos.webp",
+  "/images/fotos/carrinho.webp",
+  "/images/fotos/estacao-box.webp",
+  "/images/fotos/estacao-ftc.webp",
+  "/images/fotos/montagem-maos.webp",
+  "/images/fotos/motor-mesa.webp",
+  "/images/fotos/pista-alvik.webp",
+  "/images/fotos/placas-maos.webp",
+  "/images/fotos/plotter.webp",
+  "/images/fotos/protoboard.webp",
+  "/images/fotos/sensores-linha.webp",
+  "/images/fotos/traco.webp",
   "/images/home/banner_hero_fll.webp",
   "/images/home/banner_hero_fll2.webp",
   "/images/home/banner_hero_frc.webp",
@@ -166,7 +178,17 @@ export const PUBLIC_FILES = [
   "/images/seasons/fll/bioglow_logo.png",
   "/images/seasons/fll/bioglow_logo_founders_edition.webp",
   "/images/seasons/fll/bioglow_logo_future_edition.webp",
-  "/images/seasons/ftc/biobuzz_logo.png"
+  "/images/seasons/ftc/biobuzz_logo.png",
+  "/images/telas/alianca.webp",
+  "/images/telas/arenas.webp",
+  "/images/telas/checklist.webp",
+  "/images/telas/estrategia.webp",
+  "/images/telas/partida.webp",
+  "/images/telas/pontuador.webp",
+  "/images/telas/recall.webp",
+  "/images/telas/robos.webp",
+  "/images/telas/rubrica.webp",
+  "/images/telas/simulador.webp"
 ] as const;
 
 /** Qualquer arquivo servido de public/, como URL (`/images/...`). */

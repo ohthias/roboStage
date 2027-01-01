@@ -57,6 +57,7 @@ export type LicensesDocument = {
 /** Seções de licença de software e o texto oficial de cada uma. */
 const LICENSE_SECTIONS: { match: RegExp; id: LicenseId; url: string }[] = [
   { match: /^MIT License$/i, id: "MIT", url: "https://opensource.org/license/mit" },
+  { match: /^GSAP Standard License$/i, id: "Outra", url: "https://gsap.com/community/standard-license/" },
   { match: /^ISC License$/i, id: "ISC", url: "https://opensource.org/license/isc-license-txt" },
   { match: /^Apache License/i, id: "Apache-2.0", url: "https://www.apache.org/licenses/LICENSE-2.0" },
   { match: /^Mozilla Public License/i, id: "MPL-2.0", url: "https://www.mozilla.org/en-US/MPL/2.0/" },
@@ -202,6 +203,8 @@ export const DEPENDENCY_DESCRIPTIONS: Record<string, string> = {
   "@clerk/nextjs": "Autenticação, sessões e organizações (equipes) no Next.js.",
   "@electric-sql/pglite": "Postgres em WebAssembly usado pela suíte de testes.",
   "@flaticon/flaticon-uicons": "Ícones UIcons usados em partes da interface.",
+  "@gsap/react": "Liga o GSAP ao ciclo de vida dos componentes React.",
+  gsap: "Animação ligada à rolagem nas páginas institucionais (a pista).",
   "@heroicons/react": "Ícones SVG desenvolvidos pela equipe Tailwind Labs.",
   "@lexical/code": "Blocos de código no editor do Engrena.",
   "@lexical/link": "Links no editor do Engrena.",

@@ -1,97 +1,78 @@
-import Link from "next/link";
-import { FileText } from "lucide-react";
-import { getAllLegalDocuments } from "@/features/institutional/lib/legal";
-import Header from "@/components/layout/Header";
+import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import { TextLink } from "@/components/kit/TextLink";
+import { Bloco, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
+import { getAllLegalDocuments, getLegalDocument } from "@/features/institutional/lib/legal";
+import { EXTERNAL_LINKS as OUT } from "@/features/institutional/lib/site-links";
 
-export const metadata = {
-  title: "Documentos Legais",
-  description:
-    "Acesse os documentos legais da plataforma RoboStage, incluindo Termos de Uso, Política de Privacidade e Política de Cookies.",
+export const metadata: Metadata = {
+  title: "Documentos legais",
+  description: "Termos de Uso, privacidade, cookies, segurança, conduta, acessibilidade e proteção de crianças e adolescentes no RoboStage.",
 };
 
-const TITLES: Record<string, string> = {
-  terms: "Termos de Uso",
-  privacy: "Política de Privacidade",
-  cookies: "Política de Cookies",
-  seguranca: "Central de Segurança e Transparência",
-  diretrizes: "Diretrizes da Comunidade",
-  acessibilidade: "Política de Acessibilidade",
-  "protecao-infantojuvenil": "Política de Proteção Infantojuvenil",
-};
+type Doc = { slug: string; title: string; text: string };
 
-const DESCRIPTIONS: Record<string, string> = {
-  terms: "Conheça as regras de utilização da plataforma RoboStage.",
-  privacy: "Entenda como coletamos, utilizamos e protegemos seus dados.",
-  cookies: "Veja quais cookies e dados do navegador usamos e como controlá-los.",
-  seguranca: "Saiba como manter sua conta segura e como reportar problemas de segurança.",
-  diretrizes: "Conheça as regras de conduta e comportamento na comunidade RoboStage.",
-  acessibilidade: "Saiba como a plataforma RoboStage garante acessibilidade para todos os usuários.",
-  "protecao-infantojuvenil": "Entenda como protegemos a privacidade e segurança de crianças e adolescentes na plataforma.",
-};
+const GROUPS: { title: string; docs: Doc[] }[] = [
+  {
+    title: "Seus dados e sua conta",
+    docs: [
+      { slug: "privacy", title: "Privacidade", text: "Que dados guardamos, por quê, com quem ficam e como pedir uma cópia ou a exclusão." },
+      { slug: "cookies", title: "Cookies", text: "O que fica salvo no seu navegador e como controlar." },
+      { slug: "seguranca", title: "Segurança e transparência", text: "Como proteger a conta, ver o histórico dela e relatar uma falha." },
+    ],
+  },
+  {
+    title: "Regras de uso e convivência",
+    docs: [
+      { slug: "terms", title: "Termos de Uso", text: "As regras para usar o site, as ferramentas e os aplicativos ligados a ele." },
+      { slug: "diretrizes", title: "Diretrizes da comunidade", text: "O que esperamos de quem publica, comenta e participa." },
+      { slug: "protecao-infantojuvenil", title: "Crianças e adolescentes", text: "Como cuidamos de quem é menor de idade e o que cabe aos responsáveis." },
+      { slug: "acessibilidade", title: "Acessibilidade", text: "O que já funciona, o que ainda falta e como avisar uma barreira." },
+    ],
+  },
+];
 
-function formatTitle(slug: string) {
-  return (
-    TITLES[slug] ??
-    slug
-      .split("-")
-      .map((word) => word[0].toUpperCase() + word.slice(1))
-      .join(" ")
-  );
+/** "**Última atualização: 30 de dezembro de 2026**", na abertura de cada documento. */
+async function updatedAt(slug: string) {
+  const doc = await getLegalDocument(slug);
+  return doc?.content.match(/Última atualização:\s*([^*\n]+)/i)?.[1].trim() ?? null;
 }
 
 export default async function LegalPage() {
-  const documents = await getAllLegalDocuments();
+  const slugs = (await getAllLegalDocuments()).map((d) => d.slug);
+  const dates = Object.fromEntries(await Promise.all(slugs.map(async (s) => [s, await updatedAt(s)] as const)));
+  const known = new Set(GROUPS.flatMap((g) => g.docs.map((d) => d.slug)));
+  // Documento novo em content/legal aparece mesmo antes de ganhar um texto aqui.
+  const extra: Doc[] = slugs.filter((s) => !known.has(s)).map((s) => ({ slug: s, title: s[0].toUpperCase() + s.slice(1).replace(/-/g, " "), text: "Documento do RoboStage." }));
+  const groups = extra.length ? [...GROUPS, { title: "Outros documentos", docs: extra }] : GROUPS;
 
   return (
     <>
       <Navbar />
-      <main id="conteudo" className="max-w-6xl mx-auto py-12 px-4 md:px-8">
-        <Header
-          description=""
-          name="Documentos Legais"
-          type="Legal"
-          highlight={""}
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
+        <Topo
+          title="Regras, dados e direitos"
+          lead="Sete documentos, separados pelo que você quer saber. Cada um mostra quando mudou pela última vez."
+          caminhos={[
+            { label: "Pedir ou apagar meus dados", href: "/legal/privacy" },
+            { label: "Denunciar", href: "/denunciar" },
+            { label: "Sou responsável por um menor", href: "/legal/protecao-infantojuvenil" },
+          ]}
         />
-
-        <div className="grid gap-6 md:grid-cols-2 mt-10">
-          {documents.map(({ slug }) => (
-            <Link
-              key={slug}
-              href={`/legal/${slug}`}
-              className="group rounded-2xl border border-base-300 bg-base-100 p-6 transition hover:border-primary hover:shadow-lg"
-            >
-              <div className="flex items-start gap-4">
-                <div className="rounded-xl bg-primary/10 p-3 text-primary">
-                  <FileText size={24} />
-                </div>
-
-                <div className="flex-1">
-                  <h2 className="text-xl font-semibold group-hover:text-primary transition-colors">
-                    {formatTitle(slug)}
-                  </h2>
-
-                  <p className="mt-2 text-sm text-base-content/70">
-                    {DESCRIPTIONS[slug] ??
-                      "Documento oficial da plataforma RoboStage."}
-                  </p>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        <div className="mt-16 rounded-2xl border border-base-300 bg-base-200 p-6">
-          <h2 className="text-lg font-semibold">Última atualização</h2>
-
-          <p className="mt-2 text-sm text-base-content/70">
-            Os documentos desta página podem ser atualizados periodicamente para
-            refletir melhorias na plataforma, mudanças legais ou novas
-            funcionalidades. Sempre consulte a versão mais recente antes de
-            utilizar os serviços do RoboStage.
+        <Bloco>
+          <div className="space-y-20">
+            {groups.map((g) => (
+              <section key={g.title} className="grid items-start gap-x-16 gap-y-8 lg:grid-cols-[1fr_1.9fr] [&>*]:min-w-0">
+                <Titulo size="md">{g.title}</Titulo>
+                <Linhas items={g.docs.filter((d) => slugs.includes(d.slug)).map((d) => ({ title: d.title, text: d.text, href: `/legal/${d.slug}`, meta: dates[d.slug] && `Atualizado em ${dates[d.slug]}` }))} />
+              </section>
+            ))}
+          </div>
+          <p className="mt-16 max-w-2xl text-lg leading-8">
+            Ficou com uma dúvida sobre algum deles? Escreva para <TextLink href={OUT.email}>robostage.dev@gmail.com</TextLink>. As licenças de código e as fotos do site estão em <TextLink href="/licences">Licenças</TextLink>.
           </p>
-        </div>
+        </Bloco>
       </main>
       <Footer />
     </>

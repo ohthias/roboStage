@@ -135,7 +135,7 @@ export default function AboutPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="secondary" id="numeros">
+        <Bloco tom="secondary" id="numeros" bordaTopo="studs">
           <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
             <p>
               <CountUp value={audience.visitors.value} className="stage-display block text-[5.5rem] leading-[0.85] tabular-nums sm:text-[11rem]" />
@@ -169,7 +169,7 @@ export default function AboutPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="quem-faz">
+        <Bloco tom="areia" id="quem-faz" bordaTopo="torn">
           <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Titulo>Uma pessoa no código, muitas em volta</Titulo>

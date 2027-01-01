@@ -103,7 +103,7 @@ export default function LabTestPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="primary" id="modos">
+        <Bloco tom="primary" id="modos" bordaTopo="gear">
           <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
             <div>
               <Titulo>Três modos, três tipos de pergunta</Titulo>
@@ -123,7 +123,7 @@ export default function LabTestPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia">
+        <Bloco tom="areia" bordaTopo="torn">
           <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
             <div>
               <Titulo>O resultado não fica parado</Titulo>

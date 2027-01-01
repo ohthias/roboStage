@@ -41,7 +41,7 @@ export default function RoadmapPage() {
           <RoadmapCycles />
         </Bloco>
 
-        <Bloco tom="secondary" id="segundo-semestre">
+        <Bloco tom="secondary" id="segundo-semestre" bordaTopo="pixel">
           <Titulo lead="A BIOGLOW é a última temporada da FLL. Em agosto entram a LEGO League, o novo programa K-8 da FIRST e o TBR, conforme as regras saírem. São direções, sem data marcada.">No segundo semestre, as ligas mudam</Titulo>
           <ol className="mt-14 grid border-t-2 border-current md:grid-cols-2 md:gap-x-14">
             {secondHalf.map((m) => (
@@ -77,7 +77,7 @@ export default function RoadmapPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia">
+        <Bloco tom="areia" bordaTopo="torn">
           <Titulo lead="Quando o tempo aperta, esta ordem decide o que fica.">O que vem primeiro</Titulo>
           <div className="mt-14 space-y-12">
             {priorities.map((p) => (

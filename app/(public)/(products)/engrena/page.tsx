@@ -145,7 +145,7 @@ export default function EngrenaPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="night" id="ambientes">
+        <Bloco tom="night" id="ambientes" bordaTopo="gear">
           <Titulo lead="Os apelidos dão personalidade. No menu, cada um aparece também com o nome comum.">Nove ambientes, um mecanismo</Titulo>
           <div className="mt-14">
             <RoomIndex />

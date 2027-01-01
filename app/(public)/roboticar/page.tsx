@@ -155,7 +155,7 @@ export default function RoboticarPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="secondary">
+        <Bloco tom="secondary" bordaTopo="wave">
           <Titulo
             lead={
               <>

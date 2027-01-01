@@ -86,7 +86,7 @@ export default function EquipePage() {
           </div>
         </Bloco>
 
-        <Bloco tom="secondary" id="escala">
+        <Bloco tom="secondary" id="escala" bordaTopo="studs" bordaFim="studs">
           <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
             <div>
               <Titulo>Quem pilota a próxima rodada?</Titulo>

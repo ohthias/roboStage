@@ -110,7 +110,7 @@ export default function LicensesPage() {
             <Titulo className="mb-10">Ícones, ilustrações e peças</Titulo>
             <ul className="border-b border-base-content/25">
               {visualAssets.map((a) => (
-                <li key={a.title} className="grid gap-x-10 gap-y-2 border-t border-base-content/25 py-6 md:grid-cols-[5fr_7fr]">
+                <li key={a.title} className="grid gap-x-10 gap-y-2 border-t border-base-content/25 py-6 md:grid-cols-[5fr_7fr] [&>*]:min-w-0">
                   <h3 className="text-xl font-black">{a.title}</h3>
                   <div>
                     <p className="leading-7 text-base-content/85">{a.description}</p>
@@ -143,7 +143,7 @@ export default function LicensesPage() {
           </Bloco>
         )}
 
-        <Bloco tom="areia">
+        <Bloco tom="areia" bordaTopo="torn">
           <p className="max-w-3xl text-lg leading-8">
             Estas licenças pertencem aos autores e às organizações citados. Elas não passam ao RoboStage a propriedade de código, marcas ou logotipos. O texto de referência, em inglês, é o LICENSES.md
             {reviewed ? `, revisado em ${reviewed}` : ""}.

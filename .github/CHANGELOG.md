@@ -20,6 +20,7 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Busca em todo o site:** lupa no menu, ou Ctrl/⌘ + K.
 * **17 páginas refeitas:** Início, Sobre, Apoie, Ajuda, Recursos, Legal, Marca, Changelog, Roadmap, Licenças, NECTA, Roboticar, Anatix, ShowLive, LabTest, Equipe e Engrena. Cada uma tem atalhos no topo e dúvidas comuns onde ajudam.
 * **Telas e fotos:** dez telas reais das ferramentas, emolduradas, e doze fotos com licença aberta. Os créditos estão em Licenças.
+* **Bordas de seção:** pinos, engrenagem, trilha, bandeira, ingresso e papel rasgado, do Stage UI, em seções escolhidas.
 * **Movimento:** GSAP nas animações de rolagem. Com movimento reduzido ou aparelho fraco, tudo aparece parado e completo.
 * **Acessibilidade:** contraste revisto nos dois temas.
 

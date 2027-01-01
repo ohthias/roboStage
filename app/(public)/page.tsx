@@ -99,7 +99,7 @@ export default async function Page() {
           />
         </header>
 
-        <Bloco tom="areia" id="comecar">
+        <Bloco tom="areia" id="comecar" bordaFim="torn">
           <PersonaSentence />
         </Bloco>
 
@@ -141,7 +141,7 @@ export default async function Page() {
           </div>
         </Bloco>
 
-        <Bloco tom="night" id="ao-vivo">
+        <Bloco tom="night" id="ao-vivo" bordaTopo="checker">
           <Titulo lead="O ShowLive cuida do placar da seletiva, do amistoso ou do torneio da escola. Teste o caminho de uma nota: envie, aprove e veja a tabela mudar.">A nota sai da mesa e chega ao telão</Titulo>
           <div className="mt-14 rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-base-100 p-5 text-base-content sm:p-10">
             <ShowliveDemo />
@@ -196,7 +196,7 @@ export default async function Page() {
           </div>
         </Bloco>
 
-        <Bloco tom="secondary" id="conta">
+        <Bloco tom="secondary" id="conta" bordaTopo="studs">
           <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.25fr] [&>*]:min-w-0">
             <div>
               <Titulo>Use sem conta. Crie uma quando quiser guardar.</Titulo>

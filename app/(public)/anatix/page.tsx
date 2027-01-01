@@ -359,7 +359,7 @@ export default function AnatixPage() {
           </ul>
         </Bloco>
 
-        <Bloco tom="secondary">
+        <Bloco tom="secondary" bordaTopo="circuit">
           <Titulo>Seis investigações para esta semana</Titulo>
           <ul className="mt-12 grid border-t-2 border-current md:grid-cols-2 md:gap-x-16">
             {ideas.map(({ title, text }) => (
@@ -418,7 +418,7 @@ export default function AnatixPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="instalar">
+        <Bloco tom="areia" id="instalar" bordaTopo="torn">
           <Titulo lead="Código aberto, com exemplos prontos: Basico, PerfilSeguidorDeLinha, RotinaAutonoma e SeguidorDeLinha.">Instale do jeito que você programa</Titulo>
           <ul className="mt-14 grid border-t-2 border-current md:grid-cols-2 md:gap-x-16">
             {install.map(({ title, steps, command, href, action }) => (

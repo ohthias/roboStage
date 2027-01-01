@@ -77,7 +77,7 @@ export default function SupportPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="compartilhe">
+        <Bloco tom="areia" id="compartilhe" bordaTopo="torn" bordaFim="torn">
           <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
             <div>
               <Titulo>Conhece uma equipe que ainda soma pontos no papel?</Titulo>
@@ -160,6 +160,7 @@ export default function SupportPage() {
         </Bloco>
 
         <Fecho
+          borda="gear"
           title="Obrigado por usar. Agora conte como foi."
           primary={
             <ButtonLink href={OUT.issues} target="_blank" rel="noopener noreferrer" tone="accent" size="lg">

@@ -166,6 +166,7 @@ export default function ResourcesPage() {
           </div>
         </Bloco>
         <Fecho
+          borda="studs"
           title="Escolheu? Então abra."
           text="O tipo de conta pode mudar depois. O que você criou continua guardado."
           links={[

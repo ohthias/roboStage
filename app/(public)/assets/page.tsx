@@ -160,7 +160,7 @@ export default function BrandPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="uso">
+        <Bloco tom="areia" id="uso" bordaTopo="torn">
           <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[1.1fr_1fr_1fr] [&>*]:min-w-0">
             <div>
               <Titulo>Pode usar. Só não mude.</Titulo>

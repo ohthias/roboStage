@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { Accordion, Section, cn } from "@robostage/stageui";
+import { Accordion, Section, SectionEdge, cn, type EdgeVariant } from "@robostage/stageui";
 import { NewTabNote, TextLink, isExternalHref } from "@/components/kit/TextLink";
 import { Estrada, type Placa } from "./Estrada";
 import { Foto } from "./Foto";
@@ -79,11 +79,57 @@ export function Topo({
 
 type Tom = "base" | "muted" | "areia" | "night" | "primary" | "secondary";
 
-export function Bloco({ tom = "base", id, className, children }: { tom?: Tom; id?: string; className?: string; children: ReactNode }) {
-  return (
-    <Section id={id} tone={tom === "areia" ? "base" : tom} texture={tom === "areia" ? "paper" : undefined} className={cn("scroll-mt-16 [&>div]:border-b-0", className)} innerClassName={cn("py-20 lg:py-28", tom === "areia" && "bg-neutral text-base-content")}>
+/**
+ * `bordaTopo` e `bordaFim` recortam a emenda com a seção vizinha (bordas do Stage UI).
+ * Uma ou duas por página, com motivo: pinos e engrenagem para montagem, trilha para
+ * sensores, bandeira e ingresso para torneio, papel rasgado para a areia.
+ */
+export function Bloco({
+  tom = "base",
+  id,
+  className,
+  bordaTopo,
+  bordaFim,
+  children,
+}: {
+  tom?: Tom;
+  id?: string;
+  className?: string;
+  bordaTopo?: EdgeVariant;
+  bordaFim?: EdgeVariant;
+  children: ReactNode;
+}) {
+  const areia = tom === "areia";
+  const section = (
+    <Section
+      id={id}
+      tone={areia ? "base" : tom}
+      texture={areia ? "paper" : undefined}
+      edgeTop={areia ? undefined : bordaTopo}
+      edgeBottom={areia ? undefined : bordaFim}
+      className={cn("scroll-mt-16 [&>div]:border-b-0", className)}
+      innerClassName={cn("py-20 lg:py-28", areia && "bg-neutral text-base-content")}
+    >
       <div className={cn(WIDE, "[&>*]:min-w-0")}>{children}</div>
     </Section>
+  );
+  if (!areia || !(bordaTopo || bordaFim)) return section;
+  // A areia não é um tom da `Section`: a borda precisa receber a cor à mão.
+  const papel = { color: "var(--color-neutral)", texture: "paper" } as const;
+  return (
+    <div className="relative z-10">
+      {bordaTopo && (
+        <div className="pointer-events-none absolute inset-x-0 top-px z-20 -translate-y-full">
+          <SectionEdge variant={bordaTopo} {...papel} />
+        </div>
+      )}
+      {section}
+      {bordaFim && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-px z-20 translate-y-full">
+          <SectionEdge variant={bordaFim} direction="down" {...papel} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -109,7 +155,7 @@ export function Linhas({ items, className, compact }: { items: Linha[]; classNam
         const Arrow = out ? ArrowUpRight : ArrowRight;
         return (
           <li key={title} className="group relative border-t border-current/20">
-            <div className={cn("grid items-baseline gap-x-8 gap-y-1.5 pr-9 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", compact ? "py-4" : "py-6")}>
+            <div className={cn("grid grid-cols-[minmax(0,1fr)] items-baseline gap-x-8 gap-y-1.5 break-words pr-9 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]", compact ? "py-4" : "py-6")}>
               <h3 className={cn("font-black tracking-tight", compact ? "text-lg" : "text-2xl")}>
                 {href ? (
                   <Link
@@ -161,15 +207,17 @@ export function Fecho({
   text,
   primary,
   links = [],
+  borda,
 }: {
   title: ReactNode;
   text?: ReactNode;
   /** Sem isto, a ação é criar a conta (ou abrir o painel de quem já entrou). */
   primary?: ReactNode;
   links?: { label: string; href: string }[];
+  borda?: EdgeVariant;
 }) {
   return (
-    <Section tone="primary" className="[&>div]:border-b-0" innerClassName="py-20 lg:py-28">
+    <Section tone="primary" edgeTop={borda} className="[&>div]:border-b-0" innerClassName="py-20 lg:py-28">
       <div className={cn(WIDE, "grid items-end gap-x-16 gap-y-10 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0")}>
         <div>
           <h2 className="stage-display text-balance text-5xl leading-[0.95] sm:text-6xl lg:text-7xl">{title}</h2>

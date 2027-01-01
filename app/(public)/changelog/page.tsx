@@ -215,6 +215,7 @@ export default async function ChangelogPage() {
         </Bloco>
 
         <Fecho
+          borda="pixel"
           title="Faltou alguma coisa? A próxima versão pode trazer."
           primary={
             <ButtonLink href={OUT.issues} target="_blank" rel="noopener noreferrer" tone="accent" size="lg">

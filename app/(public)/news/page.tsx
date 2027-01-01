@@ -185,6 +185,7 @@ export default async function NectaPage({ searchParams }: { searchParams: Search
         </Section>
 
         <Fecho
+          borda="torn"
           title="Sua equipe tem uma história? Conte aqui."
           text="Eventos, tutoriais e relatos de equipes entram no NECTA depois de uma revisão."
           primary={

@@ -92,7 +92,7 @@ export default function ShowLivePage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="codigo">
+        <Bloco tom="areia" id="codigo" bordaTopo="ticket" bordaFim="ticket">
           <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Titulo>Recebeu um código?</Titulo>
@@ -128,7 +128,7 @@ export default function ShowLivePage() {
           </div>
         </Bloco>
 
-        <Bloco tom="night">
+        <Bloco tom="night" bordaTopo="checker">
           <Titulo lead="Ajuste no editor, confira na prévia e aplique quando estiver pronto. Quem está no celular vê a mesma tabela.">O telão tem a cara do seu evento</Titulo>
           <Linhas className="mt-14" items={SCREEN} />
         </Bloco>

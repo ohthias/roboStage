@@ -83,6 +83,9 @@ export function contrast(a: string, b: string) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Refaz a cor a partir dos números: o que foi digitado nunca entra como texto no SVG. */
+const cleanHex = (v: string) => `#${channels(v).map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+
 /** Cor da equipe → as mesmas quatro partes, com contorno legível no papel. */
 function custom(hex: string, theme: Theme): ToneColors {
   const { paper, ink } = PAPER[theme];
@@ -93,7 +96,8 @@ function custom(hex: string, theme: Theme): ToneColors {
   return { line, soft: mix(paper, hex, 0.16), solid: hex, onSolid: contrast(hex, dark) > contrast(hex, light) ? dark : light };
 }
 
-export const toneColors = (tone: Tone, theme: Theme): ToneColors => (isNamedTone(tone) ? TONES[theme][tone] : custom(tone, theme));
+/** Valor que não é cor vira tinta. */
+export const toneColors = (tone: Tone, theme: Theme): ToneColors => (isNamedTone(tone) ? TONES[theme][tone] : HEX.test(tone) ? custom(cleanHex(tone), theme) : TONES[theme].ink);
 
 /** Cor em hex qualquer → a cor nomeada mais parecida (quadros antigos). */
 export function nearestTone(hex: unknown): NamedTone {

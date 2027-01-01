@@ -13,6 +13,47 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Auditoria da branch: correções
+
+* **ThinkLab:** um quadro novo abria com o conteúdo do quadro anterior, e uma falha de rede ao abrir gravava o modelo por cima do quadro salvo. As duas coisas foram corrigidas.
+* **Rotas:** endereço que não existe volta a dar 404 (ia para o login, e imagem inexistente dava erro 500). O livro de regras e a atualização da BIOGLOW abriam em 404: os arquivos foram renomeados.
+* **Banco:** a `drizzle/0027_colunas_do_painel.sql` cria três colunas que faltavam em banco novo. Em produção elas já existem.
+* **Torque:** sem `TORQUE_SEED`, o segredo sai de `CLERK_SECRET_KEY`, e não mais de um valor escrito no código. **Antes do deploy:** defina `TORQUE_SEED` e não troque depois.
+* **Limite de uso:** as páginas que o site busca sozinho para os links contam à parte. Antes, navegar rápido pelo painel terminava em "muitas ações".
+* **Celular:** Configurações, Ligas, Documentos e a página do teste do LabTest não rolam mais para o lado.
+* **Acessibilidade:** contraste nos dois temas, nomes de botões, calendário e Kanban pelo teclado, títulos nas telas de edição.
+* **Desempenho:** páginas das competições prontas no deploy, imagens dos timers e do QuickBrick em WebP, bibliotecas de PDF e 3D só quando usadas, tema escuro sem piscar claro.
+
+### LabTest: revisão, contraste e testes
+
+* **Round 2:30 da FLL:** se o salvamento falhava, a tela voltava ao teste como se tivesse dado certo e o round se perdia. Agora ela fica aberta e avisa. O cronômetro segue o relógio: com o celular lento ou a aba em segundo plano ele atrasava.
+* **Placar da FLL e da Future Edition:** o servidor refaz a conta e grava o resultado dele.
+* **Relatório:** runs da FLL e rodadas da OBR saíam sem pontuação. O PDF não corta mais linha nem gráfico no meio, e não sai mais com cartão em branco. O CSV usa vírgula decimal (o Excel lia `1.5` como data) e não executa fórmula escrita num comentário. Calibração não ganha mais um "Total" que somava leituras.
+* **Anatix:** lote que não chega ao servidor é reenviado, sem duplicar. Antes ele era descartado.
+* **Equipe:** membro apaga só as conclusões, os laboratórios e as sessões do Anatix que criou. Técnicos e mentores apagam tudo.
+* **Contraste:** no tema escuro, o vermelho e o azul dos botões ficaram um pouco mais escuros (4,6:1 com o texto; eram 3,8:1).
+* **Testes:** `security` e `exams` reescritos, e `isolamento` chama todas as Server Actions sem login e com a conta de outra pessoa.
+
+### ThinkLab refeito
+
+* **Escrever vira diagrama:** um passo por linha vira fluxograma, mapa de ideias, linha do tempo, árvore, ciclo, colunas, escada ou causa e efeito, desenhado enquanto se digita. O texto pode ser reaberto depois.
+* **Gráficos de verdade:** colunas, barras, empilhado, linha, área, rosca e radar, com números digitados, colados de uma planilha ou lidos de um teste do LabTest.
+* **Traço Palco:** os diagramas e gráficos novos usam a linguagem do RoboStage, com contorno firme, sombra dura, tarjas inclinadas e pinos de encaixe nas setas. Limpo e À mão continuam disponíveis.
+* **Adesivos:** 26 gerais e coleções da FLL, OBR Resgate, OBR Artística, FTC, WRO e FRC, que aparecem conforme as ligas do perfil. Cada competição também tem um modelo próprio.
+* **Desenhar:** caneta, marca-texto, pincel e borracha. "Endireitar" transforma o círculo torto em círculo de verdade.
+* **Escalar e agrupar:** alças para grupos e seleções, escala em %, medidas exatas, inclinação, molduras com nome, mesmo tamanho e mesmo espaço.
+* **24 formas**, entre elas balão, bandeira, bloco, engrenagem, ficha e moldura.
+* **Desenhos próprios:** 31 peças de robótica com duas cores e opções (rodas, garra, dentes, tempo), ícones e cartões de missão.
+* **Uma folha e uma barra:** as opções só aparecem para o que está selecionado. Setas ficam presas às formas, e o "+" cria o próximo passo já ligado. Tema claro e escuro, celular e teclado.
+* **No Engrena:** tarefas, testes, metas e páginas entram no quadro com o estado atual; o quadro vira página, tarefa, imagem do Acervo ou parte de um projeto. A busca encontra pelo texto do desenho, a Bancada mostra miniaturas e as páginas exportadas em HTML e PDF levam o desenho.
+* **Exportar:** PNG, SVG e PDF com as fontes embutidas, ou copiar a imagem. Dá para escolher na folha só o que vai para o arquivo.
+* **Movimento:** painéis, barras e seleção entram e saem com transições curtas, que somem para quem pede menos movimento.
+* **Teclado e leitor de tela:** dá para criar, ligar, selecionar e percorrer o quadro sem mouse; o que muda é anunciado, e o arquivo exportado leva o texto do desenho. Contraste de pelo menos 4,5:1 no claro e no escuro.
+* **Celular:** todas as 24 formas na barra, caixas de opções sempre dentro da tela e diagrama visível acima do painel enquanto se escreve.
+* **Segurança:** imagem do quadro só vem da pasta pública do site; salvar exige a versão aberta; quadro acima do limite é recusado com aviso, em vez de cortado.
+* Quadros antigos abrem convertidos e o original fica guardado no banco (`config.legacy`).
+* Corrigido: todos os quadros dividiam o mesmo rascunho no navegador; uma falha ao abrir podia gravar o modelo padrão por cima; duas pessoas da equipe apagavam o trabalho uma da outra sem aviso.
+
 ### Carro autônomo, RoboSports e um só visual nos pontuadores
 
 * `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).

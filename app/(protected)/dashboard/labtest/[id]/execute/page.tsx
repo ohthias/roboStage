@@ -23,6 +23,7 @@ import { getMatchDuration, isFutureEditionConfig } from "@/features/labtest/lib/
 import ObrRoundExecution from "@/features/labtest/components/obr/ObrRoundExecution";
 import { getObrArena, isObrConfig } from "@/features/labtest/lib/obr";
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import { unwrapAction } from "@/lib/action-result";
 import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { getExecutionContext, type ExecutionContext } from "@/features/stagebook/actions/roster";
 import { ExecutionOperatorProvider } from "@/features/labtest/components/execution-operator";
@@ -53,6 +54,7 @@ export default function ExecuteTestPage() {
     setError(null);
 
     getLabTestViewData(testId)
+      .then(unwrapAction)
       .then((data) => {
         if (!active) return;
         setTest(data.test);

@@ -29,7 +29,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ id: s
   const section = (title: string, body: string | null) =>
     body ? (
       <section>
-        <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-base-content/45">{title}</h2>
+        <h2 className="mb-1 text-[13px] font-bold text-base-content/75">{title}</h2>
         <p className="whitespace-pre-line text-sm leading-relaxed">{body}</p>
       </section>
     ) : null;
@@ -55,7 +55,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ id: s
         {section("Problema", d.problem)}
         {d.alternatives.length > 0 && (
           <section>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-base-content/45">Alternativas</h2>
+            <h2 className="mb-2 text-[13px] font-bold text-base-content/75">Alternativas</h2>
             <ul className="grid gap-2 sm:grid-cols-2">
               {d.alternatives.map((a) => (
                 <li key={a.id} className={`rounded-xl border p-3 text-sm ${a.chosen ? "border-success/60 bg-success/5" : "border-base-300"}`}>

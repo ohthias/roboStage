@@ -17,7 +17,11 @@ import {
   type HtmlOptions,
   type ImagesResolved,
 } from "@/features/stagebook/editor/export-document";
+import { resolveDrawings } from "@/features/stagebook/editor/export-drawings";
 import { collectImageFiles, resolveImagesForExport } from "@/features/stagebook/editor/images/image-export";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
+import { textOf } from "@/features/trust/lib/data-guard";
+import { lexicalToPlainText } from "@/features/stagebook/lib/lexical-text";
 import { getDocumentsForExport } from "../actions/export";
 import { getSyncedBlocksForExport } from "../actions/blocks";
 import { useNotebook, type TreeNode } from "./notebook-context";
@@ -92,6 +96,7 @@ export function ExportPagesDialogHost() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [format, setFormat] = useState<Format>("md-zip");
   const [busy, setBusy] = useState<string | null>(null);
+  const { guard, dialog: guardDialog } = useDataGuard();
 
   const flat = useMemo(() => flattenDocs(tree), [tree]);
 
@@ -123,6 +128,8 @@ export function ExportPagesDialogHost() {
     setBusy("Buscando as páginas…");
     try {
       const docs = unwrapAction(await getDocumentsForExport(pages.map((p) => p.id)));
+      const text = docs.map((d) => [d.title, d.description, textOf(d.properties), lexicalToPlainText(d.content, 200_000)]);
+      if (!(await guard({ content: text, audience: "file", action: "Exportar" }))) return;
       const byId = new Map(docs.map((d) => [d.id, d]));
       const ordered = pages.filter((p) => byId.has(p.id)).map((p) => ({ ...p, doc: byId.get(p.id)! }));
 
@@ -143,6 +150,7 @@ export function ExportPagesDialogHost() {
         const rootStyle = getComputedStyle(document.documentElement);
         return {
           synced,
+          drawings: await resolveDrawings(ordered.map((p) => p.doc.content)),
           renderMath: katex
             ? (latex, displayMode) => katex.renderToString(latex, { displayMode, throwOnError: false, output: "htmlAndMathml", strict: "ignore" })
             : undefined,
@@ -218,6 +226,8 @@ export function ExportPagesDialogHost() {
   const allIds = flat.map((f) => f.id);
 
   return (
+    <>
+    {guardDialog}
     <Modal
       open={open}
       onClose={() => !busy && setOpen(false)}
@@ -285,6 +295,7 @@ export function ExportPagesDialogHost() {
         </fieldset>
       </div>
     </Modal>
+    </>
   );
 }
 

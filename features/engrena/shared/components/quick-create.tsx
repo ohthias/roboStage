@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   ListChecks,
   NotebookText,
+  Presentation,
   FilePlus2,
   Flag,
   FlaskConical,
@@ -24,11 +25,10 @@ import { createBoard } from "@/features/stagebook/kanban/actions/boards";
 import { createThinkLab } from "@/features/thinklab/actions/thinklab";
 import { useToast } from "@/components/providers/ToastContext";
 
-import type { PersonaType } from "@/features/stagebook/lib/persona";
-import { QUICK_CREATE_ORDER } from "@/features/stagebook/shell/nav-model";
 import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
 import type { AccountCapabilities, Capability } from "@/features/account/lib/capabilities";
 import { toolButton } from "@/components/kit";
+import { ShellMenu } from "@/features/stagebook/shell/components/shell-menu";
 
 export type QuickCreateItem = {
   id: string;
@@ -84,11 +84,12 @@ export const QUICK_CREATE: QuickCreateItem[] = [
   { id: "exam", label: "Nova prova", hint: "Ensino", Icon: ClipboardCheck, needs: "exams.create", run: async () => "/dashboard/ensino/provas?novo=1" },
   { id: "mock", label: "Novo simulado", hint: "Ensino", Icon: ListChecks, needs: "exams.create", run: async () => "/dashboard/ensino/simulados?novo=1" },
   { id: "question", label: "Nova questão", hint: "Ensino", Icon: CircleHelp, needs: "exams.create", run: async () => "/dashboard/ensino/questoes?novo=1" },
+  { id: "lesson", label: "Montar aula", hint: "Ensino", Icon: Presentation, needs: "exams.create", run: async () => "/dashboard/ensino/montar" },
   { id: "plan", label: "Novo plano ou aula", hint: "Ensino", Icon: NotebookText, needs: "exams.create", run: async () => "/dashboard/ensino/planos?novo=1" },
   { id: "test", label: "Novo teste", hint: "LabTest", Icon: FlaskConical, needs: "labtest", run: async () => "/dashboard/labtest/new" },
-  { id: "event", label: "Novo evento", hint: "Calendário", Icon: CalendarPlus, run: async () => "/dashboard/calendar" },
+  { id: "event", label: "Novo evento", hint: "Calendário", Icon: CalendarPlus, run: async () => "/dashboard/calendar?novo=1" },
   { id: "journal", label: "Nova entrada no diário", hint: "Diário de bordo", Icon: NotebookPen, run: async () => "/dashboard/diario/novo" },
-  { id: "milestone", label: "Nova meta", hint: "Metas", Icon: Flag, run: async () => "/dashboard/labels" },
+  { id: "milestone", label: "Nova meta", hint: "Metas", Icon: Flag, run: async () => "/dashboard/labels?aba=metas&nova=1" },
 ];
 
 export function useQuickCreate() {
@@ -110,13 +111,12 @@ export function useQuickCreate() {
 }
 
 /**
- * Ordena a criação rápida pelo tipo de conta: o que a persona mais cria vem
- * primeiro (ver `QUICK_CREATE_ORDER` no nav-model); o resto segue a ordem padrão.
+ * Ordena a criação rápida pelas funções da bancada: o que mais se cria nelas vem
+ * primeiro (`create` em features/bench/lib/profile.ts); o resto segue a ordem padrão.
  */
-export function quickCreateFor(persona: PersonaType | null | undefined, caps: AccountCapabilities): QuickCreateItem[] {
+export function quickCreateFor(order: readonly string[] | null | undefined, caps: AccountCapabilities): QuickCreateItem[] {
   const items = QUICK_CREATE.filter((q) => !q.needs || caps[q.needs]);
-  if (!persona) return items;
-  const order = QUICK_CREATE_ORDER[persona];
+  if (!order) return items;
   const rank = (id: string) => {
     const i = order.indexOf(id);
     return i === -1 ? order.length + QUICK_CREATE.findIndex((q) => q.id === id) : i;
@@ -125,109 +125,44 @@ export function quickCreateFor(persona: PersonaType | null | undefined, caps: Ac
 }
 
 /** Botão "Criar" da barra superior: menu universal de criação. */
-export function QuickCreateMenu({ persona = null }: { persona?: PersonaType | null }) {
+export function QuickCreateMenu({ order = null }: { order?: readonly string[] | null }) {
   const { create, busy } = useQuickCreate();
-  const items = quickCreateFor(persona, useAccountCapabilities());
+  const items = quickCreateFor(order, useAccountCapabilities());
   return (
-    <div className="dropdown dropdown-end shrink-0">
-      <div
-        tabIndex={0}
-        role="button"
-        aria-label="Criar"
-        title="Criar (página, projeto, quadro, evento…)"
-        className={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
-      >
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-        <span className="hidden md:inline">Criar</span>
-      </div>
-      <ul
-        tabIndex={0}
-        className="dropdown-content z-50 mt-2 w-64 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-xl"
-      >
-        {items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={() => {
-                (document.activeElement as HTMLElement | null)?.blur();
-                void create(item);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-base-200 disabled:opacity-50"
-            >
-              {busy === item.id ? <Loader2 size={16} className="animate-spin" /> : <item.Icon size={16} className="opacity-70" />}
-              <span className="flex-1">{item.label}</span>
-              <span className="text-[11px] text-base-content/40">{item.hint}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** "Novo quadro Kanban" → "Quadro Kanban" (no painel o "+" já diz que é criar). */
-const shortLabel = (label: string) => {
-  const rest = label.replace(/^Nov[oa] /, "");
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
-};
-
-/**
- * Grade de atalhos de criação (Bancada). `pegboard` desenha cada atalho como
- * uma ferramenta pendurada no painel perfurado da Bancada (ver bancada.css).
- */
-export function QuickCreateGrid({
-  persona = null,
-  variant = "default",
-}: {
-  persona?: PersonaType | null;
-  variant?: "default" | "pegboard";
-}) {
-  const { create, busy } = useQuickCreate();
-  const items = quickCreateFor(persona, useAccountCapabilities());
-  if (variant === "pegboard") {
-    return (
-      <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4 pt-1.5 sm:grid-cols-4 lg:grid-cols-8">
-        {items.map((item) => (
-          <li key={item.id} className="bench-tool">
-            <span aria-hidden="true" className="bench-hook" />
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={() => void create(item)}
-              aria-label={item.label}
-              title={item.label}
-              className="group flex h-full w-full flex-col items-center gap-1.5 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-2 pb-2.5 pt-3.5 text-center transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[#D96936]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 motion-reduce:hover:translate-y-0"
-            >
-              <span className="grid size-9 place-items-center rounded-tl-lg rounded-br-lg bg-base-200 text-base-content/70 group-hover:bg-[#D96936]/12 group-hover:text-[#D96936]">
-                {busy === item.id ? <Loader2 size={17} className="animate-spin" /> : <item.Icon size={17} strokeWidth={2.1} />}
-              </span>
-              <span className="text-xs font-bold leading-tight">{shortLabel(item.label)}</span>
-              <span className="stage-label text-[9px] text-base-content/40">{item.hint}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          disabled={!!busy}
-          onClick={() => void create(item)}
-          className="group flex items-center gap-2 rounded-xl border border-base-300 bg-base-100 px-3 py-2.5 text-left text-sm transition-colors hover:border-[#D96936]/50 hover:bg-[#D96936]/5 disabled:opacity-50"
-        >
-          {busy === item.id ? (
-            <Loader2 size={16} className="shrink-0 animate-spin" />
-          ) : (
-            <item.Icon size={16} className="shrink-0 text-base-content/50 group-hover:text-[#D96936]" />
-          )}
-          <span className="min-w-0 truncate">{item.label}</span>
-        </button>
-      ))}
-    </div>
+    <ShellMenu
+      label="Criar"
+      title="Criar (página, projeto, quadro, evento…)"
+      className="dropdown-end shrink-0"
+      triggerClassName={toolButton({ variant: "ghost", className: "gap-1 px-2 sm:px-3" })}
+      panelClassName="mt-2 w-64 rounded-xl border border-base-300 bg-base-100 p-1.5 shadow-xl"
+      trigger={
+        <>
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+          <span className="max-md:sr-only">Criar</span>
+        </>
+      }
+    >
+      {(close) => (
+        <ul>
+          {items.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                disabled={!!busy}
+                onClick={() => {
+                  close();
+                  void create(item);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-base-200 disabled:opacity-50"
+              >
+                {busy === item.id ? <Loader2 size={16} className="animate-spin" /> : <item.Icon size={16} className="opacity-70" />}
+                <span className="flex-1">{item.label}</span>
+                <span className="text-[11px] text-base-content/40">{item.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ShellMenu>
   );
 }

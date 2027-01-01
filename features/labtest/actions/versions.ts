@@ -11,10 +11,11 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { testConclusions, testExecutions, testVersions, tests } from "@/db/schema/labtest";
-import { type StagebookScope } from "@/features/stagebook/lib/scope";
+import { StagebookAuthError, type StagebookScope } from "@/features/stagebook/lib/scope";
+import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
-import { ValidationError } from "@/features/stagebook/lib/validation";
-import { runAction } from "@/lib/action-result";
+import { ValidationError, isUuid, requireUuid } from "@/features/stagebook/lib/validation";
+import { runAction, type ActionResult } from "@/lib/action-result";
 import {
   CONCLUSION_KINDS,
   parseVersionInput,
@@ -25,6 +26,7 @@ import {
 } from "@/features/labtest/lib/versions";
 
 async function ownedTest(scope: StagebookScope, testId: string) {
+  if (!isUuid(testId)) throw new ValidationError("Teste não encontrado ou sem permissão.");
   const [test] = await db
     .select({ id: tests.id, status: tests.status })
     .from(tests)
@@ -51,10 +53,13 @@ const toVersion = (row: typeof testVersions.$inferSelect, attempts: number): Tes
   attempts,
 });
 
-export async function getTestJournal(testId: string): Promise<{
-  versions: TestVersionDTO[];
-  conclusions: TestConclusionDTO[];
-}> {
+type Journal = { versions: TestVersionDTO[]; conclusions: TestConclusionDTO[] };
+
+export async function getTestJournal(testId: string): Promise<ActionResult<Journal>> {
+  return runAction(() => loadJournal(testId));
+}
+
+async function loadJournal(testId: string): Promise<Journal> {
   const scope = await resolveToolScope("labtest");
   await ownedTest(scope, testId);
 
@@ -129,6 +134,7 @@ export async function createTestConclusion(
 
     let versionId: string | null = null;
     if (input.versionId) {
+      if (!isUuid(input.versionId)) throw new ValidationError("Versão inválida.");
       const [version] = await db
         .select({ id: testVersions.id })
         .from(testVersions)
@@ -157,9 +163,14 @@ export async function deleteTestConclusion(testId: string, conclusionId: string)
   return runAction(async () => {
     const scope = await resolveToolScope("labtest");
     await ownedTest(scope, testId);
-    await db
-      .delete(testConclusions)
-      .where(and(eq(testConclusions.id, conclusionId), eq(testConclusions.testId, testId)));
+    const target = and(eq(testConclusions.id, requireUuid(conclusionId, "Id da conclusão")), eq(testConclusions.testId, testId));
+    const [existing] = await db.select({ createdBy: testConclusions.createdBy }).from(testConclusions).where(target).limit(1);
+    if (!existing) return;
+    // Mesma regra dos testes: na equipe, membros excluem só o que escreveram.
+    if (scope.type === "team" && !canDeleteResource(scope.role, existing.createdBy, scope.userId)) {
+      throw new StagebookAuthError("Só técnicos e mentores podem excluir conclusões de outras pessoas.");
+    }
+    await db.delete(testConclusions).where(target);
     revalidatePath(`/dashboard/labtest/${testId}`);
   });
 }

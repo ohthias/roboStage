@@ -41,6 +41,7 @@ import {
 import type { ModerationStoryDTO, StoryRequestDTO } from "../../types";
 import { StatusPill } from "../StatusPill";
 import { StoryBody } from "../StoryBody";
+import { FINDING_LABEL, findPersonalData } from "@/features/trust/lib/data-guard";
 import { ToolTextarea } from "@/components/kit";
 import { NewTabNote } from "@/components/kit/TextLink";
 
@@ -211,6 +212,7 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={story.coverUrl} alt={i.coverAlt} className="mt-8 max-h-96 w-full rounded-lg border border-base-300 object-cover" />
               )}
+              <PersonalDataNote text={`${i.title}\n${i.body}`} />
               <StoryBody body={i.body} className="mt-8 text-base" />
             </article>
           ) : (
@@ -487,5 +489,16 @@ export function ModerationDetail({ story }: { story: ModerationStoryDTO }) {
         {dialogError && <p className="mt-1 text-xs font-semibold text-error">{dialogError}</p>}
       </ToolDialog>
     </PageShell>
+  );
+}
+
+/** Data Guard na moderação: dados pessoais que o texto parece ter, antes de publicar. */
+function PersonalDataNote({ text }: { text: string }) {
+  const found = findPersonalData(text);
+  if (!found.length) return null;
+  return (
+    <p role="note" className="mt-6 rounded-md border border-warning bg-warning/10 p-3 text-sm leading-6">
+      <strong>Confira antes de publicar.</strong> O texto parece ter {found.map((f) => `${FINDING_LABEL[f.kind].toLowerCase()} (${f.sample})`).join(", ")}.
+    </p>
   );
 }

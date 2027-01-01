@@ -1,8 +1,11 @@
 import { PGlite } from "@electric-sql/pglite";
+import { is } from "drizzle-orm";
+import { PgTable, getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { creates, inspect, migrate, readMigrations, splitSql } from "../scripts/db-migrate.mjs";
 import { applySchema } from "./helpers/db";
 import { db } from "@/db/client";
+import * as schema from "@/db/schema";
 
 type Migration = { name: string; statements: string[]; creates: string[]; missing: string[] };
 const all = readMigrations() as Migration[];
@@ -30,6 +33,13 @@ describe("db:migrate", () => {
     expect(await migrate({ ...on(pg), migrations: all, apply: true })).toHaveLength(all.length);
     expect(await migrate({ ...on(pg), migrations: all, apply: true })).toEqual([]);
   });
+  it("as migrações criam todas as colunas que o schema usa", async () => {
+    const pg = new PGlite();
+    await migrate({ ...on(pg), migrations: all, apply: true });
+    const have = new Set((await pg.query<{ c: string }>(`select table_name || '.' || column_name as c from information_schema.columns where table_schema = 'public'`)).rows.map((r) => r.c));
+    const want = Object.values(schema).filter((t) => is(t, PgTable)).flatMap((t) => { const { name, columns } = getTableConfig(t as PgTable); return columns.map((c) => `${name}.${c.name}`); });
+    expect(want.filter((c) => !have.has(c))).toEqual([]);
+  });
   it("banco que parou na 0018 recebe só o que falta, sem perder dados", async () => {
     const pg = await upTo("0019");
     await pg.exec(`insert into users (id, email, name) values ('u1', 'u1@x', 'Ana')`);
@@ -46,6 +56,7 @@ describe("db:migrate", () => {
     expect(missing.map((m) => [m.name, m.missing])).toEqual([
       ["0019_seguranca_lgpd.sql", ["registro:deleted_user"]],
       ["0020_banco_protegido.sql", ["gatilho:users_trava_idade", "gatilho:users_protege_desconhecido"]],
+      ["0030_central_de_seguranca.sql", ["gatilho:trust_audit_log_trava", "gatilho:trust_audit_log_trava_tudo", "gatilho:integrity_responses_trava", "gatilho:integrity_events_trava"]],
     ]);
   });
   it("falha desfaz o arquivo inteiro e diz qual foi", async () => {

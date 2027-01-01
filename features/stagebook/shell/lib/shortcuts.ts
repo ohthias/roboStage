@@ -16,8 +16,8 @@ export function openShortcuts() {
 export type GoShortcut = { key: string; href: string; label: string };
 
 export const GO_SHORTCUTS: GoShortcut[] = [
-  { key: "i", href: "/dashboard", label: "Início" },
-  { key: "b", href: "/dashboard/engrena", label: "Bancada" },
+  { key: "b", href: "/dashboard", label: "Bancada" },
+  { key: "f", href: "/dashboard/ferramentas", label: "Todas as ferramentas" },
   { key: "p", href: "/dashboard/engrena/projetos", label: "Projetos" },
   { key: "d", href: "/dashboard/documents", label: "Documentos" },
   { key: "k", href: "/dashboard/kanban", label: "Kanban" },

@@ -444,7 +444,7 @@ function LeagueCard({
 
         <div className="relative mt-6 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.22em] opacity-75">/ {id.edition}</p>
+            <p className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.22em]">/ {id.edition}</p>
             <p className="mt-1 text-5xl font-black uppercase italic leading-[0.85] tracking-tight">{id.mark}</p>
           </div>
           <LogoPlate logo={id.logo} name={league.name} />

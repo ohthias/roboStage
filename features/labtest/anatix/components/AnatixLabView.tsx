@@ -63,6 +63,8 @@ import { ToolSpinner, ToolTable } from "@/components/kit";
 const FLUSH_MS = 2000;
 const BATCH_SIZE = 1500;
 const UI_TICK_MS = 250;
+/** Tentativas de gravar um lote (uma a cada FLUSH_MS) antes de desistir dele. */
+const MAX_TRIES = 15;
 
 /** Estado da conexão: rótulo + tom do ToolBadge (+ pulso enquanto espera). */
 const STATUS_META: Record<AnatixStatus, { label: string; tone: Tone; pulse?: boolean }> = {
@@ -124,6 +126,8 @@ export function AnatixLabView({
   const sessionIdRef = useRef<Promise<string | null> | null>(null);
   const pendingRef = useRef<AnatixFrame[]>([]);
   const batchRef = useRef(0);
+  const lotRef = useRef<AnatixFrame[] | null>(null);
+  const triesRef = useRef(0);
   const flushingRef = useRef<Promise<void> | null>(null);
   const recordRef = useRef(record);
   useEffect(() => {
@@ -135,16 +139,25 @@ export function AnatixLabView({
     const run = (async () => {
       const sessionId = await sessionIdRef.current;
       if (!sessionId) return;
-      while (pendingRef.current.length) {
-        const chunk = pendingRef.current.splice(0, BATCH_SIZE);
+      while (lotRef.current || pendingRef.current.length) {
+        // O lote que falhou volta igual, com o mesmo número: o servidor
+        // reconhece se ele já tinha sido gravado.
+        const chunk = (lotRef.current ??= pendingRef.current.splice(0, BATCH_SIZE));
         try {
-          unwrapAction(await appendAnatixFrames({ sessionId, batch: batchRef.current++, frames: chunk }));
+          unwrapAction(await appendAnatixFrames({ sessionId, batch: batchRef.current, frames: chunk }));
           setSaveInfo((s) => ({ ...s, saved: s.saved + chunk.length }));
+          setSaveError(null);
         } catch (err) {
+          if (++triesRef.current < MAX_TRIES) {
+            setSaveError("Sem conexão com o servidor. Os dados ficam aqui e serão reenviados.");
+            break;
+          }
           setSaveInfo((s) => ({ ...s, failed: s.failed + chunk.length }));
           setSaveError(err instanceof Error ? err.message : "Falha ao gravar frames.");
-          break;
         }
+        lotRef.current = null;
+        triesRef.current = 0;
+        batchRef.current++;
       }
     })();
     flushingRef.current = run;
@@ -176,6 +189,8 @@ export function AnatixLabView({
       if (!recordRef.current) return;
       setSaveError(null);
       batchRef.current = 0;
+      lotRef.current = null;
+      triesRef.current = 0;
       pendingRef.current = []; // o frame H chega logo em seguida via onFrame
       setSaveInfo({ saved: 0, failed: 0, active: true });
       sessionIdRef.current = startAnatixSession({
@@ -195,19 +210,32 @@ export function AnatixLabView({
       live.addConsole(reason ?? "Desconectado.", "system");
       const pendingSession = sessionIdRef.current;
       if (!pendingSession) return;
-      await flush();
+      const totals = {
+        frameCount: live.frameCount,
+        invalidFrames: live.invalidFrames,
+        droppedFrames: live.droppedByRobot,
+        summary: live.summary(),
+      };
+      // Última chance de gravar o que ficou para trás.
+      for (let i = 0; i < 3; i++) {
+        await flush();
+        if (!lotRef.current && !pendingRef.current.length) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
       const sessionId = await pendingSession;
-      sessionIdRef.current = null;
-      pendingRef.current = [];
-      setSaveInfo((s) => ({ ...s, active: false }));
+      // Se o programa já recomeçou, os lotes na fila são da sessão nova.
+      if (sessionIdRef.current === pendingSession) {
+        const lost = (lotRef.current?.length ?? 0) + pendingRef.current.length;
+        sessionIdRef.current = null;
+        lotRef.current = null;
+        pendingRef.current = [];
+        setSaveInfo((s) => ({ ...s, failed: s.failed + lost, active: false }));
+      }
       if (!sessionId) return;
       try {
         unwrapAction(await endAnatixSession({
           sessionId,
-          frameCount: live.frameCount,
-          invalidFrames: live.invalidFrames,
-          droppedFrames: live.droppedByRobot,
-          summary: live.summary(),
+          ...totals,
         }));
         router.refresh();
       } catch (err) {
@@ -224,7 +252,7 @@ export function AnatixLabView({
   // Gravação periódica em lotes.
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (pendingRef.current.length) void flush();
+      if (lotRef.current || pendingRef.current.length) void flush();
     }, FLUSH_MS);
     return () => window.clearInterval(id);
   }, [flush]);
@@ -271,7 +299,9 @@ export function AnatixLabView({
     setConfig(next);
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
-      void updateAnatixLab({ labId: lab.id, config: next }).catch(() => undefined);
+      updateAnatixLab({ labId: lab.id, config: next })
+        .then(unwrapAction)
+        .catch(() => setSaveError("Não foi possível salvar a configuração do painel."));
     }, 800);
   }
 
@@ -280,7 +310,7 @@ export function AnatixLabView({
   async function openSession(session: AnatixSessionRecord) {
     setLoadingSession(session.id);
     try {
-      const { frames } = await getAnatixSessionFrames(session.id);
+      const { frames } = unwrapAction(await getAnatixSessionFrames(session.id));
       const store = new AnatixStore();
       for (const f of frames) store.add(f);
       setSource({ kind: "saved", session, store });

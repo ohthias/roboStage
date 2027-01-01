@@ -772,7 +772,7 @@ function QuestaoCard({
       <div className="p-6 sm:p-8">
         <p className="text-lg font-semibold leading-relaxed sm:text-xl">{q.enunciado}</p>
         {q.codigo && (
-          <pre className="stage-night mt-5 overflow-x-auto rounded-tl-xl rounded-br-xl p-5 font-mono text-sm leading-6">
+          <pre tabIndex={0} className="stage-night mt-5 overflow-x-auto rounded-tl-xl rounded-br-xl p-5 font-mono text-sm leading-6">
             <code>{q.codigo}</code>
           </pre>
         )}
@@ -946,7 +946,7 @@ function ResultadoView({
                   <div className="space-y-3 border-t border-dashed border-base-300 px-4 py-4 text-sm leading-6">
                     <p className="font-semibold">{q.enunciado}</p>
                     {q.codigo && (
-                      <pre className="stage-night overflow-x-auto rounded-tl-lg rounded-br-lg p-4 font-mono text-xs leading-5">
+                      <pre tabIndex={0} className="stage-night overflow-x-auto rounded-tl-lg rounded-br-lg p-4 font-mono text-xs leading-5">
                         <code>{q.codigo}</code>
                       </pre>
                     )}

@@ -1,9 +1,13 @@
+import { dueIn, formatDue, lateBefore } from "@/lib/day";
+import { dueLabel } from "@/features/bench/lib/time";
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
-import { PageHeader, PageShell, HeaderStat } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { listMyTasks, taskFilterOptions, type MyTask, type TaskFilters } from "@/features/engrena/overview/lib/my-tasks.server";
 import { listProjects } from "@/features/engrena/projects/lib/projects.server";
-import { EmptyHint, relativeDay } from "@/features/engrena/shared/components/ui";
+import { EmptyHint } from "@/features/engrena/shared/components/ui";
 import { ResourceIcon } from "@/features/engrena/shared/components/resource-icon";
 import { ToolSelectBox, toolButton, toolGroup } from "@/components/kit";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
@@ -22,10 +26,7 @@ const PRIORITY: Record<string, { label: string; cls: string }> = {
 function bucket(t: MyTask) {
   if (t.completedAt) return "Concluídas";
   if (!t.dueAt) return "Sem prazo";
-  const d = new Date(t.dueAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diff = Math.floor((d.getTime() - today.getTime()) / 86_400_000);
+  const diff = dueIn(t.dueAt);
   if (diff < 0) return "Atrasadas";
   if (diff === 0) return "Hoje";
   if (diff <= 7) return "Próximos 7 dias";
@@ -52,9 +53,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
 
   // Linha do tempo: semanas a partir de hoje, cada tarefa no intervalo início → prazo.
   const dated = tasks.filter((t) => t.dueAt);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - 7);
+  const start = new Date(lateBefore().getTime() - 7 * 86_400_000);
   const span = 42 * 86_400_000;
   const pos = (iso: string) => Math.min(100, Math.max(0, ((new Date(iso).getTime() - start.getTime()) / span) * 100));
   const qs = (patch: Partial<Search>) => {
@@ -64,11 +63,8 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
 
   return (
     <PageShell width="xl">
-      <PageHeader
-        kicker="Engrena · Planejamento"
-        title="Minhas "
-        highlight="tarefas"
-        sticker={false}
+      <ToolHeader
+        title="Minhas tarefas"
         description={scope.type === "team" ? "Os cartões atribuídos a você em todos os quadros da equipe." : "Os cartões de todos os seus quadros."}
         actions={
           <div className={toolGroup}>
@@ -82,12 +78,13 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
             ))}
           </div>
         }
+        nav={<EngrenaNav />}
       >
         <div className="flex gap-2">
-          <HeaderStat label="tarefas" value={tasks.length} filled />
-          <HeaderStat label="atrasadas" value={late} />
+          <ToolFact label="tarefas" value={tasks.length} />
+          <ToolFact label="atrasadas" value={late} />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       <form action="/dashboard/engrena/tarefas" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar tarefas">
         <input type="hidden" name="view" value={view} />
@@ -99,8 +96,8 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
           { name: "projeto", label: "Projeto", value: filters.project ?? "", opts: [["", "Todos"], ...projects.map((p) => [p.id, p.name])] },
           { name: "tag", label: "Tag", value: filters.tag ?? "", opts: [["", "Todas"], ...options.tags.map((t) => [t.id, t.name])] },
         ].map((f) => (
-          <label key={f.name} className="form-control">
-            <span className="mb-1 text-[11px] font-medium text-base-content/55">{f.label}</span>
+          <label key={f.name} className="flex flex-col">
+            <span className="mb-1 text-xs font-medium text-base-content/75">{f.label}</span>
             <ToolSelectBox name={f.name} defaultValue={f.value} className="w-40">
               {f.opts.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -121,7 +118,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
       ) : view === "lista" ? (
         groups.map((g) => (
           <section key={g.name} aria-label={g.name}>
-            <h2 className={`mb-2 text-xs font-semibold uppercase tracking-[0.12em] ${g.name === "Atrasadas" ? "text-error" : "text-base-content/45"}`}>
+            <h2 className={`mb-2 text-lg font-black tracking-tight ${g.name === "Atrasadas" ? "text-error" : ""}`}>
               {g.name} · {g.items.length}
             </h2>
             <ul className="divide-y divide-base-300 rounded-2xl border border-base-300 bg-base-100">
@@ -137,7 +134,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
                       </span>
                     </span>
                     <span className={`text-xs ${PRIORITY[t.priority]?.cls ?? ""}`}>{PRIORITY[t.priority]?.label ?? t.priority}</span>
-                    <span className="w-24 text-right text-xs text-base-content/50">{t.dueAt ? relativeDay(t.dueAt) : "—"}</span>
+                    <span className="w-24 text-right text-xs text-base-content/50">{t.dueAt ? dueLabel(t.dueAt) : "—"}</span>
                   </Link>
                 </li>
               ))}
@@ -149,7 +146,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
           <div className="relative mb-2 ml-48 h-5 min-w-[40rem] text-[10px] text-base-content/45">
             {Array.from({ length: 7 }, (_, i) => (
               <span key={i} className="absolute -translate-x-1/2" style={{ left: `${(i / 6) * 100}%` }}>
-                {new Date(start.getTime() + i * 7 * 86_400_000).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+                {formatDue(new Date(start.getTime() + i * 7 * 86_400_000), { day: "2-digit", month: "short" })}
               </span>
             ))}
           </div>
@@ -166,7 +163,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: Prom
                     <span
                       className={`absolute top-1 h-3 rounded ${t.completedAt ? "bg-success/60" : bucket(t) === "Atrasadas" ? "bg-error/70" : "bg-[#D96936]/70"}`}
                       style={{ left: `${begin}%`, width: `${Math.max(1.5, end - begin)}%` }}
-                      title={`${t.startAt ? new Date(t.startAt).toLocaleDateString("pt-BR") + " → " : ""}${new Date(t.dueAt!).toLocaleDateString("pt-BR")}`}
+                      title={`${t.startAt ? formatDue(t.startAt) + " → " : ""}${formatDue(t.dueAt!)}`}
                     />
                   </div>
                 </li>

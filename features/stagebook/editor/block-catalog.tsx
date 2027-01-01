@@ -27,6 +27,7 @@ import {
   Gavel,
   History,
   PanelTop,
+  Presentation,
   RefreshCcw,
   Route,
   FlaskConical,
@@ -71,6 +72,8 @@ import { openBora } from "./bora/bora";
 import type { EmbedKind } from "./embeds/embed-types";
 import { $insertTemplateAt, TEMPLATES, type DocTemplate } from "./templates";
 import { DocIcon } from "./doc-icon";
+import { $slideModelNodes } from "@/features/ensino/lib/build-lesson";
+import { SLIDE_MODELS } from "@/features/ensino/lib/slide-models";
 import { $challengeLink } from "./teaching-templates";
 import { SIMULATOR_CHALLENGES } from "@/features/leagues/obr/simulador/lib/challenges";
 import { $getTopLevelBlock, $transformBlock, type BlockType } from "./block-utils";
@@ -256,7 +259,7 @@ function createBlockCommandCatalog(editor: LexicalEditor, leagueTemplates: reado
     { id: "embed-kanban", title: "Card do Kanban", description: "Mostra um card de qualquer board, sempre atualizado", icon: <KanbanSquare size={18} />, keywords: ["card", "cartao", "kanban", "tarefa", "board", "quadro", "task"], group: "Integrações", run: openEmbedPicker("kanban-card") },
     { id: "embed-calendar", title: "Evento do calendário", description: "Mostra um evento com data, horário e local", icon: <CalendarDays size={18} />, keywords: ["evento", "calendario", "agenda", "data", "reuniao", "prazo", "event"], group: "Integrações", run: openEmbedPicker("calendar-event") },
     { id: "embed-labtest", title: "Gráfico do LabTest", description: "Gráfico dos resultados de um teste do LabTest", icon: <FlaskConical size={18} />, keywords: ["grafico", "labtest", "teste", "resultado", "chart", "competitivo", "runs", "calibrabot"], group: "Integrações", run: openEmbedPicker("labtest-chart") },
-    { id: "embed-thinklab", title: "Quadro do ThinkLab", description: "Miniatura de um quadro do ThinkLab", icon: <Shapes size={18} />, keywords: ["thinklab", "quadro", "miniatura", "diagrama", "whiteboard", "board", "ideia"], group: "Integrações", run: openEmbedPicker("thinklab-board") },
+    { id: "embed-thinklab", title: "Desenho do ThinkLab", description: "Diagrama, gráfico ou ilustração, sempre na última versão", icon: <Shapes size={18} />, keywords: ["thinklab", "quadro", "desenho", "diagrama", "fluxograma", "grafico", "ilustracao", "whiteboard", "board", "ideia"], group: "Integrações", run: openEmbedPicker("thinklab-board") },
     { id: "embed-photo", title: "Foto do robô", description: "Imagem de uma versão do robô do caderno QuickBrick", icon: <Camera size={18} />, keywords: ["foto", "imagem", "robo", "robot", "quickbrick", "versao", "caderno", "image"], group: "Integrações", run: openEmbedPicker("quickbrick-photo") },
     { id: "engrena-test", title: "Resultados do LabTest", description: "Execuções, última rodada e conclusões de um teste", icon: <FlaskConical size={18} />, keywords: ["labtest", "teste", "resultado", "conclusao", "execucoes"], group: "Engrena", run: engrena(["test"], "Resultados de um teste") },
     { id: "engrena-goal", title: "Meta", description: "Meta com critérios e progresso, sempre atualizada", icon: <Flag size={18} />, keywords: ["meta", "marco", "milestone", "objetivo", "progresso"], group: "Engrena", run: engrena(["milestone"], "Inserir meta") },
@@ -297,7 +300,22 @@ function createBlockCommandCatalog(editor: LexicalEditor, leagueTemplates: reado
       }),
   }));
 
-  return [...basics, ...toggles, ...callouts, ...smartBlocks, ...reuse, ...advanced, ...integrations, ...layouts];
+  // Cada modelo é um título e seus blocos: no telão, um slide; na página, texto comum.
+  const slides: BlockCommand[] = SLIDE_MODELS.map((m) => ({
+    id: `slide-${m.id}`,
+    title: `Slide: ${m.title}`,
+    description: m.hint,
+    icon: <Presentation size={18} />,
+    keywords: ["slide", "aula", "apresentacao", "telao", "modelo", ...m.keywords],
+    group: "Slides da aula",
+    run: () =>
+      editor.update(() => {
+        const s = $getSelection();
+        if ($isRangeSelection(s)) $insertTemplateAt({ id: m.id, title: m.title, description: m.hint, emoji: "", accent: "blue", build: () => $slideModelNodes(m) }, s.anchor.getNode());
+      }),
+  }));
+
+  return [...basics, ...toggles, ...callouts, ...smartBlocks, ...reuse, ...advanced, ...integrations, ...slides, ...layouts];
 }
 
 export function normalizeQuery(value: string) {

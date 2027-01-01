@@ -27,6 +27,7 @@ export type JsonNode = {
   equation?: string;
   inline?: boolean;
   embedKind?: string;
+  refId?: string;
   label?: string;
   options?: { width?: number; align?: "left" | "center" | "right" };
   templateColumns?: string;
@@ -468,6 +469,8 @@ export type HtmlOptions = {
   synced?: SyncedResolved;
   /** Endereço (URL ou data URL) das imagens do Acervo usadas na página. */
   images?: ImagesResolved;
+  /** Desenho (SVG já pronto) dos quadros do ThinkLab usados na página, pelo id. */
+  drawings?: Record<string, string>;
   /** Converte LaTeX em HTML (KaTeX.renderToString). */
   renderMath?: (latex: string, displayMode: boolean) => string;
   /** Troca var(--ed-…) pelos valores reais (o arquivo não tem o CSS do app). */
@@ -694,6 +697,8 @@ function htmlBlock(node: JsonNode, opts: HtmlOptions, ctx: HtmlCtx): string {
       // Tamanho e posição escolhidos no editor (ThinkLab / LabTest).
       const lay = node.options?.width != null && node.options.width < 100 ? embedLayoutStyle(node.options) : null;
       const style = lay ? ` style="width:${lay.width};margin-left:${lay.marginLeft};margin-right:${lay.marginRight}"` : "";
+      const drawing = node.embedKind === "thinklab-board" && node.refId ? opts.drawings?.[node.refId] : undefined;
+      if (drawing) return `<figure class="sb-figure sb-drawing"${style}>${drawing}${node.label ? `<figcaption>${esc(node.label)}</figcaption>` : ""}</figure>`;
       return `<div class="sb-embed"${style}>📎 <strong>${esc(EMBED_LABEL[node.embedKind ?? ""] ?? "Item incorporado")}:</strong> ${esc(node.label || "sem título")}</div>`;
     }
     default:
@@ -721,6 +726,7 @@ blockquote{margin:1em 0;padding-left:1em;border-left:4px solid var(--line);color
 code{background:var(--soft);border-radius:4px;padding:.1em .35em;font-size:.88em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#cf222e}
 pre{background:#f6f8fa;color:#1f2328;border:1px solid #d1d9e0b3;border-radius:8px;padding:.85rem 1rem;overflow-x:auto;font-size:13px;line-height:1.6}
 .sb-figure{margin:1.25rem 0}.sb-figure img{display:block;max-width:100%;height:auto;border-radius:8px;margin:0 auto}.sb-figure figcaption{margin-top:.4rem;text-align:center;font-size:.85em;color:var(--muted)}
+.sb-drawing svg{display:block;max-width:100%;height:auto;margin:0 auto}
 .sb-book-toc{margin:2rem 0 3rem;padding:1rem 1.25rem;border:1px solid var(--line);border-radius:12px}.sb-book-toc ol{margin:.5rem 0 0;padding-left:1.25rem}
 .sb-page{break-before:page;padding-top:2rem;margin-top:3rem;border-top:1px solid var(--line)}.sb-page:first-of-type{break-before:auto}
 @media print{.sb-page{border-top:0;margin-top:0;padding-top:0}}

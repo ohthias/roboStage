@@ -90,6 +90,8 @@ import {
 } from "@/features/labtest/lib/fll";
 import { deleteTest } from "@/features/labtest/actions/create";
 import { PinToggle } from "@/features/stagebook/components/pin-toggle";
+import { ChartInThinkLab } from "@/features/thinklab/components/ChartInThinkLab";
+import { PassAlong } from "@/features/bench/components/pass-along";
 import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
 import {
   IconButton,
@@ -987,6 +989,7 @@ export default function LabTestView() {
   // Diálogos do kit (no lugar de confirm()): excluir o teste e trocar o painel.
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pendingPreset, setPendingPreset] = useState<string | null>(null);
 
   // Enquanto carrega, a página mostra só o spinner (igual no servidor e no
@@ -1012,6 +1015,7 @@ export default function LabTestView() {
     setError(null);
 
     getLabTestViewData(testId)
+      .then(unwrapAction)
       .then((data) => {
         if (!active) return;
         setTest(data.test);
@@ -1199,13 +1203,14 @@ export default function LabTestView() {
 
   const handleDelete = async () => {
     setDeleting(true);
+    setDeleteError(null);
     try {
       unwrapAction(await deleteTest(test.id));
       router.push("/dashboard/labtest");
     } catch (err) {
       setDeleting(false);
-      setConfirmDelete(false);
-      setError(err instanceof Error ? err.message : "Não foi possível excluir o teste.");
+      const raw = err instanceof Error ? err.message : "";
+      setDeleteError(!raw || /failed to fetch|network/i.test(raw) ? "Sem conexão com o servidor. Tente de novo." : raw);
     }
   };
 
@@ -1296,6 +1301,7 @@ export default function LabTestView() {
               <Settings2 />
               Editar
             </Link>
+            <ChartInThinkLab testId={test.id} disabled={!entries.length} />
             <PinToggle kind="labtest" resourceId={test.id} />
             <IconButton
               label="Excluir teste"
@@ -1314,7 +1320,7 @@ export default function LabTestView() {
           <ToolTabs<ViewTab>
             value={activeTab}
             onChange={(tab) => patchView({ tab })}
-            className="min-w-0 flex-1"
+            className="min-w-0 basis-full overflow-x-auto overflow-y-hidden sm:flex-1 sm:basis-0 [&>button]:shrink-0"
             tabs={tabs.map(({ key, label, icon: TabIcon }, i) => ({
               value: key,
               count: key === "history" ? filteredEntries.length : key === "highlights" && view.starred.length ? view.starred.length : undefined,
@@ -1652,6 +1658,8 @@ export default function LabTestView() {
                 )}
               </Panel>
 
+              {entries.length > 0 && !isCancelled && <PassAlong testId={test.id} />}
+
               {(test.mode === "runs" || test.mode === "individual" || test.mode === "custom") && (
                 <TestLinksPanel
                   testId={test.id}
@@ -1713,7 +1721,9 @@ export default function LabTestView() {
           </>
         }
       >
-        <InlineAlert type="warning">Essa ação não pode ser desfeita. Exporte os dados antes, se precisar deles.</InlineAlert>
+        <InlineAlert type={deleteError ? "error" : "warning"}>
+          {deleteError ?? "Essa ação não pode ser desfeita. Exporte os dados antes, se precisar deles."}
+        </InlineAlert>
       </ToolDialog>
 
       <ToolDialog

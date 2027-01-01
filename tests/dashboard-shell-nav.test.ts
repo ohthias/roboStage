@@ -3,15 +3,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   findActiveNav,
-  isShortcutActive,
+  handTools,
   matchScore,
-  NAVBAR_SHORTCUTS,
-  navbarShortcuts,
   navGroups,
   visibleMoreLinks,
   type NavContext,
 } from "@/features/stagebook/shell/nav-model";
 import { accountCapabilities, canOpenHref } from "@/features/account/lib/capabilities";
+import { MAX_HOOKS, extraFunctions, resolveBench } from "@/features/bench/lib/profile";
 import { PERSONA_TYPES } from "@/features/stagebook/lib/persona";
 import { iconIdFromName, inlineEmojiOf } from "@/features/stagebook/lib/doc-icon";
 import { resolveDocIcon } from "@/features/stagebook/editor/doc-icon";
@@ -21,24 +20,24 @@ const q = (s = "") => new URLSearchParams(s);
 
 describe("nav-model: página ativa", () => {
   it("raízes só acendem nelas mesmas", () => {
-    expect(findActiveNav("/dashboard", q(), null)?.item.label).toBe("Início");
-    expect(findActiveNav("/dashboard/engrena", q(), null)?.item.label).toBe("Bancada");
+    expect(findActiveNav("/dashboard", q(), null)?.item.label).toBe("Bancada");
+    expect(findActiveNav("/dashboard/ferramentas", q(), null)?.item.label).toBe("Todas as ferramentas");
     expect(findActiveNav("/dashboard/engrena/acervo", q(), null)?.item.label).toBe("Acervo");
   });
 
   it("subpáginas acendem o item da lista e mostram o grupo", () => {
     const a = findActiveNav("/dashboard/kanban/123", q(), null);
     expect(a?.item.label).toBe("Kanban");
-    expect(a?.group?.label).toBe("Planejamento");
+    expect(a?.group?.label).toBe("Planejar");
   });
 
   it("pastas pertencem a Documentos", () => {
     expect(findActiveNav("/dashboard/folders/abc", q(), null)?.item.label).toBe("Documentos");
   });
 
-  it("Legado acende sozinho, sem acender a Visão geral da equipe", () => {
+  it("Legado acende sozinho, sem acender a Equipe", () => {
     expect(findActiveNav("/dashboard/team/t1", q("tab=legado"), "t1")?.item.label).toBe("Legado");
-    expect(findActiveNav("/dashboard/team/t1", q("tab=feed"), "t1")?.item.label).toBe("Visão geral");
+    expect(findActiveNav("/dashboard/team/t1", q("tab=feed"), "t1")?.item.label).toBe("Equipe");
   });
 
   it("rodapé e Mais também contam", () => {
@@ -55,14 +54,13 @@ describe("nav-model: página ativa", () => {
     expect(matchScore("/", "/dashboard", q(), true)).toBe(0);
   });
 
-  it("atalhos da navbar acendem na própria rota", () => {
-    const pastas = NAVBAR_SHORTCUTS.find((s) => s.label === "Pastas")!;
-    expect(isShortcutActive(pastas, "/dashboard/folders/abc")).toBe(true);
-    expect(isShortcutActive(pastas, "/dashboard/documents")).toBe(false);
+  it("Anatix acende sozinho, sem acender o LabTest", () => {
+    expect(findActiveNav("/dashboard/labtest/anatix/x", q(), null)?.item.label).toBe("Anatix");
+    expect(findActiveNav("/dashboard/labtest/x", q(), null)?.item.label).toBe("LabTest");
   });
 });
 
-describe("nav-model: barra por tipo de conta", () => {
+describe("nav-model: ferramentas", () => {
   const hrefs = (ctx: NavContext | string | null) => navGroups(ctx).flatMap((g) => g.items.map((i) => i.href));
   const SHOWLIVE = "https://showlive.example";
   const ctx = (persona: NavContext["persona"], extra: Partial<NavContext> = {}): NavContext => ({
@@ -73,13 +71,13 @@ describe("nav-model: barra por tipo de conta", () => {
     ...extra,
   });
 
-  it("sem persona, a barra é a padrão (mesmos grupos de antes)", () => {
-    expect(navGroups("t1").map((g) => g.id)).toEqual(["engrena", "planejamento", "conhecimento", "equipe", "ferramentas"]);
-    expect(navGroups({ activeTeamId: "t1" })).toEqual(navGroups("t1"));
-    expect(navbarShortcuts(null)).toBe(NAVBAR_SHORTCUTS);
+  it("os grupos são os mesmos em qualquer conta", () => {
+    const ids = (c: NavContext) => navGroups(c).map((g) => g.id);
+    expect(ids(ctx(null))).toEqual(["testar", "planejar", "registrar", "entender", "ensino", "equipe", "eventos"]);
+    for (const persona of PERSONA_TYPES) expect(ids(ctx(persona)), persona).toEqual(ids(ctx(null)));
   });
 
-  it("tudo o que a conta pode usar está no menu, e só isso", () => {
+  it("tudo o que a conta pode usar está na lista, e só isso", () => {
     const all = hrefs("t1");
     for (const persona of PERSONA_TYPES) {
       const mine = hrefs(ctx(persona));
@@ -88,58 +86,35 @@ describe("nav-model: barra por tipo de conta", () => {
         if (canOpenHref(caps, href)) expect(mine, `${persona}: ${href}`).toContain(href);
         else expect(mine, `${persona}: ${href}`).not.toContain(href);
       }
-      // Sem item repetido dentro da barra.
-      const internal = mine.filter((h) => h.startsWith("/dashboard"));
-      expect(new Set(internal).size, persona).toBe(internal.length);
+      expect(new Set(mine).size, persona).toBe(mine.length);
     }
   });
 
-  it("cada persona começa pelo que mais usa", () => {
-    expect(navGroups(ctx("competidor"))[0].label).toBe("Meu dia");
-    expect(navGroups(ctx("mentor_tecnico"))[0].label).toBe("Equipe");
-    expect(navGroups(ctx("organizador"))[0].label).toBe("Eventos");
-    expect(navGroups(ctx("entusiasta"))[0].label).toBe("Explorar");
+  it("a barra traz poucas ferramentas, todas da conta", () => {
+    for (const persona of PERSONA_TYPES) {
+      const caps = accountCapabilities(persona);
+      const ids = extraFunctions(persona, caps).map((f) => f.id);
+      for (const functions of [[], ...ids.map((id) => [id]), ids]) {
+        const c = ctx(persona, { hooks: resolveBench(persona, { functions }, caps).hooks });
+        const tools = handTools(c).map((i) => i.href);
+        expect(tools.length, `${persona} ${functions}`).toBeLessThanOrEqual(MAX_HOOKS);
+        expect(tools.length, `${persona} ${functions}`).toBeGreaterThan(2);
+        for (const h of tools) expect(hrefs(c)).toContain(h);
+      }
+    }
   });
 
-  it("o que não é prioridade fica em Mais recursos, recolhido", () => {
-    const mais = navGroups(ctx("organizador")).find((g) => g.id === "mais");
-    expect(mais?.defaultClosed).toBe(true);
-    expect(mais?.items.map((i) => i.label)).toContain("LabTest");
-    // O mentor vê tudo nos próprios grupos.
-    expect(navGroups(ctx("mentor_tecnico")).some((g) => g.id === "mais")).toBe(false);
+  it("vale o que a pessoa pendurou, na ordem dela", () => {
+    expect(handTools(ctx("competidor", { hooks: ["ciclos", "labtest"] })).map((i) => i.label)).toEqual(["Ciclos", "LabTest"]);
+    expect(handTools(ctx("competidor", { hooks: [] }))).toEqual([]);
+    expect(handTools(ctx("professor", { hooks: ["labtest", "provas"] })).map((i) => i.label)).toEqual(["Provas"]);
   });
 
-  it("organizador: ShowLive e arena da competição no grupo Eventos", () => {
-    const eventos = navGroups(ctx("organizador"))[0];
-    expect(eventos.items[0]).toMatchObject({ label: "ShowLive", href: SHOWLIVE, external: true });
-    expect(eventos.items.map((i) => i.href)).toEqual(expect.arrayContaining(["/fll/score", "/fll/timers", "/fll/rubric"]));
-    // Sem competição, leva à escolha das ligas.
-    const semLiga = navGroups(ctx("organizador", { competition: null }))[0];
-    expect(semLiga.items.map((i) => i.href)).toContain("/dashboard/leagues");
-    expect(navbarShortcuts(ctx("organizador")).map((i) => i.label)).toEqual(["ShowLive", "Calendário", "Pontuador"]);
-  });
-
-  it("entusiasta: explorar a liga e grupo Equipe só com equipe ativa", () => {
-    const explorar = navGroups(ctx("entusiasta"))[0];
-    expect(explorar.items.map((i) => i.href)).toEqual(["/dashboard/leagues", "/fll", "/fll/score", "/news"]);
-    expect(navGroups(ctx("entusiasta")).some((g) => g.id === "equipe")).toBe(true);
-    expect(navGroups(ctx("entusiasta", { activeTeamId: null })).some((g) => g.id === "equipe")).toBe(false);
-  });
-
-  it("página ativa e caminho seguem os grupos da persona", () => {
-    const a = findActiveNav("/dashboard/kanban/123", q(), ctx("competidor"));
-    expect(a?.item.label).toBe("Kanban");
-    expect(a?.group?.label).toBe("Equipe");
-    expect(findActiveNav("/dashboard/leagues", q(), ctx("entusiasta"))?.group?.label).toBe("Explorar");
-    expect(findActiveNav("/dashboard/labtest/x", q(), ctx("organizador"))?.group?.label).toBe("Mais recursos");
-  });
-
-  it("atalhos da navbar por persona", () => {
-    expect(navbarShortcuts(ctx("competidor")).map((i) => i.label)).toEqual(["Minhas tarefas", "Calendário", "Diário de bordo"]);
-    expect(navbarShortcuts(ctx("mentor_tecnico")).map((i) => i.label)).toEqual(["Calendário", "Kanban", "Tags e metas"]);
-    expect(navbarShortcuts(ctx("entusiasta")).map((i) => i.label)).toEqual(["Ligas e competições", "Calendário", "Pastas"]);
-    const showlive = navbarShortcuts(ctx("organizador"))[0];
-    expect(isShortcutActive(showlive, "/dashboard")).toBe(false);
+  it("organizar: ShowLive e a arena da competição à mão", () => {
+    const tools = handTools(ctx("organizador"));
+    expect(tools[0]).toMatchObject({ label: "ShowLive", href: SHOWLIVE, external: true });
+    expect(tools.map((i) => i.href)).toEqual(expect.arrayContaining(["/fll/score", "/fll/timers", "/fll/rubric"]));
+    expect(handTools(ctx("organizador", { competition: null, showliveUrl: null })).some((i) => /score|showlive/.test(i.href))).toBe(false);
   });
 });
 

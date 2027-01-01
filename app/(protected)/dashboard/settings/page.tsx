@@ -1,3 +1,4 @@
+import { ToolHeader } from "@/components/kit/ToolPage";
 import Link from "next/link";
 import { Suspense } from "react";
 import { currentUser } from "@clerk/nextjs/server";
@@ -6,6 +7,10 @@ import {
   ArrowLeft,
   BarChart3,
   Database,
+  Eye,
+  FileCheck2,
+  Flag,
+  History,
   KeyRound,
   Mail,
   Plug,
@@ -18,7 +23,7 @@ import {
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { cn } from "@robostage/stageui/lib";
-import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { requireAuthenticatedUser } from "@/features/stagebook/lib/scope";
 import { getPreferencesFor } from "@/features/stagebook/lib/preferences-core";
 import { getUserUsage } from "@/features/stagebook/lib/usage";
@@ -37,13 +42,15 @@ import { UsagePanel } from "@/features/stagebook/settings/components/usage-panel
 import { DataSection } from "@/features/stagebook/settings/components/data-section";
 import { AgeInfo } from "@/features/account/components/age-info";
 import { isAgeBand } from "@/features/account/lib/age";
+import { AccessTab, ConsentTab, HistoryTab, RequestsTab } from "@/features/trust/components/CenterTabs";
+import { isMinorBand } from "@/features/account/lib/age";
 import { SettingsIntro } from "@/features/stagebook/settings/components/settings-card";
 import { ReverifyProvider } from "@/features/stagebook/settings/components/reverify";
 import { LeaguesView } from "@/features/stagebook/leagues/components/leagues-view";
 import { LeagueNewsBanner } from "@/features/stagebook/leagues/components/league-news-banner";
 import { loadLeagueItems } from "@/features/stagebook/leagues/lib/load";
 
-const GROUPS = ["Conta", "Acesso", "Plataforma", "Seus dados"] as const;
+const GROUPS = ["Conta", "Acesso", "Central de Segurança", "Plataforma", "Seus dados"] as const;
 
 type TabMeta = {
   id: string;
@@ -58,7 +65,11 @@ const TABS = [
   { id: "perfil", label: "Meus dados", group: "Conta", icon: UserRound, description: "Foto, nome, nome de usuário e o tipo da sua conta." },
   { id: "email", label: "E-mail", group: "Conta", icon: Mail, description: "Endereços ligados à conta e qual deles recebe os avisos." },
   { id: "senha", label: "Senha", group: "Acesso", icon: KeyRound, description: "Crie ou troque a senha usada para entrar." },
-  { id: "seguranca", label: "Segurança", group: "Acesso", icon: ShieldCheck, description: "Sessões abertas e verificação em duas etapas." },
+  { id: "seguranca", label: "Proteção da conta", group: "Central de Segurança", icon: ShieldCheck, description: "Sessões abertas e verificação em duas etapas." },
+  { id: "equipes", label: "Privacidade e equipe", group: "Central de Segurança", icon: Eye, description: "Quem vê cada espaço e o que está aberto para fora." },
+  { id: "historico", label: "Histórico", group: "Central de Segurança", icon: History, description: "As ações importantes na sua conta." },
+  { id: "termos", label: "Termos e autorizações", group: "Central de Segurança", icon: FileCheck2, description: "O que você aceitou e o que pode retirar." },
+  { id: "pedidos", label: "Denúncias e pedidos", group: "Central de Segurança", icon: Flag, description: "Denuncie, explique um registro, conteste ou peça algo sobre seus dados." },
   { id: "preferencias", label: "Preferências", group: "Plataforma", icon: SlidersHorizontal, description: "Menu, painéis e quem pode te convidar para equipes." },
   { id: "integracoes", label: "Integrações", group: "Plataforma", icon: Plug, description: "Ferramentas do ecossistema que aparecem no seu painel." },
   { id: "ligas", label: "Ligas e competições", group: "Plataforma", icon: Trophy, description: "Onde sua equipe compete, o que você acompanha e o que cada liga libera nas ferramentas." },
@@ -68,8 +79,8 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab: rawTab } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string; pagina?: string }> }) {
+  const { tab: rawTab, pagina } = await searchParams;
   const tab: TabId = TABS.find((t) => t.id === rawTab)?.id ?? "perfil";
   const tabIndex = TABS.findIndex((t) => t.id === tab);
   const current = TABS[tabIndex];
@@ -93,11 +104,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <PageShell width="xl">
-      <PageHeader
-        kicker="Conta"
-        title="Configuções"
-        sticker="gear"
-        stickerTone="primary"
+      <ToolHeader
+        title="Configurações"
         description="Seus dados, o acesso à conta e como o RoboStage se comporta para você. As mudanças valem só para a sua conta."
         actions={
           <Link
@@ -109,7 +117,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <SettingsNav active={tab} />
 
         <div className="min-w-0 space-y-8">
@@ -131,6 +139,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {tab === "email" && <EmailSection />}
               {tab === "senha" && <PasswordSection />}
               {tab === "seguranca" && <SecuritySection />}
+              {tab === "equipes" && <AccessTab userId={userId} prefs={prefs} />}
+              {tab === "historico" && <HistoryTab userId={userId} page={Math.min(500, Math.max(1, Math.trunc(Number(pagina)) || 1))} />}
+              {tab === "termos" && <ConsentTab userId={userId} prefs={prefs} band={isAgeBand(row?.ageBand) ? row.ageBand : null} />}
+              {tab === "pedidos" && <RequestsTab userId={userId} minor={isMinorBand(row?.ageBand)} />}
               {tab === "preferencias" && <PreferencesSection initial={prefs} persona={persona} />}
               {tab === "integracoes" && (
                 <IntegrationsSection initial={prefs} showliveUrl={SHOWLIVE_URL} />
@@ -149,7 +161,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 /** Menu das abas: lista agrupada no desktop, faixa rolável no celular. */
 function SettingsNav({ active }: { active: TabId }) {
   return (
-    <nav aria-label="Seções das configurações" className="lg:sticky lg:top-20 lg:self-start">
+    <nav aria-label="Seções das configurações" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
       {/* celular e tablet */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden">
         {TABS.map(({ id, label, icon: Icon }) => {

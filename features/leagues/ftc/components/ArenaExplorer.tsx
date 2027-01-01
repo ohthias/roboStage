@@ -218,7 +218,7 @@ export default function ArenaExplorer() {
         </div>
       </div>
 
-      <article role="tabpanel" className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6 sm:p-8">
+      <div role="tabpanel" aria-label={el.name} className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <ToolTag tone="outline" className="gap-1 font-mono">
             {el.kind === "peca" ? <Box size={11} /> : <MapPin size={11} />}
@@ -286,7 +286,7 @@ export default function ArenaExplorer() {
             </ul>
           </div>
         )}
-      </article>
+      </div>
     </div>
   );
 }

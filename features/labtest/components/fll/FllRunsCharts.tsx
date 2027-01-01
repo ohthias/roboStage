@@ -511,6 +511,7 @@ function FllRunsAnalysis({
             return (
               <div
                 key={entry.executionNumber}
+                data-keep // cartão inteiro numa página do PDF
                 className="rounded-md border border-base-300 bg-base-200/30 p-3 motion-safe:animate-rise"
                 style={riseDelay(index, 30)}
               >

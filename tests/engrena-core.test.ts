@@ -1,15 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { boardCardAssignees, boardCards, boardColumns, boards, documents, engrenaLinks, tests } from "@/db/schema";
+import { boardColumns, boards, documents, engrenaLinks, tests } from "@/db/schema";
 import { connectResources, disconnectResources, getConnections, getTramaGraph, searchLinkable } from "@/features/engrena/connections/actions";
 import { addResourceToProject, createProject, deleteProject, setProjectMember, updateProject } from "@/features/engrena/projects/actions";
 import { recordVisit, searchEngrena } from "@/features/engrena/shared/actions";
-import { updateBancadaLayout } from "@/features/engrena/overview/actions";
 import { getProject, listProjects } from "@/features/engrena/projects/lib/projects.server";
 import { listRecent } from "@/features/engrena/shared/lib/recent.server";
-import { getBancadaData } from "@/features/engrena/overview/lib/bancada.server";
-import { normalizeLayout } from "@/features/engrena/overview/lib/widgets";
 import { normalizeRelation, relationLabel } from "@/features/engrena/connections/relations";
 import { resolveStagebookScope } from "@/features/stagebook/lib/scope";
 import { loadRastro } from "@/features/engrena/timeline/lib/rastro.server";
@@ -182,7 +179,7 @@ describe("Projetos integrados", () => {
   });
 });
 
-describe("Busca, recentes e Bancada", () => {
+describe("Busca e recentes", () => {
   it("busca no título e no texto das páginas, só no espaço ativo", async () => {
     actAs(ANA);
     await doc("Diário de bordo", { userId: ANA }, {
@@ -219,31 +216,6 @@ describe("Busca, recentes e Bancada", () => {
 
     actAs(ANA);
     expect((await listRecent(await resolveStagebookScope())).map((r) => r.title)).not.toContain("Primeira");
-  });
-
-  it("Bancada usa dados reais e respeita os widgets ocultos", async () => {
-    actAs(ANA, teamId);
-    const [board] = await db.insert(boards).values({ teamId, name: "Quadro", createdBy: ANA }).returning();
-    const [col] = await db.insert(boardColumns).values({ boardId: board.id, name: "A fazer" }).returning();
-    const yesterday = new Date(Date.now() - 86_400_000);
-    const [late] = await db
-      .insert(boardCards)
-      .values({ boardId: board.id, columnId: col.id, title: "Trocar pneu", dueAt: yesterday, createdBy: ANA })
-      .returning();
-    await db.insert(boardCardAssignees).values({ cardId: late.id, userId: ANA });
-
-    await call(updateBancadaLayout({ order: ["tasks", "attention"], hidden: ["documents", "thinklab"] }));
-    const data = await getBancadaData(await resolveStagebookScope());
-    expect(data.visible[0]).toBe("tasks");
-    expect(data.documents).toBeUndefined();
-    expect(data.tasks?.map((t) => t.title)).toContain("Trocar pneu");
-    expect(data.tasks?.find((t) => t.title === "Trocar pneu")?.overdue).toBe(true);
-    expect(data.attention?.some((a) => a.title === "Trocar pneu")).toBe(true);
-    expect(data.projects?.some((p) => p.name === "Robô 2027")).toBe(true);
-    expect(data.indicators?.connections).toBeGreaterThan(0);
-
-    expect(normalizeLayout({ order: ["x", "tasks", "tasks"], hidden: ["y"] }).order[0]).toBe("tasks");
-    expect(normalizeLayout(null).hidden).toEqual([]);
   });
 });
 

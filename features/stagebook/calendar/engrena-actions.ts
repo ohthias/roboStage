@@ -30,6 +30,27 @@ export async function createCalendarCategory(name: string, color: string): Promi
   });
 }
 
+export async function updateCalendarCategory(id: string, input: { name?: string; color?: string }): Promise<ActionResult> {
+  return runAction(async () => {
+    const scope = await resolveStagebookScope();
+    requireCapability(scope, "tool.create");
+    requireUuid(id, "categoria");
+    const all = await categoriesOf(scope);
+    if (!all.some((c) => c.id === id)) throw new ValidationError("Categoria não encontrada neste espaço.");
+    const patch: { name?: string; color?: string } = {};
+    if (input.name !== undefined) {
+      patch.name = requireText(input.name, "o nome da categoria", { maxLength: 40 });
+      if (all.some((c) => c.id !== id && c.name.toLowerCase() === patch.name!.toLowerCase())) throw new ValidationError("Já existe uma categoria com esse nome.");
+    }
+    if (input.color !== undefined) {
+      if (!/^#[0-9a-f]{6}$/i.test(input.color)) throw new ValidationError("Cor inválida.");
+      patch.color = input.color.toLowerCase();
+    }
+    if (Object.keys(patch).length) await db.update(calendarCategories).set(patch).where(eq(calendarCategories.id, id));
+    revalidatePath("/dashboard/calendar", "layout");
+  });
+}
+
 export async function deleteCalendarCategory(id: string): Promise<ActionResult> {
   return runAction(async () => {
     const scope = await resolveStagebookScope();

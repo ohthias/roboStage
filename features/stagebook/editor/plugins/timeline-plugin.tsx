@@ -378,7 +378,7 @@ export function TimelinePlugin() {
               onClick={() => withItem((item) => item.setStatus(value))}
             >
               <Icon size={15} />
-              <span className="hidden sm:inline">{label}</span>
+              <span className="max-sm:sr-only">{label}</span>
             </button>
           ))}
           <span className="mx-1 h-5 w-px bg-base-300" />

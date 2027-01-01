@@ -66,6 +66,22 @@ export const AUTHOR_COLUMNS: readonly PersonColumn[] = [
   col(s.eetStories, s.eetStories.reviewerId),
   col(s.eetStoryEvents, s.eetStoryEvents.actorId),
   col(s.eetStoryRequests, s.eetStoryRequests.resolvedBy),
+  // Central de Segurança: a denúncia e a auditoria sobrevivem à conta, sem o autor.
+  col(s.safetyCases, s.safetyCases.reporterId),
+  col(s.integrityDecisions, s.integrityDecisions.reviewerId),
+  col(s.accountMeasures, s.accountMeasures.decidedBy),
+  col(s.accountMeasures, s.accountMeasures.revokedBy),
+  col(s.trustAuditLog, s.trustAuditLog.actorId),
+];
+
+/**
+ * Registros da revisão SOBRE a pessoa. Também viram "Desconhecido" na exclusão,
+ * mas não saem em "Baixar meus dados": o arquivo revelaria uma investigação de
+ * tolerância zero antes da hora (Proteção de Crianças, seção 5).
+ */
+export const SUBJECT_COLUMNS: readonly PersonColumn[] = [
+  col(s.safetyCases, s.safetyCases.subjectId),
+  col(s.trustAuditLog, s.trustAuditLog.subjectId),
 ];
 
 /**
@@ -90,6 +106,7 @@ export const OWNED_COLUMNS: readonly PersonColumn[] = [
   col(s.userPreferences, s.userPreferences.userId),
   col(s.userLeagueInterests, s.userLeagueInterests.userId),
   col(s.userPins, s.userPins.userId),
+  col(s.teachingTrails, s.teachingTrails.userId),
   col(s.notifications, s.notifications.userId),
   col(s.teamMembers, s.teamMembers.userId),
   col(s.folders, s.folders.userId),
@@ -122,6 +139,11 @@ export const OWNED_COLUMNS: readonly PersonColumn[] = [
   col(s.exams, s.exams.userId),
   col(s.examQuestions, s.examQuestions.userId),
   col(s.examAttempts, s.examAttempts.userId),
+  col(s.legalAcceptances, s.legalAcceptances.userId),
+  col(s.accountEvents, s.accountEvents.userId),
+  col(s.accountGuardians, s.accountGuardians.userId),
+  col(s.integrityEvents, s.integrityEvents.userId),
+  col(s.accountMeasures, s.accountMeasures.userId),
 ];
 
 /** Colunas JSON que podem citar o id de uma pessoa (participantes, menções, escala…). */

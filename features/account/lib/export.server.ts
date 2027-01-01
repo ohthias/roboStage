@@ -22,7 +22,7 @@ import { createFileLink } from "@/lib/security/file-links";
 type Row = Record<string, unknown>;
 
 /** Observações internas de terceiros que não são dados fornecidos pela pessoa. */
-const HIDDEN = new Set(["moderatorNote", "reviewerId", "tokenHash", "searchText"]);
+const HIDDEN = new Set(["moderatorNote", "reviewerId", "tokenHash", "searchText", "decidedBy", "revokedBy", "subjectId", "snapshot"]);
 const clean = (row: Row): Row => Object.fromEntries(Object.entries(row).filter(([k]) => !HIDDEN.has(k)));
 
 /** Conteúdo guardado em tabelas filhas de um item pessoal. */
@@ -35,10 +35,12 @@ const CHILDREN: readonly { parent: PgTable; table: PgTable; fk: PgColumn }[] = [
   { parent: s.quickbrickNotebooks, table: s.quickbrickPhotos, fk: s.quickbrickPhotos.notebookId },
   { parent: s.quickbrickNotebooks, table: s.quickbrickDiagrams, fk: s.quickbrickDiagrams.notebookId },
   { parent: s.anatixLabs, table: s.anatixSessions, fk: s.anatixSessions.labId },
+  { parent: s.integrityEvents, table: s.integrityResponses, fk: s.integrityResponses.eventId },
+  { parent: s.integrityEvents, table: s.integrityDecisions, fk: s.integrityDecisions.eventId },
 ];
 
 /** Autoria em que o texto é da própria pessoa. */
-const WRITTEN_BY_ME = new Set<PgTable>([s.journalEntries, s.engrenaComments, s.engrenaDecisions]);
+const WRITTEN_BY_ME = new Set<PgTable>([s.journalEntries, s.engrenaComments, s.engrenaDecisions, s.safetyCases]);
 
 const add = (out: Record<string, Row[]>, table: PgTable, rows: Row[]) => {
   if (rows.length) (out[getTableName(table)] ??= []).push(...rows.map(clean));

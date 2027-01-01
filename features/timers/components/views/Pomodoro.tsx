@@ -255,11 +255,11 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Focos</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Focos</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">{state.completed}</p>
               </div>
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Min. de foco</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Min. de foco</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">{focusMinutes}</p>
               </div>
             </div>
@@ -283,7 +283,7 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
                     )}
                   >
                     <span className="text-sm font-black">{p.label}</span>
-                    <span className={cn("font-mono text-[11px]", on ? "opacity-80" : "text-base-content/55")}>{p.hint}</span>
+                    <span className={cn("font-mono text-[11px]", on ? "" : "text-base-content/55")}>{p.hint}</span>
                   </button>
                 );
               })}

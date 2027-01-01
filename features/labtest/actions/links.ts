@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { testLinks, tests } from "@/db/schema/labtest";
 import { creatorScopeWhere } from "@/features/stagebook/lib/permissions";
-import { ValidationError } from "@/features/stagebook/lib/validation";
+import { ValidationError, isUuid, requireUuid } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 
 export interface TestLinkDTO {
@@ -22,6 +22,7 @@ export interface TestLinkDTO {
 }
 
 async function visibleTests(ids: string[]) {
+  if (!ids.every(isUuid)) throw new ValidationError("Teste não encontrado ou sem permissão.");
   const scope = await resolveToolScope("labtest");
   const rows = await db
     .select({ id: tests.id, name: tests.name, mode: tests.mode, status: tests.status })
@@ -86,7 +87,7 @@ export async function unlinkTests(linkId: string, testId: string) {
     if (!rows.length) throw new ValidationError("Teste não encontrado ou sem permissão.");
     await db
       .delete(testLinks)
-      .where(and(eq(testLinks.id, linkId), or(eq(testLinks.fromTestId, testId), eq(testLinks.toTestId, testId))));
+      .where(and(eq(testLinks.id, requireUuid(linkId, "Vínculo")), or(eq(testLinks.fromTestId, testId), eq(testLinks.toTestId, testId))));
     revalidatePath(`/dashboard/labtest/${testId}`);
   });
 }

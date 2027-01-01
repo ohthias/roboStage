@@ -128,7 +128,7 @@ describe("Personalizado · servidor", () => {
     await expect(call(createTestExecution({ testId: test.id, results: { Configuração: "A", Passou: "sim" } }))).rejects.toThrow("sim ou não");
     await expect(call(createTestExecution({ testId: test.id, results: { Distância: 10 } }))).rejects.toThrow("obrigatórios");
 
-    const view = await getLabTestViewData(test.id);
+    const view = await call(getLabTestViewData(test.id));
     const byKey = Object.fromEntries(view.fields.map((f) => [f.fieldKey, f as FieldDefinition]));
     expect(byKey["Configuração"]).toMatchObject({ type: "select", label: "Configuração" });
     expect(byKey["Configuração"].options?.map((o: { value: string }) => o.value)).toEqual(["A", "B"]);

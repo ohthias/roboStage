@@ -421,7 +421,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                   }`}
                 >
                   <span className="block text-sm font-bold">{m.label}</span>
-                  <span className="block font-mono text-[11px] opacity-70">
+                  <span className="block font-mono text-[11px] opacity-90">
                     {m.detail}
                   </span>
                 </button>
@@ -584,7 +584,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                         onClick={() =>
                           dispatch({ type: "TIP", alliance: color, delta: 1 })
                         }
-                        className={cn("flex-[2] border-none text-white", isRed ? "bg-red-500 hover:bg-red-500/85" : "bg-sky-500 hover:bg-sky-500/85")}
+                        className={cn("flex-[2] border-none text-white", isRed ? "bg-red-600 hover:bg-red-700" : "bg-sky-700 hover:bg-sky-800")}
                         aria-label={`Adicionar TIP ${isRed ? "vermelha" : "azul"}`}
                       >
                         <Plus size={14} /> TIP

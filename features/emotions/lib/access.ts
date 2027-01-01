@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { requireAuthenticatedUser, StagebookAuthError } from "@/features/stagebook/lib/scope";
+import { requireAuthenticatedUser, requireSignedInUser, StagebookAuthError } from "@/features/stagebook/lib/scope";
 
 /**
  * Quem pode moderar os relatos do Faz Parte.
@@ -35,6 +35,18 @@ export const isModerator = cache(async (userId: string | null | undefined): Prom
   }
 });
 
+/**
+ * Mostrar o link "Moderação" no menu do painel? Lê o cargo do token da sessão,
+ * sem consultar o Clerk a cada página. É só o menu: quem protege a página e as
+ * ações é `requireModerator`.
+ */
+export async function canSeeModeration(userId: string): Promise<boolean> {
+  if (idsFromEnv().has(userId)) return true;
+  const { sessionClaims } = await auth();
+  const role = (sessionClaims?.publicMetadata as { role?: unknown } | undefined)?.role;
+  return typeof role === "string" && MODERATOR_ROLES.includes(role);
+}
+
 /** Id da sessão atual, sem exigir login (páginas públicas). */
 export async function sessionUserId(): Promise<string | null> {
   try {
@@ -45,8 +57,13 @@ export async function sessionUserId(): Promise<string | null> {
   }
 }
 
-/** Exige login e garante a linha em `users` (FK das tabelas). */
+/** Exige login e garante a linha em `users` (FK das tabelas). Para ver, corrigir e apagar o que é da pessoa. */
 export async function requireUser(): Promise<string> {
+  return requireSignedInUser();
+}
+
+/** Para escrever e enviar: a conta também precisa estar liberada (sem suspensão, com responsável se menor de 12). */
+export async function requireWriter(): Promise<string> {
   return requireAuthenticatedUser();
 }
 

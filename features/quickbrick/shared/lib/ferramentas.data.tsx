@@ -65,13 +65,15 @@ function renderSeletorDeTemporadas(
             className="group/season stage-paper flex flex-col items-center gap-1.5 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-1.5 pb-2 pt-1.5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-base-content hover:shadow-[4px_4px_0_0_var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:hover:translate-y-0"
           >
             <span className="stage-dots grid h-16 w-full place-items-center rounded-tl-lg rounded-br-lg bg-base-200/70 [background-size:10px_10px]">
-              <Image
-                src={season?.image || "/images/icons/default-season.png"}
-                alt=""
-                width={64}
-                height={64}
-                className="h-12 w-12 object-contain transition-transform duration-300 group-hover/season:scale-110 motion-reduce:group-hover/season:scale-100"
-              />
+              {season?.image && (
+                <Image
+                  src={season.image}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="h-12 w-12 object-contain transition-transform duration-300 group-hover/season:scale-110 motion-reduce:group-hover/season:scale-100"
+                />
+              )}
             </span>
             <span className="text-[11px] font-black uppercase leading-none tracking-tight">
               {nome}

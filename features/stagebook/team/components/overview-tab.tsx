@@ -1,3 +1,5 @@
+import { isLate } from "@/lib/day";
+import { dayLabel, dueLabel } from "@/features/bench/lib/time";
 import {
   CalendarDays,
   ChevronRight,
@@ -138,8 +140,9 @@ export function OverviewTab({
       when: e.startAt,
       title: e.title,
       meta: [eventTypeLabel(e.type), e.location].filter(Boolean).join(" · "),
-      href: tool("/dashboard/calendar"),
+      href: tool(`/dashboard/calendar?evento=${e.id}`),
       Icon: CalendarDays,
+      dateOnly: e.allDay,
     })),
     ...(overview.nextMilestone
       ? [
@@ -150,6 +153,7 @@ export function OverviewTab({
             meta: "Prazo da meta",
             href: `${base}?tab=marcos`,
             Icon: Flag,
+            dateOnly: true,
           },
         ]
       : []),
@@ -239,7 +243,7 @@ export function OverviewTab({
                 />
               ))}
               {overview.myCards.map((card) => {
-                const overdue = card.dueAt !== null && daysUntil(card.dueAt) < 0;
+                const overdue = isLate(card.dueAt);
                 return (
                   <PanelRow
                     key={card.id}
@@ -253,7 +257,7 @@ export function OverviewTab({
                           suppressHydrationWarning
                           className={`shrink-0 text-xs ${overdue ? "font-semibold text-error" : "text-base-content/50"}`}
                         >
-                          {overdue ? "atrasado" : relDay(card.dueAt)}
+                          {overdue ? "atrasado" : dueLabel(card.dueAt)}
                         </span>
                       ) : (
                         <ChevronRight size={15} className="text-base-content/30" />
@@ -278,7 +282,7 @@ export function OverviewTab({
                   href={a.href}
                   lead={<DateChip iso={a.when} />}
                   title={a.title}
-                  meta={`${relDay(a.when)}${a.Icon === Flag ? "" : ` às ${hhmm(a.when)}`} · ${a.meta}`}
+                  meta={`${"dateOnly" in a && a.dateOnly ? dayLabel(a.when, undefined, true) : `${relDay(a.when)} às ${hhmm(a.when)}`} · ${a.meta}`}
                   trailing={<a.Icon size={15} className="shrink-0 text-base-content/35" aria-hidden="true" />}
                 />
               ))}

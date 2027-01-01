@@ -127,7 +127,7 @@ describe("escopo de equipe nos testes", () => {
     expect((await listTests()).map((t) => t.id)).toContain(test.id);
     const created = await call(createTestExecution({ testId: test.id, results: { leitura: 3 } }));
     expect(created.executionNumber).toBe(1);
-    const view = await getLabTestViewData(test.id);
+    const view = await call(getLabTestViewData(test.id));
     expect(view.entries).toHaveLength(1);
   });
 
@@ -159,6 +159,6 @@ describe("escopo de equipe nos testes", () => {
     const test = await call(createTest(customTest));
 
     actAs("user_ana", teamId); // cookie de uma equipe da qual não é membro → espaço pessoal
-    await expect(getLabTestViewData(test.id)).rejects.toThrow("Teste não encontrado");
+    await expect(call(getLabTestViewData(test.id))).rejects.toThrow("Teste não encontrado");
   });
 });

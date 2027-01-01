@@ -1,5 +1,6 @@
 import { boolean, foreignKey, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./users";
+import type { BenchPrefs } from "@/features/bench/lib/profile";
 
 /**
  * Preferências do usuário (uma linha por usuário; sem linha = valores padrão).
@@ -27,10 +28,11 @@ export const userPreferences = pgTable(
     /** "Criar provas e simulados" (técnico/mentor). Ver features/account/lib/capabilities.ts. */
     examsEnabled: boolean("exams_enabled").notNull().default(false),
     /**
-     * Bancada do Engrena: ordem e widgets ocultos (`{ order: string[], hidden: string[] }`).
-     * Null = layout padrão. Validado em features/engrena/overview/lib/widgets.ts.
+     * Bancada (/dashboard): modo de cada espaço, ferramentas à mão e blocos de
+     * cada modo. Null = padrão. Sempre lido por `normalizePrefs`
+     * (features/bench/lib/profile.ts), que ignora o formato antigo.
      */
-    bancadaLayout: jsonb("bancada_layout").$type<{ order: string[]; hidden: string[] }>(),
+    bancadaLayout: jsonb("bancada_layout").$type<BenchPrefs>(),
     /** Tipos de notificação silenciados (`{ muted: string[] }`). Null = todos ligados. */
     notificationPrefs: jsonb("notification_prefs").$type<{ muted: string[] }>(),
     /**

@@ -67,13 +67,13 @@ export function CompetitionHeader({ res, season, code }: { res: ResourceState<Ev
           </span>
           <ToolButton type="button" onClick={refresh} disabled={busy} variant="ghost" className="gap-1.5" aria-label="Atualizar dados">
             <RefreshCw className={cn("size-4", (busy || res.loading) && "animate-spin motion-reduce:animate-none")} />
-            <span className="hidden sm:inline">Atualizar</span>
+            <span className="max-sm:sr-only">Atualizar</span>
           </ToolButton>
           <ToolButton type="button" onClick={() => setPicker(true)} variant={team ? "outline" : "primary"} className="gap-1.5">
             <UserRound className="size-4" />
             {team ? (
               <span className="max-w-[10rem] truncate">
-                <span className="font-mono">{team}</span> <span className="hidden sm:inline">{teamName(team)}</span>
+                <span className="font-mono">{team}</span> <span className="max-sm:sr-only">{teamName(team)}</span>
               </span>
             ) : (
               "Escolher equipe"
@@ -81,7 +81,7 @@ export function CompetitionHeader({ res, season, code }: { res: ResourceState<Ev
           </ToolButton>
           <QsLink href={`/ftc/scouting?season=${season}`} className={toolButton({ variant: "ghost", className: "gap-1.5" })} aria-label="Trocar de competição">
             <ArrowLeftRight className="size-4" />
-            <span className="hidden sm:inline">Trocar</span>
+            <span className="max-sm:sr-only">Trocar</span>
           </QsLink>
           <a href={bundle.officialUrl} target="_blank" rel="noopener noreferrer" className={toolButton({ variant: "ghost", square: true, className: "hidden sm:inline-flex" })} aria-label="Abrir o evento no FTCScout" title="Ver no FTCScout">
             <ExternalLink className="size-4" />

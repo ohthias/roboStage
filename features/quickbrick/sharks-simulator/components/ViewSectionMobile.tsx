@@ -221,6 +221,7 @@ const ViewSectionMobile: React.FC = () => {
 
   return (
     <div className="flex flex-col w-full h-[100dvh] overflow-hidden bg-base-100">
+      <h1 className="sr-only">Sharks Simulator</h1>
       {/* Compact top bar */}
       <header className="h-12 shrink-0 px-3 flex items-center justify-between border-b border-base-content/10">
         <div className="flex items-center gap-2 min-w-0">

@@ -5,7 +5,7 @@ import { db } from "@/db/client";
 import { eetReflections } from "@/db/schema";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { ValidationError } from "@/features/stagebook/lib/validation";
-import { requireUser } from "../lib/access";
+import { requireUser, requireWriter } from "../lib/access";
 import { listMyReflections, reflectionDTO } from "../lib/queries";
 import { FEELING_WORDS, findPrompt } from "../lib/content";
 import type { ReflectionDTO } from "../types";
@@ -39,7 +39,7 @@ export async function getMyReflections(): Promise<ActionResult<ReflectionDTO[]>>
 
 export async function saveReflection(id: string | null, raw: unknown): Promise<ActionResult<ReflectionDTO>> {
   return runAction(async () => {
-    const userId = await requireUser();
+    const userId = await requireWriter();
     const input = normalize(raw);
     if (!input.body && input.feelings.length === 0) {
       throw new ValidationError("Escreva algo ou escolha ao menos uma palavra para salvar.");

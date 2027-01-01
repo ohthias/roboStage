@@ -104,7 +104,7 @@ export const RESOURCE_TOOL: Record<ResourceKind, string> = {
 
 /**
  * Link para abrir o recurso. `parentId` é o contêiner quando o recurso não
- * tem página própria (cartão → quadro). `date` (ISO) leva o evento ao mês.
+ * tem página própria (cartão → quadro). `date` (ISO) leva o evento ao dia.
  */
 export function resourceHref(kind: ResourceKind, id: string, extra?: { parentId?: string | null; date?: string | null }): string {
   switch (kind) {
@@ -118,12 +118,10 @@ export function resourceHref(kind: ResourceKind, id: string, extra?: { parentId?
       return `/dashboard/kanban/${id}`;
     case "card":
       return extra?.parentId ? `/dashboard/kanban/${extra.parentId}` : "/dashboard/kanban";
-    case "event": {
-      const month = extra?.date?.slice(0, 7);
-      return month ? `/dashboard/calendar?month=${month}` : "/dashboard/calendar";
-    }
+    case "event":
+      return `/dashboard/calendar?evento=${id}`;
     case "milestone":
-      return "/dashboard/labels";
+      return `/dashboard/labels/meta/${id}`;
     case "thinklab":
       return `/dashboard/thinklab/${id}`;
     case "test":

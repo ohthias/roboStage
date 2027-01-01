@@ -9,8 +9,6 @@ import { kit } from "@robostage/stageui/tool/kit-classes";
 import { FactList, Kbd } from "@robostage/stageui/core/Typography";
 import { CHART_MARKS as M, SERIES_LIGHT } from "@/features/labtest/components/charts/chart-theme";
 import { useHotkey, useModKey } from "@/features/labtest/hooks/useHotkey";
-import html2canvas from "html2canvas-pro";
-import { jsPDF } from "jspdf";
 import {
   Bar,
   BarChart,
@@ -28,32 +26,24 @@ import type { FieldDefinition, TestEntry } from "@/features/labtest/types";
 import { getFieldValue } from "@/features/labtest/types";
 import { formatWithUnit, toNumber } from "@/features/labtest/lib/chart-data";
 import { getModeDefinition } from "@/features/labtest/lib/modes";
-import { entryTotal, maxPossibleTotal } from "@/features/labtest/lib/stats";
-import { readProtocolConfig } from "@/features/labtest/protocols/runtime";
-import { getProtocol } from "@/features/labtest/competitions/registry";
+import { buildReport, fileSlug, pageBreaks, reportCsv, safeCuts, shortDate, type ReportData } from "@/features/labtest/lib/report";
+import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
+import { isObrConfig } from "@/features/labtest/lib/obr";
+import { loadSeasonMissions } from "@/lib/data/missions-client";
 
-/**
- * Total de uma execução. Testes de protocolo (Competitivo) só têm total quando
- * o protocolo tem métrica de placar: somar % com segundos não é um placar.
- */
-function makeTotal(config: unknown, fields: FieldDefinition[]) {
-  const stored = readProtocolConfig(config);
-  if (!stored) return (entry: TestEntry) => entry.futureEdition?.scores.total ?? entryTotal(entry, fields);
-  const scoreKey = getProtocol(stored.protocol.id)?.metrics.find((m) => m.isScore)?.key ?? null;
-  return (entry: TestEntry) => {
-    const v = scoreKey ? getFieldValue(entry.values, scoreKey) : null;
-    return typeof v === "number" ? v : null;
-  };
-}
+import { useDataGuard } from "@/features/trust/components/DataGuard";
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import type { LabTestViewData } from "@/features/labtest/lib/view-data";
+import { unwrapAction } from "@/lib/action-result";
 import { FllRunsCharts } from "@/features/labtest/components/fll/FllRunsCharts";
 import { LabTestModeCharts } from "@/features/labtest/components/LabTestModeCharts";
 import { ToolSpinner } from "@/components/kit";
 
-function formatValue(field: FieldDefinition, value: unknown) {
+function formatValue(field: ReportData["columns"][number], value: unknown) {
   if (value === null || value === undefined || value === "") return "—";
-  if (field.type === "boolean") return value ? "Sim" : "Não";
-  return field.unit ? `${value} ${field.unit}` : String(value);
+  if (typeof value === "boolean") return value ? "Sim" : "Não";
+  const text = typeof value === "number" ? value.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) : String(value);
+  return field.unit ? `${text} ${field.unit}` : text;
 }
 
 function formatDate(value: string) {
@@ -140,70 +130,36 @@ function SummaryChart({ fields, entries }: { fields: FieldDefinition[]; entries:
   );
 }
 
-/** CSV das execuções (separador ";" para abrir direto no Excel em pt-BR). */
-function executionsCsv(fields: FieldDefinition[], entries: TestEntry[], totalOf: (e: TestEntry) => number | null) {
-  const esc = (v: unknown) => {
-    const text = v === null || v === undefined ? "" : String(v);
-    return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const head = ["#", "Data", ...fields.map((f) => (f.unit ? `${f.label} (${f.unit})` : f.label)), "Total", "Comentários"];
-  const rows = entries.map((entry) => [
-    entry.executionNumber,
-    new Date(entry.createdAt).toISOString(),
-    ...fields.map((f) => {
-      const v = getFieldValue(entry.values, f.fieldKey);
-      return f.type === "boolean" ? (v === null || v === undefined ? "" : v ? "Sim" : "Não") : v;
-    }),
-    totalOf(entry),
-    entry.notes ?? "",
-  ]);
-  return "\ufeff" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\n");
-}
-
-function ExecutionTable({
-  fields,
-  entries,
-  withNotes = true,
-  totalOf,
-}: {
-  fields: FieldDefinition[];
-  entries: TestEntry[];
-  withNotes?: boolean;
-  totalOf: (e: TestEntry) => number | null;
-}) {
-  const maxTotal = maxPossibleTotal(fields);
+function ExecutionTable({ report, withNotes = true }: { report: ReportData; withNotes?: boolean }) {
   return (
     <section className="report-section">
       <h2>Todas as execuções</h2>
-      {entries.length === 0 ? (
+      {report.rows.length === 0 ? (
         <p className="muted">Nenhuma execução registrada.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabela de execuções">
           <table>
             <thead>
               <tr>
                 <th>#</th>
                 <th>Data</th>
-                {fields.map((field) => <th key={field.fieldKey}>{field.label}</th>)}
-                <th>Total</th>
+                {report.columns.map((column) => <th key={column.fieldKey}>{column.label}</th>)}
+                {report.hasTotal && <th>Total</th>}
                 {withNotes && <th>Comentários</th>}
               </tr>
             </thead>
             <tbody>
-              {entries.map((entry) => {
-                const total = totalOf(entry);
-                return (
-                  <tr key={entry.id}>
-                    <td>{entry.executionNumber}</td>
-                    <td>{formatDate(entry.createdAt)}</td>
-                    {fields.map((field) => (
-                      <td key={field.fieldKey}>{formatValue(field, getFieldValue(entry.values, field.fieldKey))}</td>
-                    ))}
-                    <td>{maxTotal > 0 ? `${total} / ${maxTotal}` : total || "—"}</td>
-                    {withNotes && <td className="notes">{entry.notes || "—"}</td>}
-                  </tr>
-                );
-              })}
+              {report.rows.map(({ entry, cells, total }) => (
+                <tr key={entry.id}>
+                  <td>{entry.executionNumber}</td>
+                  <td>{shortDate(entry.createdAt)}</td>
+                  {cells.map((value, i) => (
+                    <td key={report.columns[i].fieldKey}>{formatValue(report.columns[i], value)}</td>
+                  ))}
+                  {report.hasTotal && <td>{total ?? "—"}</td>}
+                  {withNotes && <td className="notes">{entry.notes || "—"}</td>}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -224,51 +180,96 @@ export default function LabTestExportPage() {
   const params = useParams();
   const testId = String(params.id ?? "");
   const reportRef = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<Awaited<ReturnType<typeof getLabTestViewData>> | null>(null);
+  const [data, setData] = useState<LabTestViewData | null>(null);
+  const [seasonMissions, setSeasonMissions] = useState<FllMissionDefinition[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
   const [sections, setSections] = useState<Sections>({ summary: true, charts: true, table: true, notes: true });
+  const { guard, dialog: guardDialog } = useDataGuard();
   const modKey = useModKey();
 
   useEffect(() => {
     if (!testId) return;
     getLabTestViewData(testId)
-      .then(setData)
+      .then(async (result) => {
+        const loaded = unwrapAction(result);
+        // As runs da FLL são pontuadas com o catálogo da temporada.
+        const season = loaded.test.mode === "runs" && loaded.test.season ? String(loaded.test.season) : null;
+        const missions = season ? await loadSeasonMissions<FllMissionDefinition>(season).catch(() => null) : null;
+        setSeasonMissions(missions);
+        setData(loaded);
+      })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Não foi possível carregar o relatório."))
       .finally(() => setLoading(false));
   }, [testId]);
 
-  const slug = useMemo(
-    () => (data ? data.test.name.toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") : "teste"),
-    [data],
-  );
+  const report = useMemo(() => (data ? buildReport(data, seasonMissions) : null), [data, seasonMissions]);
+  const slug = fileSlug(data?.test.name ?? "");
+
+  /** Data Guard: nome, descrição e comentários das execuções. */
+  const okToExport = () =>
+    guard({ content: [data?.test.name, data?.test.description, data?.entries.map((e: TestEntry) => [e.notes, e.values])], audience: "file", action: "Exportar" });
 
   const exportPdf = async () => {
-    if (!reportRef.current || !data) return;
+    if (!reportRef.current || !data || !(await okToExport())) return;
     setExporting(true);
     setExportError(null);
     try {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
-      const canvas = await html2canvas(reportRef.current, {
-        scale: Math.min(2, window.devicePixelRatio || 1),
+      // Só quem exporta baixa as bibliotecas de PDF.
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+      const node = reportRef.current;
+      const { width, height } = node.getBoundingClientRect();
+      // Safari no iPhone devolve uma imagem em branco acima de ~16 milhões de
+      // pixels: relatório comprido sai com menos definição, mas sai.
+      const scale = Math.min(Math.max(1.5, Math.min(2, window.devicePixelRatio || 1)), Math.sqrt(16_000_000 / (width * height)));
+      let cuts: number[] = [];
+      const canvas = await html2canvas(node, {
+        scale,
+        // Mede na cópia que vai ser fotografada: é ali que as linhas ficam no lugar final.
+        onclone: (doc, copy) => {
+          const still = doc.createElement("style");
+          still.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}";
+          doc.head.append(still);
+          // Sem o painel de opções, a grade colocaria a folha na coluna estreita dele.
+          copy.closest<HTMLElement>(".export-layout")!.style.display = "block";
+          copy.style.width = `${width}px`;
+          const { top } = copy.getBoundingClientRect();
+          cuts = safeCuts(
+            [...copy.querySelectorAll("tr, svg, img, p, li, h1, h2, h3, h4, button, [data-keep], .report-summary > div")].map((el) => {
+              const r = el.getBoundingClientRect();
+              // Título não fica sozinho no fim da página.
+              return { top: r.top - top, bottom: r.bottom - top + (/^H\d$/.test(el.tagName) ? 60 : 0) };
+            }),
+          );
+        },
         backgroundColor: "#ffffff",
         useCORS: true,
-        windowWidth: reportRef.current.scrollWidth,
+        windowWidth: window.innerWidth,
         // Controles da tela (tipo de gráfico, chaves, filtros) não vão para o papel.
         ignoreElements: (el) => (el as HTMLElement).dataset?.exportIgnore === "true",
       });
       const pdf = new jsPDF({ unit: "mm", format: "a4", orientation });
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const imageHeight = (canvas.height * pageWidth) / canvas.width;
-      let offset = 0;
-      while (offset < imageHeight) {
-        if (offset > 0) pdf.addPage();
-        pdf.addImage(canvas, "PNG", 0, -offset, pageWidth, imageHeight, undefined, "FAST");
-        offset += pageHeight;
+      const margin = 8;
+      const mmPerPx = (pageWidth - margin * 2) / width;
+      const ratio = canvas.width / width;
+      let from = 0;
+      for (const to of pageBreaks(canvas.height / ratio, (pageHeight - margin * 2) / mmPerPx, cuts)) {
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = Math.max(1, Math.round((to - from) * ratio));
+        const g = slice.getContext("2d")!;
+        g.fillStyle = "#fffefa";
+        g.fillRect(0, 0, slice.width, slice.height);
+        g.drawImage(canvas, 0, -Math.round(from * ratio));
+        if (from > 0) pdf.addPage();
+        pdf.addImage(slice, "JPEG", margin, margin, pageWidth - margin * 2, (to - from) * mmPerPx, undefined, "FAST");
+        from = to;
       }
       pdf.save(`robostage-${slug}.pdf`);
     } catch {
@@ -278,9 +279,9 @@ export default function LabTestExportPage() {
     }
   };
 
-  const exportCsv = () => {
-    if (!data) return;
-    const blob = new Blob([executionsCsv(data.fields, data.entries, makeTotal(data.test.config, data.fields))], { type: "text/csv;charset=utf-8" });
+  const exportCsv = async () => {
+    if (!report || !(await okToExport())) return;
+    const blob = new Blob([reportCsv(report)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -300,7 +301,7 @@ export default function LabTestExportPage() {
       </div>
     );
   }
-  if (error || !data) {
+  if (error || !data || !report) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
         <InlineAlert
@@ -319,14 +320,12 @@ export default function LabTestExportPage() {
   }
 
   const modeDef = getModeDefinition(data.test.mode);
-  const totalOf = makeTotal(data.test.config, data.fields);
-  const totals = data.entries.map((entry: TestEntry) => totalOf(entry)).filter((v: number | null): v is number => v !== null);
-  const best = totals.length ? Math.max(...totals) : "—";
   const toggle = (key: keyof Sections) => (on: boolean) => setSections((prev) => ({ ...prev, [key]: on }));
   const nothing = !sections.summary && !sections.charts && !sections.table;
 
   return (
-    <main id="conteudo" className="export-page">
+    <div className="export-page">
+      {guardDialog}
       <div className="export-layout">
         {/* Painel de opções (não entra no PDF nem na impressão) */}
         <aside className="export-aside motion-safe:animate-rise" data-export-ignore="true">
@@ -355,7 +354,7 @@ export default function LabTestExportPage() {
                   <ToolButton icon={<FileSpreadsheet />} onClick={exportCsv} disabled={data.entries.length === 0}>
                     CSV
                   </ToolButton>
-                  <ToolButton icon={<Printer />} onClick={() => window.print()} disabled={nothing}>
+                  <ToolButton icon={<Printer />} onClick={async () => (await okToExport()) && window.print()} disabled={nothing}>
                     Imprimir
                   </ToolButton>
                 </div>
@@ -394,7 +393,7 @@ export default function LabTestExportPage() {
                 items={[
                   { label: "Modo", value: modeDef.label },
                   { label: "Execuções", value: data.entries.length },
-                  { label: "Parâmetros", value: data.fields.length },
+                  { label: "Parâmetros", value: report.columns.length },
                 ]}
               />
             </div>
@@ -443,19 +442,21 @@ export default function LabTestExportPage() {
                   <strong>{data.entries.length}</strong>
                   <span>execuções</span>
                 </div>
+                {report.best !== null && (
+                  <div>
+                    <strong>{report.best}</strong>
+                    <span>melhor total</span>
+                  </div>
+                )}
                 <div>
-                  <strong>{best}</strong>
-                  <span>melhor total</span>
-                </div>
-                <div>
-                  <strong>{data.fields.length}</strong>
+                  <strong>{report.columns.length}</strong>
                   <span>parâmetros</span>
                 </div>
               </section>
             )}
             {sections.charts && (
               <div className="report-section">
-                {data.test.mode === "runs" && data.test.season ? (
+                {data.test.mode === "runs" && data.test.season && !isObrConfig(data.test.config) ? (
                   <FllRunsCharts season={data.test.season} missionIds={data.test.config?.missions} entries={data.entries} accent={modeDef.accent} />
                 ) : data.test.mode !== "runs" ? (
                   <LabTestModeCharts mode={data.test.mode} config={data.test.config} fields={data.fields} entries={data.entries} accent={modeDef.accent} />
@@ -464,10 +465,10 @@ export default function LabTestExportPage() {
                 )}
               </div>
             )}
-            {sections.table && <ExecutionTable fields={data.fields} entries={data.entries} withNotes={sections.notes} totalOf={makeTotal(data.test.config, data.fields)} />}
+            {sections.table && <ExecutionTable report={report} withNotes={sections.notes} />}
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

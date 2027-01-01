@@ -123,6 +123,12 @@ describe("limite geral", () => {
     expect(r("POST", "/dashboard", "ana")).toMatchObject({ limit: 300, shared: true });
     expect(r("POST", "/faz-parte/autorizar/x")).toMatchObject({ limit: 60, shared: true });
     expect(r("GET", "/dashboard", "ana")).toMatchObject({ limit: 900, shared: false });
+    // O que o Next busca sozinho conta à parte; a API e quem não manda o cabeçalho, não.
+    const get = (pathname: string, fetchDest: string | null) => ruleFor({ method: "GET", pathname, fetchDest }, { userId: "ana", visitor });
+    expect(get("/dashboard", "empty")).toMatchObject({ limit: 6000 });
+    expect(get("/dashboard", "empty")!.key).not.toBe(get("/dashboard", "document")!.key);
+    expect(get("/api/conta/dados", "empty")).toMatchObject({ limit: 900 });
+    expect(get("/dashboard", "document")).toMatchObject({ limit: 900 });
     for (const p of ["/api/webhooks/clerk", "/api/cron/retencao", "/api/revalidate/news"]) expect(r("POST", p)).toBeNull();
     // nome parecido não ganha a exceção
     expect(r("POST", "/api/webhooksx")).not.toBeNull();

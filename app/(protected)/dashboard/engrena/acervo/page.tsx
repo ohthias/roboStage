@@ -1,6 +1,8 @@
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
+import { EngrenaNav } from "@/features/engrena/shared/components/engrena-nav";
 import Link from "next/link";
 import { LayoutGrid, List } from "lucide-react";
-import { HeaderStat, PageHeader, PageShell } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui";
 import { isR2Configured } from "@/lib/r2";
 import { createFileLink } from "@/lib/security/file-links";
 import { db } from "@/db/client";
@@ -61,29 +63,26 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
 
   return (
     <PageShell width="full">
-      <PageHeader
-        kicker="Engrena"
-        title="Acer"
-        highlight="vo"
-        sticker="gear"
-        stickerTone="accent"
-        description="Imagens, vídeos, PDFs, código, modelos 3D, projetos do Studio 2.0 e dados da equipe — de todas as ferramentas, sem cópias. Cada arquivo mostra onde é usado."
+      <ToolHeader
+        title="Acervo"
+        description="Imagens, vídeos, PDFs, código e modelos 3D de todas as ferramentas, com o lugar onde cada um é usado."
         actions={<AssetUploader enabled={storage} compact />}
+        nav={<EngrenaNav />}
       >
         <div className="flex flex-wrap gap-2">
-          <HeaderStat label="arquivos" value={items.length} filled />
-          <HeaderStat label="no total" value={formatBytes(totalBytes)} />
+          <ToolFact label="arquivos" value={items.length} />
+          <ToolFact label="no total" value={formatBytes(totalBytes)} />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       <form action="/dashboard/engrena/acervo" className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar o Acervo">
         <input type="hidden" name="view" value={view} />
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Buscar</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Buscar</span>
           <ToolInput name="q" defaultValue={sp.q ?? ""} className="w-48" placeholder="Nome ou descrição" />
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Categoria</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Categoria</span>
           <ToolSelectBox name="categoria" defaultValue={category ?? ""} className="w-44">
             <option value="">Todas</option>
             {ASSET_CATEGORIES.map((c) => (
@@ -93,8 +92,8 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Origem</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Origem</span>
           <ToolSelectBox name="origem" defaultValue={source ?? ""} className="w-44">
             <option value="">Todas</option>
             {Object.entries(SOURCES).map(([k, v]) => (
@@ -104,8 +103,8 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Projeto</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Projeto</span>
           <ToolSelectBox name="projeto" defaultValue={sp.projeto ?? ""} className="w-44">
             <option value="">Todos</option>
             {projects.map((p) => (
@@ -115,8 +114,8 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
             ))}
           </ToolSelectBox>
         </label>
-        <label className="form-control">
-          <span className="mb-1 text-[11px] font-medium text-base-content/55">Temporada</span>
+        <label className="flex flex-col">
+          <span className="mb-1 text-xs font-medium text-base-content/75">Temporada</span>
           <ToolSelectBox name="temporada" defaultValue={sp.temporada ?? ""} className="w-32">
             <option value="">Todas</option>
             {seasons.map((s) => (
@@ -156,7 +155,7 @@ export default async function AcervoPage({ searchParams }: { searchParams: Promi
                   <Link
                     href={href(sp, { arquivo: it.id, fonte: it.source })}
                     aria-current={selected?.id === it.id ? "true" : undefined}
-                    className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-base-100 transition-colors hover:border-[#D96936]/50 ${selected?.id === it.id ? "border-[#D96936]" : "border-base-300"}`}
+                    className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-base-100 transition-colors hover:border-base-content/40 ${selected?.id === it.id ? "border-[#D96936]" : "border-base-300"}`}
                   >
                     <div className="flex aspect-[4/3] items-center justify-center bg-base-200/50">
                       {thumbs.has(it.id) ? (

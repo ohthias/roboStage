@@ -14,6 +14,8 @@ const LESSON_CODE = /^[\w-]{12,40}$/;
 
 export function parseClassEntry(raw: string): ClassEntry | null {
   const text = raw.trim();
+  const trail = /\/aula\/trilha\/([\w-]+)/.exec(text)?.[1];
+  if (trail) return LESSON_CODE.test(trail) ? { kind: "aula", href: `/aula/trilha/${trail}` } : null;
   const lesson = /\/aula\/([\w-]+)/.exec(text)?.[1];
   if (lesson && (lesson === "exemplo" || LESSON_CODE.test(lesson))) return { kind: "aula", href: `/aula/${lesson}` };
   const exam = parseCode(/\/prova\/([\w-]+)/.exec(text)?.[1] ?? text);

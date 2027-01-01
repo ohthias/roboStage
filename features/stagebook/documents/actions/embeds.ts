@@ -29,7 +29,7 @@ import {
 } from "@/features/stagebook/lib/scope";
 import { assertSameScope, creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { requireUuid } from "@/features/stagebook/lib/validation";
-import type { CanvasElement } from "@/features/thinklab/types";
+import { previewBoard } from "@/features/thinklab/lib/board";
 import type {
   CardEmbedData,
   CardPickerItem,
@@ -258,13 +258,12 @@ export async function getEmbedThinkLab(id: string): Promise<ThinkLabEmbedData> {
     .limit(1);
   if (!found) throw new Error("Quadro não encontrado.");
 
-  const config = (found.config ?? {}) as { elements?: unknown[] };
   return {
     id: found.id,
     name: found.name,
     description: found.description ?? null,
     updatedAt: new Date(found.updatedAt).toISOString(),
-    elements: (Array.isArray(config.elements) ? config.elements : []) as CanvasElement[],
+    board: previewBoard(found.config),
   };
 }
 

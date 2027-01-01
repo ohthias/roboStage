@@ -30,6 +30,11 @@ export type NavLinkItem = Omit<NavMenuItem, "path"> & { href: string };
 
 export type NavLinkGroup = Omit<NavMenuGroup, "items"> & { items: NavLinkItem[] };
 
+/**
+ * Ordem igual em todas as ligas, para quem troca de competição achar no mesmo
+ * lugar: pontuar → montar → treinar (Timers, Recall, checklist) → consultar
+ * (documentação primeiro, calendário por último). O teste `nav-model` confere.
+ */
 export const NAVIGATION = {
   fll: {
     label: "FLL",
@@ -44,12 +49,12 @@ export const NAVIGATION = {
         label: "Ferramentas",
         icon: ToolCase,
         items: [
-          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Reavaliação de conceitos por meio de flashcards", update: false },
-          { nome: "Rúbrica de Avaliação", path: "rubric", icon: NotepadText, description: "Ferramenta de avaliação interativa para competições de robótica" },
-          { nome: "Mapa de Empatia", path: "empathy-map", icon: UserSearch, description: "Ferramenta para análise de empatia com o profissional alvo", new: false, update: false },
           { nome: "Timers", path: "timers", icon: Clock, description: "Temporizadores para auxiliar na gestão do tempo durante os treinos", update: false },
-          { nome: "Partiu Mesa!", path: "partiu-mesa", icon: MonitorDot, description: "Simulador de simples para teste de saídas. Para análise de desempenho do robô durante um teste de saída." },
+          { nome: "Partiu Mesa!", path: "partiu-mesa", icon: MonitorDot, description: "Simulador simples para treinar as saídas e medir o desempenho do robô em cada uma." },
           { nome: "Anatix", path: "anatix", icon: Activity, description: "Telemetria em tempo real do robô LEGO com Pybricks, por Bluetooth ou cabo USB" },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Reavaliação de conceitos por meio de flashcards", update: false },
+          { nome: "Rubrica de Avaliação", path: "rubric", icon: NotepadText, description: "Ferramenta de avaliação interativa para competições de robótica" },
+          { nome: "Mapa de Empatia", path: "empathy-map", icon: UserSearch, description: "Ferramenta para análise de empatia com o profissional alvo", new: false, update: false },
           { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist de verificação de itens para competições, seja para preparação ou para avaliação pós-evento." },
         ],
       },
@@ -58,7 +63,7 @@ export const NAVIGATION = {
         label: "Recursos",
         icon: BookOpen,
         items: [
-          { nome: "Documentações", path: "docs", icon: BookOpen, description: "Documentação das temporadas da liga", update: false },
+          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Documentação das temporadas da liga", update: false },
           { nome: "Guia de Missões", path: "docs/missions-guide", icon: BookCopy, description: "Guia de missões da FLL Challenge", new: false },
           { nome: "Iniciantes da Challenge", path: "begins", icon: School, description: "FLL para equipes iniciantes" },
           { nome: "Iniciantes da Explore", path: "explore", icon: Telescope, description: "FLL Explore para equipes iniciantes" },
@@ -87,9 +92,9 @@ export const NAVIGATION = {
         icon: ToolCase,
         items: [
           { nome: "Timers", path: "timers", icon: Clock, description: "Controle o tempo de cada etapa da partida e treine no ritmo da competição.", update: false },
+          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cada segundo conta: cronometre ciclos, registre falhas, compare tentativas e aprimore a eficiência do seu robô.", new: false },
           { nome: "Recall", path: "recall", icon: MessageSquare, description: "Revise conceitos, memorize regras e desafie seus conhecimentos com flashcards interativos.", new: false },
           { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Da oficina à arena: confira os preparativos e não deixe nenhum detalhe para trás.", new: false },
-          { nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, description: "Cada segundo conta: cronometre ciclos, registre falhas, compare tentativas e aprimore a eficiência do seu robô.", new: false },
         ],
       },
       {
@@ -97,11 +102,11 @@ export const NAVIGATION = {
         label: "Recursos",
         icon: BookOpen,
         items: [
+          { nome: "Documentação", path: "docs", icon: BookCopy, description: "Consulte manuais, regras, especificações da arena e atualizações oficiais da temporada." },
           { nome: "Arena BIOBUZZ", path: "arena", icon: Flower2, description: "Elementos da arena desta temporada e como pontuar em cada um",},
-          { nome: "Documentações", path: "docs", icon: BookCopy, description: "Consulte manuais, regras, especificações da arena e atualizações oficiais da temporada." },
-          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FTC#lista", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FTC." },
           { nome: "Award Explorer", path: "awards", icon: Trophy, description: "Conheça os prêmios, compreenda seus critérios e descubra como destacar o trabalho da sua equipe.", new: false },
           { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Crie fichas, relatórios e documentos personalizados para sua equipe em poucos cliques.", new: false },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FTC#lista", icon: CalendarDays, description: "Torneios, etapas e prazos de inscrição da FTC." },
         ],
       },
     ] satisfies NavMenuGroup[],
@@ -210,13 +215,6 @@ export const NAVIGATION = {
       icon: ToolCase,
       items: [
         {
-          nome: "Recall",
-          path: "recall",
-          icon: MessageSquare,
-          description: "Revise conceitos com flashcards interativos.",
-          update: false,
-        },
-        {
           nome: "Timers",
           path: "timers",
           icon: Clock,
@@ -224,17 +222,24 @@ export const NAVIGATION = {
           update: false,
         },
         {
-          nome: "QuickDoc",
-          path: "docs/quickdoc",
-          icon: ClipboardList,
-          description: "Relatório de Evolução, pôster e fichas da OBR em PDF.",
-          new: true,
+          nome: "Recall",
+          path: "recall",
+          icon: MessageSquare,
+          description: "Revise conceitos com flashcards interativos.",
+          update: false,
         },
         {
           nome: "Confia, mas confira!",
           path: "cheklist",
           icon: ListCheck,
           description: "Organize sua equipe antes, durante e após a competição.",
+        },
+        {
+          nome: "QuickDoc",
+          path: "docs/quickdoc",
+          icon: ClipboardList,
+          description: "Relatório de Evolução, pôster e fichas da OBR em PDF.",
+          new: true,
         },
         {
           nome: "Documentação",
@@ -258,24 +263,24 @@ export const NAVIGATION = {
     options: [{ nome: "Cycle Test", path: "cycle-test", icon: RotateCcw, new: false, update: false }],
     menus: [
       {
+        key: "tools",
+        label: "Preparação",
+        icon: ToolCase,
+        items: [
+          { nome: "Timers", path: "timers", icon: Clock, description: "A partida com o HUB ativo, Pomodoro e MultiTimer." },
+          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas para treinar a conversa com os juízes." },
+          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist do kickoff ao dia do regional." },
+          { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, description: "Engrenagens, matriz SWOT e matriz de risco." },
+          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
+        ],
+      },
+      {
         key: "season",
         label: "BIOCORE",
         icon: Leaf,
         items: [
           { nome: "Documentação", path: "docs", icon: BookOpen, description: "Manuais, prévias de 2027, arena e prêmios." },
           { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=FRC#lista", icon: CalendarDays, description: "Regionais e prazos publicados no NECTA." },
-        ],
-      },
-      {
-        key: "tools",
-        label: "Preparação",
-        icon: ToolCase,
-        items: [
-          { nome: "Timers", path: "timers", icon: Clock, description: "A partida com o HUB ativo, Pomodoro e MultiTimer." },
-          { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist do kickoff ao dia do regional." },
-          { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas para treinar a conversa com os juízes." },
-          { nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, description: "Engrenagens, matriz SWOT e matriz de risco." },
-          { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
         ],
       },
     ] satisfies NavMenuGroup[],
@@ -291,15 +296,6 @@ export const NAVIGATION = {
     options: [{ nome: "QuickBrick Studio", path: "quickbrick", icon: Cuboid, new: false, update: false }],
     menus: [
       {
-        key: "season",
-        label: "Temporada 2027",
-        icon: Trophy,
-        items: [
-          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Regras, tapetes e rubricas de cada categoria." },
-          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=WRO#lista", icon: CalendarDays, description: "Etapas e prazos publicados no NECTA." },
-        ],
-      },
-      {
         key: "tools",
         label: "Preparação",
         icon: ToolCase,
@@ -308,6 +304,15 @@ export const NAVIGATION = {
           { nome: "Recall", path: "recall", icon: MessageSquare, description: "Perguntas sobre robô, código, estratégia e projeto." },
           { nome: "Confia, mas confira!", path: "cheklist", icon: ListCheck, description: "Checklist dos treinos ao dia da etapa." },
           { nome: "QuickDoc", path: "docs/quickdoc", icon: ClipboardList, description: "Fichas e relatórios prontos para preencher." },
+        ],
+      },
+      {
+        key: "season",
+        label: "Temporada 2027",
+        icon: Trophy,
+        items: [
+          { nome: "Documentação", path: "docs", icon: BookOpen, description: "Regras, tapetes e rubricas de cada categoria." },
+          { nome: "Calendário de eventos", path: "/news?categoria=eventos&liga=WRO#lista", icon: CalendarDays, description: "Etapas e prazos publicados no NECTA." },
         ],
       },
     ] satisfies NavMenuGroup[],

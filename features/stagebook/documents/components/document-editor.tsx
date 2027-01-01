@@ -55,9 +55,12 @@ import { DocIconPicker } from "@/features/stagebook/editor/doc-icon-picker";
 import { DocCover } from "@/features/stagebook/editor/doc-cover";
 import { EDITOR_NODES } from "@/features/stagebook/editor/editor-nodes";
 import { MARKDOWN_SHORTCUTS } from "@/features/stagebook/editor/markdown-transformers";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
+import { lexicalToPlainText } from "@/features/stagebook/lib/lexical-text";
 import { openExportPages } from "./export-pages-dialog";
 import { BoraButton } from "@/features/stagebook/editor/bora/bora-button";
 import { openBora } from "@/features/stagebook/editor/bora/bora";
+import { resolveDrawings } from "@/features/stagebook/editor/export-drawings";
 import { collectImageAssetIds, documentToHtml, documentToMarkdown, exportFileName } from "@/features/stagebook/editor/export-document";
 import { resolveImagesForExport } from "@/features/stagebook/editor/images/image-export";
 import { RichBlocksPlugin } from "@/features/stagebook/editor/plugins/rich-blocks-plugin";
@@ -183,6 +186,7 @@ export function NotebookEditor({
 }) {
   const router = useRouter();
   const { addToast } = useToast();
+  const { guard, dialog: guardDialog } = useDataGuard();
   const { tree } = useNotebook();
 
   const [title, setTitle] = useState(initialTitle);
@@ -349,13 +353,17 @@ export function NotebookEditor({
     });
   }
 
-  function handleExportPdf() {
+  /** Data Guard: avisa antes de o texto da página sair em um arquivo. */
+  const okToExport = () =>
+    guard({ content: [title, description, properties, lexicalToPlainText(editorRef.current?.getEditorState().toJSON(), 200_000)], audience: "file", action: "Exportar" });
+
+  async function handleExportPdf() {
     // Fecha o menu (dropdown do daisyUI abre por foco) e abre o diálogo de
     // impressão: em "Destino", escolha "Salvar como PDF".
     closeMenus();
     setShowEmojiPicker(false);
     setShowCoverPicker(false);
-    setTimeout(() => window.print(), 150);
+    if (await okToExport()) setTimeout(() => window.print(), 150);
   }
 
   /** Estado atual do editor + dados da página, para exportar. `embedImages`: imagens dentro do arquivo (HTML). */
@@ -384,6 +392,7 @@ export function NotebookEditor({
 
   async function handleExportHtml() {
     closeMenus();
+    if (!(await okToExport())) return;
     const source = await exportSource(true);
     if (!source) return;
     try {
@@ -399,6 +408,7 @@ export function NotebookEditor({
         fontFamily: docFontFamily(pageFont),
         synced: source.synced,
         images: source.images,
+        drawings: await resolveDrawings([source.state]),
       });
       saveAs(new Blob([html], { type: "text/html;charset=utf-8" }), exportFileName(source.meta.title, "html"));
     } catch (error) {
@@ -409,6 +419,7 @@ export function NotebookEditor({
 
   async function handleExportMarkdown() {
     closeMenus();
+    if (!(await okToExport())) return;
     const source = await exportSource();
     if (!source) return;
     const md = documentToMarkdown(source.state, source.meta, source.synced, source.images);
@@ -569,6 +580,8 @@ export function NotebookEditor({
   const pageFontFamily = docFontFamily(pageFont);
 
   return (
+    <>
+    {guardDialog}
     <div ref={printRootRef} className="doc-print-root min-h-[calc(100dvh-var(--dash-nav-h,3.5rem))]">
       <LexicalComposer initialConfig={initialConfig}>
        <StagebookEditorProvider value={editorContext}>
@@ -651,7 +664,7 @@ export function NotebookEditor({
             aria-label="Abrir paleta de comandos"
           >
             <Command size={16} />
-            <span className="hidden md:inline">Comandos</span>
+            <span className="max-md:sr-only">Comandos</span>
           </ToolButton>
 
           <ToolButton
@@ -661,7 +674,7 @@ export function NotebookEditor({
             title="Histórico de versões"
           >
             <History size={16} />
-            <span className="hidden md:inline">Histórico</span>
+            <span className="max-md:sr-only">Histórico</span>
           </ToolButton>
 
           {/* Page actions */}
@@ -1038,5 +1051,6 @@ export function NotebookEditor({
        </StagebookEditorProvider>
       </LexicalComposer>
     </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import { requireCapability, scopeWhere } from "@/features/stagebook/lib/permissi
 import { nextPosition } from "@/features/stagebook/lib/position";
 import { scopeOwnership, type StagebookScope } from "@/features/stagebook/lib/scope";
 import { ValidationError, cleanText, optionalDate, optionalText, requireOneOf, requireText, requireUuid } from "@/features/stagebook/lib/validation";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { runAction } from "@/lib/action-result";
 import { randomInt } from "node:crypto";
 import { bankById, drawBank, filterBank, fromBank, fromMock, fromQuestion } from "../lib/bank";
@@ -169,6 +170,7 @@ export async function saveExam(id: string, input: { settings: ExamSettings; item
       }
       const problems = publishProblems({ ...exam, ...settings }, new Date());
       if (problems.length) throw new ValidationError(problems.join(" "));
+    await limitAction("publish", scope.userId);
     }
     await db.update(exams).set({ ...settings, ...(items ? { items } : {}), updatedAt: new Date() }).where(eq(exams.id, exam.id));
     refresh();
@@ -214,6 +216,7 @@ export async function publishExam(id: string) {
         { type: "exam", title: `${exam.kind === "simulado" ? "Simulado" : "Prova"} da equipe: ${exam.title}`, message: exam.opensAt && exam.opensAt > now ? "Está agendada. Veja quando abre." : "Já dá para responder.", data: { href: `/dashboard/minhas-provas/${exam.id}` } },
       );
     }
+    if (opened) await recordAccountEvent(scope.userId, "published", { what: "a prova", name: exam.title });
     refresh();
     return { code };
   });
@@ -280,7 +283,8 @@ export async function deleteAttempt(examId: string, attemptId: string) {
 const LETTERS = "ABCDE";
 export async function exportResults(id: string) {
   return runAction(async () => {
-    const exam = await requireManagedExam(await managerScope(), id);
+    const scope = await managerScope();
+    const exam = await requireManagedExam(scope, id);
     const r = await examResults(exam);
     const themes = r.themes.map((t) => t.theme);
     const header = ["Nome", "Acertos", "Questões", "Nota (%)", "Tentativas", "Minutos", "Entregue em", ...themes.map((t) => `${t} (%)`), ...exam.items.map((_, i) => `Q${i + 1}`)];
@@ -299,6 +303,7 @@ export async function exportResults(id: string) {
       ...exam.items.map((it) => (p.answers[it.id] === undefined ? "" : `${LETTERS[p.answers[it.id]]}${p.answers[it.id] === it.correct ? "" : " (errou)"}`)),
     ]);
     const key = ["Gabarito", ...Array(6 + themes.length).fill(null), ...exam.items.map((it) => LETTERS[it.correct])];
+    await recordAccountEvent(scope.userId, "exported", { what: `os resultados de “${exam.title}”` });
     return { csv: toCsv([header, key, ...rows]) };
   });
 }

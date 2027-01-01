@@ -48,7 +48,7 @@ export const FEATURES: {
     id: "quickbrick",
     label: "Caderno do robô",
     tool: "QuickBrick Studio",
-    description: "Versões do robô, projeto 3D do Studio 2.0 e diagramas próprios da competição (missões na FLL; arena, falhas e desafios na OBR Resgate).",
+    description: "Versões do robô, projeto 3D do Studio 2.0 e diagramas de conexões, programa, peças e decisões. FLL, FTC, OBR Resgate e OBR Artística têm também os da competição.",
   },
 ];
 
@@ -95,17 +95,17 @@ const PROFILES: Record<ProfileKey, Profile> = {
   },
   "fll-future": {
     key: "fll-future",
-    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "soon", quickbrick: "soon" },
+    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "soon", quickbrick: "simple" },
     note: "Funciona de forma semelhante à FRC e à FTC, sem missões.",
   },
   ftc: {
     key: "ftc",
-    access: { runs: "full", calibrabot: "soon", custom: "full", anatix: "soon", quickbrick: "soon" },
+    access: { runs: "full", calibrabot: "soon", custom: "full", anatix: "soon", quickbrick: "full" },
     note: "Temporada BIOBUZZ: autônomo, pilotagem, ciclos, mecanismos e simulação de partida no Competitivo; arena, estratégia, scouting, pontuador e cronômetro na página da FTC.",
   },
   "obr": {
     key: "obr",
-    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "soon" },
+    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "simple" },
     note: "Rodadas de resgate com a pontuação do Pontuador, mapa de falhas e testes de CalibraBot próprios.",
   },
   "obr-resgate": {
@@ -115,12 +115,12 @@ const PROFILES: Record<ProfileKey, Profile> = {
   },
   "obr-artistica": {
     key: "obr-artistica",
-    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "soon" },
+    access: { runs: "full", calibrabot: "full", custom: "full", anatix: "full", quickbrick: "full" },
     note: "Ensaios da modalidade artística com cenas e sincronização, testes de CalibraBot próprios e a Central da Artística com as fichas da OBR.",
   },
   generic: {
     key: "generic",
-    access: { runs: "soon", calibrabot: "full", custom: "full", anatix: "soon", quickbrick: "soon" },
+    access: { runs: "soon", calibrabot: "full", custom: "full", anatix: "soon", quickbrick: "simple" },
   },
 };
 
@@ -192,19 +192,20 @@ export function featureLevel(league: { code: string; name: string }, feature: Fe
 /**
  * Perfil do QuickBrick Studio (caderno do robô) de uma liga. Cada perfil tem
  * os seus diagramas e temporadas (ver `features/quickbrick/notebook/lib/notebook.ts`).
- * `null` = o Studio ainda não tem suporte para a liga.
+ * `geral` = qualquer outra liga: só os diagramas que falam do robô.
  */
-export type QuickbrickProfile = "fll" | "obr-resgate";
+export type QuickbrickProfile = "fll" | "ftc" | "obr-resgate" | "obr-artistica" | "geral";
 
 export function quickbrickProfile(league: { code: string; name: string }): QuickbrickProfile | null {
-  if (featureLevel(league, "quickbrick") !== "full") return null;
+  const level = featureLevel(league, "quickbrick");
+  // Simplificado: o caderno e os diagramas do robô, sem os da competição.
+  if (level === "simple") return "geral";
+  if (level !== "full") return null;
   const key = resolveProfileKey(league);
-  if (key === "fll") return "fll";
-  if (key === "obr-resgate") return "obr-resgate";
-  return null;
+  return key === "ftc" || key === "obr-resgate" || key === "obr-artistica" ? key : "fll";
 }
 
-/** O QuickBrick Studio está liberado por completo na FLL Challenge e na OBR Resgate. */
+/** O caderno do robô existe para esta liga (completo na FLL Challenge, na FTC e na OBR). */
 export function supportsQuickbrick(league: { code: string; name: string }) {
   return quickbrickProfile(league) !== null;
 }

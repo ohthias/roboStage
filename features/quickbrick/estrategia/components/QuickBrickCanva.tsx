@@ -35,7 +35,7 @@ export default function QuickBrickCanvas({ initialLayers, onLayersChange }: Quic
     initialLayers && initialLayers.length > 0 ? initialLayers : [emptyLayer()],
   );
   const [activeLayerId, setActiveLayerId] = useState<string>(layers[0].id);
-  const backgroundImage = asset("/images/products/quickbrick/Estrategia_fundo.png");
+  const backgroundImage = asset("/images/products/quickbrick/Estrategia_fundo.webp");
 
   // UI Toggles
   const [showLabels, setShowLabels] = useState(true);

@@ -391,16 +391,14 @@ function EventPanel({ title, text, total, max, parts, children }: {
           </p>
           <dl className="mt-6 space-y-4">
             {parts.map((p) => (
-              <div key={p.label}>
-                <div className="flex justify-between gap-3 text-sm">
-                  <dt>{p.label}</dt>
-                  <dd className="font-mono font-bold tabular-nums">
-                    {formatPoints(p.value)} de {p.max}
-                  </dd>
-                </div>
-                <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden bg-base-200">
+              <div key={p.label} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-sm">
+                <dt>{p.label}</dt>
+                <dd className="font-mono font-bold tabular-nums">
+                  {formatPoints(p.value)} de {p.max}
+                </dd>
+                <dd aria-hidden className="col-span-2 mt-1.5 h-1.5 overflow-hidden bg-base-200">
                   <div className="h-full bg-primary" style={{ width: `${(p.value / p.max) * 100}%` }} />
-                </div>
+                </dd>
               </div>
             ))}
           </dl>

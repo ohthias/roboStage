@@ -33,6 +33,7 @@ import { computeMissionBreakdown, computePoints } from "@/features/scoring/lib/s
 import { getSubMissionKey } from "@/features/labtest/lib/fll";
 import { createTestExecution } from "@/features/labtest/actions/labtest";
 import { useExecutionOperator } from "@/features/labtest/components/execution-operator";
+import { unwrapAction } from "@/lib/action-result";
 import { updateLabTestStatus } from "@/features/labtest/actions/create";
 import { LabTestModels } from "../LabTestModels";
 import { ToolSpinner, ToolTag, ToolTextarea } from "@/components/kit";
@@ -143,12 +144,17 @@ export default function FllRoundExecution({
   const finished = elapsed >= ROUND_SECONDS;
   const ticking = running && !finished;
 
+  // Conta pelo relógio, não pelo número de voltas do intervalo: em segundo
+  // plano ou com o celular lento o intervalo atrasa e o round passava de 2:30.
+  const elapsedRef = useRef(0);
   useEffect(() => {
     if (!ticking) return;
-    const id = setInterval(
-      () => setElapsed((e) => Math.min(e + 1, ROUND_SECONDS)),
-      1000,
-    );
+    const from = performance.now() - elapsedRef.current;
+    const read = () => {
+      elapsedRef.current = Math.min(performance.now() - from, ROUND_SECONDS * 1000);
+      setElapsed(Math.floor(elapsedRef.current / 1000));
+    };
+    const id = setInterval(read, 200);
     return () => clearInterval(id);
   }, [ticking]);
 
@@ -181,6 +187,7 @@ export default function FllRoundExecution({
     )
       return;
     setRunning(false);
+    elapsedRef.current = 0;
     setElapsed(0);
     resetScore();
   };
@@ -262,7 +269,7 @@ export default function FllRoundExecution({
         });
       }
 
-      await createTestExecution({
+      unwrapAction(await createTestExecution({
         testId,
         operatorId,
         notes: notes.trim() || undefined,
@@ -287,7 +294,7 @@ export default function FllRoundExecution({
             firstMarks,
           },
         },
-      });
+      }));
 
       if (nextExecutionNumber === 1) {
         await updateLabTestStatus({ testId, status: "em_andamento" }).catch(
@@ -298,7 +305,8 @@ export default function FllRoundExecution({
       router.push(`/dashboard/labtest/${testId}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao salvar o round.");
+      const raw = err instanceof Error ? err.message : "";
+      setError(!raw || /failed to fetch|network/i.test(raw) ? "Sem conexão com o servidor. Tente de novo." : raw);
       setSaving(false);
     }
   };

@@ -29,7 +29,7 @@ export function TramaFiltersForm({ action, filters, options, view, hideProject =
   return (
     <form action={action} className="flex flex-wrap items-end gap-2" role="search" aria-label="Filtrar a Trama">
       <input type="hidden" name="view" value={view} />
-      <label className="form-control">
+      <label className="flex flex-col">
         <span className="mb-1 text-[11px] font-medium text-base-content/55">Tipo</span>
         <ToolSelectBox name="tipo" defaultValue={filters.kind ?? ""} className="w-40">
           <option value="">Todos</option>
@@ -40,7 +40,7 @@ export function TramaFiltersForm({ action, filters, options, view, hideProject =
           ))}
         </ToolSelectBox>
       </label>
-      <label className="form-control">
+      <label className="flex flex-col">
         <span className="mb-1 text-[11px] font-medium text-base-content/55">Relação</span>
         <ToolSelectBox name="relacao" defaultValue={filters.relation ?? ""} className="w-40">
           <option value="">Todas</option>
@@ -53,7 +53,7 @@ export function TramaFiltersForm({ action, filters, options, view, hideProject =
       </label>
       {!hideProject && (
         <>
-          <label className="form-control">
+          <label className="flex flex-col">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">Projeto</span>
             <ToolSelectBox name="projeto" defaultValue={filters.project ?? ""} className="w-44">
               <option value="">Todos</option>
@@ -64,7 +64,7 @@ export function TramaFiltersForm({ action, filters, options, view, hideProject =
               ))}
             </ToolSelectBox>
           </label>
-          <label className="form-control">
+          <label className="flex flex-col">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">Temporada</span>
             <ToolSelectBox name="temporada" defaultValue={filters.season ?? ""} className="w-32">
               <option value="">Todas</option>
@@ -75,7 +75,7 @@ export function TramaFiltersForm({ action, filters, options, view, hideProject =
               ))}
             </ToolSelectBox>
           </label>
-          <label className="form-control">
+          <label className="flex flex-col">
             <span className="mb-1 text-[11px] font-medium text-base-content/55">Modalidade</span>
             <ToolSelectBox name="modalidade" defaultValue={filters.modality ?? ""} className="w-40">
               <option value="">Todas</option>

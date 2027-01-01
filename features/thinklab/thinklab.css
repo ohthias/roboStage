@@ -1,0 +1,53 @@
+/* Letra do traço "à mão". Servida pelo site: a CSP não deixa carregar do Google Fonts. */
+@font-face {
+  font-family: "Patrick Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/thinklab/patrick-hand-400.woff2") format("woff2");
+}
+
+/*
+ * Contraste mínimo de 4,5:1 nas telas do ThinkLab. `:has` alcança também os
+ * diálogos, que abrem fora da árvore. Os tons são os mesmos do vermelho da marca,
+ * um passo mais fechados.
+ */
+:root:has(.thinklab) .text-primary {
+  color: color-mix(in oklab, var(--color-primary) 90%, #000);
+}
+[data-theme="darkScheme"]:root:has(.thinklab) .text-primary {
+  color: color-mix(in oklab, var(--color-primary) 76%, #fff);
+}
+[data-theme="darkScheme"]:root:has(.thinklab) .bg-primary {
+  background-color: #ce3135;
+}
+:root:not([data-theme="darkScheme"]):has(.thinklab) .text-error {
+  color: #c43c22;
+}
+
+/*
+ * Entradas curtas: dizem de onde a peça veio e saem do caminho. Só rodam para
+ * quem não pediu menos movimento, no sistema ou nas preferências do site.
+ */
+@keyframes thinklab-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, 6px)) scale(var(--grow, 1));
+  }
+}
+.thinklab-in {
+  animation: thinklab-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.thinklab-dim {
+  transition: opacity 180ms ease-out;
+}
+:root[data-motion="off"] :is(.thinklab-in, .thinklab-dim) {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.thinklab-in, .thinklab-dim) {
+    animation: none;
+    transition: none;
+  }
+}

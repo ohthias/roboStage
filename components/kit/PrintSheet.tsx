@@ -15,7 +15,7 @@ export function PrintSheet({ id, page = "A4", children }: { id: string; page?: "
   if (!ready) return null;
   return createPortal(
     <div id={id} className="hidden bg-white text-black print:block" aria-hidden>
-      <style>{`@media print { @page { size: ${page}; margin: 12mm; } html, body { background: #fff !important; height: auto !important; } body > *:not(#${id}) { display: none !important; } }`}</style>
+      <style>{`@media print { @page { size: ${page}; margin: 12mm; } html { color-scheme: light !important; } html, body { background: #fff !important; height: auto !important; } body > *:not(#${id}) { display: none !important; } }`}</style>
       {children}
     </div>,
     document.body,

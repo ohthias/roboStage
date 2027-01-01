@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDue, isLate } from "@/lib/day";
 import { CalendarClock, Flag, KanbanSquare } from "lucide-react";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import { TagChip } from "@/features/stagebook/components/labels/tag-chip";
@@ -17,8 +18,6 @@ const PRIORITY: Record<string, { label: string; tone: ToolTagTone }> = {
   urgente: { label: "Urgente", tone: "error" },
 };
 
-const fmtDue = (iso: string) =>
-  new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
 export function KanbanCardEmbed({
   refId,
@@ -32,7 +31,7 @@ export function KanbanCardEmbed({
   const { data, error, loading, refresh } = useEmbedData("kanban-card", refId);
   const priority = data ? (PRIORITY[data.priority] ?? PRIORITY.media) : null;
   const overdue =
-    data?.dueAt && new Date(data.dueAt).getTime() < Date.now() && !/conclu/i.test(data.columnName);
+    data && isLate(data.dueAt) && !/conclu/i.test(data.columnName);
 
   return (
     <EmbedShell
@@ -83,7 +82,7 @@ export function KanbanCardEmbed({
                 }`}
               >
                 <CalendarClock size={12} />
-                {fmtDue(data.dueAt)}
+                {formatDue(data.dueAt)}
                 {overdue && " · atrasado"}
               </span>
             )}

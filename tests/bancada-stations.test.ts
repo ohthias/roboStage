@@ -11,9 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { REAL_LEAGUES } from "./helpers/db";
 import { buildStations, dedupeLeagues, unlockedCount, type StationLeague } from "@/features/engrena/overview/lib/league-stations";
-import { splitByZone, visibleWidgets, DEFAULT_LAYOUT, BANCADA_WIDGETS } from "@/features/engrena/overview/lib/widgets";
 import { LeagueStations } from "@/features/engrena/overview/components/league-stations";
-import { taskBucket } from "@/features/engrena/overview/components/bancada-view";
 
 const league = (key: keyof typeof REAL_LEAGUES, relation: StationLeague["relation"] = "participante", id = key): StationLeague => ({
   id,
@@ -34,11 +32,11 @@ describe("Bancada · estações por liga", () => {
     }
   });
 
-  it("libera conforme o perfil da liga: QuickBrick completo na FLL, em breve na FTC", () => {
+  it("libera conforme o perfil da liga: QuickBrick completo na FLL e na FTC, CalibraBot em breve na FTC", () => {
     const [fll, ftc] = buildStations([league("FLL"), league("FTC")]);
     const tool = (s: typeof fll, id: string) => s.platform.find((t) => t.id === id)!;
     expect(tool(fll, "quickbrick")).toMatchObject({ level: "full", href: "/dashboard/quickbrick" });
-    expect(tool(ftc, "quickbrick")).toMatchObject({ level: "soon", href: null });
+    expect(tool(ftc, "quickbrick")).toMatchObject({ level: "full", href: "/dashboard/quickbrick" });
     expect(tool(ftc, "calibrabot").href).toBeNull();
     expect(tool(fll, "runs").href).toBe("/dashboard/labtest/competitivo?competicao=fll%2Fchallenge");
     expect(tool(fll, "calibrabot").href).toContain("biblioteca=fll-challenge");
@@ -95,27 +93,6 @@ describe("Bancada · estações por liga", () => {
     expect(html).toContain("Novo teste competitivo");
     expect(renderToStaticMarkup(createElement(LeagueStations, { stations: [] }))).toContain("Ativar ligas");
     expect(renderToStaticMarkup(createElement(LeagueStations, { stations: null }))).toContain("Não foi possível carregar");
-  });
-});
-
-describe("Bancada · gavetas", () => {
-  it("todo widget tem zona e a ordem vale dentro de cada zona", () => {
-    expect(BANCADA_WIDGETS.every((w) => ["wide", "main", "side"].includes(w.zone))).toBe(true);
-    const zones = splitByZone(visibleWidgets(DEFAULT_LAYOUT));
-    expect(zones.wide).toEqual(["continue", "quick"]);
-    expect(zones.main[0]).toBe("attention");
-    expect(zones.side[0]).toBe("agenda");
-    expect(splitByZone(["pins", "tasks", "agenda", "attention"])).toEqual({ wide: [], main: ["tasks", "attention"], side: ["pins", "agenda"] });
-  });
-
-  it("tarefas por prazo: atrasadas, hoje, semana, depois e sem prazo", () => {
-    const now = new Date("2026-12-19T15:00:00").getTime();
-    const at = (d: number) => new Date(now + d * 86_400_000).toISOString();
-    expect(taskBucket({ dueAt: at(-1), overdue: true }, now)).toBe("atrasadas");
-    expect(taskBucket({ dueAt: at(0), overdue: false }, now)).toBe("hoje");
-    expect(taskBucket({ dueAt: at(3), overdue: false }, now)).toBe("semana");
-    expect(taskBucket({ dueAt: at(20), overdue: false }, now)).toBe("depois");
-    expect(taskBucket({ dueAt: null, overdue: false }, now)).toBe("sem-prazo");
   });
 });
 

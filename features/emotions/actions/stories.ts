@@ -8,8 +8,9 @@ import { eetStories, eetStoryEvents, eetStoryRequests } from "@/db/schema";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import { deleteObject, headObject, isR2Configured, presignUpload } from "@/lib/r2";
 import { ValidationError } from "@/features/stagebook/lib/validation";
-import { requireUser, EetAccessError } from "../lib/access";
+import { requireUser, requireWriter, EetAccessError } from "../lib/access";
 import { requestGuardianConsent } from "../lib/guardian.server";
+import { assertNotRestricted } from "@/features/trust/lib/account-state.server";
 import { isDeclaredMinor } from "@/features/account/lib/age.server";
 import { coverUrl } from "../lib/queries";
 import { EET_BASE, eetHref } from "../lib/content";
@@ -105,7 +106,7 @@ async function upsertDraft(userId: string, id: string | null, input: StoryInput)
 
 export async function saveStoryDraft(id: string | null, raw: unknown): Promise<ActionResult<SaveStoryResult>> {
   return runAction(async () => {
-    const userId = await requireUser();
+    const userId = await requireWriter();
     const input = normalizeStoryInput(raw);
     const errors = validateDraft(input);
     if (hasErrors(errors)) throw new ValidationError(Object.values(errors)[0]!);
@@ -118,7 +119,8 @@ export async function saveStoryDraft(id: string | null, raw: unknown): Promise<A
 /** Salva e manda para a análise. Nada é publicado sem moderação. */
 export async function submitStory(id: string | null, raw: unknown): Promise<ActionResult<SubmitStoryResult>> {
   return runAction(async () => {
-    const userId = await requireUser();
+    const userId = await requireWriter();
+    await assertNotRestricted(userId, "publish");
     const input = normalizeStoryInput(raw);
     // Conta de menor é de menor, mesmo com a chave desligada no formulário.
     if (await isDeclaredMinor(userId)) input.isMinor = true;
@@ -246,7 +248,7 @@ export async function requestCoverUpload(
 ): Promise<ActionResult<{ key: string; uploadUrl: string }>> {
   return runAction(async () => {
     requireR2();
-    const userId = await requireUser();
+    const userId = await requireWriter();
     const row = await loadOwn(userId, id);
     if (!AUTHOR_CAN.edit(row.status)) throw new ValidationError("Este relato já está com a moderação.");
     if (!(COVER_TYPES as readonly string[]).includes(file.contentType)) throw new ValidationError("Envie uma imagem JPG, PNG ou WEBP.");
@@ -261,7 +263,7 @@ export async function requestCoverUpload(
 export async function confirmCoverUpload(id: string, key: string): Promise<ActionResult<{ coverUrl: string | null }>> {
   return runAction(async () => {
     requireR2();
-    const userId = await requireUser();
+    const userId = await requireWriter();
     const row = await loadOwn(userId, id);
     if (!AUTHOR_CAN.edit(row.status)) throw new ValidationError("Este relato já está com a moderação.");
     if (typeof key !== "string" || !key.startsWith(coverPrefix(row.id))) throw new ValidationError("Arquivo inválido.");

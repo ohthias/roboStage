@@ -1,5 +1,6 @@
 "use client";
 
+import { dayKey, formatDay } from "@/lib/day";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { BookOpen, CalendarClock, Check, CircleCheck, Trash2 } from "lucide-react";
 import {
@@ -198,7 +199,7 @@ export function CardModal({
 
   const { confirm, dialog: confirmDialog } = useToolConfirm();
   const fmtEventDate = (v: Date | string) =>
-    new Date(v).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+    formatDay(dayKey(v), { day: "2-digit", month: "short" });
   const prio = PRIORITIES.find((p) => p.value === priority);
 
   async function askDelete() {

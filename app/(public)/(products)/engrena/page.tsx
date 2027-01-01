@@ -480,7 +480,7 @@ export default function EngrenaPage() {
                 A temporada termina.{" "}
                 <span className="mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">O conhecimento continua girando.</span>
               </h2>
-              <div className="mt-6 space-y-4 text-base leading-7 opacity-80 sm:text-lg sm:leading-8">
+              <div className="mt-6 space-y-4 text-base leading-7 sm:text-lg sm:leading-8">
                 <p>
                   Ao longo de uma temporada a equipe toma centenas de decisões.
                   Algumas funcionam, outras precisam ser revistas.

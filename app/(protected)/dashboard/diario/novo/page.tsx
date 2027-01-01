@@ -46,6 +46,8 @@ export default async function NovaEntradaPage({
   const me = scopeInfo.type === "team" ? scopeInfo.members.find((m) => m.id === scope.userId) : undefined;
 
   return (
+    <>
+    <h1 className="sr-only">Nova entrada no diário</h1>
     <JournalEditor
       mode="new"
       scope={scopeInfo}
@@ -55,5 +57,6 @@ export default async function NovaEntradaPage({
       initialMilestone={milestone}
       author={me ?? { id: scope.userId, name: null, avatarUrl: null }}
     />
+    </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDue, isLate } from "@/lib/day";
 import { useMemo, useState, useTransition } from "react";
 import { Flag, Milestone as MilestoneIcon, Plus, Search } from "lucide-react";
 import { ChunkyProgress } from "@robostage/stageui/core/Data";
@@ -11,9 +12,6 @@ import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-
 import { unwrapAction } from "@/lib/action-result";
 type Milestone = { id: string; name: string; color?: string | null; dueAt: string | Date | null };
 
-function isPast(dueAt: string | Date | null) {
-  return Boolean(dueAt && new Date(dueAt).getTime() < Date.now());
-}
 
 export function MilestonesModal({
   milestones,
@@ -78,7 +76,7 @@ export function MilestonesModal({
           {filtered.map((milestone, i) => {
             const linked = cards.filter((card) => card.milestoneId === milestone.id);
             const done = linked.filter((card) => card.completedAt).length;
-            const past = isPast(milestone.dueAt);
+            const past = isLate(milestone.dueAt);
             return (
               <div key={milestone.id} className="motion-safe:animate-rise" style={{ animationDelay: `${Math.min(i * 40, 320)}ms` }}>
                 <PlainCard
@@ -86,7 +84,7 @@ export function MilestonesModal({
                   actions={past ? <ToolBadge tone="primary">Vencida</ToolBadge> : undefined}
                   description={
                     milestone.dueAt
-                      ? `${past ? "Prazo vencido em" : "Prazo:"} ${new Date(milestone.dueAt).toLocaleDateString("pt-BR")}`
+                      ? `${past ? "Prazo vencido em" : "Prazo:"} ${formatDue(milestone.dueAt)}`
                       : "Sem prazo definido"
                   }
                 >

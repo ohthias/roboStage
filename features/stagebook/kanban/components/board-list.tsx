@@ -1,5 +1,6 @@
 "use client";
 
+import { ToolHeader } from "@/components/kit/ToolPage";
 import { createElement, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { BoardTemplateButton } from "./board-template-button";
 import { BOARD_ICON_MAP, BOARD_ICON_PRESET } from "../lib/board-icons";
 import { BoardIconPicker } from "./board-icon-picker";
 import { unwrapAction } from "@/lib/action-result";
-import { PageHeader, PageShell } from "@robostage/stageui/platform/PageHeader";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { ChunkyProgress } from "@robostage/stageui/core/Data";
 import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
 import { Kbd } from "@robostage/stageui/core/Typography";
@@ -93,8 +94,7 @@ export function BoardList({ boards }: { boards: Board[] }) {
 
   return (
     <PageShell>
-      <PageHeader
-        kicker="Tarefas"
+      <ToolHeader
         title="Kanban"
         description="Separe suas tarefas em colunas e acompanhe o progresso dos seus projetos com os boards."
         actions={

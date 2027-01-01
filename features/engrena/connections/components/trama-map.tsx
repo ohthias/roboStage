@@ -196,7 +196,7 @@ export function TramaMap({ graph }: { graph: TramaGraph }) {
 
       {hovered && (
         <div className="pointer-events-none absolute right-3 top-3 w-64 rounded-xl border border-base-300 bg-base-100/95 p-3 text-sm shadow-lg">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-base-content/45">{RESOURCE_LABEL[hovered.kind]}</p>
+          <p className="text-[13px] font-bold text-base-content/75">{RESOURCE_LABEL[hovered.kind]}</p>
           <p className="mt-0.5 font-semibold">{hovered.title}</p>
           {hovered.context && <p className="text-xs text-base-content/55">{hovered.context}</p>}
           <p className="mt-1 text-xs text-base-content/55">

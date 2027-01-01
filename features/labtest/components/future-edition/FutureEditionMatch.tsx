@@ -383,7 +383,8 @@ export default function FutureEditionMatch({
         operatorId,
       }));
       if (matchNumber === 1) {
-        unwrapAction(await updateLabTestStatus({ testId, status: "em_andamento" }));
+        // Melhor esforço: a partida já está salva; um erro aqui faria salvar de novo.
+        await updateLabTestStatus({ testId, status: "em_andamento" }).catch(() => undefined);
       }
       setSavedNumber(matchNumber);
     } catch (err) {
@@ -432,7 +433,7 @@ export default function FutureEditionMatch({
   return (
     <div className="flex flex-col gap-5">
       {/* Cronômetro + placar (fixo no topo) */}
-      <section className="rounded-lg border border-base-300 sticky top-2 z-20 bg-base-100">
+      <section className="rounded-lg border border-base-300 sticky top-[calc(var(--dash-nav-h)+0.5rem)] z-20 bg-base-100">
         <div className="flex flex-col gap-2 gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">

@@ -4,13 +4,13 @@ import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { describeError } from "@/lib/security/log";
 import { db } from "@/db/client";
-import { FUTURE_EDITION_DATA } from "@/lib/data/static-data";
+import { FUTURE_EDITION_DATA, MISSIONS_CATALOG } from "@/lib/data/static-data";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
 import {
   FE_EDITION,
   getMatchDuration,
+  buildFEResult,
   normalizeFEResult,
-  scoreAt,
 } from "@/features/labtest/lib/future-edition";
 import { KIT_IA_ID, getKitPreset, type KitPreset } from "@/features/labtest/lib/kit-ia";
 import { OBR_LEAGUE, getObrPreset } from "@/features/labtest/lib/obr-presets";
@@ -23,6 +23,8 @@ import { calcInputs, computeCalc, isValidCalc } from "@/features/labtest/lib/cal
 import { sanitizeProject } from "@/features/quickbrick/arena-builder/lib/project";
 import { folders } from "@/db/schema/notebook";
 import { tests, testExecutions, testVersions } from "@/db/schema/labtest";
+import { rebuildFllRun } from "@/features/labtest/lib/fll-run-results";
+import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
 import { attachCatalogSnapshot } from "@/features/labtest/competitions/fll/catalog.server";
 import { resolveTestProtocol } from "@/features/labtest/protocols/runtime";
 import {
@@ -38,10 +40,12 @@ import {
 } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { canDeleteResource } from "@/features/stagebook/lib/team-permissions";
-import { ValidationError, requireUuidList } from "@/features/stagebook/lib/validation";
+import { ValidationError, isUuid, requireUuidList } from "@/features/stagebook/lib/validation";
 import { runAction } from "@/lib/action-result";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { activeSessionIdFor, scoreExecutions } from "@/features/stagebook/lib/training-core";
+import { checkAdmin, checkDenied, checkExecution } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { teamMembers } from "@/db/schema/teams";
 import { normalizeStatus } from "@/features/labtest/lib/catalog";
 
@@ -147,6 +151,16 @@ type CustomParamPayload = {
 
 const CUSTOM_TYPES = new Set(["number", "duration", "boolean", "select", "text"]);
 const CUSTOM_MAX_PARAMS = 15;
+const MAX_MOTORS = 12;
+const MAX_MISSIONS = 60;
+const MAX_NOTES = 2000;
+/** Lista de textos curtos sem repetição (motores, missões, indicadores). */
+const isShortList = (list: unknown, max: number): list is string[] =>
+  Array.isArray(list) &&
+  list.length > 0 &&
+  list.length <= max &&
+  list.every((v) => typeof v === "string" && v.trim() !== "" && v.length <= 60) &&
+  new Set(list).size === list.length;
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** Opções limpas de uma lista (sem vazias nem repetidas). */
@@ -357,25 +371,21 @@ function validateCreateInput(input: CreateTestInput) {
     return;
   }
   if (input.mode === "runs") {
-    if (
-      !Array.isArray(input.missionOrder) ||
-      input.missionOrder.length === 0 ||
-      input.missionOrder.some(
-        (mission) => typeof mission !== "string" || !mission.trim(),
-      ) ||
-      new Set(input.missionOrder).size !== input.missionOrder.length
-    ) {
+    if (!isShortList(input.missionOrder, MAX_MISSIONS)) {
       throw new ValidationError("Selecione ao menos uma missão para a run.");
     }
     return;
   }
 
   if (input.mode === "calibrabot") {
-    if (
-      input.calibraMode === "motores" &&
-      (!Array.isArray(input.motores) || input.motores.length === 0)
-    ) {
-      throw new ValidationError("Adicione ao menos um motor.");
+    if (input.calibraMode === "motores") {
+      if (!isShortList(input.motores, MAX_MOTORS)) {
+        throw new ValidationError(`Adicione de 1 a ${MAX_MOTORS} motores com nomes diferentes.`);
+      }
+      if (input.motorTestType === "duplas" && input.motores.length < 2) {
+        throw new ValidationError("O teste em duplas precisa de pelo menos 2 motores.");
+      }
+      return;
     }
     if (input.calibraMode === "biblioteca") {
       const library = getLibrary(input.biblioteca);
@@ -420,15 +430,15 @@ function validateCreateInput(input: CreateTestInput) {
     }
     if (
       input.calibraMode === "giroscópio" &&
-      (!Array.isArray(input.giroAnalysis) || input.giroAnalysis.length === 0)
+      (!isShortList(input.giroAnalysis, CUSTOM_MAX_PARAMS) || !finite(input.giroAngle))
     ) {
-      throw new ValidationError("Selecione ao menos um indicador.");
+      throw new ValidationError("Informe o ângulo e selecione ao menos um indicador.");
     }
     if (
       input.calibraMode === "pid" &&
-      (!Array.isArray(input.pidParams) || input.pidParams.length === 0)
+      (!isShortList(input.pidParams, CUSTOM_MAX_PARAMS) || !finite(input.pidDistance))
     ) {
-      throw new ValidationError("Selecione ao menos um parâmetro do PID.");
+      throw new ValidationError("Informe a distância e selecione ao menos um parâmetro do PID.");
     }
     return;
   }
@@ -471,7 +481,7 @@ function validateCreateInput(input: CreateTestInput) {
  * `futureEdition` e o total enviado tem de bater com o recálculo feito aqui
  * a partir dos eventos (o cliente não é a fonte da verdade da pontuação).
  */
-async function validateFutureEditionResults(results: Record<string, unknown>) {
+function futureEditionResults(results: Record<string, unknown>) {
   const extra = Object.keys(results).filter((key) => key !== "futureEdition");
   const fe = normalizeFEResult(results.futureEdition);
 
@@ -479,12 +489,14 @@ async function validateFutureEditionResults(results: Record<string, unknown>) {
     throw new ValidationError("Partida inválida: resultado da Future Edition ausente ou incompleto.");
   }
 
-  const data = FUTURE_EDITION_DATA;
-  const recomputed = scoreAt(data, fe.events);
+  if (fe.events.length > 2000) throw new ValidationError("Partida inválida: eventos demais.");
 
-  if (recomputed.total !== fe.scores.total) {
+  // Grava o que foi recalculado, não o que veio do navegador.
+  const rebuilt = buildFEResult(FUTURE_EDITION_DATA, fe.events, fe.durationSec, fe.elapsedSec, fe.finishedBy);
+  if (rebuilt.scores.total !== fe.scores.total) {
     throw new ValidationError("A pontuação enviada não confere com os eventos da partida.");
   }
+  return { futureEdition: rebuilt };
 }
 
 function validateExecutionResults(
@@ -563,6 +575,12 @@ function validateExecutionResults(
 
   if (resultKeys.every((key) => isEmpty(results[key]))) {
     throw new ValidationError("Preencha ao menos um campo da execução.");
+  }
+
+  // Motores, giroscópio e PID só têm medições: número ou vazio.
+  const parametros = Array.isArray(config.parametros) ? config.parametros : [];
+  if (parametros.every((p) => typeof p === "string") && resultKeys.some((key) => !isEmpty(results[key]) && !finite(results[key]))) {
+    throw new ValidationError("As medições deste teste precisam ser números.");
   }
 
   // Cada valor precisa combinar com o tipo do parâmetro (lista só aceita as
@@ -694,8 +712,24 @@ async function insertNextExecution(values: {
  * createTest — action principal, chamada pelo botão "Gerar teste"
  * ========================================================================= */
 
+/** Nome e descrição, com os mesmos limites da edição (`updateTestDetails`). */
+function readTestTexts(input: { name?: unknown; description?: unknown }) {
+  const name = String(input.name ?? "").trim();
+  if (!name) throw new ValidationError("Informe um nome para o teste.");
+  if (name.length > 100) throw new ValidationError("O nome deve ter no máximo 100 caracteres.");
+  const description = String(input.description ?? "").trim();
+  if (description.length > 200) throw new ValidationError("A descrição deve ter no máximo 200 caracteres.");
+  return { name, description: description || null };
+}
+
+/** Sem isto o Postgres recusa o id e a pessoa vê só "Não foi possível concluir a ação". */
+function assertTestId(testId: unknown): asserts testId is string {
+  if (!isUuid(testId)) throw new ValidationError("Teste não encontrado ou sem permissão.");
+}
+
 async function assertFolderInScope(scope: StagebookScope, folderId: string | null | undefined) {
   if (!folderId) return;
+  if (!isUuid(folderId)) throw new ValidationError("Pasta inválida ou sem permissão.");
   const [folder] = await db
     .select({ id: folders.id })
     .from(folders)
@@ -712,10 +746,7 @@ async function assertFolderInScope(scope: StagebookScope, folderId: string | nul
 async function createTestRecord(input: CreateTestInput) {
   const scope = await resolveToolScope("labtest");
 
-  if (!input.name?.trim()) {
-    throw new ValidationError("Informe um nome para o teste.");
-  }
-
+  const { name, description } = readTestTexts(input);
   validateCreateInput(input);
 
   // Future Edition (partidas e testes do kit) só para quem tem a liga ativa.
@@ -771,8 +802,8 @@ async function createTestRecord(input: CreateTestInput) {
       userId: scope.userId,
       teamId: scope.type === "team" ? scope.teamId : null,
       folderId: input.folderId ?? null,
-      name: input.name.trim(),
-      description: input.description ?? null,
+      name,
+      description,
       mode,
       season,
       status: "planejamento", // "começa com planejamento"
@@ -834,11 +865,7 @@ async function assertCompetitiveAccess(userId: string, protocol: ProtocolDefinit
 
 async function createProtocolTestRecord(input: CreateProtocolTestInput) {
   const scope = await resolveToolScope("labtest");
-  const name = String(input.name ?? "").trim();
-  if (!name) throw new ValidationError("Informe um nome para o teste.");
-  if (name.length > 100) throw new ValidationError("O nome deve ter no máximo 100 caracteres.");
-  const description = String(input.description ?? "").trim();
-  if (description.length > 200) throw new ValidationError("A descrição deve ter no máximo 200 caracteres.");
+  const { name, description } = readTestTexts(input);
 
   const { protocol, config } = buildProtocolConfig(input, attachCatalogSnapshot);
   await assertCompetitiveAccess(scope.userId, protocol);
@@ -872,7 +899,7 @@ async function createProtocolTestRecord(input: CreateProtocolTestInput) {
       teamId: scope.type === "team" ? scope.teamId : null,
       folderId: input.folderId ?? null,
       name,
-      description: description || null,
+      description,
       mode: "runs",
       // A temporada do regulamento fica em `config.ruleset`: a coluna `season`
       // é lida como temporada da FLL em várias telas antigas.
@@ -909,6 +936,7 @@ export async function createProtocolTest(input: CreateProtocolTestInput) {
 
 export async function updateTestStatus(testId: string, status: string) {
   return runAction(async () => {
+    assertTestId(testId);
     const scope = await resolveToolScope("labtest");
     const [existing] = await db
       .select({ status: tests.status })
@@ -956,6 +984,7 @@ export async function updateTestStatus(testId: string, status: string) {
  * ========================================================================= */
 
 async function deleteTestRecord(testId: string) {
+  assertTestId(testId);
   const scope = await resolveToolScope("labtest");
 
   const [existing] = await db
@@ -968,6 +997,7 @@ async function deleteTestRecord(testId: string) {
 
   // Na equipe, membros excluem só o que criaram; técnicos e mentores, qualquer teste.
   if (scope.type === "team" && !canDeleteResource(scope.role, existing.creatorId, scope.userId)) {
+    await checkDenied(scope.userId, "exclusão de testes de outras pessoas");
     throw new StagebookAuthError(
       "Só técnicos e mentores podem excluir testes criados por outras pessoas.",
     );
@@ -984,6 +1014,8 @@ async function deleteTestRecord(testId: string) {
       data: { name: existing.name },
     });
   }
+  await recordAccountEvent(scope.userId, "item_deleted", { what: "o teste", name: existing.name });
+  await checkAdmin(scope.userId, null);
   revalidatePath("/dashboard/labtest");
 }
 
@@ -1004,6 +1036,7 @@ export async function createTestExecution(input: {
   operatorId?: string | null;
 }) {
   return runAction(async () => {
+    assertTestId(input.testId);
     const scope = await resolveToolScope("labtest");
 
     const [owned] = await db
@@ -1012,6 +1045,7 @@ export async function createTestExecution(input: {
         name: tests.name,
         config: tests.config,
         teamId: tests.teamId,
+        season: tests.season,
         status: tests.status,
       })
       .from(tests)
@@ -1055,7 +1089,7 @@ export async function createTestExecution(input: {
       }
       results = { protocol: record };
     } else if (ownedConfig.edition === FE_EDITION) {
-      await validateFutureEditionResults(results);
+      results = futureEditionResults(results);
     } else if (isObrConfig(ownedConfig)) {
       // Rodada OBR: só o pacote `obrRound`, coerente e com o placar recalculado.
       const extra = Object.keys(results).filter((key) => key !== "obrRound");
@@ -1079,6 +1113,8 @@ export async function createTestExecution(input: {
         }
       }
       validateExecutionResults(ownedConfig, results);
+      const season = owned.season ? (MISSIONS_CATALOG[owned.season] as FllMissionDefinition[] | undefined) : undefined;
+      if (Array.isArray(ownedConfig.missions) && season) results = rebuildFllRun(season, results);
     }
 
     // Operador: em testes de equipe pode ser outro membro (o piloto escalado);
@@ -1113,7 +1149,7 @@ export async function createTestExecution(input: {
 
     const created = await insertNextExecution({
       testId: input.testId,
-      notes: input.notes ?? null,
+      notes: typeof input.notes === "string" ? input.notes.trim().slice(0, MAX_NOTES) || null : null,
       results,
       trainingSessionId,
       createdBy: operatorId,
@@ -1130,6 +1166,9 @@ export async function createTestExecution(input: {
         trainingSessionId,
       });
     }
+
+    // Stage Integrity: roda depois de salvar e nunca impede o lançamento.
+    await checkExecution(scope.userId, { id: owned.id, name: owned.name }, created);
 
     revalidatePath(`/dashboard/labtest/${input.testId}`);
 
@@ -1249,6 +1288,7 @@ export async function updateLabTestStatus({
   status: string;
 }) {
   return runAction(async () => {
+    assertTestId(testId);
     const scope = await resolveToolScope("labtest");
     const [existing] = await db
       .select({ status: tests.status, completedAt: tests.completedAt })
@@ -1261,6 +1301,7 @@ export async function updateLabTestStatus({
       throw new ValidationError("Um teste cancelado não pode ter o estado alterado.");
     }
     const nextStatus = normalizeStatus(status);
+    if (!nextStatus) throw new ValidationError("Estado do teste inválido.");
     if (nextStatus === "reaberto") {
       throw new ValidationError("Use a confirmação de reabertura nas configurações do teste.");
     }
@@ -1274,7 +1315,8 @@ export async function updateLabTestStatus({
     const [updated] = await db
       .update(tests)
       .set({
-        status,
+        status: nextStatus,
+        updatedAt: new Date(),
         ...(nextStatus === "concluido" && !existing.completedAt
           ? { completedAt: new Date() }
           : {}),

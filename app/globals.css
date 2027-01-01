@@ -3,6 +3,8 @@
 @layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "@robostage/stageui/styles.css";
+/* Barra e navbar fixas, altura útil das telas de trabalho (dash-screen…). Sem esta linha elas soltam. */
+@import "../features/stagebook/shell/dashboard-shell.css";
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {
@@ -23,4 +25,91 @@ body {
   background-color: #f0eee7;
   background-image: radial-gradient(#cfcabd 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+/* ---------- Contraste (WCAG AA) ----------
+   Mesma ideia do piso de `text-base-content/N` da Stage UI: a correção fica
+   num lugar só, sem trocar as classes das telas. */
+
+/* No tema claro, info e erro davam 4:1 com o texto branco e como texto sobre o papel. */
+:root:not([data-theme="darkScheme"]),
+[data-theme="lightScheme"] {
+  --color-info: #2c6e9e;
+  --color-error: #c43c22;
+}
+
+/* No tema escuro, botões e faixas vermelhos e azuis davam 3,8:1 com o próprio
+   texto. Mesma cor, um pouco mais escura (4,6:1). */
+[data-theme="darkScheme"] {
+  --color-primary: #ce3135;
+  --color-secondary: #466bc2;
+}
+
+@layer utilities {
+  /* Cor com transparência usada em texto pequeno. */
+  :is(.text-primary\/70, .text-primary\/80) {
+    color: var(--color-primary);
+  }
+  .text-success\/70,
+  .text-success\/90 {
+    color: var(--color-success);
+  }
+  .text-info\/90 {
+    color: var(--color-info);
+  }
+  :is(.text-primary-content\/70, .text-primary-content\/75, .text-primary-content\/80, .text-primary-content\/85) {
+    color: var(--color-primary-content);
+  }
+
+  /* Selos: texto da cor sobre um fundo claro da mesma cor. */
+  :is(:root:not([data-theme="darkScheme"]), [data-theme="lightScheme"]) .text-primary[class*="bg-primary/1"] {
+    color: color-mix(in oklab, var(--color-primary) 88%, black);
+  }
+  :root:not([data-theme="darkScheme"]) .text-success[class*="bg-success/1"] {
+    color: color-mix(in oklab, var(--color-success) 86%, black);
+  }
+
+  /* Selo de aviso da Stage UI (4,3:1 sobre o próprio fundo). */
+  [class*="var(--color-warning)_55%"] {
+    color: color-mix(in oklab, var(--color-warning) 42%, var(--color-base-content));
+  }
+
+  /* No tema escuro, a cor da marca escura o bastante para levar texto claro
+     fica escura demais para ser texto: ali ela entra clareada. */
+  :where([data-theme="darkScheme"])
+    :is(
+      .text-primary,
+      .text-primary\/70,
+      .text-primary\/80,
+      [class*="hover:text-primary"]:not([class*="hover:text-primary-content"]):hover,
+      .group:hover [class*="group-hover:text-primary"]
+    ):not(:where([data-theme="lightScheme"] *)) {
+    color: color-mix(in oklab, var(--color-primary) 76%, white);
+  }
+  :where([data-theme="darkScheme"])
+    :is(
+      .text-secondary,
+      .text-secondary\/80,
+      [class*="hover:text-secondary"]:not([class*="hover:text-secondary-content"]):hover,
+      .group:hover [class*="group-hover:text-secondary"]
+    ):not(:where([data-theme="lightScheme"] *)) {
+    color: color-mix(in oklab, var(--color-secondary) 76%, white);
+  }
+
+  /* Rótulos apagados com opacidade. */
+  :is(.stage-kicker, .stage-label):is(.opacity-50, .opacity-55, .opacity-60, .opacity-70) {
+    opacity: 0.8;
+  }
+  /* Sobre o vermelho e o azul da marca não há folga: texto com transparência
+     reprova, e caixa clareada também. A caixa escurece no lugar. */
+  :is(.text-secondary-content\/70, .text-secondary-content\/75, .text-secondary-content\/80, .text-secondary-content\/85, .text-secondary-content\/90) {
+    color: var(--color-secondary-content);
+  }
+  :is(.text-primary-content, .text-secondary-content):not(.btn):is(.opacity-60, .opacity-70, .opacity-80, .opacity-90),
+  :is(.text-primary-content, .text-secondary-content) :is(p, span, div, dt, dd):is(.opacity-60, .opacity-70, .opacity-75, .opacity-80, .opacity-85, .opacity-90) {
+    opacity: 1;
+  }
+  :is(.text-primary-content, .text-secondary-content) :is(.bg-primary-content\/10, .bg-primary-content\/15, .bg-secondary-content\/10, .bg-secondary-content\/15) {
+    background-color: rgb(0 0 0 / 0.14);
+  }
 }

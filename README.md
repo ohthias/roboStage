@@ -42,7 +42,7 @@ Equipes de robótica costumam espalhar o trabalho da temporada entre planilhas, 
 | 🏁 **Treinos e Escala** | Sessões com presença, resumo automático e escala de quem pilota, faz estratégia e apresenta |
 | ⚙️ **QuickBrick Studio** | Caderno do robô, visualização 3D (BrickLink Studio), estratégias de mesa, mapas de calor, SWOT |
 | 📋 **Kanban** e 📅 **Calendário** | Tarefas, prazos, treinos e competições com etiquetas e marcos compartilhados |
-| 💡 **ThinkLab**| Projeto de Inovação: brainstorming, Ishikawa, 5W2H, personas |
+| 💡 **ThinkLab**| Fluxogramas, gráficos (inclusive do LabTest), mapas, adesivos da sua competição e desenho livre, dentro das páginas do Engrena |
 | 🏗️ **ArenaBuilder** | Montagem de arenas da OBR com mais de 30 tipos de ladrilho |
 | 🦈 **Sharks Simulator** | Simulação de trajetórias com waypoints e missões no tapete |
 | 🎥 **ShowLive** | Gestão de torneios: rodadas, rankings e exibição de resultados |
@@ -92,7 +92,7 @@ npm run dev
 | `npm run perf:first-load` | Mede o JS de primeira carga (build local) |
 | `npm run perf:lighthouse` | Mediana das métricas do Lighthouse (build local) |
 
-**Torque** (`/torque`): defina `TORQUE_SEED` com um texto longo e aleatório no ambiente de produção (`openssl rand -hex 32`). Sem ele, as palavras do dia e as dos links de turma podem ser descobertas a partir do código aberto. Não troque depois de publicar: as palavras mudam e os links de turma já enviados param de abrir. A lista de tentativas aceitas é gerada por `scripts/gerar-dicionario-torque.mjs`.
+**Torque** (`/torque`): defina `TORQUE_SEED` com um texto longo e aleatório no ambiente de produção (`openssl rand -hex 32`). Sem ele, o valor sai de `CLERK_SECRET_KEY`, e trocar essa chave também troca as palavras. Não troque depois de publicar: as palavras mudam e os links de turma já enviados param de abrir. A lista de tentativas aceitas é gerada por `scripts/gerar-dicionario-torque.mjs`.
 
 <details>
 <summary>Variáveis de ambiente do NECTA (opcionais)</summary>

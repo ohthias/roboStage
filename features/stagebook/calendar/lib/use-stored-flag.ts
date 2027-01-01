@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 /** Preferência liga/desliga deste navegador. Começa desligada; sem armazenamento, vale até recarregar. */
 const memory = new Map<string, boolean>();
@@ -31,3 +31,34 @@ const subscribe = (cb: () => void) => {
   };
 };
 export const useStoredFlag = (key: string) => useSyncExternalStore(subscribe, () => read(key), () => false);
+
+/** Lista de textos deste navegador (ex.: tipos escondidos). */
+const texts = new Map<string, string>();
+const readText = (key: string) => {
+  try {
+    return localStorage.getItem(key) ?? "[]";
+  } catch {
+    return texts.get(key) ?? "[]";
+  }
+};
+export function storeList(key: string, list: string[]) {
+  const text = JSON.stringify(list);
+  texts.set(key, text);
+  try {
+    localStorage.setItem(key, text);
+  } catch {
+    /* fica só na memória */
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+export function useStoredList(key: string): string[] {
+  const text = useSyncExternalStore(subscribe, () => readText(key), () => "[]");
+  return useMemo(() => {
+    try {
+      const v: unknown = JSON.parse(text);
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  }, [text]);
+}

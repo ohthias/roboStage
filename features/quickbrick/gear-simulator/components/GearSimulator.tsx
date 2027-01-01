@@ -392,10 +392,10 @@ function Workspace({
           <ToolbarGroup>
             <IconButton label="Novo projeto" icon={<FilePlus2 />} onClick={() => openProject(createProject(), "Novo projeto criado. O anterior continua salvo em Projetos.")} />
             <ToolButton size="sm" variant="ghost" icon={<FolderOpen />} onClick={() => setDialog("projects")}>
-              <span className="hidden sm:inline">Projetos</span>
+              <span className="max-sm:sr-only">Projetos</span>
             </ToolButton>
             <ToolButton size="sm" variant="ghost" icon={<BookOpen />} onClick={() => setDialog("examples")}>
-              <span className="hidden sm:inline">Exemplos</span>
+              <span className="max-sm:sr-only">Exemplos</span>
             </ToolButton>
           </ToolbarGroup>
           <ToolbarDivider />

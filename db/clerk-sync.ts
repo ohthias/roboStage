@@ -9,6 +9,7 @@ import { db } from "./client";
 import { users, teams, teamMembers } from "./schema";
 import { mapClerkOrgRole, reconcileClerkOrgRole } from "@/features/stagebook/lib/clerk-roles";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { ensureTeamHasOwner, eraseTeam, eraseUser } from "@/features/stagebook/lib/account-erasure";
 
 /** Organizações que ficaram sem ninguém. Falhar aqui não refaz a exclusão: o banco já está limpo. */
@@ -47,7 +48,7 @@ async function ensureMembershipUser(userData: {
  * Configure no painel do Clerk os eventos: user.created, user.updated,
  * user.deleted, organization.updated, organization.deleted,
  * organizationMembership.created, organizationMembership.updated,
- * organizationMembership.deleted.
+ * organizationMembership.deleted, session.created (histórico de entradas).
  * Requer CLERK_WEBHOOK_SECRET no ambiente.
  *
  * Observação: personaType e onboardingCompletedAt NÃO são preenchidos aqui —
@@ -122,6 +123,15 @@ export async function handleClerkWebhook(req: Request) {
         const { deletedTeamOrgs } = await eraseUser(id);
         await removeEmptyOrganizations(deletedTeamOrgs);
       }
+      break;
+    }
+
+    // Entrada na conta, para o histórico da Central. Sem IP nem aparelho: isso
+    // aparece ao vivo em "Sessões ativas", direto do Clerk.
+    case "session.created": {
+      const userId = event.data?.user_id;
+      const known = typeof userId === "string" && (await db.query.users.findFirst({ where: eq(users.id, userId), columns: { id: true } }));
+      if (known) await recordAccountEvent(userId, "login");
       break;
     }
 

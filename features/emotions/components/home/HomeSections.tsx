@@ -143,7 +143,7 @@ export function PauseTeaser() {
               >
                 <span className="stage-kicker text-[11px] opacity-50">/ {p.moment}</span>
                 <span className="text-xl font-black leading-tight tracking-tight">{p.text}</span>
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary opacity-70 group-hover:opacity-100">
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 group-hover:underline">
                   Escrever sobre isso <ArrowRight size={14} aria-hidden />
                 </span>
               </Link>

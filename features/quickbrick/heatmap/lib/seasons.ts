@@ -5,12 +5,11 @@ export const SEASONS: Record<SeasonKey, Season> = {
   bioglow : {
     key: 'bioglow',
     name: 'Bioglow',
-    year: '2025 - 2026',
+    year: '2026 - 2027',
     accentColor: '#de9b4a00',
     tableColor: '#f3d0a700',
-    imagePath: asset("/images/products/quickbrick/Estrategia_fundo.png"),
+    imagePath: asset("/images/products/quickbrick/Estrategia_fundo.webp"),
   },
-  
 };
 
 export const SEASON_LIST = Object.values(SEASONS);

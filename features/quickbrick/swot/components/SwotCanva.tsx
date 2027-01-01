@@ -1,9 +1,8 @@
 "use client";
 import { useState, useRef } from "react";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
-import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
-import { Image, RotateCcw } from "lucide-react";
+import { Image as ImageIcon, RotateCcw } from "lucide-react";
 import { MoveSelect, Panel, ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@robostage/stageui";
 
 export const SWOTCanvas = ({
@@ -93,6 +92,7 @@ export const SWOTCanvas = ({
     element.style.height = "auto";
     element.style.padding = `${padding}px`;
 
+    const { default: html2canvas } = await import("html2canvas-pro");
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
@@ -139,7 +139,7 @@ export const SWOTCanvas = ({
           <ToolButton variant="ghost" icon={<RotateCcw />} onClick={resetSwot}>
             Resetar
           </ToolButton>
-          <ToolButton variant="primary" icon={<Image />} onClick={exportPNG}>
+          <ToolButton variant="primary" icon={<ImageIcon />} onClick={exportPNG}>
             Exportar PNG
           </ToolButton>
         </ToolbarGroup>

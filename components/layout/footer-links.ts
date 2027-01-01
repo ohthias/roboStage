@@ -93,6 +93,8 @@ export const FOOTER_LEGAL: FooterLink[] = [
   { label: "Privacidade", href: "/legal/privacy" },
   { label: "Cookies", href: "/legal/cookies" },
   { label: "Proteção de menores", href: "/legal/protecao-infantojuvenil" },
+  { label: "Segurança", href: "/legal/seguranca" },
+  { label: "Denunciar", href: "/denunciar" },
   { label: "Acessibilidade", href: "/legal/acessibilidade" },
   { label: "Licenças", href: "/licences" },
 ];

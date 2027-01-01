@@ -131,7 +131,7 @@ export const RESOURCES: Resource[] = [
     capability: "engrena",
     access: "Pede conta. Cada pessoa tem um espaço próprio e o da equipe.",
     open: { label: "Conhecer o Engrena", href: "/engrena" },
-    more: { label: "Abrir minha bancada", href: "/dashboard/engrena" },
+    more: { label: "Abrir minha bancada", href: "/dashboard" },
   },
 ];
 

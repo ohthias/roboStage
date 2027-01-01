@@ -40,6 +40,7 @@ export function useTestJournal(testId: string) {
     if (!testId) return;
     let active = true;
     getTestJournal(testId)
+      .then(unwrapAction)
       .then((data) => {
         if (!active) return;
         setVersions(data.versions);

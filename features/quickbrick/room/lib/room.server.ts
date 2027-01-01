@@ -82,7 +82,7 @@ export async function writePart(roomId: string, part: RoomPart, userId: string, 
   const [row] = await db
     .update(robotRooms)
     .set({ ...set, seats: sql`jsonb_set(${robotRooms.seats}, ${`{${part},at}`}::text[], ${String(now)}::jsonb)`, updatedAt: new Date(now) })
-    .where(and(eq(robotRooms.id, roomId), sql`${seatPath(part)}->>'user' = ${userId}`, eq(REV[part], base)))
+    .where(and(eq(robotRooms.id, roomId), sql`${seatPath(part)}->>'user' = ${userId}`, sql`(${seatPath(part)}->>'at')::bigint >= ${now - SEAT_MS}`, eq(REV[part], base)))
     .returning({ rev: REV[part] });
   return row?.rev ?? null;
 }

@@ -13,6 +13,15 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ## [Não lançado]
 
+### Simulador do Resgate: tela inteira, tarefas simultâneas e novas pistas
+
+* **Tela inteira**: o simulador ocupa a janela toda, com uma barra só. Programa e pista ficam lado a lado, e a divisória muda o tamanho de cada um. O botão **Tela cheia** usa a tela do aparelho, e Ctrl + Enter inicia e pausa.
+* **Blocos disponíveis** podem ser fechados, e o programa ocupa o espaço. A escolha fica guardada.
+* **Tarefas**: partes do programa que rodam ao mesmo tempo, em blocos (categoria Tarefas) e em C++ (`robo.repetirTarefa`, `robo.iniciarTarefa`, `robo.pararTarefa`, `robo.tarefaRodando`, `robo.encerrar`). A aba Tarefas mostra o que cada uma faz e avisa quando duas mandam nos motores. Bloco novo: "esperar até que".
+* **Cinco pistas novas**: Linha falhada, Ângulos e ziguezagues, Gangorras e lombadas, Tudo ao mesmo tempo e Maratona. Há também **pista sorteada**, em três níveis e com número para a turma treinar na mesma, e um botão que muda os elementos de lugar.
+* **QuickDoc**: o simulador leva a rodada, o programa ou o robô para um documento novo ou para um já começado. Modelo novo: **Diário do programa**. No QuickDoc, "Trazer do RoboStage" busca programa e rodadas do simulador.
+* No **celular**, agora dá para montar e editar o programa, com um painel por vez.
+
 ### Editor de chapas e robôs base redesenhados
 
 * Criador de Robôs, **Chapas**: desenhar o contorno arrastando os cantos, furar e abrir janelas, com a sombra das peças presas e o outro lado igual. O editor ajusta a chapa às peças, abre espaço para as rodas, faz a passagem dos cabos, alivia o peso e põe um andar novo com espaçadores. A conferência avisa o que raspa, racha ou perde apoio.

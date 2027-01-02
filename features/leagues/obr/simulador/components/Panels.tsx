@@ -1,8 +1,7 @@
 "use client";
 
-import { OpenInQuickDoc } from "@/features/quickdoc/components/OpenInQuickDoc";
 import { useEffect, useRef } from "react";
-import { CircleAlert, Flag, Gauge, MapPin } from "lucide-react";
+import { CircleAlert, ClipboardList, Flag, Gauge, ListTree, MapPin } from "lucide-react";
 import { InlineAlert, ToolBadge, ToolEmpty } from "@robostage/stageui/tool/Tool";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
@@ -119,6 +118,58 @@ function CameraView({ image }: { image: CameraImage }) {
   );
 }
 
+/* ------------------------------ tarefas ------------------------------ */
+
+/** nome de tela: o C++ não aceita espaço nem acento */
+const taskTitle = (name: string, board: 0 | 1, two: boolean) => `${name ? name.replaceAll("_", " ") : "programa principal"}${two ? ` (placa ${board + 1})` : ""}`;
+
+export function TasksPanel({ store, sourceOf, onLearn }: { store: SimStore; /** texto da linha do programa em que a tarefa está */ sourceOf: (line: number, board: 0 | 1) => string; onLearn: () => void }) {
+  const frame = useSim(store, (s) => s.frame, 150);
+  const tasks = frame?.tasks ?? [];
+  const two = tasks.some((t) => t.board === 1);
+  if (!frame)
+    return (
+      <ToolEmpty
+        icon={<ListTree />}
+        title="Nada rodando ainda"
+        description="Uma tarefa roda ao mesmo tempo que o resto do programa. Inicie para ver o que cada uma está fazendo."
+        action={
+          <ToolButton size="xs" onClick={onLearn}>
+            Como criar uma tarefa
+          </ToolButton>
+        }
+      />
+    );
+  return (
+    <div className="flex flex-col gap-3 text-xs">
+      {frame.clash && (
+        <InlineAlert type="warning" title="Duas tarefas mandam nos motores">
+          {`${frame.clash.map((n) => taskTitle(n, 0, false)).join(" e ")} dão ordens ao mesmo tempo, e o robô obedece à última. Pare uma antes de a outra dirigir.`}
+        </InlineAlert>
+      )}
+      <ul className="divide-y divide-base-300/60">
+        {tasks.map((t) => (
+          <li key={`${t.board}:${t.name}`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2">
+            <b className="min-w-36 first-letter:uppercase">{taskTitle(t.name, t.board, two)}</b>
+            <ToolBadge tone={t.waiting ? "ink" : "success"} dot>
+              {t.waiting ? "esperando" : "rodando"}
+            </ToolBadge>
+            <code className="min-w-0 flex-1 basis-40 truncate text-base-content/70">{sourceOf(t.line, t.board)}</code>
+          </li>
+        ))}
+      </ul>
+      {tasks.length === 1 && (
+        <p className="text-base-content/70">
+          Só o programa principal está rodando.{" "}
+          <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={onLearn}>
+            Como criar uma tarefa
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ------------------------------ mensagens ------------------------------ */
 
 export function MessagesPanel({ store }: { store: SimStore }) {
@@ -130,7 +181,7 @@ export function MessagesPanel({ store }: { store: SimStore }) {
   }, [log]);
   if (!log.length) return <ToolEmpty title="Nenhuma mensagem" description="Use Serial.println ou o bloco “escrever nas mensagens” para acompanhar valores." />;
   return (
-    <ul ref={box} className="max-h-64 overflow-auto font-mono text-xs leading-relaxed" tabIndex={0} aria-label="Mensagens do programa">
+    <ul ref={box} className="h-full overflow-auto font-mono text-xs leading-relaxed" tabIndex={0} aria-label="Mensagens do programa">
       {log.map((m) => (
         <li key={m.id} className="flex gap-3">
           <span className="w-12 shrink-0 text-base-content/55 tabular-nums">{m.t.toFixed(1)}s</span>
@@ -150,7 +201,7 @@ const END: Record<EndReason, { type: "success" | "warning" | "error"; title: str
   failures: { type: "warning", title: "Fim da rodada", text: "As tentativas do último trecho acabaram, e não há outro checkpoint para avançar." },
 };
 
-export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: Project; stage: Stage }) {
+export function ResultPanel({ store, arena, stage, onSend }: { store: SimStore; arena: Project; stage: Stage; /** leva a rodada ao QuickDoc */ onSend: () => void }) {
   const frame = useSim(store, (s) => s.frame, 200);
   if (!frame) return <ToolEmpty icon={<Flag />} title="Sem resultado ainda" description="Tempo, pontos e falhas aparecem aqui durante a rodada." />;
   const { end, score, failures } = frame;
@@ -219,23 +270,9 @@ export function ResultPanel({ store, arena, stage }: { store: SimStore; arena: P
         </section>
       </div>
       {end && (
-        <OpenInQuickDoc
-          size="xs"
-          className="self-start"
-          make={(m) =>
-            m.openSimulatedRound({
-              arena,
-              nacional: stage === "nacional",
-              seconds: frame.t,
-              points: score.total,
-              finished: end.reason === "finish",
-              victims: frame.victims,
-              failures: failures.map((f) => ({ where: tileName(f, arena), reason: f.reason })),
-            })
-          }
-        >
+        <ToolButton size="sm" className="self-start" icon={<ClipboardList />} onClick={onSend}>
           Registrar no QuickDoc
-        </OpenInQuickDoc>
+        </ToolButton>
       )}
       <p className="text-xs leading-relaxed text-base-content/60">
         {STAGES[stage].note} No evento, quem escolhe os checkpoints é a organização. Não substitui a arbitragem: {pts(score.total)} aqui servem para comparar programas.
@@ -297,6 +334,32 @@ export function HelpPanel() {
       <p>
         O programa tem duas funções: <code>void setup()</code> roda uma vez e <code>void loop()</code> se repete. Depois de uma falha, o robô volta ao último checkpoint e o programa recomeça.
       </p>
+      <section id="ajuda-tarefas">
+        <h3 className="mb-1 text-xs font-bold">Fazer duas coisas ao mesmo tempo</h3>
+        <p>
+          Nos blocos, pegue “tarefa” na categoria Tarefas: o que estiver dentro dela roda junto com “repetir sempre”. Em C++, escreva uma função e chame <code>robo.repetirTarefa(vigiar)</code> no <code>setup</code>. Um <code>delay</code> dentro de uma tarefa só faz ela esperar.
+        </p>
+        <p className="mt-2">
+          Deixe <b>uma tarefa por vez</b> mandar nos motores. Para desviar de um obstáculo, pare a tarefa que segue a linha, desvie e inicie a tarefa de novo. A pista “Tudo ao mesmo tempo” traz um exemplo pronto.
+        </p>
+        <p className="mt-2 text-base-content/70">No robô de verdade, o ESP32 faz isso com o FreeRTOS (xTaskCreate), e o SPIKE com mais de uma pilha de blocos. No Arduino Uno, o jeito comum é comparar millis() em vez de usar delay.</p>
+      </section>
+      <section>
+        <h3 className="mb-1 text-xs font-bold">Atalhos</h3>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          {[
+            ["Ctrl + Enter", "Iniciar, pausar e continuar"],
+            ["Ctrl + Z e Ctrl + Y", "Desfazer e refazer no programa"],
+            ["Ctrl + F", "Buscar no C++"],
+            ["Setas, na divisória", "Mudar o tamanho dos painéis"],
+          ].map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="font-mono font-semibold">{k}</dt>
+              <dd className="text-base-content/70">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       {groups.map((g) => (
         <section key={g}>
           <h3 className="mb-1 text-xs font-bold">{g}</h3>

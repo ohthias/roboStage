@@ -11,6 +11,11 @@
   font-family: inherit;
 }
 
+/* o Tailwind põe display: block em todo svg, e isso vence o atributo com que o Blockly esconde as barras de rolagem */
+.rs-blocks svg[display="none"] {
+  display: none;
+}
+
 /* categorias */
 .rs-blocks .blocklyToolbox {
   width: 4.75rem;

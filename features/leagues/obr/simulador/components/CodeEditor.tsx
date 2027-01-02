@@ -13,12 +13,15 @@ import { tags as t } from "@lezer/highlight";
 import { API, CONSTANTS, type ApiFn } from "../lib/lang/api";
 import type { CompileError } from "../lib/lang/compiler";
 
-const setLine = StateEffect.define<number>();
+const setLines = StateEffect.define<readonly number[]>();
 const runningLine = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(deco, tr) {
     for (const e of tr.effects)
-      if (e.is(setLine)) return e.value >= 1 && e.value <= tr.state.doc.lines ? Decoration.set([Decoration.line({ class: "cm-running" }).range(tr.state.doc.line(e.value).from)]) : Decoration.none;
+      if (e.is(setLines)) {
+        const at = [...new Set(e.value)].filter((n) => n >= 1 && n <= tr.state.doc.lines).sort((a, b) => a - b);
+        return Decoration.set(at.map((n) => Decoration.line({ class: "cm-running" }).range(tr.state.doc.line(n).from)));
+      }
     return deco.map(tr.changes);
   },
   provide: (f) => EditorView.decorations.from(f),
@@ -160,7 +163,7 @@ export default function CodeEditor({
   value,
   onChange,
   errors,
-  line,
+  lines,
   readOnly = false,
   label,
   fontSize = 13,
@@ -170,8 +173,8 @@ export default function CodeEditor({
   value: string;
   onChange?: (v: string) => void;
   errors: CompileError[];
-  /** linha em execução; 0 = nenhuma */
-  line: number;
+  /** linhas em execução: uma por tarefa */
+  lines: readonly number[];
   readOnly?: boolean;
   label: string;
   fontSize?: number;
@@ -280,8 +283,8 @@ export default function CodeEditor({
   }, [errors, value]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: setLine.of(line) });
-  }, [line]);
+    view.current?.dispatch({ effects: setLines.of(lines) });
+  }, [lines]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">

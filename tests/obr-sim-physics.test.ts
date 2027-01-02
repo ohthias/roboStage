@@ -227,7 +227,7 @@ describe("elementos da arena", () => {
 });
 
 describe("vítimas", () => {
-  const world = () => new World(EXAMPLES[2].arena());
+  const world = () => new World(EXAMPLES.find((e) => e.id === "avancada")!.arena());
   it("rolam quando empurradas, perdem velocidade e não atravessam a parede", () => {
     const w = world();
     const v = w.victims[0];
@@ -273,7 +273,7 @@ describe("árbitro", () => {
     expect(ref.index).toBe(ride.tiles.length - 1);
   });
   it("seguir reto onde a marcação manda virar é ramificação errada", () => {
-    const p = EXAMPLES[1].arena();
+    const p = EXAMPLES.find((e) => e.id === "intermediaria")!.arena();
     const s = until(run(p, loop("robo.motores(35, 35);")), failed);
     expect(s.referee.failures[0].kind).toBe("ramificacao");
     expect(s.referee.failures[0].reason).toMatch(/virar à esquerda/);

@@ -124,7 +124,9 @@ describe("atividades do simulador", () => {
     expect(activitiesFromText("", "x.md")).toEqual([]);
   });
   it("acha o desafio por nome, nível ou endereço", () => {
-    for (const c of SIMULATOR_CHALLENGES) for (const v of [c.id, c.label, c.level, `https://www.robostage.com.br/obr/simulador?arena=ex:${c.id}`, `${c.label} (${c.level})`]) expect(findChallenge(v)?.id, v).toBe(c.id);
+    for (const c of SIMULATOR_CHALLENGES) for (const v of [c.id, c.label, `https://www.robostage.com.br/obr/simulador?arena=ex:${c.id}`, `${c.label} (${c.level})`]) expect(findChallenge(v)?.id, v).toBe(c.id);
+    // só o nível: vale a primeira pista dele, como nas aulas importadas antes de haver mais de uma
+    expect(["Iniciante", "Intermediária", "Avançada"].map((l) => findChallenge(l)?.id)).toEqual(["iniciante", "intermediaria", "avancada"]);
     expect(findChallenge("pista intermediário")?.id).toBe("intermediaria");
     expect(findChallenge("xadrez")).toBeNull();
   });

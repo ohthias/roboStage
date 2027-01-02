@@ -113,3 +113,40 @@ body {
     background-color: rgb(0 0 0 / 0.14);
   }
 }
+
+/* Uma voz só: os rótulos pequenos usam a Roboto do resto da página, não a mono espaçada. */
+main .stage-kicker {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- Celular ----------
+   Letra pequena com 13 px em vez de 12, botões `sm` e `xs` com 44 px de altura
+   para o dedo, e listas longas que abrem aos poucos (components/kit/Mais.tsx). */
+@media (max-width: 47.99rem) {
+  :root {
+    --text-xs: 0.8125rem;
+  }
+  /* Nada de 9, 10 ou 11 px no celular. */
+  :is(main, footer) :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[0.6"], [class*="text-[0.7"], [class*="text-[.6"], [class*="text-[.7"]):not(svg *) {
+    font-size: 0.8125rem;
+  }
+  [data-buscando] [data-mais] > button {
+    display: none;
+  }
+  html:not([data-buscando]) [data-mais="3"] > :first-child > :nth-child(n + 4):not(:target, :has(:target)),
+  html:not([data-buscando]) [data-mais="4"] > :first-child > :nth-child(n + 5):not(:target, :has(:target)),
+  html:not([data-buscando]) [data-mais="5"] > :first-child > :nth-child(n + 6):not(:target, :has(:target)),
+  html:not([data-buscando]) [data-mais="6"] > :first-child > :nth-child(n + 7):not(:target, :has(:target)) {
+    display: none;
+  }
+  :is(main, footer) :is(.btn-sm, .btn-xs):not(.btn-square, .btn-circle) {
+    min-height: 2.75rem;
+  }
+  :is(main, footer) :is(.btn-sm, .btn-xs):is(.btn-square, .btn-circle) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}

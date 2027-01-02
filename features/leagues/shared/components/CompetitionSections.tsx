@@ -171,7 +171,7 @@ export function CtaBlock({
   return (
     <section className="px-6 py-24">
       <RevealOnScroll>
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-secondary px-8 py-14 text-secondary-content sm:px-14">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-secondary px-8 py-14 text-secondary-content sm:px-14">
           <div aria-hidden="true" className="absolute -right-16 -top-16 size-64 rounded-full border-[28px] border-accent/90" />
           <div aria-hidden="true" className="absolute -bottom-10 right-40 size-24 rotate-12 rounded-tl-2xl rounded-br-2xl bg-primary" />
           <div aria-hidden="true" className="absolute bottom-8 right-12 size-10 rounded-full border-2 border-dashed border-secondary-content/40" />

@@ -10,7 +10,7 @@ export function SavedList({ title, empty, items, onRemove }: {
   onRemove: (id: string) => void;
 }) {
   return (
-    <section aria-label={title} className="stage-paper rounded-2xl border border-base-300 bg-base-100 p-5">
+    <section aria-label={title} className="rounded-2xl border border-base-300 bg-base-100 p-5">
       <h2 className="text-lg font-black uppercase leading-tight tracking-tight">{title}</h2>
       {items.length === 0 ? (
         <p className="mt-2 text-sm leading-6 text-base-content/70">{empty}</p>

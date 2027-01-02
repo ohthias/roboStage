@@ -50,3 +50,19 @@ export const PHOTOS = {
 } satisfies Record<string, Photo>;
 
 export type PhotoId = keyof typeof PHOTOS;
+
+/**
+ * Fotos de cada liga, escolhidas e enviadas pela equipe do RoboStage. Não têm
+ * licença aberta: pertencem às organizações e aparecem com crédito, para
+ * identificar a competição. Antes de usar em outro lugar, peça autorização.
+ * São pequenas (até 1024 px): não use em largura maior que meia tela.
+ */
+export type LeaguePhoto = { src: PublicFile; width: number; height: number; alt: string; credit: string; href: string };
+
+export const LEAGUE_PHOTOS: Record<"fll" | "obr" | "ftc" | "wro" | "frc", LeaguePhoto> = {
+  fll: { src: asset("/images/fotos/ligas/fll.webp"), width: 1024, height: 683, alt: "Equipe da FIRST LEGO League conversa em volta da mesa de missões, com um apresentador ao microfone", credit: "FIRST LEGO League", href: "https://www.firstlegoleague.org" },
+  obr: { src: asset("/images/fotos/ligas/obr.webp"), width: 574, height: 348, alt: "Robô de resgate com esteiras na arena da OBR, com a equipe ao fundo", credit: "Olimpíada Brasileira de Robótica", href: "https://obr.robocup.org.br" },
+  ftc: { src: asset("/images/fotos/ligas/ftc.webp"), width: 547, height: 365, alt: "Duas pessoas de uma equipe da FIRST Tech Challenge mostram o mecanismo do robô no pit", credit: "FIRST Tech Challenge", href: "https://www.firstinspires.org/programs/ftc" },
+  wro: { src: asset("/images/fotos/ligas/wro.webp"), width: 1024, height: 683, alt: "Robô da RoboMission sobre a área de partida da mesa da WRO, com as mãos da equipe ao fundo", credit: "World Robot Olympiad", href: "https://wro-association.org" },
+  frc: { src: asset("/images/fotos/ligas/frc.webp"), width: 600, height: 380, alt: "Dois integrantes ajustam a fiação de um robô da FIRST Robotics Competition na arena", credit: "Eddy G, FIRST Robotics Competition, 2019", href: "https://www.firstinspires.org/programs/frc" },
+};

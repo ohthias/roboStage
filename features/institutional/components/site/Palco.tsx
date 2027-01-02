@@ -39,8 +39,8 @@ export function Palco({
       <Movimento />
       <header className="bg-base-100">
         <div className="px-6">
-          <div className="mx-auto grid max-w-7xl items-end gap-x-16 gap-y-6 pb-10 pt-12 lg:grid-cols-[1.35fr_1fr] lg:pb-14 lg:pt-16 [&>*]:min-w-0">
-            <h1 className="stage-display text-balance text-5xl leading-[0.95] sm:text-6xl xl:text-[5.25rem]">{title}</h1>
+          <div className="mx-auto grid max-w-7xl items-end gap-x-16 gap-y-6 pb-9 pt-10 lg:grid-cols-[1.35fr_1fr] lg:pb-14 lg:pt-16 [&>*]:min-w-0">
+            <h1 className="stage-display text-balance text-[2.6rem] leading-[0.97] sm:text-6xl xl:text-[5.25rem]">{title}</h1>
             <div>
               <p className="max-w-lg text-pretty text-lg leading-8 text-base-content/85">{lead}</p>
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">{actions}</div>
@@ -48,13 +48,13 @@ export function Palco({
             </div>
           </div>
         </div>
-        <div className={cn("overflow-hidden pl-6 pr-6 pt-9 sm:pt-14 lg:ml-[max(1.5rem,calc((100vw-80rem)/2))] lg:rounded-tl-[4rem] lg:pl-14 lg:pr-[max(1.5rem,calc((100vw-80rem)/2))]", BASE[base])}>
+        <div className={cn("overflow-hidden pl-6 pr-6 pt-6 sm:pt-14 lg:ml-[max(1.5rem,calc((100vw-80rem)/2))] lg:rounded-tl-[4rem] lg:pl-14 lg:pr-[max(1.5rem,calc((100vw-80rem)/2))]", BASE[base])}>
           <div className={cn("relative", segunda && "lg:pr-[17%]")}>
             <div data-palco className="origin-bottom">
               <Janela id={tela} link={false} recorte={cn("rounded-none", recorte ?? "aspect-[16/10] lg:aspect-[16/8.6]")} sizes="(min-width: 1280px) 66rem, 100vw" priority className="rounded-br-none border-b-0" />
             </div>
             {segunda && (
-              <div data-moldura="2" className="absolute bottom-10 right-0 hidden w-[36%] lg:block" style={{ transform: "rotate(2deg)" }}>
+              <div data-moldura="0" className="absolute bottom-10 right-0 hidden w-[36%] lg:block">
                 <Janela id={segunda} link={false} sizes="26rem" />
               </div>
             )}

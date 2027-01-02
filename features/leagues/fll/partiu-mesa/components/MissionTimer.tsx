@@ -381,7 +381,7 @@ export default function MissionTimer() {
     const executedCount = session.attempts.filter((a) => a.result !== "skipped").length;
     const timeout = finishReason === "timeout";
     return (
-      <div className="stage-paper relative mx-auto max-w-md space-y-4 overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-6 py-12 text-center shadow-[8px_8px_0_0_var(--stage-shadow)]">
+      <div className="relative mx-auto max-w-md space-y-4 overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-6 py-12 text-center ">
         <Starburst
           size={56}
           tone={timeout ? "warning" : "accent"}
@@ -418,7 +418,7 @@ export default function MissionTimer() {
 
     if (session.status === "paused") {
       return (
-        <div className="stage-paper mx-auto max-w-md space-y-6 rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-6 py-12 text-center">
+        <div className="mx-auto max-w-md space-y-6 rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-6 py-12 text-center">
           <div className="flex justify-center">
             <TimerDial totalTime={session.config.durationMs / 1000} currentTime={remainingMs / 1000} label="PAUSADO" size={240} />
           </div>
@@ -435,7 +435,7 @@ export default function MissionTimer() {
     }
 
     return (
-      <div className="stage-paper mx-auto flex max-w-xl flex-col items-center gap-8 rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-6 py-10">
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-8 rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 px-6 py-10">
         <div className="flex w-full items-center justify-between">
           <p className="stage-kicker text-base-content/45">
             / MISSÃO {Math.min(done + 1, total)} DE {total}

@@ -83,7 +83,7 @@ export function BugChapterNav({ chapters, variant, title = "Jornada .BUG" }: { c
 
   if (variant === "sidebar") {
     return (
-      <nav aria-label="Capítulos da jornada" className="stage-paper rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-4">
+      <nav aria-label="Capítulos da jornada" className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-4">
         <p className="mb-2 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-base-content/50">
           <ListOrdered size={12} aria-hidden /> {title}
         </p>

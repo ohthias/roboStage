@@ -307,7 +307,7 @@ export default function QuizRunner({ initialNivel, initialSimulado }: { initialN
         <div className="grid gap-6 lg:grid-cols-[1fr_17rem] lg:items-start">
           <div className="min-w-0">
             {/* barra superior */}
-            <div className="stage-paper flex flex-wrap items-center gap-x-5 gap-y-3 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 px-5 py-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 px-5 py-4">
               <StickerTag tone={treino ? "accent" : "ink"} size="sm" rotate={-2}>
                 Nível {nivel} · {treino ? "Treino" : "Simulado"}
               </StickerTag>
@@ -384,7 +384,7 @@ export default function QuizRunner({ initialNivel, initialSimulado }: { initialN
           </div>
 
           {/* mapa de questões */}
-          <aside className="stage-paper rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 lg:sticky lg:top-24">
+          <aside className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 lg:sticky lg:top-24">
             <p className="stage-label text-base-content/55">Questões</p>
             <ol className="mt-3 grid grid-cols-6 gap-1.5 lg:grid-cols-5">
               {questoes.map((q, i) => {
@@ -523,7 +523,7 @@ function Setup({
                   aria-pressed={active}
                   onClick={() => onNivel(lvl.id)}
                   className={cn(
-                    "stage-paper group relative flex min-w-0 items-center gap-3 rounded-tl-xl rounded-br-xl border p-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    "group relative flex min-w-0 items-center gap-3 rounded-tl-xl rounded-br-xl border p-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     active
                       ? "-translate-y-0.5 border-base-content bg-base-100 shadow-[4px_4px_0_0_var(--stage-shadow)]"
                       : "border-base-300 bg-base-100 hover:border-base-content/40",
@@ -588,7 +588,7 @@ function Setup({
                   aria-checked={active}
                   onClick={() => onModo(value)}
                   className={cn(
-                    "stage-paper group flex gap-4 rounded-tl-2xl rounded-br-2xl border p-5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    "group flex gap-4 rounded-tl-2xl rounded-br-2xl border p-5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                     active
                       ? "-translate-y-0.5 border-base-content bg-base-100 shadow-[4px_4px_0_0_var(--stage-shadow)]"
                       : "border-base-300 bg-base-100 hover:border-base-content/40",
@@ -684,7 +684,7 @@ function Setup({
 
       {/* lateral */}
       <aside className="space-y-5 lg:sticky lg:top-24">
-        <div className="stage-paper rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
+        <div className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
           <p className="stage-label flex items-center gap-2 text-base-content/55">
             <History size={14} /> Suas últimas tentativas
           </p>
@@ -761,7 +761,7 @@ function QuestaoCard({
 }) {
   const acertou = resposta === q.correta;
   return (
-    <article className="stage-paper mt-5 overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--stage-shadow)]">
+    <article className="mt-5 overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 ">
       <header className="flex items-center justify-between gap-3 border-b border-base-300 bg-base-200/60 px-6 py-3 sm:px-8">
         <span className="stage-kicker text-base-content/60">QUESTÃO {String(numero).padStart(2, "0")}</span>
         <span className={cn("rounded-tl-md rounded-br-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider", toneSoftFill(temaTone[q.tema]))}>
@@ -855,7 +855,7 @@ function ResultadoView({
   const tone = pctTone(r.pct);
   return (
     <div className="space-y-10">
-      <section className="stage-paper relative overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--stage-shadow)]">
+      <section className="relative overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 ">
         <div className="grid gap-8 p-6 sm:p-10 md:grid-cols-[auto_1fr] md:items-center">
           <Starburst size={180} tone={tone} rotate={-8} className="mx-auto text-5xl">
             <span className={cn(tone === "warning" || tone === "accent" ? "text-base-content" : "text-base-100")}>{r.pct}%</span>
@@ -928,7 +928,7 @@ function ResultadoView({
             const ok = resp === q.correta;
             return (
               <li key={q.id}>
-                <details className="stage-paper group rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 open:shadow-[4px_4px_0_0_var(--stage-shadow)]">
+                <details className="group rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 open:shadow-[4px_4px_0_0_var(--stage-shadow)]">
                   <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
                     <span
                       className={cn(

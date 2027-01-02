@@ -24,12 +24,12 @@ export default function Counter({
   className?: string;
 }) {
   const btn =
-    "grid size-8 place-items-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30 [&_svg]:size-3.5";
+    "grid size-11 md:h-full md:w-8 place-items-center transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30 [&_svg]:size-3.5";
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn("inline-flex h-8 items-stretch overflow-hidden rounded-md border border-base-300 bg-base-100", className)}
+      className={cn("inline-flex h-11 items-stretch md:h-8 overflow-hidden rounded-md border border-base-300 bg-base-100", className)}
     >
       <button
         type="button"

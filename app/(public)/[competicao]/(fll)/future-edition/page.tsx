@@ -17,23 +17,11 @@ import {
   Wifi,
 } from "lucide-react";
 
-import {
-  ButtonLink,
-  Callout,
-  Chip,
-  FeatureCard,
-  Kicker,
-  Reveal,
-  Section,
-  SectionTitle,
-  Sparkle,
-  StickerTag,
-  VideoEmbed,
-  cn,
-  toneSoft,
-  toneText,
-  type Tone,
-} from "@robostage/stageui";
+import { ButtonLink, Callout, Chip, Kicker, Reveal, StickerTag, VideoEmbed, cn, toneSoft, toneText, type Tone } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { FeatureCard } from "@/components/kit/FeatureCard";
+import { Mais } from "@/components/kit/Mais";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import { NewTabNote } from "@/components/kit/TextLink";
 
 const LIME = "#C8F77A";
@@ -122,7 +110,7 @@ const alsoFll = [
 ];
 
 const card =
-  "stage-paper group relative flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 transition-[transform,box-shadow,border-color] duration-200 motion-reduce:hover:translate-y-0";
+  "group relative flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 transition-[transform,box-shadow,border-color] duration-200 motion-reduce:hover:translate-y-0";
 
 const hoverShadow: Record<string, string> = {
   primary: "hover:border-primary hover:shadow-[6px_6px_0_0_var(--color-primary)]",
@@ -138,10 +126,10 @@ export default async function FutureEditionPage({ params }: Params) {
   return (
     <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================== HERO */}
-      <Section tone="night" edgeBottom="circuit" innerClassName="pb-24 pt-14 sm:pt-20">
+      <Section tone="night" innerClassName="pb-24 pt-14 sm:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
           <Reveal>
-            <nav aria-label="Trilha" className="stage-kicker text-white/55">
+            <nav aria-label="Trilha" className="stage-kicker text-white/80">
               <Link href="/fll" className="hover:text-white">
                 /FLL
               </Link>
@@ -149,14 +137,14 @@ export default async function FutureEditionPage({ params }: Params) {
             </nav>
             <h1 className="stage-display mt-5 text-5xl text-white sm:text-7xl">
               Future{" "}
-              <span className="inline-block -rotate-1 px-3 py-1 italic" style={{ background: LIME, color: LIME_INK }}>
+              <span className="inline-block px-3 py-1 " style={{ background: LIME, color: LIME_INK }}>
                 Edition
               </span>
             </h1>
             <p className="mt-5 text-lg font-semibold sm:text-xl" style={{ color: LIME }}>
               Baseada nos kits LEGO® Education Computer Science &amp; AI
             </p>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/80 sm:text-lg">
               Na BIOGLOW™ Future Edition, as equipes da FIRST LEGO League participam de uma experiência sobre biodiversidade,
               com hardware sem fio e partidas em um novo formato cooperativo baseado em alianças.
             </p>
@@ -175,7 +163,7 @@ export default async function FutureEditionPage({ params }: Params) {
                 size="lg"
                 flat
                 iconLeft={<Trophy size={20} />}
-                className="border-0 shadow-[4px_4px_0_0_#ffffff] hover:-translate-y-0.5"
+                className="border-0 hover:-translate-y-0.5"
                 style={{ background: LIME, color: LIME_INK }}
               >
                 Pontuar uma partida
@@ -187,8 +175,7 @@ export default async function FutureEditionPage({ params }: Params) {
           </Reveal>
 
           <Reveal delay={120} effect="pop" className="relative">
-            <Sparkle size={40} color={LIME} motion="float" className="absolute -right-3 -top-6 z-10" />
-            <StickerTag tone="ink" rotate={-5} className="absolute -bottom-4 left-6 z-10 border-white/30">
+            <StickerTag tone="ink" rotate={0} className="absolute -bottom-4 left-6 z-10 border-white/30">
               Apresentação oficial
             </StickerTag>
             <div className="rounded-tl-3xl rounded-br-3xl" style={{ boxShadow: `8px 8px 0 0 ${LIME}` }}>
@@ -230,7 +217,7 @@ export default async function FutureEditionPage({ params }: Params) {
             />
           </Reveal>
 
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {pillars.map(({ icon: Icon, tag, title, text, tone }, i) => (
               <Reveal key={title} delay={i * 60} className="h-full">
                 <article className={cn(card, "p-6 hover:-translate-y-1", hoverShadow[tone])}>
@@ -238,11 +225,11 @@ export default async function FutureEditionPage({ params }: Params) {
                     <span className={cn("grid size-12 place-items-center rounded-tl-xl rounded-br-xl transition-colors duration-300", toneSoft[tone])}>
                       <Icon size={22} strokeWidth={1.8} />
                     </span>
-                    <span className="font-mono text-xs text-base-content/35">/{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-xs text-base-content/80">/{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <p className={cn("stage-kicker mt-7 text-[10px] font-bold", toneText[tone])}>{tag}</p>
+                  <p className={cn("stage-kicker mt-7 text-xs font-bold", toneText[tone])}>{tag}</p>
                   <h3 className="mt-2 text-xl font-black tracking-tight">{title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-base-content/60">{text}</p>
+                  <p className="mt-3 text-sm leading-6 text-base-content/80">{text}</p>
                 </article>
               </Reveal>
             ))}
@@ -251,7 +238,7 @@ export default async function FutureEditionPage({ params }: Params) {
       </Section>
 
       {/* ====================================================== FERRAMENTAS */}
-      <Section id="ferramentas" tone="muted" edgeTop="studs" className="scroll-mt-20">
+      <Section id="ferramentas" tone="muted" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <SectionTitle
@@ -262,20 +249,21 @@ export default async function FutureEditionPage({ params }: Params) {
             />
           </Reveal>
 
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <Mais n={6} total={tools.length} nome="ferramentas">
+          <div className="mt-14 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {tools.map(({ icon: Icon, tag, title, description, href, tone }, i) => (
               <Reveal key={href} delay={i * 60} className="h-full">
                 <FeatureCard title={title} description={description} category={tag} icon={<Icon />} href={href} index={i + 1} tone={tone} />
               </Reveal>
             ))}
             <Reveal delay={180} className="h-full">
-              <div className="stage-paper flex h-full flex-col justify-between rounded-tl-[30px] rounded-br-[30px] border border-dashed border-base-content/25 bg-base-100/60 p-6">
-                <span className="grid size-12 place-items-center rounded-tl-xl rounded-br-xl border border-dashed border-base-content/25 text-base-content/40">
+              <div className="flex h-full flex-col justify-between rounded-tl-[30px] rounded-br-[30px] border border-dashed border-base-content/25 bg-base-100/60 p-6">
+                <span className="grid size-12 place-items-center rounded-tl-xl rounded-br-xl border border-dashed border-base-content/25 text-base-content/80">
                   <Plus size={22} />
                 </span>
                 <div className="mt-7">
                   <Kicker>EM BREVE</Kicker>
-                  <p className="mt-2 text-sm leading-6 text-base-content/60">
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">
                     Mais ferramentas chegam ao longo da temporada. Acompanhe pelas notícias.
                   </p>
                   <Link href="/news" className="mt-4 inline-flex items-center gap-1 text-sm font-bold hover:text-primary">
@@ -286,6 +274,7 @@ export default async function FutureEditionPage({ params }: Params) {
               </div>
             </Reveal>
           </div>
+          </Mais>
         </div>
       </Section>
 
@@ -310,9 +299,9 @@ export default async function FutureEditionPage({ params }: Params) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="font-black tracking-tight">{title}</h3>
-                    <p className="mt-1 text-sm leading-6 text-base-content/60">{text}</p>
+                    <p className="mt-1 text-sm leading-6 text-base-content/80">{text}</p>
                   </div>
-                  <ArrowRight size={18} className="shrink-0 text-base-content/35 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight size={18} className="shrink-0 text-base-content/80 transition-transform group-hover:translate-x-1" />
                 </Link>
               </Reveal>
             ))}
@@ -322,13 +311,12 @@ export default async function FutureEditionPage({ params }: Params) {
 
       {/* ============================================================ CTA */}
       <Section tone="night" edgeTop="circuit" innerClassName="relative overflow-hidden">
-        <Sparkle size={44} color={LIME} motion="float" className="absolute right-16 top-16 hidden sm:inline-grid" />
         <Reveal>
           <div className="relative mx-auto max-w-6xl">
-            <Kicker className="text-white/55">VAMOS COMEÇAR?</Kicker>
+            <Kicker className="text-white/80">VAMOS COMEÇAR?</Kicker>
             <h2 className="stage-display mt-4 max-w-3xl text-3xl text-white sm:text-5xl">
               Explore as ferramentas e{" "}
-              <span className="mt-2 inline-block -rotate-1 px-3 py-1 italic" style={{ background: LIME, color: LIME_INK }}>
+              <span className="mt-2 inline-block px-3 py-1 " style={{ background: LIME, color: LIME_INK }}>
                 prepare sua equipe.
               </span>
             </h2>
@@ -341,7 +329,7 @@ export default async function FutureEditionPage({ params }: Params) {
                 size="lg"
                 flat
                 iconRight={<ArrowRight size={18} />}
-                className="border-0 shadow-[4px_4px_0_0_#ffffff] hover:-translate-y-0.5"
+                className="border-0 hover:-translate-y-0.5"
                 style={{ background: LIME, color: LIME_INK }}
               >
                 Pontuar uma partida

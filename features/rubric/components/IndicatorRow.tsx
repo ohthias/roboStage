@@ -55,7 +55,7 @@ export default function IndicatorRow({
               aria-label={`${levelLabels[level]}${text ? `: ${text}` : ""}`}
               onClick={() => onSelect(level)}
               className={cn(
-                "stage-paper flex w-full flex-col gap-1.5 rounded-tl-xl rounded-br-xl border p-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                "flex w-full flex-col gap-1.5 rounded-tl-xl rounded-br-xl border p-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                 isActive
                   ? cn(levelFill[level], "stage-shadow-sm -translate-y-0.5 border-transparent")
                   : "border-base-300 bg-base-100 hover:border-secondary/40",

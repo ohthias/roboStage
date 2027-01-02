@@ -30,24 +30,11 @@ import {
 import Hero from "@/components/layout/Hero";
 import FLLHighlightSeason from "./sections/FLLHighlightSeason";
 import { NewsSection, SeasonsSection } from "@/features/home/components/HomeSections";
-import {
-  ButtonLink,
-  FeatureCard,
-  Flower,
-  Gear,
-  Kicker,
-  Reveal,
-  Section,
-  SectionTitle,
-  Sparkle,
-  StageImage,
-  Starburst,
-  StickerTag,
-  cn,
-  toneSoft,
-  toneText,
-  type Tone,
-} from "@robostage/stageui";
+import { ButtonLink, Reveal, StageImage, StickerTag, cn, toneSoft, toneText, type Tone } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { FeatureCard } from "@/components/kit/FeatureCard";
+import { Mais } from "@/components/kit/Mais";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import { getLatestNews } from "@/features/institutional/lib/news";
 import { NewTabNote } from "@/components/kit/TextLink";
 
@@ -232,15 +219,14 @@ export default async function FLLHome() {
 
 function AboutSection() {
   return (
-    <Section tone="glow">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
+    <Section>
+      <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
         <Reveal effect="pop" className="relative">
           <StageImage
             src={asset("/images/competitions/fll/fll_about.jpg")}
             alt="Equipe participando da FIRST LEGO League"
             ratio="4/3"
             frame="card"
-            tape
             sizes="(min-width: 1024px) 45vw, 100vw"
             credit="Foto: LEGO® Education / FIRST® LEGO® League"
           />
@@ -253,7 +239,7 @@ function AboutSection() {
             highlight="trabalho em equipe."
             highlightTone="secondary"
           />
-          <p className="mt-6 text-base leading-7 text-base-content/65 sm:text-lg">
+          <p className="mt-6 text-base leading-7 text-base-content/80 sm:text-lg">
             A FIRST LEGO League é uma competição internacional de robótica educacional para crianças e
             adolescentes. As equipes projetam, constroem e programam robôs com peças LEGO e desenvolvem
             soluções para problemas do mundo real.
@@ -264,7 +250,7 @@ function AboutSection() {
               <div key={label} className="px-3 py-4 first:pl-0">
                 <dt className="sr-only">{label}</dt>
                 <dd className="stage-display text-2xl sm:text-3xl">{value}</dd>
-                <dd className="stage-kicker mt-1 text-base-content/50">{label}</dd>
+                <dd className="stage-kicker mt-1 text-base-content/80">{label}</dd>
               </div>
             ))}
           </dl>
@@ -294,16 +280,14 @@ function AboutSection() {
 /** Faixa azul com bordas de pino LEGO em cima e embaixo. */
 function JudgedAreasSection() {
   return (
-    <Section tone="secondary" edgeTop="studs" edgeBottom="studs" innerClassName="stage-grid-on-color">
-      <div className="relative mx-auto max-w-6xl">
-        <Starburst size={72} tone="accent" motion="spin" className="absolute -top-8 right-0 hidden md:inline-grid" />
+    <Section tone="secondary" edgeTop="studs">
+      <div className="relative mx-auto max-w-7xl">
 
         <Reveal>
           <div className="max-w-3xl">
-            <p className="stage-kicker text-secondary-content/70">/ COMO A EQUIPE É AVALIADA</p>
             <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
               Quatro frentes,{" "}
-              <span className="mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">
+              <span className="mt-2 inline-block bg-accent px-3 py-1 text-accent-content">
                 uma temporada.
               </span>
             </h2>
@@ -314,10 +298,10 @@ function JudgedAreasSection() {
           </div>
         </Reveal>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {judgedAreas.map(({ icon: Icon, title, text, tools: t, tone }, i) => (
             <Reveal key={title} delay={i * 60} className="h-full">
-              <article className="stage-paper group flex h-full flex-col rounded-tl-2xl rounded-br-2xl bg-base-100 p-6 text-base-content shadow-[6px_6px_0_0_var(--stage-shadow)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[9px_9px_0_0_var(--stage-shadow)] motion-reduce:hover:translate-y-0">
+              <article className="group flex h-full flex-col rounded-tl-2xl rounded-br-2xl bg-base-100 p-6 text-base-content transition-all duration-300 hover:-translate-y-1 hover:shadow-[9px_9px_0_0_var(--stage-shadow)] motion-reduce:hover:translate-y-0">
                 <div className="flex items-start justify-between">
                   <span
                     className={cn(
@@ -327,12 +311,11 @@ function JudgedAreasSection() {
                   >
                     <Icon size={20} strokeWidth={1.8} />
                   </span>
-                  <span className="font-mono text-xs text-base-content/30">0{i + 1}</span>
                 </div>
                 <h3 className="mt-6 text-lg font-black tracking-tight">{title}</h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
+                <p className="mt-2 flex-1 text-sm leading-6 text-base-content/80">{text}</p>
                 <div className="mt-5 border-t border-dashed border-base-300 pt-4">
-                  <p className="stage-kicker text-[10px] text-base-content/40">PREPARE-SE COM</p>
+                  <p className="stage-kicker text-xs text-base-content/80">PREPARE-SE COM</p>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
                     {t.map((l) => (
                       <Link
@@ -363,7 +346,7 @@ function JudgedAreasSection() {
 function ToolsSection() {
   return (
     <Section id="ferramentas">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle
@@ -377,14 +360,14 @@ function ToolsSection() {
               tone="outline"
               iconLeft={<CalendarDays size={16} />}
               iconRight={<ArrowUpRight size={15} />}
-              className="font-mono font-medium"
-            >
-              /dashboard
+              >
+              Abrir o painel
             </ButtonLink>
           </div>
         </Reveal>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Mais n={6} total={tools.length} nome="ferramentas">
+        <div className="mt-14 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map(({ icon: Icon, tag, title, description, href, tone }, i) => (
             <Reveal key={title} delay={(i % 3) * 60} className="h-full">
               <FeatureCard
@@ -399,6 +382,7 @@ function ToolsSection() {
             </Reveal>
           ))}
         </div>
+        </Mais>
       </div>
     </Section>
   );
@@ -409,7 +393,7 @@ function ToolsSection() {
 function ResourcesSection() {
   return (
     <Section>
-      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
+      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
         <Reveal>
           <div className="relative lg:sticky lg:top-28">
             <SectionTitle
@@ -419,7 +403,7 @@ function ResourcesSection() {
               highlightTone="secondary"
               description="Guias e documentos para entender a liga, as missões e o caminho até o torneio."
             />
-            <StickerTag tone="accent" rotate={-4} className="mt-8">
+            <StickerTag tone="accent" rotate={0} className="mt-8">
               Para iniciantes
             </StickerTag>
           </div>
@@ -430,7 +414,7 @@ function ResourcesSection() {
             <Reveal key={href} delay={i * 60} className="h-full">
               <Link
                 href={href}
-                className="stage-paper group flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-base-content/40 hover:shadow-[6px_6px_0_0_var(--stage-shadow)] motion-reduce:hover:translate-y-0"
+                className="group flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-base-content/40 hover:shadow-[6px_6px_0_0_var(--stage-shadow)] motion-reduce:hover:translate-y-0"
               >
                 <span
                   className={cn(
@@ -441,8 +425,8 @@ function ResourcesSection() {
                   <Icon size={19} strokeWidth={1.8} />
                 </span>
                 <h3 className="mt-4 font-bold">{title}</h3>
-                <p className="mt-1 flex-1 text-sm leading-6 text-base-content/60">{text}</p>
-                <span className="mt-4 inline-flex items-center gap-1 font-mono text-xs text-base-content/50 transition-colors group-hover:text-primary">
+                <p className="mt-1 flex-1 text-sm leading-6 text-base-content/80">{text}</p>
+                <span className="mt-4 inline-flex items-center gap-1 font-mono text-xs text-base-content/80 transition-colors group-hover:text-primary">
                   {href}
                   <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
                 </span>
@@ -464,10 +448,10 @@ function ResourcesSection() {
  */
 function FutureEditionSection() {
   return (
-    <Section tone="night" edgeTop="circuit">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
+    <Section tone="night">
+      <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
         <Reveal>
-          <p className="stage-kicker inline-flex items-center gap-2 text-white/55">
+          <p className="stage-kicker inline-flex items-center gap-2 text-white/80">
             <Cpu size={14} /> FUTURE EDITION
           </p>
           <Image
@@ -480,7 +464,7 @@ function FutureEditionSection() {
           />
           <h2 className="stage-display mt-6 max-w-2xl text-3xl leading-tight sm:text-4xl">
             Uma nova geração de possibilidades para a{" "}
-            <span className="mt-1 inline-block -rotate-1 bg-[#C8F77A] px-2 italic text-[#20320C]">
+            <span className="mt-1 inline-block bg-[#C8F77A] px-2 text-[#20320C]">
               FIRST LEGO League.
             </span>
           </h2>
@@ -493,7 +477,7 @@ function FutureEditionSection() {
               href="/fll/future-edition"
               flat
               iconRight={<ArrowUpRight size={18} />}
-              className="border-0 bg-[#C8F77A] text-[#20320C] shadow-[4px_4px_0_0_#ffffff] hover:-translate-y-0.5 hover:bg-[#D8FFA0]"
+              className="border-0 bg-[#C8F77A] text-[#20320C] hover:-translate-y-0.5 hover:bg-[#D8FFA0]"
             >
               Conheça a Future Edition
             </ButtonLink>
@@ -512,7 +496,6 @@ function FutureEditionSection() {
         <Reveal delay={120} effect="pop">
           <div aria-hidden="true" className="relative mx-auto aspect-[5/4] w-full max-w-lg">
             <div className="absolute inset-x-[8%] bottom-[6%] top-[22%] rounded-tl-[3rem] rounded-br-[3rem] border border-[#C8F77A]/25 bg-[#C8F77A]/[0.06]" />
-            <Sparkle size={34} color="#C8F77A" motion="float" className="absolute right-[6%] top-[4%] z-20" />
             {feModels.map(({ src, className }) => (
               <div key={src} className={cn("absolute", className)}>
                 <Image
@@ -525,7 +508,7 @@ function FutureEditionSection() {
                 />
               </div>
             ))}
-            <StickerTag tone="ink" rotate={-6} className="absolute bottom-0 left-[10%] z-20 border-white/30">
+            <StickerTag tone="ink" rotate={0} className="absolute bottom-0 left-[10%] z-20 border-white/30">
               Missões BIOGLOW FE
             </StickerTag>
           </div>
@@ -540,13 +523,10 @@ function FutureEditionSection() {
 /** Faixa vermelha com borda de engrenagem só em cima (o rodapé vem logo depois). */
 function FinalCta() {
   return (
-    <Section tone="primary" edgeTop="gear" innerClassName="stage-grid-on-color relative overflow-hidden">
-      <Gear size={220} tone="accent" motion="spin" className="absolute -right-14 -top-10 hidden sm:inline-block" />
-      <Starburst size={64} tone="paper" rotate={12} className="absolute bottom-10 right-24 hidden md:inline-grid" />
+    <Section tone="primary" innerClassName="relative overflow-hidden">
 
       <Reveal>
-        <div className="relative mx-auto max-w-6xl">
-          <Kicker className="text-primary-content/70">SUA PRÓXIMA TEMPORADA</Kicker>
+        <div className="relative mx-auto max-w-7xl">
           <h2 className="stage-display mt-4 max-w-3xl text-3xl sm:text-5xl">
             Sua próxima temporada de FLL começa aqui.
           </h2>

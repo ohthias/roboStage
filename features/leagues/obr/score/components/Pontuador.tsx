@@ -2,19 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { Check, Flag, Plus, RotateCcw, Timer as TimerIcon, Trash2, X } from "lucide-react";
-import {
-  Button,
-  IconButton,
-  PillChoice,
-  ScoreBar,
-  Segmented,
-  Sparkle,
-  Starburst,
-  Stepper,
-  ToolButton,
-  ToolInput,
-  cn,
-} from "@robostage/stageui";
+import { Button, IconButton, PillChoice, ScoreBar, Segmented, Stepper, ToolButton, ToolInput, cn } from "@robostage/stageui";
+import { Selo } from "@/components/kit/Selo";
 import {
   FINISH_MAX,
   FINISH_PENALTY,
@@ -383,17 +372,13 @@ function ScoreHero({ etapa }: { etapa: Etapa }) {
     { value: `−${formatClock(OBR_CHECKPOINT_PENALTY)}`, label: "por desistência" },
   ];
   return (
-    <header className="stage-paper relative isolate overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
-      <Starburst size={64} tone="accent" motion="spin" className="pointer-events-none absolute right-6 top-6 hidden md:inline-grid" />
-      <Sparkle size={26} tone="primary" motion="float" className="pointer-events-none absolute bottom-6 right-24 hidden md:inline-block" />
+    <header className="stage-paper rounded-tl-[2rem] rounded-br-[2rem] bg-neutral">
       <div className="flex flex-col gap-6 px-6 py-8 sm:flex-row sm:items-center sm:px-10">
         <div className="min-w-0">
-          <p className="stage-kicker text-base-content/45">/ PONTUADOR OBR · MODALIDADE PRÁTICA RESGATE</p>
           <h1 className="stage-display mt-2 text-4xl sm:text-5xl">
-            Rodada de{" "}
-            <span className="inline-block -rotate-1 bg-primary px-3 py-1 italic text-primary-content">Resgate</span>
+            Pontuador da OBR Resgate
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-base-content/65 sm:text-base">
+          <p className="mt-3 max-w-xl leading-6">
             Marque o que o robô superou na arena. Perigos, checkpoints e chegada formam a base, e cada vítima resgatada
             multiplica o resultado.
           </p>
@@ -401,7 +386,7 @@ function ScoreHero({ etapa }: { etapa: Etapa }) {
             {facts.map((f) => (
               <div key={f.label} className="flex items-baseline gap-1.5">
                 <dd className="stage-display text-lg tabular-nums">{f.value}</dd>
-                <dt className="stage-label text-base-content/50">{f.label}</dt>
+                <dt className="text-sm font-bold">{f.label}</dt>
               </div>
             ))}
           </dl>
@@ -436,7 +421,7 @@ function ScoreSection({
     <section
       aria-labelledby={id}
       className={cn(
-        "stage-paper relative rounded-tl-[1.5rem] rounded-br-[1.5rem] border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300 sm:p-6",
+        "relative rounded-tl-[1.5rem] rounded-br-[1.5rem] border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300 sm:p-6",
         on
           ? tone === "secondary"
             ? "border-secondary/40 shadow-[4px_4px_0_0_var(--color-secondary)]"
@@ -444,13 +429,10 @@ function ScoreSection({
           : "border-base-300",
       )}
     >
-      <div className="absolute -right-3 -top-5 transition-transform duration-300" style={{ rotate: on ? "8deg" : "0deg" }}>
-        <Starburst size={62} tone={on ? "accent" : "paper"} shadow={false}>
-          <span className="text-lg leading-none" aria-label={`${points} pontos nesta seção`}>
-            {points}
-            {typeof points === "number" && <span className="block text-[0.5rem] tracking-widest">PTS</span>}
-          </span>
-        </Starburst>
+      <div className="absolute right-3 top-3">
+        <span role="img" aria-label={`${points} pontos nesta seção`}>
+          <Selo on={on} unit={typeof points === "number" ? "pts" : undefined}>{points}</Selo>
+        </span>
       </div>
 
       <header className="flex items-start gap-3 pr-14">
@@ -603,7 +585,7 @@ function Summary({ b, onReset }: { b: ReturnType<typeof breakdown>; onReset: () 
     { label: "Ladrilho de chegada", value: b.chegada },
   ];
   return (
-    <div className="stage-paper overflow-hidden rounded-tl-[1.5rem] rounded-br-[1.5rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--stage-shadow)]">
+    <div className="overflow-hidden rounded-tl-[1.5rem] rounded-br-[1.5rem] border border-base-300 bg-base-100 ">
       <div className="stage-night stage-texture relative px-5 pb-5 pt-4">
         <p className="stage-kicker opacity-70">/ PONTUAÇÃO</p>
         <p className="stage-display mt-1 text-6xl leading-none text-accent tabular-nums" aria-live="polite">

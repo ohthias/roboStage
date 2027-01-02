@@ -43,7 +43,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Transições", text: "Descubra quanto tempo a troca de anexo gasta na base." },
     ],
     tela: "labFll",
-    base: "sol",
     livre: { label: "Pontuar sem conta", href: "/fll/score/bioglow" },
   },
   {
@@ -56,7 +55,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Simulação de partida", text: "Missões e penalidades pontuadas durante a partida cronometrada." },
     ],
     tela: "labNovo",
-    base: "brasa",
     livre: { label: "Ver a Future Edition", href: "/fll/future-edition" },
   },
   {
@@ -69,7 +67,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "CalibraBot da OBR", text: "Testes prontos para gap, verde, obstáculo, rampa e detecção de vítimas." },
     ],
     tela: "labFalhas",
-    base: "noite",
     livre: { label: "Montar uma arena sem conta", href: "/obr/quickbrick/criador-de-arenas" },
   },
   {
@@ -83,7 +80,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Simulação", text: "A apresentação inteira cronometrada, cena a cena." },
     ],
     tela: "labNovo",
-    base: "areia",
     livre: { label: "Abrir a Central da Artística", href: "/obr/artistica" },
   },
   {
@@ -97,7 +93,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Partida e aliança", text: "Separe o que foi do seu robô do total da aliança." },
     ],
     tela: "labFtc",
-    base: "brasa",
     livre: { label: "Abrir o cronômetro da FTC", href: "/ftc/timers/match" },
   },
 ];
@@ -165,10 +160,10 @@ export default function LabTestPage() {
           <Titulo size="xl" className="mb-14 max-w-4xl lg:mb-0">
             Da dúvida à decisão
           </Titulo>
-          <Passos items={STEPS} base="brasa" />
+          <Passos items={STEPS} />
         </Bloco>
 
-        <Bloco tom="secondary" id="competicao" bordaTopo="gear">
+        <Bloco tom="secondary" id="competicao">
           <Titulo lead="Escolha a sua. As missões, os tempos e os pontos já vêm com ela.">Como usar na sua competição</Titulo>
           <div className="mt-12">
             <Competicoes items={LEAGUES} cta="Criar conta e testar" href="/dashboard/labtest/new" openLabel="Criar um teste" />

@@ -29,6 +29,8 @@ export default function DocsSearch({ total }: { total: number }) {
     document.querySelectorAll<HTMLElement>("[data-doc-group]").forEach((g) => {
       g.hidden = !g.querySelector("[data-doc]:not([hidden])");
     });
+    // Com busca, as listas cortadas no celular (kit/Mais) mostram todos os resultados.
+    document.documentElement.toggleAttribute("data-buscando", Boolean(term));
     setQ(value);
     setVisible(count);
   };
@@ -43,7 +45,10 @@ export default function DocsSearch({ total }: { total: number }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.removeAttribute("data-buscando");
+    };
   }, []);
 
   return (

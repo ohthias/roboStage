@@ -1,5 +1,6 @@
 "use client";
 
+import { Mais } from "@/components/kit/Mais";
 import { useState } from "react";
 import { Chip, StickerTag, cn } from "@robostage/stageui";
 import { AWARDS, AWARD_GROUPS, type AwardGroup } from "@/features/leagues/frc/lib/content";
@@ -21,7 +22,8 @@ export function AwardsExplorer() {
           {shown.length} prêmios
         </span>
       </div>
-      <ul className="mt-6 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+      <Mais n={6} total={shown.length} nome="prêmios" key={group}>
+<ul className="mt-6 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((a) => (
           <li key={a.name} className={cn("border-t border-base-content/20 py-5")}>
             <div className="flex items-start justify-between gap-3">
@@ -32,11 +34,12 @@ export function AwardsExplorer() {
                 </StickerTag>
               )}
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-base-content/70">{a.text}</p>
+            <p className="mt-1.5 text-sm leading-6 text-base-content/80">{a.text}</p>
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-sm text-base-content/60">
+</Mais>
+      <p className="mt-6 text-sm text-base-content/80">
         A etiqueta com data marca os prêmios que pedem inscrição e o prazo da temporada 2027. Os outros são decididos pelos
         juízes, ou pelo placar, durante o evento.
       </p>

@@ -18,7 +18,7 @@ export function AboutPage() {
         lead="O Faz Parte é a iniciativa do RoboStage para falar do que acontece com as pessoas por trás dos robôs, das pontuações e dos troféus."
         aside={<EmotionsMark size={260} className="hidden lg:block" />}
       />
-      <Bloco tom="areia" bordaTopo="torn" bordaFim="torn">
+      <Bloco tom="areia" bordaTopo="torn">
         <div className="space-y-16">
           {ABOUT_SECTIONS.map((s) => (
             <section key={s.title} id={s.title === "Privacidade" ? "privacidade" : undefined} className="grid scroll-mt-36 gap-x-16 gap-y-4 border-t-2 border-base-content pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

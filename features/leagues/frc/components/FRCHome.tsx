@@ -1,24 +1,10 @@
 import { ArrowDown, ArrowRight, BookOpen, Clock, Cuboid, FileText, ListCheck, MapPin, MessageSquare, RotateCcw, Trophy, type LucideIcon } from "lucide-react";
 
+import Image from "next/image";
 import StageLink from "@robostage/stageui/core/StageLink";
-import {
-  Accordion,
-  AnimatedBackground,
-  Bolt,
-  ButtonLink,
-  CountUp,
-  Gear,
-  Highlight,
-  Marquee,
-  Reveal,
-  Section,
-  SectionTitle,
-  Sparkle,
-  Starburst,
-  StickerTag,
-  cn,
-  toneFill,
-} from "@robostage/stageui";
+import { Accordion, ButtonLink, CountUp, Reveal, StickerTag, cn, toneFill } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import { AllianceToggle } from "@/features/leagues/frc/components/AllianceToggle";
 import { AreasExplorer } from "@/features/leagues/frc/components/AreasExplorer";
 import { AwardsExplorer } from "@/features/leagues/frc/components/AwardsExplorer";
@@ -40,6 +26,8 @@ import { getLatestNews } from "@/features/institutional/lib/news";
 import { SeasonCards } from "@/features/leagues/shared/components/SeasonCards";
 import { FRC_SEASONS } from "@/features/leagues/frc/lib/seasons";
 import { KNOWN, PLAN, gameNote, kickoffPassed } from "@/features/leagues/frc/lib/season";
+import { asset } from "@/lib/assets";
+import { LEAGUE_PHOTOS } from "@/features/institutional/lib/photos";
 import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 const TOOLS: { icon: LucideIcon; title: string; text: string; href: string }[] = [
@@ -68,15 +56,14 @@ export default async function FRCHome() {
       <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* ============================================================ HERO */}
         <header className="relative isolate overflow-hidden">
-          <AnimatedBackground />
           <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-7xl items-center gap-x-6 px-6 pb-14 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-10">
             <div className="relative z-10 lg:order-1">
-              <StickerTag tone="accent" rotate={-2} size="lg">
+              <StickerTag tone="accent" rotate={0} size="lg">
                 {live ? "A BIOCORE começou" : "Kickoff da BIOCORE em 9 de janeiro"}
               </StickerTag>
               <h1 className="stage-display mt-6 text-[clamp(2.75rem,6.4vw,5.75rem)]">
                 FIRST<span className="text-[0.4em] align-super">®</span> Robotics{" "}
-                <span className="stage-noise inline-block -rotate-1 bg-primary px-3 pb-1 italic text-primary-content">
+                <span className="inline-block bg-primary px-3 pb-1 text-primary-content">
                   Competition
                 </span>
               </h1>
@@ -104,24 +91,22 @@ export default async function FRCHome() {
           </div>
         </header>
 
-        <Marquee
-          tone="primary"
-          tilt={-1}
-          speed={42}
-          items={["Três contra três", "Autônomo", "Coopertition", "Scouting", "Seleção de alianças", "Gracious Professionalism", "BIOCORE 2027"]}
-          className="z-20"
-        />
 
         {/* ========================================================= BIOCORE */}
         <Section id="biocore" innerClassName="pt-28 pb-20">
           <div className="mx-auto max-w-7xl">
             <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <div>
+                <Image
+                  src={asset("/images/seasons/frc/biocore.webp")}
+                  alt=""
+                  width={240}
+                  height={160}
+                  className="mb-6 h-20 w-auto rounded-tl-xl rounded-br-xl bg-white p-2 sm:h-28"
+                />
                 <h2 className={h2}>
                   {live ? "A BIOCORE já é " : "Prontos para a "}
-                  <Highlight variant="block" tone="accent">
-                    {live ? "realidade" : "BIOCORE?"}
-                  </Highlight>
+                  {live ? "realidade" : "BIOCORE?"}
                 </h2>
                 <p className={lead}>
                   {live
@@ -183,9 +168,7 @@ export default async function FRCHome() {
               <div>
                 <h2 className={h2}>
                   O robô é grande. A ideia é{" "}
-                  <Highlight variant="block" tone="accent">
-                    maior
-                  </Highlight>
+                  maior
                 </h2>
                 <p className={lead}>
                   A FRC é a competição da FIRST® para estudantes de 14 a 18 anos. Todo janeiro sai um jogo novo. As equipes têm
@@ -198,7 +181,7 @@ export default async function FRCHome() {
                 <dl className="mt-10 border-t-2 border-base-content">
                   {SPECS.map((s) => (
                     <div key={s.label} className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-base-300 py-3">
-                      <dt className="text-sm text-base-content/65">{s.label}</dt>
+                      <dt className="text-sm text-base-content/80">{s.label}</dt>
                       <dd className="font-bold">{s.value}</dd>
                     </div>
                   ))}
@@ -212,7 +195,7 @@ export default async function FRCHome() {
                   <p className="stage-display text-4xl tabular-nums sm:text-6xl">
                     {s.plain ? s.value : <CountUp value={s.value} prefix={s.prefix} suffix={s.suffix} />}
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-base-content/70">{s.label}</p>
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">{s.label}</p>
                 </li>
               ))}
             </ul>
@@ -220,9 +203,8 @@ export default async function FRCHome() {
         </Section>
 
         {/* ========================================================= VALORES */}
-        <Section tone="secondary" edgeTop="gear" edgeBottom="gear" innerClassName="py-20">
+        <Section tone="secondary" edgeTop="gear" innerClassName="py-20">
           <div className="relative mx-auto grid max-w-7xl gap-12 md:grid-cols-2 md:gap-16">
-            <Sparkle size={44} tone="accent" motion="spin" className="absolute -top-10 right-0" />
             <Reveal>
               <h2 className="stage-display text-3xl sm:text-4xl">Gracious Professionalism®</h2>
               <p className="mt-4 max-w-[52ch] text-lg leading-8 opacity-90">
@@ -245,7 +227,7 @@ export default async function FRCHome() {
           <div className="mx-auto max-w-7xl">
             <h2 className={h2}>
               {AREAS.length} áreas,{" "}
-              <span className="stage-noise inline-block -rotate-1 bg-primary px-3 pb-1 italic text-primary-content">um robô</span>
+              <span className="inline-block bg-primary px-3 pb-1 text-primary-content">um robô</span>
             </h2>
             <p className={lead}>
               Cada equipe se organiza do seu jeito, mas quase todas passam por estas áreas. Escolha uma e veja no robô o que é
@@ -260,16 +242,14 @@ export default async function FRCHome() {
           <div className="mx-auto max-w-7xl">
             <h2 className={h2}>
               Uma partida em{" "}
-              <Highlight variant="block" tone="accent">
-                2min30
-              </Highlight>
+              2min30
             </h2>
             <p className={lead}>
               Seis robôs, duas alianças e um relógio que não para. O jogo muda todo ano, mas a partida costuma ter estas três
               fases.
             </p>
             <MatchWalkthrough />
-            <p className="mt-10 max-w-[70ch] text-sm leading-6 text-base-content/65">{RULES_NOTE}</p>
+            <p className="mt-10 max-w-[70ch] text-sm leading-6 text-base-content/80">{RULES_NOTE}</p>
           </div>
         </Section>
 
@@ -280,7 +260,7 @@ export default async function FRCHome() {
               <div>
                 <h2 className={h2}>
                   Do pit à{" "}
-                  <span className="stage-noise inline-block rotate-1 bg-secondary px-3 pb-1 italic text-secondary-content">final</span>
+                  <span className="inline-block bg-secondary px-3 pb-1 text-secondary-content">final</span>
                 </h2>
                 <p className={lead}>
                   Um regional dura de três a quatro dias. Os adversários da manhã podem virar parceiros à tarde, e isso muda o
@@ -297,7 +277,7 @@ export default async function FRCHome() {
                     {i + 1}
                   </span>
                   <h3 className="mt-4 text-xl font-black tracking-tight">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-base-content/70">{s.text}</p>
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">{s.text}</p>
                 </li>
               ))}
             </ol>
@@ -310,6 +290,23 @@ export default async function FRCHome() {
                   A BIOCORE faz parte da FIRST® CANOPY™ e tem três regionais no Brasil. Em cada um, as quatro equipes com
                   mais pontos que ainda não têm vaga vão direto para Houston.
                 </p>
+                <figure className="mt-8 max-w-md">
+                  <Image
+                    src={LEAGUE_PHOTOS.frc.src}
+                    alt={LEAGUE_PHOTOS.frc.alt}
+                    width={LEAGUE_PHOTOS.frc.width}
+                    height={LEAGUE_PHOTOS.frc.height}
+                    sizes="(min-width: 1024px) 420px, 100vw"
+                    className="aspect-[3/2] w-full rounded-tl-[2rem] rounded-br-[2rem] object-cover"
+                  />
+                  <figcaption className="mt-2 text-sm text-base-content/80">
+                    Foto:{" "}
+                    <a href={LEAGUE_PHOTOS.frc.href} target="_blank" rel="noopener noreferrer" className={textLink()}>
+                      {LEAGUE_PHOTOS.frc.credit}
+                      <NewTabNote />
+                    </a>
+                  </figcaption>
+                </figure>
               </div>
               <ol className="border-t-2 border-base-content">
                 {SEASON.map((d) => (
@@ -327,11 +324,11 @@ export default async function FRCHome() {
                         )}
                       </h3>
                       {d.place && (
-                        <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-base-content/70">
+                        <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-base-content/80">
                           <MapPin size={14} aria-hidden /> {d.place}
                         </p>
                       )}
-                      <p className="mt-1 text-base-content/70">{d.text}</p>
+                      <p className="mt-1 text-base-content/80">{d.text}</p>
                     </div>
                   </li>
                 ))}
@@ -347,16 +344,13 @@ export default async function FRCHome() {
               <div>
                 <h2 className={h2}>
                   O prêmio principal não é de quem{" "}
-                  <Highlight variant="block" tone="accent">
-                    vence
-                  </Highlight>
+                  vence
                 </h2>
                 <p className={lead}>
                   Além do troféu da arena, os juízes reconhecem robôs, equipes e pessoas. Eles conversam com os estudantes no pit
                   e em entrevistas.
                 </p>
-                <div className="stage-texture stage-shadow-lg relative mt-10 rounded-tl-[2rem] rounded-br-[2rem] bg-primary p-7 text-primary-content sm:p-9">
-                  <Starburst size={64} tone="accent" motion="spin" className="absolute -right-3 -top-7" />
+                <div className="relative mt-10 rounded-tl-[2rem] rounded-br-[2rem] bg-primary p-7 text-primary-content sm:p-9">
                   <h3 className="stage-display text-3xl sm:text-4xl">{TOP_AWARD.name}</h3>
                   <p className="mt-4 text-lg leading-8">{TOP_AWARD.text}</p>
                   <p className="mt-3 text-sm leading-6 opacity-90">{TOP_AWARD.detail}</p>
@@ -387,11 +381,9 @@ export default async function FRCHome() {
         </Section>
 
         {/* ===================================================== FERRAMENTAS */}
-        <Section id="ferramentas" tone="glow" innerClassName="pt-20 pb-24">
+        <Section id="ferramentas" innerClassName="pt-20 pb-24">
           <div className="mx-auto max-w-7xl">
             <div className="relative mx-auto max-w-4xl text-center">
-              <Gear size={64} tone="secondary" motion="spin" className="absolute -left-2 top-4 hidden lg:block" />
-              <Bolt size={52} tone="accent" motion="wiggle" className="absolute -right-2 top-10 hidden lg:block" />
               <RobotSlot
                 scene="robostage"
                 label="O robô de FRC em cima de um palco, sob dois refletores"
@@ -399,7 +391,7 @@ export default async function FRCHome() {
               />
               <h2 className="stage-display mt-4 text-5xl text-balance sm:text-6xl lg:text-7xl">
                 A FRC já está no{" "}
-                <span className="stage-noise inline-block -rotate-1 bg-primary px-3 pb-1 italic text-primary-content">palco</span>
+                <span className="inline-block bg-primary px-3 pb-1 text-primary-content">palco</span>
               </h2>
               <p className="mx-auto mt-6 max-w-[56ch] text-lg leading-8 text-base-content/75">{gameNote(now)}</p>
             </div>
@@ -443,7 +435,7 @@ export default async function FRCHome() {
               .
             </p>
 
-            <p className="mx-auto mt-16 max-w-[80ch] text-center text-xs leading-5 text-base-content/70">
+            <p className="mx-auto mt-16 max-w-[80ch] text-center text-xs leading-5 text-base-content/80">
               FIRST®, FIRST® Robotics Competition, Coopertition® e Gracious Professionalism® são marcas da FIRST®. O RoboStage é um
               projeto independente e não é afiliado à FIRST®. O robô desta página é um modelo original, que não representa nenhuma
               equipe. Informações conferidas em 27 de dezembro de 2026.

@@ -42,7 +42,7 @@ export function AreasExplorer() {
                   onClick={(e) => choose(a.id, e.currentTarget)}
                   className={cn(
                     "stage-display flex min-h-14 scroll-mb-64 scroll-mt-[calc(38svh+5rem)] lg:scroll-mt-24 w-full items-center py-3 text-left text-2xl transition-[color,padding] duration-200 focus-visible:outline-2 focus-visible:outline-primary sm:text-3xl",
-                    active ? "text-primary" : "text-base-content/70 hover:pl-2 hover:text-base-content",
+                    active ? "text-primary" : "text-base-content/80 hover:pl-2 hover:text-base-content",
                   )}
                 >
                   {a.title}
@@ -59,7 +59,7 @@ export function AreasExplorer() {
                 <div className="min-h-0 overflow-hidden">
                   <p className="max-w-[58ch] text-base leading-7 text-base-content/75">{a.text}</p>
                   <p className="mt-3 max-w-[58ch] pb-6 text-sm leading-6">
-                    <strong className="font-bold">Entrega:</strong> <span className="text-base-content/70">{a.output}</span>
+                    <strong className="font-bold">Entrega:</strong> <span className="text-base-content/80">{a.output}</span>
                   </p>
                 </div>
               </div>

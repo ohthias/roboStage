@@ -16,26 +16,9 @@ import {
   Workflow,
 } from "lucide-react";
 
-import {
-  Accordion,
-  Bolt,
-  ButtonLink,
-  Callout,
-  Code,
-  Gear,
-  Kicker,
-  Marquee,
-  Reveal,
-  Section,
-  SectionTitle,
-  Starburst,
-  StickerTag,
-  buttonClasses,
-  cn,
-  toneSoft,
-  toneText,
-  type Tone,
-} from "@robostage/stageui";
+import { Accordion, ButtonLink, Callout, Code, Kicker, Marquee, Reveal, StickerTag, buttonClasses, cn, toneSoft, toneText, type Tone } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import { CodeBlock } from "@/features/labtest/anatix/components/anatix-interactive";
 import { NewTabNote } from "@/components/kit/TextLink";
 
@@ -174,7 +157,7 @@ const faq = [
 ];
 
 const card =
-  "stage-paper group relative flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 transition-[transform,box-shadow,border-color] duration-200 motion-reduce:hover:translate-y-0";
+  "group relative flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 transition-[transform,box-shadow,border-color] duration-200 motion-reduce:hover:translate-y-0";
 
 const hoverShadow: Record<string, string> = {
   primary: "hover:border-primary hover:shadow-[6px_6px_0_0_var(--color-primary)]",
@@ -194,17 +177,17 @@ export default async function FllAnatixPage({
   return (
     <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ================================================================ HERO */}
-      <Section tone="glow" innerClassName="pb-20 pt-16 sm:pt-24">
+      <Section innerClassName="pb-20 pt-16 sm:pt-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
           <Reveal>
-            <StickerTag tone="paper" rotate={-2} className="inline-flex items-center gap-2">
+            <StickerTag tone="paper" rotate={0} className="inline-flex items-center gap-2">
               <ToyBrick size={14} className="text-primary" /> FLL · PYBRICKS
             </StickerTag>
             <h1 className="stage-display mt-6 text-4xl sm:text-6xl">
               Seu robô LEGO{" "}
-              <span className="mt-2 inline-block -rotate-1 bg-primary px-3 py-1 italic text-primary-content">em tempo real.</span>
+              <span className="mt-2 inline-block bg-primary px-3 py-1 text-primary-content">em tempo real.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-base-content/65 sm:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-7 text-base-content/80 sm:text-lg">
               O Anatix agora roda no Pybricks. Coloque algumas linhas no programa das missões, conecte por <b>Bluetooth</b> ou{" "}
               <b>cabo USB</b> e veja giro, sensores, estados e tempos de cada missão no LabTest, enquanto o robô corre na mesa.
             </p>
@@ -218,9 +201,7 @@ export default async function FllAnatixPage({
             </div>
           </Reveal>
           <Reveal delay={100} effect="pop" className="relative">
-            <Starburst size={70} tone="accent" motion="spin" className="absolute -right-4 -top-8 z-10 hidden sm:inline-grid" />
-            <Bolt size={44} tone="secondary" motion="wiggle" className="absolute -bottom-6 -left-4 z-10 hidden sm:inline-grid" />
-            <div className="rounded-tl-2xl rounded-br-2xl shadow-[8px_8px_0_0_var(--color-secondary)]">
+            <div className="rounded-tl-2xl rounded-br-2xl ">
               <CodeBlock lines={exemploLoop} />
             </div>
           </Reveal>
@@ -240,16 +221,16 @@ export default async function FllAnatixPage({
               description="Quando uma missão falha, o Anatix mostra o que o robô estava medindo e decidindo naquele instante."
             />
           </Reveal>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+          <div className="mt-12 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
             {features.map(({ icon: Icon, tag, title, text, tone }, i) => (
               <Reveal key={title} delay={i * 60} className="h-full">
                 <article className={cn(card, "p-6 hover:-translate-y-1", hoverShadow[tone])}>
                   <span className={cn("grid size-11 place-items-center rounded-tl-xl rounded-br-xl transition-colors duration-300", toneSoft[tone])}>
                     <Icon size={20} strokeWidth={1.8} />
                   </span>
-                  <p className={cn("stage-kicker mt-5 text-[11px] font-bold", toneText[tone])}>{tag}</p>
+                  <p className={cn("stage-kicker mt-5 text-xs font-bold", toneText[tone])}>{tag}</p>
                   <h3 className="mt-1 text-lg font-black tracking-tight">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-base-content/60">{text}</p>
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">{text}</p>
                 </article>
               </Reveal>
             ))}
@@ -274,7 +255,7 @@ export default async function FllAnatixPage({
                     </span>
                   </div>
                   <h3 className="mt-4 text-lg font-black tracking-tight">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-base-content/60">{description}</p>
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">{description}</p>
                 </Reveal>
               </li>
             ))}
@@ -291,12 +272,12 @@ export default async function FllAnatixPage({
             </Reveal>
             <Reveal delay={80}>
               <Kicker className="mb-3">REFERÊNCIA</Kicker>
-              <div className="stage-paper overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
+              <div className="overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
                 <dl className="divide-y divide-base-300">
                   {api.map(([call, what]) => (
                     <div key={call} className="grid gap-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-4">
                       <dt className="break-all font-mono text-xs font-semibold text-primary">{call}</dt>
-                      <dd className="text-xs text-base-content/65">{what}</dd>
+                      <dd className="text-xs text-base-content/80">{what}</dd>
                     </div>
                   ))}
                 </dl>
@@ -307,14 +288,13 @@ export default async function FllAnatixPage({
       </Section>
 
       {/* ============================================================ CONEXÃO */}
-      <Section tone="secondary" edgeTop="circuit" edgeBottom="circuit" innerClassName="stage-grid-on-color">
+      <Section tone="secondary" edgeTop="circuit">
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <div className="max-w-3xl">
-              <p className="stage-kicker text-secondary-content/70">/ CONEXÃO</p>
               <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
                 Com fio ou{" "}
-                <span className="mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">sem fio.</span>
+                <span className="mt-2 inline-block bg-accent px-3 py-1 text-accent-content">sem fio.</span>
               </h2>
               <p className="mt-6 max-w-2xl text-base leading-7 text-secondary-content/80 sm:text-lg">
                 O LabTest conecta direto no hub pelo navegador (Chrome ou Edge no computador). Não precisa instalar nada.
@@ -324,7 +304,7 @@ export default async function FllAnatixPage({
           <div className="mt-12 grid gap-5 md:grid-cols-2 [&>*]:min-w-0">
             {connections.map(({ icon: Icon, title, tone, hubs, text }, i) => (
               <Reveal key={title} delay={i * 80} className="h-full">
-                <article className="stage-paper group h-full rounded-tl-2xl rounded-br-2xl bg-base-100 p-6 text-base-content shadow-[6px_6px_0_0_var(--stage-shadow)]">
+                <article className="group h-full rounded-tl-2xl rounded-br-2xl bg-base-100 p-6 text-base-content ">
                   <div className="flex items-center gap-3">
                     <span className={cn("grid size-11 place-items-center rounded-tl-xl rounded-br-xl", toneSoft[tone])}>
                       <Icon size={20} strokeWidth={1.8} />
@@ -332,7 +312,7 @@ export default async function FllAnatixPage({
                     <h3 className="text-lg font-black tracking-tight">{title}</h3>
                   </div>
                   <p className={cn("mt-4 text-xs font-semibold", toneText[tone])}>{hubs}</p>
-                  <p className="mt-2 text-sm leading-6 text-base-content/60">{text}</p>
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">{text}</p>
                 </article>
               </Reveal>
             ))}
@@ -360,11 +340,11 @@ export default async function FllAnatixPage({
             {downloads.map(({ file, title, text }, i) => (
               <Reveal key={file} delay={i * 60} className="h-full">
                 <a href={`${BASE}/${file}`} download className={cn(card, "p-5 hover:-translate-y-1", hoverShadow.primary)}>
-                  <span className="inline-flex w-fit rounded-tl-md rounded-br-md bg-base-content px-2 py-0.5 font-mono text-[11px] text-base-100">
+                  <span className="inline-flex w-fit rounded-tl-md rounded-br-md bg-base-content px-2 py-0.5 font-mono text-xs text-base-100">
                     {file}
                   </span>
                   <span className="mt-3 font-black tracking-tight">{title}</span>
-                  <span className="mt-1 flex-1 text-sm text-base-content/60">{text}</span>
+                  <span className="mt-1 flex-1 text-sm text-base-content/80">{text}</span>
                   <span className="mt-4 inline-flex items-center gap-2 border-t border-dashed border-base-300 pt-3 text-sm font-bold group-hover:text-primary">
                     <Download size={15} /> Baixar
                   </span>
@@ -384,18 +364,16 @@ export default async function FllAnatixPage({
           <Reveal delay={80}>
             <Accordion
               defaultOpen={0}
-              items={faq.map(({ q, a }) => ({ title: q, content: <p className="text-sm leading-6 text-base-content/65">{a}</p> }))}
+              items={faq.map(({ q, a }) => ({ title: q, content: <p className="text-sm leading-6 text-base-content/80">{a}</p> }))}
             />
           </Reveal>
         </div>
       </Section>
 
       {/* ========================================================= CTA FINAL */}
-      <Section tone="primary" edgeTop="gear" innerClassName="stage-grid-on-color relative overflow-hidden">
-        <Gear size={200} tone="accent" motion="spin" className="absolute -right-12 -top-10 hidden sm:inline-block" />
+      <Section tone="primary" innerClassName="relative overflow-hidden">
         <Reveal>
           <div className="relative mx-auto max-w-6xl">
-            <Kicker className="text-primary-content/70">PRÓXIMA RODADA</Kicker>
             <h2 className="stage-display mt-4 max-w-3xl text-3xl sm:text-5xl">Pronto para a próxima rodada?</h2>
             <p className="mt-5 max-w-xl text-primary-content/85">
               Crie um laboratório LEGO no LabTest. Cada execução do programa vira uma sessão gravada para comparar depois.

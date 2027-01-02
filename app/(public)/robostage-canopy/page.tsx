@@ -17,23 +17,7 @@ import {
 import { asset } from "@/lib/assets";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import {
-  ButtonLink,
-  Card,
-  CountdownCard,
-  Flower,
-  Gear,
-  Highlight,
-  Kicker,
-  Marquee,
-  Parallax,
-  Reveal,
-  Section,
-  SectionEdge,
-  Sparkle,
-  StickerTag,
-  Timeline,
-} from "@robostage/stageui";
+import { ButtonLink, Card, CountdownCard, Highlight, Kicker, Marquee, Parallax, Reveal, Section, SectionEdge, StickerTag, Timeline } from "@robostage/stageui";
 import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
@@ -180,18 +164,6 @@ export default function Page() {
 
         <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-36 pt-20 sm:px-8 md:px-12">
           <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
-            <Flower
-              size={72}
-              color={CANOPY.ember}
-              motion="spin"
-              className="absolute -left-4 -top-10 hidden sm:block lg:-left-16"
-            />
-            <Sparkle
-              size={40}
-              color={CANOPY.leaf}
-              motion="float"
-              className="absolute -right-2 top-1/2 hidden sm:block lg:-right-14"
-            />
 
             <Reveal effect="fade-up">
               <StickerTag tone="success" rotate={-3} size="lg">
@@ -275,20 +247,6 @@ export default function Page() {
           className="stage-texture relative overflow-hidden pb-24 pt-16 text-white"
           style={{ backgroundColor: CANOPY.forest }}
         >
-          <Gear
-            size={380}
-            color={CANOPY.leaf}
-            shadow={false}
-            motion="spin"
-            className="pointer-events-none absolute -right-40 -top-2 hidden opacity-15 md:block"
-          />
-          <Flower
-            size={260}
-            color={CANOPY.leaf}
-            shadow={false}
-            motion="spin"
-            className="pointer-events-none absolute -bottom-2 -left-20 hidden opacity-15 md:block"
-          />
 
           <div className="relative mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:px-8">
             <Reveal>
@@ -461,12 +419,6 @@ export default function Page() {
             </Reveal>
 
             <Reveal effect="pop" delay={120} className="relative">
-              <Sparkle
-                size={44}
-                tone="accent"
-                motion="spin"
-                className="absolute -right-3 -top-5 z-10"
-              />
               <CountdownCard
                 title="Kickoff BIOCORE™"
                 date="2027-01-09T00:00:00-03:00"
@@ -495,12 +447,6 @@ export default function Page() {
               </p>
             </Reveal>
             <Reveal effect="pop" delay={120} className="relative w-full md:max-w-[50%]">
-              <Flower
-                size={48}
-                color={CANOPY.ember}
-                motion="spin"
-                className="absolute -left-4 -top-5 z-10"
-              />
               <div className="stage-shadow-lg overflow-hidden rounded-tl-[2rem] rounded-br-[2rem] border border-base-300">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

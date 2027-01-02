@@ -67,7 +67,7 @@ export function MissionCard({
       media={
         mission.image &&
         imagesEnabled && (
-          <figure className="stage-dots mx-auto flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/60 p-2 [background-size:12px_12px] sm:mx-0 sm:w-1/5">
+          <figure className="mx-auto flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/60 p-2 sm:mx-0 sm:w-1/5">
             <img src={mission.image} alt={`Missão ${mission.name}`} className="h-full w-full object-contain" />
           </figure>
         )

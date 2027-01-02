@@ -1,82 +1,50 @@
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { Reveal, StickerTag, cn, toneFill, toneSoft } from "@robostage/stageui";
+import Link from "@robostage/stageui/core/StageLink";
+import { ArrowRight } from "lucide-react";
+
 import type { ScoreSeason } from "../lib/score-seasons";
 
-const hoverShadow = {
-  primary: "hover:border-primary hover:shadow-[8px_8px_0_var(--color-primary)] has-[a:focus-visible]:shadow-[8px_8px_0_var(--color-primary)]",
-  secondary: "hover:border-secondary hover:shadow-[8px_8px_0_var(--color-secondary)] has-[a:focus-visible]:shadow-[8px_8px_0_var(--color-secondary)]",
-  accent: "hover:border-accent hover:shadow-[8px_8px_0_var(--color-accent)] has-[a:focus-visible]:shadow-[8px_8px_0_var(--color-accent)]",
-};
-
-/** As temporadas com pontuador de uma competição, lado a lado. */
+/**
+ * As temporadas com pontuador de uma competição. O logo fica sempre sobre papel
+ * claro, porque quase todos têm traço preto. No celular, cada uma é uma linha.
+ */
 export function SeasonCards({ competicao, seasons, className }: { competicao: string; seasons: readonly ScoreSeason[]; className?: string }) {
   return (
-    <ul aria-label="Temporadas" className={cn("grid gap-6 sm:grid-cols-2 lg:grid-cols-4", className)}>
-      {seasons.map((season, i) => (
-        <li key={season.slug}>
-          <Reveal delay={i * 60} className="h-full">
-            <SeasonCard season={season} href={season.soon?.href ?? `/${competicao}/score/${season.slug}`} />
-          </Reveal>
+    <div className={className}>
+    <ul aria-label="Temporadas" className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+      {seasons.map((s) => (
+        <li key={s.slug}>
+          <article className="group relative flex h-full overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-content/20 bg-base-100 transition-colors duration-150 hover:border-base-content has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-primary sm:flex-col sm:rounded-tl-[2rem] sm:rounded-br-[2rem]">
+            <div className="grid w-28 shrink-0 place-items-center bg-[#f7f4ec] p-3 text-[#1c1813] sm:h-48 sm:w-auto sm:p-6">
+              {s.image ? (
+                <Image src={s.image} alt={`Logo da temporada ${s.title}`} width={288} height={192} sizes="(min-width: 640px) 220px, 90px" className="max-h-24 w-auto object-contain mix-blend-multiply sm:max-h-36" />
+              ) : (
+                <span aria-hidden className="stage-display text-balance text-center text-lg leading-none sm:text-3xl">
+                  {s.title}
+                </span>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+              <p className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
+                {s.period}
+                {(s.current || s.soon) && <span className="rounded-tl-md rounded-br-md bg-accent px-2 py-0.5 text-accent-content">{s.soon ? "Em breve" : "Atual"}</span>}
+              </p>
+              <h3 className="mt-1 text-xl font-black leading-tight tracking-tight">
+                <Link href={s.soon?.href ?? `/${competicao}/score/${s.slug}`} className="outline-none after:absolute after:inset-0">
+                  {s.title}
+                </Link>
+              </h3>
+              <p className="mt-1.5 hidden flex-1 leading-6 text-base-content/80 sm:block">{s.description}</p>
+              <p aria-hidden className="mt-2 flex items-center gap-1.5 font-bold underline-offset-4 group-hover:underline sm:mt-4">
+                {s.soon?.label ?? "Abrir pontuador"}
+                <ArrowRight size={17} className="transition-transform duration-150 group-hover:translate-x-1" />
+              </p>
+            </div>
+          </article>
         </li>
       ))}
     </ul>
-  );
-}
-
-function SeasonCard({ season, href }: { season: ScoreSeason; href: string }) {
-  const tone = season.accent;
-  return (
-    <article
-      className={cn(
-        "stage-paper group relative flex h-full flex-col overflow-hidden rounded-tl-[30px] rounded-br-[30px] border border-base-300 bg-base-100 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-x-1 hover:-translate-y-1 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0",
-        hoverShadow[tone],
-      )}
-    >
-      <figure
-        className={cn(
-          "relative grid h-44 place-items-center overflow-hidden border-b border-base-300 px-6",
-          season.image ? "stage-dots bg-base-200/60 [background-size:16px_16px]" : cn("stage-texture", toneFill[tone]),
-        )}
-      >
-        {season.image ? (
-          <Image
-            src={season.image}
-            alt=""
-            width={288}
-            height={144}
-            sizes="240px"
-            className="h-auto max-h-28 w-auto object-contain transition-transform duration-500 group-hover:scale-105 motion-reduce:group-hover:scale-100"
-          />
-        ) : (
-          <span aria-hidden className="stage-display text-9xl italic leading-none tabular-nums">
-            {season.mark}
-          </span>
-        )}
-        {(season.current || season.soon) && (
-          <StickerTag tone={season.soon || season.image ? "accent" : "paper"} rotate={-5} className="absolute left-4 top-4">
-            {season.soon ? "Em breve" : "Atual"}
-          </StickerTag>
-        )}
-      </figure>
-
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="stage-kicker text-base-content/60">/ {season.period}</p>
-        <h3 className="text-xl font-black tracking-tight">
-          <Link href={href} className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline">
-            {season.title}
-          </Link>
-        </h3>
-        <p className="flex-1 text-sm leading-6 text-base-content/75">{season.description}</p>
-      </div>
-
-      <div className="flex items-center justify-between border-t border-dashed border-base-300 px-5 py-3 text-sm font-bold">
-        <span>{season.soon?.label ?? "Abrir pontuador"}</span>
-        <span aria-hidden="true" className={cn("grid size-8 place-items-center rounded-tl-lg rounded-br-lg transition-colors", toneSoft[tone])}>
-          <ArrowUpRight size={16} className="transition-transform duration-200 group-hover:rotate-45" />
-        </span>
-      </div>
-    </article>
+    <p className="mt-4 text-sm text-base-content/80">Os logos das temporadas pertencem às competições.</p>
+    </div>
   );
 }

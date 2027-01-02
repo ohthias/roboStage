@@ -45,7 +45,7 @@ export function EveryStageMattersPage() {
           actions={
             <>
               <ButtonLink href="#na-pratica" size="lg">Começar na próxima reunião</ButtonLink>
-              <TextLink href="#cartoes" variant="action" className="min-h-11">Imprimir os cartões</TextLink>
+              <TextLink href="#cartoes" variant="action" className="min-h-11">Ver os cartões para imprimir</TextLink>
             </>
           }
           aside={<RodaMenu />}
@@ -81,7 +81,7 @@ export function EveryStageMattersPage() {
           </div>
         </Bloco>
 
-        <Bloco id="na-pratica" tom="secondary" bordaTopo="pixel" bordaFim="pixel">
+        <Bloco id="na-pratica" tom="secondary">
           <div id="como-usar" className="scroll-mt-20">
             <Titulo lead="Quinze minutos, um quadro e a equipe. Não precisa de conta nem de instalar nada.">Para começar na próxima reunião</Titulo>
             <ol className="mt-14 grid gap-x-10 gap-y-10 md:grid-cols-3">
@@ -124,7 +124,7 @@ export function EveryStageMattersPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="acreditamos" bordaTopo="torn">
+        <Bloco tom="muted" id="acreditamos">
           <div className="grid gap-x-20 gap-y-16 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Titulo size="md">No que acreditamos</Titulo>

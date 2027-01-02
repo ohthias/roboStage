@@ -79,18 +79,17 @@ export default async function ArenaPage({ params }: Params) {
     <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================ HERO */}
       <section className="relative isolate overflow-hidden px-6 pb-16 pt-14 sm:pt-20">
-        <AnimatedBackground />
         <div className="mx-auto max-w-6xl">
-          <nav aria-label="Trilha" className="font-mono text-xs tracking-[0.15em] text-base-content/45">
+          <nav aria-label="Trilha" className="font-mono text-xs tracking-[0.15em] text-base-content/80">
             <Link href="/ftc" className="hover:text-primary">/FTC</Link> / ARENA
           </nav>
           <h1 className="mt-5 text-5xl font-bold tracking-tight sm:text-7xl">
             Arena {SEASON.name}<span className="text-primary">.</span>
           </h1>
           <p className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-            <span className="inline-block -rotate-1 bg-accent px-2 text-accent-content">O que tem no campo e quanto vale.</span>
+            <span className="inline-block bg-accent px-2 text-accent-content">O que tem no campo e quanto vale.</span>
           </p>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-base-content/65 sm:text-lg">
+          <p className="mt-6 max-w-2xl text-base leading-relaxed text-base-content/80 sm:text-lg">
             Duas alianças de duas equipes coletam POLLEN e NECTAR, lançam na própria HIVE para virá-la e, no último
             minuto, disputam as FLOWERS. Aqui está cada elemento da temporada {SEASON.period}, com as regras que mais
             aparecem nas partidas.
@@ -105,7 +104,7 @@ export default async function ArenaPage({ params }: Params) {
             ].map(([v, l]) => (
               <div key={l} className="px-4 py-4">
                 <dd className="font-mono text-2xl font-bold tabular-nums">{v}</dd>
-                <dt className="mt-1 text-xs text-base-content/55">{l}</dt>
+                <dt className="mt-1 text-xs text-base-content/80">{l}</dt>
               </div>
             ))}
           </dl>
@@ -116,7 +115,7 @@ export default async function ArenaPage({ params }: Params) {
       <section className="border-y border-base-300 bg-base-200/40 px-6 py-16">
         <div className="mx-auto max-w-6xl">
           <RevealOnScroll>
-            <p className="flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-base-content/45">
+            <p className="flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-base-content/80">
               <Clock size={14} /> / UMA PARTIDA
             </p>
             <div className="mt-5 flex h-20 overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300">
@@ -126,12 +125,12 @@ export default async function ArenaPage({ params }: Params) {
                   className={`flex min-w-0 flex-col justify-center px-2 sm:px-3 ${t.cls}`}
                   style={{ width: `${(t.width / timelineTotal) * 100}%` }}
                 >
-                  <span className="truncate text-[10px] font-bold uppercase tracking-wider sm:text-xs">{t.label}</span>
+                  <span className="truncate text-xs font-bold uppercase tracking-wider sm:text-xs">{t.label}</span>
                   <span className="font-mono text-sm font-bold sm:text-lg">{t.time}</span>
                 </div>
               ))}
             </div>
-            <div className="mt-6 grid gap-4 text-sm leading-6 text-base-content/65 md:grid-cols-3">
+            <div className="mt-6 grid gap-4 text-sm leading-6 text-base-content/80 md:grid-cols-3">
               <p><strong className="text-base-content">AUTO (0:30):</strong> robôs sozinhos, guiados por sensores e pelas AprilTags das CELLS. LEAVE, PARK e os primeiros TIPs.</p>
               <p><strong className="text-base-content">TELEOP (2:00):</strong> ciclos de coleta e lançamento na HIVE. Cada TIP libera 1 NECTAR da ALLIANCE AREA.</p>
               <p><strong className="text-base-content">Com 1:00 restante:</strong> NECTAR liberado nas FLOWERS e todo NECTAR pode entrar em campo. Aviso de 0:20 para o PARK.</p>
@@ -168,7 +167,7 @@ export default async function ArenaPage({ params }: Params) {
             <div className="mt-10 overflow-x-auto rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
               <ToolTable>
                 <thead>
-                  <tr className="font-mono text-[11px] uppercase tracking-wider">
+                  <tr className="font-mono text-xs uppercase tracking-wider">
                     <th>Jogada</th>
                     <th className="text-right">AUTO</th>
                     <th className="text-right">TELEOP</th>
@@ -179,7 +178,7 @@ export default async function ArenaPage({ params }: Params) {
                     <tr key={r.item}>
                       <td>
                         <p className="font-semibold">{r.item}</p>
-                        <p className="text-xs text-base-content/50">{r.note}</p>
+                        <p className="text-xs text-base-content/80">{r.note}</p>
                       </td>
                       <td className="text-right font-mono font-bold tabular-nums">{r.auto ?? "—"}</td>
                       <td className="text-right font-mono font-bold tabular-nums">{r.teleop ?? "—"}</td>
@@ -188,14 +187,14 @@ export default async function ArenaPage({ params }: Params) {
                 </tbody>
               </ToolTable>
             </div>
-            <p className="mt-3 text-xs text-base-content/45">
+            <p className="mt-3 text-xs text-base-content/80">
               Fonte: Competition Manual {SEASON.name}, tabela 10-2. Confira os Team Updates antes de cada evento.
             </p>
           </RevealOnScroll>
 
           <RevealOnScroll delay={0.1} className="space-y-5">
             <div className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6">
-              <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.18em] text-primary">
+              <p className="flex items-center gap-2 font-mono text-xs font-bold tracking-[0.18em] text-primary">
                 <Trophy size={13} /> RANKING POINTS
               </p>
               <ul className="mt-4 space-y-3 text-sm">
@@ -205,19 +204,19 @@ export default async function ArenaPage({ params }: Params) {
                 <li className="flex justify-between gap-3"><span>POLLINATOR 1 · ≥ {RANKING_POINTS.pollinator1Tips} TIPs</span><b className="font-mono">+1 RP</b></li>
                 <li className="flex justify-between gap-3"><span>POLLINATOR 2 · ≥ {RANKING_POINTS.pollinator2Tips} TIPs</span><b className="font-mono">+1 RP</b></li>
               </ul>
-              <p className="mt-4 text-xs leading-5 text-base-content/50">
+              <p className="mt-4 text-xs leading-5 text-base-content/80">
                 Limites de eventos comuns. Premier Events e campeonatos regionais podem usar outros valores.
               </p>
             </div>
             <div className="rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6">
-              <p className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-[0.18em] text-secondary">
+              <p className="flex items-center gap-2 font-mono text-xs font-bold tracking-[0.18em] text-secondary">
                 <ShieldAlert size={13} /> FALTAS
               </p>
               <ul className="mt-4 space-y-3 text-sm">
                 <li className="flex justify-between gap-3"><span>MINOR FOUL</span><b className="font-mono">+{POINTS.foul.minor} p/ adversário</b></li>
                 <li className="flex justify-between gap-3"><span>MAJOR FOUL</span><b className="font-mono">+{POINTS.foul.major} p/ adversário</b></li>
               </ul>
-              <p className="mt-4 text-xs leading-5 text-base-content/50">
+              <p className="mt-4 text-xs leading-5 text-base-content/80">
                 Na qualificação, os empates no ranking são decididos por média de pontos sem faltas, média de TIPs e média do AUTO.
               </p>
             </div>
@@ -242,8 +241,8 @@ export default async function ArenaPage({ params }: Params) {
                 >
                   <span className="font-mono text-xs font-bold text-primary">{r.code}</span>
                   <h3 className="mt-2 font-bold">{r.title}</h3>
-                  <p className="mt-2 flex-1 text-sm leading-6 text-base-content/60">{r.text}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-base-content/50 group-hover:text-primary">
+                  <p className="mt-2 flex-1 text-sm leading-6 text-base-content/80">{r.text}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-base-content/80 group-hover:text-primary">
                     Ler no manual <ArrowUpRight size={13} />
                   </span>
                 <NewTabNote /></a>
@@ -268,7 +267,7 @@ export default async function ArenaPage({ params }: Params) {
                   </span>
                   <div>
                     <h3 className="text-lg font-bold">{title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-base-content/65">{text}</p>
+                    <p className="mt-2 text-sm leading-6 text-base-content/80">{text}</p>
                   </div>
                 </article>
               </RevealOnScroll>

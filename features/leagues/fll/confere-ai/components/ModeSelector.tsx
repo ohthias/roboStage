@@ -31,7 +31,7 @@ export default function ModeSelector({ modes, activeMode, onSelect }: ModeSelect
             aria-selected={isActive}
             onClick={() => onSelect(mode.id)}
             className={cn(
-              "stage-paper group relative flex flex-col gap-2 rounded-tl-2xl rounded-br-2xl border p-4 text-left transition-[transform,box-shadow,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              "group relative flex flex-col gap-2 rounded-tl-2xl rounded-br-2xl border p-4 text-left transition-[transform,box-shadow,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
               isActive
                 ? "-translate-y-0.5 border-base-content bg-base-100 shadow-[6px_6px_0_0_var(--color-primary)]"
                 : "border-base-300 bg-base-100 hover:-translate-y-0.5 hover:border-base-content/40",

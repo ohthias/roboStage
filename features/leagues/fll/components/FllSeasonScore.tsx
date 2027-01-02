@@ -112,9 +112,9 @@ export default function FllSeasonScore() {
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
       <ScoreHero
-        kicker="PONTUADOR FLL"
+        kicker="Pontuador da FLL"
         title={seasonName}
-        media={seasonLogo && <Image src={seasonLogo} className="h-20 w-20 object-contain" alt={`Logo da temporada ${seasonName}`} sizes="80px" priority />}
+        media={seasonLogo && <Image src={seasonLogo} className="size-16 object-contain sm:size-20" alt={`Logo da temporada ${seasonName}`} sizes="80px" priority />}
       >
         Marque o estado do tapete ao fim da rodada. A pontuação soma sozinha, missão por missão.
       </ScoreHero>

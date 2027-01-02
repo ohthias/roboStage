@@ -14,8 +14,8 @@
  * ferramentas Quick (maio). Só entra como "pronto" o que existe no código.
  *
  * A v2026.11 saiu do planejamento: o novo ciclo começa direto na v2027.1.
- * Ao lançar uma versão, mova `NEXT_VERSION` para a seguinte e marque o ciclo
- * como `status: "lancado"`.
+ * Lançada em 1º/jan/2027. Ao lançar a seguinte, troque `CURRENT_VERSION` e marque
+ * o ciclo dela como `status: "lancado"`.
  */
 import type { Tone } from "@robostage/stageui";
 
@@ -58,13 +58,12 @@ export type RoadmapCycle = {
   status: RoadmapStatus;
 };
 
-/** Versão em preparação (contagem regressiva do /about e selo "próxima"). */
-export const NEXT_VERSION = {
+/** A versão no ar. Ao lançar a próxima, troque aqui e o `status` do ciclo. */
+export const CURRENT_VERSION = {
   version: "v2027.1",
   name: "Built to Test",
   title: "v2027.1 · Built to Test",
-  /** Data prevista. Ajuste quando o dia do lançamento for fechado. */
-  date: "2027-01-12T19:00:00-03:00",
+  date: "2027-01-01T12:00:00-03:00",
 };
 
 export const cycles: RoadmapCycle[] = [
@@ -73,7 +72,7 @@ export const cycles: RoadmapCycle[] = [
     name: "Built to Test",
     month: "Janeiro",
     theme: "Um novo LabTest, e o que era para depois",
-    text: "O LabTest vira uma ferramenta de experimento. Junto com ele sai o que ficou pronto antes da hora.",
+    text: "O LabTest vira uma ferramenta de experimento. Junto com ele saiu o que ficou pronto antes da hora.",
     items: [
       { nome: "LabTest Competitivo", text: "Protocolos por liga, CalibraBot, modo Personalizado, painéis de análise e relatório em PDF e CSV.", status: "pronto", href: "/labtest" },
       { nome: "FRC", text: "Página, pontuador de três temporadas, cronômetro, Cycle Test, documentos e preparação para a BIOCORE.", status: "pronto", href: "/frc" },
@@ -87,10 +86,10 @@ export const cycles: RoadmapCycle[] = [
       { nome: "Engrena", text: "Bancada, Trama e tour guiado do painel.", status: "pronto", href: "/engrena" },
       { nome: "Torque", text: "Um jogo de palavras de robótica por dia, igual para todo mundo.", status: "pronto", href: "/torque" },
       { nome: "Central de Segurança", text: "Denúncia com protocolo, histórico da conta e autorização do responsável para menores de 12 anos.", status: "pronto", href: "/legal/seguranca" },
-      { nome: "Fios, chapas e sala da equipe", text: "No Criador de Robôs: ligação dos fios, chapas sob medida, arquivos para laser e impressora 3D e salas para montar em grupo.", status: "andamento" },
+      { nome: "Fios, chapas e sala da equipe", text: "No Criador de Robôs: ligação dos fios, chapas sob medida, arquivos para laser e impressora 3D e salas para montar em grupo. Seguem melhorando nas próximas versões.", status: "pronto", href: "/obr/quickbrick/criador-de-robos" },
     ],
     tone: "primary",
-    status: "proximo",
+    status: "lancado",
   },
   {
     version: "v2027.2",
@@ -101,6 +100,7 @@ export const cycles: RoadmapCycle[] = [
     items: [
       { text: "FRC: pontuador, cronômetro e arena da BIOCORE, e base para scouting", status: "planejado" },
       { text: "Bora!: apresentações e relatórios a partir de um documento", status: "andamento" },
+      { text: "Criador de Robôs: primeiras melhorias em fios, chapas e sala da equipe", status: "planejado" },
     ],
     tone: "secondary",
     status: "planejado",
@@ -270,7 +270,7 @@ export const priorities: { level: "P0" | "P1" | "P2" | "P3"; items: { name: stri
   {
     level: "P0",
     items: [
-      { name: "Lançar a v2027.1", goal: "Tudo o que foi adiantado, estável e com o banco migrado." },
+      { name: "Firmar a v2027.1", goal: "Corrigir o que as equipes encontrarem no que acabou de sair." },
       { name: "Temporadas em andamento", goal: "BIOCORE nas ferramentas da FRC em fevereiro; FTC pronta para março." },
       { name: "Fim da FLL", goal: "Legado preservado e LEGO League, K-8 da FIRST e TBR em agosto." },
     ],

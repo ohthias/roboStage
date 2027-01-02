@@ -8,6 +8,7 @@ import { usePersistentState } from "@/features/leagues/ftc/lib/storage";
 import { MissionQuestion, MissionShell } from "@/features/scoring/components/MissionShell";
 import { OfficialRules } from "@/features/scoring/components/OfficialRules";
 import { SavedList } from "@/features/scoring/components/SavedList";
+import { FRC_SEASONS } from "@/features/leagues/frc/lib/seasons";
 import { ScoreHero, SeasonMark } from "@/features/scoring/components/ScoreHero";
 import { CountInput, YesNo } from "@/features/scoring/components/ScoreInputs";
 import { ScoreLayout } from "@/features/scoring/components/ScoreLayout";
@@ -48,7 +49,7 @@ export default function FrcScore({ gameId }: { gameId: string }) {
   const game = gameById(gameId)!;
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
-      <ScoreHero kicker={`PONTUADOR FRC ${game.season}`} title={game.name} media={<SeasonMark>{String(game.season).slice(2)}</SeasonMark>} back="/frc/score">
+      <ScoreHero kicker={`Pontuador da FRC, ${game.season}`} title={game.name} media={<SeasonMark image={FRC_SEASONS.find((x) => x.slug === game.id)?.image}>{String(game.season).slice(2)}</SeasonMark>} back="/frc/score">
         Marque uma aliança por vez: toque no placar para trocar. Os pontos e o ranking somam sozinhos.
       </ScoreHero>
       <Board key={game.id} game={game} />

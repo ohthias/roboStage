@@ -157,7 +157,7 @@ function TimerCardBase({
       animate={justDone && !reduce ? { scale: [1, 1.025, 1] } : { scale: 1 }}
       transition={{ duration: 0.45, ease: "easeOut" }}
       className={cn(
-        "stage-paper relative flex h-full flex-col rounded-tl-[1.75rem] rounded-br-[1.75rem] rounded-tr-lg rounded-bl-lg border-2 bg-base-100 transition-[box-shadow,border-color] duration-300",
+        "relative flex h-full flex-col rounded-tl-[1.75rem] rounded-br-[1.75rem] rounded-tr-lg rounded-bl-lg border-2 bg-base-100 transition-[box-shadow,border-color] duration-300",
         done ? cn("border-base-content ring-4 ring-offset-2 ring-offset-base-200", c.ring) : running ? "stage-shadow border-base-content" : "border-base-300",
       )}
     >

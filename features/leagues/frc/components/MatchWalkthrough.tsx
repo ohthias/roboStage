@@ -71,9 +71,9 @@ export function MatchWalkthrough() {
       <ol ref={list}>
         {MATCH_PHASES.map((p, i) => (
           <li key={p.title} className="flex min-h-[62svh] flex-col justify-center py-10 lg:min-h-[88svh]">
-            <div className={cn("transition-opacity duration-300", i === phase ? "opacity-100" : "lg:opacity-45")}>
+            <div className={cn("transition-opacity duration-300", i === phase ? "opacity-100" : "lg:opacity-80")}>
               <h3 className="stage-display text-4xl sm:text-5xl">{p.title}</h3>
-              <p className="mt-3 text-lg font-bold text-base-content/70">{p.duration}</p>
+              <p className="mt-3 text-lg font-bold text-base-content/80">{p.duration}</p>
               <p className="mt-4 max-w-[52ch] text-lg leading-8 text-base-content/75">{p.text}</p>
             </div>
           </li>

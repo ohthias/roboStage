@@ -10,7 +10,7 @@ import { ContaCta } from "@/features/institutional/components/site/ContaCta";
 import { Janela } from "@/features/institutional/components/site/Janela";
 import { Foto } from "@/features/institutional/components/site/Foto";
 import { Parada, Pista, Trecho, Trechos } from "@/features/institutional/components/site/Pista";
-import { NEXT_VERSION } from "@/features/institutional/lib/roadmap-2027";
+import { CURRENT_VERSION } from "@/features/institutional/lib/roadmap-2027";
 import { EXTERNAL_LINKS as OUT } from "@/features/institutional/lib/site-links";
 import { audience, search, snapshot, topPages } from "@/features/institutional/lib/platform-stats";
 import { asset } from "@/lib/assets";
@@ -22,7 +22,6 @@ export const metadata: Metadata = {
 
 const nf = new Intl.NumberFormat("pt-BR");
 const maxPage = Math.max(...topPages.map((p) => p.visitors));
-const launch = new Date(NEXT_VERSION.date).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
 
 /** Uma parada por mudança de rumo. O detalhe de cada versão fica no changelog. */
 const STORY: { when: string; title: string; text: string }[] = [
@@ -32,7 +31,7 @@ const STORY: { when: string; title: string; text: string }[] = [
   { when: "2026.5", title: "Cada competição com o seu espaço", text: "A OBR ganha ferramentas próprias e o Anatix começa a mandar dados do robô ao vivo." },
   { when: "2026.8", title: "Treino em equipe", text: "Sessões com presença e telemetria, escala de funções e o Anatix na FLL, com Pybricks." },
   { when: "2026.9", title: "Três ligas, uma história", text: "Chega a FTC. Nascem o Diário, as Metas e o Legado, para guardar o que cada temporada ensinou." },
-  { when: "2027.1", title: NEXT_VERSION.name, text: `O LabTest vira uma ferramenta de experimento. FRC, WRO, provas e aulas, Simulador do Resgate e o novo ThinkLab chegam junto, antes do previsto. Lançamento previsto para ${launch}.` },
+  { when: "2027.1", title: CURRENT_VERSION.name, text: "O LabTest vira uma ferramenta de experimento. FRC, WRO, provas e aulas, Simulador do Resgate e o novo ThinkLab chegam junto, antes do previsto." },
 ];
 
 const PRINCIPLES = [
@@ -140,7 +139,7 @@ export default function AboutPage() {
           </div>
         </Bloco>
 
-        <Bloco tom="secondary" id="numeros" bordaTopo="studs">
+        <Bloco tom="secondary" id="numeros">
           <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
             <p>
               <CountUp value={audience.visitors.value} className="stage-display block text-[5.5rem] leading-[0.85] tabular-nums sm:text-[11rem]" />

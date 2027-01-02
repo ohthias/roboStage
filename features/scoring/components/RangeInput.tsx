@@ -21,7 +21,7 @@ export function ScoreOption({ active, onClick, children, square, disabled, plain
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 select-none items-center justify-center rounded-tl-lg rounded-br-lg border text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-35",
+        "inline-flex h-11 md:h-9 select-none items-center justify-center rounded-tl-lg rounded-br-lg border text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-35",
         square ? "min-w-9 px-2 font-mono tabular-nums" : "px-3.5",
         active
           ? "stage-shadow-sm -translate-y-px border-transparent bg-secondary text-secondary-content"

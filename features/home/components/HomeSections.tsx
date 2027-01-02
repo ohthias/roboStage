@@ -4,16 +4,11 @@ import Image from "next/image";
 import Link from "@robostage/stageui/core/StageLink";
 import { ArrowRight, History, Newspaper, Sparkles } from "lucide-react";
 
-import {
-  ButtonLink,
-  NewsCard,
-  Reveal,
-  Section,
-  SectionTitle,
-  StickerTag,
-  cn,
-  nectaKindOf,
-} from "@robostage/stageui";
+import { ButtonLink, NewsCard, Reveal, StickerTag, cn, nectaKindOf } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { SeasonCards } from "@/features/leagues/shared/components/SeasonCards";
+import type { ScoreSeason } from "@/features/leagues/shared/lib/score-seasons";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 
 /*
  * Seções compartilhadas entre a home e as páginas das ligas
@@ -22,76 +17,19 @@ import {
 
 /* ============================================================ TEMPORADAS */
 
-const seasons = [
-  { key: "bioglow", name: "BIOGLOW", period: "2026/2027", logo: asset("/images/seasons/fll/bioglow_logo.png"), current: true },
-  { key: "unearthed", name: "UNEARTHED", period: "2025/2026", logo: asset("/images/seasons/fll/Unearthed.webp") },
-  { key: "submerged", name: "SUBMERGED", period: "2024/2025", logo: asset("/images/seasons/fll/Submerged.webp") },
-  { key: "masterpiece", name: "MASTERPIECE", period: "2023/2024", logo: asset("/images/seasons/fll/Masterpiece.png") },
+const seasons: ScoreSeason[] = [
+  { slug: "bioglow", title: "BIOGLOW", period: "2026/2027", accent: "primary", image: asset("/images/seasons/fll/bioglow_logo.png"), description: "A temporada atual, com todas as missões e cronômetro.", current: true },
+  { slug: "unearthed", title: "UNEARTHED", period: "2025/2026", accent: "accent", image: asset("/images/seasons/fll/Unearthed.webp"), description: "Arqueologia: as missões completas para treinar." },
+  { slug: "submerged", title: "SUBMERGED", period: "2024/2025", accent: "secondary", image: asset("/images/seasons/fll/Submerged.webp"), description: "O fundo do mar: as missões completas para treinar." },
+  { slug: "masterpiece", title: "MASTERPIECE", period: "2023/2024", accent: "primary", image: asset("/images/seasons/fll/Masterpiece.png"), description: "Arte e tecnologia: as missões completas para treinar." },
 ];
 
 export function SeasonsSection() {
   return (
-    <Section tone="muted">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <SectionTitle
-              kicker="/ TEMPORADAS DA FLL"
-              title="Pontue qualquer"
-              highlight="temporada."
-              description="Missões da temporada atual e das anteriores, prontas para treinar ou rever estratégias."
-            />
-            <ButtonLink href="/fll/future-edition" tone="outline" iconLeft={<Sparkles size={17} />}>
-              Future Edition
-            </ButtonLink>
-          </div>
-        </Reveal>
-
-        <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {seasons.map(({ key, name, period, logo, current }, i) => (
-            <Reveal key={key} delay={i * 60} className="h-full">
-              <Link
-                href={`/fll/score/${key}`}
-                className={cn(
-                  "stage-paper group relative flex h-full flex-col overflow-hidden rounded-tl-2xl rounded-br-2xl border bg-base-100 p-4 transition-all duration-300 hover:-translate-y-1 sm:p-5",
-                  current
-                    ? "border-primary shadow-[6px_6px_0_0_var(--color-primary)]"
-                    : "border-base-300 hover:border-secondary/40",
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-base-content/45">
-                    {period}
-                  </span>
-                  {current && (
-                    <StickerTag tone="primary" size="sm" rotate={3}>
-                      Atual
-                    </StickerTag>
-                  )}
-                </div>
-                <div className="my-5 grid h-28 place-items-center rounded-tl-xl rounded-br-xl bg-[#f7f4ec] p-2">
-                  <Image
-                    src={logo}
-                    alt={`Logo da temporada ${name}`}
-                    width={192}
-                    height={96}
-                    className="max-h-24 w-auto object-contain transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <h3 className="text-sm font-black tracking-tight sm:text-base">{name}</h3>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-base-content/55 transition-colors group-hover:text-primary">
-                    Pontuar
-                    <ArrowRight
-                      size={14}
-                      className="transition-transform group-hover:translate-x-1"
-                    />
-                  </span>
-                </div>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
+    <Section id="temporadas">
+      <div className="mx-auto max-w-7xl">
+        <SectionTitle title="Pontue qualquer temporada" description="As missões da temporada atual e das anteriores, para treinar ou rever estratégias." />
+        <SeasonCards competicao="fll" seasons={seasons} className="mt-9 sm:mt-12" />
       </div>
     </Section>
   );
@@ -147,7 +85,7 @@ function NewsSectionContent({
 
   return (
     <Section id={id} tone="muted" className="scroll-mt-32 [&>div]:border-b-0">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle kicker={kicker} title={title} highlight={highlight} />

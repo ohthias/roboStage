@@ -1,7 +1,7 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
 import { ArrowRight, BookOpen, Clock, Cuboid, Trophy, Users, type LucideIcon } from "lucide-react";
-import { ButtonLink, Flower, Kicker, Reveal, SectionEdge, Sparkle, StickerTag } from "@robostage/stageui";
+import { ButtonLink, Kicker, Reveal, SectionEdge, StickerTag } from "@robostage/stageui";
 
 /** Verde-noite da BIOGLOW: fundo da faixa e cor da borda de baixo. */
 const NIGHT = "#07110A";
@@ -63,19 +63,19 @@ export default function FLLHighlightSeason() {
           }}
         />
 
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-24 sm:pb-20 sm:pt-28 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 [&>*]:min-w-0">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-16 pt-24 sm:pb-20 sm:pt-28 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 [&>*]:min-w-0">
           {/* ------------------------------------------------------- texto */}
           <Reveal>
             <div className="flex flex-wrap items-center gap-3">
-              <StickerTag tone="accent" size="sm" rotate={-3}>
+              <StickerTag tone="accent" size="sm" rotate={0}>
                 Temporada atual
               </StickerTag>
-              <Kicker className="text-white/55">FLL CHALLENGE · 2026/2027</Kicker>
+              <Kicker className="text-white/80">FLL CHALLENGE · 2026/2027</Kicker>
             </div>
 
             <h2 className="stage-display mt-6 text-6xl leading-[0.9] text-white sm:text-7xl xl:text-8xl">
               BIO
-              <span className="inline-block -rotate-2 italic" style={{ color: LIME }}>
+              <span className="inline-block " style={{ color: LIME }}>
                 GLOW
               </span>
               <span className="sr-only">: temporada 2026/2027 da FIRST LEGO League</span>
@@ -96,7 +96,7 @@ export default function FLLHighlightSeason() {
                     <Icon size={16} className="shrink-0" style={{ color: LIME }} />
                     <span className="stage-display truncate text-xl sm:text-2xl">{value}</span>
                   </dd>
-                  <dd className="stage-kicker mt-1 text-white/50">{label}</dd>
+                  <dd className="stage-kicker mt-1 text-white/80">{label}</dd>
                 </div>
               ))}
             </dl>
@@ -106,7 +106,7 @@ export default function FLLHighlightSeason() {
                 href="/fll/score/bioglow"
                 flat
                 iconLeft={<Trophy size={18} />}
-                className="border-0 text-[#0b1a07] shadow-[4px_4px_0_0_#ffffff] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#ffffff]"
+                className="border-0 text-[#0b1a07] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#ffffff]"
                 style={{ backgroundColor: LIME }}
               >
                 Pontuar a BIOGLOW
@@ -145,26 +145,20 @@ export default function FLLHighlightSeason() {
               className="absolute -inset-[6%] -z-10 rounded-full border border-dashed"
               style={{ borderColor: `${LIME}40` }}
             />
-            <Flower size={58} color={LIME} motion="spin" className="absolute -left-2 -top-6 z-10" />
-            <Sparkle size={30} tone="accent" motion="float" className="absolute -bottom-2 right-4 z-10" />
             <Image
               src={asset("/images/seasons/fll/bioglow_logo.png")}
               alt="Logo da temporada BIOGLOW da FIRST LEGO League"
               width={1725}
               height={982}
               sizes="(min-width: 1024px) 440px, 80vw"
-              className="h-auto w-full -rotate-2 object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover/season:rotate-0 motion-reduce:transition-none"
+              className="h-auto w-full object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.45)] transition-transform duration-500 motion-reduce:transition-none"
             />
           </Reveal>
         </div>
 
-        <p className="absolute bottom-3 right-4 text-[10px] text-white/60 sm:right-6">Imagem de fundo: Freepik</p>
+        <p className="absolute bottom-3 right-4 text-xs text-white/80 sm:right-6">Imagem de fundo: Freepik</p>
       </div>
 
-      {/* Borda de onda descendo sobre a seção seguinte */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 translate-y-full">
-        <SectionEdge variant="wave" color={NIGHT} direction="down" texture="none" />
-      </div>
     </section>
   );
 }

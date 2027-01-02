@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowDown, ArrowUpRight, BrainCircuit, FileCheck2, Printer, ScrollText } from "lucide-react";
 
-import { ButtonLink, Callout, Reveal, Section, SectionTitle, cn } from "@robostage/stageui";
+import { ButtonLink, Callout, Reveal, cn } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import ProvasExplorer from "@/features/leagues/obr/teorica/components/ProvasExplorer";
 import { TeoricaHero } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { ACERVO, ACERVO_TOTAL, TEORICA_LINKS, type NivelId } from "@/features/leagues/obr/teorica/lib/teorica";
@@ -76,22 +78,22 @@ export default async function ProvasPage({ params, searchParams }: Props) {
                 "rotate-6 translate-x-6 bg-base-200",
                 "-rotate-3 -translate-x-3 bg-base-100",
               ].map((c) => (
-                <div key={c} aria-hidden className={cn("stage-paper absolute inset-0 rounded-tl-3xl rounded-br-3xl border border-base-300", c)} />
+                <div key={c} aria-hidden className={cn("absolute inset-0 rounded-tl-3xl rounded-br-3xl border border-base-300", c)} />
               ))}
-              <div className="stage-paper relative rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6 shadow-[8px_8px_0_0_var(--color-accent)]">
-                <div className="flex items-center justify-between font-mono text-[10px] tracking-widest text-base-content/45">
+              <div className="relative rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6 ">
+                <div className="flex items-center justify-between font-mono text-xs tracking-widest text-base-content/80">
                   <span>MODALIDADE TEÓRICA</span>
                   <span>GABARITO FINAL</span>
                 </div>
                 <p className="stage-display mt-4 text-2xl">Nível 4 · Fase 1</p>
-                <p className="text-xs text-base-content/55">8º e 9º anos · 15 questões · 2 horas</p>
+                <p className="text-xs text-base-content/80">8º e 9º anos · 15 questões · 2 horas</p>
                 <ol className="mt-5 space-y-2.5">
                   {["a", "b", "c", "d", "e"].map((l, i) => (
                     <li key={l} className="flex items-center gap-3">
                       <span
                         className={cn(
-                          "grid size-6 place-items-center rounded-full border font-mono text-[11px] font-bold",
-                          i === 2 ? "border-success bg-success text-success-content" : "border-base-300 text-base-content/50",
+                          "grid size-6 place-items-center rounded-full border font-mono text-xs font-bold",
+                          i === 2 ? "border-success bg-success text-success-content" : "border-base-300 text-base-content/80",
                         )}
                       >
                         {l}
@@ -100,7 +102,7 @@ export default async function ProvasPage({ params, searchParams }: Props) {
                     </li>
                   ))}
                 </ol>
-                <p className="mt-5 border-t border-dashed border-base-300 pt-3 font-mono text-[11px] text-base-content/55">
+                <p className="mt-5 border-t border-dashed border-base-300 pt-3 font-mono text-xs text-base-content/80">
                   SOLUÇÃO: C · marcou a alternativa correta: 6 pontos
                 </p>
               </div>
@@ -145,15 +147,15 @@ export default async function ProvasPage({ params, searchParams }: Props) {
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {usar.map(({ icon: Icon, title, text }, i) => (
               <Reveal key={title} delay={i * 70} className="h-full">
-                <article className="stage-paper h-full rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6">
+                <article className="h-full rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6">
                   <div className="flex items-center justify-between">
-                    <span className="stage-noise grid size-12 place-items-center rounded-tl-xl rounded-br-xl bg-base-content text-base-100">
+                    <span className="grid size-12 place-items-center rounded-tl-xl rounded-br-xl bg-base-content text-base-100">
                       <Icon size={21} strokeWidth={1.8} />
                     </span>
-                    <span className="font-mono text-xs text-base-content/35">/{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-xs text-base-content/80">/{String(i + 1).padStart(2, "0")}</span>
                   </div>
                   <h3 className="mt-6 text-lg font-black tracking-tight">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-base-content/65">{text}</p>
+                  <p className="mt-2 text-sm leading-6 text-base-content/80">{text}</p>
                 </article>
               </Reveal>
             ))}

@@ -4,6 +4,7 @@ import { Logo } from "@robostage/stageui/layout/Brand";
 import { ButtonLink, buttonClasses } from "@robostage/stageui/core/Button";
 import { Mascot } from "@robostage/stageui/decor/Stickers";
 import { FooterAccount } from "./FooterAccount";
+import { FooterGroup } from "./FooterGroup";
 import {
   FOOTER_COMMUNITY,
   FOOTER_ENTRIES,
@@ -31,7 +32,7 @@ function Entry({ entry }: { entry: FooterEntry }) {
         {/* As três siglas quebram juntas, nunca uma sozinha na linha de baixo. */}
         <span className="flex gap-x-2.5">
           {entry.leagues.map((l) => (
-            <TextLink key={l.href} href={l.href} variant="quiet" aria-label={`${entry.label} da ${l.label}`} className="py-1.5 text-xs font-bold text-base-content">
+            <TextLink key={l.href} href={l.href} variant="quiet" aria-label={`${entry.label} da ${l.label}`} className="min-w-9 py-2.5 text-sm font-bold sm:min-w-0 sm:py-1.5 sm:text-xs text-base-content">
               {l.label}
             </TextLink>
           ))}
@@ -51,9 +52,9 @@ function Entry({ entry }: { entry: FooterEntry }) {
 
 export function Footer() {
   return (
-    <footer className="stage-paper relative overflow-hidden border-t border-base-300 bg-base-100 text-base-content">
-      <div className="mx-auto max-w-7xl px-6 pt-14">
-        <div className="flex flex-col gap-8 pb-12 lg:flex-row lg:items-end lg:justify-between">
+    <footer className="relative overflow-hidden border-t border-base-300 bg-base-100 text-base-content">
+      <div className="mx-auto max-w-7xl px-6 pt-10 sm:pt-14">
+        <div className="flex flex-col gap-8 pb-9 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-md">
             <Logo logoSize="3xl" redirectIndex />
             <p className="mb-5 mt-3 leading-7 text-base-content/75">Do primeiro treino ao dia do torneio, para equipes, professores e organizadores de robótica.</p>
@@ -76,18 +77,17 @@ export function Footer() {
           </nav>
         </div>
 
-        <nav aria-label="Rodapé" className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-base-300 py-12 sm:grid-cols-3 lg:grid-cols-5">
+        <nav aria-label="Rodapé" className="border-t border-base-300 sm:grid sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 sm:py-12 lg:grid-cols-5">
           {FOOTER_GROUPS.map((g) => (
-            <div key={g.title} className="min-w-0">
-              <h2 className="font-black">{g.title}</h2>
-              <ul className="mt-3 space-y-0.5 text-sm text-base-content/75">
+            <FooterGroup key={g.title} title={g.title}>
+              <ul className="space-y-0.5 text-base text-base-content/80 sm:mt-3 sm:text-sm">
                 {g.links.map((l) => (
-                  <li key={l.label} className="flex min-h-8 items-center">
+                  <li key={l.label} className="flex min-h-11 items-center sm:min-h-8">
                     <Entry entry={l} />
                   </li>
                 ))}
               </ul>
-            </div>
+            </FooterGroup>
           ))}
         </nav>
 
@@ -135,7 +135,7 @@ export function Footer() {
       </div>
 
       {/* A assinatura da Stage UI: a marca cortada pela borda, com o Bit em cima. */}
-      <div aria-hidden className="relative mx-auto mt-10 max-w-[1400px] select-none px-2">
+      <div aria-hidden className="relative mx-auto mt-12 max-w-[1400px] select-none px-2">
         <Mascot size={76} className="absolute left-[47%] top-0 z-10 -translate-y-1/2" />
         <p className="whitespace-nowrap pr-[0.08em] text-center text-[17vw] font-black uppercase italic leading-[0.78] tracking-tighter text-base-content/[0.08] [margin-bottom:-0.1em] xl:text-[15rem]">
           Robo<span className="text-primary/25">Stage</span>

@@ -22,7 +22,7 @@ import { SimulatorScroll } from "@/features/home/components/SimulatorScroll";
 import { MOVEMENTS } from "@/features/home/lib/home-data";
 import { Bloco, Duvidas, Fecho, Linhas, Titulo } from "@/features/institutional/components/site/Blocos";
 import { Janela } from "@/features/institutional/components/site/Janela";
-import { Moldura } from "@/features/institutional/components/site/Moldura";
+import { Fila } from "@/features/institutional/components/site/Fila";
 import type { TelaId } from "@/features/institutional/lib/telas";
 import { ContaCta } from "@/features/institutional/components/site/ContaCta";
 import { Estrada } from "@/features/institutional/components/site/Estrada";
@@ -75,8 +75,8 @@ export default async function Page() {
           <div className="px-6">
           <div className="mx-auto grid max-w-7xl lg:min-h-[min(44rem,calc(100svh-9rem))] lg:grid-cols-12 lg:gap-x-10">
             <div className="relative z-20 flex min-w-0 flex-col justify-center pb-10 pt-8 lg:col-span-6 lg:py-14">
-              <h1 className="stage-display text-balance text-[2.9rem] leading-[0.95] sm:text-7xl xl:text-[5.25rem]">
-                Do primeiro treino <span className="stage-noise mt-1 inline-block -rotate-1 bg-primary px-[0.14em] pb-[0.06em] text-primary-content">ao torneio.</span>
+              <h1 className="stage-display text-balance text-[2.6rem] leading-[0.95] sm:text-7xl xl:text-[5.25rem]">
+                Do primeiro treino <span className="mt-1 inline-block bg-primary px-[0.14em] pb-[0.06em] text-primary-content">ao torneio.</span>
               </h1>
               <p className="mt-6 max-w-lg text-pretty text-lg leading-8 text-base-content/85">
                 Ferramentas de robótica para pontuar, treinar, testar e organizar eventos. Grátis, no navegador, e boa parte sem conta.
@@ -91,7 +91,7 @@ export default async function Page() {
             </div>
             <div className="relative order-first -mx-6 min-w-0 lg:order-none lg:col-span-6 lg:mx-0">
               <div className="lg:absolute lg:inset-y-0 lg:left-0 lg:right-[min(-1.5rem,calc((80rem-100vw)/2))]">
-                <div className="h-60 overflow-hidden rounded-br-[2.5rem] sm:h-[26rem] lg:h-full lg:rounded-br-none lg:rounded-tl-[4rem]">
+                <div className="h-48 overflow-hidden rounded-br-[2.5rem] sm:h-[26rem] lg:h-full lg:rounded-br-none lg:rounded-tl-[4rem]">
                   <HeroMotion />
                 </div>
               </div>
@@ -145,24 +145,24 @@ export default async function Page() {
           <Titulo size="xl" className="max-w-4xl">
             Uma temporada inteira no mesmo caminho
           </Titulo>
-          <div className="mt-20">
+          <div className="mt-10 lg:mt-20">
             <HomeSeason />
           </div>
         </Bloco>
 
-        <Bloco tom="night" id="ao-vivo" bordaTopo="checker">
+        <Bloco tom="night" id="ao-vivo">
           <Titulo lead="O ShowLive cuida do placar da seletiva, do amistoso ou do torneio da escola. Teste o caminho de uma nota: envie, aprove e veja a tabela mudar.">A nota sai da mesa e chega ao telão</Titulo>
-          <div className="mt-14 rounded-tl-[2.5rem] rounded-br-[2.5rem] bg-base-100 p-5 text-base-content sm:p-10">
+          <div className="mt-8 rounded-tl-[2rem] rounded-br-[2rem] bg-base-100 p-4 lg:mt-14 text-base-content sm:p-10">
             <ShowliveDemo />
           </div>
-          <ul className="mt-10 grid gap-8 md:grid-cols-3">
+          <Fila label="Telões" className="mt-10">
             {TELOES.map(({ id, text }) => (
               <li key={id}>
-                <Janela id={id} sizes="(min-width: 768px) 30vw, 100vw" className="border-white/40 shadow-none" />
+                <Janela id={id} sizes="(min-width: 768px) 30vw, 100vw" className="border-white/40" />
                 <p className="mt-3 leading-7 text-white/85">{text}</p>
               </li>
             ))}
-          </ul>
+          </Fila>
           <div className="mt-14 grid items-end gap-x-16 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <h3 className="text-2xl font-black">Vai organizar um evento?</h3>
@@ -213,7 +213,7 @@ export default async function Page() {
           </div>
         </Bloco>
 
-        <Bloco tom="secondary" id="conta" bordaTopo="studs">
+        <Bloco tom="secondary" id="conta">
           <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.25fr] [&>*]:min-w-0">
             <div>
               <Titulo>Use sem conta. Crie uma quando quiser guardar.</Titulo>
@@ -252,13 +252,13 @@ export default async function Page() {
               </tbody>
             </table>
           </div>
-          <div className="mt-16 grid gap-x-8 gap-y-10 lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
-            <Moldura id="bancada" base="brasa" inclina={-1.2} className="flex h-full items-center text-base-content [&>div]:w-full" />
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1">
-              <Moldura id="escala" base="sol" inclina={1.5} className="text-base-content" />
-              <Moldura id="trama" base="noite" inclina={-1.5} className="text-base-content" />
-            </div>
-          </div>
+          <Fila label="Telas da conta" className="mt-12 lg:mt-16">
+            {(["bancada", "escala", "trama"] as const).map((id) => (
+              <li key={id}>
+                <Janela id={id} sizes="(min-width: 768px) 30vw, 82vw" className="border-white/40" />
+              </li>
+            ))}
+          </Fila>
         </Bloco>
 
         <Bloco id="fazer-parte">

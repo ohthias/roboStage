@@ -29,27 +29,11 @@ import {
 
 import Hero from "@/components/layout/Hero";
 import { NewsSection } from "@/features/home/components/HomeSections";
-import {
-  ButtonLink,
-  Card,
-  CountUp,
-  FeatureCard,
-  Gear,
-  Kicker,
-  Reveal,
-  Section,
-  SectionTitle,
-  Sparkle,
-  Squiggle,
-  StageImage,
-  Starburst,
-  StatCard,
-  StickerTag,
-  Timeline,
-  cn,
-  toneSoft,
-  type Tone,
-} from "@robostage/stageui";
+import { ButtonLink, Card, CountUp, Kicker, Reveal, StageImage, StatCard, StickerTag, Timeline, cn, toneSoft, type Tone } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { FeatureCard } from "@/components/kit/FeatureCard";
+import { Mais } from "@/components/kit/Mais";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import { SEASON } from "@/features/leagues/ftc/lib/biobuzz";
 import { getLatestNews } from "@/features/institutional/lib/news";
 import { NewTabNote } from "@/components/kit/TextLink";
@@ -319,10 +303,9 @@ export default async function FTCHome() {
 
 function AboutSection() {
   return (
-    <Section tone="glow">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
+    <Section>
+      <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
         <Reveal effect="pop" className="relative h-fit self-start lg:sticky lg:top-24">
-          <Sparkle size={36} tone="accent" motion="float" className="absolute -left-3 -top-5 z-10" />
           <StageImage
             src={asset("/images/competitions/ftc/FTC_hero.png")}
             alt="Desenho da arena da BIOBUZZ, com a HIVE no centro, as FLOWERS e os robôs"
@@ -341,7 +324,7 @@ function AboutSection() {
             highlight="em formato de esporte."
             highlightTone="secondary"
           />
-          <p className="mt-6 text-base leading-7 text-base-content/65 sm:text-lg">
+          <p className="mt-6 text-base leading-7 text-base-content/80 sm:text-lg">
             A FIRST® Tech Challenge é a competição internacional de robótica da FIRST para estudantes do
             7º ano ao Ensino Médio. A cada temporada sai um desafio novo, e as equipes têm alguns meses
             para projetar, construir, programar e pilotar um robô que dispute partidas em alianças contra
@@ -352,7 +335,7 @@ function AboutSection() {
             {ftcTraits.map(({ icon: Icon, title, text, tone }) => (
               <div
                 key={title}
-                className="stage-paper group flex gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-4 transition-colors hover:border-base-content/30"
+                className="group flex gap-3 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 p-4 transition-colors hover:border-base-content/30"
               >
                 <span
                   className={cn(
@@ -364,7 +347,7 @@ function AboutSection() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold">{title}</h3>
-                  <p className="mt-1 text-xs leading-5 text-base-content/60">{text}</p>
+                  <p className="mt-1 text-xs leading-5 text-base-content/80">{text}</p>
                 </div>
               </div>
             ))}
@@ -406,7 +389,7 @@ function SeasonBand() {
       </svg>
 
       <Reveal>
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 md:flex-row md:items-center">
+        <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 md:flex-row md:items-center">
           <div className="relative shrink-0">
             <Image
               src={asset("/images/seasons/ftc/biobuzz_logo.png")}
@@ -415,16 +398,15 @@ function SeasonBand() {
               height={125}
               className="h-auto w-36 sm:w-44"
             />
-            <StickerTag tone="ink" size="sm" rotate={-8} className="absolute -right-4 -top-3">
+            <StickerTag tone="ink" size="sm" rotate={0} className="absolute -right-4 -top-3">
               Nova
             </StickerTag>
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="stage-kicker text-[#0f1821]/60">/ TEMPORADA {SEASON.period} · JÁ NO ROBOSTAGE</p>
             <h2 className="stage-display mt-2 text-2xl leading-tight sm:text-4xl">
               A BIOBUZZ chegou.{" "}
-              <span className="inline-block -rotate-1 bg-[#0f1821] px-2 italic text-[#EEE9A5]">Bora virar a HIVE?</span>
+              <span className="inline-block bg-[#0f1821] px-2 text-[#EEE9A5]">Bora virar a HIVE?</span>
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-[#0f1821]/75 sm:text-base">
               Cronômetro, pontuador, estratégia e scouting da nova temporada já estão prontos para o seu
@@ -437,7 +419,7 @@ function SeasonBand() {
               href="/ftc/score"
               flat
               iconLeft={<Trophy size={17} />}
-              className="border-0 bg-[#0f1821] text-[#EEE9A5] shadow-[4px_4px_0_0_#EEE9A5] hover:-translate-y-0.5 hover:bg-[#0f1821] hover:shadow-[6px_6px_0_0_#EEE9A5]"
+              className="border-0 bg-[#0f1821] text-[#EEE9A5] hover:-translate-y-0.5 hover:bg-[#0f1821] hover:shadow-[6px_6px_0_0_#EEE9A5]"
             >
               Pontuar a BIOBUZZ
             </ButtonLink>
@@ -461,7 +443,7 @@ function SeasonBand() {
 function BrazilSection() {
   return (
     <Section>
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <Reveal>
           <SectionTitle
             kicker="/ FTC NO BRASIL"
@@ -483,7 +465,7 @@ function BrazilSection() {
                   tone={tone}
                   className={cn(
                     "h-full border border-base-300",
-                    i === 0 && "border-accent shadow-[6px_6px_0_0_var(--color-accent)]",
+                    i === 0 && "border-accent ",
                   )}
                 />
               </Reveal>
@@ -492,10 +474,9 @@ function BrazilSection() {
 
           <Reveal delay={120}>
             <Card corner className="relative border border-base-300 p-0">
-              <Squiggle size={70} tone="accent" className="absolute -top-8 right-6 hidden sm:block" />
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-6 py-4">
                 <Kicker className="flex items-center gap-2">LINHA DO TEMPO</Kicker>
-                <p className="flex items-center gap-1.5 font-mono text-xs text-base-content/55">
+                <p className="flex items-center gap-1.5 font-mono text-xs text-base-content/80">
                   <MapPin size={14} /> Nacional 2027 · Salvador (BA)
                 </p>
               </div>
@@ -505,7 +486,7 @@ function BrazilSection() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-base-content/45">
+          <p className="text-xs text-base-content/80">
             Números divulgados pelo SESI / Agência de Notícias da Indústria. O RoboStage não é afiliado à
             FIRST® nem ao SESI.
           </p>
@@ -542,8 +523,8 @@ function BrazilSection() {
 
 function ToolsSection() {
   return (
-    <Section tone="muted" edgeTop="circuit">
-      <div className="mx-auto max-w-6xl">
+    <Section tone="muted">
+      <div className="mx-auto max-w-7xl">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle
@@ -558,14 +539,14 @@ function ToolsSection() {
               tone="outline"
               iconLeft={<Hexagon size={16} />}
               iconRight={<ArrowUpRight size={15} />}
-              className="font-mono font-medium"
-            >
-              /ftc/docs
+              >
+              Ver os documentos
             </ButtonLink>
           </div>
         </Reveal>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Mais n={6} total={tools.length} nome="ferramentas">
+        <div className="mt-14 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map(({ icon: Icon, tag, title, description, href, tone, status }, i) => (
             <Reveal key={title} delay={(i % 3) * 60} className="h-full">
               <FeatureCard
@@ -581,6 +562,7 @@ function ToolsSection() {
             </Reveal>
           ))}
         </div>
+        </Mais>
       </div>
     </Section>
   );
@@ -591,7 +573,7 @@ function ToolsSection() {
 function StepsSection() {
   return (
     <Section>
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <Reveal>
           <SectionTitle
             kicker="/ NO EVENTO"
@@ -611,13 +593,13 @@ function StepsSection() {
             <Reveal key={number} delay={i * 100}>
               <article className="group relative">
                 <div className="flex items-center gap-4 md:block">
-                  <div className="stage-noise relative z-10 flex size-12 shrink-0 items-center justify-center rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 text-primary transition-all duration-300 group-hover:stage-shadow-sm group-hover:border-primary group-hover:bg-primary group-hover:text-primary-content">
+                  <div className="relative z-10 flex size-12 shrink-0 items-center justify-center rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 text-primary transition-all duration-300 group-hover:stage-shadow-sm group-hover:border-primary group-hover:bg-primary group-hover:text-primary-content">
                     <Icon size={21} strokeWidth={1.8} />
                   </div>
-                  <Kicker className="text-base-content/40 md:mt-4">ETAPA {number}</Kicker>
+                  <Kicker className="text-base-content/80 md:mt-4">Etapa {Number(number)}</Kicker>
                 </div>
                 <h3 className="mt-5 text-xl font-black tracking-tight">{title}</h3>
-                <p className="mt-3 max-w-sm text-sm leading-6 text-base-content/60">{description}</p>
+                <p className="mt-3 max-w-sm text-sm leading-6 text-base-content/80">{description}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <span className="inline-flex items-center gap-2 text-xs font-bold text-primary">
                     <span className="size-1.5 rounded-full bg-primary" />
@@ -625,7 +607,7 @@ function StepsSection() {
                   </span>
                   <Link
                     href={href}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-base-content/70 transition-colors hover:text-primary"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-base-content/80 transition-colors hover:text-primary"
                   >
                     {link}
                     <ArrowRight size={14} />
@@ -644,15 +626,13 @@ function StepsSection() {
 
 function FinalCta() {
   return (
-    <Section edgeTop="ticket">
+    <Section>
       <Reveal effect="pop">
         <Card
           tone="secondary"
           featured
-          className="stage-grid-on-color relative mx-auto max-w-6xl overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] px-8 py-14 sm:px-14"
+          className="relative mx-auto max-w-7xl overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] px-8 py-14 sm:px-14"
         >
-          <Gear size={190} tone="accent" motion="spin" className="absolute -right-12 -top-12 hidden sm:inline-block" />
-          <Starburst size={70} tone="primary" rotate={12} className="absolute bottom-8 right-16 hidden md:inline-grid" />
 
           <div className="relative max-w-2xl">
             <div className="stage-kicker inline-flex items-center gap-2 text-secondary-content/70">

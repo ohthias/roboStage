@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Section } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
 import QuizRunner from "@/features/leagues/obr/teorica/components/QuizRunner";
 import { TeoricaCrumb } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { simuladoById } from "@/features/leagues/obr/teorica/lib/teorica-simulados";

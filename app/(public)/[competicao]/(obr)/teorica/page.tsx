@@ -3,22 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BrainCircuit, Clock, FileQuestion, GraduationCap, Layers, ListChecks, NotebookPen, Timer } from "lucide-react";
 
-import {
-  ButtonLink,
-  Callout,
-  DocCard,
-  Gear,
-  Kicker,
-  Marquee,
-  Reveal,
-  Section,
-  SectionTitle,
-  Starburst,
-  StickerTag,
-  cn,
-  toneSoft,
-  type Tone,
-} from "@robostage/stageui";
+import { ButtonLink, Callout, DocCard, Kicker, Marquee, Reveal, StickerTag, cn, toneSoft, type Tone } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 import { TeoricaHero } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { ACERVO, ACERVO_TOTAL, NIVEIS, TEORICA_LINKS, formatDuracao } from "@/features/leagues/obr/teorica/lib/teorica";
 import { simuladosDoNivel } from "@/features/leagues/obr/teorica/lib/teorica-simulados";
@@ -106,12 +93,11 @@ export default async function TeoricaPage({ params }: Params) {
         }
         aside={
           <Reveal effect="pop" className="relative">
-            <Gear size={104} tone="accent" rotate={-12} motion="wiggle" className="absolute -right-3 -top-8 z-10 text-sm" />
             <div aria-hidden className="absolute -bottom-5 -left-5 size-20 rounded-full border-2 border-dashed border-secondary/50" />
-            <div className="stage-paper relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
+            <div className="relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 ">
               <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
-                <span className="font-mono text-xs text-base-content/60">ficha · modalidade teórica</span>
-                <span className="font-mono text-[10px] tracking-widest text-base-content/35">OBR</span>
+                <span className="font-mono text-xs text-base-content/80">ficha · modalidade teórica</span>
+                <span className="font-mono text-xs tracking-widest text-base-content/80">OBR</span>
               </div>
               <dl className="grid grid-cols-3 divide-x divide-base-300 border-b border-base-300">
                 {[
@@ -120,12 +106,12 @@ export default async function TeoricaPage({ params }: Params) {
                   { v: String(QUESTOES.length), l: "QUESTÕES", c: "text-base-content" },
                 ].map(({ v, l, c }) => (
                   <div key={l} className="px-4 py-4">
-                    <dt className={cn("text-[10px] font-bold tracking-[0.15em]", c)}>{l}</dt>
+                    <dt className={cn("text-xs font-bold tracking-[0.15em]", c)}>{l}</dt>
                     <dd className="stage-display mt-1 text-3xl tabular-nums">{v}</dd>
                   </div>
                 ))}
               </dl>
-              <div className="stage-night px-5 py-4 font-mono text-[11px] leading-6 sm:text-xs">
+              <div className="stage-night px-5 py-4 font-mono text-xs leading-6 sm:text-xs">
                 <p className="opacity-60">{"// regras da prova"}</p>
                 <p>
                   múltipla escolha <span className="text-accent">·</span> sem calculadora{" "}
@@ -161,22 +147,22 @@ export default async function TeoricaPage({ params }: Params) {
             />
           </Reveal>
 
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {NIVEIS.map((n, i) => (
               <Reveal key={n.id} delay={Math.min(i, 5) * 60} className="h-full">
-                <article className="stage-paper group relative flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-base-content/40 hover:shadow-[6px_6px_0_0_var(--stage-shadow)] motion-reduce:hover:translate-y-0">
+                <article className="group relative flex h-full flex-col rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-base-content/40 hover:shadow-[6px_6px_0_0_var(--stage-shadow)] motion-reduce:hover:translate-y-0">
                   <div className="flex items-start justify-between gap-3">
                     <span className={cn("stage-display grid size-14 place-items-center rounded-tl-xl rounded-br-xl text-2xl transition-colors", toneSoft[nivelTone[n.id]])}>
                       {n.id}
                     </span>
-                    <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-base-content/45">
+                    <span className="flex items-center gap-1.5 font-mono text-xs tracking-wider text-base-content/80">
                       <span aria-hidden className={cn("size-3 rounded-sm", cadernoSwatch[n.caderno])} />
                       CADERNO {n.caderno.toUpperCase()}
                     </span>
                   </div>
-                  <p className="stage-kicker mt-6 text-[10px] text-base-content/50">{n.etapa.toUpperCase()}</p>
+                  <p className="stage-kicker mt-6 text-xs text-base-content/80">{n.etapa.toUpperCase()}</p>
                   <h3 className="mt-1 text-xl font-black tracking-tight">Nível {n.id}</h3>
-                  <p className="mt-1 text-sm text-base-content/65">{n.publico}</p>
+                  <p className="mt-1 text-sm text-base-content/80">{n.publico}</p>
 
                   <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
                     {[
@@ -185,16 +171,16 @@ export default async function TeoricaPage({ params }: Params) {
                       { icon: Layers, v: n.fases === 1 ? "1" : "2", l: n.fases === 1 ? "fase" : "fases" },
                     ].map(({ icon: Icon, v, l }) => (
                       <div key={l} className="rounded-tl-lg rounded-br-lg border border-base-300 bg-base-200/50 px-2 py-2.5">
-                        <Icon size={14} className="mx-auto text-base-content/45" aria-hidden />
+                        <Icon size={14} className="mx-auto text-base-content/80" aria-hidden />
                         <dd className="mt-1 font-mono text-sm font-bold">{v}</dd>
-                        <dt className="text-[10px] text-base-content/50">{l}</dt>
+                        <dt className="text-xs text-base-content/80">{l}</dt>
                       </div>
                     ))}
                   </dl>
 
                   <div className="mt-5 flex-1">
-                    <p className="stage-label text-base-content/50">Robótica no nível</p>
-                    <ul className="mt-2 space-y-1.5 text-sm leading-5 text-base-content/70">
+                    <p className="stage-label text-base-content/80">Robótica no nível</p>
+                    <ul className="mt-2 space-y-1.5 text-sm leading-5 text-base-content/80">
                       {n.robotica.map((r) => (
                         <li key={r} className="flex gap-2">
                           <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
@@ -208,10 +194,10 @@ export default async function TeoricaPage({ params }: Params) {
                     <Link href={`/obr/teorica/testes?nivel=${n.id}`} className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
                       Treinar <ArrowRight size={14} />
                     </Link>
-                    <Link href={`/obr/teorica/testes?simulado=${simuladosDoNivel(n.id)[0].id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-base-content/60 hover:text-secondary hover:underline">
+                    <Link href={`/obr/teorica/testes?simulado=${simuladosDoNivel(n.id)[0].id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-base-content/80 hover:text-secondary hover:underline">
                       Simulado pronto
                     </Link>
-                    <Link href={`/obr/teorica/provas?nivel=${n.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-base-content/60 hover:text-secondary hover:underline">
+                    <Link href={`/obr/teorica/provas?nivel=${n.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-base-content/80 hover:text-secondary hover:underline">
                       Provas do nível
                     </Link>
                   </div>
@@ -221,7 +207,7 @@ export default async function TeoricaPage({ params }: Params) {
           </div>
 
           <Reveal>
-            <p className="mt-8 text-xs text-base-content/50">
+            <p className="mt-8 text-xs text-base-content/80">
               Fonte: Manual de Estudos da Modalidade Teórica 2025 (OBR). Datas e regras de cada ano saem no Manual de Aplicação.
             </p>
           </Reveal>
@@ -251,14 +237,14 @@ export default async function TeoricaPage({ params }: Params) {
             <span aria-hidden className="absolute bottom-8 left-[27px] top-8 hidden border-l-2 border-dashed border-base-300 sm:block" />
             {estudo.map(({ icon: Icon, title, text }, i) => (
               <Reveal as="li" key={title} delay={i * 70} className="relative">
-                <div className="stage-paper flex gap-4 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
-                  <span className="stage-noise relative z-10 grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content text-base-100">
+                <div className="flex gap-4 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5">
+                  <span className="relative z-10 grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl bg-base-content text-base-100">
                     <Icon size={22} strokeWidth={1.8} />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-mono text-[10px] tracking-[0.2em] text-base-content/40">PASSO {String(i + 1).padStart(2, "0")}</p>
+                    <p className="font-mono text-xs tracking-[0.2em] text-base-content/80">PASSO {String(i + 1).padStart(2, "0")}</p>
                     <h3 className="mt-1 text-lg font-black tracking-tight">{title}</h3>
-                    <p className="mt-1.5 text-sm leading-6 text-base-content/65">{text}</p>
+                    <p className="mt-1.5 text-sm leading-6 text-base-content/80">{text}</p>
                   </div>
                 </div>
               </Reveal>
@@ -288,9 +274,8 @@ export default async function TeoricaPage({ params }: Params) {
       </Section>
 
       {/* =============================================================== CTA */}
-      <Section tone="secondary" edgeTop="circuit" innerClassName="stage-grid-on-color">
+      <Section tone="secondary" edgeTop="circuit">
         <div className="relative mx-auto grid max-w-6xl gap-6 md:grid-cols-2">
-          <Gear size={110} tone="accent" motion="spin" className="absolute -right-8 -top-20 hidden md:inline-block" />
           {[
             {
               href: "/obr/teorica/provas",
@@ -298,7 +283,7 @@ export default async function TeoricaPage({ params }: Params) {
               kicker: "PROVAS & GABARITOS",
               title: `${ACERVO_TOTAL} provas oficiais`,
               text: `De ${anos.at(-1)} a ${anos[0]}, filtradas por nível, com o gabarito final de cada uma.`,
-              shadow: "shadow-[8px_8px_0_0_var(--color-accent)]",
+              shadow: "",
             },
             {
               href: "/obr/teorica/testes",
@@ -306,14 +291,14 @@ export default async function TeoricaPage({ params }: Params) {
               kicker: "TESTES DE CONHECIMENTO",
               title: "Treino e simulado",
               text: "Questões no formato da prova, com correção na hora e explicação de cada resposta.",
-              shadow: "shadow-[8px_8px_0_0_var(--stage-shadow)]",
+              shadow: "",
             },
           ].map(({ href, icon: Icon, kicker, title, text, shadow }, i) => (
             <Reveal key={href} delay={i * 80} className="h-full">
               <Link
                 href={href}
                 className={cn(
-                  "stage-paper group flex h-full flex-col rounded-tl-[2rem] rounded-br-[2rem] bg-base-100 p-7 text-base-content transition-transform hover:-translate-y-1 motion-reduce:hover:translate-y-0",
+                  "group flex h-full flex-col rounded-tl-[2rem] rounded-br-[2rem] bg-base-100 p-7 text-base-content transition-transform hover:-translate-y-1 motion-reduce:hover:translate-y-0",
                   shadow,
                 )}
               >
@@ -322,14 +307,14 @@ export default async function TeoricaPage({ params }: Params) {
                     <Icon size={22} />
                   </span>
                   {i === 1 && (
-                    <StickerTag tone="primary" size="sm" rotate={4}>
+                    <StickerTag tone="primary" size="sm" rotate={0}>
                       Novo
                     </StickerTag>
                   )}
                 </div>
                 <Kicker className="mt-6">{kicker}</Kicker>
                 <h2 className="stage-display mt-2 text-2xl sm:text-3xl">{title}</h2>
-                <p className="mt-2 flex-1 text-sm leading-6 text-base-content/65">{text}</p>
+                <p className="mt-2 flex-1 text-sm leading-6 text-base-content/80">{text}</p>
                 <span className="mt-6 inline-flex items-center gap-1 text-sm font-bold text-secondary">
                   Abrir <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
                 </span>

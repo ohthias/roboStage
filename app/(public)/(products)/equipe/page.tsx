@@ -41,7 +41,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Testes com operador", text: "Cada saída registrada no LabTest guarda quem estava na mesa." },
     ],
     tela: "escala",
-    base: "azura",
     livre: { label: "Treinar perguntas de juízes sem conta", href: "/fll/recall" },
   },
   {
@@ -54,7 +53,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Metas por etapa", text: "Uma para a regional, outra para a estadual, com critérios próprios." },
     ],
     tela: "equipe",
-    base: "sol",
     livre: { label: "Pontuar uma rodada sem conta", href: "/obr/score" },
   },
   {
@@ -67,7 +65,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Tarefas por cena", text: "Um cartão por cena no Kanban, com responsável e prazo." },
     ],
     tela: "metas",
-    base: "areia",
     livre: { label: "Abrir a Central da Artística", href: "/obr/artistica" },
   },
   {
@@ -80,7 +77,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Portfólio em dia", text: "Decisões, diário e testes da temporada ficam guardados para montar o portfólio." },
     ],
     tela: "kanban",
-    base: "noite",
     livre: { label: "Preparar a aliança sem conta", href: "/ftc/quickbrick/alliance-strategy" },
   },
 ];
@@ -141,10 +137,10 @@ export default function EquipePage() {
           <Titulo size="xl" className="mb-14 max-w-4xl lg:mb-0">
             Do convite ao próximo treino
           </Titulo>
-          <Passos items={STEPS} base="azura" />
+          <Passos items={STEPS} />
         </Bloco>
 
-        <Bloco tom="primary" id="competicao" bordaTopo="studs">
+        <Bloco tom="primary" id="competicao">
           <Titulo lead="A escala já vem com as funções da sua liga. Troque os nomes se a equipe usar outros.">Como usar na sua competição</Titulo>
           <div className="mt-12">
             <Competicoes items={LEAGUES} cta="Criar minha equipe" href="/dashboard/team" openLabel="Abrir minhas equipes" />

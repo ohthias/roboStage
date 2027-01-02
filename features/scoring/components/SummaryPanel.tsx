@@ -26,7 +26,7 @@ export function SummaryPanel({ total, max, note, head, rows, footer, actions, on
   onReset: () => void;
 }) {
   return (
-    <div className="stage-paper overflow-hidden rounded-tl-[1.5rem] rounded-br-[1.5rem] border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--stage-shadow)]">
+    <div className="overflow-hidden rounded-tl-[1.5rem] rounded-br-[1.5rem] border border-base-300 bg-base-100 ">
       <div className="stage-night stage-texture relative px-5 pb-5 pt-4">
         <p className="stage-kicker opacity-70">/ PONTUAÇÃO</p>
         {head ?? (

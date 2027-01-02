@@ -1,6 +1,7 @@
 "use client";
 import { ShieldAlert } from "lucide-react";
-import { Starburst, Stepper, cn } from "@robostage/stageui";
+import { Stepper, cn } from "@robostage/stageui";
+import { Selo } from "@/components/kit/Selo";
 import { PenaltyBlock, PenaltyTier } from "@/features/scoring/future-edition/types";
 
 interface PenaltyCardProps {
@@ -17,17 +18,15 @@ export default function PenaltyCard({ penalties, count, tier, onChange }: Penalt
   return (
     <article
       className={cn(
-        "stage-paper relative flex h-full flex-col rounded-2xl border p-5 transition-[border-color,box-shadow] duration-300",
+        "relative flex h-full flex-col rounded-2xl border p-5 transition-[border-color,box-shadow] duration-300",
         hit ? "border-error/50 bg-error/[0.06] shadow-[4px_4px_0_0_var(--color-error)]" : "border-dashed border-base-300 bg-base-100",
       )}
     >
-      <div className="absolute -right-4 -top-5 z-10" aria-label={tier.zeroesTotal ? "Zera a partida" : `${tier.points} pontos`}>
-        <Starburst size={60} tone={hit ? "primary" : "paper"} shadow={false}>
-          <span className="text-lg leading-none tabular-nums">{tier.zeroesTotal ? "0!" : tier.points}</span>
-        </Starburst>
+      <div className="absolute right-3 top-3 z-10" role="img" aria-label={tier.zeroesTotal ? "Zera a partida" : `${tier.points} pontos`}>
+        <Selo on={hit} tone="primary">{tier.zeroesTotal ? "0!" : tier.points}</Selo>
       </div>
 
-      <header className="flex items-start gap-3 pr-12">
+      <header className="flex items-start gap-3 pr-20">
         <span className="grid h-10 min-w-12 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-error px-2 font-mono text-sm font-bold tracking-wider text-error-content">
           {penalties.code}
         </span>

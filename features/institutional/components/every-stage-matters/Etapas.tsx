@@ -41,7 +41,7 @@ export function Etapas() {
       </div>
       <ol ref={list}>
         {STAGES.map((s, i) => (
-          <li key={s.id} id={s.id} data-parte={i} className="scroll-mt-20 border-t-2 border-base-content/25 py-14 first:border-t-0 first:pt-0 lg:min-h-[80vh] lg:py-20">
+          <li key={s.id} id={s.id} data-parte={i} className="scroll-mt-20 border-t-2 border-base-content/25 py-10 first:border-t-0 first:pt-0 lg:min-h-[80vh] lg:py-20">
             <h3 className="flex flex-wrap items-baseline gap-x-4">
               <span className="stage-display text-5xl sm:text-6xl">{s.name}</span>
               <span className="text-xl font-bold">{s.translation}</span>

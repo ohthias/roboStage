@@ -67,7 +67,7 @@ export default function ArtisticaPrepSheet({
                 onClick={() => !locked && onToggleFeature(f.id)}
                 title={locked ? "Já há quatro recursos. Desmarque um para trocar." : undefined}
                 className={cn(
-                  "stage-paper flex items-start gap-2.5 rounded-tl-xl rounded-br-xl border p-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                  "flex items-start gap-2.5 rounded-tl-xl rounded-br-xl border p-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                   on
                     ? "stage-shadow-sm -translate-y-0.5 border-transparent bg-secondary text-secondary-content"
                     : "border-base-300 bg-base-100 hover:border-secondary/40",

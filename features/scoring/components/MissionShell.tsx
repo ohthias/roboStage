@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Starburst, cn } from "@robostage/stageui";
+import { cn } from "@robostage/stageui";
+import { Selo } from "@/components/kit/Selo";
 
 export const missionAnchor = (id: string) => `missao-${id}`;
 
@@ -25,31 +26,25 @@ export function MissionShell({ id, name, total, unit = "PTS", showPoints = true,
     <article
       id={missionAnchor(id)}
       className={cn(
-        "stage-paper relative flex h-full scroll-mt-[calc(var(--stage-nav-h)+7.5rem)] flex-col rounded-2xl border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300",
+        "relative flex h-full scroll-mt-[calc(var(--stage-nav-h)+7.5rem)] flex-col rounded-2xl border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300",
         gated
           ? "border-warning/60"
           : scored
-            ? "border-primary/40 shadow-[4px_4px_0_0_var(--color-primary)]"
+            ? "border-primary/40 border-primary"
             : "border-base-300 hover:border-primary/30",
       )}
     >
       {showPoints && (
         <div
-          className="absolute -right-4 -top-5 z-10 transition-transform duration-300"
-          style={{ rotate: scored ? "8deg" : "0deg" }}
+          className="absolute right-3 top-3 z-10"
           role="img"
           aria-label={totalLabel ?? `${total} ${unit === "PTS" ? "pontos nesta missão" : unit}`}
         >
-          <Starburst size={60} tone={scored ? "accent" : "paper"} shadow={false}>
-            <span className="text-xl leading-none tabular-nums">
-              {total}
-              <span className="block text-[0.55rem] tracking-widest">{unit}</span>
-            </span>
-          </Starburst>
+          <Selo on={scored} unit={unit}>{total}</Selo>
         </div>
       )}
 
-      <header className={cn("flex items-start gap-3", showPoints && "pr-12")}>
+      <header className={cn("flex items-start gap-3", showPoints && "pr-20")}>
         <span className="grid size-10 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-secondary font-mono text-sm font-bold tracking-wider text-secondary-content">
           {id}
         </span>
@@ -86,7 +81,7 @@ export function MissionQuestion({ label, points, note, unmet, first, children }:
     <div className={cn("space-y-2", !first && "border-t border-dashed border-base-300 pt-3")}>
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-sm leading-snug text-base-content/80">{label}</p>
-        {points !== undefined && <span className="shrink-0 font-mono text-[11px] font-bold text-base-content/60">{points}</span>}
+        {points !== undefined && <span className="shrink-0 font-mono text-xs font-bold text-base-content/60">{points}</span>}
       </div>
       {note && <p className="text-xs leading-5 text-base-content/65">{note}</p>}
       {unmet && (

@@ -3,12 +3,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, Map as MapIcon, Sparkles } from "lucide-react";
 
-import {
-  ButtonLink,
-  Reveal,
-  ScrollProgress,
-  Section,
-} from "@robostage/stageui";
+import { ButtonLink, Reveal, ScrollProgress } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
 import {
   Chapter,
   DataTable,

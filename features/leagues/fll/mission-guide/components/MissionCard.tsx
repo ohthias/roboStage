@@ -18,9 +18,9 @@ function MissionCardImpl({ mission, onSelect }: MissionCardProps) {
       type="button"
       onClick={() => onSelect(mission.id)}
       aria-haspopup="dialog"
-      className="stage-paper group relative flex h-full flex-col overflow-hidden rounded-tl-[24px] rounded-br-[24px] border border-base-300 bg-base-100 text-left transition-[transform,box-shadow,border-color] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:border-primary hover:shadow-[6px_6px_0_var(--color-primary)] focus-visible:-translate-y-1 focus-visible:border-primary focus-visible:shadow-[6px_6px_0_var(--color-primary)] focus-visible:outline-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0"
+      className="group relative flex h-full flex-col overflow-hidden rounded-tl-[24px] rounded-br-[24px] border border-base-300 bg-base-100 text-left transition-[transform,box-shadow,border-color] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:border-primary hover:shadow-[6px_6px_0_var(--color-primary)] focus-visible:-translate-y-1 focus-visible:border-primary focus-visible:shadow-[6px_6px_0_var(--color-primary)] focus-visible:outline-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0"
     >
-      <div className="stage-dots relative aspect-square w-full overflow-hidden border-b border-base-300 bg-base-200/60 [background-size:16px_16px]">
+      <div className="relative aspect-square w-full overflow-hidden border-b border-base-300 bg-base-200/60">
         {mission.image ? (
           <Image
             src={mission.image}

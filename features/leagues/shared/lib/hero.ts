@@ -1,4 +1,4 @@
-import { asset } from "@/lib/assets";
+import { LEAGUE_PHOTOS, type LeaguePhoto } from "@/features/institutional/lib/photos";
 import { Bot, Hexagon, Palette, Timer, Trophy, Users, Warehouse, type LucideIcon } from "lucide-react";
 import type { League } from "@/types/league";
 
@@ -18,8 +18,8 @@ export interface HeroConfig {
   chamada: { antes: string; destaque: string; depois: string };
   abr: string;
   descricao: string;
-  /** foto da competição (paisagem ou retrato; é recortada com object-cover) */
-  foto: { src: string; alt: string; credito?: string; posicao?: string };
+  /** foto da competição, com crédito (features/institutional/lib/photos.ts) */
+  foto: LeaguePhoto;
   callouts: [HeroCallout, HeroCallout];
   ctaPrimario: { label: string; href: string };
   ctaSecundario: { label: string; href: string };
@@ -30,10 +30,6 @@ export interface HeroConfig {
 
 /*
  * A FRC tem o próprio hero, com o robô 3D (features/leagues/frc/components/FRCHome.tsx).
- *
- * Fotos: troque `foto.src` pela foto real de cada competição
- * (sugestão: public/images/competitions/<sigla>/hero.jpg, 1600 px no lado maior)
- * e registre o arquivo em lib/assets-manifest.ts.
  */
 export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
   fll: {
@@ -43,11 +39,7 @@ export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
     abr: "FLL",
     descricao:
       "Planeje missões, analise pontuações e evolua sua estratégia, seja na Challenge, Future Edition ou na Explore.",
-    foto: {
-      src: asset("/images/competitions/fll/FLL_hero.png"),
-      alt: "Estudantes da FIRST LEGO League ajustando o robô na mesa durante um torneio",
-      posicao: "40% 50%",
-    },
+    foto: LEAGUE_PHOTOS.fll,
     callouts: [
       { icon: Trophy, titulo: "Pontuador", texto: "Missões da temporada com a pontuação na hora.", href: "/fll/score/bioglow" },
       { icon: Timer, titulo: "Timers", texto: "Round de 2:30 e sala de avaliação.", href: "/fll/timers" },
@@ -64,11 +56,7 @@ export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
     abr: "FTC",
     descricao:
       "Cronômetro oficial da partida, montador de estratégia para o TELEOP, scouting com sugestão de alianças e tudo sobre a arena da BIOBUZZ.",
-    foto: {
-      src: asset("/images/competitions/ftc/FTC_hero_2.png"),
-      alt: "Arena da BIOBUZZ, temporada 2026/2027 da FIRST Tech Challenge",
-      posicao: "50% 50%",
-    },
+    foto: LEAGUE_PHOTOS.ftc,
     callouts: [
       { icon: Users, titulo: "Scouting", texto: "Notas por partida e sugestão de alianças.", href: "/ftc/scouting" },
       { icon: Hexagon, titulo: "Partida BIOBUZZ", texto: "AUTO, transição e TELEOP no cronômetro.", href: "/ftc/timers/match" },
@@ -85,11 +73,7 @@ export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
     abr: "OBR",
     descricao:
       "Resgate, Artística e Teórica: desenvolva raciocínio lógico, criatividade e trabalho em equipe construindo, programando e estudando robótica.",
-    foto: {
-      src: asset("/images/home/banner_hero_obr2.webp"),
-      alt: "Robô de resgate seguindo a linha na arena da OBR",
-      posicao: "50% 50%",
-    },
+    foto: LEAGUE_PHOTOS.obr,
     callouts: [
       { icon: Bot, titulo: "Resgate", texto: "Pontuador com o cronômetro do round.", href: "/obr/score" },
       { icon: Palette, titulo: "Artística", texto: "Mapa de palco com modo ensaio.", href: "/obr/quickbrick/mapa-de-palco" },
@@ -106,11 +90,7 @@ export const HERO_CONFIG: Record<Exclude<League, "frc">, HeroConfig> = {
     abr: "WRO",
     descricao:
       "A olimpíada mundial de robótica tem quatro categorias, de 8 a 23 anos. Escolha a da sua equipe e treine com tempo e pontuação.",
-    foto: {
-      src: asset("/images/competitions/wro/mesa.webp"),
-      alt: "Robô de LEGO sobre a mesa da RoboMission, com estudantes ao fundo",
-      posicao: "60% 50%",
-    },
+    foto: LEAGUE_PHOTOS.wro,
     callouts: [
       { icon: Warehouse, titulo: "Smart Warehouse", texto: "Pontue o desafio novo da Future Engineers.", href: "/wro/score/2027" },
       { icon: Timer, titulo: "Timers", texto: "Rodadas, partidas e apresentação.", href: "/wro/timers" },

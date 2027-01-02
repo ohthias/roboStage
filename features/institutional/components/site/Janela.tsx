@@ -21,12 +21,12 @@ export function Janela({
   className?: string;
 }) {
   const t = tela(id);
-  const box = cn("group block overflow-hidden rounded-tl-2xl rounded-br-2xl border-2 border-[#1c1813] bg-base-100 shadow-[8px_8px_0_0_#1c1813]", className);
+  const box = cn("group block overflow-hidden rounded-tl-2xl rounded-br-2xl border-2 border-[#1c1813] bg-base-100", className);
   const inside = (
     <>
       <span className="flex min-h-11 items-center gap-4 bg-[#1c1813] px-4 text-white">
         <span className={cn("shrink-0 text-[0.95rem] font-bold", link && "underline-offset-4 group-hover:underline")}>{t.name}</span>
-        <span aria-hidden className="estrada-tracos h-[3px] flex-1 opacity-80" />
+        <span aria-hidden className="flex-1" />
         {link && <ArrowUpRight size={18} aria-hidden className="shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />}
       </span>
       <span className={cn("relative block bg-[#fdfcf8]", recorte)}>

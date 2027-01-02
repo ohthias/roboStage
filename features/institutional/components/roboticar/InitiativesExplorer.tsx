@@ -1,5 +1,6 @@
 "use client";
 
+import { Mais } from "@/components/kit/Mais";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Globe2, MapPin, Megaphone, Search, X } from "lucide-react";
 import { cn } from "@robostage/stageui";
@@ -160,13 +161,15 @@ export default function InitiativesExplorer() {
           </a>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Mais n={6} total={list.length} nome="projetos" key={list.length}>
+<ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((p, i) => (
             <li key={p.name} className="motion-safe:animate-[stage-pop_0.35s_var(--ease-out)_both]" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <ProjectCard project={p} />
             </li>
           ))}
         </ul>
+</Mais>
       )}
     </div>
   );

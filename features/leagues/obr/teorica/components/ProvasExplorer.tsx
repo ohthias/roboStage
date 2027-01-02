@@ -47,7 +47,7 @@ export default function ProvasExplorer({ initialNivel }: { initialNivel?: NivelI
 
   return (
     <div>
-      <div className="stage-paper grid gap-5 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 sm:p-6 lg:grid-cols-[auto_1fr] lg:items-start">
+      <div className="grid gap-5 rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 p-5 sm:p-6 lg:grid-cols-[auto_1fr] lg:items-start">
         <p className="stage-label pt-2 text-base-content/55">Nível</p>
         <PillChoice<Filtro>
           label="Filtrar por nível"

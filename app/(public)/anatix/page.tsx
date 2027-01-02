@@ -338,7 +338,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Cada etapa da saída", text: "Os estados mostram em que trecho o tempo foi embora." },
     ],
     tela: "anatix",
-    base: "azura",
     livre: { label: "Ver o Anatix na FLL", href: "/fll/anatix" },
   },
   {
@@ -351,7 +350,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Sala de resgate", text: "Acompanhe os estados e descubra em qual decisão o robô travou." },
     ],
     tela: "labFalhas",
-    base: "brasa",
     livre: { label: "Ajustar um PID no simulador", href: "/obr/resgate/seguidor-de-linha" },
   },
   {
@@ -364,7 +362,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Apresentação inteira", text: "Veja se a bateria e a memória aguentam até o fim." },
     ],
     tela: "labLeitura",
-    base: "noite",
     livre: { label: "Abrir a Central da Artística", href: "/obr/artistica" },
   },
 ];
@@ -428,7 +425,7 @@ export default function AnatixPage() {
           </ul>
         </Bloco>
 
-        <Bloco tom="secondary" bordaTopo="circuit">
+        <Bloco tom="secondary">
           <Titulo>Seis investigações para esta semana</Titulo>
           <ul className="mt-12 grid border-t-2 border-current md:grid-cols-2 md:gap-x-16">
             {ideas.map(({ title, text }) => (

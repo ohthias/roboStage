@@ -52,7 +52,7 @@ export function MissionModal({ mission, onClose }: MissionModalProps) {
       {mission && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="stage-dots relative aspect-square w-full overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-200/60 [background-size:16px_16px]">
+            <div className="relative aspect-square w-full overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-200/60">
               {mission.image ? (
                 <Image
                   src={mission.image}

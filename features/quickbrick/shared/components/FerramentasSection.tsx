@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FeatureCard, PillChoice, Reveal } from "@robostage/stageui";
+import { PillChoice, Reveal } from "@robostage/stageui";
+import { FeatureCard } from "@/components/kit/FeatureCard";
 import { ferramentas, ferramentasPorCompeticao, type SeasonLogo } from "../lib/ferramentas.data";
 
 interface FerramentasSectionProps {
@@ -49,7 +50,7 @@ export default function FerramentasSection({ seasons, seasonLogos, competition }
               ...categorias.map((c) => ({ value: c, label: `${c} · ${filtradas.filter((f) => f.categoria === c).length}` })),
             ]}
           />
-          <p className="stage-kicker text-base-content/45" aria-live="polite">
+          <p className="stage-kicker text-base-content/80" aria-live="polite">
             / {visiveis.length} {visiveis.length === 1 ? "FERRAMENTA" : "FERRAMENTAS"}
           </p>
         </div>

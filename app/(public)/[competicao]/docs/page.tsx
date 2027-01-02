@@ -14,20 +14,9 @@ import {
   Trophy,
 } from "lucide-react";
 
-import {
-  ButtonLink,
-  Gear,
-  Kicker,
-  Reveal,
-  Section,
-  Sparkle,
-  Starburst,
-  StickerTag,
-  cn,
-  toneSoft,
-  toneText,
-  type Tone,
-} from "@robostage/stageui";
+import { ButtonLink, Kicker, Reveal, StickerTag, cn, toneSoft, toneText, type Tone } from "@robostage/stageui";
+import { Mais } from "@/components/kit/Mais";
+import { Section } from "@/components/kit/Section";
 import DocsSearch from "@/features/leagues/shared/components/DocsSearch";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { getCompetitionDocs, isCompeticao, type DocItem } from "@/features/leagues/shared/lib/docs";
@@ -88,7 +77,7 @@ function DocCard({ doc, tone }: { doc: DocItem; tone: Tone }) {
       id={doc.id}
       data-doc={`${doc.title} ${doc.description}`}
       className={cn(
-        "stage-paper group relative flex h-full scroll-mt-28 flex-col rounded-tl-[1.5rem] rounded-br-[1.5rem] border border-base-300 bg-base-100 p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0",
+        "group relative flex h-full scroll-mt-28 flex-col rounded-tl-[1.5rem] rounded-br-[1.5rem] border border-base-300 bg-base-100 p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0",
         cardHover[tone] ?? cardHover.primary,
       )}
     >
@@ -98,7 +87,7 @@ function DocCard({ doc, tone }: { doc: DocItem; tone: Tone }) {
         </span>
         <div className="min-w-0 flex-1">
           <h4 className="pr-6 font-black leading-snug tracking-tight">{doc.title}</h4>
-          <p className="mt-1.5 text-sm leading-6 text-base-content/60">{doc.description}</p>
+          <p className="mt-1.5 text-sm leading-6 text-base-content/80">{doc.description}</p>
         </div>
         <a
           href={`#${doc.id}`}
@@ -111,8 +100,8 @@ function DocCard({ doc, tone }: { doc: DocItem; tone: Tone }) {
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-dashed border-base-300 pt-4">
-        <span className="min-w-0 truncate font-mono text-[11px] text-base-content/45">
-          {doc.isPdf && <span className="mr-1.5 rounded bg-base-200 px-1 py-0.5 font-bold text-base-content/60">PDF</span>}
+        <span className="min-w-0 truncate font-mono text-xs text-base-content/80">
+          {doc.isPdf && <span className="mr-1.5 rounded bg-base-200 px-1 py-0.5 font-bold text-base-content/80">PDF</span>}
           {doc.source}
         </span>
         {doc.href ? (
@@ -128,7 +117,7 @@ function DocCard({ doc, tone }: { doc: DocItem; tone: Tone }) {
             </span>
           <NewTabNote /></a>
         ) : (
-          <span className="shrink-0 text-xs text-base-content/40">Sem link</span>
+          <span className="shrink-0 text-xs text-base-content/80">Sem link</span>
         )}
       </div>
     </article>
@@ -176,7 +165,7 @@ export default async function DocsPage({ params }: Params) {
     <main id="conteudo" className="flex-1 overflow-x-clip bg-base-100 text-base-content">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <Section tone="glow" innerClassName="pb-20 pt-14 sm:pt-20">
+      <Section innerClassName="pb-20 pt-14 sm:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.05fr_1fr] [&>*]:min-w-0">
           <Reveal>
             <Kicker>{nome} · DOCUMENTAÇÃO</Kicker>
@@ -184,9 +173,9 @@ export default async function DocsPage({ params }: Params) {
               Documentos<span className="text-primary">.</span>
             </h1>
             <p className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">
-              <span className="inline-block -rotate-1 bg-secondary px-2 italic text-secondary-content">Tudo da {nome}</span> em um só lugar.
+              <span className="inline-block bg-secondary px-2 text-secondary-content">Tudo da {nome}</span> em um só lugar.
             </p>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-base-content/65 sm:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-base-content/80 sm:text-lg">
               Regras, rubricas, cadernos e guias oficiais da {full}, organizados por temporada. Cada documento tem um link
               próprio para compartilhar com a equipe.
             </p>
@@ -225,19 +214,12 @@ export default async function DocsPage({ params }: Params) {
           </Reveal>
 
           <Reveal delay={100} effect="pop" className="relative">
-            <Starburst size={80} tone="accent" motion="spin" rotate={10} className="absolute -right-5 -top-8 z-10 hidden sm:inline-grid">
-              <span className="text-lg leading-none">
-                {total}
-                <span className="block text-[0.5rem] tracking-widest">DOCS</span>
-              </span>
-            </Starburst>
-            <Sparkle size={28} tone="primary" motion="float" className="absolute -bottom-5 -left-4 z-10" />
-            <div className="stage-paper relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 shadow-[8px_8px_0_0_var(--color-secondary)]">
+            <div className="relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 ">
               <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
-                <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/80">
                   <BookOpen size={13} className="text-primary" /> {competicao}/docs
                 </span>
-                <span className="stage-kicker text-base-content/35">{total} DOCS</span>
+                <span className="stage-kicker text-base-content/80">{total} DOCS</span>
               </div>
               <ul className="divide-y divide-base-300">
                 {seasons.map((s, i) => (
@@ -247,23 +229,23 @@ export default async function DocsPage({ params }: Params) {
                         <span className="flex items-center gap-2 font-black uppercase tracking-tight">
                           {s.name}
                           {i === 0 && (
-                            <StickerTag tone="success" size="sm" rotate={-3} shadow={false}>
+                            <StickerTag tone="success" size="sm" rotate={0} shadow={false}>
                               Atual
                             </StickerTag>
                           )}
                         </span>
-                        <span className="mt-0.5 block truncate font-mono text-[11px] text-base-content/45">
+                        <span className="mt-0.5 block truncate font-mono text-xs text-base-content/80">
                           {s.groups.map((g) => g.label.toLowerCase()).join(" · ")}
                         </span>
                       </span>
-                      <span className="stage-display text-xl tabular-nums text-base-content/40">{s.total}</span>
-                      <ArrowRight size={14} className="text-base-content/30 transition-transform group-hover:translate-x-0.5" />
+                      <span className="stage-display text-xl tabular-nums text-base-content/80">{s.total}</span>
+                      <ArrowRight size={14} className="text-base-content/80 transition-transform group-hover:translate-x-0.5" />
                     </a>
                   </li>
                 ))}
               </ul>
               {exampleId && (
-                <div className="stage-night truncate px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
+                <div className="stage-night truncate px-5 py-3 font-mono text-xs leading-6 sm:text-xs">
                   <span className="opacity-60">/{competicao}/docs</span>
                   <span className="text-accent">#{exampleId}</span>
                 </div>
@@ -275,19 +257,19 @@ export default async function DocsPage({ params }: Params) {
 
       <Section tone="muted" innerClassName="py-16">
         {seasons.length === 0 ? (
-          <div className="stage-paper mx-auto max-w-xl rounded-tl-3xl rounded-br-3xl border-2 border-dashed border-base-content/20 bg-base-100 p-12 text-center">
-            <FileText size={32} className="mx-auto text-base-content/30" />
+          <div className="mx-auto max-w-xl rounded-tl-3xl rounded-br-3xl border-2 border-dashed border-base-content/20 bg-base-100 p-12 text-center">
+            <FileText size={32} className="mx-auto text-base-content/80" />
             <p className="mt-4 text-lg font-bold">Nenhum documento publicado ainda.</p>
-            <p className="mt-2 text-sm text-base-content/60">Assim que os documentos da {nome} saírem, eles aparecem aqui.</p>
+            <p className="mt-2 text-sm text-base-content/80">Assim que os documentos da {nome} saírem, eles aparecem aqui.</p>
           </div>
         ) : (
-          <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl gap-10 [&>*]:min-w-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
             {/* -------------------------------------------- ÍNDICE */}
             <aside>
               <div className="space-y-5 lg:sticky lg:top-24">
                 <DocsSearch total={total} />
-                <nav aria-label="Índice dos documentos" className="stage-paper hidden overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 lg:block">
-                  <p className="stage-kicker flex items-center gap-2 border-b border-base-300 px-5 py-3 text-base-content/50">
+                <nav aria-label="Índice dos documentos" className="hidden overflow-hidden rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100 lg:block">
+                  <p className="stage-kicker flex items-center gap-2 border-b border-base-300 px-5 py-3 text-base-content/80">
                     <ListTree size={13} className="text-primary" />
                     ÍNDICE
                   </p>
@@ -301,9 +283,9 @@ export default async function DocsPage({ params }: Params) {
                           <ol className="mt-1 border-l border-base-300 pl-2">
                             {s.groups.map((g) => (
                               <li key={g.id}>
-                                <a href={`#${g.id}`} className="flex items-center justify-between rounded-tl-md rounded-br-md px-2 py-1 text-sm text-base-content/65 hover:bg-base-200 hover:text-primary">
+                                <a href={`#${g.id}`} className="flex items-center justify-between rounded-tl-md rounded-br-md px-2 py-1 text-sm text-base-content/80 hover:bg-base-200 hover:text-primary">
                                   {g.label}
-                                  <span className="font-mono text-[10px] text-base-content/35">{g.docs.length}</span>
+                                  <span className="font-mono text-xs text-base-content/80">{g.docs.length}</span>
                                 </a>
                               </li>
                             ))}
@@ -317,17 +299,16 @@ export default async function DocsPage({ params }: Params) {
             </aside>
 
             {/* ----------------------------------------- TEMPORADAS */}
-            <div className="space-y-20">
+            <div className="min-w-0 space-y-14 sm:space-y-20">
               {seasons.map((s, i) => (
                 <section key={s.id} id={s.id} data-doc-group aria-labelledby={`${s.id}-titulo`} className="scroll-mt-24">
                   <Reveal>
                     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-base-300 pb-5">
                       <div>
-                        <Kicker>TEMPORADA {String(i + 1).padStart(2, "0")}</Kicker>
-                        <h2 id={`${s.id}-titulo`} className="stage-display mt-2 text-3xl uppercase sm:text-4xl">
+                                                <h2 id={`${s.id}-titulo`} className="stage-display mt-2 text-3xl uppercase sm:text-4xl">
                           <a href={`#${s.id}`} className="group inline-flex items-center gap-3">
                             {i === 0 ? (
-                              <span className="inline-block -rotate-1 bg-primary px-3 py-1 italic text-primary-content">{s.name}</span>
+                              <span className="inline-block bg-primary px-3 py-1 text-primary-content">{s.name}</span>
                             ) : (
                               s.name
                             )}
@@ -335,9 +316,9 @@ export default async function DocsPage({ params }: Params) {
                           </a>
                         </h2>
                       </div>
-                      <span className="flex items-center gap-2 font-mono text-xs text-base-content/45">
+                      <span className="flex items-center gap-2 font-mono text-xs text-base-content/80">
                         {i === 0 && (
-                          <StickerTag tone="accent" size="sm" rotate={3}>
+                          <StickerTag tone="accent" size="sm" rotate={0}>
                             Atual
                           </StickerTag>
                         )}
@@ -360,14 +341,16 @@ export default async function DocsPage({ params }: Params) {
                                 {g.label.toUpperCase()}
                               </a>
                               <span className="h-px flex-1 border-t border-dashed border-base-300" />
-                              <span className="font-mono text-[11px] text-base-content/35">{g.docs.length}</span>
+                              <span className="font-mono text-xs text-base-content/80">{g.docs.length}</span>
                             </h3>
                           )}
-                          <div className="grid gap-4 sm:grid-cols-2">
+                          <Mais n={4} total={g.docs.length} nome="documentos">
+                          <div className="grid gap-3 [&>*]:min-w-0 sm:grid-cols-2 sm:gap-4">
                             {g.docs.map((doc) => (
                               <DocCard key={doc.id} doc={doc} tone={tone} />
                             ))}
                           </div>
+                          </Mais>
                         </div>
                       );
                     })}
@@ -375,7 +358,7 @@ export default async function DocsPage({ params }: Params) {
                 </section>
               ))}
 
-              <p className="rounded-tl-xl rounded-br-xl border border-dashed border-base-content/25 bg-base-100/60 px-5 py-4 text-sm leading-6 text-base-content/55">
+              <p className="rounded-tl-xl rounded-br-xl border border-dashed border-base-content/25 bg-base-100/60 px-5 py-4 text-sm leading-6 text-base-content/80">
                 Os documentos pertencem aos organizadores da {full}. O RoboStage apenas reúne os links; confira sempre a
                 versão mais recente no site oficial.
               </p>
@@ -384,14 +367,12 @@ export default async function DocsPage({ params }: Params) {
         )}
       </Section>
 
-      <Section tone="secondary" edgeTop="zigzag" innerClassName="stage-grid-on-color relative overflow-hidden">
-        <Gear size={180} tone="accent" motion="spin" className="absolute -right-12 -top-10 hidden sm:inline-block" />
+      <Section tone="secondary" innerClassName="relative overflow-hidden">
         <Reveal>
           <div className="relative mx-auto max-w-6xl">
-            <p className="stage-kicker text-secondary-content/70">/ DA REGRA PARA A PRÁTICA</p>
             <h2 className="stage-display mt-4 max-w-3xl text-3xl sm:text-5xl">
               Leu as regras?{" "}
-              <span className="mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">Hora de treinar.</span>
+              <span className="mt-2 inline-block bg-accent px-3 py-1 text-accent-content">Hora de treinar.</span>
             </h2>
             <p className="mt-5 max-w-xl text-secondary-content/80">
               Pontuador, timers e as outras ferramentas da {nome} usam as mesmas regras destes documentos.

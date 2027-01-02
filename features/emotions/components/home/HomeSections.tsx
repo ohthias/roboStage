@@ -45,7 +45,7 @@ export function PauseTeaser() {
 /** O que a súmula não mostra. */
 export function BeyondTeaser() {
   return (
-    <Bloco tom="areia" bordaTopo="torn" bordaFim="torn">
+    <Bloco tom="areia" bordaTopo="torn">
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
         <div className="self-start lg:sticky lg:top-36">
           <Titulo>Os resultados contam parte da história</Titulo>

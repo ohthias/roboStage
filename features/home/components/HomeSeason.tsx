@@ -13,7 +13,7 @@ const STAGES: { title: string; text: string; links: { label: string; href: strin
       { label: "Traçar a estratégia", href: "/fll/quickbrick/estrategia" },
       { label: "Montar uma arena da OBR", href: "/obr/quickbrick/criador-de-arenas" },
     ],
-    art: <Moldura id="estrategia" base="azura" inclina={-1.5} />,
+    art: <Moldura id="estrategia" />,
   },
   {
     title: "Treine no tempo certo",
@@ -31,7 +31,7 @@ const STAGES: { title: string; text: string; links: { label: string; href: strin
       { label: "Conhecer o LabTest", href: "/labtest" },
       { label: "Ver sensores ao vivo com o Anatix", href: "/anatix" },
     ],
-    art: <Moldura id="labLeitura" base="noite" inclina={-1.5} />,
+    art: <Moldura id="labLeitura" />,
   },
   {
     title: "Ensaie a avaliação",
@@ -41,7 +41,7 @@ const STAGES: { title: string; text: string; links: { label: string; href: strin
       { label: "Abrir a rubrica da FLL", href: "/fll/rubric" },
       { label: "Estudar para a Teórica", href: "/obr/teorica" },
     ],
-    art: <Moldura id="rubrica" base="sol" inclina={1.5} />,
+    art: <Moldura id="rubrica" />,
   },
   {
     title: "Chegue pronto ao torneio",
@@ -50,7 +50,7 @@ const STAGES: { title: string; text: string; links: { label: string; href: strin
       { label: "Checklist do torneio", href: "/fll/cheklist" },
       { label: "Calendário de eventos", href: "/news?categoria=eventos" },
     ],
-    art: <Moldura id="checklist" base="brasa" inclina={-1.5} />,
+    art: <Moldura id="checklist" />,
   },
 ];
 
@@ -58,17 +58,17 @@ const STAGES: { title: string; text: string; links: { label: string; href: strin
 export function HomeSeason() {
   return (
     <Pista>
-      <Trechos className="gap-y-20 lg:gap-y-28">
+      <Trechos className="gap-y-12 lg:gap-y-28">
         {STAGES.map(({ title, text, links, art }, i) => (
-          <Trecho key={title} className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
+          <Trecho key={title} className="grid items-center gap-x-16 gap-y-5 lg:grid-cols-2 [&>*]:min-w-0">
             <div className={cn("flex gap-5 sm:gap-8", i % 2 === 1 && "lg:order-2")}>
               <Parada className="mt-1.5 sm:mt-3" />
               <div className="min-w-0">
-                <h3 className="stage-display text-3xl sm:text-4xl lg:text-5xl">{title}</h3>
-                <p className="mt-4 max-w-md text-lg leading-8 text-base-content/85">{text}</p>
-                <ul className="mt-4">
-                  {links.map((l) => (
-                    <li key={l.href}>
+                <h3 className="stage-display text-2xl sm:text-4xl lg:text-5xl">{title}</h3>
+                <p className="mt-3 max-w-md text-lg leading-7 sm:leading-8 text-base-content/85">{text}</p>
+                <ul className="mt-2 sm:mt-4">
+                  {links.map((l, n) => (
+                    <li key={l.href} className={n > 0 ? "max-sm:hidden" : undefined}>
                       <TextLink href={l.href} variant="action" className="min-h-11">
                         {l.label}
                       </TextLink>

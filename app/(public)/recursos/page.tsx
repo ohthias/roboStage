@@ -7,7 +7,7 @@ import ClassEntry from "@/features/ensino/components/ClassEntry";
 import { QuickFind } from "@/features/home/components/QuickFind";
 import { Bloco, Fecho, Topo } from "@/features/institutional/components/site/Blocos";
 import { Galeria } from "@/features/institutional/components/site/Galeria";
-import { Moldura, type Base } from "@/features/institutional/components/site/Moldura";
+import { Moldura } from "@/features/institutional/components/site/Moldura";
 import type { TelaId } from "@/features/institutional/lib/telas";
 import { LessonActions, LessonDemo } from "@/features/guide/components/LessonDemo";
 import { ResourceGuide } from "@/features/guide/components/ResourceGuide";
@@ -18,25 +18,25 @@ const description =
   "Veja na prática como usar o RoboStage: publique uma aula de teste, pontue uma rodada, responda uma questão e rode um robô no simulador.";
 export const metadata: Metadata = { title: "Recursos e como usar", description, alternates: { canonical: "/recursos" } };
 
-const SCREENS: { id: TelaId; base: Base; text: string }[] = [
-  { id: "pontuador", base: "brasa", text: "Marque o estado do tapete. A soma sai missão por missão." },
-  { id: "estrategia", base: "azura", text: "Meça cada trecho da rota em centímetros, sobre o tapete oficial." },
-  { id: "robos", base: "sol", text: "Monte com peças reais, veja se fica em pé e leve para o simulador." },
-  { id: "simulador", base: "noite", text: "Programe em blocos ou C++ e rode na pista da OBR." },
-  { id: "arenas", base: "areia", text: "Encaixe as placas, confira as regras e imprima a folha de montagem." },
-  { id: "alianca", base: "brasa", text: "Combine com o parceiro quem faz o quê em cada fase da partida da FTC." },
-  { id: "recall", base: "azura", text: "Responda como se o juiz estivesse na sua frente, com o tempo correndo." },
-  { id: "rubrica", base: "sol", text: "Avalie a própria equipe e exporte a ficha em PDF." },
+const SCREENS: { id: TelaId; text: string }[] = [
+  { id: "pontuador", text: "Marque o estado do tapete. A soma sai missão por missão." },
+  { id: "estrategia", text: "Meça cada trecho da rota em centímetros, sobre o tapete oficial." },
+  { id: "robos", text: "Monte com peças reais, veja se fica em pé e leve para o simulador." },
+  { id: "simulador", text: "Programe em blocos ou C++ e rode na pista da OBR." },
+  { id: "arenas", text: "Encaixe as placas, confira as regras e imprima a folha de montagem." },
+  { id: "alianca", text: "Combine com o parceiro quem faz o quê em cada fase da partida da FTC." },
+  { id: "recall", text: "Responda como se o juiz estivesse na sua frente, com o tempo correndo." },
+  { id: "rubrica", text: "Avalie a própria equipe e exporte a ficha em PDF." },
 ];
 
 /** O que a conta acrescenta. Cada tela leva à página que explica a ferramenta. */
-const WITH_ACCOUNT: { id: TelaId; base: Base; title: string; text: string }[] = [
-  { id: "labLeitura", base: "azura", title: "LabTest", text: "Registre tentativas e descubra qual versão do robô acerta mais." },
-  { id: "escala", base: "brasa", title: "Equipe", text: "Presença, escala por rodada, metas e tarefas do treino." },
-  { id: "documento", base: "sol", title: "Engrena", text: "Páginas, diagramas, Kanban e agenda ligados entre si." },
-  { id: "anatix", base: "noite", title: "Anatix", text: "Os sensores do robô em gráfico, ao vivo ou gravados." },
-  { id: "telaoObr", base: "areia", title: "ShowLive", text: "Mesas, salas de avaliação e telão para o seu evento." },
-  { id: "bancada", base: "azura", title: "Bancada", text: "A primeira tela do painel: o teste em andamento, o que espera por você e os próximos dias." },
+const WITH_ACCOUNT: { id: TelaId; title: string; text: string }[] = [
+  { id: "labLeitura", title: "LabTest", text: "Registre tentativas e descubra qual versão do robô acerta mais." },
+  { id: "escala", title: "Equipe", text: "Presença, escala por rodada, metas e tarefas do treino." },
+  { id: "documento", title: "Engrena", text: "Páginas, diagramas, Kanban e agenda ligados entre si." },
+  { id: "anatix", title: "Anatix", text: "Os sensores do robô em gráfico, ao vivo ou gravados." },
+  { id: "telaoObr", title: "ShowLive", text: "Mesas, salas de avaliação e telão para o seu evento." },
+  { id: "bancada", title: "Bancada", text: "A primeira tela do painel: o teste em andamento, o que espera por você e os próximos dias." },
 ];
 
 const GOES = ["Texto, títulos, listas e tabelas", "Imagens, código e fórmulas", "Links, inclusive os desafios do simulador"];
@@ -72,9 +72,9 @@ export default function ResourcesPage() {
 
         <section id="telas" className="scroll-mt-16">
           <Galeria title={<h2 className={TITLE}>Oito telas que abrem sem conta</h2>} label="Telas das ferramentas">
-            {SCREENS.map(({ id, base, text }, i) => (
+            {SCREENS.map(({ id, text }, i) => (
               <li key={id}>
-                <Moldura id={id} base={base} inclina={i % 2 ? 1.2 : -1.2} parada sizes="(min-width: 1024px) 44rem, 86vw" />
+                <Moldura id={id} parada sizes="(min-width: 1024px) 44rem, 86vw" />
                 <p className="mt-4 max-w-lg text-lg leading-7">{text}</p>
               </li>
             ))}
@@ -131,13 +131,13 @@ export default function ResourcesPage() {
           </div>
         </Bloco>
 
-        <Bloco id="com-conta" tom="areia" bordaTopo="torn">
+        <Bloco id="com-conta" tom="muted">
           <h2 className={TITLE}>E com a conta grátis</h2>
           <p className="mt-4 max-w-2xl text-lg leading-8">Seis telas do painel e do ShowLive, com uma equipe de exemplo. Abra uma para ver como usar na sua competição.</p>
           <ul className="mt-12 grid gap-x-10 gap-y-14 md:grid-cols-2">
-            {WITH_ACCOUNT.map(({ id, base, title, text }, i) => (
+            {WITH_ACCOUNT.map(({ id, title, text }, i) => (
               <li key={id}>
-                <Moldura id={id} base={base} inclina={i % 2 ? 1.2 : -1.2} sizes="(min-width: 768px) 46vw, 100vw" />
+                <Moldura id={id} sizes="(min-width: 768px) 46vw, 100vw" />
                 <h3 className="mt-5 text-2xl font-black">{title}</h3>
                 <p className="mt-1 max-w-md text-lg leading-7">{text}</p>
               </li>

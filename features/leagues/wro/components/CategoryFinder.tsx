@@ -35,7 +35,7 @@ export function CategoryFinder() {
 
   return (
     <div>
-      <fieldset className="stage-paper rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5 sm:p-6">
+      <fieldset className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-5 sm:p-6">
         <legend className="sr-only">Descubra a categoria da equipe</legend>
         <div className="flex flex-col gap-5 md:flex-row md:items-end">
           <div>
@@ -90,8 +90,8 @@ export function CategoryFinder() {
               key={c.id}
               id={c.id}
               className={cn(
-                "stage-paper flex scroll-mt-28 flex-col rounded-tl-3xl rounded-br-3xl border bg-base-100 p-6 transition-[border-color,box-shadow] sm:p-7",
-                complete && !out ? "border-info shadow-[6px_6px_0_0_var(--color-info)]" : "border-base-300",
+                "flex scroll-mt-28 flex-col rounded-tl-3xl rounded-br-3xl border bg-base-100 p-6 transition-[border-color,box-shadow] sm:p-7",
+                complete && !out ? "border-info " : "border-base-300",
               )}
             >
               <div className="flex items-start gap-4">

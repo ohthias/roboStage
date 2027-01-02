@@ -40,13 +40,13 @@ export function BugCallout({
       role="note"
       aria-label={m.label}
       className={cn(
-        "not-prose stage-paper my-8 rounded-tl-2xl rounded-br-2xl border border-l-4 border-base-300 bg-base-100 p-5 sm:p-6",
+        "not-prose my-8 rounded-tl-2xl rounded-br-2xl border border-l-4 border-base-300 bg-base-100 p-5 sm:p-6",
         m.bar,
         className,
       )}
     >
       <p className="flex flex-wrap items-center gap-2">
-        <span className={cn("stage-noise inline-flex items-center gap-1.5 rounded-tl-md rounded-br-md px-2 py-1 text-xs font-black", m.chip)}>
+        <span className={cn("inline-flex items-center gap-1.5 rounded-tl-md rounded-br-md px-2 py-1 text-xs font-black", m.chip)}>
           <Icon size={14} aria-hidden /> {m.label}
         </span>
         {title && <span className="font-black tracking-tight">{title}</span>}

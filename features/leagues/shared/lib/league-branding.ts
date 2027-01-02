@@ -79,6 +79,12 @@ const BRANDS: Record<LeagueBrandKey, Omit<LeagueBrand, "key">> = {
     seasons: ["2026/2027 · BIOBUZZ"],
   },
   frc: {
+    logo: {
+      src: asset("/images/seasons/frc/biocore.webp"),
+      width: 640,
+      height: 456,
+      seasonLabel: "Temporada BIOCORE",
+    },
     color: "var(--color-secondary)",
     tagline: "Robôs de grande porte e alianças de três equipes.",
     seasons: ["2027 · BIOCORE", "2026 · REBUILT", "2025 · REEFSCAPE", "2024 · CRESCENDO"],

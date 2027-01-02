@@ -1,5 +1,6 @@
 "use client";
-import { Starburst, cn } from "@robostage/stageui";
+import { cn } from "@robostage/stageui";
+import { Selo } from "@/components/kit/Selo";
 import { Mission, MissionValue } from "@/features/scoring/future-edition/types";
 import ObjectiveControl from "./ObjectiveControl";
 
@@ -31,26 +32,21 @@ export default function MissionCard({
   return (
     <article
       className={cn(
-        "stage-paper relative flex h-full flex-col rounded-2xl border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300",
+        "relative flex h-full flex-col rounded-2xl border bg-base-100 p-5 transition-[border-color,box-shadow] duration-300",
         scored
           ? "border-primary/40 shadow-[4px_4px_0_0_var(--color-primary)]"
           : "border-base-300 hover:border-primary/30",
       )}
     >
       <div
-        className="absolute -right-4 -top-5 z-10 transition-transform duration-300"
-        style={{ rotate: scored ? "8deg" : "0deg" }}
+        className="absolute right-3 top-3 z-10"
+        role="img"
         aria-label={`${missionScore} pontos nesta missão`}
       >
-        <Starburst size={60} tone={scored ? "accent" : "paper"} shadow={false}>
-          <span className="text-xl leading-none tabular-nums">
-            {missionScore}
-            <span className="block text-[0.55rem] tracking-widest">PTS</span>
-          </span>
-        </Starburst>
+        <Selo on={scored} unit="pts">{missionScore}</Selo>
       </div>
 
-      <header className="flex items-start gap-3 pr-12">
+      <header className="flex items-start gap-3 pr-20">
         <span className="grid h-10 min-w-12 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-secondary px-2 font-mono text-sm font-bold tracking-wider text-secondary-content">
           {mission.code}
         </span>
@@ -68,7 +64,7 @@ export default function MissionCard({
 
       <div className="mt-4 flex flex-1 flex-col gap-4 sm:flex-row">
         {cover && (
-          <figure className="stage-dots flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/60 p-2 [background-size:12px_12px] sm:h-44 sm:w-44 sm:self-start">
+          <figure className="flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-tl-xl rounded-br-xl border border-base-300 bg-base-200/60 p-2 sm:h-44 sm:w-44 sm:self-start">
             <img
               src={cover}
               alt={mission.title}

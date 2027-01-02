@@ -3,7 +3,7 @@
 import { prefersReducedMotion } from "@robostage/stageui/core/Motion";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { Gear, Sparkle } from "@robostage/stageui";
+import {  } from "@robostage/stageui";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /*
@@ -68,8 +68,6 @@ export function LiveMonitor() {
   return (
     <div className="relative">
       {/* stickers da Stage UI */}
-      <Gear size={72} tone="accent" motion="spin" className="absolute -bottom-9 -right-8 z-10" />
-      <Sparkle size={40} tone="secondary" motion="float" className="absolute -left-5 -top-6 z-10" />
 
       <div className="stage-paper stage-shadow-lg relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
         <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">

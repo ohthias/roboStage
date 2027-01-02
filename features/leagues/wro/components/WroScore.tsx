@@ -78,7 +78,7 @@ export default function WroScore({ season, initialGame }: { season: number; init
 
   return (
     <main id="conteudo" className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-28 pt-8 lg:pb-12">
-      <ScoreHero kicker={`PONTUADOR WRO ${season}`} title={info.title} media={<SeasonMark>{info.mark}</SeasonMark>} back="/wro/score">
+      <ScoreHero kicker={`Pontuador da WRO, ${season}`} title={info.title} media={<SeasonMark image={info.image}>{info.mark}</SeasonMark>} back="/wro/score">
         Marque como o campo ficou no fim da rodada. A pontuação soma sozinha, missão por missão.
       </ScoreHero>
 
@@ -377,7 +377,7 @@ function EventPanel({ title, text, total, max, parts, children }: {
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby="wro-evento" className="stage-paper rounded-2xl border border-base-300 bg-base-100 p-5 sm:p-8">
+    <section aria-labelledby="wro-evento" className="rounded-2xl border border-base-300 bg-base-100 p-5 sm:p-8">
       <p className="stage-kicker text-base-content/45">/ EVENTO</p>
       <h2 id="wro-evento" className="stage-display mt-2 text-3xl">
         {title}

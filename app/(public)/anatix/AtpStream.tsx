@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Gear, Sparkle, cn, prefersReducedMotion } from "@robostage/stageui";
+import { cn, prefersReducedMotion } from "@robostage/stageui";
 
 /*
  * Monitor ATP simulado do topo da página: pacotes JSON chegando, variáveis em
@@ -63,8 +63,6 @@ export function AtpStream() {
 
   return (
     <div className="relative">
-      <Gear size={72} tone="accent" motion="spin" className="absolute -bottom-9 -right-8 z-10" />
-      <Sparkle size={40} tone="secondary" motion="float" className="absolute -left-5 -top-6 z-10" />
 
       <div className="stage-paper stage-shadow-lg relative overflow-hidden rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100">
         {/* cabeçalho */}

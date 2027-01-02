@@ -30,7 +30,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Salas", text: "Rubricas de projeto, design do robô e Core Values, com cronograma por sala." },
     ],
     tela: "telaoFll",
-    base: "sol",
     livre: { label: "Ver a mesa de exemplo", href: "#testar" },
   },
   {
@@ -43,7 +42,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Rubricas próprias", text: "As fichas da Future Edition vêm prontas." },
     ],
     tela: "slNotas",
-    base: "azura",
     livre: { label: "Ver a mesa de exemplo", href: "#testar" },
   },
   {
@@ -56,7 +54,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Cronômetro de 5 minutos", text: "A mesa, o telão e o celular do público contam juntos." },
     ],
     tela: "telaoObr",
-    base: "areia",
     livre: { label: "Pontuar uma rodada sem conta", href: "/obr/score" },
   },
   {
@@ -69,7 +66,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Formato cooperativo", text: "Também serve para partidas em que todos jogam juntos." },
     ],
     tela: "telaoFtc",
-    base: "azura",
     livre: { label: "Abrir o cronômetro da partida", href: "/ftc/timers/match" },
   },
   {
@@ -82,7 +78,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Visual do evento", text: "Comece por um tema pronto e troque cores, fundo e fontes." },
     ],
     tela: "slVisual",
-    base: "noite",
     livre: { label: "Ver a mesa de exemplo", href: "#testar" },
   },
 ];
@@ -169,7 +164,7 @@ export default function ShowLivePage() {
           </div>
         </Bloco>
 
-        <Bloco tom="areia" id="codigo" bordaTopo="ticket" bordaFim="ticket">
+        <Bloco tom="areia" id="codigo" bordaTopo="torn">
           <div className="grid items-end gap-x-16 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Titulo>Recebeu um código?</Titulo>
@@ -183,7 +178,7 @@ export default function ShowLivePage() {
           <Titulo size="xl" className="mb-14 max-w-4xl lg:mb-0">
             Da lista de equipes ao telão
           </Titulo>
-          <Passos items={STEPS} base="azura" />
+          <Passos items={STEPS} />
         </Bloco>
 
         <Bloco tom="muted" id="dentro">
@@ -193,13 +188,13 @@ export default function ShowLivePage() {
           </div>
         </Bloco>
 
-        <Bloco tom="night" bordaTopo="checker">
+        <Bloco tom="night">
           <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Titulo>O telão tem a cara do seu evento</Titulo>
               <p className="mt-5 max-w-lg text-lg leading-8 text-white/85">Ajuste no editor, confira na prévia e aplique quando estiver pronto.</p>
             </div>
-            <Moldura id="slVisual" base="brasa" inclina={1.5} link={false} />
+            <Moldura id="slVisual" link={false} />
           </div>
           <Linhas className="mt-14" items={SCREEN} />
         </Bloco>

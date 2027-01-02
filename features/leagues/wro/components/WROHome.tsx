@@ -12,7 +12,11 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { ButtonLink, CountdownCard, FeatureCard, Reveal, Section, SectionTitle, Timeline } from "@robostage/stageui";
+import { ButtonLink, CountdownCard, Reveal, Timeline } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
+import { FeatureCard } from "@/components/kit/FeatureCard";
+import { Mais } from "@/components/kit/Mais";
+import { SectionTitle } from "@/components/kit/SectionTitle";
 
 import Hero from "@/components/layout/Hero";
 import { NewTabNote, TextLink } from "@/components/kit/TextLink";
@@ -111,7 +115,7 @@ export default async function WROHome() {
 
       {/* ==================================================== TEMPORADA */}
       <Section id="temporada-2027" tone="muted">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
             <Reveal>
               <SectionTitle
@@ -129,7 +133,7 @@ export default async function WROHome() {
                   </span>
                 </p>
                 <p className="flex gap-3 leading-7">
-                  <Hourglass size={20} aria-hidden className="mt-1 shrink-0 text-base-content/70" />
+                  <Hourglass size={20} aria-hidden className="mt-1 shrink-0 text-base-content/80" />
                   <span>
                     <strong>Falta:</strong> as regras de {waiting.map((c) => c.name).join(", ").replace(/, ([^,]*)$/, " e $1")}.
                   </span>
@@ -147,7 +151,7 @@ export default async function WROHome() {
 
             <Reveal delay={100}>
               {passed ? (
-                <div className="stage-paper rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-7">
+                <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-7">
                   <h3 className="text-2xl font-black tracking-tight">A data das tarefas chegou</h3>
                   <p className="mt-3 leading-7 text-base-content/80">
                     Confira as regras no site da WRO. O RoboStage troca as mesas de 2026 pelas de 2027 assim que elas forem revisadas.
@@ -171,7 +175,7 @@ export default async function WROHome() {
 
       {/* =================================================== CATEGORIAS */}
       <Section id="categorias">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <Reveal>
             <SectionTitle
               kicker="/ CATEGORIAS"
@@ -193,7 +197,7 @@ export default async function WROHome() {
 
       {/* ================================================== PREPARAÇÃO */}
       <Section id="preparacao" tone="night" edgeTop="circuit">
-        <div className="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
+        <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
           <Reveal>
             <h2 className="stage-display text-4xl sm:text-5xl">Não espere as regras para começar.</h2>
             <p className="mt-5 max-w-md text-lg leading-8 text-white/80">Quatro coisas que servem para qualquer mesa que a WRO publicar.</p>
@@ -232,7 +236,7 @@ export default async function WROHome() {
 
       {/* ================================================= FERRAMENTAS */}
       <Section id="ferramentas">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <Reveal>
             <SectionTitle
               kicker="/ FERRAMENTAS DA WRO"
@@ -242,19 +246,21 @@ export default async function WROHome() {
               description="Funcionam no celular, sem login. As rodadas ficam salvas no aparelho."
             />
           </Reveal>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Mais n={6} total={tools.length} nome="ferramentas">
+          <div className="mt-12 grid gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {tools.map(({ icon: Icon, tag, title, description, href, tone }, i) => (
               <Reveal key={href} delay={(i % 3) * 60} className="h-full">
                 <FeatureCard title={title} description={description} category={tag} icon={<Icon />} href={href} index={i + 1} tone={tone} />
               </Reveal>
             ))}
           </div>
+          </Mais>
         </div>
       </Section>
 
       {/* =================================================== TEMPORADAS */}
       <Section id="temporadas" innerClassName="pt-4">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <Reveal>
             <SectionTitle kicker="/ TEMPORADAS DA WRO" title="Pontue qualquer" highlight="temporada." description="A temporada nova e as três anteriores, para treinar com mesas de verdade." />
           </Reveal>
@@ -264,7 +270,7 @@ export default async function WROHome() {
 
       {/* ====================================================== BRASIL */}
       <Section id="brasil" tone="muted">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
           <Reveal>
             {/* O logo tem texto preto: a placa branca mantém a leitura no tema escuro. */}
             <div className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-white p-8 sm:p-10">

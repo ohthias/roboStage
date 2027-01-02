@@ -4,7 +4,8 @@ import FerramentasSection from "@/features/quickbrick/shared/components/Ferramen
 import Header from "@/components/layout/Header";
 import { ArrowRight, Cuboid, FileText, Monitor, PencilRuler, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
-import { ButtonLink, Callout, Chip, Gear, Reveal, Section, Starburst } from "@robostage/stageui";
+import { ButtonLink, Callout, Chip, Reveal } from "@robostage/stageui";
+import { Section } from "@/components/kit/Section";
 
 const seasonLogos: Record<string, { name: string; image: string }> = {
   bioglow: {
@@ -50,9 +51,7 @@ export default function QuickBrickHome() {
         <FerramentasSection competition={competition} seasons={seasons} seasonLogos={seasonLogos} />
       </div>
 
-      <Section tone="secondary" edgeTop="studs" innerClassName="stage-grid-on-color relative overflow-hidden">
-        <Gear size={200} tone="accent" motion="spin" className="absolute -right-12 -top-10 hidden sm:inline-block" />
-        <Starburst size={56} tone="paper" rotate={12} className="absolute bottom-12 right-28 hidden md:inline-grid" />
+      <Section tone="secondary" edgeTop="studs" innerClassName="relative overflow-hidden">
         <Reveal>
           <div className="relative mx-auto max-w-6xl">
             <p className="stage-kicker inline-flex items-center gap-2 text-secondary-content/70">
@@ -60,7 +59,7 @@ export default function QuickBrickHome() {
             </p>
             <h2 className="stage-display mt-4 max-w-3xl text-3xl sm:text-5xl">
               Projete, teste e{" "}
-              <span className="mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">
+              <span className="mt-2 inline-block bg-accent px-3 py-1 text-accent-content">
                 registre sua evolução.
               </span>
             </h2>

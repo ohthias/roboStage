@@ -9,7 +9,7 @@ import { TextLink } from "@/components/kit/TextLink";
 import { Bloco, Linhas, Titulo, Topo } from "@/features/institutional/components/site/Blocos";
 import { LICENSE_LABEL, formatReviewed } from "@/features/institutional/lib/licenses";
 import { LICENSES_SOURCE_URL, getLicensesPageData } from "@/features/institutional/lib/licenses.server";
-import { PHOTOS } from "@/features/institutional/lib/photos";
+import { LEAGUE_PHOTOS, PHOTOS } from "@/features/institutional/lib/photos";
 
 export const metadata: Metadata = {
   title: "Licenças e créditos",
@@ -103,6 +103,22 @@ export default function LicensesPage() {
               </li>
             ))}
           </ul>
+          <div className="mt-20" id="fotos-das-ligas">
+            <Titulo size="md" lead="Pertencem às organizações e a quem fotografou, e não têm licença aberta. Aparecem com crédito, para identificar cada competição. Os logos das temporadas da FRC são da FIRST; os da WRO, da World Robot Olympiad Association.">
+              Fotos e logos das ligas
+            </Titulo>
+            <ul className="mt-8 border-b border-base-content/25">
+              {Object.values(LEAGUE_PHOTOS).map((p) => (
+                <li key={p.src} className="flex items-center gap-5 border-t border-base-content/25 py-4">
+                  <Image src={p.src} alt={p.alt} width={120} height={80} className="aspect-[3/2] w-24 shrink-0 rounded-tl-xl rounded-br-xl object-cover" />
+                  <TextLink href={p.href}>{p.credit}</TextLink>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 max-w-2xl leading-7">
+              Aparece em uma foto ou é dono dela e quer que saia? Escreva para <TextLink href="mailto:robostage.dev@gmail.com">robostage.dev@gmail.com</TextLink> e ela sai do ar.
+            </p>
+          </div>
         </Bloco>
 
         {visualAssets.length > 0 && (

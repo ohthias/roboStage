@@ -46,7 +46,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Ensaio da sala", text: "Core Values, evidências e perguntas para treinar." },
     ],
     tela: "modelos",
-    base: "azura",
     livre: { label: "Ver as rubricas da FLL", href: "/fll/rubric" },
   },
   {
@@ -59,7 +58,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Plano de partida", text: "Estratégia, papéis na mesa e registro das partidas." },
     ],
     tela: "documento",
-    base: "sol",
     livre: { label: "Ver a Future Edition", href: "/fll/future-edition" },
   },
   {
@@ -73,7 +71,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Estudo para a Teórica", text: "Assuntos, provas antigas e dúvidas." },
     ],
     tela: "thinklab",
-    base: "brasa",
     livre: { label: "Fazer um simulado da Teórica", href: "/obr/teorica" },
   },
   {
@@ -86,7 +83,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Ensaio da entrevista", text: "O que levar, as perguntas e quem responde." },
     ],
     tela: "agenda",
-    base: "noite",
     livre: { label: "Abrir a Central da Artística", href: "/obr/artistica" },
   },
   {
@@ -100,7 +96,6 @@ const LEAGUES: UsoNaLiga[] = [
       { title: "Scouting do evento", text: "Anotações das equipes e a lista para a seleção de alianças." },
     ],
     tela: "decisao",
-    base: "noite",
     livre: { label: "Pesquisar equipes no QuickScout", href: "/ftc/scouting" },
   },
 ];
@@ -150,11 +145,11 @@ export default function EngrenaPage() {
             <GearTrain gears={GEARS} label="Pessoas, ideias, páginas, tarefas e saber girando como um mecanismo" secondsPerTooth={2} className="max-w-lg" />
           </div>
           <div className="mt-14 lg:mt-0">
-            <Passos items={STEPS} base="azura" />
+            <Passos items={STEPS} />
           </div>
         </Bloco>
 
-        <Bloco tom="night" id="dentro" bordaTopo="gear">
+        <Bloco tom="night" id="dentro">
           <Titulo lead="Os apelidos dão personalidade. No menu, cada um aparece também com o nome comum.">Nove ambientes, um mecanismo</Titulo>
           <div className="mt-14">
             <RoomIndex />
@@ -170,7 +165,7 @@ export default function EngrenaPage() {
 
         <Bloco>
           <div className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-2 [&>*]:min-w-0">
-            <Moldura id="diario" base="brasa" inclina={-1.5} link={false} />
+            <Moldura id="diario" link={false} />
             <div>
               <Titulo>A temporada termina. O que vocês aprenderam, não.</Titulo>
               <p className="mt-6 max-w-lg text-lg leading-8 text-base-content/85">O Diário guarda o que cada pessoa fez no dia. O histórico mostra as versões de uma página. O Legado junta resultado, robô e prêmios de cada competição.</p>

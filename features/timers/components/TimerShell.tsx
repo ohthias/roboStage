@@ -80,7 +80,7 @@ export function TimerShell({
   return (
     <div ref={containerRef} className={cn("relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-base-200", className)}>
       {/* fundo: pontos da Stage UI + luz suave no topo */}
-      <div className="stage-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-base-100/70 to-transparent" aria-hidden />
 
       <div className="relative z-10">

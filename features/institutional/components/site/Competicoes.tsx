@@ -7,7 +7,6 @@ import { setLiga, useLiga, type Liga } from "@/features/institutional/lib/liga";
 import type { TelaId } from "@/features/institutional/lib/telas";
 import { ContaCta } from "./ContaCta";
 import { Janela } from "./Janela";
-import { BASE, type Base } from "./Moldura";
 
 export type UsoNaLiga = {
   liga: Liga;
@@ -15,7 +14,6 @@ export type UsoNaLiga = {
   title: string;
   usos: { title: string; text: string }[];
   tela: TelaId;
-  base: Base;
   /** O que dá para abrir agora, sem conta. */
   livre?: { label: string; href: string };
 };
@@ -61,7 +59,7 @@ export function Competicoes({ items, cta, href, openLabel, note, action }: { ite
           </button>
         ))}
       </div>
-      {items.map(({ liga, nome, title, usos, tela, base, livre }) => (
+      {items.map(({ liga, nome, title, usos, tela, livre }) => (
         <div
           key={liga}
           id={`${id}-${liga}-painel`}
@@ -90,7 +88,7 @@ export function Competicoes({ items, cta, href, openLabel, note, action }: { ite
               )}
             </div>
           </div>
-          <div className={cn("overflow-hidden rounded-tl-[3rem] rounded-br-[3rem] px-5 pb-10 pt-8 text-base-content sm:px-9 sm:pb-12 sm:pt-10", BASE[base])}>
+          <div className="text-base-content">
             <Janela id={tela} link={false} />
           </div>
         </div>

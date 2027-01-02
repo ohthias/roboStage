@@ -11,7 +11,7 @@ interface ObjectiveControlProps {
 }
 
 const choice =
-  "inline-flex h-9 items-center gap-1 rounded-tl-lg rounded-br-lg border px-3.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex h-11 md:h-9 items-center gap-1 rounded-tl-lg rounded-br-lg border px-3.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 // Controles no padrão do MissionScorer da Stage UI: Sim/Não, contador e escolha.
 export default function ObjectiveControl({ objective, value, score, onChange }: ObjectiveControlProps) {

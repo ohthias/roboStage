@@ -3,7 +3,7 @@ import { Stepper, cn } from "@robostage/stageui";
 import { ScoreOption } from "./RangeInput";
 
 const yesNo =
-  "inline-flex h-9 items-center gap-1 rounded-tl-lg rounded-br-lg border px-3.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex h-11 md:h-9 items-center gap-1 rounded-tl-lg rounded-br-lg border px-3.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /** Sim ou Não. Sem resposta, nenhum dos dois fica marcado. */
 export function YesNo({ value, onChange, label }: { value: boolean | undefined; onChange: (v: boolean) => void; label?: string }) {

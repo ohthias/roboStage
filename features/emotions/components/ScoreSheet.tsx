@@ -22,7 +22,7 @@ export function ScoreSheet({ className }: { className?: string }) {
     () => {
       if (calm) return;
       gsap.from("[data-linha]", { x: -24, opacity: 0, duration: 0.45, stagger: 0.12, ease: "power3.out", scrollTrigger: { trigger: root.current, start: "top 60%", once: true } });
-      gsap.from("[data-carimbo]", { scale: 2.4, opacity: 0, duration: 0.28, ease: "power4.in", scrollTrigger: { trigger: "[data-carimbo]", start: "top 74%", once: true } });
+      gsap.from("[data-carimbo]", { scale: 2.4, opacity: 0, duration: 0.28, ease: "power4.in", scrollTrigger: { trigger: root.current!.querySelector("[data-carimbo]"), start: "top 74%", once: true } });
     },
     { scope: root, dependencies: [calm], revertOnUpdate: true },
   );

@@ -11,7 +11,9 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ---
 
-## [Não lançado]
+## [2027.1] — Built to Test
+
+**Data:** 01/01/2027
 
 ### Páginas institucionais refeitas
 
@@ -22,7 +24,7 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Páginas das ferramentas:** LabTest, Equipe, Engrena, ShowLive e Anatix mostram a tela de verdade, o que cada parte faz, o passo a passo e como usar em cada competição. A competição escolhida vale para todas.
 * **Telas do painel e do ShowLive:** 29 telas com uma equipe e eventos de exemplo, na home, em Recursos e nas páginas das ferramentas.
 * **Fotos:** oito fotos de robôs de competição, com licença aberta. Os créditos estão em Licenças.
-* **Bordas de seção:** pinos, engrenagem, trilha, bandeira, ingresso e papel rasgado, do Stage UI, em seções escolhidas.
+* **Bordas de seção:** no máximo um recorte por página, para marcar a virada principal.
 * **Movimento:** GSAP nas animações de rolagem. O modo leve não desliga mais as animações do site: em aparelho fraco elas rodam com menos quadros e sem textura. Só "reduzir movimento" para tudo.
 * **Acessibilidade:** contraste revisto nos dois temas.
 
@@ -32,6 +34,14 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Faz Parte:** todas as telas públicas refeitas. "Como você está chegando hoje?" leva à leitura certa em um toque, e a palavra escolhida não é enviada nem guardada. O contato do CVV aparece também na página inicial. Regras de envio, moderação e privacidade não mudaram.
 * **Roadmap:** sete entregas marcadas para fevereiro, março, abril e maio passaram para a v2027.1: NECTA, OBR, ThinkLab, ShowLive, WRO, Ensino e Criador de Robôs. A página mostra de que mês cada uma veio.
 * **Correções:** o simulador da home não fica mais preto enquanto carrega, as telas do passo a passo não deslizam com "reduzir movimento" e as engrenagens param fora da tela.
+
+### Visual mais calmo e celular
+
+* **Menos camadas:** papel, uma faixa de areia e uma cor forte por página, com o fecho em vermelho. Textura só na areia. Saíram adesivos, fitas, telas tortas, sombras duras repetidas e rótulos em letra de máquina.
+* **Celular:** listas longas mostram os primeiros itens e um botão "Ver mais", telas passam para o lado, o rodapé abre por grupos e a letra pequena cresceu. Nos pontuadores, os botões de resposta têm 44 px de altura.
+* **Ligas:** fotos da FLL, OBR, FTC, WRO e FRC com crédito, e os logos das temporadas da FRC e da WRO nos cartões e nos pontuadores.
+* **Documentos:** no celular os cartões eram cortados à direita. Agora cabem na tela.
+* **Alinhamento:** o topo e as seções das páginas de liga usam a mesma largura.
 
 ### Auditoria da branch: correções
 

@@ -262,8 +262,8 @@ void desviar() {
 void atravessarSala() {
   andar(35, 3000);
   girar(90);
-  andar(35, 5000);
-  girar(90);
+  andar(35, 4950);
+  girar(84);  // um pouco menos que 90: mira o meio da saída
   // segue até a fita preta da saída
   while (robo.linha(3) < 40) robo.motores(30, 30);
   andar(30, 400);

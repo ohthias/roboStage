@@ -135,6 +135,19 @@ Um robô criado em `/obr/quickbrick/criador-de-robos` serve em todas as ferramen
 | `shared/lib/stage3d/parts.ts` | desenha as peças: malha LEGO (`part-meshes.ts`), ficha da eletrônica (`electronics.ts` + `solids.ts`) ou desenho simples |
 | `shared/components/stage/RobotArt.tsx` e `RobotPicker.tsx` | o robô visto de cima e a escolha de robô para qualquer ferramenta |
 | `robot-core/bench.ts` e `slope.ts` | a bancada do Criador de Robôs: arrastar, encaixar, espelhar, passo a passo, contagem de peças e inclinação máxima |
+| `robot-core/wiring.ts` | mapa de pinos das placas, terminais de cada peça, ligação automática, conferência dos fios e o programa inicial em C++ |
+| `robot-core/pins.ts` | o que cada pino aciona ou lê (`PinBoard`): o teste na mesa e o simulador usam a mesma conta |
+| `robot-core/engineering.ts` | folga até tombar, força da garra, peso por peça e parafusos estimados |
+| `robot-core/custom.ts` | peças por medidas: a referência (`meu:chapa:w=80;l=120`) guarda tudo, então a peça viaja com o robô sem cadastro |
+| `robot-core/plate.ts` e `robot-builder/components/PlateEditor.tsx` | chapa livre (`meu:placa:…`): contorno, furos, aberturas, ferramentas automáticas, andares e conferência. `cable: true` na abertura deixa o fio passar |
+| `robot-core/designs.ts` e `templates.ts` | os robôs base, montados com peças. Sem three: telas leves usam. Mexeu nas medidas, rode `tests/obr-sim-run` (os exemplos do simulador dependem delas) |
+| `robot-core/studio-import.ts` | abre LDraw. `ldraw-origins.json` diz a origem de cada desenho e é gerado por `scripts/lego-meshes.py` |
+| `stage3d/flat.ts` | contorno único de cada chapa, usado na tela, no laser e na impressora; `plateMounts` calcula os furos pelo que está montado nela |
+| `stage3d/{wires,connectors,spots}.ts` | de onde sai e aonde chega cada fio, o conector de cada ponta e o caminho em feixe. Peça nova com pinos próprios entra em `PINS` |
+| `stage3d/cut-files.ts` e `robot-files.ts` | DXF R12 e SVG em mm (camadas CORTE e MARCA), folha de corte, e a lista de partes do robô com STL, 3MF, GLB e OBJ |
+| `stage3d/{grippers,custom-parts,wires,print-files}.ts` | garras com mecanismo, peças próprias, fios e STL/3MF. Constantes comuns ficam em `shapes.ts`, sem imports internos: importação circular as deixa `NaN` |
+| `features/quickbrick/room/` | sala da equipe: um lugar por parte, versão por parte e consulta a cada 4 s. O servidor recusa quem não está no lugar ou partiu de versão velha |
+| `app/api/quickbrick/abrir` | abre o `.io` no servidor, porque a senha do formato não vai ao navegador; não guarda nada |
 | `arena-builder/lib/arena-stage.ts` | arena do Resgate → `StageSpec`, para abrir no 3D |
 | `shared/lib/stage3d/arena-props.ts` | os elementos da arena com o material do manual (tijolo, passagem, lombada, pilar, vítimas) |
 
@@ -152,6 +165,7 @@ usa `arenaGraph().neighbor`, nunca a grade direto, senão troca de andar no cruz
 - No robô, x é a direita e y é a frente; `toWorld()` leva para o palco ou a arena. Não refaça essa conta.
 - Cada cena, palco ou arena guarda uma **cópia** do robô. Se o original mudar, o `RobotPicker` oferece atualizar.
 - Peça nova: linha no catálogo, desenho (ficha em `electronics.ts`, ou entrada em `scripts/lego-parts.json` e `python3 scripts/lego-meshes.py <id>`) e miniatura (`scripts/part-thumbs.mjs <id>`). O teste `robot-assembly` cobra os três. Não renomeie ids: robôs salvos usam.
+- Peça com pinos também precisa dos terminais em `terminalsOf` (`wiring.ts`), e placa nova, de uma entrada em `BOARDS`. O teste `robot-wiring` cobra os terminais. `RobotSpec.wiring` guarda só os fios de sinal.
 - Geometria, material ou textura que fica em cache passa por `keep()` (`procedural.ts`), para a tela fechada soltar a memória.
 - Campo novo no `RobotSpec` precisa de valor padrão em `sanitizeRobot`; mudança incompatível sobe `ROBOT_SPEC_VERSION`.
 
@@ -262,9 +276,13 @@ O que aparece no telão é um quadro só (`ScreenPlayer.canvas`, 1280 × 720). A
 
 - Blocos e C++ usam o **mesmo** caminho: os blocos viram C++ e passam pelo mesmo compilador. Função nova entra em `API`; a ajuda da página sai dali.
 - O passo é fixo (5 ms) e o sorteio tem semente: mesma arena, robô e programa dão o mesmo resultado.
+- Pinos do Arduino (`pinMode`, `analogWrite`, `analogRead`, `pulseIn`…) valem pelos fios do robô, por `PinBoard`. Bibliotecas não: servo, I2C e shield usam as funções `robo.`.
+- Arena real (`SimConfig.real`) usa um sorteio próprio, com semente: desligada, nada muda nas outras rodadas. "Repetir" roda dez sementes num worker à parte.
+- Nome pronto novo em `CONSTANTS` não pode quebrar programa salvo: só os de `LOCKED` são proibidos para variáveis.
 - Os pontos vêm do Pontuador (`scoring.ts`) e das regras da Nacional (`rules-2026.ts`, `score.ts`). Não refaça a conta no simulador.
 - Checkpoints: no máximo 3 por arena, automáticos ou marcados pela pessoa (`arena-builder/lib/checkpoints.ts`).
-- O programa do usuário nunca é executado com `eval` nem enviado ao servidor.
+- Segunda placa (`SimConfig.program2`): programa próprio, no mesmo relógio. No estado salvo, a chave é `<arena>#2`. A câmera (`lib/sim/camera.ts`) é calculada, já separada por cor.
+- O programa do usuário nunca é executado com `eval`. Ele só vai ao servidor na sala da equipe (`?sala=<id>`), e nesse caso não é gravado neste navegador.
 
 ## lib/
 

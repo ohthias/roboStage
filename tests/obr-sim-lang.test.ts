@@ -64,7 +64,7 @@ int zero = 0;`;
     expect(err(wrap("robo.Motores(1, 2);"))[0].message).toContain("robo.motores");
     expect(err(wrap("robo.motores(1);"))[0].message).toContain("2 valores");
     expect(err(wrap("int a = 0; if (a = 1) {}"))[0].message).toContain("==");
-    expect(err(wrap("analogRead(A0);")).some((e) => e.message.includes("robo.linha"))).toBe(true);
+    expect(err(wrap("attachInterrupt(2);")).some((e) => e.message.includes("robo.rotacao"))).toBe(true);
     expect(err(wrap("int *p;"))[0].message).toContain("Ponteiros");
     expect(err("void setup() {}")[0].message).toContain("loop");
     expect(err(wrap("if (1) {"))[0].message).toContain("chave");

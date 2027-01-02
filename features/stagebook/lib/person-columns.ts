@@ -62,6 +62,7 @@ export const AUTHOR_COLUMNS: readonly PersonColumn[] = [
   col(s.engrenaReviewRequests, s.engrenaReviewRequests.reviewerId),
   col(s.exams, s.exams.createdBy),
   col(s.examQuestions, s.examQuestions.createdBy),
+  col(s.robotRooms, s.robotRooms.createdBy),
   // Quem modera o Faz Parte.
   col(s.eetStories, s.eetStories.reviewerId),
   col(s.eetStoryEvents, s.eetStoryEvents.actorId),
@@ -160,4 +161,5 @@ export const JSON_WITH_PEOPLE: readonly PersonColumn[] = [
   col(s.testExecutions, s.testExecutions.results),
   col(s.tests, s.tests.config),
   col(s.notifications, s.notifications.data),
+  col(s.robotRooms, s.robotRooms.seats),
 ];

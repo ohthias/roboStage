@@ -239,11 +239,11 @@ describe("vítimas", () => {
   it("carregada fora da sala, volta para dentro dela depois da falha", () => {
     const w = world();
     const r = new Robot(robotTemplate("tpl-resgate")!, w, 0, () => 0.3);
-    r.held = w.victims[0];
-    r.held.held = true;
+    r.cargo[0] = w.victims[0];
+    r.cargo[0].held = true;
     r.place({ x: 450, y: 450, z: 0, angle: 0 });
     r.dropVictim();
-    expect(r.held).toBeNull();
+    expect(r.cargo).toEqual([]);
     expect(w.victims[0].held).toBe(false);
     expect(w.inRoom(w.victims[0].x, w.victims[0].y)).toBe(true);
   });

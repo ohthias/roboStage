@@ -4,7 +4,7 @@
  * a pessoa escreve vira JavaScript: não há `eval`, e o programa só enxerga a
  * API do robô.
  */
-import { API, API_INDEX, CONSTANTS, type ValueType } from "./api";
+import { API, API_INDEX, CONSTANTS, LOCKED, type ValueType } from "./api";
 
 export interface CompileError {
   line: number;
@@ -195,11 +195,9 @@ const NO_SUPPORT: Record<string, string> = {
   auto: "Escreva o tipo da variável: int, float ou bool.",
 };
 const ARDUINO: Record<string, string> = {
-  analogRead: "robo.linha(1)",
-  digitalRead: "robo.toque(1)",
-  analogWrite: "robo.motores(esquerda, direita)",
-  digitalWrite: "robo.motores(esquerda, direita)",
-  pinMode: "nada: os sensores já vêm ligados",
+  attachInterrupt: "robo.rotacao(ESQUERDA)",
+  Servo: "robo.abrirGarra() e as outras funções da garra",
+  Wire: "robo.giro() ou robo.cor(1)",
 };
 
 const isNum = (t: ValueType) => t === "int" || t === "float" || t === "bool";
@@ -386,7 +384,7 @@ class Compiler {
   declare(name: string, type: ValueType, isConst: boolean, size: number | null, at: Tok): Sym {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope.has(name)) this.err(at, `A variável ${name} já foi criada aqui.`);
-    if (Object.hasOwn(CONSTANTS, name) || name === "robo" || name === "Serial") this.err(at, `${name} já é um nome do simulador. Escolha outro.`);
+    if (LOCKED.has(name) || name === "robo" || name === "Serial") this.err(at, `${name} já é um nome do simulador. Escolha outro.`);
     if (type === "void") this.err(at, "Uma variável não pode ser do tipo void.");
     const global = !this.inFn;
     const slot = global ? this.globals++ : this.locals++;
@@ -844,6 +842,7 @@ class Compiler {
     return s?.type ?? "int";
   }
   unknown(name: string) {
+    if (Object.hasOwn(ARDUINO, name)) return `${name} não existe no simulador. Use ${ARDUINO[name]}.`;
     const consts = Object.keys(CONSTANTS).find((c) => c.toLowerCase() === name.toLowerCase());
     if (consts) return `Não conheço “${name}”. Você quis dizer ${consts}?`;
     const known = [...this.scopes].flatMap((s) => [...s.keys()]).find((k) => k.toLowerCase() === name.toLowerCase());
@@ -953,7 +952,7 @@ class Compiler {
         if (type === "void") this.err(a, "Esta função não devolve valor.");
       } else if (want) this.cast(type, want, a);
     });
-    if (!(name === "Serial.println" && n === 0)) this.count(fn.name, fn.args.length, n, at);
+    if (!(name === "Serial.println" && n === 0) && !(n < fn.args.length && n >= fn.args.length - (fn.optional ?? 0))) this.count(fn.name, fn.args.length, n, at);
     this.emit(Op.Api, i, n, at.line);
     // abs, min, max e constrain de inteiros continuam inteiros
     return fn.returns === "float" && allInt && ["abs", "min", "max", "constrain"].includes(name) ? "int" : fn.returns;

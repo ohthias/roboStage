@@ -17,8 +17,11 @@ export const ROBOT_SPEC_VERSION = 1 as const;
 
 export type DriveKind = "two-wheel" | "four-wheel" | "tracks" | "omni" | "static";
 export type ChassisShape = "box" | "rounded" | "round" | "plates";
-export type SensorKind = "line" | "color" | "distance" | "touch" | "gyro";
+export type SensorKind = "line" | "color" | "distance" | "touch" | "gyro" | "camera";
 export type GripperKind = "claw" | "scoop";
+/** como o mecanismo se mexe */
+export type GripperStyle = "swing" | "parallel" | "bucket" | "roller";
+export type FingerShape = "straight" | "cup" | "vee";
 
 export interface RobotChassis {
   shape: ChassisShape;
@@ -70,6 +73,8 @@ export interface RobotSensor {
   fov: number;
   /** diâmetro da área lida no chão (só linha e cor), mm */
   spot: number;
+  /** quanto a câmera olha para baixo, graus */
+  tilt: number;
   /** peça do catálogo que ele representa; `null` = genérico */
   model: string | null;
 }
@@ -105,6 +110,20 @@ export interface RobotGripper {
   reach: number;
   /** abertura máxima */
   opening: number;
+  style: GripperStyle;
+  finger: FingerShape;
+  /** altura dos dedos ou da lateral da pá */
+  height: number;
+  /** quantas vítimas leva de uma vez */
+  capacity: number;
+}
+
+/** fio de sinal: do terminal `pin` da peça até um pino, uma porta ou um canal da ponte H */
+export interface RobotWire {
+  part: string;
+  pin: string;
+  /** "5", "A0", "B" (porta) ou "<id da ponte>/A+" */
+  to: string;
 }
 
 export interface RobotAppearance {
@@ -135,6 +154,8 @@ export interface RobotSpec {
    * sensores, garra e peso) sai delas: ver `assembly.ts`. Vazio = robô por medidas.
    */
   parts: RobotPart[];
+  /** ligações das peças; ver `wiring.ts`. Vazio = nada ligado ainda */
+  wiring: RobotWire[];
   appearance: RobotAppearance;
   notes: string;
 }
@@ -160,6 +181,9 @@ export const SENSOR_LABEL: Record<SensorKind, string> = {
   distance: "Distância",
   touch: "Toque",
   gyro: "Giroscópio",
+  camera: "Câmera",
 };
 
+export const STYLE_LABEL: Record<GripperStyle, string> = { swing: "Dedos que giram", parallel: "Dedos em paralelo", bucket: "Caçamba", roller: "Rolo coletor" };
+export const FINGER_LABEL: Record<FingerShape, string> = { straight: "Reto", cup: "Em concha", vee: "Em V" };
 export const GRIPPER_LABEL: Record<GripperKind, string> = { claw: "Garra", scoop: "Pá" };

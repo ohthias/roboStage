@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Pause, Play, ScanEye } from "lucide-react";
+import { Cable, Eye, Pause, Play, ScanEye } from "lucide-react";
 import { ToolButton } from "@robostage/stageui/tool/Tool";
 import { toolGroup } from "@/components/kit";
 import Viewport3D, { type CameraRequest } from "@/features/quickbrick/shared/components/stage/Viewport3D";
@@ -16,6 +16,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "front", label: "Frente" },
   { id: "side", label: "Lado" },
   { id: "top", label: "De cima" },
+  { id: "under", label: "Por baixo" },
 ];
 
 export default function RobotView3D({
@@ -26,6 +27,7 @@ export default function RobotView3D({
   onBeams,
   onMoveStart,
   onMove,
+  plain = false,
 }: {
   robot: RobotSpec;
   /** peça ou sensor em destaque; mais de um no passo a passo */
@@ -36,10 +38,14 @@ export default function RobotView3D({
   /** com as duas, as peças se arrastam no próprio 3D */
   onMoveStart?: () => void;
   onMove?: (id: string, q: Pick<RobotPart, "x" | "y" | "z">) => void;
+  /** só a peça: sem os botões de sensores e fios */
+  plain?: boolean;
 }) {
   const [spec] = useState(benchSpec);
   const nonce = useRef(0);
   const [cam, setCam] = useState<CameraRequest>(() => ({ nonce: 0, pose: camera("iso", robot) }));
+  const [wires, setWires] = useState(true);
+  const [under, setUnder] = useState(false);
   const [running, setRunning] = useState(false);
   const [t, setT] = useState(0);
   const origin = useRef<RobotPart | null>(null);
@@ -70,10 +76,11 @@ export default function RobotView3D({
         color: robot.appearance.body,
         ...f,
         robot,
-        detail: { beams, highlight: selected, pickParts: true },
+        detail: { beams, wires, highlight: selected, pickParts: true },
         x: C,
         y: C,
-        z: 0,
+        z: under ? f.h + 6 : 0,
+        ...(under ? { roll: 180 } : {}),
         angle: 0,
         scale: 1,
         opacity: 1,
@@ -83,10 +90,11 @@ export default function RobotView3D({
         pose: { anim: null, phase: running ? t : 0, speed: running ? 90 : 0, arm: running ? cycle : 0, claw: cycle, turret: 0, led: null },
       },
     ];
-  }, [robot, beams, selected, running, t]);
+  }, [robot, beams, selected, running, t, under, wires]);
 
   const partId = (id: string) => id.slice(id.indexOf(":") + 1);
-  const drag = onMove && {
+  // virado, arrastar iria para o lado contrário
+  const drag = under ? undefined : onMove && {
     canGrab: (id: string) => id.startsWith("part:"),
     onGrab: (id: string, d: { x: number; y: number; z: number }, phase: "start" | "move" | "end") => {
       if (phase === "start") {
@@ -120,16 +128,27 @@ export default function RobotView3D({
       <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">
         <div className={toolGroup} role="group" aria-label="Câmera">
           {VIEWS.map((v) => (
-            <ToolButton key={v.id} variant="ghost" size="xs" className="bg-base-100/90" onClick={() => setCam({ nonce: ++nonce.current, pose: camera(v.id, robot) })}>
+            <ToolButton key={v.id} variant="ghost" size="xs" className="bg-base-100/90" active={v.id === "under" && under}
+              onClick={() => {
+                setUnder(v.id === "under");
+                setCam({ nonce: ++nonce.current, pose: camera(v.id, robot) });
+              }}>
               {v.label}
             </ToolButton>
           ))}
         </div>
+        {!plain && robot.wiring.length > 0 && (
+          <ToolButton size="xs" className="bg-base-100/90" active={wires} aria-pressed={wires} icon={<Cable />} onClick={() => setWires(!wires)}>
+            Fios
+          </ToolButton>
+        )}
+        {!plain && (
         <ToolButton size="xs" className="bg-base-100/90" active={beams} aria-pressed={beams} title="O que cada sensor enxerga" icon={beams ? <ScanEye /> : <Eye />} onClick={() => onBeams(!beams)}>
           Sensores
         </ToolButton>
+        )}
         <ToolButton size="xs" className="bg-base-100/90" active={running} aria-pressed={running} icon={running ? <Pause /> : <Play />} onClick={() => setRunning(!running)}>
-          {running ? "Parar" : "Girar rodas"}
+          {running ? "Parar" : "Testar peças"}
         </ToolButton>
       </div>
     </div>

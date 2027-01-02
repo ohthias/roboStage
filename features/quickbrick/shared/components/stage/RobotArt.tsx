@@ -85,4 +85,5 @@ export const SENSOR_COLOR: Record<RobotSensor["kind"], string> = {
   distance: "#0ea5e9",
   touch: "#f97316",
   gyro: "#14b8a6",
+  camera: "#ca8a04",
 };

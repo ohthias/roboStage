@@ -109,6 +109,7 @@ const SENSOR_USE: Record<RobotSensor["kind"], string> = {
   distance: "Medir a distância até obstáculos, paredes e vítimas",
   touch: "Perceber contato",
   gyro: "Medir curvas e inclinação",
+  camera: "Ver a linha e as vítimas de longe",
 };
 
 /** Mesma peça lida de dois jeitos. Sem modelo do catálogo, cada leitura é um sensor. */

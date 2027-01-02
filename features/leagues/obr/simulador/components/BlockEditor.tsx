@@ -66,6 +66,7 @@ export default function BlockEditor({
   onChange,
   running,
   wrong = null,
+  readOnly = false,
 }: {
   ref?: Ref<BlockEditorHandle>;
   /** programa carregado ao abrir; troque a `key` para carregar outro */
@@ -75,6 +76,8 @@ export default function BlockEditor({
   running: string | null;
   /** bloco com erro */
   wrong?: string | null;
+  /** só acompanha; vale na montagem: troque a `key` para mudar */
+  readOnly?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
@@ -100,6 +103,7 @@ export default function BlockEditor({
       toolbox: { ...TOOLBOX, contents: TOOLBOX.contents.filter((c) => !("custom" in c && c.custom === FUNCTIONS)) },
       theme,
       renderer: "zelos",
+      readOnly,
       plugins,
       sounds: false,
       trashcan: false,
@@ -116,7 +120,8 @@ export default function BlockEditor({
     }
     w.registerToolboxCategoryCallback(FUNCTIONS, () => functionItems(w.getBlocksByType("obr_funcao", true).map(nameOf).filter(Boolean)));
     w.registerToolboxCategoryCallback("VARIABLE", () => withZero(Blockly.Variables.flyoutCategory(w)));
-    w.updateToolbox(TOOLBOX);
+    // sem edição não há paleta
+    if (!readOnly) w.updateToolbox(TOOLBOX);
 
     // carregar não é uma edição: nada disso entra no desfazer nem avisa a tela
     Blockly.Events.disable();
@@ -216,7 +221,7 @@ export default function BlockEditor({
         </div>
       )}
       <div className="absolute bottom-3 right-5 z-10 flex gap-1 rounded-md bg-base-100">
-        <IconButton size="xs" variant="outline" label={palette ? "Esconder a paleta" : "Mostrar a paleta"} icon={palette ? <PanelLeftClose /> : <PanelLeftOpen />} onClick={togglePalette} />
+        {!readOnly && <IconButton size="xs" variant="outline" label={palette ? "Esconder a paleta" : "Mostrar a paleta"} icon={palette ? <PanelLeftClose /> : <PanelLeftOpen />} onClick={togglePalette} />}
         <IconButton size="xs" variant="outline" label="Diminuir os blocos" icon={<ZoomOut />} onClick={() => ws.current?.zoomCenter(-1)} />
         <IconButton size="xs" variant="outline" label="Aumentar os blocos" icon={<ZoomIn />} onClick={() => ws.current?.zoomCenter(1)} />
         <IconButton size="xs" variant="outline" label="Ver o programa inteiro" icon={<LocateFixed />} onClick={() => ws.current?.zoomToFit()} />

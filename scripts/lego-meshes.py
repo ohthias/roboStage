@@ -25,6 +25,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT.parent / "public/models/pecas"
 CACHE = ROOT.parent / ".cache/ldraw"
+ORIGINS = ROOT.parent / "features/quickbrick/shared/lib/robot-core/ldraw-origins.json"
 SOURCE = "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/"
 CREASE = math.cos(math.radians(38))
 MAIN = 16  # código LDraw da cor escolhida por quem monta
@@ -127,7 +128,10 @@ def assemble(library, colors, part):
     groups = {c: np.concatenate(t) @ rotation.T for c, t in groups.items()}
     points = np.concatenate([t.reshape(-1, 3) for t in groups.values()])
     low, high = points.min(0), points.max(0)
-    return {c: (t - (low + high) / 2) @ TO_MODEL.T for c, t in groups.items()}, high - low
+    middle = (low + high) / 2
+    # onde fica a origem do desenho LDraw na peça do site: usado para abrir arquivos do Studio
+    origin = {"part": part["id"], "turn": [int(round(v)) for v in rotation.flatten()], "center": [round(float(v), 2) for v in middle]}
+    return {c: (t - middle) @ TO_MODEL.T for c, t in groups.items()}, high - low, origin
 
 
 def index(triangles):
@@ -180,12 +184,17 @@ def main(only):
     CACHE.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     library, colors, total = download(f["ldraw"] + ".dat" for p in parts for f in p["files"]), palette(), 0
+    origins = json.loads(ORIGINS.read_text()) if ORIGINS.exists() else {}
     for part in parts:
-        groups, size = assemble(library, colors, part)
+        groups, size, origin = assemble(library, colors, part)
+        origins[part["files"][0]["ldraw"]] = origin
         # mtime fixo: rodar de novo sem mudança não altera o arquivo
         data = gzip.compress(pack(groups, size), 9, mtime=0)
         (OUT / f"{part['id']}.bin.gz").write_bytes(data)
         total += len(data)
+    known = {p["files"][0]["ldraw"] for p in json.loads((ROOT / "lego-parts.json").read_text())}
+    lines = [f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(origins.items()) if k in known]
+    ORIGINS.write_text("{\n" + ",\n".join(lines) + "\n}\n")
     print(f"{len(parts)} peças, {total / 1024:.0f} KB")
 
 

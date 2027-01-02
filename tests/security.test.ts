@@ -73,6 +73,7 @@ describe("rotas de API", () => {
     "/api/faz-parte/cover": "só capa de relato publicado, ou de quem pede",
     "/api/every-emotions-together/cover": "endereço antigo da capa",
     "/api/legal": "textos legais",
+    "/api/quickbrick/abrir": "abre um .io do Studio sem guardar nada, com limite por visitante",
     "/api/quickscout": "dados públicos de eventos, com limite por visitante",
     "/api/torque": "jogo: a palavra só sai no fim",
     "/api/revalidate": "segredo NEWS_REVALIDATE_SECRET",

@@ -300,6 +300,8 @@ export const PUBLIC_API_PREFIXES: readonly string[] = [
   "/api/faz-parte/cover",
   "/api/every-emotions-together/cover", // endereço antigo, mesma conferência
   "/api/legal",
+  // Abre um .io do Studio sem guardar nada; tem limite próprio por endereço.
+  "/api/quickbrick/abrir",
   "/api/quickscout",
   "/api/torque", // só devolve a resposta no fim da partida
   "/api/revalidate", // protegida pelo segredo NEWS_REVALIDATE_SECRET

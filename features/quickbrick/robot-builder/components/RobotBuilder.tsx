@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Blocks,
+  Printer,
   Bot,
   Box,
   CircleAlert,
@@ -58,7 +59,11 @@ import {
   SENSOR_LABEL,
   type ChassisShape,
   type DriveKind,
+  FINGER_LABEL,
+  STYLE_LABEL,
+  type FingerShape,
   type GripperKind,
+  type GripperStyle,
   type RobotSensor,
   type RobotSpec,
   type SensorKind,
@@ -67,15 +72,22 @@ import { assemble, KITS, verifyParts, withParts, type KitId } from "@/features/q
 import { motorModels, sensorModels, wheelModels, type PartDef } from "@/features/quickbrick/shared/lib/robot-core/catalog";
 import { rampSpeed, robotSize, topSpeed, topTurnRate } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { deleteRobot, lastRobotId, loadRobot, saveRobot } from "@/features/quickbrick/shared/lib/robot-core/library";
-import { defaultRobot, DRIVES, duplicateRobot, GRIPPERS, LIMITS, MAX_SENSORS, newSensor, sameRobot, sanitizeRobot, SENSOR_KINDS, SHAPES } from "@/features/quickbrick/shared/lib/robot-core/spec";
+import { defaultRobot, DRIVES, duplicateRobot, FINGERS, GRIPPERS, LIMITS, MAX_CARRY, MAX_PARTS, MAX_SENSORS, newGripper, newSensor, STYLES, sameRobot, sanitizeRobot, SENSOR_KINDS, SHAPES } from "@/features/quickbrick/shared/lib/robot-core/spec";
 import { ROBOT_TEMPLATES, robotTemplate } from "@/features/quickbrick/shared/lib/robot-core/templates";
 import { verifyForRescue, verifyRobot, type RobotCheck } from "@/features/quickbrick/shared/lib/robot-core/verify";
 import { slugify } from "@/features/quickbrick/shared/lib/stage-core/raster";
+import RoomBar from "@/features/quickbrick/room/components/RoomBar";
+import { fetchRoom, useRoom } from "@/features/quickbrick/room/hooks/useRoom";
+import { localId, roomIdFrom, type RoomState } from "@/features/quickbrick/room/lib/room";
+import { importLdraw, type StudioImport } from "@/features/quickbrick/shared/lib/robot-core/studio-import";
+import { readStudioFile } from "../lib/studio-file";
 import { AutoBuildDialog } from "./AutoBuildDialog";
 import Bench from "./Bench";
 import RobotPlan2D from "./RobotPlan2D";
 import { textLink } from "@/components/kit/TextLink";
 
+// traz o gerador de arquivos 3D: só carrega quando a pessoa abre
+const ExportDialog = dynamic(() => import("./ExportDialog"), { ssr: false });
 const RobotView3D = dynamic(() => import("./RobotView3D"), {
   ssr: false,
   loading: () => (
@@ -85,14 +97,29 @@ const RobotView3D = dynamic(() => import("./RobotView3D"), {
   ),
 });
 
-type Open = { robot: RobotSpec; saved: boolean };
+type Open = { robot: RobotSpec; saved: boolean; room?: RoomState };
 
 export default function RobotBuilder() {
   const [open, setOpen] = useState<Open | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [found, setFound] = useState<StudioImport | null>(null);
 
   useEffect(() => {
     let alive = true;
     (async () => {
+      const roomId = roomIdFrom(window.location.search);
+      if (roomId) {
+        try {
+          const room = await fetchRoom(roomId);
+          // sala nova: começa pelo último robô aberto aqui
+          const last = room.data.robot ? null : await lastRobotId().then((x) => (x ? loadRobot(x) : null), () => null);
+          const base = room.data.robot ?? last ?? withParts(defaultRobot(room.name), assemble(KITS.arduino.plan("linha")));
+          if (alive) setOpen({ robot: { ...base, id: localId(roomId) }, saved: false, room });
+        } catch (e) {
+          if (alive) setFailed(e instanceof Error ? e.message : "Não foi possível abrir a sala.");
+        }
+        return;
+      }
       const id = new URLSearchParams(window.location.search).get("robot") ?? (await lastRobotId().catch(() => undefined));
       const found = id ? await loadRobot(id).catch(() => null) : null;
       if (alive) setOpen(found ? { robot: found, saved: true } : { robot: duplicateRobot(withParts(defaultRobot(), assemble(KITS.spike.plan("linha"))), "Meu robô"), saved: false });
@@ -102,24 +129,99 @@ export default function RobotBuilder() {
     };
   }, []);
 
+  if (failed)
+    return (
+      <ToolEmpty
+        title="A sala não abriu"
+        description={failed}
+        action={
+          <Link className={toolButton({ variant: "primary" })} href="/dashboard/quickbrick/salas">
+            Ver as salas
+          </Link>
+        }
+      />
+    );
   if (!open)
     return (
       <div className="grid h-[60vh] place-items-center">
         <ToolSpinner size="md" aria-label="Abrindo o robô" />
       </div>
     );
-  return <Editor key={open.robot.id} initial={open.robot} wasSaved={open.saved} onOpen={setOpen} />;
+  return (
+    <>
+      <Editor key={open.robot.id} initial={open.robot} wasSaved={open.saved} room={open.room ?? null} onOpen={setOpen} onFound={setFound} />
+      {found && <StudioReport found={found} onClose={() => setFound(null)} />}
+    </>
+  );
+}
+
+/** o que entrou do arquivo do Studio e o que ficou de fora */
+function StudioReport({ found, onClose }: { found: StudioImport; onClose: () => void }) {
+  const out = found.missing.reduce((n, m) => n + m.n, 0);
+  return (
+    <ToolDialog
+      open
+      onClose={onClose}
+      title={`${found.parts.length} de ${found.total} peças entraram`}
+      description="O robô abriu com as peças no lugar em que estavam no Studio."
+      size="md"
+      footer={
+        <ToolButton variant="primary" onClick={onClose}>
+          Ver o robô
+        </ToolButton>
+      }
+    >
+      <div className="flex flex-col gap-3 pb-2 text-sm leading-relaxed">
+        <p>O arquivo não diz para que lado o robô anda. Se a frente estiver errada, use “Arrumar” e “Virar o robô”. Os cabos também não vêm: abra “Ligar os fios”.</p>
+        {found.dropped > 0 && <p>{`Ficaram de fora ${found.dropped} peças pequenas, a maior parte pinos: o limite é de ${MAX_PARTS} por robô.`}</p>}
+        {out > 0 && (
+          <div>
+            <h3 className="font-bold">{`Sem correspondência aqui: ${out}`}</h3>
+            <ul className="mt-1 max-h-52 overflow-auto">
+              {found.missing.slice(0, 40).map((m) => (
+                <li key={m.design} className="flex justify-between border-b border-base-300/70 py-1">
+                  <span>{`Peça nº ${m.design}`}</span>
+                  <span className="tabular-nums">{`${m.n}×`}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </ToolDialog>
+  );
 }
 
 type SaveState = "new" | "saved" | "saving" | "error";
 type ViewMode = "2d" | "split" | "3d";
 type Tab = "body" | "sensors" | "gripper" | "look" | "check";
-/** arquivo de robô: um de 240 peças tem cerca de 60 kB */
+/** arquivo de robô: um de 400 peças tem cerca de 100 kB */
 const MAX_FILE = 1_000_000;
 
-function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: boolean; onOpen: (o: Open) => void }) {
-  const { value: robot, ref, live, commit, checkpoint, undo, redo, canUndo, canRedo } = useUndoable<RobotSpec>(initial);
+function Editor({ initial, wasSaved, room: firstRoom, onOpen, onFound }: { initial: RobotSpec; wasSaved: boolean; room: RoomState | null; onOpen: (o: Open) => void; onFound: (r: StudioImport) => void }) {
+  const history = useUndoable<RobotSpec>(initial);
+  const { value: robot, ref } = history;
   const { addToast } = useToast();
+  /* na sala, só mexe quem está no lugar do robô; os outros recebem as mudanças */
+  const room = useRoom(firstRoom?.id ?? null, firstRoom, (data) => {
+    if (data.robot) history.live({ ...data.robot, id: ref.current.id });
+  });
+  const inRoom = !!room;
+  const locked = !!room && !room.mine("robot");
+  const refuse = () => addToast("Para mexer no robô da sala, toque em “Editar” na barra da sala.", "error");
+  const live = locked ? () => {} : history.live;
+  const commit = locked ? refuse : history.commit;
+  const checkpoint = locked ? () => {} : history.checkpoint;
+  const undo = locked ? () => {} : history.undo;
+  const redo = locked ? () => {} : history.redo;
+  const canUndo = !locked && history.canUndo;
+  const canRedo = !locked && history.canRedo;
+  const push = room?.push;
+  const turn = room?.mine("robot");
+  useEffect(() => {
+    if (turn && push) push("robot", robot);
+  }, [robot, turn, push]);
+
   const { confirm, dialog } = useToolConfirm();
   const mobile = useIsMobile();
   const [view, setView] = useState<ViewMode>("split");
@@ -131,8 +233,9 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   const [picked, setSelected] = useState<string | null>(null);
   const [beams, setBeams] = useState(true);
   const [state, setState] = useState<SaveState>(wasSaved ? "saved" : "new");
-  const [modal, setModal] = useState<null | "library" | "new" | "auto">(null);
+  const [modal, setModal] = useState<null | "library" | "new" | "auto" | "export">(null);
   const file = useRef<HTMLInputElement>(null);
+  const studio = useRef<HTMLInputElement>(null);
 
   useUndoShortcuts(undo, redo);
 
@@ -142,6 +245,8 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   const flush = useCallback(
     async (force = false) => {
       const now = ref.current;
+      // o robô da sala mora na sala, não na biblioteca deste navegador
+      if (inRoom) return now;
       const last = stored.current;
       if (last ? sameRobot(now, last) : !force && sameRobot(now, initial)) return last ?? now;
       const next: RobotSpec = { ...now, revision: last ? last.revision + 1 : 1, updatedAt: new Date().toISOString() };
@@ -156,7 +261,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
       }
       return next;
     },
-    [ref, initial],
+    [ref, initial, inRoom],
   );
   useEffect(() => {
     const id = setTimeout(() => void flush(), 500);
@@ -174,6 +279,11 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
   async function openRobot(r: RobotSpec, saved: boolean) {
     await flush();
     if (!saved) await saveRobot(r);
+    if (room) {
+      // sai da sala: a página abre de novo, já com o robô deste navegador
+      window.location.search = `?robot=${encodeURIComponent(r.id)}`;
+      return;
+    }
     window.history.replaceState(null, "", `?robot=${encodeURIComponent(r.id)}`);
     setModal(null);
     onOpen({ robot: r, saved: true });
@@ -190,6 +300,18 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
       addToast(`Robô “${r.name}” aberto.`);
     } catch {
       addToast("Arquivo inválido: não parece um robô do Criador de Robôs.", "error");
+    }
+  }
+
+  async function importStudio(f: File) {
+    try {
+      const got = importLdraw(await readStudioFile(f));
+      if (!got || !got.parts.length) throw new Error("Nenhuma peça deste arquivo existe no Criador de Robôs.");
+      const name = f.name.replace(/\.[^.]+$/, "").slice(0, 80) || "Robô do Studio";
+      await openRobot({ ...duplicateRobot(withParts(defaultRobot(), got.parts), name) }, false);
+      onFound(got);
+    } catch (e) {
+      addToast(e instanceof Error ? e.message : "Não conseguimos abrir este arquivo.", "error");
     }
   }
 
@@ -268,6 +390,20 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
         }}
       />
 
+      <input
+        ref={studio}
+        type="file"
+        accept=".io,.ldr,.mpd"
+        className="hidden"
+        aria-label="Abrir arquivo do BrickLink Studio"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void importStudio(f);
+          e.target.value = "";
+        }}
+      />
+      {room && <RoomBar room={room} parts={["robot"]} other={{ href: `/obr/simulador?sala=${room.id}`, label: "Programar e simular" }} />}
+
       <header className="flex flex-wrap items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-2">
         <ToolMenu
           label="Arquivo"
@@ -278,6 +414,8 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             { label: "Duplicar", icon: <Copy />, onSelect: () => void openRobot(duplicateRobot(robot), false).then(() => addToast("Cópia criada.")) },
             "divider",
             { label: "Abrir arquivo .json…", icon: <Upload />, onSelect: () => file.current?.click() },
+            { label: "Abrir do BrickLink Studio…", icon: <Blocks />, onSelect: () => studio.current?.click() },
+            { label: "Exportar em 3D, laser ou impressão…", icon: <Printer />, onSelect: () => setModal("export") },
             {
               label: "Salvar arquivo .json",
               icon: <FileJson />,
@@ -295,7 +433,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
           onFocus={checkpoint}
           onChange={(e) => live({ ...robot, name: e.target.value })}
         />
-        <span role="status">
+        <span role="status" hidden={inRoom}>
           <ToolBadge tone={state === "saved" ? "success" : state === "error" ? "warning" : "paper"}>
             {{ new: "Ainda não salvo", saved: "Salvo neste navegador", saving: "Salvando…", error: "Não foi possível salvar" }[state]}
           </ToolBadge>
@@ -327,7 +465,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
       </header>
 
       {building && (
-        <Bench robot={robot} selected={selected} onSelect={select} read={() => ref.current} live={live} commit={commit} checkpoint={checkpoint} beams={beams} onBeams={setBeams} onAuto={() => setModal("auto")} />
+        <Bench robot={robot} selected={selected} onSelect={select} read={() => ref.current} live={live} commit={commit} checkpoint={checkpoint} beams={beams} onBeams={setBeams} onAuto={() => setModal("auto")} onExport={() => setModal("export")} />
       )}
 
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -356,7 +494,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
             <InfoTile label="Velocidade máxima" value={(topSpeed(robot) / 10).toFixed(0)} unit="cm/s" hint="Estimada, sem carga" />
             <InfoTile label="Giro no lugar" value={topTurnRate(robot).toFixed(0)} unit="°/s" hint="Estimado, sem carga" />
           </div>
-          <UseIt robot={robot} onLeave={() => flush(true)} />
+          {!room && <UseIt robot={robot} onLeave={() => flush(true)} />}
         </div>
 
         <aside className="rounded-lg border border-base-300 bg-base-100">
@@ -394,6 +532,7 @@ function Editor({ initial, wasSaved, onOpen }: { initial: RobotSpec; wasSaved: b
           if (ok) await deleteRobot(r.id);
         }}
       />
+      {modal === "export" && <ExportDialog robot={robot} onClose={() => setModal(null)} />}
       <AutoBuildDialog
         open={modal === "auto"}
         onClose={() => setModal(null)}
@@ -470,7 +609,7 @@ function LookPanel({ robot: r, live, checkpoint }: PanelProps) {
                 .map((s, i) => (
                   <li key={s.id} className="flex justify-between gap-2 border-b border-base-300/60 py-1">
                     <span className="truncate">{s.name}</span>
-                    <code className="shrink-0">{k === "gyro" ? "robo.giro()" : `robo.${{ line: "linha", color: "cor", distance: "distancia", touch: "toque" }[k]}(${i + 1})`}</code>
+                    <code className="shrink-0">{k === "gyro" ? "robo.giro()" : `robo.${{ line: "linha", color: "cor", distance: "distancia", touch: "toque", camera: "cameraLinha" }[k]}(${k === "camera" ? "" : i + 1})`}</code>
                   </li>
                 )),
             )}
@@ -654,7 +793,8 @@ function SensorsPanel({
             <NumField label="Para a direita" unit="mm" {...range(LIMITS.offset)} value={s.x} onFocus={checkpoint} onChange={(x) => patch(s.id, { x })} />
             <NumField label="Para a frente" unit="mm" {...range(LIMITS.offset)} value={s.y} onFocus={checkpoint} onChange={(y) => patch(s.id, { y })} />
             <NumField label="Altura do chão" unit="mm" {...range(LIMITS.sensorZ)} value={s.z} onFocus={checkpoint} onChange={(z) => patch(s.id, { z })} />
-            {(s.kind === "distance" || s.kind === "touch") && <NumField label="Direção" unit="°" min={-180} max={180} step={5} value={s.angle} onFocus={checkpoint} onChange={(angle) => patch(s.id, { angle })} />}
+            {s.kind === "camera" && <NumField label="Inclinada para baixo" unit="°" min={0} max={90} step={5} value={s.tilt} onFocus={checkpoint} onChange={(tilt) => patch(s.id, { tilt })} />}
+            {(s.kind === "distance" || s.kind === "touch" || s.kind === "camera") && <NumField label="Direção" unit="°" min={-180} max={180} step={5} value={s.angle} onFocus={checkpoint} onChange={(angle) => patch(s.id, { angle })} />}
             {s.kind === "distance" && (
               <>
                 <NumField label="Alcance" unit="mm" step={10} {...range(LIMITS.range)} value={s.range} onFocus={checkpoint} onChange={(v) => patch(s.id, { range: v })} />
@@ -710,17 +850,21 @@ function GripperPanel({ robot: r, live, commit, checkpoint }: PanelProps) {
         onChange={(kind) =>
           commit({
             ...r,
-            gripper: kind === "none" ? null : { ...(g ?? { y: Math.round(r.chassis.length / 2), z: Math.round(r.chassis.clearance + r.chassis.height * 0.5), reach: 70, opening: 80 }), kind },
+            gripper: kind === "none" ? null : newGripper({ ...(g ? { y: g.y, z: g.z, reach: g.reach, opening: g.opening } : { y: Math.round(r.chassis.length / 2), z: Math.round(r.chassis.clearance + r.chassis.height * 0.5) }), kind, ...(kind === "scoop" ? { capacity: 2 } : {}) }),
           })
         }
       />
       {g ? (
         <>
+          <Choice<GripperStyle> label="Como se mexe" value={g.style} options={opts(STYLES[g.kind], STYLE_LABEL)} onChange={(style) => commit({ ...r, gripper: { ...g, style } })} />
+          {g.kind === "claw" && <Choice<FingerShape> label="Dedo" value={g.finger} options={opts(FINGERS, FINGER_LABEL)} onChange={(finger) => commit({ ...r, gripper: { ...g, finger } })} />}
           <Grid>
             <NumField label="Fixação à frente" {...f} {...range(LIMITS.offset)} value={g.y} onChange={(y) => patch({ y })} />
             <NumField label="Altura da fixação" {...f} {...range(LIMITS.sensorZ)} value={g.z} onChange={(z) => patch({ z })} />
             <NumField label="Avanço" {...f} {...range(LIMITS.reach)} value={g.reach} onChange={(reach) => patch({ reach })} />
             <NumField label="Abertura" {...f} {...range(LIMITS.opening)} value={g.opening} onChange={(opening) => patch({ opening })} />
+            <NumField label={g.kind === "claw" ? "Altura do dedo" : "Altura da lateral"} {...f} min={8} max={120} value={g.height} onChange={(height) => patch({ height })} />
+            {g.kind === "scoop" && <NumField label="Vítimas que cabem" onFocus={checkpoint} min={1} max={MAX_CARRY} value={g.capacity} onChange={(capacity) => patch({ capacity: Math.round(capacity) })} />}
           </Grid>
           <p className="text-xs leading-relaxed text-base-content/60">Use “Testar peças” no 3D para ver o mecanismo se mexer.</p>
         </>

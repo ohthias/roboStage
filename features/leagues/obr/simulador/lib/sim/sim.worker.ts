@@ -4,7 +4,7 @@
  * e a página pode encerrar o worker a qualquer momento.
  */
 import type { FromSim, ToSim } from "./protocol";
-import { Simulation } from "./runner";
+import { Simulation, summarize, type RunSummary, type SimConfig } from "./runner";
 
 /** tempo real que cada volta pode ocupar, ms */
 const BUDGET = 12;
@@ -37,6 +37,30 @@ function tick() {
   else timer = setTimeout(tick, TICK);
 }
 
+/** cede a vez a cada pedaço: a página mostra o andamento e pode encerrar */
+function batch(config: SimConfig, seeds: number[]) {
+  const results: RunSummary[] = [];
+  let now: Simulation | null = null;
+  const go = () => {
+    try {
+      const until = performance.now() + 120;
+      while (performance.now() < until && results.length < seeds.length) {
+        const seed = seeds[results.length];
+        now ??= new Simulation({ ...config, seed });
+        for (let i = 0; i < 400 && !now.end; i++) now.step();
+        if (!now.end) continue;
+        results.push(summarize(seed, now.frame()));
+        now = null;
+      }
+      post({ type: "batch", results: [...results] });
+      if (results.length < seeds.length) setTimeout(go);
+    } catch (err) {
+      post({ type: "crash", message: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  go();
+}
+
 self.onmessage = (e: MessageEvent<ToSim>) => {
   const m = e.data;
   try {
@@ -66,6 +90,9 @@ self.onmessage = (e: MessageEvent<ToSim>) => {
         if (!sim) break;
         sim.stepStatement();
         post({ type: "frame", frame: sim.frame() });
+        break;
+      case "batch":
+        batch(m.config, m.seeds);
         break;
       case "fail":
         sim?.declareFailure();

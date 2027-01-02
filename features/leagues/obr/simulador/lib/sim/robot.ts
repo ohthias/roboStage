@@ -8,21 +8,12 @@ import type { RobotSensor, RobotSpec } from "@/features/quickbrick/shared/lib/ro
 import { partMasses } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { climbForce, robotBalance, robotSupports, robotWheels, topSpeed, toWorld, type RobotPose, type Support } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { COLORS } from "../lang/api";
+import { seeded, type Rng } from "./rng";
 import { DARKNESS } from "./surface";
 import { blank, CAMERA_H, CAMERA_W, SEEN, type CameraImage } from "./camera";
 import { GRAVITY, VICTIM_RADIUS, VOID, type Solid, type Victim, type World } from "./world";
 
-export type Rng = () => number;
-export function seeded(seed: number): Rng {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { seeded, type Rng };
 
 export type StepEvent = { kind: "fell"; from: "board" | "deck" } | { kind: "shove"; what: "obstacle" | "passage"; distance: number };
 

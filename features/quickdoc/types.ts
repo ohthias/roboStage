@@ -145,7 +145,7 @@ export type DocSection = {
 export type DocTrack = "resgate" | "artistica" | "teorica";
 
 /** Ferramentas do RoboStage que sabem preencher o modelo (ver `lib/fill.ts`). */
-export type DocSource = "robot" | "arena" | "theory" | "docs";
+export type DocSource = "robot" | "arena" | "theory" | "docs" | "sim";
 
 /** Exigência do manual por trás do modelo. */
 export type DocRequirement = {

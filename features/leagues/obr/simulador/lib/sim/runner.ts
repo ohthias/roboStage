@@ -10,7 +10,7 @@ import { darkToAdc, PinBoard, sharpToAdc, type PinUse } from "@/features/quickbr
 import { hasEncoder } from "@/features/quickbrick/shared/lib/robot-core/assembly";
 import { API, PIN_MODES, VICTIMS } from "../lang/api";
 import type { Program } from "../lang/compiler";
-import { RuntimeError, Vm } from "../lang/vm";
+import { RuntimeError, Vm, type TaskState } from "../lang/vm";
 import { CAMERA_MS, lineAt, share, victimIn, type CameraImage } from "./camera";
 import { Referee, STAGES, type Failure, type FailureLog, type Score, type Stage } from "./referee";
 import { VICTIM_RADIUS } from "./world";
@@ -55,6 +55,10 @@ export interface Frame {
   rolled: number;
   claw: { open: boolean; up: boolean };
   line: number;
+  /** o que roda ao mesmo tempo: o programa principal de cada placa (sem nome) e as tarefas */
+  tasks: (TaskState & { board: 0 | 1 })[];
+  /** duas tarefas mandando nos motores ao mesmo tempo; nome vazio = programa principal */
+  clash: [string, string] | null;
   /** quantas vítimas o robô leva */
   cargo: number;
   camera: CameraImage | null;
@@ -98,6 +102,10 @@ interface Unit {
 }
 /** tempo que uma mensagem leva entre as placas, ms */
 const MESSAGE_MS = 15;
+/** ordens aos motores de tarefas diferentes, mais perto que isso, são disputa, ms */
+const CLASH_MS = 60;
+/** uma passando a vez à outra é normal; só conta quando se repete */
+const CLASH_TIMES = 6;
 
 export class Simulation {
   /** tempo da rodada, ms */
@@ -110,6 +118,9 @@ export class Simulation {
   /** a placa cujo programa está rodando agora */
   private cur!: Unit;
   private photo: { at: number; image: CameraImage } | null = null;
+  /** última ordem aos motores, para achar duas tarefas brigando por eles */
+  private order = { task: "", at: -Infinity, swaps: 0 };
+  private clash: Frame["clash"] = null;
   /** quando o programa começou, na rodada */
   private started = 0;
   private rng: Rng;
@@ -183,6 +194,7 @@ export class Simulation {
     this.pickUp = null;
     this.started = this.time;
     this.photo = null;
+    this.order = { task: "", at: -Infinity, swaps: 0 };
     this.units = [this.cfg.program, this.cfg.program2].flatMap((p, i) => {
       if (!p) return [];
       this.boards[i].clear();
@@ -200,6 +212,21 @@ export class Simulation {
   private say(text: string) {
     if (this.total++ < MAX_MESSAGES * 50) this.out.push({ t: this.time / 1000, text });
     if (this.out.length > MAX_MESSAGES) this.out.splice(0, this.out.length - MAX_MESSAGES);
+  }
+
+  /** toda ordem aos motores passa aqui */
+  private motors(left: number, right: number) {
+    const task = this.cur.vm.current;
+    const last = this.order;
+    const close = this.time - last.at < CLASH_MS;
+    const swaps = !close ? 0 : last.task === task ? last.swaps : last.swaps + 1;
+    if (swaps === CLASH_TIMES && !this.clash && this.units.length === 1) {
+      this.clash = [last.task, task];
+      const name = (t: string) => (t ? `a tarefa ${t}` : "o programa principal");
+      this.say(`Atenção: ${name(last.task)} e ${name(task)} mandam nos motores ao mesmo tempo. O robô obedece à última ordem. Pare uma antes de a outra dirigir.`);
+    }
+    this.order = { task, at: this.time, swaps };
+    this.robot.power = [left, right];
   }
 
   /** marca a falha; o robô continua em cena até ser recolocado */
@@ -313,7 +340,7 @@ export class Simulation {
     const was = this.cur.pins.read(p);
     if (this.cur.pins.write(p, level)) {
       const [e, d] = this.cur.pins.sides();
-      this.robot.power = [e * 100, d * 100];
+      this.motors(e * 100, d * 100);
     }
     const u = this.cur.pins.uses.get(p);
     if (u?.terminal.id === "TRIG" && was > 0 && level === 0) this.cur.pinged.add(u.part.id);
@@ -386,10 +413,10 @@ export class Simulation {
     const power = (v: number) => (Number.isFinite(v) ? Math.max(-100, Math.min(100, v)) : 0);
     switch (name) {
       case "robo.motores":
-        r.power = [power(n[0]), power(n[1])];
+        this.motors(power(n[0]), power(n[1]));
         return 0;
       case "robo.parar":
-        r.power = [0, 0];
+        this.motors(0, 0);
         return 0;
       case "robo.linha":
         return r.line(this.pick(r.sensors.line, n[0], "linha"));
@@ -507,6 +534,8 @@ export class Simulation {
       rolled: r.rolled,
       claw: { ...r.claw },
       line: this.units[0].vm.line,
+      tasks: this.units.flatMap((u, i) => u.vm.tasks.map((t) => ({ ...t, board: i as 0 | 1 }))),
+      clash: this.clash,
       cargo: r.cargo.length,
       camera: r.sensors.camera.length ? this.image() : null,
       // a leitura mostrada na tela não gasta o sorteio do programa

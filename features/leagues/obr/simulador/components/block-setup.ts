@@ -13,7 +13,7 @@ import { BLOCK_DEFS } from "./block-defs";
 /* ------------------------------ cores ------------------------------ */
 
 /** todas com contraste de pelo menos 4,5:1 com o texto branco */
-const COLORS = { comeco: "#d1262c", motor: "#2f6fd6", sensor: "#0b7f78", garra: "#b0307f", pino: "#46607f", camera: "#8a5a00", controle: "#a86400", operador: "#2c8042", variavel: "#c24d0c", funcao: "#7a45d1", mensagem: "#5a6677" };
+const COLORS = { comeco: "#d1262c", motor: "#2f6fd6", sensor: "#0b7f78", garra: "#b0307f", pino: "#46607f", camera: "#8a5a00", controle: "#a86400", operador: "#2c8042", variavel: "#c24d0c", funcao: "#7a45d1", tarefa: "#5d7000", mensagem: "#5a6677" };
 /** blocos da biblioteca do Blockly entram nas nossas categorias */
 const LIBRARY = { logic_blocks: "operador", math_blocks: "operador", loop_blocks: "controle", variable_blocks: "variavel" } as const;
 
@@ -25,7 +25,7 @@ export const theme = Blockly.Theme.defineTheme("robostage", {
   base: Blockly.Themes.Zelos,
   fontStyle: { family: "var(--font-roboto), Roboto, sans-serif", weight: "600", size: 11.5 },
   blockStyles: {
-    ...Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [k, style(c, k === "comeco" || k === "funcao" ? "cap" : "")])),
+    ...Object.fromEntries(Object.entries(COLORS).map(([k, c]) => [k, style(c, k === "comeco" || k === "funcao" || k === "tarefa" ? "cap" : "")])),
     ...Object.fromEntries(Object.entries(LIBRARY).map(([k, c]) => [k, style(COLORS[c])])),
   },
   categoryStyles: Object.fromEntries(Object.entries(COLORS).map(([k, colour]) => [k, { colour }])),
@@ -174,17 +174,38 @@ class Flyout extends ContinuousFlyout {
   }
 }
 
+/** telas em que a paleta cobre o programa em vez de dividir o espaço com ele */
+export const overlaid = new WeakSet<Blockly.WorkspaceSvg>();
+/** a do plugin reserva o lugar da paleta mesmo com ela fechada, e o programa não o aproveitava */
+class Metrics extends ContinuousMetrics {
+  override getFlyoutMetrics(own?: boolean) {
+    const m = super.getFlyoutMetrics(own);
+    return this.workspace_.getFlyout(own)?.isVisible() && !overlaid.has(this.workspace_) ? m : { ...m, width: 0 };
+  }
+}
+
 /** a do plugin redesenha a paleta com atraso, mesmo que o editor já tenha fechado */
 class Toolbox extends ContinuousToolbox {
   private redraw?: ReturnType<typeof setTimeout>;
+  /** a largura da paleta muda com os blocos que entram nela */
+  onRedraw?: () => void;
   override refreshSelection() {
     clearTimeout(this.redraw);
     if (!this.getFlyout()?.isVisible()) return;
-    this.redraw = setTimeout(() => this.getFlyout().show(this["getInitialFlyoutContents"]()), 100);
+    this.redraw = setTimeout(() => {
+      // pode ter fechado nesse meio-tempo
+      if (!this.getFlyout().isVisible()) return;
+      this.getFlyout().show(this["getInitialFlyoutContents"]());
+      this.onRedraw?.();
+    }, 100);
   }
   /** respiro antes do título de cada categoria */
   protected override convertToolboxItemToFlyoutItems(item: Blockly.IToolboxItem) {
     return [{ kind: "sep", gap: "44" }, ...super.convertToolboxItemToFlyoutItems(item)] as Blockly.utils.toolbox.FlyoutItemInfoArray;
+  }
+  /** onde soltar um bloco exclui: com a paleta fechada, só as categorias */
+  override getClientRect() {
+    return this.getFlyout()?.isVisible() ? super.getClientRect() : Blockly.Toolbox.prototype.getClientRect.call(this);
   }
   override dispose() {
     clearTimeout(this.redraw);
@@ -206,5 +227,5 @@ Blockly.Scrollbar.scrollbarThickness = 11;
 Blockly.FlyoutButton.TEXT_MARGIN_X = 14;
 Blockly.FlyoutButton.TEXT_MARGIN_Y = 8;
 Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, Blockly.ToolboxCategory.registrationName, Category, true);
-export const plugins = { toolbox: Toolbox, flyoutsVerticalToolbox: Flyout, metricsManager: ContinuousMetrics };
-export { Flyout as BlockFlyout };
+export const plugins = { toolbox: Toolbox, flyoutsVerticalToolbox: Flyout, metricsManager: Metrics };
+export { Flyout as BlockFlyout, Toolbox as BlockToolbox };

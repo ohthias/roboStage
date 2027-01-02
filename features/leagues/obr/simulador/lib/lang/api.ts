@@ -5,7 +5,8 @@
  */
 import { ANALOG } from "@/features/quickbrick/shared/lib/robot-core/pins";
 
-export type ValueType = "int" | "float" | "bool" | "string" | "void";
+/** `task`: o nome de uma função do programa, que roda ao mesmo tempo que o resto */
+export type ValueType = "int" | "float" | "bool" | "string" | "void" | "task";
 
 export interface ApiFn {
   name: string;
@@ -13,7 +14,7 @@ export interface ApiFn {
   returns: ValueType;
   /** tempo que a chamada gasta no robô, ms */
   cost: number;
-  group: "Motores" | "Sensores" | "Garra" | "Câmera" | "Duas placas" | "Pinos" | "Tempo" | "Matemática" | "Mensagens";
+  group: "Motores" | "Sensores" | "Garra" | "Câmera" | "Duas placas" | "Tarefas" | "Pinos" | "Tempo" | "Matemática" | "Mensagens";
   /** quantos argumentos do fim podem faltar */
   optional?: number;
   doc: string;
@@ -54,6 +55,11 @@ export const API: ApiFn[] = [
   f("Duas placas", "robo.enviar", "void", 0.5, [["valor", "float"]], "Manda um número para o programa da outra placa. Chega uns 15 milissegundos depois."),
   f("Duas placas", "robo.recebeu", "bool", 0.1, [], "Verdadeiro quando há um número da outra placa esperando."),
   f("Duas placas", "robo.receber", "float", 0.1, [], "Pega o número que chegou primeiro. Sem número novo, repete o último."),
+  f("Tarefas", "robo.repetirTarefa", "void", 0.05, [["tarefa", "task"]], "Roda a função ao mesmo tempo que o resto do programa e recomeça sempre que ela acaba, como um segundo loop. Se ela já estiver rodando, não muda nada."),
+  f("Tarefas", "robo.iniciarTarefa", "void", 0.05, [["tarefa", "task"]], "Roda a função uma vez, ao mesmo tempo que o resto do programa. Um delay dentro dela não para as outras."),
+  f("Tarefas", "robo.pararTarefa", "void", 0.05, [["tarefa", "task"]], "Interrompe a tarefa onde ela estiver. Se for iniciada de novo, começa do princípio. Os motores ficam como estavam."),
+  f("Tarefas", "robo.tarefaRodando", "bool", 0.05, [["tarefa", "task"]], "Verdadeiro enquanto a tarefa não terminou nem foi parada."),
+  f("Tarefas", "robo.encerrar", "void", 0.1, [], "Desliga os motores e termina o programa inteiro, com todas as tarefas. Use na faixa vermelha."),
   f("Pinos", "pinMode", "void", 0.01, [["pino", "int"], ["modo", "int"]], "Diz se o pino é OUTPUT, INPUT ou INPUT_PULLUP. Os pinos são os de “Ligar os fios”, no Criador de Robôs."),
   f("Pinos", "digitalWrite", "void", 0.01, [["pino", "int"], ["nivel", "int"]], "Liga (HIGH) ou desliga (LOW) o pino."),
   f("Pinos", "analogWrite", "void", 0.02, [["pino", "int"], ["valor", "int"]], "PWM de 0 a 255, só nos pinos que têm PWM."),

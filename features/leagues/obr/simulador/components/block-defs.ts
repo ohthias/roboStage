@@ -19,7 +19,7 @@ export const BLOCK_DEFS = [
 
   { type: "obr_motores", message0: "motores: esquerda %1 direita %2", args0: [value("ESQ", "Number"), value("DIR", "Number")], ...STACK, style: "motor", tooltip: "Potência de cada lado, de -100 a 100." },
   { type: "obr_parar", message0: "parar os motores", ...STACK, style: "motor" },
-  { type: "obr_fim", message0: "parar e encerrar", previousStatement: null, style: "motor", tooltip: "Para o robô e não faz mais nada. Use na faixa vermelha." },
+  { type: "obr_fim", message0: "parar e encerrar", previousStatement: null, style: "motor", tooltip: "Para o robô e não faz mais nada, nem nas outras tarefas. Use na faixa vermelha." },
 
   { type: "obr_linha", message0: "sensor de linha %1", args0: [N], output: "Number", style: "sensor", tooltip: "0 é branco e 100 é preto." },
   { type: "obr_cor", message0: "sensor de cor %1 vê %2", args0: [N, menu("COR", [["verde", "VERDE"], ["vermelho", "VERMELHO"], ["prata", "PRATA"], ["preto", "PRETO"], ["branco", "BRANCO"]])], output: "Boolean", style: "sensor" },
@@ -57,6 +57,22 @@ export const BLOCK_DEFS = [
   { type: "controls_whileUntil", message0: "repetir %1 %2 %3 %4", args0: [menu("MODE", [["até que", "UNTIL"], ["enquanto", "WHILE"]]), value("BOOL", "Boolean"), ...MOUTH], ...STACK, style: "controle" },
   { type: "controls_flow_statements", message0: "%1", args0: [menu("FLOW", [["sair da repetição", "BREAK"], ["ir para a próxima vez", "CONTINUE"]])], previousStatement: null, style: "controle", tooltip: "Só funciona dentro de um bloco de repetir." },
 
+  {
+    type: "obr_tarefa",
+    message0: "tarefa %1 %2 %3 %4 %5",
+    args0: [
+      { type: "field_input", name: "NOME", text: "vigiar" },
+      menu("VEZES", [["repete sempre", "SEMPRE"], ["roda uma vez", "UMA"]]),
+      menu("QUANDO", [["começa com o robô", "JA"], ["espera ser iniciada", "DEPOIS"]]),
+      ...MOUTH,
+    ],
+    style: "tarefa",
+    tooltip: "Roda ao mesmo tempo que “repetir sempre” e que as outras tarefas. Um “esperar” aqui dentro não para o resto.",
+  },
+  { type: "obr_tarefa_mandar", message0: "%1 a tarefa %2", args0: [menu("ACAO", [["iniciar", "INICIAR"], ["parar", "PARAR"]]), { type: "field_label_serializable", name: "NOME", text: "vigiar" }], ...STACK, style: "tarefa", tooltip: "Iniciar começa a tarefa do princípio. Parar interrompe onde ela estiver; os motores ficam como estavam." },
+  { type: "obr_tarefa_rodando", message0: "a tarefa %1 está rodando", args0: [{ type: "field_label_serializable", name: "NOME", text: "vigiar" }], output: "Boolean", style: "tarefa" },
+  { type: "obr_esperar_ate", message0: "esperar até que %1", args0: [value("BOOL", "Boolean")], ...STACK, style: "controle", tooltip: "Fica parado aqui até a condição ser verdadeira. As outras tarefas continuam." },
+
   { type: "obr_funcao", message0: "função %1 %2 %3", args0: [{ type: "field_input", name: "NOME", text: "minha função" }, ...MOUTH], style: "funcao", tooltip: "Um conjunto de blocos com nome, para usar mais de uma vez." },
   { type: "obr_chamar", message0: "fazer %1", args0: [{ type: "field_label_serializable", name: "NOME", text: "minha função" }], ...STACK, style: "funcao", tooltip: "Roda os blocos da função com este nome." },
   { type: "obr_dizer", message0: "escrever nas mensagens %1", args0: [value("VALOR")], ...STACK, style: "mensagem" },
@@ -73,8 +89,13 @@ const category = (name: string, style: string, icon: string, contents: object[] 
   ...(typeof contents === "string" ? { custom: contents } : { contents }),
 });
 
-/** categoria montada na hora, com as funções que a pessoa criou */
+/** categorias montadas na hora, com as funções e as tarefas que a pessoa criou */
 export const FUNCTIONS = "FUNCOES";
+export const TASKS = "TAREFAS";
+export const taskItems = (names: string[]) => [
+  block("obr_tarefa"),
+  ...names.flatMap((NOME) => [block("obr_tarefa_mandar", undefined, { NOME, ACAO: "INICIAR" }), block("obr_tarefa_mandar", undefined, { NOME, ACAO: "PARAR" }), block("obr_tarefa_rodando", undefined, { NOME })]),
+];
 export const functionItems = (names: string[]) => [block("obr_funcao"), ...names.map((NOME) => block("obr_chamar", undefined, { NOME }))];
 
 /** as variáveis que o Blockly lista, com um número já no lugar em “mudar … para” */
@@ -84,6 +105,7 @@ export const TOOLBOX = {
   kind: "categoryToolbox",
   contents: [
     category("Começo", "comeco", "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5", [block("obr_inicio"), block("obr_sempre")]),
+    category("Tarefas", "tarefa", "M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.2-2.8L3 3M15 9l6-6", TASKS),
     category("Motores", "motor", "m12 14 4-4M3.3 19a10 10 0 1 1 17.4 0", [block("obr_motores", { ESQ: num(30), DIR: num(30) }), block("obr_parar"), block("obr_fim")]),
     category("Sensores", "sensor", "M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", ["obr_linha", "obr_cor", "obr_distancia", "obr_toque", "obr_giro", "obr_zerar_giro", "obr_inclinacao", "obr_rotacao", "obr_zerar_rotacao", "obr_tempo"].map((t) => block(t))),
     category("Garra", "garra", "M12 2v6M7 8h10M7 8c-3.5 4-2.5 9 2 12M17 8c3.5 4 2.5 9-2 12", [block("obr_garra"), block("obr_vitima"), block("obr_carga")]),
@@ -91,6 +113,7 @@ export const TOOLBOX = {
     category("Pinos", "pino", "M12 20v2M12 2v2M17 20v2M17 2v2M2 12h2M2 17h2M2 7h2M20 12h2M20 17h2M20 7h2M7 20v2M7 2v2M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 9h6v6H9z", [block("obr_pino"), block("obr_pwm", { VALOR: num(120) }), block("obr_ler_analogico"), block("obr_ler_digital")]),
     category("Controle", "controle", "m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3", [
       block("obr_esperar", { MS: num(500) }),
+      block("obr_esperar_ate"),
       block("controls_if"),
       { ...block("controls_if"), extraState: { hasElse: true } },
       block("controls_repeat_ext", { TIMES: num(4) }),

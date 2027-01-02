@@ -116,7 +116,7 @@ export function readValues(template: DocTemplate, raw: unknown): DocValues {
     if (f.type === "checklist") out[f.id] = readChecklist(f, v);
     else if (f.type === "table") out[f.id] = readTable(f, v);
     else if (f.type === "images") out[f.id] = readImages(f, v);
-    else out[f.id] = str(v, f.type === "textarea" ? 8000 : 500);
+    else out[f.id] = str(v, f.type !== "textarea" ? 500 : f.code ? 20_000 : 8000);
   }
   return out;
 }

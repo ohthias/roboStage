@@ -17,7 +17,7 @@ const program = (s: string) => {
 };
 const base = robotTemplate("tpl-resgate")!;
 const seeing: RobotSpec = { ...base, sensors: [...base.sensors, newSensor("camera", { id: "cam", y: 80, z: 110 })] };
-const advanced = EXAMPLES[2];
+const advanced = EXAMPLES.find((e) => e.id === "avancada")!;
 const room = () => new World(advanced.arena());
 
 /** robô parado no meio da sala, com as vítimas postas à frente dele (x para a direita, y para a frente) */

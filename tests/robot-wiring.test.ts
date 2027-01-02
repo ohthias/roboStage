@@ -206,7 +206,7 @@ describe("Arena real", () => {
     expect(run(5, false).pose).toEqual(run(9, false).pose);
   });
   it("as vítimas mudam de lugar e ficam dentro da sala, fora das áreas", () => {
-    const big = EXAMPLES[2];
+    const big = EXAMPLES.find((e) => e.id === "avancada")!;
     for (let seed = 1; seed < 12; seed++) {
       const s = new Simulation({ arena: big.arena(), robot: robotTemplate(big.robotId)!, program: program(big.cpp), stage: "regional", noise: 1, seed, real: true });
       expect(s.world.victims.length).toBeGreaterThan(0);

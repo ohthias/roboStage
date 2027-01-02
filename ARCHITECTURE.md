@@ -266,15 +266,22 @@ O que aparece no telão é um quadro só (`ScreenPlayer.canvas`, 1280 × 720). A
 
 `features/leagues/obr/simulador/`, página `/obr/simulador`. Tudo roda no navegador.
 
+A página ocupa a tela toda, sem o cabeçalho e o rodapé do site: por isso mora em `app/(public)/(tela-cheia)/obr/`, fora de `[competicao]`.
+
 | Onde | O quê |
 |---|---|
 | `lib/lang/` | a API do robô (`api.ts`), o compilador do C++ reduzido, a máquina que executa e os blocos → C++ |
 | `lib/sim/` | pista e obstáculos (`world`), robô, sensores e queda (`robot`), falhas com regra e página (`failures`), árbitro e pontos (`referee`), rodada (`runner`) |
 | `lib/sim/sim.worker.ts` + `hooks/useSimulation.ts` | a rodada num Web Worker; a tela lê uma loja, sem redesenhar a página a cada quadro |
 | `components/block-setup.ts`, `block-defs.ts`, `blocks.css` | editor de blocos: formas do Scratch (renderizador zelos e paleta contínua do Blockly), cores, textos e categorias. Tipos e campos dos blocos vão nos programas salvos: não renomear |
-| `lib/examples.ts` | as três arenas de treino e seus programas |
+| `lib/examples.ts`, `challenges.ts` | as pistas de treino e seus programas. As duas listas são iguais, e cada programa chega ao fim sem falhas (`tests/obr-sim-run`) |
+| `lib/tracks.ts` | `layTrack` monta a pista a partir do caminho; `drawTrack` sorteia por nível e número. Mudar o sorteio muda as pistas dos links `?arena=gen:<nível>:<nº>` já compartilhados |
+| `lib/arenas.ts` | abre a pista pela chave: `ex:`, `gen:` ou `my:`. As sorteadas dividem um programa só (`gen:livre`) |
+| `lib/rounds.ts`, `lib/notes.ts`, `components/SendDialog.tsx` | últimas rodadas e o que vai para o QuickDoc (`quickdoc/lib/open.ts`, `sendFromSim`) |
 
 - Blocos e C++ usam o **mesmo** caminho: os blocos viram C++ e passam pelo mesmo compilador. Função nova entra em `API`; a ajuda da página sai dali.
+- **Tarefas** (`robo.repetirTarefa(f)`, bloco `obr_tarefa`): várias linhas de execução no mesmo `Vm`, com um processador só. Cada uma usa a vez por 1 ms; `delay` e ações da garra cedem a vez. A ordem é fixa, e programa de uma tarefa só dá o mesmo resultado de antes.
+- Toda ordem aos motores passa por `Simulation.motors`, que avisa quando duas tarefas disputam a direção (`Frame.clash`).
 - O passo é fixo (5 ms) e o sorteio tem semente: mesma arena, robô e programa dão o mesmo resultado.
 - Pinos do Arduino (`pinMode`, `analogWrite`, `analogRead`, `pulseIn`…) valem pelos fios do robô, por `PinBoard`. Bibliotecas não: servo, I2C e shield usam as funções `robo.`.
 - Arena real (`SimConfig.real`) usa um sorteio próprio, com semente: desligada, nada muda nas outras rodadas. "Repetir" roda dez sementes num worker à parte.

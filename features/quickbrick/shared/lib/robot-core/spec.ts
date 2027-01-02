@@ -4,11 +4,14 @@ import {
   ROBOT_SPEC_VERSION,
   type ChassisShape,
   type DriveKind,
+  type FingerShape,
   type GripperKind,
+  type GripperStyle,
   type RobotGripper,
   type RobotPart,
   type RobotSensor,
   type RobotSpec,
+  type RobotWire,
   type SensorKind,
 } from "./contract";
 
@@ -20,7 +23,7 @@ export const robotUid = (prefix = "robot-") =>
 
 export const MAX_SENSORS = 24;
 /** peças em uma montagem: folga para um robô grande sem pesar no 3D */
-export const MAX_PARTS = 240;
+export const MAX_PARTS = 400;
 
 /** limites aceitos pelo editor e pela importação, em mm (ou na unidade do campo) */
 export const LIMITS = {
@@ -52,10 +55,11 @@ const SENSOR_DEFAULTS: Record<SensorKind, Pick<RobotSensor, "z" | "range" | "fov
   distance: { z: 60, range: 800, fov: 20, spot: 8 },
   touch: { z: 30, range: 100, fov: 20, spot: 8 },
   gyro: { z: 60, range: 100, fov: 20, spot: 8 },
+  camera: { z: 90, range: 600, fov: 62, spot: 8 },
 };
 
 export function newSensor(kind: SensorKind, at: Partial<RobotSensor> = {}): RobotSensor {
-  return { id: robotUid("s-"), name: "", kind, x: 0, y: 0, angle: 0, model: null, ...SENSOR_DEFAULTS[kind], ...at };
+  return { id: robotUid("s-"), name: "", kind, x: 0, y: 0, angle: 0, tilt: kind === "camera" ? 40 : 0, model: null, ...SENSOR_DEFAULTS[kind], ...at };
 }
 
 export function defaultRobot(name = "Meu robô"): RobotSpec {
@@ -77,6 +81,7 @@ export function defaultRobot(name = "Meu robô"): RobotSpec {
     gripper: null,
     mass: 900,
     parts: [],
+    wiring: [],
     appearance: { body: "#2563eb", accent: "#facc15", wheels: "#1f2937", led: "#22d3ee" },
     notes: "",
   };
@@ -96,8 +101,18 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (li
 
 export const DRIVES: DriveKind[] = ["two-wheel", "four-wheel", "tracks", "omni", "static"];
 export const SHAPES: ChassisShape[] = ["plates", "box", "rounded", "round"];
-export const SENSOR_KINDS: SensorKind[] = ["line", "color", "distance", "touch", "gyro"];
+export const SENSOR_KINDS: SensorKind[] = ["line", "color", "distance", "touch", "gyro", "camera"];
 export const GRIPPERS: GripperKind[] = ["claw", "scoop"];
+/** mecanismos que servem para cada tipo */
+export const STYLES: Record<GripperKind, GripperStyle[]> = { claw: ["swing", "parallel"], scoop: ["bucket", "roller"] };
+export const FINGERS: FingerShape[] = ["straight", "cup", "vee"];
+export const MAX_CARRY = 3;
+
+/** garra completa a partir do que mudou */
+export function newGripper(q: Partial<RobotGripper> = {}): RobotGripper {
+  const kind = q.kind ?? "claw";
+  return { kind, y: 60, z: 30, reach: 70, opening: 80, style: STYLES[kind][0], finger: "cup", height: 34, capacity: 1, ...q };
+}
 
 /** só peças do catálogo entram; ids repetidos ganham outro */
 function sanitizeParts(raw: unknown): RobotPart[] {
@@ -124,6 +139,17 @@ function sanitizeParts(raw: unknown): RobotPart[] {
         color: p.color === null || p.color === undefined ? null : color(p.color, "") || null,
       };
     });
+}
+
+/** o que o fio pode ligar é conferido em `cleanWiring`; aqui só entra texto curto, de peça que existe */
+function sanitizeWiring(raw: unknown, parts: RobotPart[]): RobotWire[] {
+  const known = new Set(parts.map((p) => p.id));
+  const text = (v: unknown, max: number) => typeof v === "string" && v.length > 0 && v.length <= max;
+  return (Array.isArray(raw) ? raw : [])
+    .slice(0, MAX_PARTS * 8)
+    .map(obj)
+    .filter((w) => known.has(w.part as string) && text(w.pin, 12) && text(w.to, 70))
+    .map((w) => ({ part: w.part as string, pin: w.pin as string, to: w.to as string }));
 }
 
 /** lê um robô de arquivo, navegador ou cena salva; `null` se não for um robô desta versão */
@@ -156,20 +182,26 @@ export function sanitizeRobot(raw: unknown): RobotSpec | null {
       range: num(s.range, base.range, LIMITS.range),
       fov: num(s.fov, base.fov, LIMITS.fov),
       spot: num(s.spot, base.spot, LIMITS.spot),
+      tilt: num(s.tilt, base === SENSOR_DEFAULTS.camera ? 40 : 0, [0, 90]),
       model: typeof s.model === "string" && partDef(s.model)?.sensor ? s.model : null,
     };
   });
   const parts = sanitizeParts(r.parts);
   const g = obj(r.gripper);
+  const grip = oneOf(g.kind, GRIPPERS, "claw");
   const gripper: RobotGripper | null =
     r.gripper && typeof r.gripper === "object"
-      ? {
-          kind: oneOf(g.kind, GRIPPERS, "claw"),
+      ? newGripper({
+          kind: grip,
           y: num(g.y, 60, LIMITS.offset),
           z: num(g.z, 30, LIMITS.sensorZ),
           reach: num(g.reach, 70, LIMITS.reach),
           opening: num(g.opening, 80, LIMITS.opening),
-        }
+          style: oneOf(g.style, STYLES[grip], STYLES[grip][0]),
+          finger: oneOf(g.finger, FINGERS, "cup"),
+          height: num(g.height, 34, [8, 120]),
+          capacity: Math.round(num(g.capacity, 1, [1, MAX_CARRY])),
+        })
       : null;
   return {
     format: ROBOT_FORMAT,
@@ -205,6 +237,7 @@ export function sanitizeRobot(raw: unknown): RobotSpec | null {
     gripper,
     mass: num(r.mass, d.mass, LIMITS.mass),
     parts,
+    wiring: sanitizeWiring(r.wiring, parts),
     appearance: {
       body: color(a.body, d.appearance.body),
       accent: color(a.accent, d.appearance.accent),

@@ -13,7 +13,7 @@ import { BLOCK_DEFS } from "./block-defs";
 /* ------------------------------ cores ------------------------------ */
 
 /** todas com contraste de pelo menos 4,5:1 com o texto branco */
-const COLORS = { comeco: "#d1262c", motor: "#2f6fd6", sensor: "#0b7f78", garra: "#b0307f", controle: "#a86400", operador: "#2c8042", variavel: "#c24d0c", funcao: "#7a45d1", mensagem: "#5a6677" };
+const COLORS = { comeco: "#d1262c", motor: "#2f6fd6", sensor: "#0b7f78", garra: "#b0307f", pino: "#46607f", camera: "#8a5a00", controle: "#a86400", operador: "#2c8042", variavel: "#c24d0c", funcao: "#7a45d1", mensagem: "#5a6677" };
 /** blocos da biblioteca do Blockly entram nas nossas categorias */
 const LIBRARY = { logic_blocks: "operador", math_blocks: "operador", loop_blocks: "controle", variable_blocks: "variavel" } as const;
 

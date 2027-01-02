@@ -182,6 +182,7 @@ export class Vm {
           this.line = lines[at];
           let v = 0;
           if (fn.name === "delay") this.time += Math.max(0, args[0] as number);
+          else if (fn.name === "delayMicroseconds") this.time += Math.max(0, args[0] as number) / 1000;
           else if (fn.name === "millis") v = Math.floor(this.time);
           else {
             try {

@@ -13,7 +13,7 @@ const MM = 0.001;
 const HALF = Math.PI / 2;
 
 /** da ficha (x direita, y em cima no desenho, z para fora) para o modelo (X = −direita, Y = cima, Z = frente) */
-function poseMatrix(pose: Sheet["pose"], height: number) {
+export function poseMatrix(pose: Sheet["pose"], height: number) {
   const basis = (x: [number, number, number], y: [number, number, number], z: [number, number, number]) => new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z));
   const half = height / 2;
   const [m, shift] = {

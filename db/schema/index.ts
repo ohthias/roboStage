@@ -25,4 +25,5 @@ export * from "./emotions";
 export * from "./relations";
 export * from "./quiz";
 export * from "./exams";
+export * from "./robot-rooms";
 export * from "./trust";

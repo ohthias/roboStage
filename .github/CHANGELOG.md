@@ -43,6 +43,40 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 * **Documentos:** no celular os cartões eram cortados à direita. Agora cabem na tela.
 * **Alinhamento:** o topo e as seções das páginas de liga usam a mesma largura.
 
+### Editor de chapas e robôs base redesenhados
+
+* Criador de Robôs, **Chapas**: desenhar o contorno arrastando os cantos, furar e abrir janelas, com a sombra das peças presas e o outro lado igual. O editor ajusta a chapa às peças, abre espaço para as rodas, faz a passagem dos cabos, alivia o peso e põe um andar novo com espaçadores. A conferência avisa o que raspa, racha ou perde apoio.
+* Os **fios** atravessam a chapa só pela borda ou pela passagem de cabos. A chave geral ganhou a janela dela.
+* **Robôs base** refeitos com peças, chapas, fios e furos prontos: Seguidor de linha, Resgate completo, Resgate com câmera (novo), Esteira com caçamba e Omni para o palco. As medidas mudaram um pouco, e o exemplo avançado do simulador foi ajustado.
+* **16 peças novas**: suportes de motor e de sensor, cantoneira, dobradiça, velcro, para-choque, rodízios, borne de distribuição, voltímetro, porta-fusível e dois motores TT com encoder.
+
+### Conexões reais, mais peças e exportação para laser e impressora 3D
+
+* **Fios em 3D** com o conector de verdade em cada ponta: Dupont, borne de parafuso, solda, plugues do SPIKE e do EV3, XT60, USB e o cabo chato da câmera. Fios da mesma peça andam juntos, contornam as chapas pela borda e levam abraçadeira. A energia passa pela chave geral e pelo regulador, quando o robô os tem.
+* **Chapas** com os furos do que está preso nelas (placas eletrônicas e espaçadores), mais parafusos, porcas e calços. O shield L293D agora encaixa em cima do Arduino.
+* **Exportar**: robô inteiro em GLB, OBJ ou STL; bases e partes uma a uma em DXF, SVG, STL e 3MF; folha de corte arrumada por tamanho de chapa; tudo num `.zip` com a lista.
+* **53 peças novas**: 32 entre placas, pontes H, sensores, câmeras (Pixy2, HuskyLens), servo de 20 kg, baterias, reguladores, chapas e perfis, e 21 LEGO Technic.
+* **Criar peça** ganhou base do robô (com recorte das rodas e rasgos para cabos), chapa redonda, suporte de motor metálico e suporte de servo.
+
+### Garras, peças próprias, câmera e sala da equipe
+
+* **Antes do deploy, rodar `drizzle/0033_salas_de_robo.sql`** (só acrescenta, pode rodar mais de uma vez).
+* Criador de Robôs, **garras**: dedos que giram ou deslizam em paralelo, caçamba e coletor de rolo, com engrenagens e servo desenhados. Dá para escolher movimento, formato do dedo, altura e quantas vítimas cabem.
+* Os **fios** aparecem no 3D, saindo do pino certo de cada placa. O botão "Fios" esconde.
+* **Criar peça**: garra, caçamba, chapa, cantoneira, suportes, viga, roda, engrenagem, espaçador e caixa, por medidas. A peça entra no robô e baixa em STL ou 3MF.
+* **Abrir do BrickLink Studio**: arquivos `.io`, `.ldr` e `.mpd`, com a lista do que não tem correspondência.
+* 46 peças novas: 12 eletrônicas e garras (câmera do Raspberry Pi, PCA9685, TCA9548A, power bank, LCD) e 34 LEGO Technic.
+* Simulador: **câmera** com imagem ao vivo e funções para linha, cor e vítima; **segunda placa** com programa próprio e troca de mensagens; garras que levam mais de uma vítima.
+* **Salas da equipe** em `/dashboard/quickbrick/salas`: robô, programa e arena compartilhados, uma pessoa por parte. Só membros da equipe entram, e não há conversa livre.
+
+### Criador de Robôs e Simulador: fios, engenharia e Arena real
+
+* Criador de Robôs, **Ligar os fios**: cada peça num pino, numa porta ou num canal da ponte H, com ligação automática e aviso de conflito. "Testar na mesa" mostra qual roda gira e o valor de cada sensor. O programa inicial, com os pinos do robô, pode ser baixado em `.ino`.
+* Criador de Robôs, **Engenharia**: folga até tombar, com sugestão de onde pôr a bateria; carga que a garra aguenta; peso de cada peça; parafusos estimados, que também vão para a lista de peças.
+* Vista **Por baixo** e quatro peças novas: ponte H DRV8833, servo MG90S e dois motores com encoder.
+* Simulador: o C++ aceita `pinMode`, `digitalWrite`, `analogWrite`, `digitalRead`, `analogRead`, `pulseIn` e `delayMicroseconds`, valendo os fios do robô. Há blocos para os pinos e para a rotação das rodas.
+* Simulador, **Arena real**: largada, motores, luz e vítimas mudam a cada rodada. "Repetir" testa o programa dez vezes e deixa assistir a qualquer uma.
+
 ### Auditoria da branch: correções
 
 * **ThinkLab:** um quadro novo abria com o conteúdo do quadro anterior, e uma falha de rede ao abrir gravava o modelo por cima do quadro salvo. As duas coisas foram corrigidas.

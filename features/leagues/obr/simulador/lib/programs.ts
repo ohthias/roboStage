@@ -19,6 +19,8 @@ export interface SimState {
   stage: Stage;
   mode: Mode;
   noise: boolean;
+  /** largada, motores, luz e vítimas mudam a cada rodada */
+  real: boolean;
   programs: Record<string, SavedProgram>;
   /** checkpoints por arena: lista de ladrilhos, "auto" ou, sem entrada, os que a arena já traz */
   checkpoints: Record<string, string[] | "auto">;
@@ -28,7 +30,7 @@ export interface SimState {
 
 const KEY = "obr-simulador:v1";
 const MAX_PROGRAMS = 30;
-export const DEFAULT_STATE: SimState = { arena: "ex:iniciante", robot: null, stage: "regional", mode: "blocks", noise: false, programs: {}, checkpoints: {}, layout: "split", fontSize: 13 };
+export const DEFAULT_STATE: SimState = { arena: "ex:iniciante", robot: null, stage: "regional", mode: "blocks", noise: false, real: false, programs: {}, checkpoints: {}, layout: "split", fontSize: 13 };
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
@@ -57,6 +59,7 @@ export function sanitizeState(raw: unknown): SimState {
     stage: r.stage === "nacional" ? "nacional" : "regional",
     mode: r.mode === "cpp" ? "cpp" : "blocks",
     noise: r.noise === true,
+    real: r.real === true,
     programs,
     checkpoints,
     layout: r.layout === "program" || r.layout === "arena" ? r.layout : "split",

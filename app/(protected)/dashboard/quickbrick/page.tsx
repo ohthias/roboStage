@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { toolButton } from "@/components/kit";
 import { Suspense } from "react";
 import { SkeletonBlock } from "@robostage/stageui";
 import { unavailable } from "@/features/account/components/UnavailableArea";
@@ -20,7 +22,14 @@ export default async function QuickBrickStudioPage({ searchParams }: { searchPar
       notebooks={notebooks}
       leagues={leagues}
       startCreating={novo === "1"}
-      headerAction={<PersonalTransferButton kind="quickbrick" />}
+      headerAction={
+        <>
+          <Link href="/dashboard/quickbrick/salas" className={toolButton()}>
+            Salas da equipe
+          </Link>
+          <PersonalTransferButton kind="quickbrick" />
+        </>
+      }
       lead={
         <Suspense fallback={<SkeletonBlock className="h-56" />}>
           <NotebookLead scope={scope} notebooks={notebooks} wanted={caderno ?? null} />

@@ -9,6 +9,7 @@ import { partMasses } from "@/features/quickbrick/shared/lib/robot-core/assembly
 import { climbForce, robotBalance, robotSupports, robotWheels, topSpeed, toWorld, type RobotPose, type Support } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { COLORS } from "../lang/api";
 import { DARKNESS } from "./surface";
+import { blank, CAMERA_H, CAMERA_W, SEEN, type CameraImage } from "./camera";
 import { GRAVITY, VICTIM_RADIUS, VOID, type Solid, type Victim, type World } from "./world";
 
 export type Rng = () => number;
@@ -73,12 +74,20 @@ export class Robot {
   /** giro acumulado (não volta a zero em 360°) */
   heading = 0;
   gyroZero = 0;
+  /** quanto cada roda girou, mm no contorno; é o que o encoder conta */
+  private spun: [number, number] = [0, 0];
+  private spunZero: [number, number] = [0, 0];
+  /** diferença entre os motores e a bateria (1 = igual à ficha) */
+  gain: [number, number] = [1, 1];
+  /** luz do lugar: quanto a leitura de linha encolhe e sobe */
+  light = { scale: 1, lift: 0 };
   claw = { open: true, up: false };
-  held: Victim | null = null;
+  /** vítimas que a garra ou a caçamba leva, na ordem em que entraram */
+  cargo: Victim[] = [];
   slipping = false;
   /** em queda: velocidades e limite da inclinação */
   private fall: { t: number; vx: number; vy: number; vz: number; pitch: number; roll: number; max: number } | null = null;
-  readonly sensors: { line: RobotSensor[]; color: RobotSensor[]; distance: RobotSensor[]; touch: RobotSensor[]; gyro: boolean };
+  readonly sensors: { line: RobotSensor[]; color: RobotSensor[]; distance: RobotSensor[]; touch: RobotSensor[]; camera: RobotSensor[]; gyro: boolean };
   /** quanto à frente do centro estão os sensores que seguem a linha */
   readonly nose: number;
   /** começo e fim do robô, com sensores e sem garra */
@@ -97,7 +106,7 @@ export class Robot {
   constructor(readonly spec: RobotSpec, private world: World, private noise = 0, private rng: Rng = () => 0.5) {
     const { chassis: c, drive } = spec;
     const by = (k: RobotSensor["kind"]) => spec.sensors.filter((s) => s.kind === k);
-    this.sensors = { line: by("line"), color: by("color"), distance: by("distance"), touch: by("touch"), gyro: by("gyro").length > 0 };
+    this.sensors = { line: by("line"), color: by("color"), distance: by("distance"), touch: by("touch"), camera: by("camera"), gyro: by("gyro").length > 0 };
     const wheels = robotWheels(spec);
     const hx = Math.max(c.width / 2, ...wheels.map((w) => Math.abs(w.x) + drive.wheelWidth / 2));
     const hy = wheels.map((w) => [w.y - drive.wheelDiameter / 2, w.y + drive.wheelDiameter / 2]).flat();
@@ -128,6 +137,7 @@ export class Robot {
     this.grounded = this.supports.map(() => true);
     this.heading = 0;
     this.gyroZero = 0;
+    this.spunZero = [...this.spun];
     this.claw = { open: true, up: false };
   }
 
@@ -136,14 +146,15 @@ export class Robot {
    * robô; fora dela, volta para um ponto sorteado da sala.
    */
   dropVictim() {
-    const v = this.held;
-    if (!v) return;
+    if (!this.cargo.length) return;
     const { x, y, w, d, z } = this.world.room;
     const m = 2 * VICTIM_RADIUS;
     const at = this.world.inRoom(this.pose.x, this.pose.y) ? this.pose : { x: x + m + this.rng() * (w - 2 * m), y: y + m + this.rng() * (d - 2 * m) };
-    Object.assign(v, { x: clamp(at.x, x + m, x + w - m), y: clamp(at.y, y + m, y + d - m), z, vx: 0, vy: 0, held: false });
-    v.zone = this.world.zoneAt(v.x, v.y);
-    this.held = null;
+    this.cargo.forEach((v, i) => {
+      Object.assign(v, { x: clamp(at.x + i * m, x + m, x + w - m), y: clamp(at.y, y + m, y + d - m), z, vx: 0, vy: 0, held: false });
+      v.zone = this.world.zoneAt(v.x, v.y);
+    });
+    this.cargo = [];
   }
 
   private point(x: number, y: number) {
@@ -178,10 +189,12 @@ export class Robot {
     const tip = this.settle();
     this.push();
     this.world.rollVictims(dt);
-    if (this.held) {
-      const p = this.grip();
-      Object.assign(this.held, { x: p.x, y: p.y, z: this.pose.z + (this.claw.up ? 80 : 8), vx: 0, vy: 0 });
-    }
+    // o rolo ligado puxa o que encontrar, até lotar
+    if (this.spec.gripper?.style === "roller" && !this.claw.open) this.grab();
+    this.cargo.forEach((v, i) => {
+      const p = this.grip(i);
+      Object.assign(v, { x: p.x, y: p.y, z: this.pose.z + (this.claw.up ? 80 : 8), vx: 0, vy: 0 });
+    });
     if (tip) events.push(this.topple(tip));
     return events;
   }
@@ -196,7 +209,7 @@ export class Robot {
     this.slipping = false;
     for (const i of [0, 1] as const) {
       const p = this.power[i] / 100;
-      let want = p * this.vmax;
+      let want = p * this.vmax * this.gain[i];
       // na subida sobra menos força; na descida o peso empurra. Parado, a redução segura o robô.
       if (p !== 0) want -= slope * this.load * this.vmax;
       if (p > 0) want = Math.max(0, want);
@@ -206,6 +219,8 @@ export class Robot {
       // roda pequena sente mais a lombada
       if (bump) want *= Math.max(0.2, 1 - (1.13 * bump) / (spec.drive.wheelDiameter / 2));
       this.speed[i] += (want - this.speed[i]) * k;
+
+      this.spun[i] += this.speed[i] * dt;
 
       const touching = this.supports.some((s, n) => s.side === i && this.grounded[n]);
       if (!touching) {
@@ -426,7 +441,7 @@ export class Robot {
     const s = this.sensors.line[i];
     const cs = this.spot(s);
     const v = cs.reduce((n, c) => n + (c === VOID ? 100 : DARKNESS[c]), 0) / cs.length;
-    return Math.round(Math.max(0, Math.min(100, v + this.jitter(12))));
+    return Math.round(Math.max(0, Math.min(100, v * this.light.scale + this.light.lift + this.jitter(12))));
   }
 
   color(i: number) {
@@ -451,11 +466,80 @@ export class Robot {
     return Math.max(0, Math.min(s.range, d + (d < s.range ? this.jitter(8) : 0))) / 10;
   }
 
+  /** o que a câmera vê, em cores e coisas conhecidas; 48 × 32 pontos */
+  see(i: number): CameraImage {
+    const s = this.sensors.camera[i];
+    const { world, pose } = this;
+    const out = blank();
+    const p = this.point(s.x, s.y);
+    const floor = this.ground(s.y);
+    const high = Math.max(10, s.z);
+    const yaw = (pose.angle + s.angle) * DEG;
+    const tilt = (s.tilt - pose.pitch) * DEG;
+    const [fx, fy] = [-Math.sin(yaw), Math.cos(yaw)];
+    const [rx, ry] = [-Math.cos(yaw), -Math.sin(yaw)];
+    const half = Math.tan((s.fov / 2) * DEG);
+    const balls = world.victims.filter((v) => !v.held).map((v) => ({ dx: v.x - p.x, dy: v.y - p.y, dz: v.z + VICTIM_RADIUS - floor - high, seen: v.kind === "alive" ? SEEN.alive : SEEN.dead }));
+    for (let col = 0; col < CAMERA_W; col++) {
+      const u = (((col + 0.5) / CAMERA_W) * 2 - 1) * half;
+      // parede ou obstáculo nesta coluna, na altura de 3 cm
+      const len = Math.hypot(Math.cos(tilt), u);
+      const wall = world.raycast(p.x, p.y, floor + 30, (fx * Math.cos(tilt) + rx * u) / len, (fy * Math.cos(tilt) + ry * u) / len, 1500);
+      for (let row = 0; row < CAMERA_H; row++) {
+        const v = (1 - ((row + 0.5) / CAMERA_H) * 2) * half * (CAMERA_H / CAMERA_W);
+        const flat = Math.cos(tilt) + v * Math.sin(tilt);
+        const dx = fx * flat + rx * u;
+        const dy = fy * flat + ry * u;
+        const dz = -Math.sin(tilt) + v * Math.cos(tilt);
+        let best = dz < -1e-4 ? high / -dz : Infinity;
+        let what: number = SEEN.far;
+        const run = Math.hypot(dx, dy);
+        if (best * run < 1500) {
+          const c = world.color(p.x + dx * best, p.y + dy * best, floor);
+          what = c === VOID ? SEEN.off : c;
+        }
+        if (wall < 1500 && wall / run < best && high + (wall / run) * dz < 100) {
+          best = wall / run;
+          what = SEEN.wall;
+        }
+        for (const b of balls) {
+          const aa = dx * dx + dy * dy + dz * dz;
+          const bb = dx * b.dx + dy * b.dy + dz * b.dz;
+          const cc = b.dx * b.dx + b.dy * b.dy + b.dz * b.dz - VICTIM_RADIUS * VICTIM_RADIUS;
+          const disc = bb * bb - aa * cc;
+          if (disc < 0) continue;
+          const t = (bb - Math.sqrt(disc)) / aa;
+          if (t > 0 && t < best) {
+            best = t;
+            what = b.seen;
+          }
+        }
+        out[row * CAMERA_W + col] = what;
+      }
+    }
+    return out;
+  }
+  /** cm da câmera até a vítima deste tipo que está mais perto dela */
+  victimRange(i: number, alive: boolean) {
+    const s = this.sensors.camera[i];
+    const p = this.point(s.x, s.y);
+    const d = this.world.victims.filter((v) => !v.held && (v.kind === "alive") === alive).map((v) => Math.hypot(v.x - p.x, v.y - p.y));
+    return d.length ? Math.max(0, Math.min(...d) - VICTIM_RADIUS + this.jitter(15)) / 10 : 0;
+  }
+
   touch(i: number) {
     const s = this.sensors.touch[i];
     const p = this.point(s.x, s.y);
     const a = (this.pose.angle + s.angle) * DEG;
     return this.world.raycast(p.x, p.y, this.pose.z + s.z, -Math.sin(a), Math.cos(a), 25) < 20;
+  }
+
+  /** graus que a roda girou desde a última vez que zerou */
+  rotation(side: 0 | 1) {
+    return ((this.spun[side] - this.spunZero[side]) / (Math.PI * this.spec.drive.wheelDiameter)) * 360;
+  }
+  zeroRotation() {
+    this.spunZero = [...this.spun];
   }
 
   gyro() {
@@ -464,48 +548,57 @@ export class Robot {
 
   /* -------------------------------- garra ------------------------------- */
 
-  /** onde a garra segura */
-  private grip() {
+  /** onde a garra segura; na caçamba, as vítimas ficam lado a lado */
+  private grip(i = 0) {
     const g = this.spec.gripper!;
-    return this.point(0, g.y + g.reach * 0.7);
+    return this.point((i - (this.cargo.length - 1) / 2) * 2 * VICTIM_RADIUS, g.y + g.reach * 0.7);
+  }
+
+  /** pega o que está no alcance, da mais perto para a mais longe, até lotar */
+  private grab() {
+    const g = this.spec.gripper!;
+    const room = g.capacity - this.cargo.length;
+    if (room <= 0 || this.claw.up) return;
+    const a = this.pose.angle * DEG;
+    const near = this.world.victims
+      .filter((v) => !v.held && !v.zone)
+      .map((v) => {
+        const dx = v.x - this.pose.x;
+        const dy = v.y - this.pose.y;
+        return { v, x: -dx * Math.cos(a) - dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) };
+      })
+      .filter((c) => Math.abs(c.x) <= g.opening / 2 && c.y >= g.y && c.y <= g.y + g.reach + 10)
+      .sort((p, q) => p.y - q.y)
+      .slice(0, room);
+    for (const { v } of near) {
+      v.held = true;
+      this.cargo.push(v);
+    }
   }
 
   setClaw(open: boolean) {
     const { world } = this;
     const g = this.spec.gripper!;
-    if (open && this.held) {
-      const v = this.held;
-      const p = this.grip();
-      const zone = world.zoneAt(p.x, p.y);
-      this.held = null;
-      v.held = false;
-      // no Nível 2 a barreira tem 6 cm: só entra na área quem vem por cima
-      const over = this.claw.up || world.project.level === 1;
+    if (open && this.cargo.length) {
+      const spots = this.cargo.map((_, i) => this.grip(i));
       const { x, y, w, d } = world.room;
       const r = VICTIM_RADIUS;
-      const spot = zone && !over ? this.point(0, g.y) : p;
-      v.x = Math.max(x + r, Math.min(x + w - r, spot.x));
-      v.y = Math.max(y + r, Math.min(y + d - r, spot.y));
-      v.z = world.room.z;
-      v.vx = v.vy = 0;
-      v.zone = world.zoneAt(v.x, v.y);
+      this.cargo.forEach((v, i) => {
+        const p = spots[i];
+        const zone = world.zoneAt(p.x, p.y);
+        v.held = false;
+        // no Nível 2 a barreira tem 6 cm: só entra na área quem vem por cima
+        const over = this.claw.up || world.project.level === 1;
+        const spot = zone && !over ? this.point(0, g.y) : p;
+        v.x = Math.max(x + r, Math.min(x + w - r, spot.x));
+        v.y = Math.max(y + r, Math.min(y + d - r, spot.y));
+        v.z = world.room.z;
+        v.vx = v.vy = 0;
+        v.zone = world.zoneAt(v.x, v.y);
+      });
+      this.cargo = [];
     }
-    if (!open && this.claw.open && !this.claw.up && !this.held) {
-      const near = world.victims
-        .filter((v) => !v.held && !v.zone)
-        .map((v) => {
-          const a = this.pose.angle * DEG;
-          const dx = v.x - this.pose.x;
-          const dy = v.y - this.pose.y;
-          return { v, x: -dx * Math.cos(a) - dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) };
-        })
-        .filter((c) => Math.abs(c.x) <= g.opening / 2 && c.y >= g.y && c.y <= g.y + g.reach + 10)
-        .sort((a, b) => a.y - b.y)[0];
-      if (near) {
-        near.v.held = true;
-        this.held = near.v;
-      }
-    }
+    if (!open && (this.claw.open || g.capacity > 1)) this.grab();
     this.claw.open = open;
   }
 }

@@ -327,7 +327,7 @@ const pico: Sheet = {
   silk: { ...silk(51, 21, { texts: [text("Pi Pico", 18.6, 0, 1.7, true), ...row(range(20).map((i) => `${i + 1}`), -24.13, -7.7, P, 0.9), ...row(range(20).map((i) => `${40 - i}`), -24.13, 7.7, P, 0.9), text("BOOTSEL", -11.6, 6.9, 0.8)] }), z: 1.02 },
 };
 
-const pi4: Sheet = (() => {
+const pi = (five: boolean): Sheet => {
   const at = (x: number, y: number): [number, number] => [x - 42.5, y - 28];
   const stack = (y: number, tongue: string): Solid[] => [box(17.5, 13.2, 15.6, ...at(78.5, y), T, STEEL, "metal", 0.4), ...[2, 9.4].flatMap((z) => [box(0.2, 11.6, 5, ...at(87.3, y), T + z, "#17191e", "matte"), box(0.3, 10.4, 1.6, ...at(87.35, y), T + z + 2.6, tongue)])];
   return {
@@ -336,10 +336,11 @@ const pi4: Sheet = (() => {
       pcb(85, 56, PCB_GREEN, [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]].map(([x, y]): [number, number, number] => [...at(x, y), 2.7]), 3),
       ...male(20, ...at(32.5, 52.5), T, "x", 2),
       ...male(2, ...at(61.5, 46.4), T, "x", 2),
-      box(21.3, 16, 13.5, ...at(77.2, 45.75), T, STEEL, "metal", 0.4),
-      box(0.2, 12, 9, ...at(87.9, 45.75), T + 1.6, "#17191e", "matte"),
-      ...stack(27, "#2f6fd0"),
-      ...stack(9, "#22252b"),
+      // no Pi 5 a rede fica embaixo e as USB sobem
+      box(21.3, 16, 13.5, ...at(77.2, five ? 10.2 : 45.75), T, STEEL, "metal", 0.4),
+      box(0.2, 12, 9, ...at(87.9, five ? 10.2 : 45.75), T + 1.6, "#17191e", "matte"),
+      ...stack(five ? 47 : 27, five ? "#22252b" : "#2f6fd0"),
+      ...stack(five ? 29 : 9, five ? "#2f6fd0" : "#22252b"),
       // processador com tampa metálica, memória, USB e rede
       box(15, 15, 1, ...at(29.3, 34), T, "#1f5f36"),
       box(13.6, 13.6, 1.3, ...at(29.3, 34), T + 1, "#b9bec6", "metal", 0.4),
@@ -351,15 +352,31 @@ const pi4: Sheet = (() => {
       // USB-C, dois micro-HDMI e áudio na borda de baixo
       box(9, 7.4, 3.2, ...at(11.2, 2.4), T, STEEL, "metal", 1.4),
       ...[26, 39.5].flatMap((x) => [box(6.6, 7.6, 3, ...at(x, 2.6), T, STEEL, "metal", 0.4), box(5.2, 0.2, 1.6, ...at(x, -1.25), T + 0.7, "#17191e", "matte")]),
-      box(7, 12, 6, ...at(54, 6), T, BLACK),
-      rod("y", 6, 3, [...at(54, -1), T + 3], BLACK),
+      ...(five ? [box(5, 4, 5.4, ...at(74, 21), T, "#e6dfcf"), ...button(...at(1.8, 12), WHITE, 3)] : [box(7, 12, 6, ...at(54, 6), T, BLACK), rod("y", 6, 3, [...at(54, -1), T + 3], BLACK)]),
       ...[[3.6, 28], [46.5, 11.5]].flatMap(([x, y]) => [box(2.6, 21, 5.5, ...at(x, y), T, "#e6dfcf"), box(2.8, 21.4, 1.4, ...at(x, y), T + 4.2, BLACK)]),
       ...[17, 20, 23].flatMap((x) => smd(...at(x, 20.6), "y", TAN)),
       ...[34, 37].flatMap((x) => smd(...at(x, 18), "x", TAN)),
     ],
-    silk: silk(85, 56, { texts: [text("Raspberry Pi 4", ...at(33, 46.8), 1.9), text("GPIO", ...at(9.6, 49), 1.3), text("HDMI", ...at(33, 8.6), 1.6), text("USB 3", ...at(66, 27), 1.3, true), text("USB 2", ...at(66, 9), 1.3, true)] }),
+    silk: silk(85, 56, { texts: [text(five ? "Raspberry Pi 5" : "Raspberry Pi 4", ...at(33, 46.8), 1.9), text("GPIO", ...at(9.6, 49), 1.3), text("HDMI", ...at(33, 8.6), 1.6), text("USB 3", ...at(66, five ? 29 : 27), 1.3, true), text("USB 2", ...at(66, five ? 47 : 9), 1.3, true)] }),
   };
-})();
+};
+
+const piZero: Sheet = {
+  pose: "turned",
+  solids: [
+    pcb(65, 30, PCB_GREEN, corners(65, 30, 3.5, 2.7), 3),
+    ...male(20, 0, 11.5, T, "x", 2).filter((x) => x.finish === "metal").map((x) => ({ ...x, size: [1.5, 1.5, 0.1], at: [x.at[0], x.at[1], T + 0.05] }) as Solid),
+    // processador e memória no mesmo encapsulamento, com o rádio blindado ao lado
+    box(15, 15, 1.4, -2, -1.5, T, CHIP),
+    box(10, 11, 1.3, 14, 1, T, "#b9bec6", "metal", 0.4),
+    box(15, 12, 1.4, -23.4, 2, T, STEEL, "metal"),
+    box(11.2, 7.6, 3.2, -20.1, -12.8, T, STEEL, "metal", 0.4),
+    ...[8.9, 21.5].map((x) => box(7.6, 5.6, 2.7, x, -13, T, STEEL, "metal", 0.4)),
+    box(4, 17, 1.2, 30.6, 0, T, BLACK),
+    ...led(28, 11, "#3ddc84"),
+  ],
+  silk: silk(65, 30, { texts: [text("Pi Zero 2 W", -1, -11.6, 1.7), text("USB", 8.9, -8.6, 1.1), text("PWR", 21.5, -8.6, 1.1)] }),
+};
 
 const microbit: Sheet = {
   pose: "flat",
@@ -418,6 +435,89 @@ const tb6612: Sheet = {
     box(0.6, 2.4, 1.85, -1.2, 7.8, T, "#c8a24a"),
   ],
   silk: silk(20, 20, { pads: [...padRow(8, -8.6, 0, "y"), ...padRow(8, 8.6, 0, "y")], texts: [text("TB6612FNG", 0, -7.6, 1.3), ...col(["VM", "VCC", "GND", "AO1", "AO2", "BO2", "BO1", "GND"], -5.9, 8.9, -P, 1), ...col(["PWMA", "AIN2", "AIN1", "STBY", "BIN1", "BIN2", "PWMB", "GND"], 5.7, 8.9, -P, 0.95)] }),
+};
+
+/** barra de três pinos por canal, como nas placas de servo */
+const pca9685: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(62.5, 25.4, PCB_BLUE, corners(62.5, 25.4, 3, 2.6)),
+    ...[-1.5, -0.5, 0.5, 1.5].flatMap((k) => spread(4).flatMap((i) => [["#f2c31b", 0], ["#c5281c", -P], ["#16181d", -2 * P]].map(([c, y]) => box(2.4, 2.4, 8.4, k * 12.4 + i, -5.4 + (y as number), T, c as string)))),
+    ...chip(4.4, 9.7, 1, 0, 6.4, 14),
+    ...terminal(2, 0, 11.6, "x", 1, "#2f8f4e", 3.5).map((s) => ({ ...s, at: [s.at[0] - 14, s.at[1] - 3, s.at[2]] as V3 })),
+    ...cap(8, 9, 14, 6, "#1b1e26"),
+  ],
+  silk: silk(62.5, 25.4, { pads: [...padRow(6, -29.6, 2, "y"), ...padRow(6, 29.6, 2, "y")], texts: [...col(["GND", "OE", "SCL", "SDA", "VCC", "V+"], -26, 2 + 2.5 * P, -P, 1.2), text("PCA9685", 2, 10.8, 1.6)] }),
+};
+const tca9548a: Sheet = {
+  pose: "flat",
+  solids: [pcb(31, 20, PCB_BLACK, corners(31, 20, 2.4, 2.4)), ...chip(4.4, 7.8, 1, 0, 0, 12), ...smd(-7, 0, "y", TAN), ...smd(7, 0, "y")],
+  silk: silk(31, 20, { pads: [...padRow(12, 0, 8.6), ...padRow(12, 0, -8.6)], texts: [...row(["VIN", "GND", "SDA", "SCL", "RST", "A0", "A1", "A2"], -5.5 * P, -5.8, P, 1), text("TCA9548A", 0, 5, 1.5)] }),
+};
+const cameraPi: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(25, 24, PCB_GREEN, [[-10.5, 9.9, 2.2], [10.5, 9.9, 2.2], [-10.5, -2.6, 2.2], [10.5, -2.6, 2.2]], 1.5),
+    box(8.5, 8.5, 4, 0, -2.6, T, "#15171c", "plastic", 0.6),
+    can(6.4, 1.6, 0, -2.6, T + 4, "#24262c", "metal"),
+    can(3.2, 0.2, 0, -2.6, T + 5.6, "#0b1730", "glass", 20),
+    box(21, 4.6, 2.6, 0, -9.4, 0, "#e9e6dc"),
+    box(16, 0.4, 24, 0, -12, -22, "#dfe6ea"),
+    ...smd(-7, 5, "x", TAN),
+    ...smd(6, 6, "x"),
+  ],
+};
+const lcd1602: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(80, 36, PCB_GREEN, corners(80, 36, 2.6, 3)),
+    box(71, 26, 7, 0, 0, T, "#17191f", "metal", 0.5),
+    box(64.5, 14.5, 0.1, 0, 0, T + 7, "#2b57c4", "glass"),
+    ...[2.8, -2.8].flatMap((y) => spread(16, 3.55).map((x) => box(2.9, 4.6, 0.05, x, y, T + 7.1, "#8fb4ff", "emissive"))).filter((_, i) => i < 9 || (i > 15 && i < 22)),
+  ],
+};
+const powerBank: Sheet = {
+  pose: "flat",
+  solids: [box(62, 96, 13, 0, 0, 0, "#2b2d33", "plastic", 4), box(13, 0.4, 5, -10, 48, 4, "#0b0c10", "metal"), box(9, 0.4, 3.4, 10, 48, 5, "#0b0c10", "metal"), ...[0, 1, 2, 3].map((i) => box(2, 2, 0.1, -9 + i * 6, 38, 13, "#9ad8ff", "emissive"))],
+};
+
+const mx1508: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(21, 24.7, PCB_RED, [[-8.4, 5.4, 2.2], [8.4, 5.4, 2.2]], 0.5),
+    ...[-4.6, 4.6].flatMap((x) => chip(4, 9.8, 1.4, x, -1, 8)),
+    ...cap(4, 3.4, 0, 7),
+    ...smd(-7.6, -5, "y", TAN),
+    ...smd(7.6, -5, "y", TAN),
+  ],
+  silk: silk(21, 24.7, { pads: [...padRow(6, 0, -11), ...[-6, -2, 2, 6].map((x): [number, number] => [x, 10.6])], texts: [...row(["IN1", "IN2", "+", "-", "IN3", "IN4"], -2.5 * P, -8.6, P, 0.9), text("MOTOR-A", -5, 8.6, 1), text("MOTOR-B", 5, 8.6, 1)] }),
+};
+const bts7960: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(50, 50, "#1c8a45", corners(50, 50, 3, 3.2)),
+    ...male(4, 0, -19.7, T, "x", 2),
+    ...terminal(4, 0, 19, "x", 1, "#2f8f4e", 5),
+    // os dois BTS7960 ficam embaixo do dissipador
+    ...[-9, 9].map((x) => box(10, 9.4, 4.4, x, 3, T, CHIP)),
+    box(40, 24, 4, 0, 2, T + 4.4, "#1a1d23", "metal"),
+    ...spread(9, 4.6).map((x) => box(1.4, 24, 33, x, 2, T + 8.4, "#23262d", "metal")),
+    ...cap(6.3, 7, -19, -14, "#1b1e26"),
+    ...chip(5, 6.4, 1.3, 17, -14, 7),
+  ],
+  silk: silk(50, 50, { texts: [text("B+  B-  M+  M-", 0, 13.6, 1.5), text("RPWM LPWM EN VCC GND", 0, -14.6, 1.2)] }),
+};
+
+const drv8833: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(16, 18.5, "#5b2a86", [], 0.5),
+    ...chip(4.4, 5, 1.1, 0, 0.6, 8),
+    ...smd(-3.6, 6, "x", TAN),
+    ...smd(3.6, 6, "x", TAN),
+    ...smd(0, -5.4, "x", TAN),
+  ],
+  silk: silk(16, 18.5, { pads: [...padRow(6, -6.8, 0, "y"), ...padRow(6, 6.8, 0, "y")], texts: [text("DRV8833", 0, -8, 1.2)] }),
 };
 
 const l293d: Sheet = {
@@ -495,6 +595,11 @@ const hcsr04: Sheet = {
   silk: { ...silk(45, 20, { pads: padRow(4, 0, -8.6), texts: [text("HC-SR04", 0, 2.6, 1.9), ...["Vcc", "Trig", "Echo", "Gnd"].map((t, i) => text(t, (i - 1.5) * P, -5, 1.25, true))] }), z: T + 3 },
 };
 
+const laser = (color: string, name: string): Sheet => ({
+  ...vl53l0x,
+  solids: vl53l0x.solids.map((s, i) => (i ? s : { ...s, color })),
+  silk: { ...vl53l0x.silk!, texts: [...vl53l0x.silk!.texts, text(name, 0, 5.4, 0.9)] },
+});
 /** um par emissor e receptor infravermelho virado para a pista */
 const tcrt = (x: number, y: number, z = T): Solid[] => [box(5.8, 10.2, 5.8, x, y, z, "#17191f", "plastic", 0.4), can(3.2, 1, x, y + 2.7, z + 5.8, "#1d2333", "glass", 18), { k: "ball", d: 3.2, at: [x, y + 2.7, z + 6], color: "#26304a" }, { k: "ball", d: 3.2, at: [x, y - 2.7, z + 6], color: "#a9c8f5" }];
 
@@ -600,6 +705,63 @@ const bno055: Sheet = {
   silk: silk(20, 27, { pads: [...padRow(6, 0, -12), ...padRow(4, 0, 12)], texts: [text("BNO055", 0, -5.6, 1.7), ...row(["VIN", "3V3", "GND", "SDA", "SCL", "RST"], -6.35, -9.6, P, 0.9)] }),
 };
 
+const apds9960: Sheet = {
+  pose: "down",
+  solids: [
+    pcb(15.3, 20, PCB_PURPLE, [[-5, 7.4, 2.6], [5, 7.4, 2.6]], 0.5),
+    box(4, 2.4, 1.35, 0, 1, T, "#101216"),
+    ...[-1, 0.9].map((x) => can(1, 0.06, x, 1, T + 1.35, x < 0 ? "#7a2230" : "#8fa0bd", "glass", 14)),
+    ...sot(-4, -3.2),
+    ...smd(3.4, -3, "x", TAN),
+    ...smd(3.4, 5, "x"),
+  ],
+  silk: silk(15.3, 20, { pads: padRow(6, 0, -8.6), texts: [...row(["VL", "GND", "VCC", "SDA", "SCL", "INT"], -6.35, -6.3, P, 0.85), text("APDS-9960", 0, 4, 1)] }),
+};
+const mpu9250: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(15, 25, PCB_PURPLE, [[5.2, 10, 3], [5.2, -10, 3]], 0.4),
+    ...chip(3, 3, 0.9, 1.6, 0, 6, T, true),
+    ...sot(1.6, 7),
+    ...smd(-1.8, 4, "x"),
+    ...smd(-1.8, -4, "x", TAN),
+    ...smd(3.4, 4, "x", TAN),
+    ...led(1.6, -7, "#3ddc84"),
+  ],
+  silk: silk(15, 25, { pads: padRow(10, -6, 0, "y"), texts: [...col(["VCC", "GND", "SCL", "SDA", "EDA", "ECL", "AD0", "INT", "NCS", "FSY"], -3.4, 4.5 * P, -P, 0.95), text("MPU-9250", 5.4, 3, 0.9, true)] }),
+};
+const pixy2: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(42, 38, PCB_GREEN, corners(42, 38, 3, 3.2), 1.5),
+    box(14, 14, 6, 0, 3, T, "#17191f", "plastic", 0.6),
+    can(11, 6, 0, 3, T + 6, "#1d1f25", "plastic", 28),
+    can(7.4, 0.3, 0, 3, T + 12, "#16264a", "glass", 24),
+    // duas luzes brancas e o LED colorido
+    ...[-15, 15].flatMap((x) => [box(3.5, 3.5, 1.6, x, 9, T, WHITE), can(2.6, 0.08, x, 9, T + 1.6, "#fff6d8", "emissive", 16)]),
+    ...led(0, -9, "#3ddc84"),
+    ...button(-15, -9, WHITE, 4),
+    box(9, 5, 5.6, 12, -14, -5.6, BLACK),
+    box(7.6, 5.6, 2.7, -12, -15, -2.7, STEEL, "metal"),
+  ],
+  silk: silk(42, 38, { texts: [text("Pixy2", 0, -13.4, 2.6)], pads: [] }),
+};
+const huskylens: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(52, 44.5, PCB_BLACK, [[-23, 19.2, 3.2], [23, 19.2, 3.2]], 2, T, 5),
+    box(12, 12, 5, 0, 8, T + 5, "#17191f", "plastic", 0.6),
+    can(9, 5, 0, 8, T + 10, "#1d1f25", "plastic", 28),
+    can(6, 0.2, 0, 8, T + 15, "#16264a", "glass", 24),
+    ...[-14, 14].flatMap((x) => [box(3.5, 3.5, 1.4, x, 8, T + 5, WHITE), can(2.6, 0.08, x, 8, T + 6.4, "#fff6d8", "emissive", 16)]),
+    ...chip(9, 9, 1.2, 0, -10, 12, T + 5, true),
+    // tela no verso
+    box(48, 36, 3.6, 0, 1, 1.4, "#101216", "plastic", 0.6),
+    box(41, 31, 0.1, 0, 1, 1.3, "#1b4f9c", "glass"),
+  ],
+  silk: { size: [52, 44.5], z: T + 5, lines: [], pads: [], texts: [text("HuskyLens", 0, -18.4, 2.4)] },
+};
+
 const microswitch: Sheet = {
   pose: "stand",
   solids: [
@@ -657,6 +819,11 @@ const tt = (label: string): Sheet => ({
   ],
 });
 
+/** o eixo de trás ganha o ímã e a plaquinha com os dois sensores; o centro da peça recua 2 mm */
+const ttEncoder: Sheet = {
+  pose: "flat",
+  solids: [...raise(tt("#f2c31b").solids, 0).map((s) => ({ ...s, at: [s.at[0], s.at[1] + 2, s.at[2]] as V3 })), rod("y", 8, 2, [0, -33.4, 11], "#1b1d22", "matte"), box(16, 1.4, 16, 0, -35.4, 3, PCB_BLUE), ...spread(4).map((x) => box(2.4, 2.4, 2.4, x, -36.8, 10, BLACK))],
+};
 /** motorredutor metálico deitado no eixo x, com o eixo saindo para a direita */
 const metalGear = (d: number, can1: number, gear: number, shaft: number): Sheet => {
   const L = can1 + gear;
@@ -703,6 +870,43 @@ const oled: Sheet = {
   silk: silk(27, 27, { pads: padRow(4, 0, 11.8), texts: ["GND", "VCC", "SCL", "SDA"].map((t, i) => text(t, (i - 1.5) * P, 9.9, 0.9)) }),
 };
 
+const oled13: Sheet = {
+  pose: "stand",
+  solids: [
+    pcb(35.4, 33.5, PCB_BLUE, corners(35.4, 33.5, 2.4, 2.4)),
+    box(34.5, 23, 1.4, 0, -1.6, T, "#101216", "plastic"),
+    box(29.4, 14.7, 0.06, 0, 0.6, T + 1.4, "#05070c", "glass"),
+    ...[0, 1, 2].map((i) => box([19, 13, 23][i], 1.2, 0.08, [-4, -7, -2][i], 5 - i * 3.4, T + 1.45, "#e8f4ff", "emissive")),
+    box(14, 2.8, 0.3, 0, -14.6, T, "#8a5a1c"),
+  ],
+  silk: silk(35.4, 33.5, { pads: padRow(4, 0, 14.6), texts: ["GND", "VCC", "SCL", "SDA"].map((t, i) => text(t, (i - 1.5) * P, 12.2, 1)) }),
+};
+const relay: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(17, 43, PCB_BLUE, corners(17, 43, 2.2, 2.4), 0.5),
+    box(15.2, 19, 15.4, 0, 1.4, T, "#2b78d4", "plastic", 0.5),
+    ...terminal(3, 0, 17, "x", 1, "#1c63c4", 5),
+    ...male(3, 0, -18.4),
+    ...led(-5.6, -11.4, "#ef4444"),
+    ...led(5.6, -11.4, "#3ddc84"),
+    ...smd(0, -11.4, "x"),
+    ...chip(3, 3, 1.2, 0, -14, 2),
+  ],
+  silk: silk(17, 43, { texts: [text("NC  COM  NO", 0, 12, 1.1), text("IN - +", 0, -20.6, 1)] }),
+};
+const startButton: Sheet = {
+  pose: "flat",
+  solids: [box(12, 12, 4.4, 0, 0, 0, BLACK, "plastic", 0.6), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => can(1.4, 0.3, a * 4.4, b * 4.4, 4.4, "#3a3d45", "matte", 10))), can(6.6, 2, 0, 0, 4.4, BLACK), can(11, 5.4, 0, 0, 6.4, "#d3262b", "plastic", 32)],
+};
+const ledStick: Sheet = {
+  pose: "flat",
+  solids: [
+    pcb(54, 10.2, PCB_BLACK, [[-16.6, -3.4, 2], [16.6, -3.4, 2]], 0.6),
+    ...spread(8, 6.6).flatMap((x, i) => [box(5, 5, 1.4, x, 0.6, T, WHITE, "plastic", 0.3), can(3.6, 0.06, x, 0.6, T + 1.4, ["#ff4b4b", "#ff9d3d", "#ffe14d", "#6fe06f", "#42d6d6", "#4f8bff", "#9a6bff", "#ff6fc3"][i], "emissive", 20)]),
+  ],
+};
+
 const ledPart: Sheet = {
   pose: "flat",
   solids: [can(5.8, 1, 0, 0, 0, "#22c55e", "plastic"), can(5, 5, 0, 0, 1, "#22c55e", "emissive"), { k: "ball", d: 5, at: [0, 0, 6], color: "#22c55e", finish: "emissive" }],
@@ -743,6 +947,125 @@ const lipo: Sheet = {
   silk: { size: [35, 72], z: 21.13, pads: [], lines: [], texts: [text("LiPo 3S", 0, 21, 4.4), text("11,1 V", 0, 11, 5, false, "#17191f"), text("1000 mAh", 0, 2, 3.8, false, "#17191f"), text("30C", 0, -7, 3.8, false, "#8c1d1d")] },
 };
 
+const lipo2: Sheet = {
+  pose: "flat",
+  solids: [
+    box(30, 71, 13, 0, 0, 0, "#1f4f9c", "plastic", 2.2),
+    box(30.1, 69, 0.4, 0, 0, 6.4, "#173c78", "matte"),
+    box(24, 42, 0.1, 0, 4, 13, "#f4f4f2"),
+    ...wires(["#c5281c", "#101216"], -6, -35, 6.5, 10),
+    box(8, 16, 8, -6, -51, 2.5, "#e6b81e", "plastic", 0.8),
+    ...wires(["#c5281c", "#e6c51e", "#101216"], 8, -35, 6.5, 12),
+    box(7.6, 5, 5, 8, -48, 4, WHITE),
+  ],
+  silk: { size: [30, 71], z: 13.13, pads: [], lines: [], texts: [text("LiPo 2S", 0, 19, 4.4, false, "#17191f"), text("7,4 V", 0, 9, 5, false, "#17191f"), text("1000 mAh", 0, -1, 3.6, false, "#17191f")] },
+};
+const mini360: Sheet = {
+  pose: "turned",
+  solids: [
+    pcb(17, 11, PCB_BLUE, [], 0.3),
+    box(6.4, 6.4, 2.2, 2.6, 0, T, "#3a3d45", "matte", 1),
+    ...chip(3.8, 4.8, 1.2, -4, 0.6, 4),
+    can(2.6, 0.9, -4, -3.8, T, GOLD, "metal", 16),
+    ...[-1, 1].flatMap((a) => [-1, 1].map((b) => box(2, 2, 0.08, a * 7, b * 4, T, STEEL, "metal"))),
+  ],
+};
+const ubec: Sheet = {
+  pose: "flat",
+  solids: [
+    box(17, 43, 7.2, 0, 0, 0, "#17191f", "plastic", 1.6),
+    box(14, 22, 0.1, 0, 2, 7.2, "#f2c31b"),
+    ...wires(["#c5281c", "#101216"], 0, -21.5, 3.6, 0.6),
+  ],
+  silk: { size: [17, 43], z: 7.33, pads: [], lines: [], texts: [text("UBEC", 0, 6, 4, false, "#17191f"), text("5 V 3 A", 0, -1, 3, false, "#17191f")] },
+};
+/** tecla basculante de encaixe, com os dois terminais embaixo */
+const rocker: Sheet = {
+  pose: "flat",
+  solids: [
+    box(13, 19, 12, 0, 0, 7, BLACK, "plastic", 0.4),
+    box(15, 21, 2, 0, 0, 19, "#22252b", "plastic", 0.8),
+    { k: "rod", axis: "x", d: 14, len: 9.6, at: [0, 0, 16.4], color: "#c5281c", finish: "plastic", sides: 40 },
+    ...[-4.6, 4.6].map((y) => box(4.8, 0.8, 7, 0, y, 0, "#c9ced6", "metal")),
+  ],
+};
+
+/* ------------------------------ fixação ------------------------------ */
+
+const ALU = "#c3c7cb";
+/** chapa dobrada: a aba com os furos vem primeiro, e é dela que saem os furos da base */
+const foot = (w: number, l: number, t: number, holes: [number, number, number][], color: string, z = 0): Solid => ({ k: "sheet", size: [w, l, t], at: [0, 0, z + t / 2], round: 1.5, holes, color, finish: color === ALU ? "metal" : "plastic" });
+/** parede em pé no plano yz, com um furo grande e os da face do motor */
+function wallX(x: number, l: number, h: number, t: number, bore: number, screws: [number, number][], color: string): Solid[] {
+  const metal: MaterialKind = color === ALU ? "metal" : "plastic";
+  const side = (l - bore) / 2;
+  return [
+    ...[-1, 1].map((s) => box(t, side, h, x, s * (l / 2 - side / 2), 0, color, metal)),
+    box(t, bore, (h - bore) / 2, x, 0, 0, color, metal),
+    box(t, bore, (h - bore) / 2, x, 0, (h + bore) / 2, color, metal),
+    ...screws.map(([y, z]) => rod("x", 5, t + 2.4, [x, y, z], STEEL, "metal", 6)),
+  ];
+}
+const ttBracket: Sheet = {
+  // aba em cima, encostada na chapa; o motor fica do lado
+  pose: "flat",
+  solids: [foot(14, 34, 2, [[2, -12, 3.2], [2, 12, 3.2]], ALU, 23), box(2, 34, 23, -6, 0, 0, ALU, "metal"), ...[3.4, 20.4].map((z) => rod("x", 5.4, 4.4, [-6, 0, z], STEEL, "metal", 6))],
+};
+const n20Bracket: Sheet = {
+  pose: "flat",
+  solids: [foot(10, 26, 1.8, [[0, -10, 2.2], [0, 10, 2.2]], "#17191f"), ...[-1, 1].map((s) => box(10, 1.6, 11.4, 0, s * 6.9, 0, "#17191f")), box(10, 15.4, 1.6, 0, 0, 10.4, "#17191f", "plastic", 0.5)],
+};
+const faceBracket = (w: number, s: number, h: number, bore: number, ring: number, n: number): Sheet => ({
+  pose: "flat",
+  solids: [foot(w, s, 2.5, [-1, 1].flatMap((a) => [-1, 1].map((b): [number, number, number] => [2 + (a * (w - 12)) / 2, b * (s / 2 - 5), 3.2])), ALU), ...wallX(-w / 2 + 1.25, s, h, 2.5, bore, Array.from({ length: n }, (_, i): [number, number] => [Math.cos((i / n) * Math.PI * 2) * ring, h / 2 + Math.sin((i / n) * Math.PI * 2) * ring]), ALU)],
+});
+const sonarBracket: Sheet = {
+  pose: "flat",
+  solids: [
+    foot(50, 16, 2, [[-19, 2, 3.2], [19, 2, 3.2]], PCB_BLUE),
+    // moldura em volta dos dois olhos
+    box(50, 2, 6, 0, -7, 0, PCB_BLUE), box(50, 2, 2.6, 0, -7, 23.4, PCB_BLUE), ...[-23, 0, 23].map((x) => box(x ? 4 : 9, 2, 18, x, -7, 5.8, PCB_BLUE)),
+    ...[-13, 13].map((x) => rod("y", 19.4, 2, [x, -7, 14.7], PCB_BLUE, "plastic", 32, 16.6)),
+  ],
+};
+const angle20: Sheet = { pose: "flat", solids: [foot(20, 20, 2, [[0, 3, 3.2]], ALU), box(20, 2, 20, 0, -9, 0, ALU, "metal"), rod("y", 5, 2.2, [0, -9, 13], "#4b4e57", "matte", 18)] };
+const hinge: Sheet = {
+  pose: "flat",
+  solids: [foot(25, 32, 1.2, [-8, 8].flatMap((x) => [-11, 11].map((y): [number, number, number] => [x, y, 2.6])), "#d4a94a"), rod("x", 4.4, 25, [0, 0, 2.4], "#d4a94a", "metal"), ...[-8, 0, 8].map((x) => rod("x", 4.5, 0.4, [x + 4, 0, 2.4], "#8a6a22", "metal"))],
+};
+const velcro: Sheet = {
+  pose: "flat",
+  solids: [box(48, 16, 1.2, 0, 0, 22.8, "#17191f", "matte"), ...[-1, 1].map((s) => box(1.2, 16, 24, s * 23.4, 0, 0, "#17191f", "matte")), box(18, 16.2, 1.1, 8, 0, 23.4, "#2d3038", "matte"), box(5, 18, 2.4, -16, 0, 22.4, STEEL, "metal")],
+};
+const bumper: Sheet = { pose: "flat", solids: [foot(70, 6, 3, [[-30, -1, 3.2], [30, -1, 3.2]], "#22252b", 5.5), rod("x", 13, 80, [0, 1, 7], "#22252b", "matte", 28), ...[-40, 40].map((x): Solid => ({ k: "ball", d: 13, at: [x, 1, 7], color: "#22252b", finish: "matte" }))] };
+const steelCaster: Sheet = {
+  pose: "flat",
+  solids: [foot(44, 22, 1.6, [[-17, 0, 3.2], [17, 0, 3.2]], ALU, 21.9), can(22, 13, 0, 0, 9, ALU, "metal", 32), can(24, 1.6, 0, 0, 8.4, "#9aa1ab", "metal", 32), { k: "ball", d: 19, at: [0, 0, 9.5], color: "#e6e9ed", finish: "metal" }],
+};
+const swivel: Sheet = {
+  pose: "flat",
+  solids: [
+    foot(38, 32, 1.6, [-14, 14].flatMap((x) => [-11, 11].map((y): [number, number, number] => [x, y, 3.2])), ALU, 36.4),
+    can(20, 4, 0, 0, 32.4, "#9aa1ab", "metal", 28),
+    ...[-1, 1].map((s) => box(1.8, 14, 22, s * 8.4, -4, 11, ALU, "metal")),
+    box(18.6, 16, 1.8, 0, -2, 31, ALU, "metal"),
+    rod("x", 25, 13, [0, -5, 12.5], "#22252b", "matte", 36), rod("x", 13, 13.4, [0, -5, 12.5], "#9aa1ab"), rod("x", 4, 21, [0, -5, 12.5], STEEL, "metal", 8),
+  ],
+};
+const splitter: Sheet = {
+  pose: "flat",
+  solids: [pcb(40, 22, PCB_GREEN, corners(40, 22, 2.6, 2.8), 1), ...terminal(6, 0, 5.4, "x", 1, "#c5281c", 5), ...terminal(6, 0, -5.4, "x", -1, "#17191f", 5)],
+  silk: silk(40, 22, { texts: [text("5V", -17.4, 5, 1.8, true), text("GND", -17.4, -5, 1.6, true)] }),
+};
+const voltmeter: Sheet = {
+  pose: "stand",
+  solids: [box(30, 11, 7, 0, 0, 0, "#17191f", "plastic", 0.4), box(22.5, 10, 4, 0, 0, 7, "#17191f"), box(20, 8, 0.1, 0, 0, 11, "#3a0d0d", "glass"), ...[-6, 0, 6].flatMap((x) => [box(3, 0.7, 0.1, x, 2.6, 11.05, "#ff4b3a", "emissive"), box(3, 0.7, 0.1, x, -2.6, 11.05, "#ff4b3a", "emissive"), box(0.7, 5, 0.1, x + 1.6, 0, 11.05, "#ff4b3a", "emissive")])],
+};
+const fuse: Sheet = {
+  pose: "flat",
+  solids: [foot(16, 40, 3, [[0, -15, 3.2], [0, 15, 3.2]], "#17191f"), box(12, 22, 7, 0, 0, 3, "#17191f", "plastic", 0.6), box(5, 19, 9, 0, 0, 5, "#e0662a", "glass", 0.6), box(4, 18, 3, 0, 0, 11, "#e0662a")],
+};
+
 function breadboard(rows: number, w: number, l: number, rails: boolean): Sheet {
   const h = 8.5;
   const dots: [number, number][] = [];
@@ -764,6 +1087,19 @@ function breadboard(rows: number, w: number, l: number, rails: boolean): Sheet {
   };
 }
 
+/** o mesmo motor com a plaquinha do encoder e o ímã no eixo de trás */
+function withEncoder(motor: Sheet, back: number, d: number, axis: number): Sheet {
+  return {
+    ...motor,
+    solids: [
+      ...motor.solids,
+      rod("x", d * 0.36, 3, [back - 4.5, 0, axis], "#1b1d22", "matte", 20),
+      box(1.6, d, d, back - 7, 0, axis - d / 2, PCB_GREEN),
+      box(4, d * 0.6, 2.4, back - 9.6, 0, axis - 1.2, WHITE),
+    ],
+  };
+}
+
 /** ficha de cada peça do catálogo que não vem da biblioteca LEGO */
 export const SHEETS: Readonly<Record<string, Sheet>> = {
   "arduino-uno": classic(68.6, false),
@@ -771,10 +1107,52 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   "arduino-nano": nano,
   "esp32-devkit": esp32,
   "pi-pico": pico,
-  "raspberry-pi-4": pi4,
+  "raspberry-pi-4": pi(false),
+  "raspberry-pi-5": pi(true),
+  "raspberry-pi-zero-2": piZero,
+  mx1508,
+  bts7960,
+  "motor-37d": metalGear(37, 30, 24, 6),
+  "tcrt-3x": bar(spread(3, 16), 50, 17, PCB_BLACK, "3 x TCRT5000"),
+  vl53l1x: laser(PCB_BLACK, "L1X"),
+  apds9960,
+  mpu9250,
+  pixy2,
+  huskylens,
+  ds3218: servo(20, 40.6, 36, 54, "#b3261e", true),
+  rele: relay,
+  botao: startButton,
+  "fita-ws2812": ledStick,
+  "oled-13": oled13,
+  "lipo-2s": lipo2,
+  "bateria-18650-3": cells(3, 18.4, 65, 60, 77, "#1d8f8a", "#1d8f8a"),
+  mini360,
+  "ubec-5v": ubec,
+  "chave-geral": rocker,
+  "suporte-tt": ttBracket,
+  "suporte-n20": n20Bracket,
+  "suporte-25d": faceBracket(22, 30, 27, 8, 8.5, 2),
+  "suporte-37d": faceBracket(28, 44, 42, 13, 15.5, 6),
+  "suporte-hcsr04": sonarBracket,
+  "cantoneira-20": angle20,
+  dobradica: hinge,
+  "cinta-velcro": velcro,
+  "para-choque": bumper,
+  "roda-boba-metal": steelCaster,
+  rodizio: swivel,
+  "borne-distribuicao": splitter,
+  voltimetro: voltmeter,
+  "porta-fusivel": fuse,
   microbit,
   l298n,
   tb6612,
+  drv8833,
+  pca9685,
+  tca9548a,
+  "camera-pi": cameraPi,
+  "lcd-1602": lcd1602,
+  "power-bank": powerBank,
+  fs90r: servo(12.2, 22.7, 22.5, 32.2, "#2f8f4e", false),
   "shield-l293d": l293d,
   lm2596,
   "hc-sr04": hcsr04,
@@ -788,11 +1166,16 @@ export const SHEETS: Readonly<Record<string, Sheet>> = {
   bno055,
   microswitch,
   sg90: servo(12.2, 22.7, 22.5, 32.2, "#2059c9", false),
+  mg90s: servo(12.2, 22.8, 27, 32.5, "#22252c", false),
   mg996r: servo(20, 40.6, 36, 54, "#202228", true),
   "tt-motor": tt("#f2c31b"),
   "tt-motor-120": tt("#f2c31b"),
+  "tt-motor-encoder": ttEncoder,
+  "tt-motor-120-encoder": ttEncoder,
   "motor-25d": metalGear(25, 31, 21, 4),
+  "motor-25d-encoder": withEncoder(metalGear(25, 31, 21, 4), -26, 24, 12.5),
   "motor-n20": n20,
+  "motor-n20-encoder": withEncoder(n20, -17, 11.6, 5),
   oled,
   led: ledPart,
   buzzer,

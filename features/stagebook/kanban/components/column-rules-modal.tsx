@@ -1,14 +1,16 @@
 "use client";
 
+import { formatDue } from "@/lib/day";
 import { useState, useTransition } from "react";
 import { CalendarClock, Check, CircleCheck, Milestone as MilestoneIcon, Plus, Settings2 } from "lucide-react";
-import { Input, Select, Stepper, SwitchRow } from "@/components/stage/core/Form";
-import { Chip } from "@/components/stage/core/Tag";
-import { Panel, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { Input, Select, Stepper, SwitchRow } from "@robostage/stageui/core/Form";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { Panel, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { updateColumnRules } from "../actions/board";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSelectBox } from "@/components/kit";
 export type ColumnRules = {
   maxCards?: number | null;
   allowedPriorities?: string[];
@@ -17,6 +19,10 @@ export type ColumnRules = {
   milestoneId?: string | null;
   /** Todo card colocado nesta coluna é concluído automaticamente. */
   autoComplete?: boolean;
+  /** Automação: atribui o card a quem o moveu para cá. */
+  assignOnEnter?: boolean;
+  /** Automação: ao concluir um card desta coluna, ele vai para esta outra coluna. */
+  moveOnComplete?: string | null;
 };
 
 type Milestone = { id: string; name: string; dueAt: string | Date | null };
@@ -34,6 +40,7 @@ export function ColumnRulesModal({
   columnName,
   initialRules,
   milestones,
+  columns = [],
   onClose,
   onChanged,
 }: {
@@ -42,6 +49,8 @@ export function ColumnRulesModal({
   columnName: string;
   initialRules: ColumnRules;
   milestones: Milestone[];
+  /** Outras colunas do quadro (para "ao concluir, mover para"). */
+  columns?: Array<{ id: string; name: string }>;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -111,6 +120,32 @@ export function ColumnRulesModal({
           />
         </Panel>
 
+        <Panel title="Automações" icon={<Settings2 />}>
+          <SwitchRow
+            label="Atribuir a quem mover"
+            description="Quem arrasta um card para esta coluna vira responsável por ele."
+            checked={Boolean(rules.assignOnEnter)}
+            onChange={(v) => setRules((prev) => ({ ...prev, assignOnEnter: v }))}
+          />
+          <label className="mt-2 flex flex-col gap-1 text-sm">
+            <span className="font-semibold text-base-content/80">Ao concluir um card daqui, mover para</span>
+            <ToolSelectBox
+              className="w-full"
+              value={rules.moveOnComplete ?? ""}
+              onChange={(e) => setRules((prev) => ({ ...prev, moveOnComplete: e.target.value || null }))}
+            >
+              <option value="">Não mover</option>
+              {columns
+                .filter((c) => c.id !== columnId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </ToolSelectBox>
+          </label>
+        </Panel>
+
         <Panel title="Limites" icon={<CalendarClock />}>
           <div className="grid gap-4 sm:grid-cols-2">
             <LimitField
@@ -143,18 +178,18 @@ export function ColumnRulesModal({
 
         <Panel title="Milestone exigida" icon={<MilestoneIcon />}>
           <div className="space-y-3">
-            <Select value={rules.milestoneId ?? ""} onChange={(e) => setRules((prev) => ({ ...prev, milestoneId: e.target.value || null }))} className="select-sm">
+            <Select aria-label="Milestone exigida" value={rules.milestoneId ?? ""} onChange={(e) => setRules((prev) => ({ ...prev, milestoneId: e.target.value || null }))}>
               <option value="">Nenhuma milestone específica</option>
               {milestones.map((milestone) => (
                 <option key={milestone.id} value={milestone.id}>
                   {milestone.name}
-                  {milestone.dueAt ? ` — ${new Date(milestone.dueAt).toLocaleDateString("pt-BR")}` : ""}
+                  {milestone.dueAt ? ` — ${formatDue(milestone.dueAt)}` : ""}
                 </option>
               ))}
             </Select>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input className="input-sm flex-1" placeholder="Nome da nova milestone" value={name} onChange={(e) => setName(e.target.value)} />
-              <Input className="input-sm sm:w-40" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Prazo da nova milestone" />
+              <Input aria-label="Nome da nova milestone" className="flex-1" placeholder="Nome da nova milestone" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input className="sm:w-40" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Prazo da nova milestone" />
               <ToolButton icon={<Plus />} onClick={addMilestone} disabled={!name.trim()}>
                 Criar
               </ToolButton>

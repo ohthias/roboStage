@@ -4,18 +4,22 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookPlus, Bot, Check, NotebookPen, Trophy } from "lucide-react";
-import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
-import { Field, Input, PillChoice, Textarea } from "@/components/stage/core/Form";
+import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@robostage/stageui/core/FormDialog";
+import { Field, Input, PillChoice, Textarea } from "@robostage/stageui/core/Form";
 import { useToast } from "@/components/providers/ToastContext";
 import { createNotebook, updateNotebook } from "@/features/quickbrick/shared/actions";
 import {
   COVER_COLORS,
-  NOTEBOOK_SEASONS,
+  PROFILE_LABEL,
   matchSeason,
+  seasonForProfile,
   seasonName,
+  seasonsFor,
   type NotebookDTO,
   type QuickbrickLeague,
 } from "@/features/quickbrick/notebook/lib/notebook";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolSpinner, toolButton } from "@/components/kit";
 
 type Values = { leagueId: string; name: string; robotName: string; description: string; season: string; coverColor: string };
 
@@ -51,7 +55,10 @@ function useNotebookForm({ notebook, leagues, onClose, onSaved }: NotebookFormPr
       name: notebook?.name ?? "",
       robotName: notebook?.robotName ?? "",
       description: notebook?.description ?? "",
-      season: notebook?.season ?? matchSeason(first?.season) ?? "bioglow",
+      season:
+        notebook?.season ??
+        matchSeason(first?.season, first?.profile ?? null) ??
+        seasonForProfile(null, first?.profile ?? null),
       coverColor: notebook?.coverColor ?? COVER_COLORS[0],
     };
   });
@@ -121,17 +128,17 @@ export function NotebookFormModal({
         <>
           <span />
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={pending}>
+            <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={pending}>
               Cancelar
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               type="submit"
-              className="btn btn-primary gap-2 rounded-lg"
+              variant="primary" size="md" className="gap-2"
               disabled={pending || !values.name.trim() || !values.leagueId}
             >
-              {pending ? <span className="loading loading-spinner loading-sm" /> : !notebook && <BookPlus size={16} />}
+              {pending ? <ToolSpinner /> : !notebook && <BookPlus size={16} />}
               {notebook ? "Salvar" : "Criar caderno"}
-            </button>
+            </ToolButton>
           </div>
         </>
       }
@@ -140,25 +147,33 @@ export function NotebookFormModal({
         <DialogNote icon={<Trophy className="size-4 text-primary" />}>
           <p className="font-semibold text-base-content">Nenhuma competição com suporte</p>
           <p className="mt-0.5">
-            Por enquanto o QuickBrick Studio funciona só na <b>FIRST LEGO League Challenge</b>. Adicione a FLL em Ligas e
-            Competições para criar cadernos.
+            Por enquanto o QuickBrick Studio funciona na <b>FIRST LEGO League Challenge</b> e na <b>OBR Resgate</b>.
+            Adicione uma delas em Ligas e Competições para criar cadernos.
           </p>
-          <Link href="/dashboard/leagues" className="btn btn-sm btn-primary mt-3 rounded-lg">
+          <Link href="/dashboard/leagues" className={toolButton({ variant: "primary", className: "mt-3" })}>
             Abrir Ligas e Competições
           </Link>
         </DialogNote>
       ) : (
-        <FieldGroup legend="Competição" hint="Suas competições de Ligas e Competições. Só a FLL tem suporte por enquanto.">
+        <FieldGroup
+          legend="Competição"
+          hint="Suas competições de Ligas e Competições. Cada uma tem os seus diagramas: missões na FLL; arena, falhas e desafios na OBR Resgate."
+        >
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Competição">
             {options.map((l) => (
               <OptionCard
                 key={l.id}
                 active={values.leagueId === l.id}
                 disabled={!l.supported}
-                onClick={() => set({ leagueId: l.id, season: matchSeason(l.season) ?? values.season })}
+                onClick={() =>
+                  set({
+                    leagueId: l.id,
+                    season: matchSeason(l.season, l.profile) ?? seasonForProfile(values.season, l.profile),
+                  })
+                }
                 icon={<Trophy size={18} />}
                 title={l.code}
-                badge={l.supported ? undefined : "Em breve"}
+                badge={l.profile ? PROFILE_LABEL[l.profile] : "Em breve"}
                 description={l.name}
               />
             ))}
@@ -243,7 +258,7 @@ export function NotebookFormModal({
           tone="primary"
           value={values.season}
           onChange={(season) => set({ season })}
-          options={NOTEBOOK_SEASONS.map((s) => {
+          options={seasonsFor(league?.profile).map((s) => {
             const [label, meta] = splitSeason(s.name);
             return {
               value: s.id as string,

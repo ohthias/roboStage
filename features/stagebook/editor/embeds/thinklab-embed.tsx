@@ -2,7 +2,7 @@
 
 import { Shapes, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { ThinkLabThumbnail } from "@/features/thinklab/components/ThinkLabThumbnail";
+import { BoardPreview } from "@/features/thinklab/components/BoardPreview";
 import { EmbedShell, EmbedSkeleton } from "./embed-shell";
 import { useEmbedData } from "./embed-data";
 import { EMBED_HREF, type EmbedOptions } from "./embed-types";
@@ -14,6 +14,7 @@ import {
   PopoverSection,
 } from "./embed-layout";
 import { THUMB_HEIGHT_CLASS, normalizeHeight } from "./embed-options";
+import { ToolToggle } from "@/components/kit";
 
 export function ThinkLabEmbed({
   refId,
@@ -45,9 +46,8 @@ export function ThinkLabEmbed({
       <PopoverSection title="Detalhes">
         <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
           Mostrar nome e descrição
-          <input
-            type="checkbox"
-            className="toggle toggle-sm toggle-primary"
+          <ToolToggle
+            size="sm"
             checked={showDetails}
             onChange={(e) => onOptionsChange({ ...options, showDetails: e.target.checked })}
           />
@@ -76,11 +76,11 @@ export function ThinkLabEmbed({
             <Link
               href={EMBED_HREF["thinklab-board"](data.id)}
               className="block"
-              title="Abrir quadro no ThinkLab"
+              title="Abrir e editar no ThinkLab"
               contentEditable={false}
             >
-              <ThinkLabThumbnail
-                elements={data.elements}
+              <BoardPreview
+                board={data.board}
                 name={data.name}
                 className={`${THUMB_HEIGHT_CLASS[thumbHeight]} rounded-none transition-[height]`}
               />
@@ -89,7 +89,7 @@ export function ThinkLabEmbed({
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3">
                 <h4 className="text-sm font-semibold">{data.name}</h4>
                 <span className="text-xs text-base-content/45">
-                  {data.elements.length} elemento{data.elements.length === 1 ? "" : "s"} · atualizado em{" "}
+                  Atualizado em{" "}
                   {new Date(data.updatedAt).toLocaleDateString("pt-BR")}
                 </span>
                 {data.description && (

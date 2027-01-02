@@ -8,8 +8,19 @@ import {
   $createParagraphNode,
   $getNearestNodeFromDOMNode,
   $getNodeByKey,
+  $createNodeSelection,
   $getSelection,
+  $isDecoratorNode,
+  $isElementNode,
+  $setSelection,
   $isRangeSelection,
+  $isTextNode,
+  COMMAND_PRIORITY_LOW,
+  KEY_ARROW_DOWN_COMMAND,
+  KEY_ARROW_UP_COMMAND,
+  type LexicalEditor,
+  type LexicalNode,
+  type RangeSelection,
 } from "lexical";
 import { Columns2, Columns3, Columns4, Minus, Plus, Rows3, Trash2 } from "lucide-react";
 import {
@@ -23,11 +34,59 @@ import {
   $unwrapLayout,
   LAYOUT_PRESETS,
   LayoutContainerNode,
-  LayoutItemNode,
-  equalColumns,
+  registerLayoutTransforms,
 } from "../nodes/layout-nodes";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 
-type Info = { key: string; rect: DOMRect; template: string; columns: LayoutColumns; itemKey: string | null };
+/** Põe o cursor no bloco vizinho; imagem/embed (decorator) fica selecionado inteiro. */
+function selectSibling(node: LexicalNode, edge: "start" | "end") {
+  if ($isElementNode(node)) {
+    if (edge === "start") node.selectStart();
+    else node.selectEnd();
+  } else if ($isDecoratorNode(node)) {
+    const ns = $createNodeSelection();
+    ns.add(node.getKey());
+    $setSelection(ns);
+  } else if (edge === "start") {
+    node.selectPrevious();
+  } else {
+    node.selectNext();
+  }
+}
+
+/** O cursor está no começo do bloco (primeiro texto, posição 0)? */
+function atBlockStart(node: LexicalNode, block: LexicalNode) {
+  if (node.is(block)) return true;
+  let cur: LexicalNode | null = node;
+  while (cur && !cur.is(block)) {
+    if (cur.getPreviousSibling()) return false;
+    cur = cur.getParent();
+  }
+  return true;
+}
+
+/** O cursor está no fim do bloco (último texto, última posição)? */
+function atBlockEnd(sel: RangeSelection, block: LexicalNode) {
+  const node = sel.anchor.getNode();
+  if ($isTextNode(node) && sel.anchor.offset < node.getTextContentSize()) return false;
+  if ($isElementNode(node) && !node.is(block) && sel.anchor.offset < node.getChildrenSize()) return false;
+  if (node.is(block)) return $isElementNode(block) ? sel.anchor.offset >= block.getChildrenSize() : true;
+  let cur: LexicalNode | null = node;
+  while (cur && !cur.is(block)) {
+    if (cur.getNextSibling()) return false;
+    cur = cur.getParent();
+  }
+  return true;
+}
+
+type Info = {
+  key: string;
+  rect: DOMRect;
+  template: string;
+  columns: LayoutColumns;
+  itemKey: string | null;
+};
 
 /** Mini ícone que mostra a proporção das colunas. */
 function Ratio({ value }: { value: string }) {
@@ -46,6 +105,66 @@ function Ratio({ value }: { value: string }) {
   );
 }
 
+/**
+ * ↑ no começo da 1ª linha de uma coluna vai para o bloco acima da seção (e
+ * cria um, se a seção for o primeiro bloco da página); ↓ no fim da última
+ * linha vai para o bloco abaixo. Sem isso o cursor ficava preso nas colunas.
+ */
+export function registerLayoutKeyboard(editor: LexicalEditor) {
+  return mergeRegister(
+    editor.registerCommand(
+      KEY_ARROW_UP_COMMAND,
+      (event) => {
+        const sel = $getSelection();
+        if (!$isRangeSelection(sel) || !sel.isCollapsed()) return false;
+        const item = $findMatchingParent(sel.anchor.getNode(), $isLayoutItemNode);
+        const container = item?.getParent();
+        if (!item || !$isLayoutContainerNode(container)) return false;
+        const first = item.getFirstChild();
+        const block = $findMatchingParent(sel.anchor.getNode(), (n) => n.getParent()?.is(item) ?? false);
+        if (
+          !first ||
+          !block?.is(first) ||
+          sel.anchor.offset !== 0 ||
+          !atBlockStart(sel.anchor.getNode(), first)
+        )
+          return false;
+        event?.preventDefault();
+        let prev = container.getPreviousSibling();
+        if (!prev) {
+          prev = $createParagraphNode();
+          container.insertBefore(prev);
+        }
+        selectSibling(prev, "end");
+        return true;
+      },
+      COMMAND_PRIORITY_LOW,
+    ),
+    editor.registerCommand(
+      KEY_ARROW_DOWN_COMMAND,
+      (event) => {
+        const sel = $getSelection();
+        if (!$isRangeSelection(sel) || !sel.isCollapsed()) return false;
+        const item = $findMatchingParent(sel.anchor.getNode(), $isLayoutItemNode);
+        const container = item?.getParent();
+        if (!item || !$isLayoutContainerNode(container)) return false;
+        const last = item.getLastChild();
+        const block = $findMatchingParent(sel.anchor.getNode(), (n) => n.getParent()?.is(item) ?? false);
+        if (!last || !block?.is(last) || !atBlockEnd(sel, last)) return false;
+        event?.preventDefault();
+        let next = container.getNextSibling();
+        if (!next) {
+          next = $createParagraphNode();
+          container.insertAfter(next);
+        }
+        selectSibling(next, "start");
+        return true;
+      },
+      COMMAND_PRIORITY_LOW,
+    ),
+  );
+}
+
 export function LayoutPlugin() {
   const [editor] = useLexicalComposerContext();
   const [hoverKey, setHoverKey] = useState<string | null>(null);
@@ -55,40 +174,10 @@ export function LayoutPlugin() {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* ---------- normalização da estrutura ---------- */
-  useEffect(
-    () =>
-      mergeRegister(
-        // Coluna solta (sem container) vira blocos normais.
-        editor.registerNodeTransform(LayoutItemNode, (node) => {
-          if (!$isLayoutContainerNode(node.getParent())) {
-            node.getChildren().forEach((c) => node.insertBefore(c));
-            node.remove();
-          }
-        }),
-        editor.registerNodeTransform(LayoutContainerNode, (node) => {
-          const items = node.getChildren().filter($isLayoutItemNode);
-          // Itens inválidos dentro do container são descartados.
-          node.getChildren().forEach((c) => {
-            if (!$isLayoutItemNode(c)) c.remove();
-          });
-          if (items.length === 0) {
-            node.remove();
-            return;
-          }
-          // Se só restou uma coluna, a seção deixa de existir.
-          if (items.length === 1) {
-            $unwrapLayout(node);
-            return;
-          }
-          if (node.getTemplateColumns().split(" ").length !== items.length) {
-            node.setTemplateColumns(equalColumns(items.length));
-          }
-          // Garante um parágrafo depois da seção para o cursor poder sair.
-          if (!node.getNextSibling()) node.insertAfter($createParagraphNode());
-        }),
-      ),
-    [editor],
-  );
+  useEffect(() => registerLayoutTransforms(editor), [editor]);
+
+  /* ---------- sair da seção com as setas ---------- */
+  useEffect(() => registerLayoutKeyboard(editor), [editor]);
 
   /* ---------- qual seção mostra a barra ---------- */
   useEffect(() => {
@@ -122,10 +211,7 @@ export function LayoutPlugin() {
         editorState.read(() => {
           const sel = $getSelection();
           if ($isRangeSelection(sel)) {
-            const c = $findMatchingParent(
-              sel.anchor.getNode(),
-              $isLayoutContainerNode,
-            );
+            const c = $findMatchingParent(sel.anchor.getNode(), $isLayoutContainerNode);
             setCaretKey(c ? c.getKey() : null);
             const item = $findMatchingParent(sel.anchor.getNode(), $isLayoutItemNode);
             setCaretItemKey(c && item ? item.getKey() : null);
@@ -167,9 +253,11 @@ export function LayoutPlugin() {
   }, [editor, activeKey, caretItemKey]);
 
   useEffect(() => {
-    measure();
-
-    let frameId: number | null = null;
+    // Primeira medida no próximo quadro (o DOM da seção já existe).
+    let frameId: number | null = requestAnimationFrame(() => {
+      frameId = null;
+      measure();
+    });
 
     const on = () => {
       if (frameId !== null) {
@@ -212,7 +300,7 @@ export function LayoutPlugin() {
 
   const top = info.rect.top - 40 < 8 ? info.rect.top + 6 : info.rect.top - 40;
   const btn = (active: boolean) =>
-    `btn btn-ghost btn-xs h-8 min-h-8 gap-1 px-2 font-normal ${active ? "bg-primary/15 text-primary" : ""}`;
+    toolButton({ variant: "ghost", active, className: "font-normal" });
 
   return createPortal(
     <div
@@ -259,9 +347,9 @@ export function LayoutPlugin() {
         <Plus size={15} /> Coluna
       </button>
       {info.itemKey && (
-        <button
+        <ToolButton
           type="button"
-          className="btn btn-ghost btn-xs btn-square h-8 min-h-8 w-8"
+          variant="ghost" size="xs" className="size-7 px-0 h-8 w-8"
           title="Remover esta coluna (o conteúdo vai para a vizinha)"
           aria-label="Remover esta coluna"
           onClick={() =>
@@ -272,7 +360,7 @@ export function LayoutPlugin() {
           }
         >
           <Minus size={15} />
-        </button>
+        </ToolButton>
       )}
       <span className="mx-1 h-5 w-px bg-base-300" />
       {LAYOUT_PRESETS[info.columns].map((p) => (
@@ -297,15 +385,7 @@ export function LayoutPlugin() {
       >
         <Rows3 size={15} /> Desfazer
       </button>
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs btn-square h-8 min-h-8 w-8 text-error hover:bg-error/10"
-        title="Excluir seção"
-        aria-label="Excluir seção"
-        onClick={() => act((c) => c.remove())}
-      >
-        <Trash2 size={15} />
-      </button>
+      <IconButton label="Excluir seção" icon={<Trash2 size={15} />} size="xs" className="h-8 w-8 text-error hover:bg-error/10" type="button" onClick={() => act((c) => c.remove())} />
     </div>,
     document.body,
   );

@@ -6,12 +6,13 @@ import { Pin, PinOff } from "lucide-react";
 import { getPinState, pinResource, unpinByResource } from "@/features/stagebook/actions/pins";
 import { useToast } from "@/components/providers/ToastContext";
 import { MAX_PINS, type PinKind } from "@/features/stagebook/types/pins";
+import { toolButton } from "@/components/kit";
 
 /** Botão "Fixar"/"Fixado" das páginas de item (aparece na barra lateral). */
 export function PinToggle({
   kind,
   resourceId,
-  className = "btn btn-sm btn-outline gap-2 rounded-full",
+  className = toolButton(),
 }: {
   kind: PinKind;
   resourceId: string;

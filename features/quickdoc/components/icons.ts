@@ -1,24 +1,32 @@
 import {
   BadgeCheck,
+  BookOpenText,
+  Bot,
   Boxes,
   Bug,
+  Clapperboard,
   Flag,
   FlaskConical,
+  Gauge,
   GraduationCap,
   Handshake,
   HeartHandshake,
+  IdCard,
+  Image as ImageIcon,
   ListChecks,
   Mic,
   NotebookPen,
   Repeat2,
   Route,
+  Scale,
   Search,
   Target,
+  Theater,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { DocCategory, DocIcon } from "@/features/quickdoc/types";
-import type { Tone } from "@/components/stage";
+import type { Tone } from "@robostage/stageui";
 
 export const DOC_ICONS: Record<DocIcon, LucideIcon> = {
   flask: FlaskConical,
@@ -37,6 +45,14 @@ export const DOC_ICONS: Record<DocIcon, LucideIcon> = {
   route: Route,
   heart: HeartHandshake,
   handshake: Handshake,
+  bot: Bot,
+  book: BookOpenText,
+  poster: ImageIcon,
+  id: IdCard,
+  gauge: Gauge,
+  scale: Scale,
+  theater: Theater,
+  clapper: Clapperboard,
 };
 
 /** Tom da Stage UI por categoria (selo e ícone do card). */

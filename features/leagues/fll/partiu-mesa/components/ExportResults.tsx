@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Download, FileText } from "lucide-react";
-import { InlineAlert, Panel, ToolButton } from "@/components/stage";
+import { InlineAlert, Panel, ToolButton } from "@robostage/stageui";
 import type { Mission, MissionTimerResult } from "@/features/leagues/fll/partiu-mesa/lib/types";
 import { buildExportFileName, downloadTextFile, generateMissionTimerMarkdown } from "@/features/leagues/fll/partiu-mesa/lib/markdown";
 

@@ -1,8 +1,10 @@
 "use client";
 
+import { prefersReducedMotion } from "@robostage/stageui/core/Motion";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { Gear, Sparkle } from "@/components/stage";
+import { Gear, Sparkle } from "@robostage/stageui";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 /*
  * Partes interativas da página do Anatix (monitor ao vivo simulado e botões de
@@ -27,10 +29,7 @@ function useLiveDemo() {
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) return;
+    if (prefersReducedMotion()) return;
     const id = setInterval(() => setTick((n) => n + 1), 700);
     return () => clearInterval(id);
   }, []);
@@ -141,7 +140,7 @@ export function LiveMonitor() {
           {lines.map((l, i) => (
             <div
               key={l}
-              className={`truncate ${i === lines.length - 1 ? "opacity-100" : "opacity-60"}`}
+              className={`truncate ${i === lines.length - 1 ? "opacity-100" : "opacity-80"}`}
             >
               {l}
             </div>
@@ -156,7 +155,7 @@ export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <button
+    <ToolButton
       type="button"
       onClick={async () => {
         try {
@@ -167,7 +166,7 @@ export function CopyButton({ text }: { text: string }) {
           /* sem permissão de área de transferência */
         }
       }}
-      className="btn btn-ghost btn-xs btn-square"
+      variant="ghost" size="xs" className="size-7 px-0"
       aria-label={copied ? "Copiado" : "Copiar comando"}
       title={copied ? "Copiado" : "Copiar"}
     >
@@ -176,13 +175,13 @@ export function CopyButton({ text }: { text: string }) {
       ) : (
         <Copy size={14} />
       )}
-    </button>
+    </ToolButton>
   );
 }
 
 export function CodeBlock({ lines }: { lines: string[] }) {
   return (
-    <div className="mockup-code w-full overflow-x-auto rounded-tl-2xl rounded-br-2xl rounded-tr-none rounded-bl-none text-sm">
+    <div role="region" aria-label="Exemplo de código" tabIndex={0} className="mockup-code w-full overflow-x-auto rounded-tl-2xl rounded-br-2xl rounded-tr-none rounded-bl-none text-sm">
       {lines.map((line, i) => {
         // Destaca as linhas do Anatix em C (ANX_…) e em Python (anx.…, import).
         const anx =

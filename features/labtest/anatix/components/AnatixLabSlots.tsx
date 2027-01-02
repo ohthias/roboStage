@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Cpu, Plug, Plus, Radio, Trash2, X } from "lucide-react";
-import { IconButton, PlainCard, ToolBadge, ToolButton, ToolDialog } from "@/components/stage/tool/Tool";
+import { Cpu, Plug, Plus, Radio, Trash2 } from "lucide-react";
+import { IconButton, PlainCard, ToolBadge, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 import { riseDelay } from "@/features/labtest/components/shared";
 import { deleteAnatixLab } from "@/features/labtest/anatix/actions";
 import { fmtDate } from "@/features/labtest/components/shared";
@@ -12,32 +12,8 @@ import type { AnatixLabRecord, AnatixTransport } from "@/features/labtest/anatix
 import { AnatixLabForm } from "./AnatixLabForm";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSpinner } from "@/components/kit";
 const VIEW_LABEL = { custom: "Meu painel", charts: "Gráficos", maps: "Mapas", tables: "Tabelas" } as const;
-
-export function AnatixModal({
-  dialogRef,
-  title,
-  children,
-}: {
-  dialogRef: React.RefObject<HTMLDialogElement | null>;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <dialog ref={dialogRef} className="modal">
-      <div className="modal-box flex max-h-[85vh] max-w-md flex-col overflow-hidden rounded-lg border border-base-300 p-0 shadow-xl">
-        <header className="flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
-          <h3 className="text-sm font-bold">{title}</h3>
-          <IconButton label="Fechar" icon={<X />} size="xs" onClick={() => dialogRef.current?.close()} />
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
-      </div>
-      <form method="dialog" className="modal-backdrop">
-        <button aria-label="Fechar">fechar</button>
-      </form>
-    </dialog>
-  );
-}
 
 function LabCard({ lab, index }: { lab: AnatixLabRecord; index: number }) {
   const router = useRouter();
@@ -124,7 +100,7 @@ function LabCard({ lab, index }: { lab: AnatixLabRecord; index: number }) {
             </ToolButton>
             <ToolButton
               variant="danger"
-              icon={pending ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              icon={pending ? <ToolSpinner size="xs" /> : <Trash2 />}
               onClick={remove}
               disabled={pending}
             >
@@ -149,17 +125,13 @@ export function AnatixLabSlots({
   /** Abre o formulário de criação já com esta conexão (link `?novo=pybricks`). */
   createTransport?: AnatixTransport;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [creating, setCreating] = useState(Boolean(createTransport) && labs.length < max);
   const [formKey, setFormKey] = useState(0);
   const free = Math.max(0, max - labs.length);
 
-  useEffect(() => {
-    if (createTransport && free > 0) dialogRef.current?.showModal();
-  }, [createTransport, free]);
-
   function openCreate() {
     setFormKey((k) => k + 1);
-    dialogRef.current?.showModal();
+    setCreating(true);
   }
 
   return (
@@ -184,9 +156,9 @@ export function AnatixLabSlots({
         )}
       </div>
 
-      <AnatixModal dialogRef={dialogRef} title="Novo laboratório Anatix">
-        <AnatixLabForm key={formKey} defaultTransport={createTransport} onDone={() => dialogRef.current?.close()} />
-      </AnatixModal>
+      <ToolDialog open={creating} onClose={() => setCreating(false)} title="Novo laboratório Anatix" size="md">
+        <AnatixLabForm key={formKey} defaultTransport={createTransport} onDone={() => setCreating(false)} />
+      </ToolDialog>
     </>
   );
 }

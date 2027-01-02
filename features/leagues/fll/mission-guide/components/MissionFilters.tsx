@@ -1,4 +1,4 @@
-import { PillChoice } from "@/components/stage";
+import { PillChoice } from "@robostage/stageui";
 import type { MissionFilterKey } from "@/features/leagues/fll/mission-guide/lib/types";
 
 const FILTER_OPTIONS: { value: MissionFilterKey; label: string }[] = [

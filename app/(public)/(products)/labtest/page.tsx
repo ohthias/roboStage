@@ -44,7 +44,7 @@ import {
   TestCover,
   type CoverPattern,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { CalibraTabs, GrowBar } from "@/features/labtest/components/landing/labtest-interactive";
 
 /* -------------------------------------------------------------- dados */
@@ -80,12 +80,12 @@ const modes: {
 }[] = [
   {
     icon: Play,
-    tag: "Análise de runs",
-    title: "Runs",
-    text: "Analise suas execuções de competição, compare estratégias e descubra onde seu robô pode evoluir.",
-    features: ["Análise por competição", "Comparação de runs", "Padrões de falha", "Métricas de consistência"],
+    tag: "Para a competição",
+    title: "Competitivo",
+    text: "Teste estratégias, analise resultados e acompanhe a evolução do desempenho do seu robô na competição.",
+    features: ["FLL, OBR Resgate, OBR Artística e FTC", "Protocolos por competição", "Padrões de falha", "Comparação entre versões"],
     tone: "secondary",
-    pattern: "waves",
+    pattern: "dunes",
   },
   {
     icon: Gauge,
@@ -94,7 +94,7 @@ const modes: {
     text: "Teste componentes e comportamentos do robô para encontrar a configuração que entrega o melhor desempenho.",
     features: ["Testes de motores", "Sensores e atuadores", "PID e giroscópio", "Análise de precisão"],
     tone: "primary",
-    pattern: "gears",
+    pattern: "bauhaus",
   },
   {
     icon: SlidersHorizontal,
@@ -103,13 +103,13 @@ const modes: {
     text: "Crie testes específicos para aquilo que sua equipe precisa investigar.",
     features: ["Parâmetros personalizados", "Métricas próprias", "Testes experimentais", "Resultados comparáveis"],
     tone: "accent",
-    pattern: "circuit",
+    pattern: "weave",
   },
 ];
 
 const faqs = [
   { q: "O que posso testar no LabTest?", a: "Você pode testar desde componentes individuais do robô, como motores e sensores, até execuções completas de estratégias de competição. O modo de teste depende daquilo que sua equipe deseja analisar." },
-  { q: "O LabTest funciona para diferentes competições?", a: "Sim. O modo Runs foi pensado para ser adaptável às diferentes competições e ligas de robótica. A análise pode considerar as particularidades de cada competição." },
+  { q: "O LabTest funciona para diferentes competições?", a: "Sim. O modo Competitivo reúne FLL Challenge, FLL Future Edition, OBR Resgate, OBR Artística e FTC, cada uma com protocolos e indicadores próprios." },
   { q: "Preciso ter conhecimento de análise de dados?", a: "Não. O LabTest organiza os dados coletados em gráficos, tabelas e indicadores para que a equipe consiga interpretar os resultados sem precisar construir suas próprias análises." },
   { q: "Posso exportar meus resultados?", a: "Sim. Os resultados podem ser utilizados fora do LabTest, permitindo que sua equipe documente testes, compare experimentos e apresente dados durante avaliações e competições." },
   { q: "O LabTest substitui os testes práticos?", a: "Não. Ele potencializa os testes práticos. O robô continua sendo testado fisicamente, enquanto o LabTest registra e transforma essas execuções em informações úteis para a equipe." },
@@ -203,7 +203,7 @@ export default function LabTestPage() {
         image=""
         secondary={{ label: "Como funciona", href: "#como-funciona" }}
         badges={[
-          { label: "Runs", href: "#modos" },
+          { label: "Competitivo", href: "#modos" },
           { label: "CalibraBot", href: "#calibrabot" },
           { label: "Personalizado", href: "#modos" },
         ]}
@@ -211,7 +211,7 @@ export default function LabTestPage() {
         scrollTarget="#como-funciona"
       />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <div className="relative z-10 -my-2 overflow-hidden py-2">
           <Marquee
             items={["Teste", "Meça", "Compare", "Decida", "Repita", "Evolua"]}
@@ -367,7 +367,7 @@ export default function LabTestPage() {
                   <StatCard label="Evolução" value={<CountUp value={18} prefix="+" suffix="%" />} delta={18} deltaLabel="entre versões" trend={[0, 4, 6, 9, 12, 15, 18]} tone="success" icon={<Trophy size={16} />} className="text-base-content" />
                 </Reveal>
               </div>
-              <p className="mt-3 text-right font-mono text-[10px] tracking-wide text-white/40">valores ilustrativos</p>
+              <p className="mt-3 text-right font-mono text-[10px] tracking-wide text-white/60">valores ilustrativos</p>
             </div>
           </div>
         </Section>

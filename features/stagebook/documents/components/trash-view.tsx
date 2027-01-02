@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { useToast } from "@/components/providers/ToastContext";
+import { useToolConfirm } from "@robostage/stageui";
 import { unwrapAction } from "@/lib/action-result";
 import { TRASH_RETENTION_DAYS, trashDaysLeft } from "@/features/stagebook/lib/document-history";
 import {
@@ -13,6 +15,7 @@ import {
   restoreDocument,
   type TrashedDocument,
 } from "../actions/history";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 
@@ -43,6 +46,7 @@ function DaysLeftBadge({ deletedAt }: { deletedAt: string }) {
 export function TrashView({ items }: { items: TrashedDocument[] }) {
   const router = useRouter();
   const { addToast } = useToast();
+  const { confirm, dialog: confirmDialog } = useToolConfirm();
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -76,24 +80,28 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
     });
   }
 
-  function destroy(item: TrashedDocument) {
-    if (!window.confirm(`Excluir “${item.title || "Sem título"}” para sempre? Isso não pode ser desfeito.`)) {
-      return;
-    }
+  async function destroy(item: TrashedDocument) {
+    const ok = await confirm({
+      title: `Excluir “${item.title || "Sem título"}” para sempre?`,
+      message: "A página e o histórico de versões dela são apagados. Isso não pode ser desfeito.",
+      intent: "danger",
+      confirmLabel: "Excluir para sempre",
+    });
+    if (!ok) return;
     run(item.id, async () => {
       unwrapAction(await deleteDocumentForever(item.id));
       addToast("Página excluída para sempre.", "success");
     });
   }
 
-  function empty() {
-    if (
-      !window.confirm(
-        `Esvaziar a lixeira? ${items.length} ${items.length === 1 ? "página será excluída" : "páginas serão excluídas"} para sempre.`,
-      )
-    ) {
-      return;
-    }
+  async function empty() {
+    const ok = await confirm({
+      title: "Esvaziar a lixeira?",
+      message: `${items.length} ${items.length === 1 ? "página será excluída" : "páginas serão excluídas"} para sempre. Isso não pode ser desfeito.`,
+      intent: "danger",
+      confirmLabel: "Esvaziar",
+    });
+    if (!ok) return;
     run("__all__", async () => {
       unwrapAction(await emptyTrash());
       addToast("Lixeira esvaziada.", "success");
@@ -101,33 +109,35 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 sm:py-10">
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-8 lg:py-10">
+      {confirmDialog}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2.5 text-3xl font-black tracking-tight text-base-content">
-            <Trash2 size={26} className="text-base-content/50" /> Lixeira
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-base-content/60">
+          <Link href="/dashboard/documents" className="text-xs font-medium text-base-content/45 hover:text-primary">
+            Documentos
+          </Link>
+          <h1 className="mt-0.5 text-2xl font-bold tracking-tight">Lixeira</h1>
+          <p className="mt-1 max-w-xl text-sm text-base-content/55">
             Páginas excluídas ficam aqui por {TRASH_RETENTION_DAYS} dias. Depois disso, são apagadas
             automaticamente — junto com o histórico de versões.
           </p>
         </div>
 
         {items.length > 0 && (
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm gap-1.5 text-error"
+            variant="ghost" className="gap-1.5 text-error"
             onClick={empty}
             disabled={busyId !== null}
           >
             {busyId === "__all__" ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
             Esvaziar lixeira
-          </button>
+          </ToolButton>
         )}
       </header>
 
       {items.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-dashed border-base-300 px-6 py-16 text-center">
+        <div className="mt-8 rounded-xl border border-dashed border-base-300 px-6 py-16 text-center">
           <Trash2 size={28} className="mx-auto mb-3 text-base-content/20" />
           <p className="text-sm font-medium text-base-content/70">A lixeira está vazia</p>
           <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-base-content/50">
@@ -137,30 +147,20 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
       ) : (
         <>
           {items.length > 5 && (
-            <label className="input input-sm input-bordered mt-8 flex w-full items-center gap-2 sm:max-w-xs">
-              <Search size={14} className="text-base-content/40" />
-              <input
-                type="search"
-                className="grow"
-                placeholder="Buscar na lixeira"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {query && (
+            <ToolInput icon={<Search size={14} className="text-base-content/40" />} suffix={query && (
                 <button type="button" aria-label="Limpar busca" onClick={() => setQuery("")}>
                   <X size={13} />
                 </button>
-              )}
-            </label>
+              )} className="mt-8 w-full sm:max-w-xs" type="search" placeholder="Buscar na lixeira" value={query} onChange={(e) => setQuery(e.target.value)} />
           )}
 
-          <ul className="mt-6 divide-y divide-base-300/70 overflow-hidden rounded-2xl border border-base-300/70">
+          <ul className="mt-6 divide-y divide-base-200 overflow-hidden rounded-xl border border-base-300/80">
             {filtered.map((item) => {
               const busy = busyId === item.id;
               return (
                 <li
                   key={item.id}
-                  className={`flex flex-col gap-3 bg-base-100 px-4 py-3.5 transition-opacity sm:flex-row sm:items-center sm:gap-4 ${
+                  className={`flex flex-col gap-3 bg-base-100 px-4 py-3 transition-opacity sm:flex-row sm:items-center sm:gap-4 ${
                     busy ? "opacity-50" : ""
                   }`}
                 >
@@ -182,25 +182,25 @@ export function TrashView({ items }: { items: TrashedDocument[] }) {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-auto">
-                    <button
+                    <ToolButton
                       type="button"
-                      className="btn btn-sm gap-1.5"
+                      className="gap-1.5"
                       onClick={() => restore(item)}
                       disabled={busyId !== null}
                     >
                       {busy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
                       Restaurar
-                    </button>
-                    <button
+                    </ToolButton>
+                    <ToolButton
                       type="button"
-                      className="btn btn-ghost btn-sm btn-square text-base-content/50 hover:text-error"
+                      variant="ghost" className="size-8 px-0 text-base-content/50 hover:text-error"
                       onClick={() => destroy(item)}
                       disabled={busyId !== null}
                       aria-label={`Excluir ${item.title || "Sem título"} para sempre`}
                       title="Excluir para sempre"
                     >
                       <Trash2 size={15} />
-                    </button>
+                    </ToolButton>
                   </div>
                 </li>
               );

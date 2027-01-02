@@ -1,3 +1,6 @@
+import "server-only";
+import { describeError } from "@/lib/security/log";
+
 /**
  * Notícias do RoboStage.
  *
@@ -33,7 +36,7 @@ export type NewsArticle = { content: string; data: NewsSummary };
 
 export type NewsHeading = { id: string; text: string; level: 2 | 3 };
 
-type NewsRow = {
+export type NewsRow = {
   slug: string;
   title: string;
   description: string | null;
@@ -48,25 +51,55 @@ type NewsRow = {
   content?: string | null;
 };
 
-const SUMMARY_COLUMNS = "slug,title,description,date,category,author,cover_url,tags,featured,draft,updated_at";
+export const SUMMARY_COLUMNS = "slug,title,description,date,category,author,cover_url,tags,featured,draft,updated_at";
 
-// Slug só com letras, números, "-" e "_".
-const SLUG_RE = /^[a-z0-9][a-z0-9_-]*$/i;
+/*
+ * Slugs: o site usa o slug EXATAMENTE como o editor do NECTA salvou.
+ *
+ * Antes, `newsHref` passava o slug por `sanitizeNewsSlug` (minúsculas, troca
+ * de caracteres) e a busca no Supabase compara o valor exato: um slug com
+ * maiúscula, acento ou ponto gerava um link que dava 404. E a regra antiga
+ * (`a-z0-9_-`) escondia da lista as publicações com slug acentuado.
+ *
+ * Aceito: letras (inclusive acentuadas), números, "-", "_", "." e "~",
+ * começando por letra ou número, até 200 caracteres. Nada de "/", espaço,
+ * "?" ou "#", que quebrariam a URL.
+ */
+const SLUG_RE = /^[\p{L}\p{N}][\p{L}\p{N}._~-]{0,199}$/u;
 
+export const isNewsSlug = (slug: unknown): slug is string => typeof slug === "string" && SLUG_RE.test(slug);
+
+/**
+ * Forma normalizada (minúsculas, sem acento, só a-z0-9-_), usada apenas para
+ * COMPARAR slugs, como em links antigos que já saíram normalizados. Nunca
+ * use o resultado para montar link ou consultar o banco.
+ */
 export const sanitizeNewsSlug = (slug: unknown): string => {
   if (typeof slug !== "string") return "";
   return slug
     .trim()
     .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9-_]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
 };
 
+/** Link da notícia com o slug original (só codificado para a URL). */
 export const newsHref = (slug: unknown) => {
-  const safe = sanitizeNewsSlug(slug);
-  return safe ? `/news/${encodeURIComponent(safe)}` : "/news";
+  const s = typeof slug === "string" ? slug.trim() : "";
+  return isNewsSlug(s) ? `/news/${encodeURIComponent(s)}` : "/news";
 };
+
+/** Decodifica o segmento da URL sem quebrar com um "%" solto. */
+export function decodeNewsSlug(raw: string) {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 
 function toTime(date?: string) {
   const t = date ? new Date(`${date}T12:00:00`).getTime() : NaN;
@@ -90,28 +123,40 @@ function supabaseConfig() {
   return { url, key };
 }
 
-async function queryNews(params: Record<string, string>): Promise<NewsRow[]> {
+/**
+ * `off`: sem configuração. `error`: o NECTA não respondeu. `columns`: a tabela
+ * ainda não tem uma coluna pedida (os campos de evento dependem de migração lá).
+ */
+export type NewsQuery<T> = { state: "ok"; rows: T[] } | { state: "off" | "error" | "columns"; rows: [] };
+
+/** Consulta publicações sem rascunho. Quem lista eventos precisa saber se "vazio" é vazio mesmo ou falha. */
+export async function fetchNews<T = NewsRow>(params: Record<string, string>, fresh = false): Promise<NewsQuery<T>> {
   const cfg = supabaseConfig();
-  if (!cfg) return [];
+  if (!cfg) return { state: "off", rows: [] };
 
   const qs = new URLSearchParams({ draft: "eq.false", ...params });
   try {
     const res = await fetch(`${cfg.url}/rest/v1/news?${qs}`, {
       headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
-      next: { revalidate: NEWS_REVALIDATE_SECONDS, tags: [NEWS_CACHE_TAG] },
+      ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: NEWS_REVALIDATE_SECONDS, tags: [NEWS_CACHE_TAG] } }),
     });
     if (!res.ok) {
-      console.error(`[news] Supabase respondeu ${res.status}: ${await res.text()}`);
-      return [];
+      const body = await res.text();
+      // 42703: "column does not exist" no Postgres.
+      if (res.status === 400 && body.includes("42703")) return { state: "columns", rows: [] };
+      console.error(`[news] Supabase respondeu ${res.status}: ${body}`);
+      return { state: "error", rows: [] };
     }
-    return (await res.json()) as NewsRow[];
+    return { state: "ok", rows: (await res.json()) as T[] };
   } catch (err) {
-    console.error("[news] Falha ao buscar notícias no Supabase:", err);
-    return [];
+    console.error("[news] Falha ao buscar notícias no Supabase:", describeError(err));
+    return { state: "error", rows: [] };
   }
 }
 
-function toSummary(row: NewsRow): NewsSummary {
+const queryNews = async (params: Record<string, string>): Promise<NewsRow[]> => (await fetchNews(params)).rows;
+
+export function toSummary(row: NewsRow): NewsSummary {
   return {
     slug: row.slug,
     title: row.title,
@@ -137,7 +182,7 @@ export async function getPublishedNews(): Promise<NewsSummary[]> {
   });
   return rows
     .map(toSummary)
-    .filter((n) => n.title && SLUG_RE.test(n.slug))
+    .filter((n) => n.title && isNewsSlug(n.slug))
     .sort((a, b) => toTime(b.date) - toTime(a.date));
 }
 
@@ -146,7 +191,7 @@ export const getAllNews = getPublishedNews;
 
 /** Lê uma notícia publicada. Retorna null se o slug for inválido ou não existir. */
 export async function getNews(slug: string): Promise<NewsArticle | null> {
-  if (!SLUG_RE.test(slug)) return null;
+  if (!isNewsSlug(slug)) return null;
   const [row] = await queryNews({
     select: `${SUMMARY_COLUMNS},content`,
     slug: `eq.${slug}`,
@@ -154,6 +199,21 @@ export async function getNews(slug: string): Promise<NewsArticle | null> {
   });
   if (!row || !row.title) return null;
   return { content: row.content ?? "", data: toSummary(row) };
+}
+
+/**
+ * Slug verdadeiro de um endereço que não bateu exatamente: diferença de
+ * maiúsculas ou links antigos já normalizados ("guia-pid" → "Guia-PID").
+ * Usa a lista em cache; devolve null se nada corresponder.
+ */
+export async function findPublishedSlug(slug: string): Promise<string | null> {
+  const lower = slug.toLowerCase();
+  const norm = sanitizeNewsSlug(slug);
+  const all = await getPublishedNews();
+  const hit =
+    all.find((n) => n.slug.toLowerCase() === lower) ??
+    (norm ? all.find((n) => sanitizeNewsSlug(n.slug) === norm) : undefined);
+  return hit?.slug ?? null;
 }
 
 // Últimas notícias publicadas. Com `preferTag`, as notícias com essa tag vêm

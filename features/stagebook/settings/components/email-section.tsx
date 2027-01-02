@@ -8,6 +8,8 @@ import { useToast } from "@/components/providers/ToastContext";
 import { FieldRow, SettingsGroup } from "./settings-card";
 import { clerkErrorMessage, wasCancelled } from "../lib/clerk-errors";
 import { useReverify } from "./reverify";
+import { InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 /**
  * E-mails da conta: adicionar, verificar por código, tornar principal e remover.
@@ -71,9 +73,9 @@ export function EmailSection() {
       description="Endereços ligados à sua conta. O principal recebe avisos, convites de equipe e códigos de acesso."
       action={
         !adding && (
-          <button type="button" className="btn btn-primary btn-sm gap-2" onClick={() => setAdding(true)}>
+          <ToolButton type="button" variant="primary" className="gap-2" onClick={() => setAdding(true)}>
             <Plus size={14} /> Adicionar e-mail
-          </button>
+          </ToolButton>
         )
       }
     >
@@ -87,15 +89,15 @@ export function EmailSection() {
             title={address.emailAddress}
             badge={
               <>
-                {isPrimary && <span className="badge badge-primary badge-soft badge-sm">Principal</span>}
+                {isPrimary && <ToolBadge tone="primary">Principal</ToolBadge>}
                 {verified ? (
-                  <span className="badge badge-success badge-soft badge-sm gap-1">
+                  <ToolBadge tone="success" className="gap-1">
                     <BadgeCheck size={11} /> Verificado
-                  </span>
+                  </ToolBadge>
                 ) : (
-                  <span className="badge badge-warning badge-soft badge-sm gap-1">
+                  <ToolBadge tone="warning" className="gap-1">
                     <CircleAlert size={11} /> Não verificado
-                  </span>
+                  </ToolBadge>
                 )}
               </>
             }
@@ -109,9 +111,9 @@ export function EmailSection() {
           >
             <div className="flex flex-wrap gap-2 md:justify-end">
               {!verified && verifyingId !== address.id && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-outline btn-sm gap-2"
+                  className="gap-2"
                   disabled={busy}
                   onClick={() =>
                     run(
@@ -125,28 +127,28 @@ export function EmailSection() {
                   }
                 >
                   <Mail size={14} /> Verificar
-                </button>
+                </ToolButton>
               )}
               {verified && !isPrimary && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-outline btn-sm gap-2"
+                  className="gap-2"
                   disabled={busy}
                   onClick={() => run(address.id, () => makePrimary(address.id), "E-mail principal atualizado.")}
                 >
                   {busy ? <Loader2 size={14} className="animate-spin" /> : <Star size={14} />}
                   Tornar principal
-                </button>
+                </ToolButton>
               )}
               {!isPrimary && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-sm gap-2 text-error"
+                  variant="ghost" className="gap-2 text-error"
                   disabled={busy}
                   onClick={() => run(address.id, () => destroyEmail(address), "E-mail removido.")}
                 >
                   <Trash2 size={14} /> Remover
-                </button>
+                </ToolButton>
               )}
             </div>
             {verifyingId === address.id && (
@@ -173,32 +175,32 @@ export function EmailSection() {
               void add();
             }}
           >
-            <input
+            <ToolInput
               type="email"
               required
               autoFocus
-              className="input w-full"
+              className="h-9 text-sm w-full"
               placeholder="voce@equipe.com"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
             />
             <div className="flex gap-2">
-              <button type="button" className="btn btn-ghost btn-sm sm:mt-1" onClick={() => setAdding(false)}>
+              <ToolButton type="button" variant="ghost" className="sm:mt-1" onClick={() => setAdding(false)}>
                 Cancelar
-              </button>
-              <button type="submit" className="btn btn-primary btn-sm sm:mt-1" disabled={busyId === "new" || !newEmail.trim()}>
+              </ToolButton>
+              <ToolButton type="submit" variant="primary" className="sm:mt-1" disabled={busyId === "new" || !newEmail.trim()}>
                 {busyId === "new" && <Loader2 size={14} className="animate-spin" />}
                 Enviar código
-              </button>
+              </ToolButton>
             </div>
           </form>
         </FieldRow>
       )}
 
       {error && (
-        <div role="alert" className="alert alert-error alert-soft my-4 py-2 text-sm">
+        <InlineAlert type="error" className="my-4">
           {error}
-        </div>
+        </InlineAlert>
       )}
     </SettingsGroup>
   );
@@ -252,30 +254,30 @@ function CodeForm({
     >
       <p className="text-sm font-medium">Digite o código enviado para {address.emailAddress}</p>
       <div className="mt-3 flex gap-2">
-        <input
+        <ToolInput aria-label="Código de 6 dígitos"
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
           maxLength={6}
-          className="input w-full font-mono tracking-[0.4em]"
+          className="h-9 text-sm w-full font-mono tracking-[0.4em]"
           placeholder="000000"
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
         />
-        <button type="submit" className="btn btn-primary" disabled={busy || code.length < 6}>
+        <ToolButton type="submit" variant="primary" size="md" disabled={busy || code.length < 6}>
           {busy && <Loader2 size={14} className="animate-spin" />}
           Verificar
-        </button>
+        </ToolButton>
       </div>
       <div className="mt-2 flex items-center justify-between gap-3 text-xs">
         <span className={error ? "text-error" : "text-base-content/50"} role="alert">
           {error ?? (resent ? "Novo código enviado." : "O código vale por 10 minutos.")}
         </span>
         <span className="flex gap-3">
-          <button type="button" className="link link-primary" onClick={() => void resend()}>
+          <button type="button" className={textLink()} onClick={() => void resend()}>
             Reenviar
           </button>
-          <button type="button" className="link" onClick={onCancel}>
+          <button type="button" className={textLink()} onClick={onCancel}>
             Depois
           </button>
         </span>

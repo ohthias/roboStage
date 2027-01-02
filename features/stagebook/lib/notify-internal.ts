@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@/db/client";
 import { notifications } from "@/db/schema";
+import { withoutMuted } from "@/features/engrena/collaboration/lib/notification-prefs.server";
 
 /**
  * Notifica OUTROS usuários (ex.: os escalados de uma sessão).
@@ -21,7 +22,8 @@ export async function notifyUsers(
     data?: Record<string, unknown>;
   },
 ): Promise<void> {
-  const unique = [...new Set(userIds.filter(Boolean))];
+  // Respeita as preferências de cada pessoa (Central de notificações).
+  const unique = await withoutMuted(userIds, payload.type);
   if (unique.length === 0) return;
 
   await db.insert(notifications).values(
@@ -46,8 +48,14 @@ export async function notifyEach(
   }[],
 ): Promise<void> {
   if (items.length === 0) return;
+  const allowed = new Set<string>();
+  for (const type of new Set(items.map((i) => i.type))) {
+    for (const id of await withoutMuted(items.filter((i) => i.type === type).map((i) => i.userId), type)) allowed.add(`${type}:${id}`);
+  }
+  const kept = items.filter((i) => allowed.has(`${i.type}:${i.userId}`));
+  if (kept.length === 0) return;
   await db.insert(notifications).values(
-    items.map((item) => ({
+    kept.map((item) => ({
       userId: item.userId,
       type: item.type,
       title: item.title,

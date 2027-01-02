@@ -19,9 +19,10 @@ import {
   buttonClasses,
   cn,
   toneText,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import { getChangelog, RELEASES_URL } from "@/features/institutional/lib/changelog";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -80,7 +81,7 @@ const md = {
       className="font-semibold text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline"
     >
       {children}
-    </a>
+    <NewTabNote /></a>
   ),
   code: ({ children }: C) => (
     <span className="[overflow-wrap:anywhere]">
@@ -88,7 +89,7 @@ const md = {
     </span>
   ),
   pre: ({ children }: C) => (
-    <pre className="stage-night -mx-5 my-4 overflow-x-auto p-4 text-xs sm:mx-0 sm:rounded-tl-xl sm:rounded-br-xl [&_code]:bg-transparent [&_code]:p-0 [&_code]:[overflow-wrap:normal]">
+    <pre tabIndex={0} className="stage-night -mx-5 my-4 overflow-x-auto p-4 text-xs sm:mx-0 sm:rounded-tl-xl sm:rounded-br-xl [&_code]:bg-transparent [&_code]:p-0 [&_code]:[overflow-wrap:normal]">
       {children}
     </pre>
   ),
@@ -122,7 +123,7 @@ export default async function ChangelogPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="ATUALIZAÇÕES"
           title="Changelog"
@@ -201,7 +202,7 @@ export default async function ChangelogPage() {
                   action={
                     <ButtonLink href={RELEASES_URL} target="_blank" rel="noopener noreferrer" tone="outline" size="sm" iconRight={<ArrowUpRight size={15} aria-hidden />}>
                       Abrir releases
-                    </ButtonLink>
+                    <NewTabNote /></ButtonLink>
                   }
                 />
               </div>
@@ -226,7 +227,7 @@ export default async function ChangelogPage() {
                           )}
                         >
                           {e.version}
-                          {e.date && <span className="hidden opacity-60 lg:inline">{e.date.slice(0, 7)}</span>}
+                          {e.date && <span className="hidden opacity-85 lg:inline">{e.date.slice(0, 7)}</span>}
                         </a>
                       </li>
                     ))}
@@ -283,7 +284,7 @@ export default async function ChangelogPage() {
                                 className={buttonClasses({ tone: "outline", size: "sm", className: "shrink-0 self-start" })}
                               >
                                 GitHub <ArrowUpRight size={14} aria-hidden />
-                              </a>
+                              <NewTabNote /></a>
                             )}
                           </header>
 
@@ -326,7 +327,7 @@ export default async function ChangelogPage() {
           title="Quer saber o que vem na próxima versão?"
           text="As notícias contam o que está em desenvolvimento, e as releases no GitHub trazem cada mudança em detalhe."
           actions={[
-            { label: "Ver notícias", href: "/news", variant: "accent" },
+            { label: "Ver o NECTA", href: "/news", variant: "accent" },
             { label: "Releases no GitHub", href: RELEASES_URL, variant: "ghost" },
             { label: "Sugerir uma melhoria", href: "https://github.com/ohthias/roboStage/issues/new/choose", variant: "ghost" },
           ]}

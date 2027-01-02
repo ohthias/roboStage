@@ -51,29 +51,20 @@ import { AnatixDashboard } from "./AnatixDashboard";
 import { AnatixMaps } from "./AnatixMaps";
 import { AnatixTables } from "./AnatixTables";
 import { AnatixLabForm } from "./AnatixLabForm";
-import { AnatixModal } from "./AnatixLabSlots";
 
 import { unwrapAction } from "@/lib/action-result";
-import {
-  IconButton,
-  InfoTile,
-  InlineAlert,
-  Panel,
-  ToolBadge,
-  ToolButton,
-  ToolDialog,
-  ToolSelect,
-  ToolSwitch,
-  ToolTabs,
-} from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { Code, Highlight, Kbd } from "@/components/stage/core/Typography";
-import type { Tone } from "@/components/stage/lib";
+import { IconButton, InfoTile, InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, ToolSelect, ToolSwitch, ToolTabs } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { Code, Highlight, Kbd } from "@robostage/stageui/core/Typography";
+import type { Tone } from "@robostage/stageui/lib";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+import { ToolSpinner, ToolTable } from "@/components/kit";
 
 const FLUSH_MS = 2000;
 const BATCH_SIZE = 1500;
 const UI_TICK_MS = 250;
+/** Tentativas de gravar um lote (uma a cada FLUSH_MS) antes de desistir dele. */
+const MAX_TRIES = 15;
 
 /** Estado da conexão: rótulo + tom do ToolBadge (+ pulso enquanto espera). */
 const STATUS_META: Record<AnatixStatus, { label: string; tone: Tone; pulse?: boolean }> = {
@@ -114,7 +105,7 @@ export function AnatixLabView({
   banner?: ReactNode;
 }) {
   const router = useRouter();
-  const settingsRef = useRef<HTMLDialogElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [config, setConfig] = useState<AnatixLabConfig>(lab.config);
 
   // Store ao vivo: objeto mutável, a UI lê com throttle via `version`.
@@ -135,6 +126,8 @@ export function AnatixLabView({
   const sessionIdRef = useRef<Promise<string | null> | null>(null);
   const pendingRef = useRef<AnatixFrame[]>([]);
   const batchRef = useRef(0);
+  const lotRef = useRef<AnatixFrame[] | null>(null);
+  const triesRef = useRef(0);
   const flushingRef = useRef<Promise<void> | null>(null);
   const recordRef = useRef(record);
   useEffect(() => {
@@ -146,16 +139,25 @@ export function AnatixLabView({
     const run = (async () => {
       const sessionId = await sessionIdRef.current;
       if (!sessionId) return;
-      while (pendingRef.current.length) {
-        const chunk = pendingRef.current.splice(0, BATCH_SIZE);
+      while (lotRef.current || pendingRef.current.length) {
+        // O lote que falhou volta igual, com o mesmo número: o servidor
+        // reconhece se ele já tinha sido gravado.
+        const chunk = (lotRef.current ??= pendingRef.current.splice(0, BATCH_SIZE));
         try {
-          unwrapAction(await appendAnatixFrames({ sessionId, batch: batchRef.current++, frames: chunk }));
+          unwrapAction(await appendAnatixFrames({ sessionId, batch: batchRef.current, frames: chunk }));
           setSaveInfo((s) => ({ ...s, saved: s.saved + chunk.length }));
+          setSaveError(null);
         } catch (err) {
+          if (++triesRef.current < MAX_TRIES) {
+            setSaveError("Sem conexão com o servidor. Os dados ficam aqui e serão reenviados.");
+            break;
+          }
           setSaveInfo((s) => ({ ...s, failed: s.failed + chunk.length }));
           setSaveError(err instanceof Error ? err.message : "Falha ao gravar frames.");
-          break;
         }
+        lotRef.current = null;
+        triesRef.current = 0;
+        batchRef.current++;
       }
     })();
     flushingRef.current = run;
@@ -187,6 +189,8 @@ export function AnatixLabView({
       if (!recordRef.current) return;
       setSaveError(null);
       batchRef.current = 0;
+      lotRef.current = null;
+      triesRef.current = 0;
       pendingRef.current = []; // o frame H chega logo em seguida via onFrame
       setSaveInfo({ saved: 0, failed: 0, active: true });
       sessionIdRef.current = startAnatixSession({
@@ -206,19 +210,32 @@ export function AnatixLabView({
       live.addConsole(reason ?? "Desconectado.", "system");
       const pendingSession = sessionIdRef.current;
       if (!pendingSession) return;
-      await flush();
+      const totals = {
+        frameCount: live.frameCount,
+        invalidFrames: live.invalidFrames,
+        droppedFrames: live.droppedByRobot,
+        summary: live.summary(),
+      };
+      // Última chance de gravar o que ficou para trás.
+      for (let i = 0; i < 3; i++) {
+        await flush();
+        if (!lotRef.current && !pendingRef.current.length) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
       const sessionId = await pendingSession;
-      sessionIdRef.current = null;
-      pendingRef.current = [];
-      setSaveInfo((s) => ({ ...s, active: false }));
+      // Se o programa já recomeçou, os lotes na fila são da sessão nova.
+      if (sessionIdRef.current === pendingSession) {
+        const lost = (lotRef.current?.length ?? 0) + pendingRef.current.length;
+        sessionIdRef.current = null;
+        lotRef.current = null;
+        pendingRef.current = [];
+        setSaveInfo((s) => ({ ...s, failed: s.failed + lost, active: false }));
+      }
       if (!sessionId) return;
       try {
         unwrapAction(await endAnatixSession({
           sessionId,
-          frameCount: live.frameCount,
-          invalidFrames: live.invalidFrames,
-          droppedFrames: live.droppedByRobot,
-          summary: live.summary(),
+          ...totals,
         }));
         router.refresh();
       } catch (err) {
@@ -235,7 +252,7 @@ export function AnatixLabView({
   // Gravação periódica em lotes.
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (pendingRef.current.length) void flush();
+      if (lotRef.current || pendingRef.current.length) void flush();
     }, FLUSH_MS);
     return () => window.clearInterval(id);
   }, [flush]);
@@ -282,7 +299,9 @@ export function AnatixLabView({
     setConfig(next);
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
-      void updateAnatixLab({ labId: lab.id, config: next }).catch(() => undefined);
+      updateAnatixLab({ labId: lab.id, config: next })
+        .then(unwrapAction)
+        .catch(() => setSaveError("Não foi possível salvar a configuração do painel."));
     }, 800);
   }
 
@@ -291,7 +310,7 @@ export function AnatixLabView({
   async function openSession(session: AnatixSessionRecord) {
     setLoadingSession(session.id);
     try {
-      const { frames } = await getAnatixSessionFrames(session.id);
+      const { frames } = unwrapAction(await getAnatixSessionFrames(session.id));
       const store = new AnatixStore();
       for (const f of frames) store.add(f);
       setSource({ kind: "saved", session, store });
@@ -394,7 +413,7 @@ export function AnatixLabView({
           {lab.description && <p className="mt-1 max-w-2xl text-sm text-base-content/60">{lab.description}</p>}
         </div>
         <div className="flex gap-1.5">
-          <ToolButton icon={<Settings2 />} onClick={() => settingsRef.current?.showModal()}>
+          <ToolButton icon={<Settings2 />} onClick={() => setSettingsOpen(true)}>
             Configurar
           </ToolButton>
           <IconButton label="Excluir laboratório" icon={<Trash2 />} variant="danger" onClick={() => setConfirmLab(true)} />
@@ -620,7 +639,7 @@ export function AnatixLabView({
         </InlineAlert>
       )}
 
-      <main key={currentView} className="mt-4 motion-safe:animate-rise">
+      <div key={currentView} className="mt-4 motion-safe:animate-rise">
         {enabledViews.length === 0 ? (
           <InlineAlert type="warning">Ative o painel, gráficos, mapas ou tabelas em Configurar.</InlineAlert>
         ) : currentView === "custom" ? (
@@ -649,7 +668,7 @@ export function AnatixLabView({
         ) : (
           <AnatixTables store={store} version={shownVersion} fileName={fileName} />
         )}
-      </main>
+      </div>
 
       {/* Histórico */}
       <section className="mt-8">
@@ -660,7 +679,7 @@ export function AnatixLabView({
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="table table-sm text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
+              <ToolTable className="text-[13px] [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-wider">
                 <thead>
                   <tr>
                     <th>Início</th>
@@ -668,7 +687,7 @@ export function AnatixLabView({
                     <th className="text-right">Duração</th>
                     <th className="text-right">Frames</th>
                     <th className="text-right">Métricas</th>
-                    <th />
+                    <th><span className="sr-only">Ações</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -702,7 +721,7 @@ export function AnatixLabView({
                               size="xs"
                               active={isOpen}
                               disabled={loadingSession === s.id}
-                              icon={loadingSession === s.id ? <span className="loading loading-spinner loading-xs" /> : <BarChart3 />}
+                              icon={loadingSession === s.id ? <ToolSpinner size="xs" /> : <BarChart3 />}
                               onClick={() => void openSession(s)}
                             >
                               Analisar
@@ -720,22 +739,22 @@ export function AnatixLabView({
                     );
                   })}
                 </tbody>
-              </table>
+              </ToolTable>
             </div>
           )}
         </Panel>
       </section>
 
-      <AnatixModal dialogRef={settingsRef} title="Configurar laboratório">
+      <ToolDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Configurar laboratório" size="md">
         <AnatixLabForm
           lab={{ ...lab, config }}
           onDone={(saved) => {
             if (saved.config.transport !== config.transport) void conn.disconnect();
             setConfig(saved.config);
-            settingsRef.current?.close();
+            setSettingsOpen(false);
           }}
         />
-      </AnatixModal>
+      </ToolDialog>
 
       <ToolDialog
         open={confirmSession !== null}
@@ -753,7 +772,7 @@ export function AnatixLabView({
             </ToolButton>
             <ToolButton
               variant="danger"
-              icon={removing ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              icon={removing ? <ToolSpinner size="xs" /> : <Trash2 />}
               disabled={removing}
               onClick={() => confirmSession && removeSession(confirmSession)}
             >
@@ -775,7 +794,7 @@ export function AnatixLabView({
             </ToolButton>
             <ToolButton
               variant="danger"
-              icon={removing ? <span className="loading loading-spinner loading-xs" /> : <Trash2 />}
+              icon={removing ? <ToolSpinner size="xs" /> : <Trash2 />}
               disabled={removing}
               onClick={removeLab}
             >

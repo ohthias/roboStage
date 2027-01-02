@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightLeft } from "lucide-react";
 import { switchStagebookScope } from "@/features/stagebook/actions/teams";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 export function ActivateTeamButton({ teamId }: { teamId: string }) {
   const router = useRouter();
@@ -17,14 +18,14 @@ export function ActivateTeamButton({ teamId }: { teamId: string }) {
   }
 
   return (
-    <button
+    <ToolButton
       type="button"
-      className="btn btn-primary btn-sm shrink-0 gap-1.5"
+      variant="ghost" className="shrink-0 gap-1.5 text-info"
       onClick={activate}
       disabled={isPending}
     >
       <ArrowRightLeft size={14} />
-      Tornar espaço ativo
-    </button>
+      Usar esta equipe
+    </ToolButton>
   );
 }

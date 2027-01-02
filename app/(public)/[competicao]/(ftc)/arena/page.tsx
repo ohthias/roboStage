@@ -3,13 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, Clock, Flower2, Hexagon, ShieldAlert, Sparkles, Trophy } from "lucide-react";
 
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
+import RevealOnScroll from "@robostage/stageui/core/RevealOnScroll";
 import ArenaExplorer from "@/features/leagues/ftc/components/ArenaExplorer";
 import { AnimatedBackground, SectionTitle } from "@/features/home/components/shared";
-import { CtaBlock, cornerBtn } from "@/features/leagues/shared/components/CompetitionSections";
+import { CtaBlock } from "@/features/leagues/shared/components/CompetitionSections";
 import { FIELD_COUNTS, MATCH_TIMING, POINTS, RANKING_POINTS, SEASON } from "@/features/leagues/ftc/lib/biobuzz";
 import { KEY_RULES } from "@/features/leagues/ftc/lib/arena";
 import "@/features/home/components/home.css";
+import { ToolTable } from "@/components/kit";
+import { ButtonLink, buttonClasses } from "@robostage/stageui/core/Button";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -73,7 +76,7 @@ export default async function ArenaPage({ params }: Params) {
   const timelineTotal = timeline.reduce((s, t) => s + t.width, 0);
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================ HERO */}
       <section className="relative isolate overflow-hidden px-6 pb-16 pt-14 sm:pt-20">
         <AnimatedBackground />
@@ -163,7 +166,7 @@ export default async function ArenaPage({ params }: Params) {
           <RevealOnScroll>
             <SectionTitle kicker="/ TABELA DE PONTOS" title="Quanto vale" highlight="cada jogada." highlightClass="bg-secondary text-secondary-content" />
             <div className="mt-10 overflow-x-auto rounded-tl-2xl rounded-br-2xl border border-base-300 bg-base-100">
-              <table className="table">
+              <ToolTable>
                 <thead>
                   <tr className="font-mono text-[11px] uppercase tracking-wider">
                     <th>Jogada</th>
@@ -183,7 +186,7 @@ export default async function ArenaPage({ params }: Params) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ToolTable>
             </div>
             <p className="mt-3 text-xs text-base-content/45">
               Fonte: Competition Manual {SEASON.name}, tabela 10-2. Confira os Team Updates antes de cada evento.
@@ -243,7 +246,7 @@ export default async function ArenaPage({ params }: Params) {
                   <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-base-content/50 group-hover:text-primary">
                     Ler no manual <ArrowUpRight size={13} />
                   </span>
-                </a>
+                <NewTabNote /></a>
               </RevealOnScroll>
             ))}
           </div>
@@ -272,12 +275,12 @@ export default async function ArenaPage({ params }: Params) {
             ))}
           </div>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/ftc/quickbrick/alliance-strategy" className={`btn btn-primary ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)]`}>
+            <ButtonLink href="/ftc/quickbrick/alliance-strategy">
               Montar a estratégia da aliança <ArrowRight size={17} />
-            </Link>
-            <a href={SEASON.manualHtmlUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+            </ButtonLink>
+            <a href={SEASON.manualHtmlUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses({ tone: "outline" })}>
               Competition Manual <ArrowUpRight size={17} />
-            </a>
+            <NewTabNote /></a>
           </div>
         </div>
       </section>

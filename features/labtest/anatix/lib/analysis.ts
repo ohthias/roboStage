@@ -440,7 +440,8 @@ export function eventSummary(events: Extract<AnatixFrame, { k: "E" }>[]): EventS
 export function toCsv(header: string[], rows: (string | number | null)[][]) {
   const esc = (v: string | number | null) => {
     if (v === null) return "";
-    const s = String(v);
+    // Texto que a planilha leria como fórmula entra como texto.
+    const s = typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [header, ...rows].map((r) => r.map(esc).join(",")).join("\n");

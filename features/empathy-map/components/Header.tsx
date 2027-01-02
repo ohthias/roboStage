@@ -1,5 +1,5 @@
 import { Download, FolderOpen, HelpCircle, LayoutGrid, LineChart, ChevronDown } from 'lucide-react';
-import { IconButton, Segmented, ToolButton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@/components/stage';
+import { IconButton, Segmented, ToolButton, Toolbar, ToolbarGroup, ToolbarSpacer } from '@robostage/stageui';
 import { ViewMode } from '@/features/empathy-map/types';
 
 interface HeaderProps {

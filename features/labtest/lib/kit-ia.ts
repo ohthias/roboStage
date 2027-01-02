@@ -26,9 +26,12 @@ export interface KitParam {
   padrao: boolean;
   /**
    * Campo calculado a partir de outros (não é digitado). Formatos em
-   * `features/labtest/lib/calc.ts`: "ratio:a/b", "per:a/b", "mingap:a,b,c".
+   * `features/labtest/lib/calc.ts`: "ratio:a/b", "per:a/b", "mingap:a,b,c",
+   * "diff:a-b", "absdiff:a-b", "pcterr:a/b", "mean:a,b", "spread:a,b".
    */
   calc?: string;
+  /** Quanto menor, melhor (erro, desvio, tempo…). Usado na leitura do teste. */
+  menorMelhor?: boolean;
 }
 
 export interface KitPreset {
@@ -36,9 +39,17 @@ export interface KitPreset {
   label: string;
   componente: string;
   resumo: string;
-  /** Papel(éis) do Future Edition em que o teste costuma ajudar. */
+  /** Onde o teste costuma ajudar na competição. */
   relevantePara: string;
   params: KitParam[];
+  /** Agrupamento na biblioteca (ex.: "Deslocamento", "Sensores"). */
+  grupo?: string;
+  /** Passo a passo de como fazer a medição, igual em toda execução. */
+  comoMedir?: string[];
+  /** Execuções recomendadas para a leitura fazer sentido. */
+  repeticoes?: number;
+  /** O que indica que o componente está pronto. */
+  bomSinal?: string;
 }
 
 export const KIT_PRESETS: KitPreset[] = [

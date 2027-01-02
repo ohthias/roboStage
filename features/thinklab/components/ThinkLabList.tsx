@@ -1,252 +1,232 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition, type ComponentProps } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, FlaskConical, Grid2X2, List, MoreHorizontal, Pencil, Plus, Search, Shapes, Trash2, X } from "lucide-react";
-import { Field, Input, Textarea } from "@/components/stage/core/Form";
-import { Kbd } from "@/components/stage/core/Typography";
-import {
-  InlineAlert,
-  PlainCard,
-  Segmented,
-  ToolBadge,
-  ToolButton,
-  ToolDialog,
-  ToolEmpty,
-  ToolInput,
-  ToolMenu,
-  useToolConfirm,
-} from "@/components/stage/tool/Tool";
+import { CopyPlus, Grid2X2, LayoutTemplate, List, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
+import { IconButton, InlineAlert, Segmented, ToolButton, ToolDialog, ToolInput, ToolMenu, useToolConfirm } from "@robostage/stageui/tool/Tool";
+import { useToast } from "@/components/providers/ToastContext";
+import { ToolSpinner } from "@/components/kit";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { TagList } from "@/features/stagebook/components/labels/tag-chip";
-import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import type { MilestoneDTO, TagDTO } from "@/features/stagebook/types/labels";
-import { deleteThinkLabAction, updateThinkLabDetails } from "@/features/thinklab/actions/thinklab";
-import { ThinkLabThumbnail } from "./ThinkLabThumbnail";
-
-type Elements = ComponentProps<typeof ThinkLabThumbnail>["elements"];
+import { deleteThinkLabAction, duplicateThinkLab, updateThinkLabDetails } from "../actions/thinklab";
+import type { LeagueKey } from "../types";
+import { TEMPLATES } from "../lib/templates";
+import type { BoardPreviewData } from "../types";
+import { BoardPreview } from "./BoardPreview";
+import { TemplateGrid } from "./TemplateGrid";
+import { ICON_MENU, Mini } from "./bits";
+import "../thinklab.css";
 
 export type ThinkLabListItem = {
   id: string;
   name: string;
   description: string | null;
-  elements: Elements;
-  updatedAt: string | null;
+  board: BoardPreviewData;
+  updatedAt: string;
   tags: TagDTO[];
   milestone: MilestoneDTO | null;
 };
 
-type Sort = "recent" | "name" | "size";
+type Sort = "recent" | "name";
 type View = "grid" | "list";
 
-const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
-const fmtDate = (iso: string | null) => (iso ? dateFmt.format(new Date(iso)) : "—");
-const rise = (i: number) => ({ animationDelay: `${Math.min(i * 40, 360)}ms` });
+const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
+/** Os três mais usados ficam à mão; o resto abre em "Todos os modelos". */
+const QUICK = ["fluxo", "grafico", "robo"];
 
-/** Lista de quadros do ThinkLab: busca, ordenação, grade/lista e edição rápida. */
-export function ThinkLabList({ items, onCreate }: { items: ThinkLabListItem[]; onCreate: () => Promise<void> }) {
+/** Quadros do espaço: começar um novo em cima, os que já existem embaixo. */
+export function ThinkLabList({ items, leagues, onCreate, openTemplates = false }: { items: ThinkLabListItem[]; leagues: LeagueKey[]; onCreate: (template: string | null) => Promise<void>; openTemplates?: boolean }) {
   const router = useRouter();
+  const { addToast } = useToast();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const [view, setView] = useState<View>("grid");
   const [editing, setEditing] = useState<ThinkLabListItem | null>(null);
+  const [templates, setTemplates] = useState(openTemplates);
   const [creating, startCreate] = useTransition();
-  const [, startDelete] = useTransition();
+  const [, startWork] = useTransition();
   const { confirm, dialog } = useToolConfirm();
   const search = useRef<HTMLInputElement>(null);
+  const quick = useMemo(() => QUICK.map((id) => TEMPLATES.find((t) => t.id === id)!).map((t) => ({ ...t, items: t.build().items })), []);
 
-  useHotkey("/", () => search.current?.focus(), { enabled: items.length > 0 });
-  useHotkey("n", () => startCreate(onCreate));
+  const create = (template: string | null) => !creating && startCreate(() => onCreate(template));
+  useHotkey("/", () => search.current?.focus(), { enabled: items.length > 3 });
+  useHotkey("n", () => create(null));
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = q
-      ? items.filter((t) =>
-          [t.name, t.description ?? "", ...t.tags.map((g) => g.name)].some((s) => s.toLowerCase().includes(q)),
-        )
-      : [...items];
-    if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-    else if (sort === "size") list.sort((a, b) => b.elements.length - a.elements.length);
-    else list.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
-    return list;
+    const list = items.filter((t) => !q || [t.name, t.description ?? "", ...t.tags.map((g) => g.name)].some((s) => s.toLowerCase().includes(q)));
+    return list.sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name, "pt-BR") : b.updatedAt.localeCompare(a.updatedAt)));
   }, [items, query, sort]);
 
   const remove = async (t: ThinkLabListItem) => {
-    const ok = await confirm({
-      title: `Excluir “${t.name}”?`,
-      message: "O quadro e todos os elementos serão apagados. Esta ação não pode ser desfeita.",
-      confirmLabel: "Excluir quadro",
-      intent: "danger",
+    if (!(await confirm({ title: `Excluir “${t.name}”?`, message: "O quadro some daqui, das páginas e dos projetos em que aparece. Não dá para desfazer.", confirmLabel: "Excluir quadro", intent: "danger" }))) return;
+    startWork(async () => {
+      const r = await deleteThinkLabAction(t.id);
+      if (!r.ok) addToast(r.error, "error");
+      else router.refresh();
     });
-    if (ok) startDelete(() => deleteThinkLabAction(t.id));
   };
+  const copy = (t: ThinkLabListItem) =>
+    startWork(async () => {
+      const r = await duplicateThinkLab(t.id);
+      if (!r.ok) addToast(r.error, "error");
+      else router.refresh();
+    });
 
-  const totalElements = items.reduce((n, t) => n + t.elements.length, 0);
-
-  const createButton = (label: string) => (
-    <ToolButton
-      variant="primary"
-      icon={creating ? <span className="loading loading-spinner loading-xs" /> : <Plus />}
-      disabled={creating}
-      onClick={() => startCreate(onCreate)}
-    >
-      {label}
-    </ToolButton>
-  );
-
-  if (items.length === 0) {
-    return (
-      <ToolEmpty
-        className="min-h-72 justify-center motion-safe:animate-rise"
-        icon={<FlaskConical />}
-        title="Nenhum quadro criado"
-        description="Crie seu primeiro quadro para organizar ideias, diagramas e evidências do seu projeto."
-        action={createButton("Criar primeiro quadro")}
-      />
-    );
-  }
-
-  const actions = (t: ThinkLabListItem) => (
+  const menu = (t: ThinkLabListItem) => (
     <ToolMenu
-      label={<><MoreHorizontal className="size-4" /><span className="sr-only">Mais ações</span></>}
+      label={<MoreHorizontal className="size-4" />}
+      title={`Opções de ${t.name}`}
       align="end"
-      className="[&>button>svg:last-child]:hidden [&>button]:size-8 [&>button]:px-0"
+      className={ICON_MENU}
       items={[
-        { label: "Abrir quadro", icon: <ArrowUpRight />, onSelect: () => router.push(`/dashboard/thinklab/${t.id}`) },
-        { label: "Editar dados", icon: <Pencil />, onSelect: () => setEditing(t) },
+        { label: "Nome, tags e meta", icon: <Pencil />, onSelect: () => setEditing(t) },
+        { label: "Duplicar", icon: <CopyPlus />, onSelect: () => copy(t) },
         "divider",
         { label: "Excluir", icon: <Trash2 />, danger: true, onSelect: () => void remove(t) },
       ]}
     />
   );
 
-  return (
-    <section className="space-y-4">
-      {/* Barra de ferramentas */}
-      <div className="flex flex-wrap items-center gap-2 motion-safe:animate-rise">
-        <ToolInput
-          ref={search}
-          icon={<Search />}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nome, descrição ou tag"
-          aria-label="Buscar quadros"
-          className="h-9 w-full sm:w-80"
-          suffix={
-            query ? (
-              <button type="button" onClick={() => setQuery("")} aria-label="Limpar busca" className="grid place-items-center hover:text-base-content">
-                <X className="size-3.5" />
-              </button>
-            ) : (
-              <Kbd>/</Kbd>
-            )
-          }
-        />
-        <Segmented
-          label="Ordenar"
-          value={sort}
-          onChange={setSort}
-          options={[
-            { value: "recent", label: "Recentes" },
-            { value: "name", label: "Nome" },
-            { value: "size", label: "Maiores" },
-          ]}
-        />
-        <span className="hidden text-xs text-base-content/55 md:inline">
-          {items.length} {items.length === 1 ? "quadro" : "quadros"} · {totalElements} elementos
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          <Segmented
-            label="Visualização"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "grid", icon: <Grid2X2 />, title: "Grade" },
-              { value: "list", icon: <List />, title: "Lista" },
-            ]}
-          />
-        </div>
-      </div>
+  const starter = "group flex min-w-0 flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100 text-left hover:border-base-content/50 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60";
 
-      {shown.length === 0 ? (
-        <ToolEmpty
-          icon={<Search />}
-          title="Nada encontrado"
-          description={`Nenhum quadro corresponde a “${query}”.`}
-          action={
-            <ToolButton size="xs" onClick={() => setQuery("")}>
-              Limpar busca
-            </ToolButton>
-          }
-        />
-      ) : view === "grid" ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((t, i) => (
-            <div key={t.id} className="motion-safe:animate-rise" style={rise(i)}>
-              <PlainCard
-                className="h-full"
-                media={
-                  <Link href={`/dashboard/thinklab/${t.id}`} aria-label={`Abrir ${t.name}`} className="block aspect-video overflow-hidden bg-base-200/40">
-                    <ThinkLabThumbnail elements={t.elements} name={t.name} className="h-full w-full" />
+  return (
+    <div className="thinklab space-y-8">
+      <section aria-labelledby="thinklab-new">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 id="thinklab-new" className="text-[15px] font-bold">
+            Novo quadro
+          </h2>
+          <ToolButton variant="ghost" icon={<LayoutTemplate />} onClick={() => setTemplates(true)}>
+            Todos os modelos
+          </ToolButton>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <button type="button" disabled={creating} onClick={() => create(null)} className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-sm rounded-bl-sm bg-primary text-primary-content hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60">
+            {creating ? <ToolSpinner size="md" /> : <Plus aria-hidden className="size-6" />}
+            <span className="text-[14px] font-bold">Em branco</span>
+          </button>
+          {quick.map((t) => (
+            <button key={t.id} type="button" disabled={creating} onClick={() => create(t.id)} className={starter}>
+              <Mini crop items={t.items} padding={26} className="h-24 w-full p-1.5" />
+              <span className="block w-full border-t border-base-300 px-3 py-2">
+                <span className="block text-[13px] font-bold">{t.name}</span>
+                <span className="block truncate text-xs text-base-content/70">{t.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {items.length > 0 && (
+        <section aria-labelledby="thinklab-all" className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="thinklab-all" className="mr-auto text-[15px] font-bold">
+              Seus quadros <span className="font-normal tabular-nums text-base-content/70">{items.length}</span>
+            </h2>
+            {items.length > 3 && (
+              <>
+                <ToolInput
+                  ref={search}
+                  icon={<Search />}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Buscar"
+                  aria-label="Buscar quadros por nome, descrição ou tag"
+                  className="w-full sm:w-56"
+                  suffix={query && <IconButton size="xs" variant="ghost" label="Limpar busca" icon={<X />} onClick={() => setQuery("")} />}
+                />
+                <Segmented
+                  label="Ordenar"
+                  value={sort}
+                  onChange={setSort}
+                  options={[
+                    { value: "recent", label: "Recentes" },
+                    { value: "name", label: "A–Z" },
+                  ]}
+                />
+              </>
+            )}
+            <Segmented
+              label="Visualização"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "grid", icon: <Grid2X2 />, title: "Grade" },
+                { value: "list", icon: <List />, title: "Lista" },
+              ]}
+            />
+          </div>
+
+          {!shown.length ? (
+            <p role="status" className="py-10 text-center text-[13px] text-base-content/70">
+              Nenhum quadro com “{query}”.{" "}
+              <ToolButton size="xs" variant="ghost" onClick={() => setQuery("")}>
+                Limpar busca
+              </ToolButton>
+            </p>
+          ) : view === "grid" ? (
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((t) => (
+                <li key={t.id} className="flex flex-col rounded-lg border border-base-300 bg-base-100 focus-within:border-base-content/40 hover:border-base-content/40">
+                  <Link href={`/dashboard/thinklab/${t.id}`} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-t-lg border-b border-base-300">
+                    <BoardPreview decorative board={t.board} name={t.name} className="aspect-video w-full" />
                   </Link>
-                }
-                title={
-                  <Link href={`/dashboard/thinklab/${t.id}`} className="hover:text-primary">
+                  <div className="flex flex-1 items-start gap-1 py-2 pl-3 pr-1.5">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-[14px] font-bold">
+                        <Link href={`/dashboard/thinklab/${t.id}`} className="rounded-sm hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                          {t.name}
+                        </Link>
+                      </h3>
+                      <p className="truncate text-xs text-base-content/70">{t.description || dateFmt.format(new Date(t.updatedAt))}</p>
+                      {(t.milestone || t.tags.length > 0) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {t.milestone && <MilestoneChip milestone={t.milestone} size="xs" />}
+                          <TagList tags={t.tags} />
+                        </div>
+                      )}
+                    </div>
+                    {menu(t)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="divide-y divide-base-300 rounded-lg border border-base-300 bg-base-100">
+              {shown.map((t) => (
+                <li key={t.id} className="flex items-center gap-3 py-2 pl-3 pr-1.5">
+                  <BoardPreview decorative board={t.board} name={t.name} className="h-11 w-18 shrink-0 rounded-md border border-base-300" />
+                  <Link href={`/dashboard/thinklab/${t.id}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
                     {t.name}
                   </Link>
-                }
-                actions={actions(t)}
-                description={t.description?.trim() || "Nenhuma descrição adicionada."}
-                meta={
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <ToolBadge>
-                      <Shapes className="size-3" /> {t.elements.length}
-                    </ToolBadge>
+                  <span className="hidden items-center gap-1.5 md:flex">
                     {t.milestone && <MilestoneChip milestone={t.milestone} size="xs" />}
                     <TagList tags={t.tags} />
-                    <span className="ml-auto text-[11px] text-base-content/50">{fmtDate(t.updatedAt)}</span>
                   </span>
-                }
-              />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <ul className="divide-y divide-base-300 overflow-hidden rounded-lg border border-base-300 bg-base-100">
-          {shown.map((t, i) => (
-            <li key={t.id} className="flex items-center gap-3 px-3 py-2.5 motion-safe:animate-rise" style={rise(i)}>
-              <Link
-                href={`/dashboard/thinklab/${t.id}`}
-                aria-label={`Abrir ${t.name}`}
-                className="block h-12 w-20 shrink-0 overflow-hidden rounded-md border border-base-300 bg-base-200/40"
-              >
-                <ThinkLabThumbnail elements={t.elements} name={t.name} className="h-full w-full" />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <Link href={`/dashboard/thinklab/${t.id}`} className="block truncate text-[13px] font-semibold hover:text-primary">
-                  {t.name}
-                </Link>
-                <p className="truncate text-xs text-base-content/55">{t.description?.trim() || "Nenhuma descrição adicionada."}</p>
-              </div>
-              <div className="hidden items-center gap-1.5 md:flex">
-                {t.milestone && <MilestoneChip milestone={t.milestone} size="xs" />}
-                <TagList tags={t.tags} />
-              </div>
-              <ToolBadge>
-                <Shapes className="size-3" /> {t.elements.length}
-              </ToolBadge>
-              <span className="hidden w-24 text-right text-xs text-base-content/50 sm:block">{fmtDate(t.updatedAt)}</span>
-              {actions(t)}
-            </li>
-          ))}
-        </ul>
+                  <span className="hidden text-xs tabular-nums text-base-content/70 sm:block">{dateFmt.format(new Date(t.updatedAt))}</span>
+                  {menu(t)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
+      {templates && (
+        <ToolDialog open size="xl" title="Modelos" onClose={() => setTemplates(false)}>
+          <TemplateGrid leagues={leagues} className="py-1 lg:grid-cols-4" onPick={(id) => create(id)} />
+        </ToolDialog>
+      )}
       {editing && <EditDialog key={editing.id} item={editing} onClose={() => setEditing(null)} />}
       {dialog}
-    </section>
+    </div>
   );
 }
 
@@ -257,43 +237,27 @@ function EditDialog({ item, onClose }: { item: ThinkLabListItem; onClose: () => 
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const save = () => {
-    if (!name.trim()) return setError("O nome do quadro é obrigatório.");
-    setError(null);
-    const data = new FormData();
-    data.set("name", name);
-    data.set("description", description);
+  const save = () =>
     start(async () => {
-      try {
-        await updateThinkLabDetails(item.id, data);
-        onClose();
-        router.refresh();
-      } catch (err) {
-        // O redirect de sucesso também chega aqui como exceção do Next.
-        if (err instanceof Error && /NEXT_REDIRECT/.test(err.message + String((err as { digest?: string }).digest))) {
-          onClose();
-          router.refresh();
-          return;
-        }
-        setError(err instanceof Error ? err.message : "Não foi possível salvar o quadro.");
-      }
+      const r = await updateThinkLabDetails(item.id, { name, description });
+      if (!r.ok) return setError(r.error);
+      onClose();
+      router.refresh();
     });
-  };
 
   return (
     <ToolDialog
       open
       onClose={() => !pending && onClose()}
       size="md"
-      title="Editar quadro"
-      description="Os diagramas e elementos do quadro são preservados."
+      title="Dados do quadro"
       footer={
         <>
           <ToolButton variant="ghost" onClick={onClose} disabled={pending}>
             Cancelar
           </ToolButton>
-          <ToolButton variant="primary" onClick={save} disabled={pending || !name.trim()} icon={pending ? <span className="loading loading-spinner loading-xs" /> : undefined}>
-            Salvar alterações
+          <ToolButton variant="primary" onClick={save} disabled={pending || !name.trim()} icon={pending ? <ToolSpinner size="xs" /> : undefined}>
+            Salvar
           </ToolButton>
         </>
       }
@@ -302,24 +266,17 @@ function EditDialog({ item, onClose }: { item: ThinkLabListItem; onClose: () => 
         className="space-y-4 py-2"
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          if (name.trim() && !pending) save();
         }}
       >
-        <Field label="Nome do quadro" hint={`${name.length}/100`}>
-          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus autoComplete="off" placeholder="Nome do quadro" />
+        <Field label="Nome">
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus autoComplete="off" />
         </Field>
-        <Field label="Descrição (opcional)" hint={`${description.length}/1000`}>
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={1000}
-            rows={4}
-            placeholder="Descreva o objetivo deste quadro…"
-            className="min-h-28 resize-y leading-relaxed"
-          />
+        <Field label="Descrição (opcional)">
+          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} rows={3} placeholder="Para que serve este quadro" className="resize-y" />
         </Field>
         <div className="space-y-1.5">
-          <p className="text-sm font-semibold text-base-content/80">Tags e milestone</p>
+          <p className="text-sm font-semibold text-base-content/80">Tags e meta</p>
           <ResourceLabels kind="thinklab" resourceId={item.id} initialTags={item.tags} initialMilestone={item.milestone} />
         </div>
         {error && <InlineAlert type="error">{error}</InlineAlert>}
@@ -328,4 +285,3 @@ function EditDialog({ item, onClose }: { item: ThinkLabListItem; onClose: () => 
     </ToolDialog>
   );
 }
-

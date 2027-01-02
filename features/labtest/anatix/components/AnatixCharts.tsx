@@ -17,7 +17,7 @@ import { useChartTheme } from "@/features/labtest/components/charts/chart-theme"
 import { fmtNum, seriesWindow } from "@/features/labtest/anatix/lib/analysis";
 import type { AnatixStore } from "@/features/labtest/anatix/lib/store";
 import { AnatixEmpty, AnatixPanel, legendText } from "./AnatixPanel";
-import { Segmented, ToolButton } from "@/components/stage/tool/Tool";
+import { Segmented, ToolButton } from "@robostage/stageui/tool/Tool";
 import { CHART_MARKS as M } from "@/features/labtest/components/charts/chart-theme";
 
 const WINDOWS: { label: string; value: number | null }[] = [

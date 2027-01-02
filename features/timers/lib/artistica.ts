@@ -1,9 +1,11 @@
 /**
- * Timer da OBR Robótica Artística (Manual Nacional v1.2, set/2025):
+ * Timer da OBR Robótica Artística (fichas e
+ * manuais de 2026, Nacional p. 38 e Estadual p. 33):
  * - 7 min no palco, do chamado da equipe até o palco limpo (montagem,
  *   apresentação com reinícios e desmontagem);
  * - apresentação de 1:30 a 5:00, contando os reinícios;
- * - cada reinício por responsabilidade da equipe tira 3 pontos;
+ * - cada reinício, intervenção não planejada ou bloco completo de 10 s além
+ *   do tempo, por responsabilidade da equipe, tira 3 pontos;
  * - a equipe indica o início com a contagem "3-2-1".
  *
  * O tempo avança pela diferença de relógio entre TICKs (`now`).
@@ -13,6 +15,7 @@ export const ART_STAGE_MS = 7 * 60_000;
 export const ART_SHOW_MIN_MS = 90_000;
 export const ART_SHOW_MAX_MS = 5 * 60_000;
 export const ART_RESTART_PENALTY = 3;
+export const ART_OVERTIME_BLOCK_MS = 10_000;
 export const ART_COUNTDOWN_MS = 3_000;
 
 export type ArtPhase = "idle" | "setup" | "countdown" | "show" | "teardown" | "done";
@@ -37,6 +40,10 @@ export interface ArtState {
   countdownMs: number;
   /** Momento (showMs) de cada reinício. */
   restarts: number[];
+  /** Quantas intervenções já existiam em cada reinício: essas deixam de descontar. */
+  cleared: number[];
+  /** Momento de cada intervenção não planejada. */
+  interventions: number[];
   /** Tempo de palco gasto em cada parte. */
   setupMs: number;
   teardownMs: number;
@@ -48,6 +55,8 @@ export type ArtAction =
   | { type: "TICK"; now: number }
   | { type: "RESTART" }
   | { type: "UNDO_RESTART" }
+  | { type: "INTERVENTION" }
+  | { type: "UNDO_INTERVENTION" }
   | { type: "END_SHOW" }
   | { type: "CLEAN" }
   | { type: "PAUSE" }
@@ -62,6 +71,8 @@ export const initialArt = (): ArtState => ({
   showMs: 0,
   countdownMs: ART_COUNTDOWN_MS,
   restarts: [],
+  cleared: [],
+  interventions: [],
   setupMs: 0,
   teardownMs: 0,
 });
@@ -105,11 +116,20 @@ export function artisticaReducer(state: ArtState, action: ArtAction): ArtState {
 
     case "RESTART":
       if (state.phase !== "show") return state;
-      return { ...state, restarts: [...state.restarts, state.showMs] };
+      // "Pontuações e deduções são redefinidas para 0" a cada reinício (ficha do
+      // palco): só as intervenções da última passagem contam.
+      return { ...state, restarts: [...state.restarts, state.showMs], cleared: [...state.cleared, state.interventions.length] };
 
     case "UNDO_RESTART":
       if (!state.restarts.length) return state;
-      return { ...state, restarts: state.restarts.slice(0, -1) };
+      return { ...state, restarts: state.restarts.slice(0, -1), cleared: state.cleared.slice(0, -1) };
+
+    case "INTERVENTION":
+      if (state.phase !== "show") return state;
+      return { ...state, interventions: [...state.interventions, state.showMs] };
+
+    case "UNDO_INTERVENTION":
+      return state.interventions.length ? { ...state, interventions: state.interventions.slice(0, -1) } : state;
 
     case "END_SHOW":
       if (state.phase !== "show" && state.phase !== "countdown") return state;
@@ -136,12 +156,20 @@ export function artisticaReducer(state: ArtState, action: ArtAction): ArtState {
 
 export function artisticaSummary(state: ArtState) {
   const stageOverMs = Math.max(0, state.stageMs - ART_STAGE_MS);
+  // Passar do tempo de palco e do de apresentação é, em geral, o mesmo atraso:
+  // conta o maior dos dois, não a soma. Quem avalia pode corrigir na ficha.
+  const overtimeBlocks = Math.floor(Math.max(stageOverMs, state.showMs - ART_SHOW_MAX_MS, 0) / ART_OVERTIME_BLOCK_MS);
+  const interventions = Math.max(0, state.interventions.length - (state.cleared.at(-1) ?? 0));
+  const penalties = state.restarts.length + interventions + overtimeBlocks;
   const showStarted = state.showMs > 0 || state.phase === "show";
   return {
     stageLeftMs: ART_STAGE_MS - state.stageMs,
     stageOverMs,
     showUnder: showStarted && state.showMs < ART_SHOW_MIN_MS,
     showOver: state.showMs > ART_SHOW_MAX_MS,
-    restartPenalty: state.restarts.length * ART_RESTART_PENALTY,
+    overtimeBlocks,
+    /** Intervenções depois do último reinício: as que descontam. */
+    interventions,
+    penalty: penalties * ART_RESTART_PENALTY,
   };
 }

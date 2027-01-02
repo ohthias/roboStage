@@ -129,7 +129,7 @@ export default function RubricPrintReport({
             <p className="rp-kicker">
               <span className="rp-dot" /> ROBOSTAGE <i>/</i> AVALIAÇÃO <i>/</i> {program}
             </p>
-            <h1 className="rp-title">
+            <h2 className="rp-title">
               {title}
               {highlight && (
                 <>
@@ -137,7 +137,7 @@ export default function RubricPrintReport({
                   <span className="rp-highlight">{highlight}</span>
                 </>
               )}
-            </h1>
+            </h2>
           </div>
           <div className="rp-mast-side">
             {/* eslint-disable-next-line @next/next/no-img-element -- impressão: <img> simples carrega sem otimizador */}

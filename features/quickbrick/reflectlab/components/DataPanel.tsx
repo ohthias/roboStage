@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { Circle, FileDown, FileUp, RotateCcw, Square, Table2 } from "lucide-react";
-import { InlineAlert, ToolButton, ToolSection, useToast, useToolConfirm } from "@/components/stage";
+import { InlineAlert, ToolButton, ToolSection, useToast, useToolConfirm } from "@robostage/stageui";
 import type { ReflectLabConfig } from "../types";
 import { RECORD_LIMIT, type ReadingsSnapshot } from "../hooks/useSensorReadings";
 import { defaultConfig, downloadText, exportConfigJson, parseConfig, rowsToCsv, type RecordedRow } from "../lib/storage";

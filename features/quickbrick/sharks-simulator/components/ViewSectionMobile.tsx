@@ -221,6 +221,7 @@ const ViewSectionMobile: React.FC = () => {
 
   return (
     <div className="flex flex-col w-full h-[100dvh] overflow-hidden bg-base-100">
+      <h1 className="sr-only">Sharks Simulator</h1>
       {/* Compact top bar */}
       <header className="h-12 shrink-0 px-3 flex items-center justify-between border-b border-base-content/10">
         <div className="flex items-center gap-2 min-w-0">
@@ -231,11 +232,10 @@ const ViewSectionMobile: React.FC = () => {
           </span>
         </div>
         <div className="inline-flex items-center gap-0.5 rounded-md border border-base-300 bg-base-200/60 p-0.5">
-          <button onClick={undo} disabled={historyIndex === 0} className="inline-flex items-center justify-center gap-1.5 rounded-md border font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 border-transparent text-base-content/75 hover:bg-base-content/[0.06] hover:text-base-content h-7 px-2 text-xs">
+          <button type="button" aria-label="Desfazer" onClick={undo} disabled={historyIndex === 0} className="inline-flex items-center justify-center gap-1.5 rounded-md border font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 border-transparent text-base-content/75 hover:bg-base-content/[0.06] hover:text-base-content h-7 px-2 text-xs">
             <Undo2 size={13} />
           </button>
-          <button
-            onClick={redo}
+          <button type="button" aria-label="Refazer" onClick={redo}
             disabled={historyIndex === history.length - 1}
             className="inline-flex items-center justify-center gap-1.5 rounded-md border font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 border-transparent text-base-content/75 hover:bg-base-content/[0.06] hover:text-base-content h-7 px-2 text-xs"
           >
@@ -404,7 +404,7 @@ const ViewSectionMobile: React.FC = () => {
       <BottomSheetMobile open={sheet === "speed"} onClose={() => setSheet("none")} title="Velocidade da simulação">
         <div className="pb-4">
           <div className="flex items-center gap-3">
-            <input
+            <input aria-label="Velocidade da simulação"
               type="range"
               min={0.1}
               max={5.0}

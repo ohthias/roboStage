@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { ClipboardCopy, FileJson, FileSpreadsheet, Printer, ShieldCheck, Sparkles } from "lucide-react";
-import { InlineAlert, ToolButton, ToolDialog, ToolInput, ToolSwitch, cn, useToast } from "@/components/stage";
+import { InlineAlert, ToolButton, ToolDialog, ToolInput, ToolSwitch, cn, useToast } from "@robostage/stageui";
 import { downloadFile, slug } from "@/features/leagues/ftc/lib/storage";
 import { findSensitive, redact } from "../lib/privacy";
 import { analysisJson, recordsCsv, reportText, suggestedCauses, suggestedChecks, summaryLines, type ReportForm } from "../lib/report";

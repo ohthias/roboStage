@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Chip, ToolEmpty } from "@/components/stage";
+import { Chip, ToolEmpty } from "@robostage/stageui";
 import { teamMatches } from "@/features/quickscout/lib/matches";
 import type { QsMatch } from "@/features/quickscout/lib/types";
 import { useHub } from "../competition/context";

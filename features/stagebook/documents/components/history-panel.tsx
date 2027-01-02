@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $createParagraphNode, $getRoot } from "lexical";
 import { History, Loader2, RotateCcw, Save, X } from "lucide-react";
@@ -16,6 +16,8 @@ import {
   saveDocumentVersion,
   type DocumentVersionSummary,
 } from "../actions/history";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -75,12 +77,8 @@ export function HistoryPanel({
     if (open) startTransition(() => void load());
   }, [open, load]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const panelRef = useRef<HTMLElement>(null);
+  useDialogBehavior(open, onClose, panelRef);
 
   async function saveNow() {
     setBusy("save");
@@ -142,11 +140,14 @@ export function HistoryPanel({
     <>
       <button
         type="button"
-        aria-label="Fechar histórico"
+        tabIndex={-1}
+        aria-hidden="true"
         className="no-print fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
         onClick={onClose}
       />
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"
@@ -162,21 +163,19 @@ export function HistoryPanel({
               mais antigas são apagadas automaticamente.
             </p>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={onClose} aria-label="Fechar">
-            <X size={17} />
-          </button>
+          <IconButton label="Fechar" icon={<X size={17} />} type="button" onClick={onClose} />
         </header>
 
         <div className="border-b border-base-300 px-5 py-3">
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-sm w-full gap-1.5"
+            className="w-full gap-1.5"
             onClick={saveNow}
             disabled={busy !== null}
           >
             {busy === "save" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             Salvar versão agora
-          </button>
+          </ToolButton>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
@@ -249,9 +248,9 @@ export function HistoryPanel({
                     )}
                   </div>
                   <div className="border-t border-base-300 px-5 py-3">
-                    <button
+                    <ToolButton
                       type="button"
-                      className="btn btn-primary btn-sm w-full gap-1.5"
+                      variant="primary" className="w-full gap-1.5"
                       onClick={() => restore(selected)}
                       disabled={busy !== null}
                     >
@@ -261,7 +260,7 @@ export function HistoryPanel({
                         <RotateCcw size={14} />
                       )}
                       Restaurar esta versão
-                    </button>
+                    </ToolButton>
                   </div>
                 </div>
               )}

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   boards,
@@ -10,6 +10,10 @@ import {
   calendarEventTags,
   documents,
   documentTags,
+  examQuestions,
+  examQuestionTags,
+  exams,
+  examTags,
   journalEntries,
   journalEntryTags,
   milestones,
@@ -21,6 +25,7 @@ import {
 } from "@/db/schema";
 import { scopeOwnership, type StagebookScope } from "./scope";
 import { isOwnedByScope, scopeWhere } from "./permissions";
+import { roleCan } from "./team-permissions";
 import { resolveLabelColor } from "./label-colors";
 import { ValidationError } from "./validation";
 import {
@@ -71,6 +76,74 @@ const normalizeOwner = (row: { userId: string | null; teamId: string | null }): 
   row.teamId ? { userId: null, teamId: row.teamId } : { userId: row.userId, teamId: null };
 
 const ADAPTERS: Record<LabelableKind, Adapter> = {
+  exam: {
+    async owner(id) {
+      const [row] = await db.select({ userId: exams.userId, teamId: exams.teamId }).from(exams).where(eq(exams.id, id)).limit(1);
+      return row ?? null;
+    },
+    async tagsOf(ids) {
+      if (!ids.length) return [];
+      const rows = await db.select({ resourceId: examTags.examId, ...tagColumns }).from(examTags).innerJoin(tags, eq(tags.id, examTags.tagId)).where(inArray(examTags.examId, ids)).orderBy(tags.name);
+      return rows.map(({ resourceId, ...tag }) => ({ resourceId, tag }));
+    },
+    async addTag(id, tagId) {
+      await db.insert(examTags).values({ examId: id, tagId }).onConflictDoNothing();
+    },
+    async removeTag(id, tagId) {
+      await db.delete(examTags).where(and(eq(examTags.examId, id), eq(examTags.tagId, tagId)));
+    },
+    async tagUsage(tagIds) {
+      if (!tagIds.length) return [];
+      return db.select({ tagId: examTags.tagId, count: sql<number>`count(*)::int` }).from(examTags).where(inArray(examTags.tagId, tagIds)).groupBy(examTags.tagId);
+    },
+    async setMilestone(id, milestoneId) {
+      await db.update(exams).set({ milestoneId, updatedAt: new Date() }).where(eq(exams.id, id));
+    },
+    async milestoneOf(ids) {
+      if (!ids.length) return [];
+      return db.select({ resourceId: exams.id, milestoneId: exams.milestoneId }).from(exams).where(inArray(exams.id, ids));
+    },
+    async milestoneUsage(ids) {
+      if (!ids.length) return [];
+      const rows = await db.select({ milestoneId: exams.milestoneId, count: sql<number>`count(*)::int` }).from(exams).where(inArray(exams.milestoneId, ids)).groupBy(exams.milestoneId);
+      return rows.flatMap((r) => (r.milestoneId ? [{ milestoneId: r.milestoneId, count: r.count }] : []));
+    },
+    canWrite: async (scope) => scope.type === "personal" || roleCan(scope.role, "exam.manage"),
+  },
+  question: {
+    async owner(id) {
+      const [row] = await db.select({ userId: examQuestions.userId, teamId: examQuestions.teamId }).from(examQuestions).where(eq(examQuestions.id, id)).limit(1);
+      return row ?? null;
+    },
+    async tagsOf(ids) {
+      if (!ids.length) return [];
+      const rows = await db.select({ resourceId: examQuestionTags.questionId, ...tagColumns }).from(examQuestionTags).innerJoin(tags, eq(tags.id, examQuestionTags.tagId)).where(inArray(examQuestionTags.questionId, ids)).orderBy(tags.name);
+      return rows.map(({ resourceId, ...tag }) => ({ resourceId, tag }));
+    },
+    async addTag(id, tagId) {
+      await db.insert(examQuestionTags).values({ questionId: id, tagId }).onConflictDoNothing();
+    },
+    async removeTag(id, tagId) {
+      await db.delete(examQuestionTags).where(and(eq(examQuestionTags.questionId, id), eq(examQuestionTags.tagId, tagId)));
+    },
+    async tagUsage(tagIds) {
+      if (!tagIds.length) return [];
+      return db.select({ tagId: examQuestionTags.tagId, count: sql<number>`count(*)::int` }).from(examQuestionTags).where(inArray(examQuestionTags.tagId, tagIds)).groupBy(examQuestionTags.tagId);
+    },
+    async setMilestone(id, milestoneId) {
+      await db.update(examQuestions).set({ milestoneId, updatedAt: new Date() }).where(eq(examQuestions.id, id));
+    },
+    async milestoneOf(ids) {
+      if (!ids.length) return [];
+      return db.select({ resourceId: examQuestions.id, milestoneId: examQuestions.milestoneId }).from(examQuestions).where(inArray(examQuestions.id, ids));
+    },
+    async milestoneUsage(ids) {
+      if (!ids.length) return [];
+      const rows = await db.select({ milestoneId: examQuestions.milestoneId, count: sql<number>`count(*)::int` }).from(examQuestions).where(inArray(examQuestions.milestoneId, ids)).groupBy(examQuestions.milestoneId);
+      return rows.flatMap((r) => (r.milestoneId ? [{ milestoneId: r.milestoneId, count: r.count }] : []));
+    },
+    canWrite: async (scope) => scope.type === "personal" || roleCan(scope.role, "exam.manage"),
+  },
   "kanban-card": {
     async owner(id) {
       const [row] = await db
@@ -157,7 +230,9 @@ const ADAPTERS: Record<LabelableKind, Adapter> = {
       return db
         .select({ tagId: documentTags.tagId, count: sql<number>`count(*)::int` })
         .from(documentTags)
-        .where(inArray(documentTags.tagId, tagIds))
+        .innerJoin(documents, eq(documents.id, documentTags.documentId))
+        // Página na lixeira não conta como uso.
+        .where(and(inArray(documentTags.tagId, tagIds), isNull(documents.deletedAt)))
         .groupBy(documentTags.tagId);
     },
     async setMilestone(id, milestoneId) {
@@ -175,7 +250,7 @@ const ADAPTERS: Record<LabelableKind, Adapter> = {
       const rows = await db
         .select({ milestoneId: documents.milestoneId, count: sql<number>`count(*)::int` })
         .from(documents)
-        .where(inArray(documents.milestoneId, ids))
+        .where(and(inArray(documents.milestoneId, ids), isNull(documents.deletedAt)))
         .groupBy(documents.milestoneId);
       return rows.flatMap((r) => (r.milestoneId ? [{ milestoneId: r.milestoneId, count: r.count }] : []));
     },
@@ -485,7 +560,7 @@ export async function requireResourceWritable(scope: StagebookScope, kind: Label
   await requireResourceInScope(scope, kind, id);
   const check = ADAPTERS[kind].canWrite;
   if (check && !(await check(scope, id))) {
-    throw new ValidationError("Só quem escreveu pode alterar as tags e o marco deste item.");
+    throw new ValidationError("Só quem escreveu pode alterar as tags e a meta deste item.");
   }
 }
 
@@ -604,7 +679,7 @@ export async function requireMilestoneInScope(scope: StagebookScope, milestoneId
     .from(milestones)
     .where(and(eq(milestones.id, milestoneId), milestoneScope(scope)))
     .limit(1);
-  if (!row) throw new ValidationError("Milestone não encontrada neste espaço.");
+  if (!row) throw new ValidationError("Meta não encontrada neste espaço.");
   return toMilestoneDTO(row);
 }
 
@@ -632,4 +707,15 @@ export async function milestoneUsageByKind(milestoneIds: string[]) {
     }
   }
   return { usage, empty };
+}
+
+/** Tarefas do Kanban de cada meta: feitas e total. Entram no progresso, com os critérios. */
+export async function cardsByMilestone(milestoneIds: string[]): Promise<Map<string, { done: number; total: number }>> {
+  if (!milestoneIds.length) return new Map();
+  const rows = await db
+    .select({ id: boardCards.milestoneId, total: sql<number>`count(*)::int`, done: sql<number>`count(${boardCards.completedAt})::int` })
+    .from(boardCards)
+    .where(inArray(boardCards.milestoneId, milestoneIds))
+    .groupBy(boardCards.milestoneId);
+  return new Map(rows.map((r) => [r.id!, { done: r.done, total: r.total }]));
 }

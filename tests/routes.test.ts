@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
-import { isPublicPath, publicSitemapPaths } from "@/features/leagues/shared/lib/routes";
+import { isCompetitionKey, isPublicPath, publicSitemapPaths } from "@/features/leagues/shared/lib/routes";
 
 const appDir = path.resolve(__dirname, "../app");
 
@@ -26,7 +26,10 @@ function hasPage(pathname: string, patterns: string[][]) {
   return patterns.some(
     (pattern) =>
       pattern.length === parts.length &&
-      pattern.every((segment, i) => segment.startsWith("[") || segment === parts[i]),
+      pattern.every((segment, i) =>
+        // `/roadmap` não pode passar por uma página de `[competicao]`: o link dava 404.
+        segment === "[competicao]" ? isCompetitionKey(parts[i]) : segment.startsWith("[") || segment === parts[i],
+      ),
   );
 }
 
@@ -43,7 +46,8 @@ describe("lista única de rotas", () => {
     expect(paths).not.toContain("/obr/future-edition");
     expect(paths).not.toContain("/obr/score/bioglow");
     expect(paths).not.toContain("/fll/bastidores");
-    expect(paths).toContain("/obr/bastidores");
+    expect(paths).not.toContain("/obr/bastidores");
+    expect(paths).toContain("/obr/simulador");
     expect(paths).toContain("/ftc/scouting");
     expect(paths).toContain("/ftc/timers/match");
     expect(paths).not.toContain("/fll/scouting");
@@ -68,7 +72,14 @@ describe("lista única de rotas", () => {
     expect(isPublicPath("/")).toBe(true);
     expect(isPublicPath("/dashboard")).toBe(false);
     expect(isPublicPath("/api/competitions")).toBe(false);
-    expect(isPublicPath("/fllx")).toBe(false);
-    expect(isPublicPath("/onboarding/extra")).toBe(false);
+    // Endereço que não existe não pede login: chega na página 404.
+    expect(isPublicPath("/fllx")).toBe(true);
+    // Capa de relato pelo endereço antigo: a rota confere quem pode ver.
+    expect(isPublicPath("/api/every-emotions-together/cover/x")).toBe(true);
+  });
+
+  it("nenhuma página fora do painel pega endereços que não existem", () => {
+    // `app/(protected)/[...rest]` valia para o site inteiro: /fll/errado ia para o login e /x/y.png dava 500.
+    expect(patterns.filter((p) => p[0]?.startsWith("[..."))).toEqual([]);
   });
 });

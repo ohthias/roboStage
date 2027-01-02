@@ -29,7 +29,7 @@ import {
   ToolScope,
   cn,
   useToast,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { downloadFile, slug, usePersistentState } from "@/features/leagues/ftc/lib/storage";
 import { LibraryDialog, useLibraryAutosave, useLocalLibrary } from "@/features/quickbrick/shared/components/LocalLibrary";
 import { downloadBlob, readTextFile } from "@/features/quickbrick/shared/lib/svgExport";

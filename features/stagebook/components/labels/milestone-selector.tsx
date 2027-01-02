@@ -7,7 +7,7 @@ import { LABEL_PALETTE } from "@/features/stagebook/lib/label-colors";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { MilestoneChip, fmtMilestoneDate } from "./milestone-chip";
 import { usePopover } from "./use-popover";
-import { IconButton, ToolButton, ToolInput } from "@/components/stage";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui";
 
 import { unwrapAction } from "@/lib/action-result";
 /**
@@ -18,7 +18,7 @@ export function MilestoneSelector({
   value,
   onChange,
   disabled = false,
-  label = "Milestone",
+  label = "Meta",
 }: {
   value: MilestoneDTO | null;
   onChange: (milestone: MilestoneDTO | null) => void | Promise<void>;
@@ -42,10 +42,11 @@ export function MilestoneSelector({
     Promise.all([listMilestones(), getMilestoneAccess()])
       .then(([rows, access]) => {
         if (!alive) return;
-        setCatalog(rows);
+        // As concluídas vão para o fim: quase nunca são a escolha.
+        setCatalog([...rows].sort((a, b) => Number(!!a.completedAt) - Number(!!b.completedAt)));
         setCanCreate(access.canManage);
       })
-      .catch(() => alive && setError("Não foi possível carregar as milestones."));
+      .catch(() => alive && setError("Não foi possível carregar as metas."));
     return () => {
       alive = false;
     };
@@ -111,7 +112,7 @@ export function MilestoneSelector({
       {open && (
         <div
           role="dialog"
-          aria-label="Selecionar milestone"
+          aria-label="Escolher meta"
           className="absolute left-0 top-full z-50 mt-1.5 w-80 max-w-[85vw] rounded-lg border border-base-300 bg-base-100 p-2 text-[13px] shadow-xl"
         >
           <div className="max-h-56 space-y-0.5 overflow-y-auto">
@@ -119,7 +120,7 @@ export function MilestoneSelector({
               error ? null : <p className="flex items-center justify-center gap-1.5 py-6 text-xs text-base-content/45"><Loader2 size={12} className="animate-spin" /> Carregando…</p>
             ) : catalog.length === 0 ? (
               <p className="py-6 text-center text-xs text-base-content/45">
-                Nenhuma meta ainda{canCreate ? "." : " — peça a um técnico ou mentor para criar."}
+                Nenhuma meta ainda{canCreate ? "." : ". Peça a um técnico ou mentor para criar."}
               </p>
             ) : (
               catalog.map((m) => (
@@ -137,7 +138,7 @@ export function MilestoneSelector({
                   </span>
                   <MilestoneChip milestone={m} showDate={false} />
                   <span className="ml-auto shrink-0 text-[11px] text-base-content/45">
-                    {m.dueAt ? fmtMilestoneDate(m.dueAt) : "sem prazo"}
+                    {m.completedAt ? "concluída" : m.dueAt ? fmtMilestoneDate(m.dueAt) : "sem prazo"}
                   </span>
                 </button>
               ))

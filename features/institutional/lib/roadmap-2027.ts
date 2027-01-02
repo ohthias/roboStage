@@ -13,7 +13,7 @@
  * Ao lançar uma versão, mova `NEXT_VERSION` para a seguinte e marque o ciclo
  * como `status: "lancado"`.
  */
-import type { Tone } from "@/components/stage";
+import type { Tone } from "@robostage/stageui";
 
 /** Em que pé está cada coisa. */
 export type ItemStatus = "pronto" | "andamento" | "planejado" | "explorando";
@@ -68,6 +68,7 @@ export const cycles: RoadmapCycle[] = [
       { text: "Engrena com a Bancada e a Trama", status: "pronto" },
       { text: "Tour guiado do painel", status: "pronto" },
       { text: "Nova página inicial e Termos de Uso revisados", status: "pronto" },
+      { text: "FRC, antes do previsto: página, pontuador, cronômetro, Cycle Test, documentos e preparação para a BIOCORE", status: "pronto" },
     ],
     tone: "primary",
     status: "proximo",
@@ -76,12 +77,12 @@ export const cycles: RoadmapCycle[] = [
     version: "v2027.2",
     name: "Loud and Clear",
     month: "Fevereiro",
-    theme: "Comunicar e começar a FRC",
-    text: "O NECTA se renova, o Bora! transforma documentos em apresentações e a FRC chega em plena temporada de construção.",
+    theme: "Comunicar e jogar a BIOCORE",
+    text: "O NECTA se renova, o Bora! transforma documentos em apresentações e a FRC, que chegou antes do previsto, recebe as regras da BIOCORE em plena temporada de construção.",
     items: [
       { text: "NECTA renovado: notícias, eventos, comunidade, tutoriais e atualizações", status: "andamento" },
       { text: "Bora!: apresentações e relatórios a partir de um documento", status: "andamento" },
-      { text: "FRC: documentação, pontuação e base para scouting", status: "planejado" },
+      { text: "FRC: pontuador, cronômetro e arena da BIOCORE, e base para scouting", status: "planejado" },
     ],
     tone: "secondary",
     status: "planejado",
@@ -109,7 +110,7 @@ export const cycles: RoadmapCycle[] = [
     text: "Treinar, testar e documentar passa a render conquistas. A WRO entra, e o NECTA e o ShowLive melhoram com o que se aprendeu em março.",
     items: [
       { text: "Sistema de conquistas e recursos de gamificação", status: "planejado" },
-      { text: "WRO: RoboMission, documentação e pontuador", status: "planejado" },
+      { text: "WRO: página, documentação, timers e pontuador; as mesas de 2027 entram com as regras", status: "andamento" },
       { text: "Melhorias no NECTA e no ShowLive", status: "planejado" },
     ],
     tone: "primary",
@@ -164,8 +165,8 @@ export const fronts: RoadmapFront[] = [
     items: [
       { text: "FTC e OBR: ferramentas completas, com novidades em março", status: "pronto" },
       { text: "FLL: BIOGLOW é a última temporada e vira legado", status: "andamento" },
-      { text: "FRC em fevereiro, com mais ferramentas em maio", status: "planejado" },
-      { text: "WRO em abril", status: "planejado" },
+      { text: "FRC já na v2027.1, com a BIOCORE em fevereiro e mais ferramentas em maio", status: "andamento" },
+      { text: "WRO: preparação para 2027 no ar, com novidades em abril", status: "andamento" },
       { text: "LEGO League e o programa K-8 da FIRST a partir de agosto", status: "planejado" },
       { text: "TBR (Torneio Brasil de Robótica) em agosto", status: "planejado" },
     ],
@@ -245,7 +246,7 @@ export const priorities: { level: "P0" | "P1" | "P2" | "P3"; items: { name: stri
     level: "P0",
     items: [
       { name: "Lançar a v2027.1", goal: "LabTest Competitivo e Engrena estáveis, com o banco migrado." },
-      { name: "Temporadas em andamento", goal: "FRC em fevereiro; FTC e OBR prontas para março." },
+      { name: "Temporadas em andamento", goal: "BIOCORE nas ferramentas da FRC em fevereiro; FTC e OBR prontas para março." },
       { name: "Fim da FLL", goal: "Legado preservado e LEGO League, K-8 da FIRST e TBR em agosto." },
     ],
   },

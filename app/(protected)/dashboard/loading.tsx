@@ -1,4 +1,4 @@
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 
 /**
  * Carregamento dentro do painel (menu lateral já na tela): vale para a home

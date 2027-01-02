@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { Crown, Info, RotateCcw, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 
-import { IconButton, InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolScope, cn, useToolConfirm } from "@/components/stage";
+import { IconButton, InlineAlert, Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolScope, cn, useToolConfirm } from "@robostage/stageui";
 import {
   AWARD_CATEGORIES,
   CATEGORY_ORDER,
@@ -119,7 +119,7 @@ export default function AwardExplorer({ seasonKey }: { seasonKey: string }) {
           </ToolButton>
         </div>
 
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0">
+        <div className="overflow-x-auto pb-1 [scrollbar-width:thin] sm:mx-0 sm:px-0">
           <Segmented<CategoryFilter>
             label="Filtrar por categoria"
             value={category}

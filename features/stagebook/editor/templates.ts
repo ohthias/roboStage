@@ -4,90 +4,12 @@
  *  - inserido em qualquer ponto pelo menu "/".
  * Chame sempre dentro de editor.update().
  */
-import {
-  $createParagraphNode,
-  $createTextNode,
-  $getRoot,
-  type ElementNode,
-  type LexicalNode,
-} from "lexical";
-import { $createHeadingNode, $createQuoteNode } from "@lexical/rich-text";
-import { $createListItemNode, $createListNode } from "@lexical/list";
-import { $createCodeNode } from "@lexical/code";
-import {
-  $createTableCellNode,
-  $createTableNode,
-  $createTableRowNode,
-  TableCellHeaderStates,
-} from "@lexical/table";
-import {
-  $createLayoutContainerNode,
-  $createLayoutItemNode,
-} from "./nodes/layout-nodes";
-import { $createDividerNode, type DividerStyle } from "./nodes/divider-node";
+import { $createParagraphNode, $getRoot, type ElementNode, type LexicalNode } from "lexical";
 import { bgVar, textVar } from "./editor-colors";
+import { TEACHING_TEMPLATES } from "./teaching-templates";
+import { code, columns, divider, h, highlight, list, p, quote, table } from "./template-nodes";
 
-/* ---------- helpers de construção ---------- */
-const p = (text = "", style?: string) => {
-  const node = $createParagraphNode();
-  if (text) {
-    const t = $createTextNode(text);
-    if (style) t.setStyle(style);
-    node.append(t);
-  }
-  return node;
-};
-const h = (tag: "h1" | "h2" | "h3", text: string) => {
-  const n = $createHeadingNode(tag);
-  n.append($createTextNode(text));
-  return n;
-};
-const quote = (text: string) => {
-  const q = $createQuoteNode();
-  q.append($createTextNode(text));
-  return q;
-};
-const list = (type: "bullet" | "number" | "check", items: string[]) => {
-  const l = $createListNode(type);
-  items.forEach((text) => {
-    const li = $createListItemNode(type === "check" ? false : undefined);
-    li.append($createTextNode(text));
-    l.append(li);
-  });
-  return l;
-};
-const divider = (style: DividerStyle = "solid", color?: string) => $createDividerNode(style, color);
-const code = (lang: string, text: string) => {
-  const c = $createCodeNode(lang);
-  c.append($createTextNode(text));
-  return c;
-};
-const highlight = (text: string, hue: string) =>
-  p(text, `color: ${textVar(hue)}; background-color: ${bgVar(hue)}`);
-
-const columns = (template: string, cols: LexicalNode[][]) => {
-  const c = $createLayoutContainerNode(template);
-  cols.forEach((nodes) => {
-    const item = $createLayoutItemNode();
-    nodes.forEach((n) => item.append(n));
-    c.append(item);
-  });
-  return c;
-};
-
-const table = (rows: string[][]) => {
-  const t = $createTableNode();
-  rows.forEach((row, ri) => {
-    const r = $createTableRowNode();
-    row.forEach((text) => {
-      const cell = $createTableCellNode(ri === 0 ? TableCellHeaderStates.ROW : TableCellHeaderStates.NO_STATUS);
-      cell.append(p(text));
-      r.append(cell);
-    });
-    t.append(r);
-  });
-  return t;
-};
+export { code, columns, divider, h, highlight, list, p, quote, table };
 
 /* ---------- modelos ---------- */
 export type DocTemplate = {
@@ -97,6 +19,11 @@ export type DocTemplate = {
   emoji: string;
   accent: string; // id da paleta para o cartão
   build: () => LexicalNode[];
+  /** Título da página criada (padrão: `title`). */
+  docTitle?: string;
+  /** Rótulo do grupo (ex.: nome da liga) e palavras extras para a busca do "/". */
+  group?: string;
+  keywords?: string[];
 };
 
 export const TEMPLATES: DocTemplate[] = [
@@ -208,6 +135,8 @@ export const TEMPLATES: DocTemplate[] = [
     ],
   },
 ];
+
+TEMPLATES.push(...TEACHING_TEMPLATES);
 
 /* ---------- aplicação ---------- */
 

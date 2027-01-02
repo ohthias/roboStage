@@ -61,6 +61,10 @@ import {
   normalizeHeight,
   toggleHiddenSection,
 } from "./embed-options";
+import { cn } from "@robostage/stageui/lib";
+import { ToolCheckbox, ToolSelectBox, ToolTag, ToolToggle, toolGroup } from "@/components/kit";
+import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 type Options = LabTestChartOptions & EmbedLayoutOptions;
 
@@ -226,16 +230,16 @@ export function LabTestChartEmbed({
       <EmbedPopover icon={<SlidersHorizontal size={13} />} label="Configurar bloco" width={320}>
         {hasFullView && (
           <PopoverSection title="Visualização">
-            <div className="join w-full">
+            <div className={cn(toolGroup, "w-full")}>
               {(["resumo", "completo"] as const).map((v) => (
-                <button
+                <ToolButton
                   key={v}
                   type="button"
                   onClick={() => set({ view: v })}
-                  className={`btn join-item btn-sm flex-1 capitalize ${view === v ? "btn-neutral" : "btn-ghost border-base-300"}`}
+                  active={view === v} className="flex-1 capitalize"
                 >
                   {v}
-                </button>
+                </ToolButton>
               ))}
             </div>
             <p className="text-xs text-base-content/50">
@@ -261,16 +265,16 @@ export function LabTestChartEmbed({
               {available.map((s) => {
                 const on = active.some((a) => a.key === s.key);
                 return (
-                  <button
+                  <ToolButton
                     key={s.key}
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggleSeries(s.key)}
-                    className={`btn btn-xs rounded-lg ${on ? "text-white" : "btn-ghost border-base-300 text-base-content/55"}`}
+                    size="xs" className={on ? "text-white" : "text-base-content/55"}
                     style={on ? { backgroundColor: s.color, borderColor: s.color } : undefined}
                   >
                     {s.label}
-                  </button>
+                  </ToolButton>
                 );
               })}
             </div>
@@ -282,9 +286,8 @@ export function LabTestChartEmbed({
             <div className="space-y-1">
               {sections.map((sec) => (
                 <label key={sec.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-base-200">
-                  <input
-                    type="checkbox"
-                    className="checkbox checkbox-xs checkbox-primary"
+                  <ToolCheckbox
+                    size="xs"
                     checked={shown(sec.id)}
                     onChange={() =>
                       set({ hiddenSections: toggleHiddenSection(options.hiddenSections, sec.id, sections) })
@@ -324,7 +327,7 @@ export function LabTestChartEmbed({
       <EmptyNote>
         Nenhuma execução atende aos filtros.{" "}
         {editable && (
-          <button type="button" className="link link-primary no-print" onClick={() => setFilter(undefined)}>
+          <button type="button" className={textLink("inline", "no-print")} onClick={() => setFilter(undefined)}>
             Limpar filtros
           </button>
         )}
@@ -390,11 +393,11 @@ export function LabTestChartEmbed({
           <div className="space-y-3 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-base font-semibold">{data.test.name}</h4>
-              <span className="badge badge-outline badge-sm gap-1">
+              <ToolTag tone="outline" className="gap-1">
                 <mode.icon size={11} />
                 {mode.label}
-              </span>
-              {data.test.season && <span className="badge badge-ghost badge-sm">{data.test.season}</span>}
+              </ToolTag>
+              {data.test.season && <ToolBadge tone="paper">{data.test.season}</ToolBadge>}
               <span className="text-xs text-base-content/45">
                 {filterChips.length > 0 && !waitingMissions
                   ? `${entries.length} de ${allEntries.length} execuções`
@@ -406,18 +409,18 @@ export function LabTestChartEmbed({
               <div className="flex flex-wrap items-center gap-1.5">
                 <Filter size={12} className="text-base-content/40" />
                 {filterChips.map((chip) => (
-                  <span key={chip} className="badge badge-soft badge-primary badge-sm">
+                  <ToolBadge key={chip} tone="primary">
                     {chip}
-                  </span>
+                  </ToolBadge>
                 ))}
                 {editable && (
-                  <button
+                  <ToolButton
                     type="button"
-                    className="no-print btn btn-ghost btn-xs gap-1 text-base-content/55"
+                    variant="ghost" size="xs" className="no-print gap-1 text-base-content/55"
                     onClick={() => setFilter(undefined)}
                   >
                     <X size={11} /> Limpar
-                  </button>
+                  </ToolButton>
                 )}
               </div>
             )}
@@ -446,9 +449,8 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
       {label}
-      <input
-        type="checkbox"
-        className="toggle toggle-sm toggle-primary"
+      <ToolToggle
+        size="sm"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -474,7 +476,7 @@ function ChartTypeGrid({
         const Icon = meta.icon;
         const reason = chartTypeDisabledReason(t, seriesCount, rowCount);
         return (
-          <button
+          <ToolButton
             key={t}
             type="button"
             role="radio"
@@ -482,13 +484,11 @@ function ChartTypeGrid({
             disabled={!!reason}
             title={reason ? `${meta.label} — ${reason}` : meta.label}
             onClick={() => onChange(t)}
-            className={`btn btn-sm h-auto flex-col gap-0.5 px-1 py-1.5 text-[10px] font-normal ${
-              value === t ? "btn-neutral" : "btn-ghost border-base-300"
-            }`}
+            variant={value === t ? "primary" : "outline"} className="h-auto flex-col gap-0.5 px-1 py-1.5 text-[10px] font-normal whitespace-normal"
           >
             <Icon size={15} />
             {meta.label.replace("Barras empilhadas", "Empilhado")}
-          </button>
+          </ToolButton>
         );
       })}
     </div>
@@ -524,11 +524,11 @@ function DraftNumber({
     onCommit(n);
   };
   return (
-    <input
+    <ToolInput
       type="number"
       inputMode="decimal"
       aria-label={label}
-      className="input input-sm input-bordered w-full"
+      className="w-full"
       value={draft}
       min={min}
       step={step}
@@ -569,14 +569,14 @@ function FilterControls({
       <PopoverSection title="Últimas execuções">
         <div className="flex items-center gap-1.5">
           {[5, 10, 20].map((n) => (
-            <button
+            <ToolButton
               key={n}
               type="button"
               onClick={() => patch({ last: f.last === n ? undefined : n })}
-              className={`btn btn-xs ${f.last === n ? "btn-neutral" : "btn-ghost border-base-300"}`}
+              size="xs" active={f.last === n}
             >
               {n}
-            </button>
+            </ToolButton>
           ))}
           <div className="w-24">
             <DraftNumber label="Quantidade de execuções" value={f.last} min={1} placeholder="Todas" onCommit={(v) => patch({ last: v })} />
@@ -594,18 +594,18 @@ function FilterControls({
 
       <PopoverSection title="Período">
         <div className="flex items-center gap-2">
-          <input
+          <ToolInput
             type="date"
             aria-label="Data inicial"
-            className="input input-sm input-bordered w-full px-2"
+            className="w-full px-2"
             value={f.dateFrom ?? ""}
             onChange={(e) => patch({ dateFrom: e.target.value || undefined })}
           />
           <span className="text-base-content/40">–</span>
-          <input
+          <ToolInput
             type="date"
             aria-label="Data final"
-            className="input input-sm input-bordered w-full px-2"
+            className="w-full px-2"
             value={f.dateTo ?? ""}
             onChange={(e) => patch({ dateTo: e.target.value || undefined })}
           />
@@ -615,9 +615,9 @@ function FilterControls({
       {series.length > 0 && (
         <PopoverSection title="Condição de valor">
           <div className="flex items-center gap-1.5">
-            <select
+            <ToolSelectBox
               aria-label="Parâmetro"
-              className="select select-sm select-bordered min-w-0 flex-1"
+              className="min-w-0 flex-1"
               value={valueKey}
               onChange={(e) =>
                 f.value
@@ -630,10 +630,10 @@ function FilterControls({
                   {s.label}
                 </option>
               ))}
-            </select>
-            <select
+            </ToolSelectBox>
+            <ToolSelectBox
               aria-label="Comparação"
-              className="select select-sm select-bordered w-16"
+              className="w-16"
               value={valueOp}
               onChange={(e) => {
                 const op = e.target.value as "gte" | "lte";
@@ -643,7 +643,7 @@ function FilterControls({
             >
               <option value="gte">≥</option>
               <option value="lte">≤</option>
-            </select>
+            </ToolSelectBox>
             <div className="w-20">
               <DraftNumber
                 label="Valor"
@@ -661,14 +661,14 @@ function FilterControls({
         </PopoverSection>
       )}
 
-      <button
+      <ToolButton
         type="button"
-        className="btn btn-ghost btn-sm w-full border-base-300"
+        className="w-full"
         disabled={!filter}
         onClick={() => onChange(undefined)}
       >
         Limpar filtros
-      </button>
+      </ToolButton>
     </>
   );
 }
@@ -848,11 +848,11 @@ function SummaryBadges({
         if (avg == null) return null;
         const unit = s.unit ? ` ${s.unit}` : "";
         return (
-          <span key={s.key} className="badge badge-outline gap-1.5 py-3 text-xs" style={{ color: s.color }}>
+          <ToolTag key={s.key} tone="outline" className="gap-1.5 py-3 text-xs" style={{ color: s.color }}>
             {s.label}: média {avg}
             {unit} · melhor {best}
             {unit}
-          </span>
+          </ToolTag>
         );
       })}
     </div>

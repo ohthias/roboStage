@@ -3,6 +3,9 @@
 // voltar com o navegador. Arquivo puro: usado na página (servidor) e na barra.
 
 import { MODE_META, STATUS_META, normalizeStatus, type ModeKey } from "./catalog";
+import { modeFromParam } from "@/features/labtest/modes";
+import { getModality } from "@/features/labtest/competitions/registry";
+import { resolveTestProtocol } from "@/features/labtest/protocols/runtime";
 
 export type ListSort = "recente" | "criacao" | "nome" | "execucoes";
 export type ListStatus = keyof typeof STATUS_META;
@@ -26,11 +29,13 @@ export type ListFilters = {
   sort: ListSort;
   /** Só testes que ainda não foram executados. */
   neverRun: boolean;
+  /** Competição do Competitivo, "competição/modalidade" (ex.: "obr/artistic"). */
+  competition: string | null;
 };
 
 export type ListParams = Partial<Record<
   "q" | "modo" | "status" | "temporada" | "ordem" | "novos" |
-  "data" | "de" | "ate" | "visualizacao" | "pagina",
+  "data" | "de" | "ate" | "visualizacao" | "pagina" | "competicao",
   string
 >>;
 
@@ -43,7 +48,10 @@ function validDateParam(value: string | undefined) {
 }
 
 export function parseListFilters(p: ListParams | undefined): ListFilters {
-  const mode = p?.modo && p.modo in MODE_META ? (p.modo as ModeKey) : null;
+  // `?modo=competitivo` é o nome novo; `?modo=runs` continua valendo (links antigos).
+  const mode =
+    (modeFromParam(p?.modo) as ModeKey | null) ??
+    (p?.modo && Object.prototype.hasOwnProperty.call(MODE_META, p.modo) ? (p.modo as ModeKey) : null);
   const status = p?.status && p.status in STATUS_META ? (p.status as ListStatus) : null;
   const sort = p?.ordem && p.ordem in LIST_SORT_LABEL ? (p.ordem as ListSort) : "recente";
   return {
@@ -56,12 +64,35 @@ export function parseListFilters(p: ListParams | undefined): ListFilters {
     to: validDateParam(p?.ate),
     sort,
     neverRun: p?.novos === "1",
+    competition: validCompetition(p?.competicao),
   };
+}
+
+function validCompetition(value: string | undefined) {
+  if (!value) return null;
+  const [competition, modality] = value.split("/");
+  return getModality(competition, modality) ? `${competition}/${modality}` : null;
+}
+
+/**
+ * O filtro "CalibraBot" cobre também "individual" (CalibraBot · Motores,
+ * gravado com outro valor no banco). Os demais modos comparam direto.
+ */
+export function modeMatches(testMode: string, filter: ModeKey) {
+  if (filter === "calibrabot") return testMode === "calibrabot" || testMode === "individual";
+  return testMode === filter;
+}
+
+/** "competição/modalidade" de um teste competitivo (inclusive os antigos). */
+export function testCompetitionKey(test: { mode: string; config?: unknown }) {
+  const protocol = resolveTestProtocol({ mode: test.mode, config: test.config });
+  return protocol ? `${protocol.competition}/${protocol.modality}` : null;
 }
 
 export function activeListFilterCount(f: ListFilters) {
   return (f.q.trim() ? 1 : 0) + (f.mode ? 1 : 0) + (f.status ? 1 : 0) +
-    (f.season ? 1 : 0) + (f.neverRun ? 1 : 0) + (f.from || f.to ? 1 : 0);
+    (f.season ? 1 : 0) + (f.neverRun ? 1 : 0) + (f.from || f.to ? 1 : 0) +
+    (f.competition ? 1 : 0);
 }
 
 const norm = (s: string) =>
@@ -76,6 +107,7 @@ type Filterable = {
   createdAt: Date;
   completedAt: Date | null;
   executionCount: number;
+  config?: unknown;
 };
 
 function dateKey(value: Date) {
@@ -89,10 +121,11 @@ export function applyListFilters<T extends Filterable>(tests: T[], f: ListFilter
       const selectedDate = f.dateField === "conclusao" ? t.completedAt : t.createdAt;
       const selectedDateKey = selectedDate ? dateKey(selectedDate) : null;
       return (
-        (!f.mode || t.mode === f.mode) &&
+        (!f.mode || modeMatches(t.mode, f.mode)) &&
         (!f.status || normalizeStatus(t.status) === f.status) &&
         (!f.season || t.season === f.season) &&
         (!f.neverRun || t.executionCount === 0) &&
+        (!f.competition || testCompetitionKey(t) === f.competition) &&
         (!f.from || Boolean(selectedDateKey && selectedDateKey >= f.from)) &&
         (!f.to || Boolean(selectedDateKey && selectedDateKey <= f.to)) &&
         (!f.from && !f.to || Boolean(selectedDateKey)) &&

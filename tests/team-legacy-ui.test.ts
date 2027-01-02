@@ -38,20 +38,20 @@ it("renderiza a aba Legado (temporada, competição, vazio) e o botão de transf
   const html = renderToStaticMarkup(
     createElement(LegacyTab, { teamId: "t", teamName: "Equipe", viewerId: "u1", viewerRole: "competidor", chapters, members: [], initialChapterId: null }),
   );
-  for (const text of ["Legado da equipe", "Unearthed 2025/26", "Regional SP", "Outras competições", "Robot Design", "Missões", "310", "Primeiro torneio", "Temporada inteira"]) {
+  for (const text of ["Legado", "Unearthed 2025/26", "Regional SP", "Sem temporada", "Robot Design", "Missões", "310", "Primeiro torneio", "Visão geral"]) {
     expect(html).toContain(text);
   }
   const obr = renderToStaticMarkup(
     createElement(LegacyTab, { teamId: "t", teamName: "Equipe", viewerId: "u1", viewerRole: "competidor", chapters, members: [], initialChapterId: "o2" }),
   );
-  for (const text of ["OBR 2026", "Etapa estadual SP", "ETAPA ESTADUAL", "Prática · Resgate", "Resgate — rodadas", "Melhor: 230 pts em 3:18", "ESP32", "youtu.be", "Organizar cabos", "Inscrição", "Estadual — dia 1", "Adicionar seção"]) {
+  for (const text of ["OBR 2026", "Etapa estadual SP", "Competição · OBR", "Prática · Resgate", "Resgate — rodadas", "Melhor: 230 pts em 3:18", "ESP32", "youtu.be", "Organizar cabos", "Inscrição", "Estadual — dia 1", "Adicionar seção"]) {
     expect(obr).toContain(text);
   }
   // sessão de treino abre a página da equipe direto (sem ativar o espaço)
   expect(obr).toContain('href="/dashboard/team/t/treinos/ss"');
   const empty = renderToStaticMarkup(createElement(LegacyTab, { teamId: "t", teamName: "Equipe", viewerId: "u1", viewerRole: "owner", chapters: [], members: [], initialChapterId: null }));
-  expect(empty).toContain("O legado ainda está vazio");
+  expect(empty).toContain("Comece pela temporada atual");
   const comp = renderToStaticMarkup(createElement(LegacyTab, { teamId: "t", teamName: "Equipe", viewerId: "u1", viewerRole: "owner", chapters, members: [], initialChapterId: "c1" }));
-  expect(comp).toContain("/ COMPETIÇÃO");
+  expect(comp).toMatch(/>Competição( · [^<]*)?<\/p>/);
   expect(renderToStaticMarkup(createElement(TransferToTeamButton, { teams: [{ id: "t", name: "E" }] }))).toContain("Transferir para equipe");
 });

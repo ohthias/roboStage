@@ -1,0 +1,46 @@
+/* Faz Parte — crachás de "Continue a conversa". */
+
+/* Sombra dura que acompanha o recorte serrilhado (box-shadow seria cortado pelo clip-path). */
+.eet-tag-shadow {
+  filter: drop-shadow(6px 6px 0 var(--color-base-content));
+  transition: filter 300ms var(--ease-out, ease-out);
+}
+.group:hover > .eet-tag-shadow {
+  filter: drop-shadow(9px 9px 0 var(--color-base-content));
+}
+html[data-perf="lite"] .eet-tag-shadow {
+  filter: none;
+}
+
+/* Meios-círculos do picote: só a metade de dentro do crachá aparece. */
+.eet-notch-left {
+  clip-path: inset(0 0 0 50%);
+}
+.eet-notch-right {
+  clip-path: inset(0 50% 0 0);
+}
+
+/* A parte que fica dá um puxão quando o canhoto se solta. */
+@keyframes eet-tug {
+  0% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 5px;
+  }
+  60% {
+    translate: 0 -2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.eet-tug {
+  animation: eet-tug 420ms var(--ease-stage, ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eet-tug {
+    animation: none;
+  }
+}

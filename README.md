@@ -10,7 +10,7 @@ Planeje estratégias, registre testes, colete telemetria do robô, documente a t
 
 [**🌐 Acessar a plataforma**](https://www.robostage.com.br/) · [Documentação](https://www.docs.robostage.com.br/) · [Changelog](.github/CHANGELOG.md) · [Reportar bug](https://github.com/ohthias/roboStage/issues) · [Contribuir](.github/CONTRIBUTING.md)
 
-![Version](https://img.shields.io/badge/version-v2026.10-informational)
+![Version](https://img.shields.io/badge/version-v2027.1-informational)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![GitHub stars](https://img.shields.io/github/stars/ohthias/roboStage?style=social)
 ![Last commit](https://img.shields.io/github/last-commit/ohthias/roboStage)
@@ -42,7 +42,7 @@ Equipes de robótica costumam espalhar o trabalho da temporada entre planilhas, 
 | 🏁 **Treinos e Escala** | Sessões com presença, resumo automático e escala de quem pilota, faz estratégia e apresenta |
 | ⚙️ **QuickBrick Studio** | Caderno do robô, visualização 3D (BrickLink Studio), estratégias de mesa, mapas de calor, SWOT |
 | 📋 **Kanban** e 📅 **Calendário** | Tarefas, prazos, treinos e competições com etiquetas e marcos compartilhados |
-| 💡 **ThinkLab**| Projeto de Inovação: brainstorming, Ishikawa, 5W2H, personas |
+| 💡 **ThinkLab**| Fluxogramas, gráficos (inclusive do LabTest), mapas, adesivos da sua competição e desenho livre, dentro das páginas do Engrena |
 | 🏗️ **ArenaBuilder** | Montagem de arenas da OBR com mais de 30 tipos de ladrilho |
 | 🦈 **Sharks Simulator** | Simulação de trajetórias com waypoints e missões no tapete |
 | 🎥 **ShowLive** | Gestão de torneios: rodadas, rankings e exibição de resultados |
@@ -57,18 +57,6 @@ Equipes de robótica costumam espalhar o trabalho da temporada entre planilhas, 
 A arquitetura de ligas permite adicionar novas competições.
 
 ## Novidades
-
-**v2026.10 (em preparação)**
-
-- **Modo leve da Stage UI**: em aparelhos com pouca memória, poucos núcleos, economia de dados ou rede 2g, a interface tira texturas, desfoques e enfeites animados e deixa de pré-carregar links. Dá para escolher em *Configurações → Preferências → Desempenho*
-- **404 de verdade**: endereços que não existem, páginas de uma competição abertas em outra e parâmetros inválidos respondem 404, em vez de ir para o login ou abrir conteúdo trocado
-- **Sitemap e links conferidos por teste** contra as páginas que existem
-
-**v2026.9**
-
-- **FTC** com arena, pontuador, scouting e timers da temporada BIOBUZZ
-- **Diário**, **Metas** com critérios e **Legado** da equipe
-- **Transferência** do espaço pessoal para a equipe
 
 [Ver o changelog completo →](.github/CHANGELOG.md)
 
@@ -98,10 +86,13 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Ambiente de desenvolvimento |
 | `npm test` | Testes (Vitest + PGlite), incluindo rotas, sitemap e links internos |
-| `npm run db:migrate` | Migrações do banco (Drizzle) |
+| `npm run db:migrate` | Aplica no banco os arquivos de `drizzle/` que faltam |
+| `npm run db:status` | Mostra o que falta no banco, sem mudar nada |
 | `npm run data:mission-images` | Regenera imagens das missões após editar `missions.json` |
 | `npm run perf:first-load` | Mede o JS de primeira carga (build local) |
 | `npm run perf:lighthouse` | Mediana das métricas do Lighthouse (build local) |
+
+**Torque** (`/torque`): defina `TORQUE_SEED` com um texto longo e aleatório no ambiente de produção (`openssl rand -hex 32`). Sem ele, o valor sai de `CLERK_SECRET_KEY`, e trocar essa chave também troca as palavras. Não troque depois de publicar: as palavras mudam e os links de turma já enviados param de abrir. A lista de tentativas aceitas é gerada por `scripts/gerar-dicionario-torque.mjs`.
 
 <details>
 <summary>Variáveis de ambiente do NECTA (opcionais)</summary>

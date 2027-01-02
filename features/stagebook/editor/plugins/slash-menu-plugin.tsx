@@ -10,6 +10,7 @@ import {
 } from "@lexical/react/LexicalTypeaheadMenuPlugin";
 import type { TextNode } from "lexical";
 import { buildBlockCommands, filterCommands, type BlockCommand } from "../block-catalog";
+import { useLeagueTemplates } from "../league-templates-context";
 
 class SlashOption extends MenuOption {
   title: string;
@@ -63,7 +64,8 @@ export function SlashMenuPlugin() {
     allowWhitespace: true,
   });
 
-  const allOptions = useMemo(() => buildBlockCommands(editor).map(toOption), [editor]);
+  const { templates: leagueTemplates } = useLeagueTemplates();
+  const allOptions = useMemo(() => buildBlockCommands(editor, leagueTemplates).map(toOption), [editor, leagueTemplates]);
   const options = useMemo(() => filterCommands(allOptions, query), [allOptions, query]);
 
   const onSelectOption = useCallback(

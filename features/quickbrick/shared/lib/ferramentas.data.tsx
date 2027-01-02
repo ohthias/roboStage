@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   BookText,
+  Bot,
   Puzzle,
   FlaskConical,
   Theater,
@@ -64,13 +65,15 @@ function renderSeletorDeTemporadas(
             className="group/season stage-paper flex flex-col items-center gap-1.5 rounded-tl-xl rounded-br-xl border border-base-300 bg-base-100 px-1.5 pb-2 pt-1.5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-base-content hover:shadow-[4px_4px_0_0_var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:hover:translate-y-0"
           >
             <span className="stage-dots grid h-16 w-full place-items-center rounded-tl-lg rounded-br-lg bg-base-200/70 [background-size:10px_10px]">
-              <Image
-                src={season?.image || "/images/icons/default-season.png"}
-                alt=""
-                width={64}
-                height={64}
-                className="h-12 w-12 object-contain transition-transform duration-300 group-hover/season:scale-110 motion-reduce:group-hover/season:scale-100"
-              />
+              {season?.image && (
+                <Image
+                  src={season.image}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="h-12 w-12 object-contain transition-transform duration-300 group-hover/season:scale-110 motion-reduce:group-hover/season:scale-100"
+                />
+              )}
             </span>
             <span className="text-[11px] font-black uppercase leading-none tracking-tight">
               {nome}
@@ -192,6 +195,30 @@ export const ferramentas: Ferramenta[] = [
     customContent: null,
   },
   {
+    id: 17,
+    titulo: "Simulador do Resgate",
+    descricao:
+      "Programe em blocos ou C++ e veja seu robô percorrer a arena em 2D ou 3D, com sensores ao vivo, falhas por ladrilho e a pontuação da rodada.",
+    categoria: "Simular",
+    icon: <Gamepad2 className="w-5 h-5" />,
+    link: "/obr/simulador",
+    customContent: null,
+    badge: "Novo",
+    mobileSafe: true,
+  },
+  {
+    id: 16,
+    titulo: "Criador de Robôs",
+    descricao:
+      "Monte seu robô em 2D e 3D com as medidas reais: rodas, motores, sensores e garra. O mesmo robô serve na arena do Resgate, no Design de Palcos e no Criador de Cenas.",
+    categoria: "Criar",
+    icon: <Bot className="w-5 h-5" />,
+    link: "/obr/quickbrick/criador-de-robos",
+    customContent: null,
+    badge: "Novo",
+    mobileSafe: true,
+  },
+  {
     id: 9,
     titulo: "Criador de Cenas e Apresentações",
     descricao:
@@ -275,4 +302,6 @@ export const ferramentasPorCompeticao: Record<string, number[]> = {
   fll: [1, 2, 3, 4, 5, 6, 7],
   obr: [8, 9, 5, 6, 10, 11, 12],
   ftc: [5, 6, 10, 13, 14, 15],
+  wro: [5, 6],
+  frc: [10, 5, 6],
 };

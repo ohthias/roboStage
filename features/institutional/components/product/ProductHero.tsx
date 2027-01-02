@@ -10,7 +10,7 @@ import {
   Starburst,
   cn,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 export type ProductHeroProps = {
   kicker: string;

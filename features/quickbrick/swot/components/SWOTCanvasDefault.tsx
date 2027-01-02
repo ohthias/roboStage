@@ -1,10 +1,9 @@
 "use client";
 import { useState, useRef } from "react";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
-import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
-import { Image, RotateCcw, Plus, Pencil, Trash2, Check, X, GripVertical } from "lucide-react";
-import { IconButton, ToolBadge, ToolButton, ToolInput, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@/components/stage";
+import { Image as ImageIcon, RotateCcw, Plus, Pencil, Trash2, Check, X, GripVertical } from "lucide-react";
+import { IconButton, MoveSelect, ToolBadge, ToolButton, ToolInput, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@robostage/stageui";
 
 type SwotItem = {
   id: string;
@@ -119,7 +118,10 @@ export const SWOTCanvasDefault = ({
     const fromQuadrant = e.dataTransfer.getData("fromQuadrant") as QuadrantId;
     if (!transferData || !fromQuadrant) return;
 
-    const item: SwotItem = JSON.parse(transferData);
+    moveItem(JSON.parse(transferData), fromQuadrant, targetQuadrant);
+  };
+
+  const moveItem = (item: SwotItem, fromQuadrant: QuadrantId, targetQuadrant: QuadrantId) => {
     if (fromQuadrant === targetQuadrant) return;
 
     setSwot((prev) => {
@@ -149,6 +151,7 @@ export const SWOTCanvasDefault = ({
     element.style.height = "auto";
     element.style.padding = `${padding}px`;
 
+    const { default: html2canvas } = await import("html2canvas-pro");
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
@@ -188,7 +191,7 @@ export const SWOTCanvasDefault = ({
           <ToolButton variant="ghost" icon={<RotateCcw />} onClick={resetSwot}>
             Resetar
           </ToolButton>
-          <ToolButton variant="primary" icon={<Image />} onClick={exportPNG}>
+          <ToolButton variant="primary" icon={<ImageIcon />} onClick={exportPNG}>
             Exportar PNG
           </ToolButton>
         </ToolbarGroup>
@@ -241,7 +244,7 @@ export const SWOTCanvasDefault = ({
                 >
                   {editingId === item.id ? (
                     <>
-                      <ToolInput
+                      <ToolInput aria-label="Texto do item"
                         autoFocus
                         value={editingText}
                         onChange={(e) => setEditingText(e.target.value)}
@@ -258,6 +261,12 @@ export const SWOTCanvasDefault = ({
                     <>
                       <GripVertical className="size-3.5 shrink-0 text-base-content/30" aria-hidden="true" />
                       <span className="flex-1 break-words text-[13px]">{item.text}</span>
+                      <MoveSelect
+                        label={`Mover “${item.text}” para`}
+                        options={quadrants.filter((o) => o.id !== q.id).map((o) => ({ value: o.id, label: o.label }))}
+                        onMove={(to) => moveItem(item, q.id, to)}
+                        className="w-16 shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+                      />
                       <span className="flex opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                         <IconButton label="Editar" icon={<Pencil />} size="xs" onClick={() => startEditing(item)} />
                         <IconButton label="Excluir" icon={<Trash2 />} size="xs" variant="danger" onClick={() => handleDeleteItem(q.id, item.id)} />

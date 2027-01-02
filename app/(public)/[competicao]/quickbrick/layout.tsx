@@ -17,5 +17,5 @@ export default function QuickBrickLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <div className="bg-base-200/40">{children}</div>;
+  return <main id="conteudo" className="bg-base-200/40">{children}</main>;
 }

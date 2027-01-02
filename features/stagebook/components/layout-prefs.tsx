@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { DESKTOP_QUERY, setDrawer } from "@/features/stagebook/shell/lib/drawer";
 
 type LayoutPrefs = { locked: boolean; sidebarExpanded: boolean };
 
@@ -27,23 +28,20 @@ export const useLayoutPrefs = () => useContext(LayoutPrefsContext);
 export function SidebarPosition({
   expanded,
   locked,
-  inputId = "lt-drawer",
 }: {
   expanded: boolean;
   locked: boolean;
-  inputId?: string;
 }) {
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
+    const query = window.matchMedia(DESKTOP_QUERY);
     const apply = () => {
-      const input = document.getElementById(inputId) as HTMLInputElement | null;
-      if (input && query.matches) input.checked = expanded;
+      if (query.matches) setDrawer(expanded);
     };
     apply();
     if (!locked) return;
     query.addEventListener("change", apply);
     return () => query.removeEventListener("change", apply);
-  }, [expanded, locked, inputId]);
+  }, [expanded, locked]);
 
   return null;
 }

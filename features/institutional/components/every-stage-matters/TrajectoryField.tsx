@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { cn, toneVar, type Tone } from "@/components/stage";
+import { cn, toneVar, type Tone } from "@robostage/stageui";
 import { useCalmMotion } from "./use-calm-motion";
 
 /*

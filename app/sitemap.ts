@@ -1,9 +1,12 @@
 import type { MetadataRoute } from "next";
+import { describeError } from "@/lib/security/log";
 
 import { getAllLegalDocuments } from "@/features/institutional/lib/legal";
 import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
 import { publicSitemapPaths } from "@/features/leagues/shared/lib/routes";
 import { SITE_URL } from "@/features/leagues/shared/lib/site";
+import { CONVERSATIONS, EMOTION_THEMES, eetHref } from "@/features/emotions/lib/content";
+import { listPublishedSlugs } from "@/features/emotions/lib/queries";
 
 /**
  * As notícias vêm do Supabase (editor RoboStage News). O sitemap é regerado a
@@ -91,6 +94,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
   );
 
+  // O calendário tem endereço próprio para os buscadores, dentro de /news.
+  staticEntries.push(toEntry("/news?categoria=eventos", { changeFrequency: "daily" }));
+
   // Mesmo slug não pode aparecer duas vezes.
   const seen = new Set<string>();
   const newsEntries = news
@@ -101,5 +107,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     toEntry(`/legal/${encodeURIComponent(slug)}`, { changeFrequency: "yearly", priority: 0.3 }),
   );
 
-  return [...staticEntries, ...newsEntries, ...legalEntries];
+  return [...staticEntries, ...newsEntries, ...legalEntries, ...(await emotionsEntries())];
+}
+
+/** Faz Parte: temas, textos curtos e relatos publicados. */
+async function emotionsEntries(): Promise<Entry[]> {
+  const stories = await listPublishedSlugs().catch((error) => {
+    console.error("[sitemap] relatos indisponíveis:", describeError(error));
+    return [];
+  });
+  return [
+    ...EMOTION_THEMES.map((t) => toEntry(eetHref.emotion(t.slug), { changeFrequency: "monthly", priority: 0.6 })),
+    ...CONVERSATIONS.map((c) => toEntry(eetHref.conversation(c.slug), { changeFrequency: "yearly", priority: 0.4 })),
+    ...stories
+      .flatMap((st) => (st.slug ? [{ slug: st.slug, updatedAt: st.updatedAt }] : []))
+      .map((st) => toEntry(eetHref.story(st.slug), { lastModified: st.updatedAt, changeFrequency: "monthly", priority: 0.5 })),
+  ];
 }

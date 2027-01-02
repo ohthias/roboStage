@@ -1,20 +1,19 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useImperativeHandle, useRef, useState } from "react";
 import { Box, ImageOff, Loader2 } from "lucide-react";
 
 /**
  * Pré-visualização 3D de um projeto do BrickLink Studio 2.0 (.io).
  *
  * O .io é um ZIP protegido por senha (ZipCrypto) com o modelo em LDraw
- * (`model.ldr`). Aqui o arquivo é baixado do R2 (URL pré-assinada),
- * descompactado no navegador com zip.js e renderizado com o LDrawLoader do
+ * (`model.ldr`). O servidor abre o arquivo (a senha não vem para cá, ver
+ * notebook/lib/studio-model.server.ts) e este componente renderiza o modelo com o LDrawLoader do
  * three.js, buscando as peças na biblioteca LDraw pública. Peças que não
  * existirem na biblioteca (ex.: peças exclusivas do Studio) são ignoradas e
  * o resto do modelo continua aparecendo.
  */
 
-const STUDIO_ZIP_PASSWORD = process.env.NEXT_PUBLIC_STUDIO_ZIP_PASSWORD ?? "";
 const LDRAW_LIBRARY =
   process.env.NEXT_PUBLIC_LDRAW_LIBRARY_URL ??
   "https://raw.githubusercontent.com/gkjohnson/ldraw-parts-library/master/";
@@ -26,43 +25,19 @@ export type StudioViewerHandle = {
 
 type Status =
   | { phase: "download" }
-  | { phase: "unzip" }
   | { phase: "parts"; loaded: number; total: number }
   | { phase: "ready"; missing: number }
   | { phase: "error"; message: string; thumbnail: string | null };
 
 type Props = {
-  /** Busca uma URL nova (assinada) do arquivo .io. */
-  getUrl: () => Promise<string>;
+  notebookId: string;
   autoRotate: boolean;
   showEdges: boolean;
   className?: string;
 };
 
-async function extractModel(blob: Blob) {
-  const zip = await import("@zip.js/zip.js");
-  zip.configure({ useWebWorkers: false, useCompressionStream: true });
-  const reader = new zip.ZipReader(new zip.BlobReader(blob), { password: STUDIO_ZIP_PASSWORD });
-  try {
-    const entries = (await reader.getEntries()).filter((e) => !e.directory);
-    const byName = (re: RegExp) => entries.find((e) => re.test(e.filename));
-    const modelEntry = byName(/(^|\/)model\.ldr$/i) ?? byName(/\.(ldr|mpd)$/i);
-    const thumbEntry = byName(/\.png$/i);
-    let thumbnail: string | null = null;
-    if (thumbEntry && !thumbEntry.directory) {
-      const png = await thumbEntry.getData(new zip.BlobWriter("image/png"));
-      thumbnail = URL.createObjectURL(png);
-    }
-    if (!modelEntry || modelEntry.directory) return { text: null, thumbnail };
-    const text = await modelEntry.getData(new zip.TextWriter());
-    return { text, thumbnail };
-  } finally {
-    await reader.close();
-  }
-}
-
 export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function StudioViewer(
-  { getUrl, autoRotate, showEdges, className = "" },
+  { notebookId, autoRotate, showEdges, className = "" },
   ref,
 ) {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -85,9 +60,10 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
   useEffect(() => api.current.setEdges?.(showEdges), [showEdges]);
 
   // Valores iniciais lidos uma vez pelo efeito de montagem.
-  const initial = useRef({ autoRotate, showEdges, getUrl });
+  const initial = useRef({ autoRotate, showEdges, notebookId });
 
-  useEffect(() => {
+  // `layout`: o OrbitControls só tira o ouvinte do `document` com o canvas ainda na página
+  useLayoutEffect(() => {
     let disposed = false;
     let thumbnailUrl: string | null = null;
     let cleanup: (() => void) | null = null;
@@ -95,16 +71,16 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
     (async () => {
       try {
         setStatus({ phase: "download" });
-        const url = await initial.current.getUrl();
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`Não foi possível baixar o arquivo (${res.status}).`);
-        const blob = await res.blob();
+        const res = await fetch(`/api/quickbrick/modelo/${initial.current.notebookId}`);
+        const data = (await res.json().catch(() => ({}))) as { text?: string | null; thumbnail?: string | null; error?: string };
         if (disposed) return;
-
-        setStatus({ phase: "unzip" });
-        const { text, thumbnail } = await extractModel(blob);
+        if (!res.ok) {
+          setStatus({ phase: "error", message: data.error ?? "Não foi possível baixar o arquivo.", thumbnail: null });
+          return;
+        }
+        const text = data.text ?? null;
+        const thumbnail = data.thumbnail ?? null;
         thumbnailUrl = thumbnail;
-        if (disposed) return;
         if (!text) {
           setStatus({ phase: "error", message: "O arquivo .io não tem um modelo LDraw.", thumbnail });
           return;
@@ -242,6 +218,7 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
             mesh.geometry?.dispose();
           });
           renderer.dispose();
+          renderer.forceContextLoss();
           renderer.domElement.remove();
           api.current = {};
         };
@@ -260,7 +237,6 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
     return () => {
       disposed = true;
       cleanup?.();
-      if (thumbnailUrl) URL.revokeObjectURL(thumbnailUrl);
     };
   }, []);
 
@@ -276,8 +252,7 @@ export const StudioViewer = forwardRef<StudioViewerHandle, Props>(function Studi
               <Loader2 className="absolute inset-0 size-16 animate-spin text-primary/30" strokeWidth={1} />
             </div>
             <p className="qb-hand text-lg">
-              {status.phase === "download" && "Baixando o projeto do Studio…"}
-              {status.phase === "unzip" && "Abrindo o arquivo .io…"}
+              {status.phase === "download" && "Abrindo o projeto do Studio…"}
               {status.phase === "parts" && `Montando as peças… ${status.loaded}/${status.total}`}
             </p>
           </div>

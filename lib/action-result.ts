@@ -1,4 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
+import { describeError } from "@/lib/security/log";
 import { StagebookAuthError } from "../features/stagebook/lib/scope-errors";
 import { ValidationError } from "../features/stagebook/lib/validation";
 
@@ -22,7 +23,7 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
     if (error instanceof StagebookAuthError || error instanceof ValidationError) {
       return { ok: false, error: error.message };
     }
-    console.error("[stagebook] ação falhou:", error);
+    console.error("[stagebook] ação falhou:", describeError(error));
     return { ok: false, error: "Não foi possível concluir a ação. Tente novamente." };
   }
 }

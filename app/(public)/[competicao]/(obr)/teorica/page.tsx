@@ -18,9 +18,10 @@ import {
   cn,
   toneSoft,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { TeoricaHero } from "@/features/leagues/obr/teorica/components/TeoricaShared";
 import { ACERVO, ACERVO_TOTAL, NIVEIS, TEORICA_LINKS, formatDuracao } from "@/features/leagues/obr/teorica/lib/teorica";
+import { simuladosDoNivel } from "@/features/leagues/obr/teorica/lib/teorica-simulados";
 import { QUESTOES } from "@/features/leagues/obr/teorica/lib/teorica-questoes";
 
 type Params = { params: Promise<{ competicao: string }> };
@@ -81,7 +82,7 @@ export default async function TeoricaPage({ params }: Params) {
   const anos = ACERVO.map((a) => a.ano);
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <TeoricaHero
         crumb={[{ label: "Teórica" }]}
         title="Modalidade Teórica"
@@ -206,6 +207,9 @@ export default async function TeoricaPage({ params }: Params) {
                   <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-dashed border-base-300 pt-4">
                     <Link href={`/obr/teorica/testes?nivel=${n.id}`} className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
                       Treinar <ArrowRight size={14} />
+                    </Link>
+                    <Link href={`/obr/teorica/testes?simulado=${simuladosDoNivel(n.id)[0].id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-base-content/60 hover:text-secondary hover:underline">
+                      Simulado pronto
                     </Link>
                     <Link href={`/obr/teorica/provas?nivel=${n.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-base-content/60 hover:text-secondary hover:underline">
                       Provas do nível

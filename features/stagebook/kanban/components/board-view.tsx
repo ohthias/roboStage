@@ -1,10 +1,15 @@
 "use client";
 
-import { createElement, useMemo, useState, useTransition } from "react";
+import { dueIn, formatDue, isLate } from "@/lib/day";
+import { MoveSelect } from "@robostage/stageui/tool/MoveSelect";
+import { createElement, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ChevronRight,
+  GitBranch,
+  ListChecks,
+  Repeat,
   CircleCheck,
   LayoutDashboard,
   MoreHorizontal,
@@ -17,9 +22,9 @@ import {
   Tags,
   Trash2,
 } from "lucide-react";
-import { AvatarStack, ChunkyProgress } from "@/components/stage/core/Data";
-import { Chip } from "@/components/stage/core/Tag";
-import { TaskCard, type TaskPriority } from "@/components/stage/platform/MoreCards";
+import { AvatarStack, ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { TaskCard, type TaskPriority } from "@robostage/stageui/platform/MoreCards";
 import {
   IconButton,
   InlineAlert,
@@ -30,7 +35,7 @@ import {
   ToolMenu,
   ToolSwitch,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { ColumnDialog } from "./column-dialog";
 import {
   createCard,
@@ -53,6 +58,7 @@ import { BoardAlternativeViews, VIEW_OPTIONS } from "./board-view-modes";
 import Link from "next/link";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolSelectBox, ToolTag } from "@/components/kit";
 type Column = { id: string; name: string; position: number; color: string | null; rules: ColumnRules };
 type Card = {
   id: string;
@@ -83,24 +89,12 @@ const PRIORITY_FILTERS = [
 ];
 
 
-function isDueToday(dueAt: string | null) {
-  if (!dueAt) return false;
-  const due = new Date(dueAt);
-  const today = new Date();
-  return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth() && due.getDate() === today.getDate();
-}
+const isDueToday = (dueAt: string | null) => dueAt !== null && dueIn(dueAt) === 0;
 
-function isOverdue(dueAt: string | null) {
-  if (!dueAt) return false;
-  const due = new Date(dueAt);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return due < today && !isDueToday(dueAt);
-}
+/** Prazo entre ontem e os próximos 7 dias. */
+const inWeek = (dueAt: string | null) => dueAt !== null && dueIn(dueAt) >= -1 && dueIn(dueAt) <= 7;
 
-function formatDue(dueAt: string) {
-  return new Date(dueAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
-}
+const isOverdue = (dueAt: string | null) => isLate(dueAt);
 
 export function BoardView({
   boardId,
@@ -116,6 +110,8 @@ export function BoardView({
   teamMembers,
   isTeamScope,
   canManageLabels,
+  signals = {},
+  currentUserId = null,
 }: {
   boardId: string;
   boardName: string;
@@ -131,6 +127,9 @@ export function BoardView({
   isTeamScope: boolean;
   /** Pode excluir/mesclar tags e milestones (owner/mentor em equipes). */
   canManageLabels: boolean;
+  /** Engrena: subtarefas, bloqueio por dependência e repetição de cada card. */
+  signals?: Record<string, { subtasks: [number, number]; blocked: number; recurring: boolean }>;
+  currentUserId?: string | null;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -148,8 +147,15 @@ export function BoardView({
   const [notice, setNotice] = useState<string | null>(null);
   const [editingColumn, setEditingColumn] = useState<Column | null>(null);
   const [dragColumnId, setDragColumnId] = useState<string | null>(null);
+  // Movimento pelo teclado: o card muda de lugar no DOM e perderia o foco.
+  const refocusCardId = useRef<string | null>(null);
+  const [moveMessage, setMoveMessage] = useState("");
   const [query, setQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [assigneeFilter, setAssigneeFilter] = useState<string>("all");
+  const [tagFilter, setTagFilter] = useState<string>("all");
+  const [dueFilter, setDueFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [hideDone, setHideDone] = useState(false);
   const { confirm, dialog: confirmDialog } = useToolConfirm();
 
@@ -238,6 +244,47 @@ export function BoardView({
     });
   }
 
+  useEffect(() => {
+    if (!refocusCardId.current) return;
+    document.querySelector<HTMLElement>(`[data-card-id="${refocusCardId.current}"]`)?.focus();
+    refocusCardId.current = null;
+  }, [cards]);
+
+  /** Move um card sem arrastar (Alt + setas ou "Mover para" na tarefa). */
+  function moveTo(card: Card, column: Column, prev: Card | undefined, next: Card | undefined, message: string) {
+    startTransition(async () => {
+      const result = await moveCard(boardId, card.id, column.id, prev?.position ?? null, next?.position ?? null);
+      if (!result.ok) {
+        setNotice(result.error);
+        return;
+      }
+      refocusCardId.current = card.id;
+      setMoveMessage(message);
+      refresh();
+    });
+  }
+
+  function moveToColumn(card: Card, column: Column) {
+    if (column.id === card.columnId) return;
+    moveTo(card, column, (cardsByColumn.get(column.id) ?? []).at(-1), undefined, `“${card.title}” foi para ${column.name}.`);
+  }
+
+  function moveWithKeyboard(card: Card, key: string) {
+    const ci = columns.findIndex((c) => c.id === card.columnId);
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      const target = columns[ci + (key === "ArrowRight" ? 1 : -1)];
+      if (target) moveToColumn(card, target);
+      return;
+    }
+    const list = cardsByColumn.get(card.columnId) ?? [];
+    const i = list.findIndex((c) => c.id === card.id);
+    if (key === "ArrowUp" && i > 0) {
+      moveTo(card, columns[ci], list[i - 2], list[i - 1], `“${card.title}” subiu para a posição ${i}.`);
+    } else if (key === "ArrowDown" && i < list.length - 1) {
+      moveTo(card, columns[ci], list[i + 1], list[i + 2], `“${card.title}” desceu para a posição ${i + 2}.`);
+    }
+  }
+
   function dropOnColumnEnd(columnId: string) {
     if (!draggedCardId) return;
     const columnCards = cardsByColumn.get(columnId) ?? [];
@@ -269,8 +316,23 @@ export function BoardView({
   const q = query.trim().toLowerCase();
   const visible = (card: Card) =>
     (priorityFilter === "all" || card.priority === priorityFilter) &&
+    (assigneeFilter === "all" ||
+      (assigneeFilter === "none"
+        ? !(assigneesByCard.get(card.id) ?? []).length
+        : (assigneesByCard.get(card.id) ?? []).some((a) => a.userId === (assigneeFilter === "me" ? currentUserId : assigneeFilter)))) &&
+    (tagFilter === "all" || (tagsByCard.get(card.id) ?? []).some((t) => t.tagId === tagFilter)) &&
+    (dueFilter === "all" ||
+      (dueFilter === "late" && !isCompleted(card) && isOverdue(card.dueAt)) ||
+      (dueFilter === "today" && isDueToday(card.dueAt)) ||
+      (dueFilter === "week" && inWeek(card.dueAt)) ||
+      (dueFilter === "none" && !card.dueAt)) &&
+    (statusFilter === "all" ||
+      (statusFilter === "open" && !isCompleted(card)) ||
+      (statusFilter === "done" && isCompleted(card)) ||
+      (statusFilter === "blocked" && (signals[card.id]?.blocked ?? 0) > 0)) &&
     (!q || `${card.title} ${card.description ?? ""}`.toLowerCase().includes(q));
-  const filtering = priorityFilter !== "all" || Boolean(q);
+  const filtering =
+    priorityFilter !== "all" || assigneeFilter !== "all" || tagFilter !== "all" || dueFilter !== "all" || statusFilter !== "all" || Boolean(q);
 
   const totalCards = cards.length;
   const doneCount = cards.filter((c) => isCompleted(c)).length;
@@ -281,6 +343,31 @@ export function BoardView({
     for (const a of assignees) if (!seen.has(a.userId)) seen.set(a.userId, { name: a.name ?? "Sem nome", src: a.avatarUrl });
     return [...seen.values()];
   }, [assignees]);
+
+  function cardSignals(cardId: string) {
+    const sig = signals[cardId];
+    if (!sig) return [];
+    const out = [];
+    if (sig.blocked > 0)
+      out.push(
+        <ToolTag key="blocked" tone="warning" className="h-4 px-1 text-[10px] gap-0.5" title={`${sig.blocked} pré-requisito(s) aberto(s)`}>
+          <GitBranch size={9} /> bloqueado
+        </ToolTag>,
+      );
+    if (sig.subtasks[1] > 0)
+      out.push(
+        <ToolTag key="subs" tone="paper" className="h-4 px-1 text-[10px] gap-0.5" title="Subtarefas concluídas">
+          <ListChecks size={9} /> {sig.subtasks[0]}/{sig.subtasks[1]}
+        </ToolTag>,
+      );
+    if (sig.recurring)
+      out.push(
+        <ToolTag key="rec" tone="paper" className="h-4 px-1 text-[10px]" title="Tarefa recorrente">
+          <Repeat size={9} />
+        </ToolTag>,
+      );
+    return out;
+  }
 
   function renderCard(card: Card, column: Column, compact = false) {
     const cardAssignees = assigneesByCard.get(card.id) ?? [];
@@ -298,19 +385,30 @@ export function BoardView({
         due={card.dueAt ? (dueToday ? "Hoje" : formatDue(card.dueAt)) : undefined}
         late={overdue}
         dueTone={dueToday ? "today" : undefined}
-        tagSlot={cardTagList.map((t) => (
-          <TagChip key={t.tagId} tag={t} size="xs" />
-        ))}
+        tagSlot={[
+          ...cardTagList.map((t) => <TagChip key={t.tagId} tag={t} size="xs" />),
+          ...cardSignals(card.id),
+        ]}
         done={done}
         compact={compact}
         onToggleDone={() => handleToggleCompleted(card)}
         toggleLocked={locked}
         draggable
         tabIndex={0}
-        role="button"
-        aria-label={`Abrir tarefa ${card.title}`}
+        aria-roledescription="tarefa"
+        data-card-id={card.id}
+        aria-label={card.title}
+        aria-describedby="kanban-teclado"
+        aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && e.target === e.currentTarget) setSelectedCardId(card.id);
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setSelectedCardId(card.id);
+          } else if (e.altKey && e.key.startsWith("Arrow")) {
+            e.preventDefault(); // Alt + ← é "voltar" no navegador
+            moveWithKeyboard(card, e.key);
+          }
         }}
         onDragStart={() => setDraggedCardId(card.id)}
         onDragEnd={() => setDraggedCardId(null)}
@@ -330,8 +428,14 @@ export function BoardView({
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col">
+    <div className="flex dash-screen flex-col">
       <LiveRefresh />
+      <p id="kanban-teclado" className="sr-only">
+        Enter abre. Alt + setas move a tarefa entre colunas e posições.
+      </p>
+      <p role="status" className="sr-only">
+        {moveMessage}
+      </p>
 
       <header className="space-y-4 px-4 pt-6 sm:px-8 motion-safe:animate-rise">
         <nav className="stage-kicker flex items-center gap-1 text-base-content/45" aria-label="Navegação">
@@ -351,13 +455,13 @@ export function BoardView({
           </div>
           <div role="toolbar" aria-label="Ações do board" className="flex flex-wrap items-center gap-1.5">
             <ToolButton variant="ghost" icon={<Tags />} onClick={() => setTagsModalOpen(true)}>
-              <span className="hidden md:inline">Tags</span>
+              <span className="max-md:sr-only">Tags</span>
             </ToolButton>
             <ToolButton variant="ghost" icon={<MilestoneIcon />} onClick={() => setMilestonesModalOpen(true)}>
-              <span className="hidden md:inline">Milestones</span>
+              <span className="max-md:sr-only">Milestones</span>
             </ToolButton>
             <ToolButton icon={<Pencil />} onClick={() => setBoardSettingsOpen(true)}>
-              <span className="hidden md:inline">Editar</span>
+              <span className="max-md:sr-only">Editar</span>
             </ToolButton>
           </div>
         </div>
@@ -389,7 +493,7 @@ export function BoardView({
             label="Visualização"
             value={viewMode}
             onChange={setViewMode}
-            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="hidden md:inline">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
+            options={VIEW_OPTIONS.map((o) => ({ value: o.value, label: <span className="max-md:sr-only">{o.label}</span>, icon: createElement(o.icon), title: o.label }))}
           />
           <ToolInput
             icon={<Search />}
@@ -406,6 +510,39 @@ export function BoardView({
               </Chip>
             ))}
           </div>
+          <ToolSelectBox className="h-7 text-xs w-36" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} aria-label="Filtrar por responsável">
+            <option value="all">Responsável: todos</option>
+            {currentUserId && <option value="me">Minhas tarefas</option>}
+            <option value="none">Sem responsável</option>
+            {teamMembers.map((m) => (
+              <option key={m.userId} value={m.userId}>
+                {m.name ?? "Sem nome"}
+              </option>
+            ))}
+          </ToolSelectBox>
+          {allTags.length > 0 && (
+            <ToolSelectBox className="h-7 text-xs w-32" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="Filtrar por tag">
+              <option value="all">Tag: todas</option>
+              {allTags.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </ToolSelectBox>
+          )}
+          <ToolSelectBox className="h-7 text-xs w-32" value={dueFilter} onChange={(e) => setDueFilter(e.target.value)} aria-label="Filtrar por prazo">
+            <option value="all">Prazo: todos</option>
+            <option value="late">Atrasadas</option>
+            <option value="today">Hoje</option>
+            <option value="week">Próximos 7 dias</option>
+            <option value="none">Sem prazo</option>
+          </ToolSelectBox>
+          <ToolSelectBox className="h-7 text-xs w-32" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar por status">
+            <option value="all">Status: todos</option>
+            <option value="open">Abertas</option>
+            <option value="done">Concluídas</option>
+            <option value="blocked">Bloqueadas</option>
+          </ToolSelectBox>
           {viewMode === "kanban" && (
             <ToolSwitch label="Ocultar concluídas" checked={hideDone} onChange={setHideDone} className="ml-auto" />
           )}
@@ -494,7 +631,7 @@ export function BoardView({
                     </div>
                   )}
 
-                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                  <div className="flex min-h-16 flex-col gap-2 overflow-y-auto [&>*]:shrink-0 px-2 pb-2">
                     {openCards.map((card) => renderCard(card, column))}
 
                     {openCards.length === 0 && (
@@ -525,7 +662,7 @@ export function BoardView({
             <div className="w-[min(18.5rem,calc(100vw-3rem))] shrink-0">
               {addingColumn ? (
                 <div className="space-y-2 rounded-lg border border-base-300 bg-base-100 p-3 motion-safe:animate-pop">
-                  <ToolInput
+                  <ToolInput aria-label="Nome da coluna"
                     autoFocus
                     placeholder="Nome da coluna"
                     value={newColumnName}
@@ -580,6 +717,7 @@ export function BoardView({
           columnName={rulesColumn.name}
           initialRules={rulesColumn.rules ?? {}}
           milestones={milestones}
+          columns={columns.map((c) => ({ id: c.id, name: c.name }))}
           onClose={() => setRulesColumn(null)}
           onChanged={refresh}
         />
@@ -592,6 +730,17 @@ export function BoardView({
           columnName={columns.find((c) => c.id === selectedCard.columnId)?.name}
           assignees={assigneesByCard.get(selectedCard.id) ?? []}
           tags={tagsByCard.get(selectedCard.id) ?? []}
+          movePicker={
+            <MoveSelect
+              label={`Mover “${selectedCard.title}” para outra coluna`}
+              options={columns.filter((c) => c.id !== selectedCard.columnId).map((c) => ({ value: c.id, label: c.name }))}
+              onMove={(id) => {
+                const target = columns.find((c) => c.id === id);
+                if (target) moveToColumn(selectedCard, target);
+              }}
+              className="h-8 px-2 text-xs"
+            />
+          }
           completed={isCompleted(selectedCard)}
           completionLocked={Boolean(columns.find((c) => c.id === selectedCard.columnId)?.rules?.autoComplete)}
           onToggleCompleted={() => handleToggleCompleted(selectedCard)}

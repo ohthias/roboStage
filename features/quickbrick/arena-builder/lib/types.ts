@@ -48,6 +48,14 @@ export interface Tile {
   /** só no cruzamento "+": marcações nos quadrantes superiores */
   markTL?: boolean;
   markTR?: boolean;
+  /**
+   * Segundo ladrilho na mesma posição, um andar acima (ponte). Só existe sobre
+   * um ladrilho com linha: quem está sozinho na posição é sempre o de baixo,
+   * mesmo elevado. A altura sai das rampas do trajeto (ver `elevation.ts`).
+   */
+  over?: Tile;
+  /** checkpoint marcado à mão; vale quando `Project.checkpoints` é "manual" */
+  checkpoint?: boolean;
 }
 
 /** Tablado de 3x3 ladrilhos de 30 cm (90 x 90 cm) */
@@ -91,8 +99,12 @@ export interface Rescue {
 export interface Project {
   name: string;
   level: 1 | 2;
+  /** ausente = Regional e Estadual; muda os limites do gap e a conta do resgate */
+  stage?: "nacional";
   boards: Board[];
   rescue: Rescue;
   /** posição da sala de resgate no espaço de trabalho, em ladrilhos */
   roomPos: { col: number; row: number };
+  /** ausente = o site distribui os checkpoints; "manual" = os marcados nos ladrilhos */
+  checkpoints?: "manual";
 }

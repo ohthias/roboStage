@@ -5,6 +5,9 @@
  * Arquivo puro (sem banco), para poder ser importado no cliente e testado.
  */
 
+import { isAgeBand } from "@/features/account/lib/age";
+import { LEGAL_VERSION } from "@/features/account/lib/legal-version";
+
 export const NAME_MIN = 2;
 
 export type OnboardingMissing =
@@ -14,6 +17,8 @@ export type OnboardingMissing =
   | "league_team"
   | "league_season"
   | "preferences"
+  | "age"
+  | "legal"
   | "completed_at";
 
 export type OnboardingSnapshot = {
@@ -27,6 +32,9 @@ export type OnboardingSnapshot = {
   }[];
   /** Existe linha em user_preferences (as escolhas foram feitas explicitamente). */
   hasPreferences: boolean;
+  ageBand: string | null | undefined;
+  /** Versão dos Termos e da Privacidade que a pessoa aceitou. */
+  legalVersion: string | null | undefined;
 };
 
 export const MISSING_LABELS: Record<OnboardingMissing, string> = {
@@ -36,6 +44,8 @@ export const MISSING_LABELS: Record<OnboardingMissing, string> = {
   league_team: "o nome da equipe nas competições em que você participa",
   league_season: "a temporada nas competições em que você participa",
   preferences: "as preferências de convites e e-mails",
+  age: "a sua faixa de idade",
+  legal: "o aceite dos Termos e da Política de Privacidade",
   completed_at: "a confirmação final",
 };
 
@@ -55,12 +65,14 @@ export function missingOnboardingFields(s: OnboardingSnapshot): OnboardingMissin
   const missing = new Set<OnboardingMissing>();
   if ((s.name ?? "").trim().length < NAME_MIN) missing.add("name");
   if (!s.personaType) missing.add("persona");
+  if (!isAgeBand(s.ageBand)) missing.add("age");
 
   const active = s.leagues.filter((l) => l.relationType);
   if (active.length === 0) missing.add("leagues");
   for (const l of active) leagueGaps(l).forEach((g) => missing.add(g));
 
   if (!s.hasPreferences) missing.add("preferences");
+  if (s.legalVersion !== LEGAL_VERSION) missing.add("legal");
   if (!s.onboardingCompletedAt) missing.add("completed_at");
   return [...missing];
 }

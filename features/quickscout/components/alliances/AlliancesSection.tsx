@@ -8,13 +8,14 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Info } from "lucide-react";
-import { Chip, InlineAlert, SkeletonBlock, ToolEmpty, cn } from "@/components/stage";
+import { Chip, InlineAlert, SkeletonBlock, ToolEmpty, cn } from "@robostage/stageui";
 import { adapterFor } from "@/features/quickscout/lib/adapters";
 import { CRITERIA, PRESETS, rankPartners, simulateMatchup, simulateSelection, type Weights } from "@/features/quickscout/lib/calculations/partners";
 import { num } from "@/features/quickscout/lib/format";
 import { useHub } from "../competition/context";
 import { DerivedBadge, OfficialBadge, ReliabilityTag, SectionLabel, TeamLink } from "../shared/Bits";
 import { TeamPickerList } from "../competition/TeamPicker";
+import { ToolCheckbox, ToolRange, ToolSelectBox } from "@/components/kit";
 
 export function AlliancesSection() {
   const { bundle, analytics, analyticsLoading, team, setTeam, openTeam, teamName } = useHub();
@@ -83,23 +84,23 @@ export function AlliancesSection() {
                     {c.label}
                     <span className="font-mono">{weights[c.key]}</span>
                   </span>
-                  <input type="range" min={0} max={5} step={1} value={weights[c.key]} onChange={(e) => setWeights((w) => ({ ...w, [c.key]: Number(e.target.value) }))} className="range range-xs range-secondary mt-1 w-full" />
+                  <ToolRange min={0} max={5} step={1} value={weights[c.key]} onChange={(e) => setWeights((w) => ({ ...w, [c.key]: Number(e.target.value) }))} className="mt-1 w-full" />
                 </label>
               ))}
             </div>
           )}
           <div className="flex flex-wrap items-center gap-4 text-sm">
             <label className="flex items-center gap-2">
-              <input type="checkbox" className="checkbox checkbox-xs" checked={hideSelected} onChange={(e) => setHideSelected(e.target.checked)} />
+              <ToolCheckbox size="xs" checked={hideSelected} onChange={(e) => setHideSelected(e.target.checked)} />
               Ocultar equipes já selecionadas oficialmente
             </label>
             <label className="flex items-center gap-2">
               Mínimo de partidas
-              <select value={minMatches} onChange={(e) => setMinMatches(Number(e.target.value))} className="select select-xs w-16">
+              <ToolSelectBox value={minMatches} onChange={(e) => setMinMatches(Number(e.target.value))} className="h-7 text-xs w-16">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n}>{n}</option>
                 ))}
-              </select>
+              </ToolSelectBox>
             </label>
             {mine?.opr && <span className="text-xs text-base-content/60">OPR da sua equipe: {num(mine.opr.value)}</span>}
           </div>
@@ -171,21 +172,21 @@ export function AlliancesSection() {
         <section className="space-y-2">
           <SectionLabel action={<DerivedBadge short />}>Simular confronto</SectionLabel>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <select aria-label="Aliança vermelha" value={red} onChange={(e) => setRed(Number(e.target.value))} className="select select-sm w-36 border-error/60">
+            <ToolSelectBox aria-label="Aliança vermelha" value={red} onChange={(e) => setRed(Number(e.target.value))} className="w-36 border-error/60">
               {alliances.map((a) => (
                 <option key={a.seed} value={a.seed}>
                   Aliança {a.seed}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
             <span className="font-bold">×</span>
-            <select aria-label="Aliança azul" value={blue} onChange={(e) => setBlue(Number(e.target.value))} className="select select-sm w-36 border-info/60">
+            <ToolSelectBox aria-label="Aliança azul" value={blue} onChange={(e) => setBlue(Number(e.target.value))} className="w-36 border-info/60">
               {alliances.map((a) => (
                 <option key={a.seed} value={a.seed}>
                   Aliança {a.seed}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </div>
           {matchup?.projection ? (
             <div className="grid max-w-md grid-cols-2 gap-2">

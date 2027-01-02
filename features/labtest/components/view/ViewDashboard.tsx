@@ -5,7 +5,7 @@
 // redimensiona e reordena. O estado vive na página (salvo no navegador).
 // ---------------------------------------------------------------------------
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -30,7 +30,6 @@ import {
   TrendingUp,
   Trophy,
   ListChecks,
-  X,
 } from "lucide-react";
 import {
   VIEW_CHART_LABEL,
@@ -47,6 +46,9 @@ import {
   type ViewWidgetType,
 } from "@/features/labtest/lib/view-dashboard";
 import { ViewWidgetBody, type ViewContext } from "./ViewWidgets";
+import { IconButton, ToolButton, ToolInput, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { ToolRange, ToolSelectBox, toolGroup, toolMenuPanel, toolMenuTitle } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 
 const MAX = 24;
 
@@ -91,16 +93,11 @@ export function ViewDashboard({
   ctx: ViewContext;
   onOpenPresets: () => void;
 }) {
-  const editorRef = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState<{ key: number; widget: ViewWidget | null } | null>(null);
   const [arranging, setArranging] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const full = widgets.length >= MAX;
-
-  useEffect(() => {
-    if (editing) editorRef.current?.showModal();
-  }, [editing]);
 
   const update = (id: string, patch: Partial<ViewWidget>) =>
     onChange(widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)));
@@ -128,14 +125,14 @@ export function ViewDashboard({
           {widgets.length} {widgets.length === 1 ? "bloco" : "blocos"} · salvo neste navegador
         </p>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className="btn btn-primary btn-sm rounded-full" disabled={full} onClick={() => setEditing({ key: Date.now(), widget: null })}>
+          <ToolButton type="button" variant="primary" disabled={full} onClick={() => setEditing({ key: Date.now(), widget: null })}>
             <Plus size={15} /> Adicionar bloco
-          </button>
+          </ToolButton>
           {widgets.length > 0 && (
-            <button type="button" className={`btn btn-sm rounded-full ${arranging ? "btn-neutral" : "btn-ghost border-base-300 bg-base-100"}`} onClick={() => setArranging((a) => !a)}>
+            <ToolButton type="button" active={arranging} onClick={() => setArranging((a) => !a)}>
               {arranging ? <Check size={14} /> : <LayoutGrid size={14} />}
               {arranging ? "Concluir" : "Organizar"}
-            </button>
+            </ToolButton>
           )}
         </div>
       </div>
@@ -146,12 +143,12 @@ export function ViewDashboard({
           <p className="font-bold">Painel vazio</p>
           <p className="max-w-md text-sm text-base-content/60">Adicione gráficos e tabelas do seu jeito ou comece por um modo pronto.</p>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-primary btn-sm rounded-full" onClick={() => setEditing({ key: Date.now(), widget: null })}>
+            <ToolButton type="button" variant="primary" onClick={() => setEditing({ key: Date.now(), widget: null })}>
               <Plus size={15} /> Adicionar bloco
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm rounded-full border-base-300" onClick={onOpenPresets}>
+            </ToolButton>
+            <ToolButton type="button" onClick={onOpenPresets}>
               Escolher um modo
-            </button>
+            </ToolButton>
           </div>
         </div>
       ) : (
@@ -200,35 +197,33 @@ export function ViewDashboard({
                   </div>
                   {arranging ? (
                     <div className="flex items-center gap-1">
-                      <div className="join">
+                      <div className={toolGroup}>
                         {SIZES.map((s) => (
-                          <button key={s.key} type="button" className={`btn join-item btn-xs ${w.size === s.key ? "btn-neutral" : "btn-ghost border-base-300"}`} onClick={() => update(w.id, { size: s.key })}>
+                          <ToolButton key={s.key} type="button" size="xs" active={w.size === s.key} onClick={() => update(w.id, { size: s.key })}>
                             {s.label}
-                          </button>
+                          </ToolButton>
                         ))}
                       </div>
-                      <button type="button" className="btn btn-ghost btn-xs btn-square" disabled={i === 0} onClick={() => move(w.id, -1)} aria-label="Mover para antes"><ArrowLeft size={13} /></button>
-                      <button type="button" className="btn btn-ghost btn-xs btn-square" disabled={i === widgets.length - 1} onClick={() => move(w.id, 1)} aria-label="Mover para depois"><ArrowRight size={13} /></button>
+                      <IconButton label="Mover para antes" icon={<ArrowLeft size={13} />} size="xs" type="button" disabled={i === 0} onClick={() => move(w.id, -1)} />
+                      <IconButton label="Mover para depois" icon={<ArrowRight size={13} />} size="xs" type="button" disabled={i === widgets.length - 1} onClick={() => move(w.id, 1)} />
                     </div>
                   ) : (
                     <div className="dropdown dropdown-end">
-                      <button type="button" tabIndex={0} className="btn btn-ghost btn-xs btn-square" aria-label={`Opções de ${w.title}`}>
-                        <EllipsisVertical size={14} />
-                      </button>
-                      <ul tabIndex={0} className="dropdown-content menu menu-sm z-20 mt-1 w-48 rounded-box border border-base-300 bg-base-100 p-1 shadow">
+                      <IconButton label={`Opções de ${w.title}`} icon={<EllipsisVertical size={14} />} size="xs" type="button" tabIndex={0} />
+                      <ul tabIndex={0} className={cn(toolMenuPanel, "dropdown-content z-20 mt-1 w-48")}>
                         <li><button type="button" onClick={() => setEditing({ key: Date.now(), widget: w })}><Pencil size={13} /> Editar</button></li>
                         <li>
                           <button type="button" disabled={full} onClick={() => onChange([...widgets.slice(0, i + 1), { ...w, id: newViewWidgetId(), title: `${w.title} (cópia)` }, ...widgets.slice(i + 1)])}>
                             <Copy size={13} /> Duplicar
                           </button>
                         </li>
-                        <li className="menu-title px-3 pt-2 pb-1 text-[11px]">Largura</li>
+                        <li className={cn(toolMenuTitle, "px-3 pt-2 pb-1 text-[11px]")}>Largura</li>
                         <li>
-                          <div className="join gap-0 p-1">
+                          <div className={cn(toolGroup, "p-1")}>
                             {SIZES.map((s) => (
-                              <button key={s.key} type="button" className={`btn join-item btn-xs ${w.size === s.key ? "btn-neutral" : "btn-ghost border-base-300"}`} onClick={() => update(w.id, { size: s.key })}>
+                              <ToolButton key={s.key} type="button" size="xs" active={w.size === s.key} onClick={() => update(w.id, { size: s.key })}>
                                 {s.label}
-                              </button>
+                              </ToolButton>
                             ))}
                           </div>
                         </li>
@@ -258,7 +253,7 @@ export function ViewDashboard({
       {editing && (
         <ViewWidgetEditor
           key={editing.key}
-          dialogRef={editorRef}
+          onClose={() => setEditing(null)}
           initial={editing.widget}
           ctx={ctx}
           onSave={(w) => onChange(widgets.some((x) => x.id === w.id) ? widgets.map((x) => (x.id === w.id ? w : x)) : [...widgets, w])}
@@ -273,18 +268,17 @@ export function ViewDashboard({
 // ---------------------------------------------------------------------------
 
 function ViewWidgetEditor({
-  dialogRef,
+  onClose,
   initial,
   ctx,
   onSave,
 }: {
-  dialogRef: React.RefObject<HTMLDialogElement | null>;
+  onClose: () => void;
   initial: ViewWidget | null;
   ctx: ViewContext;
   onSave: (w: ViewWidget) => void;
 }) {
   const [draft, setDraft] = useState<ViewWidget | null>(initial);
-  const close = () => dialogRef.current?.close();
   const spec = draft ? VIEW_WIDGET_SPEC[draft.type] : null;
   const pool = spec ? ctx.metrics.filter((m) => (spec.metrics.booleanOnly ? m.kind === "boolean" : true)) : [];
   const patch = (p: Partial<ViewWidget>) => setDraft((d) => (d ? { ...d, ...p } : d));
@@ -303,17 +297,28 @@ function ViewWidgetEditor({
   const valid = !spec || draft!.metrics.length === 0 || draft!.metrics.length >= spec.metrics.min;
 
   return (
-    <dialog ref={dialogRef} className="modal">
-      <div className="modal-box flex max-h-[92vh] w-11/12 max-w-5xl flex-col p-0">
-        <header className="flex items-center justify-between gap-3 border-b border-base-200 px-5 py-4">
-          <div className="flex items-center gap-2">
-            {draft && !initial && (
-              <button type="button" className="btn btn-ghost btn-xs btn-square" onClick={() => setDraft(null)} aria-label="Voltar"><ArrowLeft size={15} /></button>
+    <ToolDialog
+      open
+      size="2xl"
+      onClose={onClose}
+      title={!draft ? "Adicionar bloco" : initial ? "Editar bloco" : `Novo bloco · ${spec!.label}`}
+      bodyClassName="max-h-[72vh] p-0"
+      footer={
+        draft && (
+          <>
+            {!initial && (
+              <ToolButton className="mr-auto" onClick={() => setDraft(null)}>
+                <ArrowLeft /> Trocar tipo
+              </ToolButton>
             )}
-            <h3 className="text-lg font-black tracking-tight">{!draft ? "Adicionar bloco" : initial ? "Editar bloco" : `Novo bloco · ${spec!.label}`}</h3>
-          </div>
-          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={close} aria-label="Fechar"><X size={16} /></button>
-        </header>
+            <ToolButton type="button" variant="ghost" onClick={onClose}>Cancelar</ToolButton>
+            <ToolButton type="button" variant="primary" disabled={!valid} onClick={() => { onSave({ ...draft, title: draft.title.trim() || spec!.label }); onClose(); }}>
+              {initial ? "Salvar bloco" : "Adicionar ao painel"}
+            </ToolButton>
+          </>
+        )
+      }
+    >
 
         {!draft ? (
           <div className="overflow-y-auto p-5">
@@ -349,15 +354,15 @@ function ViewWidgetEditor({
             <div className="flex flex-col gap-4 border-base-200 p-5 lg:border-r">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-base-content/70">Título</span>
-                <input className="input input-bordered input-sm w-full" value={draft.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} />
+                <ToolInput className="w-full" value={draft.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-base-content/70">Tipo</span>
-                <select className="select select-bordered select-sm w-full" value={draft.type} onChange={(e) => choose(e.target.value as ViewWidgetType)}>
+                <ToolSelectBox className="w-full" value={draft.type} onChange={(e) => choose(e.target.value as ViewWidgetType)}>
                   {VIEW_WIDGET_SPECS.filter((s) => !s.fllOnly || ctx.fll || s.type === draft.type).map((s) => (
                     <option key={s.type} value={s.type}>{s.group === "table" ? "Tabela · " : ""}{s.label}</option>
                   ))}
-                </select>
+                </ToolSelectBox>
               </label>
 
               {spec!.metrics.max > 0 && (
@@ -370,9 +375,9 @@ function ViewWidgetEditor({
                 </span>
                 {spec!.metrics.labels ? (
                   spec!.metrics.labels.map((label, i) => (
-                    <select
+                    <ToolSelectBox aria-label={label}
                       key={label}
-                      className="select select-bordered select-sm w-full"
+                      className="w-full"
                       value={draft.metrics[i] ?? ""}
                       onChange={(e) => {
                         const next = [...draft.metrics];
@@ -384,25 +389,25 @@ function ViewWidgetEditor({
                       {pool.map((m) => (
                         <option key={m.key} value={m.key}>{label}: {m.label}</option>
                       ))}
-                    </select>
+                    </ToolSelectBox>
                   ))
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {pool.map((m) => {
                       const on = draft.metrics.includes(m.key);
                       return (
-                        <button
+                        <ToolButton
                           key={m.key}
                           type="button"
                           onClick={() => toggle(m.key)}
                           disabled={!on && spec!.metrics.max > 1 && draft.metrics.length >= spec!.metrics.max}
-                          className={`btn btn-xs rounded-full ${on ? "btn-neutral" : "btn-ghost border-base-300"}`}
+                          size="xs" active={on}
                         >
                           {m.label}
                           {m.group === "missao" && <span className="opacity-50">· missão</span>}
                           {m.kind === "boolean" && <span className="opacity-50">· sim/não</span>}
                           {m.target != null && <span className="opacity-50">· meta</span>}
-                        </button>
+                        </ToolButton>
                       );
                     })}
                   </div>
@@ -413,11 +418,11 @@ function ViewWidgetEditor({
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-base-content/70">Largura</span>
-                <div className="join">
+                <div className={toolGroup}>
                   {SIZES.map((s) => (
-                    <button key={s.key} type="button" className={`btn join-item btn-xs flex-1 ${draft.size === s.key ? "btn-primary" : "btn-ghost border-base-300"}`} onClick={() => patch({ size: s.key })}>
+                    <ToolButton key={s.key} type="button" size="xs" active={draft.size === s.key} className="flex-1" onClick={() => patch({ size: s.key })}>
                       {s.label}
-                    </button>
+                    </ToolButton>
                   ))}
                 </div>
               </div>
@@ -427,9 +432,9 @@ function ViewWidgetEditor({
                   <span className="text-xs font-semibold text-base-content/70">Gráfico inicial</span>
                   <div className="flex flex-wrap gap-1.5">
                     {(Object.keys(VIEW_CHART_LABEL) as ViewChartType[]).map((c) => (
-                      <button key={c} type="button" className={`btn btn-xs rounded-full ${(draft.options.chart ?? "line") === c ? "btn-neutral" : "btn-ghost border-base-300"}`} onClick={() => patchOpt({ chart: c })}>
+                      <ToolButton key={c} type="button" size="xs" active={(draft.options.chart ?? "line") === c} onClick={() => patchOpt({ chart: c })}>
                         {VIEW_CHART_LABEL[c]}
-                      </button>
+                      </ToolButton>
                     ))}
                   </div>
                 </div>
@@ -442,12 +447,12 @@ function ViewWidgetEditor({
                       const cur = draft.options.stats ?? ["avg", "best"];
                       const on = cur.includes(k);
                       return (
-                        <button key={k} type="button" className={`btn btn-xs rounded-full ${on ? "btn-neutral" : "btn-ghost border-base-300"}`} onClick={() => {
+                        <ToolButton key={k} type="button" size="xs" active={on} onClick={() => {
                           const next = on ? cur.filter((s) => s !== k) : [...cur, k];
                           if (next.length) patchOpt({ stats: next });
                         }}>
                           {VIEW_STAT_LABEL[k]}
-                        </button>
+                        </ToolButton>
                       );
                     })}
                   </div>
@@ -456,14 +461,14 @@ function ViewWidgetEditor({
               {draft.type === "trend" && (
                 <label className="flex items-center gap-2 text-xs text-base-content/60">
                   Média móvel de
-                  <input type="range" min={2} max={10} value={draft.options.movingN ?? 3} className="range range-primary range-xs flex-1" onChange={(e) => patchOpt({ movingN: Number(e.target.value) })} />
+                  <ToolRange min={2} max={10} value={draft.options.movingN ?? 3} className="flex-1" onChange={(e) => patchOpt({ movingN: Number(e.target.value) })} />
                   <span className="w-20 text-right font-mono">{draft.options.movingN ?? 3} execuções</span>
                 </label>
               )}
               {draft.type === "histogram" && (
                 <label className="flex items-center gap-2 text-xs text-base-content/60">
                   Faixas
-                  <input type="range" min={3} max={20} value={draft.options.bins ?? 8} className="range range-primary range-xs flex-1" onChange={(e) => patchOpt({ bins: Number(e.target.value) })} />
+                  <ToolRange min={3} max={20} value={draft.options.bins ?? 8} className="flex-1" onChange={(e) => patchOpt({ bins: Number(e.target.value) })} />
                   <span className="w-8 text-right font-mono">{draft.options.bins ?? 8}</span>
                 </label>
               )}
@@ -478,17 +483,6 @@ function ViewWidgetEditor({
             </div>
           </div>
         )}
-
-        {draft && (
-          <footer className="flex justify-end gap-2 border-t border-base-200 px-5 py-3">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={close}>Cancelar</button>
-            <button type="button" className="btn btn-primary btn-sm" disabled={!valid} onClick={() => { onSave({ ...draft, title: draft.title.trim() || spec!.label }); close(); }}>
-              {initial ? "Salvar bloco" : "Adicionar ao painel"}
-            </button>
-          </footer>
-        )}
-      </div>
-      <form method="dialog" className="modal-backdrop"><button aria-label="Fechar">fechar</button></form>
-    </dialog>
+    </ToolDialog>
   );
 }

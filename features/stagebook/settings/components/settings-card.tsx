@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@/components/stage/lib";
+import { cn } from "@robostage/stageui/lib";
+import { ToolToggle } from "@/components/kit";
 
 /**
  * Vocabulário visual das configurações, na Stage UI.
@@ -96,9 +97,8 @@ export function ToggleField({
         disabled && "cursor-not-allowed opacity-60",
       )}
     >
-      <input
-        type="checkbox"
-        className="toggle toggle-primary toggle-sm mt-0.5"
+      <ToolToggle
+        size="sm" className="mt-0.5"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
@@ -194,6 +194,37 @@ export function SettingsIntro({
         <h2 className="mt-1 text-2xl font-black leading-tight tracking-tight">{title}</h2>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-base-content/60">{description}</p>
       </div>
+    </div>
+  );
+}
+
+/** Número de resumo no padrão do HeaderStat da Stage UI (o primeiro vai cheio). */
+export function SettingsStat({
+  icon,
+  label,
+  value,
+  hint,
+  filled,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  hint: string;
+  filled?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-tl-2xl rounded-br-2xl border px-5 py-4",
+        filled ? "stage-noise stage-shadow border-transparent bg-primary text-primary-content" : "border-base-300 bg-base-100",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="stage-label opacity-70">{label}</p>
+        <span className={filled ? "opacity-80" : "text-primary"}>{icon}</span>
+      </div>
+      <p className="mt-2 text-3xl font-black leading-none tracking-tight">{value}</p>
+      <p className={cn("mt-1.5 text-xs", filled ? "opacity-75" : "text-base-content/55")}>{hint}</p>
     </div>
   );
 }

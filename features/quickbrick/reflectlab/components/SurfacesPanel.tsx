@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CircleDot, Layers, Trash2 } from "lucide-react";
-import { IconButton, InlineAlert, ToolButton, ToolEmpty, ToolInput } from "@/components/stage";
+import { IconButton, InlineAlert, ToolButton, ToolEmpty, ToolInput } from "@robostage/stageui";
 import type { DetectionMode, RawValue, ReferenceSurface, SampleStats, SensorConfig } from "../types";
 import { sampleStats } from "../lib/calibration";
 import { numericValue } from "../lib/classify";
 import type { ReadingListener } from "../hooks/useSensorReadings";
 import { fmtNum } from "./ui";
+import { ToolProgress } from "@/components/kit";
 
 type Props = {
   sensors: SensorConfig[];
@@ -114,7 +115,7 @@ export function SurfacesPanel({ sensors, surfaces, mode, receiving, subscribe, o
         </label>
         {progress != null ? (
           <div className="flex h-8 items-center gap-2">
-            <progress className="progress progress-primary h-2 w-28" value={progress * 100} max={100} />
+            <ToolProgress className="h-2 w-28" value={progress * 100} max={100} />
             <ToolButton size="sm" onClick={() => stop.current?.()}>
               Cancelar
             </ToolButton>

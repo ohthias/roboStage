@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
-import Link from "@/components/stage/core/StageLink";
-import { cn, toneFill, toneText, toneVar } from "@/components/stage";
+import Link from "@robostage/stageui/core/StageLink";
+import { cn, toneFill, toneText, toneVar } from "@robostage/stageui";
 import {
   ECOSYSTEM,
   STAGES,
@@ -11,6 +11,7 @@ import {
   type EcosystemBrand,
   type StageId,
 } from "@/features/institutional/lib/every-stage-matters";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);
 const INDEX = Object.fromEntries(STAGES.map((s, i) => [s.id, i])) as Record<StageId, number>;
@@ -106,7 +107,7 @@ export function EcosystemConnections() {
                 on ? cn(toneFill[s.colorToken], "border-transparent") : "border-base-300 bg-base-100 text-base-content/70 hover:border-base-content/40",
               )}
             >
-              <span className="font-mono opacity-70">{s.number}</span>
+              <span className="font-mono opacity-90">{s.number}</span>
               {s.name}
             </button>
           );
@@ -184,7 +185,7 @@ export function EcosystemConnections() {
                 {ext ? (
                   <a href={b.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
                     {linkInner}
-                  </a>
+                  <NewTabNote /></a>
                 ) : (
                   <Link href={b.href} className={linkCls}>
                     {linkInner}

@@ -1,17 +1,19 @@
 "use client";
 
+import { ToolHeader } from "@/components/kit/ToolPage";
 import { createElement, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowUpRight, KanbanSquare, LayoutDashboard, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { createBoard, deleteBoard, renameBoard } from "../actions/boards";
+import { BoardTemplateButton } from "./board-template-button";
 import { BOARD_ICON_MAP, BOARD_ICON_PRESET } from "../lib/board-icons";
 import { BoardIconPicker } from "./board-icon-picker";
 import { unwrapAction } from "@/lib/action-result";
-import { PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
-import { ChunkyProgress } from "@/components/stage/core/Data";
-import { Field, Input, Textarea } from "@/components/stage/core/Form";
-import { Kbd } from "@/components/stage/core/Typography";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
+import { ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Field, Input, Textarea } from "@robostage/stageui/core/Form";
+import { Kbd } from "@robostage/stageui/core/Typography";
 import {
   InlineAlert,
   PlainCard,
@@ -23,8 +25,9 @@ import {
   ToolInput,
   ToolMenu,
   useToolConfirm,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
+import { ToolSpinner } from "@/components/kit";
 
 type Board = {
   id: string;
@@ -91,11 +94,15 @@ export function BoardList({ boards }: { boards: Board[] }) {
 
   return (
     <PageShell>
-      <PageHeader
-        kicker="Tarefas"
+      <ToolHeader
         title="Kanban"
         description="Separe suas tarefas em colunas e acompanhe o progresso dos seus projetos com os boards."
-        actions={newButton()}
+        actions={
+          <>
+            <BoardTemplateButton />
+            {newButton()}
+          </>
+        }
       />
 
       {boards.length === 0 ? (
@@ -309,7 +316,7 @@ function BoardDialog({
             variant="primary"
             onClick={() => void submit()}
             disabled={busy || !name.trim() || Boolean(unchanged)}
-            icon={busy ? <span className="loading loading-spinner loading-xs" /> : undefined}
+            icon={busy ? <ToolSpinner size="xs" /> : undefined}
           >
             {board ? "Salvar" : "Criar board"}
           </ToolButton>

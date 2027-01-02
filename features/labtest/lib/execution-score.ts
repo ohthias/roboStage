@@ -4,6 +4,8 @@ import { fllEntryScore, missionsForTest } from "./fll-analysis";
 import { isFutureEditionConfig } from "./future-edition";
 import { isObrConfig } from "./obr";
 import { entryTotal } from "./stats";
+import { readProtocolConfig, recordScore } from "@/features/labtest/protocols/runtime";
+import { getProtocol } from "@/features/labtest/competitions/registry";
 
 /**
  * Pontuação total de cada lançamento, com a MESMA regra da tela do LabTest
@@ -24,6 +26,20 @@ export function scoreEntries(
 ): Map<string, number | null> {
   const scores = new Map<string, number | null>();
   const config = test.config ?? {};
+
+  // Protocolo do Competitivo: só pontua quem tem métrica de placar
+  // (partida, missão…); os demais devolvem null, como a calibração.
+  const protocolConfig = readProtocolConfig(config);
+  if (protocolConfig) {
+    const protocol = getProtocol(protocolConfig.protocol.id);
+    for (const entry of entries) {
+      scores.set(
+        entry.id,
+        protocol && entry.protocol ? recordScore(protocol, protocolConfig.settings, entry.protocol, protocolConfig.catalog) : null,
+      );
+    }
+    return scores;
+  }
   const isFe = isFutureEditionConfig(config);
   const isObr = isObrConfig(config);
 

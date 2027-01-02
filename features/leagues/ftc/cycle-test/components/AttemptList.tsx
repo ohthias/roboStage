@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, MessageSquareText, Plus, Trash2 } from "lucide-react";
 
-import { IconButton, Segmented, ToolButton, ToolInput, ToolSelect, cn, useReducedMotion } from "@/components/stage";
+import { IconButton, Segmented, ToolButton, ToolInput, ToolSelect, cn, useReducedMotion } from "@robostage/stageui";
 
 import type { Attempt, AttemptStatus } from "../types";
 import type { AttemptPatch } from "../lib/session";
@@ -309,7 +309,7 @@ function AttemptEditor({
           id={noteId}
           value={note}
           maxLength={300}
-          placeholder="Ex.: bateu na parede da HIVE"
+          placeholder="Ex.: bateu na parede da arena"
           onChange={(e) => setNote(e.target.value)}
           onBlur={() => note !== (attempt.note ?? "") && onEdit({ note: note.trim() })}
           onKeyDown={(e) => {

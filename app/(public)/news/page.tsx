@@ -1,239 +1,193 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, History, Newspaper, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Newspaper, Sparkles } from "lucide-react";
 
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import PageHero from "@/components/layout/PageHero";
-import {
-  ButtonLink,
-  EmptyState,
-  Kicker,
-  Reveal,
-  Section,
-  StatusBadge,
-  StickerTag,
-  TextBlock,
-  cn,
-} from "@/components/stage";
+import { ButtonLink, EmptyState, Reveal, Section, StatusBadge, TextBlock, cn } from "@robostage/stageui";
+import EventsView from "@/features/events/components/EventsView";
+import NextEvents from "@/features/events/components/NextEvents";
+import { brasiliaToday, eventsHref, jsonLdText, readFilters, toJsonLd, upcoming } from "@/features/events/lib/event-core";
+import { getEvents } from "@/features/events/lib/events.server";
+import { NewsArchive } from "@/features/institutional/components/news/NewsArchive";
+import { NewsCard } from "@/features/institutional/components/news/NewsUI";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
-import { NewsCard, categorySlug } from "@/features/institutional/components/news/NewsUI";
-import { getPublishedNews, newsHref, type NewsSummary } from "@/features/institutional/lib/news";
+import { NECTA_ORDER, NECTA_SECTIONS, nectaKindOfNews, sectionFromParam, sectionHref } from "@/features/institutional/lib/necta-sections";
+import { getPublishedNews, newsHref } from "@/features/institutional/lib/news";
+import { SITE_URL } from "@/features/leagues/shared/lib/site";
 
-export const metadata: Metadata = {
-  title: "Notícias",
-  description:
-    "Novidades, atualizações, avisos de infraestrutura e bastidores do desenvolvimento do RoboStage.",
-};
+type Search = Promise<Record<string, string | string[] | undefined>>;
+const reader = (sp: Awaited<Search>) => ({
+  get: (k: string) => {
+    const v = sp[k];
+    return typeof v === "string" ? v : null;
+  },
+});
 
-const monthLabel = (date?: string) => {
-  if (!date) return "Sem data";
-  const d = new Date(`${date}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return "Sem data";
-  return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-};
-
-function groupByMonth(list: NewsSummary[]) {
-  const groups: { label: string; items: NewsSummary[] }[] = [];
-  for (const n of list) {
-    const label = monthLabel(n.date);
-    const last = groups[groups.length - 1];
-    if (last?.label === label) last.items.push(n);
-    else groups.push({ label, items: [n] });
-  }
-  return groups;
+/** Eventos tem título e endereço próprios para os buscadores; as outras seções são a mesma página. */
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const events = sectionFromParam(reader(await searchParams).get("categoria") ?? undefined) === "evento";
+  const title = events ? "Calendário de eventos de robótica" : "NECTA: notícias e eventos de robótica";
+  const description = events
+    ? "Torneios, etapas, seletivas, festivais e prazos de inscrição da FLL, FTC, OBR e outras ligas de robótica no Brasil."
+    : "Notícias, calendário de eventos, tutoriais, histórias da comunidade e atualizações do RoboStage, em um lugar só.";
+  const url = events ? "/news?categoria=eventos" : "/news";
+  return { title, description, alternates: { canonical: url }, openGraph: { title: `${title} | RoboStage`, description, url, type: "website" } };
 }
 
-export default async function NewsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ categoria?: string | string[] }>;
-}) {
-  const { categoria } = await searchParams;
-  const active = typeof categoria === "string" ? categoria : "";
+/**
+ * Página do NECTA: todas as publicações, por tipo. A seção Eventos é o
+ * calendário, com as publicações de evento ainda sem data logo abaixo.
+ */
+export default async function NectaPage({ searchParams }: { searchParams: Search }) {
+  const sp = reader(await searchParams);
+  const active = sectionFromParam(sp.get("categoria") ?? undefined);
+  const [all, { state, events }] = await Promise.all([getPublishedNews(), getEvents()]);
 
-  const all = await getPublishedNews();
-  const categories = Array.from(
-    all.reduce((m, n) => {
-      if (n.category) m.set(n.category, (m.get(n.category) ?? 0) + 1);
-      return m;
-    }, new Map<string, number>()),
-  ).sort((a, b) => b[1] - a[1]);
+  const today = brasiliaToday();
+  const next = upcoming(events, today);
+  const inCalendar = new Map(events.map((e) => [e.slug, e]));
+  const count = (kind: (typeof NECTA_ORDER)[number]) => all.filter((n) => nectaKindOfNews(n) === kind).length;
+  // Seção sem nada não vira botão, menos Eventos e a que está aberta.
+  const sections = NECTA_ORDER.map((kind) => ({ kind, count: count(kind) })).filter((s) => s.count > 0 || s.kind === "evento" || s.kind === active);
 
-  const filtered = active ? all.filter((n) => n.category && categorySlug(n.category) === active) : all;
-  const activeName = categories.find(([c]) => categorySlug(c) === active)?.[0];
-
-  // Destaque: a marcada como featured ou, sem ela, a mais recente.
-  const highlight = filtered.find((n) => n.featured) ?? filtered[0];
-  const rest = filtered.filter((n) => n !== highlight);
-  // Ao lado do destaque, as 3 seguintes em formato compacto; o resto vai para o arquivo por mês.
-  const recent = rest.slice(0, 3);
-  const archive = rest.slice(3);
+  const isEvents = active === "evento";
+  const listed = active ? all.filter((n) => nectaKindOfNews(n) === active) : all;
+  const undated = listed.filter((n) => !inCalendar.has(n.slug));
+  const filters = readFilters(sp);
   const latest = all[0];
+  const down = state === "error" || state === "off";
 
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
+        {isEvents && next.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(next.slice(0, 30).map((e) => toJsonLd(e, SITE_URL))) }} />}
         <PageHero
-          kicker="NOTÍCIAS"
-          title="Notícias"
-          highlight="o que está mudando por aqui."
-          description="Novidades da plataforma, avisos de infraestrutura e os bastidores do desenvolvimento, contados por quem constrói o RoboStage."
+          kicker="NOTÍCIAS E EVENTOS"
+          title="NECTA"
+          highlight="notícias e eventos da robótica."
+          description="O que mudou no RoboStage, as próximas etapas e inscrições, tutoriais e histórias de quem compete."
           actions={
             <>
+              <ButtonLink href={eventsHref()} size="lg" iconLeft={<CalendarDays size={20} aria-hidden />}>
+                Ver calendário
+              </ButtonLink>
               {latest && (
-                <ButtonLink href={newsHref(latest.slug)} size="lg" iconLeft={<Sparkles size={20} aria-hidden />}>
+                <ButtonLink href={newsHref(latest.slug)} tone="ghost" size="lg" shape="rounded" iconLeft={<Sparkles size={18} aria-hidden />}>
                   Ler a mais recente
                 </ButtonLink>
               )}
-              <ButtonLink href="/changelog" tone="ghost" size="lg" shape="rounded" iconLeft={<History size={18} aria-hidden />}>
-                Changelog
-              </ButtonLink>
             </>
           }
           aside={
-            <>
-              <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
-                <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/60">
-                  <Newspaper size={13} className="text-primary" /> feed.log
-                </span>
-                <StatusBadge status="live" />
-              </div>
-              <ul className="divide-y divide-base-300">
-                {all.slice(0, 4).map((n) => (
-                  <li key={n.slug}>
-                    <Link href={newsHref(n.slug)} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-base-200/60">
-                      <time dateTime={n.date} className="w-10 shrink-0 font-mono text-[11px] text-base-content/45">
-                        {n.date ? n.date.slice(8, 10) + "/" + n.date.slice(5, 7) : "—"}
-                      </time>
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-primary">{n.title}</span>
-                      <ArrowRight size={14} className="shrink-0 text-base-content/30 transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
-                <span className="opacity-60">{all.length}</span> publicações <span className="text-accent">·</span>{" "}
-                <span className="opacity-60">{categories.length}</span> categorias
-              </div>
-            </>
+            latest && (
+              <>
+                <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
+                  <span className="inline-flex items-center gap-2 font-mono text-xs text-base-content/70">
+                    <Newspaper size={13} className="text-primary" aria-hidden /> Últimas publicações
+                  </span>
+                  <StatusBadge status="live" />
+                </div>
+                <ul className="divide-y divide-base-300">
+                  {all.slice(0, 4).map((n) => (
+                    <li key={n.slug}>
+                      <Link href={newsHref(n.slug)} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-base-200/60">
+                        <time dateTime={n.date} className="w-10 shrink-0 font-mono text-xs text-base-content/70">
+                          {n.date ? n.date.slice(8, 10) + "/" + n.date.slice(5, 7) : "s/d"}
+                        </time>
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-primary">{n.title}</span>
+                        <ArrowRight size={14} aria-hidden className="shrink-0 text-base-content/40 transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )
           }
         />
 
-        {/* ========================================================= FILTRO */}
-        <nav
-          aria-label="Filtrar por categoria"
-          className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur"
-        >
-          <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-            <Kicker className="mr-2 shrink-0 text-[10px]">FILTRO</Kicker>
-            {[["", "Todas", all.length] as const, ...categories.map(([c, count]) => [categorySlug(c), c, count] as const)].map(
-              ([slug, label, count]) => {
-                const on = slug === active;
-                return (
-                  <Link
-                    key={slug || "all"}
-                    href={slug ? `/news?categoria=${slug}#lista` : "/news#lista"}
-                    scroll={false}
-                    aria-current={on ? "page" : undefined}
-                    className={cn(
-                      "stage-corner-sm inline-flex shrink-0 items-center gap-2 border px-3 py-1.5 text-sm font-semibold transition-colors",
-                      on
-                        ? "stage-noise stage-shadow-sm border-base-content bg-base-content text-base-100"
-                        : "border-base-300 bg-base-100 text-base-content/70 hover:border-primary hover:text-primary",
-                    )}
-                  >
-                    {label}
-                    <span className={`font-mono text-[10px] ${on ? "text-base-100/60" : "text-base-content/35"}`}>{count}</span>
-                  </Link>
-                );
-              },
-            )}
+        {/* ========================================================= SEÇÕES */}
+        <nav aria-label="Seções do NECTA" className="sticky top-(--stage-nav-h) z-20 border-y border-base-300 bg-base-100/85 px-6 py-3 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
+            {[{ kind: null, label: "Tudo", count: all.length }, ...sections.map((s) => ({ ...s, label: NECTA_SECTIONS[s.kind].label }))].map(({ kind, label, count: n }) => {
+              const on = kind === active;
+              return (
+                <Link
+                  key={label}
+                  href={sectionHref(kind)}
+                  scroll={false}
+                  aria-current={on ? "page" : undefined}
+                  className={cn(
+                    "stage-corner-sm inline-flex shrink-0 items-center gap-2 border px-3 py-1.5 text-sm font-semibold transition-colors",
+                    on
+                      ? "stage-noise stage-shadow-sm border-base-content bg-base-content text-base-100"
+                      : "border-base-300 bg-base-100 text-base-content/75 hover:border-primary hover:text-primary",
+                  )}
+                >
+                  {label}
+                  <span className={cn("font-mono text-xs", on ? "text-base-100/75" : "text-base-content/65")}>{n}</span>
+                </Link>
+              );
+            })}
           </div>
         </nav>
 
-        <Section id="lista" className="scroll-mt-32" innerClassName="py-20">
+        <Section id="lista" className="scroll-mt-32" innerClassName="py-16">
           <div className="mx-auto max-w-6xl">
-            <Reveal>
-              <TextBlock
-                kicker={activeName ? "CATEGORIA" : "ARQUIVO"}
-                title={activeName ? "Publicações em" : "Tudo o que"}
-                highlight={activeName ?? "já saiu."}
-                lead={
-                  filtered.length
-                    ? `${filtered.length} ${filtered.length === 1 ? "publicação" : "publicações"}, da mais recente para a mais antiga.`
-                    : undefined
-                }
-                width="wide"
-                className="mb-12"
-              />
-            </Reveal>
-
-            {!highlight ? (
-              <EmptyState
-                title={`Nada publicado ${activeName ? `em ${activeName}` : "ainda"}.`}
-                description="Volte em breve ou veja todas as categorias."
-                action={
-                  <ButtonLink href="/news" tone="outline" size="sm">
-                    Ver todas
-                  </ButtonLink>
-                }
-              />
-            ) : (
-              <>
-                {/* ------------------------------------ DESTAQUE + RECENTES */}
-                <div className={cn("grid gap-6", recent.length > 0 && "lg:grid-cols-[1.55fr_1fr]")}>
-                  <Reveal effect="pop" className="relative h-full">
-                    <StickerTag
-                      tone="accent"
-                      size="sm"
-                      rotate={-4}
-                      className="pointer-events-none absolute -top-3 left-5 z-20"
-                    >
-                      <Star size={12} className="fill-current" aria-hidden />
-                      {highlight.featured ? "Em destaque" : "Mais recente"}
-                    </StickerTag>
-                    <NewsCard news={highlight} layout="featured" className="h-full min-h-[26rem] lg:min-h-[30rem]" />
-                  </Reveal>
-
-                  {recent.length > 0 && (
-                    <div className="flex flex-col">
-                      <Kicker className="text-base-content/50">RECENTES</Kicker>
-                      <ul className="mt-4 flex flex-1 flex-col gap-4">
-                        {recent.map((n, i) => (
-                          <li key={n.slug}>
-                            <Reveal delay={i * 60}>
-                              <NewsCard news={n} layout="horizontal" />
-                            </Reveal>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+            {isEvents ? (
+              <div className="space-y-16">
+                <div className="space-y-8">
+                  <header className="space-y-3">
+                    <h2 className="stage-display text-4xl sm:text-5xl">Calendário de eventos</h2>
+                    <p className="max-w-2xl text-lg text-base-content/75">Etapas, seletivas, festivais e prazos de inscrição. Guarde os seus e receba aviso se a data mudar.</p>
+                  </header>
+                  {/* A chave refaz a tela quando um link traz outros filtros (ex.: menu de outra liga). */}
+                  <EventsView key={JSON.stringify(filters)} events={events} state={state} today={today} initial={filters} />
+                  {events.length > 0 && <p className="text-sm text-base-content/70">Datas no horário de Brasília. Confirme sempre na página oficial antes de viajar.</p>}
                 </div>
-
-                {/* -------------------------------------------- POR MÊS */}
-                {groupByMonth(archive).map(({ label, items }) => (
-                  <section key={label} className="mt-20" aria-label={label}>
-                    <Reveal>
-                      <div className="flex items-center gap-4">
-                        <h2 className="stage-kicker shrink-0 text-base-content/50">/ {label}</h2>
-                        <div className="h-px flex-1 border-t border-dashed border-base-300" />
-                        <span className="shrink-0 font-mono text-xs text-base-content/35">
-                          {items.length} {items.length === 1 ? "post" : "posts"}
-                        </span>
-                      </div>
-                    </Reveal>
+                {undated.length > 0 && (
+                  <section aria-labelledby="sem-data">
+                    <h2 id="sem-data" className="text-2xl font-bold">
+                      {events.length ? "Outras publicações de eventos" : "Publicações de eventos"}
+                    </h2>
                     <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      {items.map((n, i) => (
-                        <Reveal key={n.slug} delay={(i % 3) * 60} className="h-full">
-                          <NewsCard news={n} className="h-full" />
-                        </Reveal>
+                      {undated.map((n) => (
+                        <NewsCard key={n.slug} news={n} className="h-full" />
                       ))}
                     </div>
                   </section>
-                ))}
+                )}
+              </div>
+            ) : (
+              <>
+                {!active && next.length > 0 && <NextEvents events={next} today={today} />}
+                {listed.length ? (
+                  <>
+                    <Reveal>
+                      <TextBlock
+                        kicker={active ? "SEÇÃO" : "PUBLICAÇÕES"}
+                        title={active ? "Publicações em" : "Tudo o que"}
+                        highlight={active ? NECTA_SECTIONS[active].label : "já saiu."}
+                        lead={`${listed.length} ${listed.length === 1 ? "publicação" : "publicações, da mais recente para a mais antiga"}.`}
+                        width="wide"
+                        className="mb-12"
+                      />
+                    </Reveal>
+                    <NewsArchive news={listed} events={inCalendar} />
+                  </>
+                ) : (
+                  <EmptyState
+                    title={down ? "Não conseguimos carregar as publicações agora." : "Nada publicado aqui ainda."}
+                    description={down ? "O NECTA não respondeu. Tente de novo em alguns minutos." : "Volte em breve ou veja as outras seções."}
+                    action={
+                      <ButtonLink href="/news" tone="outline" size="sm">
+                        {down ? "Tentar de novo" : "Ver tudo"}
+                      </ButtonLink>
+                    }
+                  />
+                )}
               </>
             )}
           </div>

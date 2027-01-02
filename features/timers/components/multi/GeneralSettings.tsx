@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, Eraser, FolderOpen, LayoutGrid, Maximize, Rows3, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 
-import { Button, InputModal, SwitchRow, cn } from "@/components/stage";
+import { Button, InputModal, SwitchRow, cn } from "@robostage/stageui";
 import { MULTI_PRESETS } from "@/features/timers/lib/multi/presets";
 import type { MultiPrefs, MultiView, SavedPanel, TimerTemplate } from "@/features/timers/lib/multi/types";
 

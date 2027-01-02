@@ -4,6 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useReverification, useSession } from "@clerk/nextjs";
 import { KeyRound, Loader2, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { clerkErrorMessage } from "../lib/clerk-errors";
+import { ToolButton, ToolInput, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { ToolActions } from "@/components/kit";
+import { textLink } from "@/components/kit/TextLink";
 
 /**
  * Reverificação nativa. Ações sensíveis do Clerk (senha, e-mails, sessões, 2FA)
@@ -68,7 +71,6 @@ type SecondFactor = { strategy: string; phoneNumberId?: string; safeIdentifier?:
 
 function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => void }) {
   const { session } = useSession();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const settled = useRef(false);
   const [step, setStep] = useState<Step>({ kind: "loading" });
   const [firstFactors, setFirstFactors] = useState<FirstFactor[]>([]);
@@ -83,7 +85,6 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
       settled.current = true;
       if (ok) request.complete();
       else request.cancel();
-      dialogRef.current?.close();
       onDone();
     },
     [request, onDone],
@@ -128,7 +129,6 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
   );
 
   useEffect(() => {
-    dialogRef.current?.showModal();
     if (!session) return;
     let alive = true;
     session
@@ -186,20 +186,16 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
   const emailFactor = firstFactors.find((f) => f.strategy === "email_code" && f.emailAddressId);
 
   return (
-    <dialog ref={dialogRef} className="modal" onCancel={() => finish(false)}>
-      <div className="modal-box max-w-md">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <ShieldCheck size={20} />
-          </span>
-          <div>
-            <h3 className="text-lg font-semibold">Confirme que é você</h3>
-            <p className="mt-1 text-sm text-base-content/60">Por segurança, essa ação pede uma verificação rápida.</p>
-          </div>
-        </div>
-
+    <ToolDialog
+      open
+      size="md"
+      onClose={() => finish(false)}
+      title="Confirme que é você"
+      description="Por segurança, essa ação pede uma verificação rápida."
+      icon={<ShieldCheck />}
+    >
         <form
-          className="mt-5 space-y-3"
+          className="space-y-3 pb-1"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
@@ -212,13 +208,13 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
           )}
 
           {step.kind === "password" && (
-            <label className="fieldset">
-              <span className="fieldset-legend">
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
                 <KeyRound size={13} /> Sua senha
               </span>
-              <input
+              <ToolInput
                 type="password"
-                className="input w-full"
+                className="h-9 text-sm w-full"
                 autoComplete="current-password"
                 autoFocus
                 value={value}
@@ -228,28 +224,28 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
           )}
 
           {step.kind === "email" && (
-            <label className="fieldset">
-              <span className="fieldset-legend">
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
                 <Mail size={13} /> Código enviado para {step.safeIdentifier || "seu e-mail"}
               </span>
-              <input
+              <ToolInput
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                className="input w-full font-mono tracking-[0.4em]"
+                className="h-9 text-sm w-full font-mono tracking-[0.4em]"
                 maxLength={6}
                 autoFocus
                 value={value}
                 onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
               />
-              <button type="button" className="link link-primary w-fit text-xs" onClick={() => void sendEmailCode(step.emailAddressId)}>
+              <button type="button" className={textLink("inline", "w-fit text-xs")} onClick={() => void sendEmailCode(step.emailAddressId)}>
                 Reenviar código
               </button>
             </label>
           )}
 
           {step.kind === "second" && (
-            <label className="fieldset">
-              <span className="fieldset-legend">
+            <label className="flex min-w-0 flex-col">
+              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
                 <Smartphone size={13} />
                 {step.strategy === "totp"
                   ? "Código do app autenticador"
@@ -257,9 +253,9 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
                     ? "Código de backup"
                     : `Código enviado para ${step.safeIdentifier ?? "seu celular"}`}
               </span>
-              <input
+              <ToolInput
                 autoComplete="one-time-code"
-                className="input w-full font-mono tracking-[0.3em]"
+                className="h-9 text-sm w-full font-mono tracking-[0.3em]"
                 autoFocus
                 value={value}
                 onChange={(e) => setValue(e.target.value.trim())}
@@ -267,7 +263,7 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
               {secondFactors.some((f) => f.strategy === "backup_code") && step.strategy !== "backup_code" && (
                 <button
                   type="button"
-                  className="link link-primary w-fit text-xs"
+                  className={textLink("inline", "w-fit text-xs")}
                   onClick={() => (setValue(""), setStep({ kind: "second", strategy: "backup_code" }))}
                 >
                   Usar um código de backup
@@ -289,34 +285,28 @@ function ReverifyDialog({ request, onDone }: { request: Request; onDone: () => v
           )}
 
           {step.kind === "password" && emailFactor && (
-            <button type="button" className="link link-primary text-xs" onClick={() => chooseFirst(firstFactors, true)}>
+            <button type="button" className={textLink("inline", "text-xs")} onClick={() => chooseFirst(firstFactors, true)}>
               Esqueceu a senha? Receber código por e-mail
             </button>
           )}
           {step.kind === "email" && hasPassword && !request.preferEmail && (
-            <button type="button" className="link link-primary text-xs" onClick={() => setStep({ kind: "password" })}>
+            <button type="button" className={textLink("inline", "text-xs")} onClick={() => setStep({ kind: "password" })}>
               Usar minha senha
             </button>
           )}
 
-          <div className="modal-action mt-4">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => finish(false)}>
+          <ToolActions className="mt-4">
+            <ToolButton type="button" variant="ghost" onClick={() => finish(false)}>
               Cancelar
-            </button>
+            </ToolButton>
             {step.kind !== "loading" && step.kind !== "unsupported" && (
-              <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !value.trim()}>
+              <ToolButton type="submit" variant="primary" disabled={busy || !value.trim()}>
                 {busy && <Loader2 size={14} className="animate-spin" />}
                 Confirmar
-              </button>
+              </ToolButton>
             )}
-          </div>
+          </ToolActions>
         </form>
-      </div>
-      <form method="dialog" className="modal-backdrop">
-        <button type="button" onClick={() => finish(false)}>
-          fechar
-        </button>
-      </form>
-    </dialog>
+    </ToolDialog>
   );
 }

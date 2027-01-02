@@ -14,6 +14,7 @@ import { users } from "./users";
 import { teams } from "./teams";
 import { calendarEvents } from "./calendar";
 import { milestones } from "./milestones";
+import { DELETED_USER_ID } from "../../features/stagebook/lib/deleted-user";
 
 // ---------------------------------------------------------------------------
 // Sessões de treino — o "contêiner" de um treino, simulado ou competição.
@@ -58,7 +59,8 @@ export const trainingSessions = pgTable(
     endedAt: timestamp("ended_at", { withTimezone: true }),
     createdBy: text("created_by")
       .notNull()
-      .references(() => users.id),
+      .default(DELETED_USER_ID)
+      .references(() => users.id, { onDelete: "set default" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -20,6 +20,8 @@ import { MissionBody } from "./LegacyMissionControls";
 import { FieldLabel, Note, Segmented } from "./FormBits";
 import { ObrRoundSetup } from "./ObrRoundSetup";
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
+import { ToolSelectBox, ToolSpinner, ToolTag, ToolToggle } from "@/components/kit";
+import { IconButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 type Competition = {
   id: string;
@@ -140,9 +142,9 @@ export function RunsSection({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <FieldLabel htmlFor="competition">Competição</FieldLabel>
-          <select
+          <ToolSelectBox
             id="competition"
-            className="select w-full"
+            className="h-9 text-sm w-full"
             value={competition}
             onChange={(e) => {
               setQuery("");
@@ -157,15 +159,15 @@ export function RunsSection({
                 {c.season ? ` (${c.season})` : ""}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         </div>
 
         {needsSeasonPick && (
           <div>
             <FieldLabel htmlFor="season">Temporada</FieldLabel>
-            <select
+            <ToolSelectBox
               id="season"
-              className="select w-full"
+              className="h-9 text-sm w-full"
               value={season}
               onChange={(e) => setSeason(e.target.value)}
             >
@@ -175,7 +177,7 @@ export function RunsSection({
                   {s.label.toUpperCase()}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </div>
         )}
       </div>
@@ -185,7 +187,7 @@ export function RunsSection({
         <div>
           <FieldLabel>Modo</FieldLabel>
           <Segmented
-            label="Modo da run"
+            label="Protocolo"
             value={runMode}
             options={runModes}
             onChange={(v) => {
@@ -216,23 +218,11 @@ export function RunsSection({
 
           <div className="mt-4 max-w-56">
             <FieldLabel htmlFor="match-duration">Duração da partida</FieldLabel>
-            <label className="input w-full">
-              <input
-                id="match-duration"
-                type="number"
-                min={30}
-                max={600}
-                step={5}
-                className="grow"
-                value={matchDuration}
-                onChange={(e) =>
+            <ToolInput suffix={<span className="text-xs text-base-content/45">segundos</span>} className="h-9 text-sm w-full" id="match-duration" type="number" min={30} max={600} step={5} value={matchDuration} onChange={(e) =>
                   setMatchDuration(
                     Math.min(600, Math.max(30, Number(e.target.value) || 150)),
                   )
-                }
-              />
-              <span className="text-xs text-base-content/45">segundos</span>
-            </label>
+                } />
             <p className="mt-1.5 text-xs text-base-content/50">
               Padrão: 150 s (2:30). Mude se sua liga usar outro tempo.
             </p>
@@ -273,7 +263,7 @@ export function RunsSection({
 
       {!isFutureEdition && loadingMissions && (
         <p className="flex items-center gap-2 text-sm text-base-content/60">
-          <span className="loading loading-spinner loading-xs text-primary" />
+          <ToolSpinner size="xs" className="text-primary" />
           Carregando missões…
         </p>
       )}
@@ -303,16 +293,7 @@ export function RunsSection({
               </span>
             </div>
 
-            <label className="input input-sm mb-2 w-full">
-              <Search className="size-3.5 text-base-content/40" />
-              <input
-                type="search"
-                className="grow"
-                placeholder="Buscar missão"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
+            <ToolInput icon={<Search className="size-3.5 text-base-content/40" />} className="mb-2 w-full" type="search" placeholder="Buscar missão" value={query} onChange={(e) => setQuery(e.target.value)} />
 
             <ul className="max-h-[20rem] divide-y divide-base-300 overflow-y-auto rounded-tl-xl rounded-br-xl border border-base-300">
               {filtered.map((m) => (
@@ -343,7 +324,7 @@ export function RunsSection({
               {filtered.length === 0 && (
                 <li className="px-3 py-6 text-center text-xs text-base-content/45">
                   {availableMissions.length === 0
-                    ? "Todas as missões já estão na run."
+                    ? "Todas as missões já estão na saída."
                     : "Nenhuma missão encontrada."}
                 </li>
               )}
@@ -354,7 +335,7 @@ export function RunsSection({
           <section aria-labelledby="run-title" className="min-w-0">
             <div className="mb-2 flex items-baseline justify-between">
               <h3 id="run-title" className="text-sm font-medium">
-                {strategyOnly ? "Sua estratégia" : "Sua run"}
+                {strategyOnly ? "Sua estratégia" : "Sua saída"}
               </h3>
               <span className="font-mono text-xs text-base-content/45">
                 {chosenCount} na ordem
@@ -405,40 +386,17 @@ export function RunsSection({
                             </span>
                           </p>
                           {locked ? (
-                            <span
-                              className="badge badge-sm shrink-0 border-primary/30 bg-primary/10 text-primary"
+                            <ToolTag
+                              className="shrink-0 border-primary/30 bg-primary/10 text-primary"
                               title="Faz parte de todo round e não pode ser removida."
                             >
                               Obrigatória
-                            </span>
+                            </ToolTag>
                           ) : (
                             <div className="flex shrink-0">
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs btn-square"
-                                disabled={pos === 0}
-                                aria-label={`Subir ${m.id}`}
-                                onClick={() => moveMission(m.id, -1)}
-                              >
-                                <ChevronUp className="size-4" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs btn-square"
-                                disabled={idx === orderedSelected.length - 1}
-                                aria-label={`Descer ${m.id}`}
-                                onClick={() => moveMission(m.id, 1)}
-                              >
-                                <ChevronDown className="size-4" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs btn-square text-base-content/45 hover:text-error"
-                                aria-label={`Remover ${m.id}`}
-                                onClick={() => toggleMission(m.id)}
-                              >
-                                <X className="size-3.5" />
-                              </button>
+                              <IconButton label={`Subir ${m.id}`} icon={<ChevronUp className="size-4" />} size="xs" type="button" disabled={pos === 0} onClick={() => moveMission(m.id, -1)} />
+                              <IconButton label={`Descer ${m.id}`} icon={<ChevronDown className="size-4" />} size="xs" type="button" disabled={idx === orderedSelected.length - 1} onClick={() => moveMission(m.id, 1)} />
+                              <IconButton label={`Remover ${m.id}`} icon={<X className="size-3.5" />} size="xs" className="text-base-content/45 hover:text-error" type="button" onClick={() => toggleMission(m.id)} />
                             </div>
                           )}
                         </div>
@@ -456,9 +414,8 @@ export function RunsSection({
                                       {o.label}
                                     </span>
                                     {o.type === "toggle" ? (
-                                      <input
-                                        type="checkbox"
-                                        className="toggle toggle-primary toggle-sm"
+                                      <ToolToggle
+                                        size="sm"
                                         aria-label={o.label}
                                         checked={
                                           !!answers[m.id]?.objectiveAnswers?.[
@@ -474,12 +431,12 @@ export function RunsSection({
                                         }
                                       />
                                     ) : (
-                                      <input
+                                      <ToolInput
                                         type="number"
                                         min={o.min ?? 0}
                                         max={o.max}
                                         aria-label={o.label}
-                                        className="input input-sm w-20 text-right"
+                                        className="w-20 text-right"
                                         value={
                                           answers[m.id]?.objectiveAnswers?.[
                                             o.id

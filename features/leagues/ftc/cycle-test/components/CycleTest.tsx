@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { BarChart3, HardDrive, History, Keyboard, RotateCcw, Timer } from "lucide-react";
 
-import { InlineAlert, Kbd, ToolButton, ToolDialog, ToolScope, ToolTabs, cn, useToast } from "@/components/stage";
+import { InlineAlert, Kbd, ToolButton, ToolDialog, ToolScope, ToolTabs, cn, useToast } from "@robostage/stageui";
 import { downloadFile } from "@/features/leagues/ftc/lib/storage";
 
 import type { CycleSession } from "../types";
@@ -24,7 +24,7 @@ import { Stopwatch, type StopwatchActions } from "./Stopwatch";
 type Tab = "test" | "results" | "history";
 
 /**
- * Cycle Test — bancada de testes cronometrados da FTC. Pública, sem login e
+ * Cycle Test — bancada de testes cronometrados da FTC e da FRC. Pública, sem login e
  * sem servidor: tudo é calculado e guardado neste aparelho.
  */
 export default function CycleTest() {

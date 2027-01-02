@@ -35,7 +35,7 @@ import {
   StickerTag,
   Timeline,
   toneText,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, LinkCard, PublicCta, ToneLabel } from "@/features/institutional/components/public/PublicKit";
 import {
   NEXT_VERSION,
@@ -124,7 +124,7 @@ export default function RoadmapPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="ROADMAP · JANEIRO — DEZEMBRO 2027"
           title="Roadmap 2027"

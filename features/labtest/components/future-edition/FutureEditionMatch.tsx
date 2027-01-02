@@ -12,8 +12,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
-  CheckCircle2,
   Flag,
   Minus,
   Pause,
@@ -51,6 +49,9 @@ import { useExecutionOperator } from "@/features/labtest/components/execution-op
 import { updateLabTestStatus } from "@/features/labtest/actions/create";
 
 import { unwrapAction } from "@/lib/action-result";
+import { IconButton, InlineAlert, ToolBadge, ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolProgress, ToolSelectBox, ToolSpinner, ToolTable, ToolTextarea, ToolToggle, toolButton } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
 type Status = "idle" | "running" | "paused" | "finished";
 
 function beep(frequency: number, ms: number) {
@@ -107,32 +108,15 @@ function ObjectiveRow({
 
       {objective.type === "counter" && (
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={disabled || count <= (objective.min ?? 0)}
-            onClick={() => onChange(count - 1)}
-            className="btn btn-circle btn-outline btn-sm"
-            aria-label={`Diminuir ${objective.label}`}
-          >
-            <Minus className="size-4" />
-          </button>
+          <IconButton label={`Diminuir ${objective.label}`} icon={<Minus className="size-4" />} variant="outline" type="button" disabled={disabled || count <= (objective.min ?? 0)} onClick={() => onChange(count - 1)} />
           <span className="w-9 text-center text-lg font-black tabular-nums">{count}</span>
-          <button
-            type="button"
-            disabled={disabled || count >= (objective.max ?? Number.POSITIVE_INFINITY)}
-            onClick={() => onChange(count + 1)}
-            className="btn btn-circle btn-primary btn-sm"
-            aria-label={`Aumentar ${objective.label}`}
-          >
-            <Plus className="size-4" />
-          </button>
+          <IconButton label={`Aumentar ${objective.label}`} icon={<Plus className="size-4" />} variant="primary" type="button" disabled={disabled || count >= (objective.max ?? Number.POSITIVE_INFINITY)} onClick={() => onChange(count + 1)} />
         </div>
       )}
 
       {objective.type === "toggle" && (
-        <input
-          type="checkbox"
-          className="toggle toggle-primary"
+        <ToolToggle
+          size="sm"
           checked={value === true}
           disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
@@ -141,8 +125,8 @@ function ObjectiveRow({
       )}
 
       {objective.type === "select" && (
-        <select
-          className="select select-bordered select-sm"
+        <ToolSelectBox aria-label={objective.label}
+          className="max-w-xs"
           disabled={disabled}
           value={typeof value === "string" ? value : ""}
           onChange={(event) => onChange(event.target.value)}
@@ -153,7 +137,7 @@ function ObjectiveRow({
               {option.label} · {option.points} pts
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       )}
 
       <span
@@ -184,9 +168,9 @@ function MissionPanel({
 
   return (
     <section
-      className={`card border bg-base-100 shadow-sm transition ${missionScore > 0 ? "border-primary/30" : "border-base-300/70"}`}
+      className={cn("rounded-lg border border-base-300 bg-base-100 transition", missionScore > 0 ? "border-primary/30" : "border-base-300/70")}
     >
-      <div className="card-body gap-2 p-5">
+      <div className="flex flex-col gap-2 p-5">
         <header className="flex items-start gap-3">
           {mission.image && (
             <img
@@ -196,7 +180,7 @@ function MissionPanel({
             />
           )}
           <div className="min-w-0 flex-1">
-            <span className="badge badge-primary badge-soft badge-sm font-mono">{mission.code}</span>
+            <ToolBadge tone="primary" className="font-mono">{mission.code}</ToolBadge>
             <h3 className="mt-1 text-base font-bold leading-tight">{mission.title}</h3>
           </div>
           <div className="text-right">
@@ -399,7 +383,8 @@ export default function FutureEditionMatch({
         operatorId,
       }));
       if (matchNumber === 1) {
-        unwrapAction(await updateLabTestStatus({ testId, status: "em_andamento" }));
+        // Melhor esforço: a partida já está salva; um erro aqui faria salvar de novo.
+        await updateLabTestStatus({ testId, status: "em_andamento" }).catch(() => undefined);
       }
       setSavedNumber(matchNumber);
     } catch (err) {
@@ -419,16 +404,16 @@ export default function FutureEditionMatch({
   if (loading) {
     return (
       <div className="flex items-center justify-center rounded-3xl border border-base-300 bg-base-100 p-10">
-        <span className="loading loading-spinner loading-lg text-primary" />
+        <ToolSpinner size="lg" className="text-primary" />
       </div>
     );
   }
 
   if (error || !data || !live) {
     return (
-      <div role="alert" className="alert alert-error alert-soft">
+      <InlineAlert type="error">
         {error ?? "Não foi possível carregar os dados da Future Edition."}
-      </div>
+      </InlineAlert>
     );
   }
 
@@ -448,8 +433,8 @@ export default function FutureEditionMatch({
   return (
     <div className="flex flex-col gap-5">
       {/* Cronômetro + placar (fixo no topo) */}
-      <section className="card sticky top-2 z-20 border border-base-300/70 bg-base-100 shadow-md">
-        <div className="card-body gap-3 p-4 sm:p-5">
+      <section className="rounded-lg border border-base-300 sticky top-[calc(var(--dash-nav-h)+0.5rem)] z-20 bg-base-100">
+        <div className="flex flex-col gap-2 gap-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold uppercase tracking-wider text-base-content/50">
@@ -459,16 +444,8 @@ export default function FutureEditionMatch({
             </div>
 
             <div className="flex items-center gap-2">
-              <span
-                className={`badge badge-soft ${
-                  status === "running"
-                    ? "badge-success"
-                    : status === "paused"
-                      ? "badge-warning"
-                      : status === "finished"
-                        ? "badge-primary"
-                        : "badge-ghost"
-                }`}
+              <ToolBadge
+                tone={status === "running" ? "success" : status === "paused" ? "warning" : status === "finished" ? "primary" : "paper"}
               >
                 {status === "idle"
                   ? "Pronta"
@@ -477,15 +454,8 @@ export default function FutureEditionMatch({
                     : status === "paused"
                       ? "Pausada"
                       : "Encerrada"}
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm btn-circle"
-                onClick={() => setMuted((value) => !value)}
-                aria-label={muted ? "Ativar som" : "Silenciar"}
-              >
-                {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-              </button>
+              </ToolBadge>
+              <IconButton label={muted ? "Ativar som" : "Silenciar"} icon={muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />} type="button" onClick={() => setMuted((value) => !value)} />
             </div>
           </div>
 
@@ -499,49 +469,49 @@ export default function FutureEditionMatch({
 
             <div className="flex flex-wrap items-center gap-2">
               {status === "idle" && (
-                <button type="button" className="btn btn-primary btn-lg gap-2 rounded-full" onClick={start}>
+                <ToolButton type="button" variant="primary" size="md" className="h-11 px-5 text-base gap-2" onClick={start}>
                   <Play className="size-5" />
                   Iniciar partida
-                </button>
+                </ToolButton>
               )}
               {status === "running" && (
-                <button type="button" className="btn btn-warning gap-2 rounded-full" onClick={pause}>
+                <ToolButton type="button" size="md" className="border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25 gap-2" onClick={pause}>
                   <Pause className="size-4" />
                   Pausar
-                </button>
+                </ToolButton>
               )}
               {status === "paused" && (
-                <button type="button" className="btn btn-success gap-2 rounded-full" onClick={start}>
+                <ToolButton type="button" size="md" className="border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content gap-2" onClick={start}>
                   <Play className="size-4" />
                   Continuar
-                </button>
+                </ToolButton>
               )}
               {(status === "running" || status === "paused") && (
-                <button type="button" className="btn btn-outline gap-2 rounded-full" onClick={finishManually}>
+                <ToolButton type="button" size="md" className="gap-2" onClick={finishManually}>
                   <Flag className="size-4" />
                   Encerrar
-                </button>
+                </ToolButton>
               )}
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost gap-2 rounded-full"
+                variant="ghost" size="md" className="gap-2"
                 onClick={undo}
                 disabled={!canScore || events.length === 0}
               >
                 <Undo2 className="size-4" />
                 Desfazer
-              </button>
+              </ToolButton>
               {status !== "idle" && savedNumber === null && (
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost gap-2 rounded-full text-error"
+                  variant="ghost" size="md" className="gap-2 text-error"
                   onClick={() => {
                     if (confirm("Descartar esta partida e começar de novo?")) resetAll();
                   }}
                 >
                   <RotateCcw className="size-4" />
                   Reiniciar
-                </button>
+                </ToolButton>
               )}
             </div>
 
@@ -552,8 +522,8 @@ export default function FutureEditionMatch({
             </div>
           </div>
 
-          <progress
-            className={`progress h-2 w-full ${remaining <= 10 && status !== "idle" ? "progress-error" : remaining <= 30 && status !== "idle" ? "progress-warning" : "progress-primary"}`}
+          <ToolProgress
+            tone={remaining <= 10 && status !== "idle" ? "error" : remaining <= 30 && status !== "idle" ? "warning" : "primary"} className="h-2 w-full"
             value={progress}
             max={100}
             aria-label="Tempo decorrido"
@@ -562,19 +532,19 @@ export default function FutureEditionMatch({
       </section>
 
       {status === "idle" && (
-        <div role="status" className="alert alert-info alert-soft">
-          <TimerIcon className="size-5" />
+        <InlineAlert>
+          
           <span className="text-sm">
             Toque em <strong>Iniciar partida</strong> para liberar a pontuação. Cada alteração é registrada
             com o instante em que aconteceu, e a soma final é feita quando o tempo acabar.
           </span>
-        </div>
+        </InlineAlert>
       )}
 
       {/* Resultado da partida */}
       {status === "finished" && (
-        <section className="card border border-primary/30 bg-base-100 shadow-sm">
-          <div className="card-body gap-5 p-5 sm:p-6">
+        <section className="rounded-lg border border-base-300 border-primary/30 bg-base-100">
+          <div className="flex flex-col gap-2 gap-5 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -596,17 +566,17 @@ export default function FutureEditionMatch({
             </div>
 
             {scored.zeroed && (
-              <div role="alert" className="alert alert-error alert-soft">
-                <AlertTriangle className="size-5" />
+              <InlineAlert type="error">
+                
                 <span className="text-sm">
                   {scored.penaltyCount} penalidades: a pontuação total da partida é zerada.
                 </span>
-              </div>
+              </InlineAlert>
             )}
 
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="overflow-x-auto">
-                <table className="table table-sm">
+                <ToolTable>
                   <thead>
                     <tr>
                       <th>Missão</th>
@@ -617,7 +587,7 @@ export default function FutureEditionMatch({
                     {scored.missions.map((mission) => (
                       <tr key={mission.id}>
                         <td>
-                          <span className="badge badge-ghost badge-sm mr-2 font-mono">{mission.code}</span>
+                          <ToolBadge tone="paper" className="mr-2 font-mono">{mission.code}</ToolBadge>
                           {mission.title}
                         </td>
                         <td className="text-right font-bold tabular-nums">{mission.score}</td>
@@ -638,7 +608,7 @@ export default function FutureEditionMatch({
                       <td className="text-right text-lg font-black tabular-nums">{scored.total}</td>
                     </tr>
                   </tbody>
-                </table>
+                </ToolTable>
               </div>
 
               <SeriesChartPanel
@@ -658,8 +628,8 @@ export default function FutureEditionMatch({
                   <span className="label-text mb-1 text-xs font-semibold uppercase tracking-wide">
                     Observações da partida
                   </span>
-                  <textarea
-                    className="textarea textarea-bordered"
+                  <ToolTextarea
+                    className="max-w-xs"
                     rows={2}
                     placeholder="O que funcionou, o que falhou, mudanças no robô…"
                     value={notes}
@@ -668,37 +638,37 @@ export default function FutureEditionMatch({
                 </label>
 
                 {saveError && (
-                  <div role="alert" className="alert alert-error alert-soft text-sm">
+                  <InlineAlert type="error">
                     {saveError}
-                  </div>
+                  </InlineAlert>
                 )}
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
+                  <ToolButton
                     type="button"
-                    className="btn btn-primary gap-2 rounded-full"
+                    variant="primary" size="md" className="gap-2"
                     onClick={save}
                     disabled={saving}
                   >
-                    {saving ? <span className="loading loading-spinner loading-sm" /> : <Save className="size-4" />}
+                    {saving ? <ToolSpinner /> : <Save className="size-4" />}
                     Salvar partida
-                  </button>
-                  <button
+                  </ToolButton>
+                  <ToolButton
                     type="button"
-                    className={`btn gap-2 rounded-full ${reviewing ? "btn-warning" : "btn-outline"}`}
+                    size="md" className={cn("gap-2", reviewing ? "border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25" : "")}
                     onClick={() => setReviewing((value) => !value)}
                   >
                     {reviewing ? "Concluir correção" : "Corrigir pontuação"}
-                  </button>
-                  <button
+                  </ToolButton>
+                  <ToolButton
                     type="button"
-                    className="btn btn-ghost gap-2 rounded-full text-error"
+                    variant="ghost" size="md" className="gap-2 text-error"
                     onClick={() => {
                       if (confirm("Descartar esta partida sem salvar?")) resetAll();
                     }}
                   >
                     Descartar
-                  </button>
+                  </ToolButton>
                 </div>
                 {reviewing && (
                   <p className="text-xs text-warning">
@@ -707,23 +677,23 @@ export default function FutureEditionMatch({
                 )}
               </div>
             ) : (
-              <div role="status" className="alert alert-success alert-soft items-start">
-                <CheckCircle2 className="size-5" />
+              <InlineAlert type="success">
+                
                 <div className="flex-1">
                   <p className="font-semibold">Partida #{savedNumber} salva!</p>
                   <p className="text-sm opacity-80">
                     A análise com gráficos de todas as partidas está na página do teste.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Link href={`/dashboard/labtest/${testId}`} className="btn btn-sm btn-success rounded-full">
+                    <Link href={`/dashboard/labtest/${testId}`} className={toolButton({ className: "border-success/40 text-success hover:border-success hover:bg-success hover:text-success-content" })}>
                       Ver análise
                     </Link>
-                    <button type="button" className="btn btn-sm btn-outline rounded-full" onClick={newMatch}>
+                    <ToolButton type="button" onClick={newMatch}>
                       Nova partida
-                    </button>
+                    </ToolButton>
                   </div>
                 </div>
-              </div>
+              </InlineAlert>
             )}
           </div>
         </section>
@@ -748,8 +718,8 @@ export default function FutureEditionMatch({
         </div>
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-52">
-          <section className="card border border-error/30 bg-error/5 shadow-sm">
-            <div className="card-body gap-3 p-5">
+          <section className="rounded-lg border border-base-300 border-error/30 bg-error/5">
+            <div className="flex flex-col gap-2 gap-3 p-5">
               <div className="flex items-start justify-between">
                 <div>
                   <span className="text-xs font-bold text-error/70">{data.penalties.code}</span>
@@ -761,25 +731,9 @@ export default function FutureEditionMatch({
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="btn btn-circle btn-outline btn-sm"
-                  disabled={!canScore || live.penaltyCount === 0}
-                  onClick={() => record(FE_PENALTY_EVENT_ID, Math.max(0, live.penaltyCount - 1))}
-                  aria-label="Diminuir penalidades"
-                >
-                  <Minus className="size-4" />
-                </button>
+                <IconButton label="Diminuir penalidades" icon={<Minus className="size-4" />} variant="outline" type="button" disabled={!canScore || live.penaltyCount === 0} onClick={() => record(FE_PENALTY_EVENT_ID, Math.max(0, live.penaltyCount - 1))} />
                 <span className="w-10 text-center text-xl font-black tabular-nums">{live.penaltyCount}</span>
-                <button
-                  type="button"
-                  className="btn btn-circle btn-error btn-sm"
-                  disabled={!canScore}
-                  onClick={() => record(FE_PENALTY_EVENT_ID, live.penaltyCount + 1)}
-                  aria-label="Aumentar penalidades"
-                >
-                  <Plus className="size-4" />
-                </button>
+                <IconButton label="Aumentar penalidades" icon={<Plus className="size-4" />} variant="danger" type="button" disabled={!canScore} onClick={() => record(FE_PENALTY_EVENT_ID, live.penaltyCount + 1)} />
                 <span className="text-xs text-base-content/60">recebidas</span>
               </div>
 
@@ -797,8 +751,8 @@ export default function FutureEditionMatch({
             </div>
           </section>
 
-          <section className="card border border-base-300/70 bg-base-100 shadow-sm">
-            <div className="card-body gap-2 p-5">
+          <section className="rounded-lg border border-base-300 bg-base-100">
+            <div className="flex flex-col gap-2 p-5">
               <h3 className="text-sm font-bold">Últimos registros</h3>
               {recentEvents.length === 0 ? (
                 <p className="text-xs text-base-content/45">Nada registrado ainda.</p>

@@ -36,7 +36,7 @@ export function CodeBlock({ code, language = "cpp", caption }: { code: string; l
           {status === "ok" ? "Copiado" : status === "fail" ? "Não foi possível copiar" : "Copiar código"}
         </button>
       </div>
-      <pre className="overflow-x-auto px-4 py-4 text-[13px] leading-6">
+      <pre tabIndex={0} className="overflow-x-auto px-4 py-4 text-[13px] leading-6">
         <code className="font-mono">{code}</code>
       </pre>
       <span className="sr-only" role="status" aria-live="polite">

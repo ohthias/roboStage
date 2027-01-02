@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { FEEDBACK_SECTIONS, AWARD_OPTIONS } from "@/features/rubric/lib/fll";
 
 interface FeedbackSheetProps {

@@ -16,7 +16,7 @@ import { MissionModal } from "./MissionModal";
 import { MissionSearch } from "./MissionSearch";
 import Header from "@/components/layout/Header";
 import { RefreshCw } from "lucide-react";
-import { Button, EmptyState } from "@/components/stage";
+import { Button, EmptyState } from "@robostage/stageui";
 import { loadMissionGuide, loadSeasonMissions } from "@/lib/data/missions-client";
 
 // Only BIOGLOW™ Future Edition ships in this first version. The season key is
@@ -74,7 +74,7 @@ export function MissionGuide() {
   const handleCloseModal = useCallback(() => setSelectedMissionId(null), []);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pb-24 pt-8">
+    <main id="conteudo" className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pb-24 pt-8">
       <Header name="Guia de Missões" highlight="BIOGLOW™ Founders Edition" description="Explore as missões da temporada e descubra dicas, estratégias e mecanismos para cada uma delas." type="Documentos" />
       {state.status === "error" ? (
         <EmptyState

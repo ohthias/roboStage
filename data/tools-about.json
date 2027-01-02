@@ -811,7 +811,7 @@
     "details": [
       {
         "title": "Quais tipos de teste existem?",
-        "content": "Testes de Runs: vinculados às missões da competição e da temporada.\nCalibraBot: calibração de motores, giroscópio e PID.\nTestes personalizados: parâmetros e indicadores definidos pela equipe.\nKit LEGO Education CS & AI: predefinições para o kit usado na Future Edition.\nFuture Edition: partidas cronometradas com registro de eventos e pontuação.\nLabs Anatix: dados do robô em tempo real, recebidos por USB."
+        "content": "Competitivo: protocolos por competição (FLL Challenge, FLL Future Edition, OBR Resgate, OBR Artística e FTC), com indicadores, versões e conclusões.\nCalibraBot: calibração de motores, giroscópio e PID.\nTestes personalizados: parâmetros e indicadores definidos pela equipe.\nKit LEGO Education CS & AI: predefinições para o kit usado na Future Edition.\nFuture Edition: partidas cronometradas com registro de eventos e pontuação.\nLabs Anatix: dados do robô em tempo real, recebidos por USB."
       },
       {
         "title": "Que análises estão disponíveis?",
@@ -859,7 +859,7 @@
     "details": [
       {
         "title": "Quais perfis de uso existem?",
-        "content": "Competidor: participa de equipes existentes, por convite, e não cria equipes.\nMentor técnico: orienta equipes e pode criar espaços de equipe como técnico responsável.\nEntusiasta: acompanha e estuda robótica, pode criar equipes e ser convidado para outras.\nOrganizador: organiza eventos e competições e pode criar equipes."
+        "content": "Competidor: participa de equipes existentes, por convite, e não cria equipes.\nMentor técnico: orienta equipes e pode criar espaços de equipe como técnico responsável.\nProfessor: ensina robótica, com documentos, planejamento e Engrena; não usa LabTest nem QuickBrick no painel.\nEntusiasta: acompanha e estuda robótica, pode criar equipes e ser convidado para outras.\nOrganizador: organiza eventos e competições e pode criar equipes."
       },
       {
         "title": "Como funcionam os cargos da equipe?",
@@ -879,7 +879,7 @@
     "details": [
       {
         "title": "Para que servem as ligas?",
-        "content": "Cada liga representa uma competição. Ela define quais recursos aparecem para a equipe, como testes de runs, CalibraBot, testes personalizados, Labs Anatix e o Caderno do Robô do QuickBrick Studio."
+        "content": "Cada liga representa uma competição. Ela define quais recursos aparecem para a equipe, como testes competitivos, CalibraBot, testes personalizados, Labs Anatix e o Caderno do Robô do QuickBrick Studio."
       },
       {
         "title": "O que aparece em todas as ligas?",
@@ -951,19 +951,23 @@
     "name": "ThinkLab",
     "competitions": ["fll", "obr"],
     "category": "general",
-    "description": "O ThinkLab é uma ferramenta de brainstorming e organização de ideias, permitindo que as equipes capturem, organizem e priorizem suas ideias de forma colaborativa, facilitando o desenvolvimento de soluções criativas para os desafios da temporada.",
+    "description": "O ThinkLab é onde a equipe desenha: fluxogramas, gráficos, mapas de ideias e ilustrações de robótica para o caderno de engenharia, os slides e o dia a dia. Os desenhos entram nas páginas do Engrena e acompanham cada mudança.",
     "details": [
       {
-        "title": "Como funciona?",
-        "content": "As equipes criam quadros, adicionam notas, formas, emojis, ícones, imagens e cartões de missões, organizam por categorias e priorizam as ideias mais relevantes. Os quadros podem ser guardados em pastas e exportados em SVG."
+        "title": "Como faço um fluxograma?",
+        "content": "Escreva um passo por linha e o diagrama aparece na folha. Perguntas viram decisões e as linhas recuadas viram os caminhos. Também dá para desenhar à mão livre: o botão + ao lado de cada forma cria o próximo passo já ligado."
+      },
+      {
+        "title": "De onde vêm os números dos gráficos?",
+        "content": "Digite, cole de uma planilha ou escolha um teste do LabTest. O gráfico ligado a um teste pode ser atualizado com as novas execuções."
       },
       {
         "title": "Existem modelos prontos?",
-        "content": "Sim. Há modelos de diagramas como Ishikawa, matriz 5W2H, mapa de empatia, fluxogramas e diagramas de arquitetura."
+        "content": "Sim: fluxograma, gráfico, mapa de ideias, anatomia do robô, causa e efeito (Ishikawa), 5W2H, SWOT, mapa de empatia, ciclo de engenharia e linha do tempo."
       },
       {
-        "title": "Para que serve?",
-        "content": "O ThinkLab ajuda as equipes a capturar e organizar suas ideias de forma eficiente, promovendo a criatividade e facilitando o desenvolvimento de soluções inovadoras para os desafios da temporada."
+        "title": "Como uso o desenho fora do ThinkLab?",
+        "content": "Exporte em PNG, SVG ou PDF, copie a imagem, ou coloque o quadro numa página, num projeto ou numa tarefa do Kanban."
       }
     ]
   },

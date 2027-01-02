@@ -1,12 +1,13 @@
 "use client";
 
+import { toolButton } from "@/components/kit";
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Box, Camera, Layers3, Plus, Search, Trophy, Wrench } from "lucide-react";
-import { PageHeader, PageShell, HeaderStat } from "@/components/stage/platform/PageHeader";
-import { buttonClasses } from "@/components/stage/core/Button";
-import { ToolInput, ToolSelect } from "@/components/stage/tool/Tool";
-import { Mascot } from "@/components/stage/decor/Stickers";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
+import { buttonClasses } from "@robostage/stageui/core/Button";
+import { ToolInput, ToolSelect } from "@robostage/stageui/tool/Tool";
 import { TagChip, TagList } from "@/features/stagebook/components/labels/tag-chip";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import {
@@ -23,20 +24,25 @@ export function NotebookShelf({
   notebooks,
   leagues,
   headerAction,
+  lead,
+  startCreating = false,
 }: {
   notebooks: NotebookCardDTO[];
   /** Ação extra no cabeçalho (ex.: "Transferir para equipe", no espaço pessoal). */
   headerAction?: ReactNode;
+  /** O caderno em foco e o próximo passo dele (vem do servidor). */
+  lead?: ReactNode;
+  /** `?novo=1`: abre o formulário direto. */
+  startCreating?: boolean;
   /** Competições do usuário, com a marca de suporte ao QuickBrick. */
   leagues: QuickbrickLeague[];
 }) {
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(startCreating);
   const [query, setQuery] = useState("");
   const [tagId, setTagId] = useState<string | null>(null);
   const [leagueId, setLeagueId] = useState<string | null>(null);
 
   const supported = leagues.filter((l) => l.supported);
-  const soon = leagues.filter((l) => !l.supported);
 
   // Competições que aparecem nos cadernos (para o filtro).
   const notebookLeagues = useMemo(() => {
@@ -53,7 +59,6 @@ export function NotebookShelf({
     () => ({
       photos: notebooks.reduce((sum, n) => sum + n.photoCount, 0),
       diagrams: notebooks.reduce((sum, n) => sum + n.diagramCount, 0),
-      studio: notebooks.filter((n) => n.studio).length,
     }),
     [notebooks],
   );
@@ -67,30 +72,35 @@ export function NotebookShelf({
   });
 
   return (
-    <div className="qb-paper min-h-full">
+    <div className="min-h-full">
       <PageShell>
-        <PageHeader
-          kicker="Cadernos do robô"
-          title="QuickBrick "
-          highlight="Studio"
-          description="Registre cada versão do robô com fotos, data e anotações, guarde o projeto 3D do Studio 2.0 e planeje estratégias, riscos e missões no mesmo caderno."
-          sticker="gear"
-          stickerTone="accent"
+        <ToolHeader
+          title="QuickBrick Studio"
+          description="O caderno de cada robô: versões com foto, modelo 3D, conexões, programa, peças e estratégia."
           actions={
             <>
               {headerAction}
-              <Link href="/fll/quickbrick" className={buttonClasses({ tone: "outline", size: "sm" })}>
-                <Wrench className="size-4" /> Ferramentas avulsas
+              <Link href={`/${toolsOf(supported)}/quickbrick`} className={toolButton({ size: "md" })}>
+                <Wrench /> Ferramentas avulsas
               </Link>
-              <button className={buttonClasses({ tone: "primary", size: "sm" })} onClick={() => setCreating(true)}>
-                <Plus className="size-4" /> Novo caderno
+              <button type="button" className={toolButton({ variant: "primary", size: "md" })} onClick={() => setCreating(true)}>
+                <Plus /> Novo caderno
               </button>
             </>
           }
         >
-        </PageHeader>
+          {notebooks.length > 0 && (
+            <>
+              <ToolFact value={notebooks.length} label={notebooks.length === 1 ? "caderno" : "cadernos"} />
+              <ToolFact value={totals.photos} label={totals.photos === 1 ? "versão com foto" : "versões com foto"} />
+              <ToolFact value={totals.diagrams} label={totals.diagrams === 1 ? "diagrama" : "diagramas"} />
+            </>
+          )}
+        </ToolHeader>
 
-        <CompetitionsStrip supported={supported} soon={soon} />
+        {supported.length > 0 && lead}
+
+        <CompetitionsStrip leagues={supported} />
 
         {notebooks.length > 0 && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -144,17 +154,12 @@ export function NotebookShelf({
         )}
 
         {notebooks.length === 0 ? (
-          <section className="stage-paper relative isolate flex min-h-80 flex-col items-center justify-center overflow-hidden rounded-tl-3xl rounded-br-3xl border border-dashed border-base-300 bg-base-100 px-6 py-14 text-center">
-            <Mascot size={84} rotate={-6} className="mb-4" />
-            <p className="stage-kicker text-base-content/45">/ Comece por aqui</p>
-            <h2 className="mt-1 text-3xl font-black tracking-tight">Seu primeiro caderno</h2>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-base-content/60">
-              Um caderno por robô: até {NOTEBOOK_MAX_PHOTOS} fotos de versões, o modelo 3D e os diagramas da equipe.
+          // Sem liga com suporte, a faixa acima já diz o que falta.
+          supported.length > 0 ? (
+            <p className="border-y border-base-300 py-5 text-sm leading-relaxed text-base-content/75">
+              Um caderno por robô, com até {NOTEBOOK_MAX_PHOTOS} fotos de versões, o modelo 3D e os diagramas da equipe. Os seus aparecem aqui.
             </p>
-            <button className={buttonClasses({ tone: "primary", size: "md", className: "mt-6" })} onClick={() => setCreating(true)}>
-              <Plus className="size-4" /> Criar caderno
-            </button>
-          </section>
+          ) : null
         ) : visible.length === 0 ? (
           <p className="rounded-tl-xl rounded-br-xl border border-dashed border-base-300 py-10 text-center text-sm text-base-content/55">
             Nenhum caderno encontrado com esse filtro.
@@ -179,7 +184,7 @@ function NotebookCover({ notebook: n }: { notebook: NotebookCardDTO }) {
     <article className="group">
       <Link
         href={`/dashboard/quickbrick/${n.id}`}
-        className="qb-spiral stage-noise relative block aspect-[4/5] overflow-hidden rounded-tr-lg rounded-br-lg border border-black/20 shadow-[4px_4px_0_0_var(--stage-shadow)] transition duration-200 group-hover:-translate-y-1 group-hover:shadow-[8px_8px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+        className="qb-spiral stage-noise relative block aspect-[4/5] overflow-hidden rounded-tr-lg rounded-br-lg border border-black/20 shadow-[4px_4px_0_0_var(--stage-shadow)] transition duration-200 group-hover:-translate-y-1 group-hover:shadow-[8px_8px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         style={{
           background: `linear-gradient(135deg, ${color}, color-mix(in oklab, ${color} 70%, black))`,
         }}
@@ -250,47 +255,30 @@ function NotebookCover({ notebook: n }: { notebook: NotebookCardDTO }) {
   );
 }
 
-/** Faixa com as competições do usuário e o suporte de cada uma ao QuickBrick. */
-function CompetitionsStrip({ supported, soon }: { supported: QuickbrickLeague[]; soon: QuickbrickLeague[] }) {
-  if (supported.length === 0) {
+/** As ferramentas públicas da primeira liga da conta. */
+const toolsOf = (leagues: QuickbrickLeague[]) => {
+  const profile = leagues[0]?.profile;
+  return profile === "ftc" ? "ftc" : profile?.startsWith("obr") ? "obr" : "fll";
+};
+
+/** De onde vêm as ligas dos cadernos, ou como começar sem nenhuma. */
+function CompetitionsStrip({ leagues }: { leagues: QuickbrickLeague[] }) {
+  if (leagues.length === 0) {
     return (
-      <div className="flex flex-col gap-3 rounded-tl-2xl rounded-br-2xl border border-accent/40 bg-accent/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-start gap-3 text-sm text-base-content/75">
-          <span className="grid size-8 shrink-0 place-items-center rounded-tl-lg rounded-br-lg bg-accent text-accent-content">
-            <Trophy className="size-4" />
-          </span>
-          <span>
-            O QuickBrick Studio está disponível para a <b>FIRST LEGO League Challenge</b>. Adicione a FLL às suas
-            competições para criar cadernos{soon.length ? ` — ${soon.map((l) => l.code).join(", ")} ainda não têm suporte.` : "."}
-          </span>
+      <div className="flex flex-col gap-3 rounded-xl border border-base-300 bg-base-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-prose text-sm leading-relaxed">
+          <strong className="block text-base">Escolha a competição da equipe</strong>
+          Ela decide os diagramas do caderno. FLL Challenge, FTC e OBR têm os da própria prova; as outras usam os do robô.
         </p>
-        <Link href="/dashboard/leagues" className={buttonClasses({ tone: "primary", size: "sm", className: "shrink-0" })}>
+        <Link href="/dashboard/leagues" className={toolButton({ variant: "primary", size: "md", className: "shrink-0" })}>
           Ligas e Competições
         </Link>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="qb-label mr-1">Suas competições</span>
-      {supported.map((l) => (
-        <span
-          key={l.id}
-          className="stage-label inline-flex items-center gap-1 rounded-tl-md rounded-br-md bg-primary px-2 py-1 text-primary-content"
-          title={l.name}
-        >
-          <Trophy className="size-3" /> {l.code}
-        </span>
-      ))}
-      {soon.map((l) => (
-        <span
-          key={l.id}
-          className="stage-label inline-flex items-center gap-1 rounded-tl-md rounded-br-md border border-dashed border-base-300 px-2 py-1 text-base-content/50"
-          title={`${l.name}, em breve`}
-        >
-          {l.code} · em breve
-        </span>
-      ))}
-    </div>
+    <p className="text-sm leading-relaxed text-base-content/80">
+      Seus cadernos seguem as ligas <strong className="text-base-content">{leagues.map((l) => l.code).join(", ")}</strong>.
+    </p>
   );
 }

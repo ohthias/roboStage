@@ -1,24 +1,5 @@
-/**
- * Envia um arquivo para a URL pré-assinada do R2 (PUT), com progresso.
- * Usa XHR porque `fetch` ainda não informa progresso de upload.
- */
-export function putToSignedUrl(url: string, file: File, onProgress?: (fraction: number) => void) {
-  return new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    if (file.type) xhr.setRequestHeader("Content-Type", file.type);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
-    };
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300
-        ? resolve()
-        : reject(new Error(`O armazenamento recusou o envio (${xhr.status}).`));
-    xhr.onerror = () =>
-      reject(new Error("Falha de rede ao enviar o arquivo. Verifique a conexão (ou o CORS do bucket R2)."));
-    xhr.send(file);
-  });
-}
+// Subiu para lib/ (também usado pelo Faz Parte).
+export { putToSignedUrl } from "@/lib/upload";
 
 /** Valor para <input type="datetime-local"> no fuso do navegador. */
 export function toLocalInput(date: Date) {

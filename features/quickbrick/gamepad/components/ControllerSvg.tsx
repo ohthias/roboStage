@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, type KeyboardEvent, type ReactNode } from "react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import type { InputId, MappingEntry, PadFrame } from "../types";
 import { buttonOf, inputDef, stickOf } from "../lib/layout";
 

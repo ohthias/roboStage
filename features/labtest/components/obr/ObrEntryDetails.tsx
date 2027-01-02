@@ -7,6 +7,8 @@
 
 import { HAZARD_KEYS, HAZARD_SHORT, formatSec, rescueTimes, type ObrRoundResult } from "@/features/labtest/lib/obr";
 import { formatNumber } from "@/features/labtest/lib/chart-data";
+import { ToolTag } from "@/components/kit";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
@@ -55,12 +57,12 @@ export default function ObrEntryDetails({
               const ok = round.hazards[k];
               const tries = Math.max(attempts[k], ok);
               return (
-                <span
+                <ToolTag
                   key={k}
-                  className={`badge gap-1.5 py-3 ${ok === tries ? "badge-success badge-soft" : "badge-outline"}`}
+                  tone={ok === tries ? "success" : "outline"} className="gap-1.5 py-3"
                 >
                   {HAZARD_SHORT[k]} <b className="tabular-nums">{ok}/{tries}</b>
-                </span>
+                </ToolTag>
               );
             })}
           </div>
@@ -89,8 +91,8 @@ export default function ObrEntryDetails({
 
       {(round.surpresa || round.desistiu) && (
         <div className="flex flex-wrap gap-2">
-          {round.surpresa && <span className="badge badge-info badge-soft py-3">Desafio surpresa cumprido</span>}
-          {round.desistiu && <span className="badge badge-error badge-soft py-3">Rodada encerrada por desistência</span>}
+          {round.surpresa && <ToolBadge tone="info" className="py-3">Desafio surpresa cumprido</ToolBadge>}
+          {round.desistiu && <ToolTag tone="error" className="py-3">Rodada encerrada por desistência</ToolTag>}
         </div>
       )}
     </div>

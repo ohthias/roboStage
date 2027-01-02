@@ -1,0 +1,180 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { InlineAlert, Segmented, ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolRange } from "@/components/kit";
+import Viewport3D, { type CameraRequest } from "@/features/quickbrick/shared/components/stage/Viewport3D";
+import RobotPicker from "@/features/quickbrick/shared/components/stage/RobotPicker";
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { robotFootprint } from "@/features/quickbrick/shared/lib/robot-core/geometry";
+import { ROBOT_TEMPLATES } from "@/features/quickbrick/shared/lib/robot-core/templates";
+import { verifyForRescue } from "@/features/quickbrick/shared/lib/robot-core/verify";
+import type { DynamicActor } from "@/features/quickbrick/shared/lib/stage3d/engine";
+import { analyzePath } from "../lib/analysis";
+import { arenaToStage, ridePose } from "../lib/arena-stage";
+import type { Project } from "../lib/types";
+import { useArenaScene } from "./ArenaScene";
+
+/** velocidade do passeio em 1×, mm/s */
+const RIDE_SPEED = 300;
+const OVERVIEW = { x: 0.3, y: 0.75, z: 0.65 };
+
+/** A arena em 3D, com rampas, pontes e o robô do Criador de Robôs percorrendo o trajeto. */
+export default function Arena3D({ project }: { project: Project }) {
+  const [robot, setRobot] = useState<RobotSpec>(() => ROBOT_TEMPLATES[0].build());
+  const [s, setS] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState<"1" | "2" | "4">("1");
+  const [chase, setChase] = useState(false);
+
+  const rest = useMemo(() => arenaToStage(project), [project]);
+  const ride = rest.ride;
+  // só refaz a cena quando uma gangorra tomba, não a cada quadro
+  const tipped = ride ? ride.seesaws.filter((x) => s > x.s).map((x) => x.id).join("|") : "";
+  const stage = useMemo(() => (tipped ? arenaToStage(project, new Set(tipped.split("|"))) : rest), [project, rest, tipped]);
+  const { spec, start } = stage;
+  const { decks: deckSheet, floorArt, floorplan } = useArenaScene(project, stage);
+
+  const nonce = useRef(1);
+  const [cam, setCam] = useState<CameraRequest>({ nonce: 0, fit: OVERVIEW });
+
+  const length = ride?.length ?? 0;
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    const loop = (now: number) => {
+      // aba em segundo plano: não dá um salto ao voltar
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      setS((v) => Math.min(length, v + dt * RIDE_SPEED * Number(rate)));
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, rate, length]);
+  const done = !!ride && s >= length;
+  const running = playing && !done;
+
+  const issues = useMemo(() => verifyForRescue(robot).filter((c) => c.level === "error"), [robot]);
+  const floorErrors = useMemo(() => analyzePath(project).checks.filter((c) => c.level === "error"), [project]);
+
+  const actors = useMemo<DynamicActor[]>(() => {
+    if (!start) return [];
+    const pose = ride && s > 0 ? ridePose(ride, s, robot.drive.kind === "two-wheel" ? 40 : robot.drive.wheelBase / 2) : { ...start, pitch: 0 };
+    return [
+      {
+        id: "robot",
+        name: robot.name,
+        kind: "robot-mobile",
+        robotModel: "two-wheel",
+        avatar: "",
+        color: robot.appearance.body,
+        ...robotFootprint(robot),
+        robot,
+        x: pose.x,
+        y: pose.y,
+        z: pose.z,
+        angle: pose.angle,
+        pitch: pose.pitch,
+        scale: 1,
+        opacity: 1,
+        assetId: null,
+        alert: false,
+        // fase × velocidade = distância andada: as rodas giram o quanto o robô anda
+        pose: { anim: null, phase: s / RIDE_SPEED, speed: RIDE_SPEED, arm: 0, claw: 0, turret: 0, led: null },
+      },
+    ];
+  }, [robot, start, ride, s]);
+
+  function follow(on: boolean) {
+    setChase(on);
+    setCam({ nonce: ++nonce.current, ...(on ? { follow: "robot" } : { follow: null, fit: OVERVIEW }) });
+  }
+
+  return (
+    <div className="flex flex-col gap-3 pb-2">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="w-60">
+          <RobotPicker value={robot} emptyLabel={null} label="Robô" onChange={(r) => r && setRobot(r)} />
+        </div>
+        <div className="flex min-w-60 flex-1 flex-wrap items-center gap-2 pt-4">
+          <ToolButton
+            variant="primary"
+            icon={running ? <Pause /> : <Play />}
+            disabled={!ride}
+            onClick={() => {
+              if (done) setS(0);
+              setPlaying(!running);
+            }}
+          >
+            {running ? "Pausar" : "Percorrer"}
+          </ToolButton>
+          <ToolButton
+            icon={<RotateCcw />}
+            disabled={!ride || s === 0}
+            onClick={() => {
+              setPlaying(false);
+              setS(0);
+            }}
+          >
+            Voltar à partida
+          </ToolButton>
+          <Segmented
+            label="Velocidade"
+            value={rate}
+            onChange={setRate}
+            options={[
+              { value: "1", label: "1×" },
+              { value: "2", label: "2×" },
+              { value: "4", label: "4×" },
+            ]}
+          />
+          <Segmented
+            label="Câmera"
+            value={chase ? "robot" : "arena"}
+            onChange={(v) => follow(v === "robot")}
+            options={[
+              { value: "arena", label: "Arena toda" },
+              { value: "robot", label: "Seguir o robô", disabled: !start },
+            ]}
+          />
+          <ToolRange
+            className="basis-full"
+            aria-label="Posição no trajeto"
+            aria-valuetext={`${Math.round(s / 10)} de ${Math.round(length / 10)} cm`}
+            min={0}
+            max={Math.max(1, Math.round(length))}
+            step={10}
+            value={Math.round(s)}
+            disabled={!ride}
+            onChange={(e) => {
+              setPlaying(false);
+              setS(Math.min(length, Number(e.target.value)));
+            }}
+          />
+        </div>
+      </div>
+      {!start ? (
+        <InlineAlert type="info">Coloque um ladrilho de partida no percurso para o robô aparecer.</InlineAlert>
+      ) : (
+        !ride && <InlineAlert type="info">Para percorrer, ligue a partida à fita prata e a fita preta à chegada.</InlineAlert>
+      )}
+      {floorErrors.length > 0 && (
+        <InlineAlert type="warning" title="A arena tem problemas">
+          {floorErrors.map((c) => c.text).join(" ")}
+        </InlineAlert>
+      )}
+      {issues.length > 0 && (
+        <InlineAlert type="warning" title="Este robô pode não passar">
+          {issues.map((c) => c.detail).join(" ")}
+        </InlineAlert>
+      )}
+      <div className="h-[60vh] min-h-80 overflow-hidden rounded-lg">
+        <Viewport3D spec={spec} actors={actors} decks={deckSheet} floorArt={floorArt} floorplan={floorplan} cameraRequest={cam} continuous={running} initialView="iso" />
+      </div>
+      <p className="text-xs text-base-content/60">Aqui o robô só acompanha o desenho, para conferir alturas e vãos. Para rodar o programa dele, use Simular.</p>
+    </div>
+  );
+}

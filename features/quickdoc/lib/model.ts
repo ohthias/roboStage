@@ -7,18 +7,20 @@
 import type {
   ChecklistItemValue,
   DocField,
+  DocImage,
   DocLogo,
   DocMeta,
   DocSettings,
   DocTemplate,
   DocValues,
   FieldWidth,
+  ImageMap,
   Orientation,
   PageSize,
   TableColumnType,
   TableRowValue,
 } from "@/features/quickdoc/types";
-import { CATEGORY_LABEL, MODALITY_LABEL } from "./templates";
+import { CATEGORY_LABEL, MODALITY_LABEL, TRACK_LABEL } from "./templates";
 import { fold } from "./search";
 import { formatDate, formatNumber, isFieldEmpty, isRowEmpty } from "./values";
 
@@ -41,7 +43,12 @@ export type DocBlock =
       label: string;
       columns: { label: string; type: TableColumnType; weight: number }[];
       rows: (string | boolean | null)[][];
-    };
+      /** linhas altas, para escrever à mão */
+      blank: boolean;
+    }
+  | { kind: "code"; label: string; text: string | null; lines: number }
+  /** `src: null` = espaço para colar a foto (ou imagem que ainda não abriu) */
+  | { kind: "images"; label: string; items: { src: string | null; caption: string; ratio: number }[] };
 
 export type DocModelSection = { title: string; description?: string; blocks: DocBlock[] };
 
@@ -49,6 +56,8 @@ export type DocModel = {
   title: string;
   subtitle: string;
   blank: boolean;
+  /** Folha sóbria, sem a marca do RoboStage: é o que a equipe entrega aos juízes. */
+  clean: boolean;
   team: { name: string; number: string; logo: DocLogo | null };
   accent: string;
   page: { size: PageSize; orientation: Orientation };
@@ -97,7 +106,7 @@ function packRows(cells: { cell: InlineCell; width: number }[]): DocBlock[] {
   return rows;
 }
 
-function buildBlocks(fields: DocField[], values: DocValues, settings: DocSettings, sectionTitle = ""): DocBlock[] {
+function buildBlocks(fields: DocField[], values: DocValues, settings: DocSettings, sectionTitle: string, images: ImageMap): DocBlock[] {
   const blank = settings.mode === "blank";
   const blocks: DocBlock[] = [];
   let pending: { cell: InlineCell; width: number }[] = [];
@@ -126,7 +135,19 @@ function buildBlocks(fields: DocField[], values: DocValues, settings: DocSetting
 
     if (field.type === "textarea") {
       const text = typeof value === "string" ? value.trim() : "";
-      blocks.push({ kind: "text", label, text: blank || !text ? null : text, lines: field.blankLines ?? 4 });
+      // no código, o recuo da primeira linha também conta
+      const code = typeof value === "string" ? value.replace(/^\s*\n|\s+$/g, "").replace(/\t/g, "  ") : "";
+      if (field.code) blocks.push({ kind: "code", label, text: blank || !code ? null : code, lines: field.blankLines ?? 6 });
+      else blocks.push({ kind: "text", label, text: blank || !text ? null : text, lines: field.blankLines ?? 4 });
+    } else if (field.type === "images") {
+      const list = blank ? [] : ((value as DocImage[] | undefined) ?? []);
+      blocks.push({
+        kind: "images",
+        label,
+        items: list.length
+          ? list.map((i) => ({ src: images[i.id] ?? null, caption: i.caption.trim(), ratio: i.width / i.height }))
+          : Array.from({ length: field.blankBoxes ?? 1 }, () => ({ src: null, caption: "", ratio: 1.6 })),
+      });
     } else if (field.type === "checklist") {
       const items = (Array.isArray(value) ? (value as ChecklistItemValue[]) : []).filter((i) => !i.custom || i.label.trim());
       const shown = blank ? field.items.map((i) => ({ label: i.label, checked: null })) : items.map((i) => ({ label: i.label.trim(), checked: i.checked }));
@@ -139,14 +160,20 @@ function buildBlocks(fields: DocField[], values: DocValues, settings: DocSetting
         extraLines: field.allowAdd && (blank || shown.length === 0) ? (field.items.length ? 2 : 4) : 0,
       });
     } else if (field.type === "table") {
-      const rows = Array.isArray(value) ? (value as TableRowValue[]).filter((r) => !isRowEmpty(r)) : [];
+      const preset = field.presetRows;
+      const all = Array.isArray(value) ? (value as TableRowValue[]) : [];
+      // com linhas prontas, a tabela sai inteira: a linha sem resposta também informa
+      const rows = preset ? all : all.filter((r) => !isRowEmpty(r));
       const blankRows = field.blankRows ?? 6;
       blocks.push({
         kind: "table",
         label,
         columns: field.columns.map((c) => ({ label: c.unit ? `${c.label} (${c.unit})` : c.label, type: c.type ?? "text", weight: c.weight ?? 1 })),
+        blank: blank || empty,
         rows:
-          blank || rows.length === 0
+          blank && preset
+            ? preset.map((p) => field.columns.map((c) => p[c.id] ?? null))
+            : blank || rows.length === 0
             ? Array.from({ length: blankRows }, () => field.columns.map(() => null))
             : rows.map((r) => field.columns.map((c) => cellText(c.type ?? "text", r.cells[c.id] ?? "", c.type === "number" ? undefined : c.unit))),
       });
@@ -156,24 +183,25 @@ function buildBlocks(fields: DocField[], values: DocValues, settings: DocSetting
   return blocks;
 }
 
-export function buildDocument(template: DocTemplate, values: DocValues, meta: DocMeta, settings: DocSettings): DocModel {
+export function buildDocument(template: DocTemplate, values: DocValues, meta: DocMeta, settings: DocSettings, images: ImageMap = {}): DocModel {
   const blank = settings.mode === "blank";
   const sections = template.sections
-    .map((s) => ({ title: s.title, description: s.description, blocks: buildBlocks(s.fields, values, settings, s.title) }))
+    .map((s) => ({ title: s.title, description: s.description, blocks: buildBlocks(s.fields, values, settings, s.title, images) }))
     .filter((s) => s.blocks.length > 0);
 
-  const modalities = template.modalities.map((m) => MODALITY_LABEL[m]).join(" · ");
+  const modalities = template.track ? `OBR ${TRACK_LABEL[template.track]}` : template.modalities.map((m) => MODALITY_LABEL[m]).join(" · ");
   return {
     title: template.title,
     subtitle: `${CATEGORY_LABEL[template.category]} · ${modalities}`,
     blank,
+    clean: settings.style === "clean" || (settings.style === "auto" && !!template.deliverable),
     team: { name: settings.teamName.trim(), number: settings.teamNumber.trim(), logo: settings.logo },
     accent: settings.accent,
     page: { size: settings.pageSize, orientation: settings.orientation },
     date: settings.showDate ? (blank ? "" : formatDate(meta.date)) : null,
     responsibles: settings.showResponsibles ? (blank ? "" : meta.responsibles.trim()) : null,
     sections,
-    signatures: settings.showSignatures ? template.signatures : null,
+    signatures: settings.showSignatures && template.signatures.length ? template.signatures : null,
   };
 }
 

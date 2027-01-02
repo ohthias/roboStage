@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { DEFAULT_DRIVE, describeMotion, MOTION_LABEL, predictTrajectory } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/drive";
 import { LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";

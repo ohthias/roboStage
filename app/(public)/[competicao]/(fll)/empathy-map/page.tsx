@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { HeaderEM } from "@/features/empathy-map/components/Header";
 import Header from "@/components/layout/Header";
-import { ToolScope } from "@/components/stage";
+import { ToolScope } from "@robostage/stageui";
 import { PersonaBar } from "@/features/empathy-map/components/PersonaBar";
 import { BoardView } from "@/features/empathy-map/components/BoardView";
 import { AnalysisView } from "@/features/empathy-map/components/AnalysisView";
@@ -235,7 +235,7 @@ export default function EmpathyMapPage() {
   };
 
   return (
-    <main className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col space-y-8 px-4 pb-24 pt-8 text-base-content">
+    <main id="conteudo" className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col space-y-8 px-4 pb-24 pt-8 text-base-content">
       <Header
         type="Diagramas"
         name="Mapa de"

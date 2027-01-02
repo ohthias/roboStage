@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccountCapabilities } from "@/features/account/components/AccountAccess";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -13,6 +14,8 @@ import {
   Clock,
   FileText,
   FilterX,
+  CircleHelp,
+  ClipboardCheck,
   FlaskConical,
   Folder,
   FolderPlus,
@@ -30,14 +33,15 @@ import { TagChip } from "@/features/stagebook/components/labels/tag-chip";
 import { folderColorStyles } from "@/features/stagebook/lib/folder-colors";
 import type { TagDTO } from "@/features/stagebook/types/labels";
 import { createDocument, createFolder } from "@/features/stagebook/documents/actions/documents";
-import { IconButton, Segmented, ToolBadge, ToolButton, ToolEmpty, ToolInput, ToolMenu, cn, kit } from "@/components/stage";
-import { PageShell } from "@/components/stage/platform/PageHeader";
+import { IconButton, Segmented, ToolBadge, ToolButton, ToolEmpty, ToolInput, ToolMenu, cn, kit } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { FolderAppearanceMenu, type FolderAppearance } from "./folder-appearance-menu";
 import { ExplorerContentSkeleton } from "./explorer-skeleton";
 import { PAGE_SIZE, type Crumb, type EntryKind, type ExplorerEntry } from "../lib/explorer-types";
 import { useStoredView } from "../lib/use-stored-view";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox } from "@/components/kit";
 
 type TypeFilter = "all" | Exclude<EntryKind, "folder">;
 type SortKey = "name" | "updated";
@@ -48,6 +52,16 @@ const KIND_META: Record<EntryKind, { label: string; Icon: typeof Folder; tone: s
   document: { label: "Página", Icon: FileText, tone: "bg-base-200 text-base-content/65" },
   labtest: { label: "LabTest", Icon: FlaskConical, tone: "bg-info/10 text-info" },
   thinklab: { label: "ThinkLab", Icon: Network, tone: "bg-secondary/10 text-secondary" },
+  exam: { label: "Prova", Icon: ClipboardCheck, tone: "bg-primary/10 text-primary" },
+  question: { label: "Questão", Icon: CircleHelp, tone: "bg-secondary/10 text-secondary" },
+};
+const COUNT_LABEL: Record<EntryKind, [string, string]> = {
+  folder: ["subpasta", "subpastas"],
+  document: ["página", "páginas"],
+  labtest: ["teste", "testes"],
+  thinklab: ["diagrama", "diagramas"],
+  exam: ["prova", "provas"],
+  question: ["questão", "questões"],
 };
 
 /** Trigger do menu "Personalizar" no padrão do kit (o menu ainda é um dropdown daisyUI). */
@@ -98,6 +112,7 @@ export function FolderExplorer({
   entries: ExplorerEntry[];
   availableTags: TagDTO[];
 }) {
+  const caps = useAccountCapabilities();
   const router = useRouter();
   const { addToast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -132,7 +147,7 @@ export function FolderExplorer({
   const headerColor = folderColorStyles(appearance.color);
 
   const counts = useMemo(() => {
-    const base = { all: entries.length, folder: 0, document: 0, labtest: 0, thinklab: 0 };
+    const base = { all: entries.length, folder: 0, document: 0, labtest: 0, thinklab: 0, exam: 0, question: 0 };
     for (const entry of entries) base[entry.kind] += 1;
     return base;
   }, [entries]);
@@ -215,9 +230,9 @@ export function FolderExplorer({
 
   const SortIcon = sortDir === "asc" ? ArrowDownAZ : ArrowUpAZ;
   const backHref = parentId ? `/dashboard/folders/${parentId}` : "/dashboard/folders";
-  const summary = (["folder", "document", "labtest", "thinklab"] as const)
+  const summary = (Object.keys(COUNT_LABEL) as EntryKind[])
     .filter((k) => counts[k] > 0)
-    .map((k) => `${counts[k]} ${k === "folder" ? (counts[k] === 1 ? "subpasta" : "subpastas") : k === "document" ? (counts[k] === 1 ? "página" : "páginas") : k === "labtest" ? (counts[k] === 1 ? "teste" : "testes") : counts[k] === 1 ? "diagrama" : "diagramas"}`)
+    .map((k) => `${counts[k]} ${COUNT_LABEL[k][counts[k] === 1 ? 0 : 1]}`)
     .join(" · ");
 
   return (
@@ -297,9 +312,9 @@ export function FolderExplorer({
               label="Novo"
               items={[
                 { label: "Subpasta", icon: <FolderPlus />, onSelect: addSubfolder, disabled: isPending },
-                { label: "Página do StageBook", icon: <FileText />, onSelect: addDocument, disabled: isPending },
+                { label: "Página", icon: <FileText />, onSelect: addDocument, disabled: isPending },
                 "divider",
-                { label: "Teste do LabTest", icon: <FlaskConical />, onSelect: () => router.push(`/dashboard/labtest/new?folderId=${folderId}`) },
+                ...(caps.labtest ? [{ label: "Teste do LabTest", icon: <FlaskConical />, onSelect: () => router.push(`/dashboard/labtest/new?folderId=${folderId}`) }] : []),
                 { label: "Diagrama do ThinkLab", icon: <Network />, onSelect: () => router.push(`/dashboard/thinklab?folderId=${folderId}`) },
               ]}
             />
@@ -337,6 +352,9 @@ export function FolderExplorer({
                 { value: "document", label: `Páginas · ${counts.document}`, icon: <FileText /> },
                 { value: "labtest", label: `LabTest · ${counts.labtest}`, icon: <FlaskConical /> },
                 { value: "thinklab", label: `ThinkLab · ${counts.thinklab}`, icon: <Network /> },
+                // Só aparecem na pasta que tem alguma.
+                ...(counts.exam ? [{ value: "exam" as const, label: `Provas · ${counts.exam}`, icon: <ClipboardCheck /> }] : []),
+                ...(counts.question ? [{ value: "question" as const, label: `Questões · ${counts.question}`, icon: <CircleHelp /> }] : []),
               ]}
             />
           </div>
@@ -364,9 +382,8 @@ export function FolderExplorer({
               </p>
               {availableTags.map((tag) => (
                 <label key={tag.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 hover:bg-base-200/60">
-                  <input
-                    type="checkbox"
-                    className="checkbox checkbox-primary checkbox-xs"
+                  <ToolCheckbox
+                    size="xs"
                     checked={selectedTags.includes(tag.id)}
                     onChange={() => toggleTag(tag.id)}
                   />
@@ -550,7 +567,7 @@ function GridView({ items, onAppearance }: { items: ExplorerEntry[]; onAppearanc
               href={entry.href}
               style={colored?.card}
               className={cn(
-                "group relative flex h-full min-h-[96px] min-w-0 items-center gap-3 overflow-hidden border border-base-300 bg-base-100 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-base-content/30 hover:shadow-[5px_5px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                "group relative flex h-full min-h-[96px] min-w-0 items-center gap-3 overflow-hidden border border-base-300 bg-base-100 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-base-content/30 hover:shadow-[5px_5px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 isFolder ? "rounded-tr-xl rounded-br-xl rounded-bl-xl" : "rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm",
               )}
             >
@@ -626,7 +643,7 @@ function ListView({
               <td className="w-full max-w-0 px-4 py-2 md:w-auto md:max-w-none">
                 <Link
                   href={entry.href}
-                  className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <EntryIcon entry={entry} size={entry.icon ? 16 : 17} box="size-8 rounded-tl-md rounded-br-md rounded-tr-sm rounded-bl-sm" />
                   <span className="min-w-0">
@@ -657,6 +674,7 @@ function ListView({
 }
 
 function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; onSubfolder: () => void; onDocument: () => void }) {
+  const caps = useAccountCapabilities();
   const link = cn(kit.btn, kit.sm);
   return (
     <div className="flex min-h-64 flex-col items-center justify-center rounded-tl-[26px] rounded-br-[26px] border border-dashed border-base-300 px-6 py-12 text-center">
@@ -665,7 +683,7 @@ function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; 
       </div>
       <h2 className="text-lg font-black tracking-tight">Nada por aqui ainda</h2>
       <p className="mt-1 max-w-sm text-sm leading-relaxed text-base-content/55">
-        Uma pasta junta páginas do StageBook, testes do LabTest e diagramas do ThinkLab sobre o mesmo assunto.
+        {`Uma pasta junta páginas${caps.labtest ? ", testes do LabTest" : ""} e diagramas do ThinkLab sobre o mesmo assunto.`}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <ToolButton variant="primary" icon={<FileText />} onClick={onDocument}>
@@ -674,9 +692,11 @@ function EmptyFolder({ folderId, onSubfolder, onDocument }: { folderId: string; 
         <ToolButton icon={<FolderPlus />} onClick={onSubfolder}>
           Nova subpasta
         </ToolButton>
-        <Link href={`/dashboard/labtest/new?folderId=${folderId}`} className={link}>
-          <FlaskConical /> Novo teste
-        </Link>
+        {caps.labtest && (
+          <Link href={`/dashboard/labtest/new?folderId=${folderId}`} className={link}>
+            <FlaskConical /> Novo teste
+          </Link>
+        )}
         <Link href={`/dashboard/thinklab?folderId=${folderId}`} className={link}>
           <Network /> Novo diagrama
         </Link>

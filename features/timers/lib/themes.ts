@@ -8,19 +8,19 @@ export const THEMES = {
     },
     unearthed : {
         name: "UNEARTHED",
-        backgroundURL: asset("/images/products/showlive/backgrounds/background_unearthed.png"),
+        backgroundURL: asset("/images/products/showlive/backgrounds/background_unearthed.webp"),
         creditsImageHTML: "<a href='https://www.freepik.com/free-vector/hand-drawn-illustration-ancient-ruins_12690571.htm#from_element=cross_selling__vector'>Image by pch.vector on Freepik</a>",
         textColor: "#FFFFFF",
     },
     submerged : {
         name: "SUBMERGED",
-        backgroundURL: asset("/images/products/showlive/backgrounds/background_submerged.png"),
+        backgroundURL: asset("/images/products/showlive/backgrounds/background_submerged.webp"),
         creditsImageHTML: "<a href='https://www.freepik.com/free-vector/underwater-landscape-with-fish_12690571.htm#from_element=cross_selling__vector'>Image by pch.vector on Freepik</a>",
         textColor: "#FFFFFF",
     },
     masterpiece: {
         name: "MASTERPIECE",
-        backgroundURL: asset("/images/products/showlive/backgrounds/background_masterpiece.png"),
+        backgroundURL: asset("/images/products/showlive/backgrounds/background_masterpiece.webp"),
         creditsImageHTML: "<a href='https://www.freepik.com/free-vector/hand-drawn-illustration-ancient-ruins_12690571.htm#from_element=cross_selling__vector'>Image by pch.vector on Freepik</a>",
         textColor: "#FFFFFF",
     }

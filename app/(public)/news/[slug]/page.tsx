@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { compileMDX } from "next-mdx-remote/rsc";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -35,11 +35,10 @@ import {
   TextBlock,
   buttonClasses,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   NewsCard,
   NewsCover,
-  categorySlug,
   categoryStyle,
 } from "@/features/institutional/components/news/NewsUI";
 import {
@@ -47,7 +46,9 @@ import {
   ShareArticle,
 } from "@/features/institutional/components/news/ArticleClient";
 import {
+  decodeNewsSlug,
   extractHeadings,
+  findPublishedSlug,
   formatNewsDate,
   getAdjacentNews,
   getNews,
@@ -57,6 +58,13 @@ import {
   newsHref,
   readingMinutes,
 } from "@/features/institutional/lib/news";
+import { NECTA_SECTIONS, nectaKindOfNews, sectionHref } from "@/features/institutional/lib/necta-sections";
+import { ToolTable } from "@/components/kit";
+import { EventPanel } from "@/features/events/components/EventBits";
+import { brasiliaToday, jsonLdText, toJsonLd } from "@/features/events/lib/event-core";
+import { getEvent } from "@/features/events/lib/events.server";
+import { SITE_URL } from "@/features/leagues/shared/lib/site";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -64,21 +72,27 @@ export async function generateStaticParams() {
   return (await getPublishedNews()).map((n) => ({ slug: n.slug }));
 }
 
-async function load(slug: string) {
-  const article = await getNews(decodeURIComponent(slug));
-  if (!article || article.data.draft) return null;
-  return article;
+/**
+ * Busca a notícia pelo slug exato. Se não achar, procura o slug verdadeiro
+ * (diferença de maiúsculas ou link antigo normalizado) para redirecionar.
+ */
+async function load(raw: string) {
+  const slug = decodeNewsSlug(raw);
+  const article = await getNews(slug);
+  if (article && !article.data.draft) return { article, redirectTo: null };
+  const real = await findPublishedSlug(slug);
+  return { article: null, redirectTo: real && real !== slug ? real : null };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const article = await load(slug);
+  const { article } = await load(slug);
   if (!article) return { title: "Notícia não encontrada" };
   const { data } = article;
   return {
     title: data.title,
     description: data.description,
-    alternates: { canonical: newsHref(slug) },
+    alternates: { canonical: newsHref(data.slug) },
     openGraph: {
       type: "article",
       title: data.title,
@@ -146,7 +160,7 @@ const mdx = {
           aria-hidden="true"
           className="ml-0.5 inline align-text-top"
         />
-      </a>
+      <NewTabNote /></a>
     ) : (
       <a href={href}>{children}</a>
     ),
@@ -156,7 +170,7 @@ const mdx = {
     </blockquote>
   ),
   pre: ({ children }: { children?: ReactNode }) => (
-    <pre className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none">
+    <pre tabIndex={0} className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none">
       {children}
     </pre>
   ),
@@ -170,7 +184,7 @@ const mdx = {
   ),
   table: ({ children }: { children?: ReactNode }) => (
     <div className="not-prose my-6 overflow-x-auto rounded-tl-xl rounded-br-xl border border-base-300">
-      <table className="table table-sm">{children}</table>
+      <ToolTable>{children}</ToolTable>
     </div>
   ),
   hr: () => <hr className="border-dashed border-base-300" />,
@@ -217,23 +231,25 @@ async function renderBody(source: string) {
 
 export default async function Article({ params }: Params) {
   const { slug } = await params;
-  const article = await load(slug);
+  const { article, redirectTo } = await load(slug);
+  if (redirectTo) permanentRedirect(newsHref(redirectTo));
   if (!article) notFound();
 
   const { content, data } = article;
-  const all = await getPublishedNews();
+  const [all, event] = await Promise.all([getPublishedNews(), getEvent(data.slug)]);
   const body = await renderBody(content);
   const minutes = readingMinutes(content);
   const headings = extractHeadings(content);
   const { newer, older } = getAdjacentNews(all, data.slug);
   const related = getRelatedNews(all, data);
-  const { tone, icon: CatIcon } = categoryStyle(data.category);
+  const kind = nectaKindOfNews(data);
+  const { tone, icon: CatIcon } = categoryStyle(data.category, data.tags);
 
   return (
     <>
       <ReadingProgress targetId="artigo" />
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* ======================================================== TOPO */}
         <header className="relative isolate overflow-hidden px-6 pb-14 pt-10 sm:pt-14">
           <AnimatedBackground />
@@ -247,19 +263,12 @@ export default async function Article({ params }: Params) {
               </Link>
               <span>/</span>
               <Link href="/news" className="hover:text-primary">
-                notícias
+                necta
               </Link>
-              {data.category && (
-                <>
-                  <span>/</span>
-                  <Link
-                    href={`/news?categoria=${categorySlug(data.category)}#lista`}
-                    className="hover:text-primary"
-                  >
-                    {data.category.toLowerCase()}
-                  </Link>
-                </>
-              )}
+              <span>/</span>
+              <Link href={sectionHref(kind)} className="hover:text-primary">
+                {NECTA_SECTIONS[kind].label.toLowerCase()}
+              </Link>
             </nav>
 
             <div className="mt-8 max-w-4xl">
@@ -315,6 +324,12 @@ export default async function Article({ params }: Params) {
 
         {/* ====================================================== CORPO */}
         <Section innerClassName="pt-8 pb-16">
+          {event && (
+            <div className="px-6">
+              <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(toJsonLd(event, SITE_URL)) }} />
+              <EventPanel event={event} today={brasiliaToday()} />
+            </div>
+          )}
           {data.cover && (
             <div className="px-6 mb-12">
               <div className="mx-auto max-w-6xl">
@@ -378,7 +393,7 @@ export default async function Article({ params }: Params) {
                       size="sm"
                       iconLeft={<Newspaper size={15} aria-hidden />}
                     >
-                      Notícias
+                      NECTA
                     </ButtonLink>
                   </div>
                 </Card>
@@ -450,7 +465,7 @@ export default async function Article({ params }: Params) {
                     <Github size={15} />
                     Abrir issue
                     <ArrowUpRight size={13} />
-                  </a>
+                  <NewTabNote /></a>
                 </Card>
               </div>
             </aside>
@@ -500,7 +515,7 @@ export default async function Article({ params }: Params) {
                     tone="outline"
                     iconLeft={<Newspaper size={16} aria-hidden />}
                   >
-                    Todas as notícias
+                    Ver tudo no NECTA
                   </ButtonLink>
                 </div>
               </Reveal>

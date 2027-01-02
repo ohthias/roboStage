@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
   $createParagraphNode,
@@ -13,7 +12,7 @@ import {
   type LexicalNode,
   type SerializedLexicalNode,
 } from "lexical";
-import { Copy, Plus, RefreshCcw, Search, X } from "lucide-react";
+import { Copy, Plus, RefreshCcw, Search } from "lucide-react";
 import {
   createSyncedBlock,
   getSyncedBlock,
@@ -23,6 +22,7 @@ import {
 import { unwrapAction } from "@/lib/action-result";
 import { $createSyncedBlockNode, $isSyncedBlockNode } from "../nodes/synced-block-node";
 import { foldText } from "@/features/stagebook/lib/page-links";
+import { ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
 
 /** Abre a biblioteca de blocos sincronizados; insere perto de `anchorKey`. */
 export const OPEN_SYNCED_PICKER_COMMAND = createCommand<{ anchorKey: string | null }>("OPEN_SYNCED_PICKER_COMMAND");
@@ -182,28 +182,26 @@ export function SyncedBlocksPlugin({ onError }: { onError?: (message: string) =>
   const q = foldText(query.trim());
   const shown = (items ?? []).filter((i) => !q || foldText(`${i.title} ${i.preview}`).includes(q));
 
-  return createPortal(
-    <div className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true" aria-label="Blocos sincronizados">
-      <div className="modal-box max-w-lg p-0">
-        <div className="flex items-center gap-2 border-b border-base-300 px-4 py-3">
-          <RefreshCcw size={16} className="text-error/80" />
-          <h2 className="font-semibold">Blocos sincronizados</h2>
-          <button type="button" className="btn btn-ghost btn-sm btn-square ml-auto" aria-label="Fechar" onClick={close}>
-            <X size={16} />
-          </button>
-        </div>
-        <p className="px-4 pt-3 text-sm text-base-content/60">
-          Conteúdo reutilizável: edite em qualquer página e todas as cópias sincronizadas mudam juntas.
-        </p>
+  return (
+    <ToolDialog
+      open
+      size="md"
+      onClose={close}
+      title="Blocos sincronizados"
+      description="Conteúdo reutilizável: edite em qualquer página e todas as cópias sincronizadas mudam juntas."
+      icon={<RefreshCcw />}
+      bodyClassName="p-0"
+    >
         <label className="mx-4 mt-3 flex items-center gap-2 rounded-lg bg-base-200 px-3 py-2">
           <Search size={14} className="text-base-content/50" />
           <input
             autoFocus
+            data-autofocus
             className="w-full bg-transparent text-sm outline-none"
             placeholder="Buscar ou dar nome a um bloco novo…"
+            aria-label="Buscar ou dar nome a um bloco novo"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && close()}
           />
         </label>
         <div className="max-h-80 overflow-y-auto p-2">
@@ -231,22 +229,19 @@ export function SyncedBlocksPlugin({ onError }: { onError?: (message: string) =>
                     {item.usage} {item.usage === 1 ? "página" : "páginas"} · {item.preview || "vazio"}
                   </span>
                 </button>
-                <button
+                <ToolButton
                   type="button"
                   disabled={busy}
-                  className="btn btn-ghost btn-xs gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                  variant="ghost" size="xs" className="gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   title="Inserir uma cópia independente (não sincroniza)"
                   onClick={() => insertCopy(item.id)}
                 >
                   <Copy size={12} /> Cópia
-                </button>
+                </ToolButton>
               </div>
             ))
           )}
         </div>
-      </div>
-      <button type="button" className="modal-backdrop" aria-label="Fechar" onClick={close} />
-    </div>,
-    document.body,
+    </ToolDialog>
   );
 }

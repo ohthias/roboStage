@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
 import { Database, HardDrive, Users } from "lucide-react";
-import { cn } from "@/components/stage/lib";
 import type { UserUsage } from "@/features/stagebook/lib/usage";
 import { formatBytes } from "@/lib/format";
-import { SettingsCard } from "./settings-card";
+import { SettingsCard, SettingsStat } from "./settings-card";
 
 /**
  * Painel de uso: o que a conta tem e quanto ocupa. As barras mostram a fatia de
@@ -17,20 +15,20 @@ export function UsagePanel({ usage }: { usage: UserUsage }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-3">
-        <UsageStat
+        <SettingsStat
           filled
           icon={<Database size={18} />}
           label="Itens criados"
           value={usage.totals.items.toLocaleString("pt-BR")}
           hint="em todas as ferramentas"
         />
-        <UsageStat
+        <SettingsStat
           icon={<HardDrive size={18} />}
           label="Conteúdo armazenado"
           value={formatBytes(usage.totals.bytes)}
           hint={`${formatBytes(usage.totals.personalBytes)} pessoal · ${formatBytes(usage.totals.teamBytes)} em equipes`}
         />
-        <UsageStat
+        <SettingsStat
           icon={<Users size={18} />}
           label="Equipes"
           value={usage.teams.member}
@@ -75,37 +73,6 @@ export function UsagePanel({ usage }: { usage: UserUsage }) {
         O tamanho é uma estimativa do conteúdo (páginas, quadros, testes e textos); não inclui índices nem o espaço
         interno do banco. Não há limite aplicado à sua conta.
       </p>
-    </div>
-  );
-}
-
-/** Número de resumo no padrão do HeaderStat da Stage UI (o primeiro vai cheio). */
-function UsageStat({
-  icon,
-  label,
-  value,
-  hint,
-  filled,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: ReactNode;
-  hint: string;
-  filled?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "rounded-tl-2xl rounded-br-2xl border px-5 py-4",
-        filled ? "stage-noise stage-shadow border-transparent bg-primary text-primary-content" : "border-base-300 bg-base-100",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="stage-label opacity-70">{label}</p>
-        <span className={filled ? "opacity-80" : "text-primary"}>{icon}</span>
-      </div>
-      <p className="mt-2 text-3xl font-black leading-none tracking-tight">{value}</p>
-      <p className={cn("mt-1.5 text-xs", filled ? "opacity-75" : "text-base-content/55")}>{hint}</p>
     </div>
   );
 }

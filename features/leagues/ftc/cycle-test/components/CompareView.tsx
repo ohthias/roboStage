@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { GitCompareArrows, TriangleAlert, X } from "lucide-react";
 
-import { IconButton, InlineAlert, cn } from "@/components/stage";
+import { IconButton, InlineAlert, cn } from "@robostage/stageui";
 
 import type { CycleSession, SessionStats } from "../types";
 import { formatDelta, formatDuration, formatNumber, formatPercent, modeSummary, testTypeLabel } from "../lib/presets";

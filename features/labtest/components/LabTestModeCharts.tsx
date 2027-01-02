@@ -26,7 +26,7 @@ import {
 import { SeriesChartPanel } from "./charts/SeriesChart";
 import { CategoryChartPanel, type CategoryDatum } from "./charts/CategoryChart";
 import { ChartSummary, type SeriesChartType } from "./charts/chart-panel";
-import { Panel, ToolButton } from "@/components/stage/tool/Tool";
+import { Panel, ToolButton } from "@robostage/stageui/tool/Tool";
 
 /** Opções vindas dos embeds do Stagebook (partes escondidas e tipo inicial). */
 type EmbedDisplayProps = {
@@ -372,7 +372,7 @@ function CustomComparisonChart({
               onClick={() => toggle(field.fieldKey)}
             >
               {field.label}
-              {field.unit ? <span className="font-normal opacity-60">{field.unit}</span> : null}
+              {field.unit ? <span className="font-normal opacity-80">{field.unit}</span> : null}
             </ToolButton>
           ))}
         </div>

@@ -1,6 +1,6 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -49,9 +49,10 @@ import {
   cn,
   toneSoft,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { SEASON } from "@/features/leagues/ftc/lib/biobuzz";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ================================================================ DADOS */
 
@@ -301,7 +302,7 @@ export default async function FTCHome() {
   const news = await getLatestNews(3, "FTC");
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <Hero />
       <AboutSection />
       <SeasonBand />
@@ -378,7 +379,7 @@ function AboutSection() {
               iconRight={<ArrowUpRight size={17} />}
             >
               Site oficial da FTC
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink href="/ftc/docs" tone="ghost" shape="rounded" iconLeft={<BookOpen size={17} />}>
               Regras da temporada
             </ButtonLink>
@@ -520,7 +521,7 @@ function BrazilSection() {
               iconRight={<ArrowUpRight size={14} />}
             >
               Calendário e notícias do SESI
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink
               href="/roboticar#dados"
               tone="ghost"

@@ -17,9 +17,10 @@ import {
   StickerTag,
   buttonClasses,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { PublicCta } from "@/features/institutional/components/public/PublicKit";
 import ColorCard, { CopyPaletteButton, type BrandColor } from "@/features/institutional/components/ColorCard";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Assets",
@@ -98,7 +99,7 @@ export default function BrandPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="IDENTIDADE VISUAL"
           burst="kit"
@@ -133,7 +134,7 @@ export default function BrandPage() {
               <div className="stage-night px-5 py-3 font-mono text-[11px] leading-6 sm:text-xs">
                 <p>
                   <span className="text-accent">RGB</span> <span className="opacity-60">para telas ·</span>{" "}
-                  <span className="text-success">CMYK</span> <span className="opacity-60">para impressão</span>
+                  <span className="text-[#79a94b]">CMYK</span> <span className="opacity-60">para impressão</span>
                 </p>
                 <p className="opacity-60">formatos: SVG · PNG · PDF</p>
               </div>
@@ -219,7 +220,7 @@ export default function BrandPage() {
               <div className="stage-paper relative grid aspect-square w-full max-w-md place-items-center justify-self-center rounded-tl-3xl rounded-br-3xl border border-base-300 bg-[#f7f4ec] p-12">
                 <Sparkle size={44} tone="accent" motion="spin" className="absolute -right-4 -top-4 z-10" />
                 <div aria-hidden="true" className="absolute inset-8 rounded-tl-2xl rounded-br-2xl border-2 border-dashed border-primary/40" />
-                <span aria-hidden="true" className="absolute left-8 top-3 font-mono text-[10px] tracking-widest text-primary/70">ÁREA DE PROTEÇÃO</span>
+                <span aria-hidden="true" className="absolute left-8 top-3 font-mono text-[10px] tracking-widest text-[#cf2a2a]">ÁREA DE PROTEÇÃO</span>
                 <Image src={asset("/brand/logo_padrao.png")} alt="Ícone do RoboStage" width={260} height={260} className="relative h-auto w-3/5" />
               </div>
             </Reveal>
@@ -343,7 +344,7 @@ export default function BrandPage() {
               className="-ml-4 mt-6"
             >
               Baixar a Roboto no Google Fonts
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
           </div>
         </Section>
 

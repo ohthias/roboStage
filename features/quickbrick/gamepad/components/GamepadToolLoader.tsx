@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 
 /** A Gamepad API e o localStorage só existem no navegador: a bancada monta só no cliente. */
 const GamepadTool = dynamic(() => import("./GamepadTool"), {

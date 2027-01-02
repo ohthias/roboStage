@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import Link from "@/components/stage/core/StageLink";
-import { cn, toneFill, toneText } from "@/components/stage";
+import Link from "@robostage/stageui/core/StageLink";
+import { cn, toneFill, toneText } from "@robostage/stageui";
 import type { MethodologyStage } from "@/features/institutional/lib/every-stage-matters";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);

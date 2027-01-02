@@ -49,8 +49,10 @@ drizzle/
 *.sql
 !/drizzle/
 !/drizzle/**/*.sql
+!/docs/**/*.sql
 !/drizzle/meta/
 !/drizzle/meta/*.json
 
 # clerk configuration
 /.clerk/
+.cache/

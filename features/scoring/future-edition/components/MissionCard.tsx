@@ -1,5 +1,5 @@
 "use client";
-import { Starburst, cn } from "@/components/stage";
+import { Starburst, cn } from "@robostage/stageui";
 import { Mission, MissionValue } from "@/features/scoring/future-edition/types";
 import ObjectiveControl from "./ObjectiveControl";
 

@@ -8,6 +8,8 @@ import { CornerDownLeft, FileText, Hash, Search } from "lucide-react";
 import { buildBlockCommands, filterCommands } from "../block-catalog";
 import { $collectHeadings, scrollToHeading } from "../nodes/toc-node";
 import { DocIcon } from "../doc-icon";
+import { useDialogBehavior } from "@robostage/stageui/core/dialog-behavior";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 /** Ação de página oferecida na paleta (exportar, histórico, mover…). */
 export type PaletteAction = {
@@ -65,6 +67,15 @@ export function CommandPalette({
   /** Busca no texto de todas as páginas do espaço. */
   onSearch?: (query: string) => Promise<PaletteSearchHit[]>;
 }) {
+  // Enquanto o editor está aberto, Ctrl/Cmd + K é dele: a busca global do
+  // Engrena (features/engrena/shared/components/engrena-search.tsx) cede a vez.
+  useEffect(() => {
+    document.body.dataset.localPalette = "1";
+    return () => {
+      delete document.body.dataset.localPalette;
+    };
+  }, []);
+
   // Atalhos globais.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -233,6 +244,9 @@ function PaletteDialog({
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogBehavior(true, close, panelRef);
+
   const runItem = (item: Item | undefined) => {
     if (!item) return;
     close();
@@ -243,6 +257,8 @@ function PaletteDialog({
   return createPortal(
     <div className="no-print fixed inset-0 z-[90] flex items-start justify-center bg-black/30 px-3 pt-[12vh] backdrop-blur-[1px]" onMouseDown={close}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Paleta de comandos"
@@ -281,7 +297,7 @@ function PaletteDialog({
               }
             }}
           />
-          <kbd className="kbd kbd-xs">Esc</kbd>
+          <Kbd>Esc</Kbd>
         </label>
         <div ref={listRef} id="command-palette-list" role="listbox" className="flex-1 overflow-y-auto p-1.5">
           {items.length === 0 ? (
@@ -325,8 +341,8 @@ function PaletteDialog({
           )}
         </div>
         <div className="flex items-center gap-3 border-t border-base-300 px-4 py-2 text-[11px] text-base-content/45">
-          <span><kbd className="kbd kbd-xs">↑</kbd> <kbd className="kbd kbd-xs">↓</kbd> navegar</span>
-          <span><kbd className="kbd kbd-xs">Enter</kbd> executar</span>
+          <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> navegar</span>
+          <span><Kbd>Enter</Kbd> executar</span>
           <span className="ml-auto">{isMac() ? "⌘K" : "Ctrl+K"} abre/fecha</span>
         </div>
       </div>

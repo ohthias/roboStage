@@ -9,7 +9,9 @@ import {
   roomW,
   wallCells,
 } from "./rescue";
-import { connections, DIRS, isJunction, junctionCount, sideGroups, terminalSide } from "./tiles";
+import { arenaGraph, isRamp, placedKey, STEP_MM, UNDERPASS_STEPS, type ArenaGraph, type Placed } from "./elevation";
+import { SPECS } from "@/features/leagues/obr/bug/desafios/lib/rules-2026";
+import { isJunction, junctionCount, sideGroups, terminalSide } from "./tiles";
 import type { Door, Project, Rescue, Tile, Wall } from "./types";
 
 export type Level = "ok" | "warn" | "error" | "info";
@@ -40,45 +42,11 @@ export interface Analysis {
   checks: Check[];
 }
 
-interface Placed {
-  tile: Tile;
-  boardId: number;
-  idx: number;
-  x: number;
-  y: number;
-}
-
 const refOf = (a: Placed): CellRef => ({ boardId: a.boardId, idx: a.idx });
 const uniqRefs = (list: Placed[]): CellRef[] => {
   const seen = new Set<string>();
   return list.filter((a) => !seen.has(`${a.boardId}:${a.idx}`) && seen.add(`${a.boardId}:${a.idx}`)).map(refOf);
 };
-
-const key = (x: number, y: number) => `${x},${y}`;
-
-function placedMap(p: Project): Map<string, Placed> {
-  const m = new Map<string, Placed>();
-  for (const b of p.boards) {
-    b.tiles.forEach((tile, i) => {
-      if (tile.shape === "empty") return;
-      const x = b.col + (i % 3);
-      const y = b.row + Math.floor(i / 3);
-      m.set(key(x, y), { tile, boardId: b.id, idx: i, x, y });
-    });
-  }
-  return m;
-}
-
-function neighborOf(map: Map<string, Placed>, from: Placed, side: number): Placed | null {
-  if (terminalSide(from.tile) === side) return null;
-  const [dx, dy] = DIRS[side];
-  const n = map.get(key(from.x + dx, from.y + dy));
-  if (!n) return null;
-  const back = (side + 2) % 4;
-  if (!connections(n.tile).includes(back)) return null;
-  if (terminalSide(n.tile) === back) return null;
-  return n;
-}
 
 interface Node {
   at: Placed;
@@ -87,41 +55,47 @@ interface Node {
 }
 
 interface Reach {
-  /** ladrilhos alcançados */
+  /** ladrilhos alcançados (`placedKey`) */
   cells: Set<string>;
-  /** trechos alcançados, chave `x,y#trecho` */
+  /** trechos alcançados, chave `x,y,andar#trecho` */
   nodes: Map<string, Node>;
 }
 
 /** percorre a linha a partir de um ladrilho, respeitando trechos independentes */
-function reach(map: Map<string, Placed>, start: Placed): Reach {
+function reach(g: ArenaGraph, start: Placed): Reach {
   const cells = new Set<string>();
   const nodes = new Map<string, Node>();
   const queue: Node[] = [];
   const visit = (at: Placed, group: number) => {
-    const k = `${key(at.x, at.y)}#${group}`;
+    const k = `${placedKey(at)}#${group}`;
     if (group < 0 || nodes.has(k)) return;
     const node = { at, group };
     nodes.set(k, node);
-    cells.add(key(at.x, at.y));
+    cells.add(placedKey(at));
     queue.push(node);
   };
   sideGroups(start.tile).forEach((_, g) => visit(start, g));
   while (queue.length) {
     const { at, group } = queue.shift()!;
     for (const s of sideGroups(at.tile)[group]) {
-      const n = neighborOf(map, at, s);
+      const n = g.neighbor(at, s);
       if (!n) continue;
       const back = (s + 2) % 4;
-      visit(n, sideGroups(n.tile).findIndex((g) => g.includes(back)));
+      visit(n, sideGroups(n.tile).findIndex((sides) => sides.includes(back)));
     }
   }
   return { cells, nodes };
 }
 
+/** pontos do percurso com as duas vivas e a morta entregues na ordem certa: × 1,3³, para cima */
+export const withRescue = (total: number) => Math.ceil((total * 2197) / 1000 - 1e-9);
+
+/** comprimento máximo do gap, cm: cada etapa tem o seu manual */
+export const gapLimitCm = (p: Pick<Project, "level" | "stage">) => (p.stage === "nacional" ? SPECS.gap.maxCm[p.level] : p.level === 2 ? 15 : 10);
+
 export function analyzePath(p: Project): Analysis {
-  const map = placedMap(p);
-  const all = [...map.values()];
+  const g = arenaGraph(p);
+  const all = g.all;
   const checks: Check[] = [];
 
   const count = (f: (t: Tile) => boolean) => all.filter((a) => f(a.tile)).length;
@@ -161,16 +135,16 @@ export function analyzePath(p: Project): Analysis {
   const finishes = all.filter((a) => a.tile.shape === "finish");
   const silvers = all.filter((a) => a.tile.shape === "silver");
   const blacks = all.filter((a) => a.tile.shape === "black");
-  const need = (label: string, list: Placed[]) =>
+  const need = (label: string, list: Placed[], missing: string) =>
     checks.push(
       list.length === 1
-        ? { level: "ok", text: `${label}: 1`, cells: uniqRefs(list) }
-        : { level: "error", text: `${label}: ${list.length} (precisa ser exatamente 1)`, cells: uniqRefs(list) },
+        ? { level: "ok", text: `${label} no lugar.`, cells: uniqRefs(list) }
+        : { level: "error", text: list.length ? `Há ${list.length} ladrilhos de ${label.toLowerCase()}. Deixe só um.` : missing, cells: uniqRefs(list) },
     );
-  need("Ladrilho de partida", starts);
-  need("Ladrilho de chegada", finishes);
-  need("Entrada da sala de resgate (fita prata)", silvers);
-  need("Saída da sala de resgate (fita preta)", blacks);
+  need("Partida", starts, "Falta a partida.");
+  need("Chegada", finishes, "Falta a chegada.");
+  need("Fita prata", silvers, "Falta a fita prata, na entrada da sala.");
+  need("Fita preta", blacks, "Falta a fita preta, na saída da sala.");
 
 
   // fitas prata/preta encostadas nas portas da sala
@@ -225,17 +199,17 @@ export function analyzePath(p: Project): Analysis {
   let openInter = 0;
   const reachedAll = new Map<string, Node>();
   if (starts.length === 1) {
-    const { cells: r, nodes } = reach(map, starts[0]);
+    const { cells: r, nodes } = reach(g, starts[0]);
     nodes.forEach((n, k) => reachedAll.set(k, n));
     if (silvers.length === 1) {
-      const ok = r.has(key(silvers[0].x, silvers[0].y));
+      const ok = r.has(placedKey(silvers[0]));
       checks.push(
         ok
           ? { level: "ok", text: "A linha liga a partida à entrada da sala de resgate." }
           : { level: "error", text: "A linha não chega até a fita prata (há interrupção no trajeto de entrada)." },
       );
     }
-    if (finishes.length === 1 && r.has(key(finishes[0].x, finishes[0].y))) {
+    if (finishes.length === 1 && r.has(placedKey(finishes[0]))) {
       checks.push({
         level: "error",
         text: "A partida está ligada direto à chegada, sem passar pela sala de resgate.",
@@ -244,10 +218,10 @@ export function analyzePath(p: Project): Analysis {
     }
   }
   if (blacks.length === 1) {
-    const { cells: r, nodes } = reach(map, blacks[0]);
+    const { cells: r, nodes } = reach(g, blacks[0]);
     nodes.forEach((n, k) => reachedAll.set(k, n));
     if (finishes.length === 1) {
-      const ok = r.has(key(finishes[0].x, finishes[0].y));
+      const ok = r.has(placedKey(finishes[0]));
       checks.push(
         ok
           ? { level: "ok", text: "A linha liga a saída da sala de resgate à chegada." }
@@ -260,7 +234,7 @@ export function analyzePath(p: Project): Analysis {
   reachedAll.forEach(({ at: a, group }) => {
     for (const s of sideGroups(a.tile)[group]) {
       if (terminalSide(a.tile) === s) continue;
-      if (!neighborOf(map, a, s)) {
+      if (!g.neighbor(a, s)) {
         if (isJunction(a.tile.shape)) {
           openInter++;
           openInterAt.push(a);
@@ -272,24 +246,49 @@ export function analyzePath(p: Project): Analysis {
     }
   });
   if (openLine > 0)
-    checks.push({ level: "warn", text: `${openLine} ponta(s) de linha sem continuação.`, cells: uniqRefs(openLineAt) });
+    checks.push({ level: "warn", text: openLine === 1 ? "Uma ponta da linha não continua." : `${openLine} pontas da linha não continuam.`, cells: uniqRefs(openLineAt) });
   if (openInter > 0)
     checks.push({
       level: "info",
-      text: `${openInter} ramo(s) de interseção sem continuação (aceitável como beco sem saída).`,
+      text: `${openInter} ${openInter === 1 ? "ramo de interseção termina" : "ramos de interseção terminam"} sem continuar. Vale como beco sem saída.`,
       cells: uniqRefs(openInterAt),
     });
 
   // ladrilhos com linha que nenhum trajeto alcança (soltos no tablado)
   if (reachedAll.size > 0) {
-    const reachedCells = new Set([...reachedAll.values()].map((n) => key(n.at.x, n.at.y)));
-    const loose = all.filter((a) => !reachedCells.has(key(a.x, a.y)));
+    const reachedCells = new Set([...reachedAll.values()].map((n) => placedKey(n.at)));
+    const loose = all.filter((a) => !reachedCells.has(placedKey(a)));
     if (loose.length > 0)
       checks.push({
         level: "warn",
-        text: `${loose.length} ladrilho(s) com linha fora do trajeto (não ligados à partida nem à fita preta).`,
+        text: loose.length === 1 ? "Um ladrilho com linha está fora do trajeto." : `${loose.length} ladrilhos com linha estão fora do trajeto.`,
         cells: uniqRefs(loose),
       });
+  }
+
+  // andares: altura do trajeto depois das rampas
+  if (all.some((a) => isRamp(a.tile) || a.layer === 1)) {
+    const cm = (steps: number) => ((steps * STEP_MM) / 10).toLocaleString("pt-BR");
+    if (g.conflicts.length)
+      checks.push({
+        level: "error",
+        text: "O trajeto volta ao mesmo ladrilho em outra altura. Falta uma rampa de subida ou de descida.",
+        cells: uniqRefs(g.conflicts),
+      });
+    if (g.tight.length)
+      checks.push({
+        level: "error",
+        text: `Caminho por cima sem os 25 cm livres por baixo: suba ${UNDERPASS_STEPS} ladrilhos de rampa antes dele.`,
+        cells: uniqRefs(g.tight),
+      });
+    if (g.peaks.length)
+      checks.push({
+        level: "error",
+        text: "Subida e descida coladas: o manual pede ao menos um ladrilho plano entre elas.",
+        cells: uniqRefs(g.peaks),
+      });
+    if (!g.conflicts.length && !g.tight.length && !g.peaks.length && g.maxStep > 0)
+      checks.push({ level: "ok", text: `Andares certos: o trajeto chega a ${cm(g.maxStep)} cm de altura.` });
   }
 
   // "Fim em T" sem as duas marcações verdes: o robô não sabe que deve voltar
@@ -298,9 +297,15 @@ export function analyzePath(p: Project): Analysis {
   if (deadEnds > 0)
     checks.push({
       level: "info",
-      text: `${deadEnds} ladrilho(s) "Fim em T" sem as duas marcações verdes de beco sem saída.`,
+      text: `${deadEnds} "Fim em T" sem as duas marcações verdes de beco sem saída.`,
       cells: uniqRefs(deadEndList),
     });
+
+  // novidade do manual nacional de 2026 (p. 27 e 73)
+  const bent = all.filter((a) => a.tile.hazards.includes("obstacle") && a.tile.shape !== "straight");
+  if (bent.length && p.stage !== "nacional")
+    checks.push({ level: "warn", text: "Obstáculo em curva é regra do manual da Nacional. Confira se vale na sua etapa.", cells: uniqRefs(bent) });
+  if (hz("gap")) checks.push({ level: "info", text: `Gaps de até ${gapLimitCm(p)} cm nesta etapa e nível, com pelo menos 5 cm de linha reta antes.` });
 
   // tablados vazios
   p.boards.forEach((b) => {

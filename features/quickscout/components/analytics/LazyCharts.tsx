@@ -2,7 +2,7 @@
 
 /** Gráficos carregados sob demanda (carregamento progressivo). */
 import dynamic from "next/dynamic";
-import { SkeletonBlock } from "@/components/stage";
+import { SkeletonBlock } from "@robostage/stageui";
 
 const loading = () => <SkeletonBlock className="h-36 w-full" />;
 

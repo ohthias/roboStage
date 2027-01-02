@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { IconButton, ToolBadge, ToolButton, ToolEmpty } from "@/components/stage";
+import { IconButton, ToolBadge, ToolButton, ToolEmpty } from "@robostage/stageui";
 import { ConfereAIChecklist, ConfereAICustomItem } from "@/features/leagues/fll/confere-ai/lib/types";
 import { calculateProgress, mergeChecklistItems } from "@/features/leagues/fll/confere-ai/lib/utils";
 import ChecklistItem from "./ChecklistItem";

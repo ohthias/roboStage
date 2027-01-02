@@ -21,6 +21,7 @@ import JSZip from "jszip";
 import saveAs from "file-saver";
 import { useToast } from "@/components/providers/ToastContext";
 import { Bot, SquareDashedIcon, Trash, X } from "lucide-react";
+import { ToolRange } from "@/components/kit";
 
 interface CanvasBoardProps {
   tool: ToolType;
@@ -1748,7 +1749,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                       <label className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
                         Largura
                       </label>
-                      <input
+                      <input aria-label="Largura"
                         type="number"
                         min="0"
                         className="h-8 w-full rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1774,7 +1775,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                       <label className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
                         Altura
                       </label>
-                      <input
+                      <input aria-label="Altura"
                         type="number"
                         min="0"
                         className="h-8 w-full rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1807,8 +1808,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                         {Math.round((selectedItem as Robot).rotation)}°
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <ToolRange aria-label="Rotação em graus"
                       min="0"
                       max="360"
                       value={(selectedItem as Robot).rotation}
@@ -1817,7 +1817,6 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                       }
                       onMouseUp={registerAction}
                       onTouchEnd={registerAction}
-                      className="range range-xs range-primary"
                     />
                   </div>
 
@@ -1825,7 +1824,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                     <label className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
                       Tipo
                     </label>
-                    <select
+                    <select aria-label="Tipo"
                       className="h-8 w-full rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 mt-1"
                       value={(selectedItem as Robot).type}
                       onChange={(e) => {
@@ -1843,7 +1842,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                     <span className="text-[10px] font-semibold uppercase tracking-wide opacity-50">
                       Chassi
                     </span>
-                    <input
+                    <input aria-label="Cor do chassi"
                       type="color"
                       className="h-6 w-6 rounded-md cursor-pointer border border-base-300 p-0 bg-transparent"
                       value={(selectedItem as Robot).color}
@@ -1881,7 +1880,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                       <label className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
                         Largura
                       </label>
-                      <input
+                      <input aria-label="Largura"
                         type="number"
                         min="1"
                         className="h-8 w-full rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 mt-1"
@@ -1901,7 +1900,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                       <label className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
                         Altura
                       </label>
-                      <input
+                      <input aria-label="Altura"
                         type="number"
                         min="1"
                         className="h-8 w-full rounded-md border border-base-300 bg-base-100 px-2.5 text-[13px] transition-colors hover:border-base-content/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 mt-1"
@@ -1917,7 +1916,7 @@ export const CanvasBoard = forwardRef<CanvasHandle, CanvasBoardProps>(
                         onKeyDown={(e) => e.key === "Enter" && registerAction()}
                       />
                     </div>
-                    <input
+                    <input aria-label="Cor"
                       type="color"
                       className="h-9 w-9 rounded-md cursor-pointer border border-base-300 p-0 bg-transparent shrink-0"
                       value={selectedItem.color}

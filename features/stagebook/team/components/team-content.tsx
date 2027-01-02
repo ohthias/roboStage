@@ -14,18 +14,7 @@ const getOrgLogoUrl = unstable_cache(
   ["team-org-logo"],
   { revalidate: 600 },
 );
-import {
-  Archive,
-  FlaskConical,
-  Info,
-  KanbanSquare,
-  LayoutDashboard,
-  Lightbulb,
-  Target,
-  Timer,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { Info } from "lucide-react";
 import { db } from "@/db/client";
 import { leagues, teamLegacyChapters, teams } from "@/db/schema";
 import type { TeamScope } from "@/features/stagebook/lib/scope";
@@ -59,25 +48,9 @@ import { ResourceTab } from "./resource-tab";
 import { TeamHeader } from "./team-header";
 import { LegacyTab } from "./legacy-tab";
 import { getTeamLegacy } from "@/features/stagebook/lib/legacy-core";
-import { CORNER } from "./team-ui";
 
-export const TEAM_TABS = [
-  { id: "geral", label: "Geral", Icon: LayoutDashboard },
-  { id: "kanban", label: "Kanban", Icon: KanbanSquare },
-  { id: "thinklab", label: "ThinkLab", Icon: Lightbulb },
-  { id: "labtests", label: "LabTests", Icon: FlaskConical },
-  { id: "treinos", label: "Treinos", Icon: Timer },
-  { id: "marcos", label: "Metas", Icon: Target },
-  { id: "legado", label: "Legado", Icon: Archive },
-  { id: "membros", label: "Membros", Icon: Users },
-] as const satisfies readonly { id: string; label: string; Icon: LucideIcon }[];
-
-export type TeamTabId = (typeof TEAM_TABS)[number]["id"];
-
-export function parseTab(value: string | string[] | undefined): TeamTabId {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return TEAM_TABS.find((t) => t.id === raw)?.id ?? "geral";
-}
+export { TEAM_TABS, parseTab, type TeamTabId } from "./team-tabs";
+import { TEAM_TABS, type TeamTabId } from "./team-tabs";
 
 /**
  * Workspace de uma equipe, dado um scope já validado (o chamador — `page.tsx`
@@ -170,13 +143,15 @@ export async function TeamContent({
         canEditTeam={canEditTeam}
       />
 
-      <div className="mx-auto w-full max-w-[1500px] p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
         {!isActiveScope && (
-          <div role="alert" className={`alert alert-info alert-soft mb-5 ${CORNER.md}`}>
-            <Info size={18} />
-            <span className="text-sm">
-              Você está vendo <strong>{team.name}</strong>, mas seu espaço ativo é outro. Ao abrir um Kanban,
-              ThinkLab, LabTest, documento ou a agenda por aqui, esta equipe vira o espaço ativo automaticamente.
+          <div
+            role="status"
+            className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-info/30 bg-info/5 px-4 py-2.5 text-sm"
+          >
+            <Info size={16} className="shrink-0 text-info" />
+            <span className="min-w-0 flex-1 text-base-content/70">
+              Seu espaço ativo é outro. Kanban, documentos e agenda abertos daqui passam a usar <strong>{team.name}</strong>.
             </span>
             <ActivateTeamButton teamId={scope.teamId} />
           </div>

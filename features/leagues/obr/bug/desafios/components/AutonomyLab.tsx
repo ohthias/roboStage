@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { CheckCircle2, Cpu, Eye, GitBranch, Cog, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
+import { ToolRadio } from "@/components/kit";
 
 const CYCLE = [
   { k: "Sensores", text: "Refletância, cor, distância, encoders…", icon: Eye },
@@ -71,7 +72,7 @@ export function AutonomyLab() {
                 checked && o.ok && "border-success bg-success/10",
               )}
             >
-              <input type="radio" name="bug-autonomia" className="radio radio-xs mt-0.5" checked={choice === o.id} onChange={() => setChoice(o.id)} />
+              <ToolRadio name="bug-autonomia" size="xs" className="mt-0.5" checked={choice === o.id} onChange={() => setChoice(o.id)} />
               {o.label}
             </label>
           ))}

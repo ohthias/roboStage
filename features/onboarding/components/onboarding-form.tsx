@@ -15,8 +15,8 @@ import {
   Trophy,
   UserPlus,
 } from "lucide-react";
-import Logo from "@/components/stage/layout/Logo";
-import { LeagueLogo } from "@/components/stage/layout/LeagueLogo";
+import { Logo } from "@robostage/stageui/layout/Brand";
+import { LeagueLogo } from "@/features/leagues/shared/components/LeagueLogo";
 import { ACCENT_TEXT } from "@/features/home/components/shared";
 import { getLeagueBrand } from "@/features/leagues/shared/lib/league-branding";
 import type { LeagueRow } from "@/db/schema";
@@ -26,11 +26,18 @@ import {
   NAME_MIN,
   type OnboardingMissing,
 } from "@/features/onboarding/lib/completeness";
+import { AGE_BANDS, AGE_BAND_META, isMinorBand, type AgeBand } from "@/features/account/lib/age";
 import {
   completeOnboarding,
   type LeagueSelectionInput,
   type PersonaValue,
 } from "../actions";
+import { ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { Button } from "@robostage/stageui/core/Button";
+import { Input } from "@robostage/stageui/core/Form";
+import { PersonaAccess } from "@/features/account/components/PersonaAccess";
+import { ToolCheckbox, ToolRadio, ToolToggle } from "@/components/kit";
+import { NewTabNote, textLink } from "@/components/kit/TextLink";
 
 /* ============================================================ DADOS */
 
@@ -55,6 +62,13 @@ const PERSONAS: {
     desc: "Acompanho a equipe, reviso estratégias e o setup do robô.",
     image: asset("/images/icons/Tecnicos.svg"),
     defaultRelation: "participante",
+  },
+  {
+    value: "professor",
+    name: "Professor",
+    desc: "Ensino robótica: preparo aulas, materiais e atividades para a turma.",
+    image: asset("/images/icons/Professores.svg"),
+    defaultRelation: "interessado",
   },
   {
     value: "entusiasta",
@@ -91,6 +105,7 @@ export type OnboardingInitial = {
   email: string;
   avatarUrl: string | null;
   personaType: PersonaValue | null;
+  ageBand: AgeBand | null;
   allowTeamInvites: boolean;
   emailProductUpdates: boolean;
   selections: Record<string, LeagueState>;
@@ -100,9 +115,6 @@ export type OnboardingInitial = {
 
 const cardShell =
   "relative rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100";
-const primaryBtn =
-  "btn btn-primary rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none shadow-[4px_4px_0_0_var(--color-base-content)] transition-all hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-base-content)] disabled:shadow-none disabled:translate-y-0";
-
 /* ============================================================ COMPONENTE */
 
 export function OnboardingForm({
@@ -120,11 +132,26 @@ export function OnboardingForm({
   const [showLeagueErrors, setShowLeagueErrors] = useState(pendingFields.some((f) => f.startsWith("league")));
   const [name, setName] = useState(initial.name);
   const [persona, setPersona] = useState<PersonaValue | null>(initial.personaType);
+  const [ageBand, setAgeBand] = useState<AgeBand | null>(initial.ageBand);
+  const ageLocked = initial.ageBand !== null;
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [selections, setSelections] = useState<Record<string, LeagueState>>(initial.selections);
   const [allowTeamInvites, setAllowTeamInvites] = useState(initial.allowTeamInvites);
   const [emailProductUpdates, setEmailProductUpdates] = useState(initial.emailProductUpdates);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  /** Menor de 18: começa com o mais protegido (sem convites e sem e-mails de novidades). */
+  function chooseAge(band: AgeBand) {
+    if (ageLocked) return;
+    setAgeBand(band);
+    setError(null);
+    if (isMinorBand(band)) {
+      setAllowTeamInvites(false);
+      setEmailProductUpdates(false);
+    }
+  }
+  const minor = ageBand !== null && isMinorBand(ageBand);
 
   const personaMeta = PERSONAS.find((p) => p.value === persona) ?? null;
 
@@ -163,6 +190,7 @@ export function OnboardingForm({
     if (target >= 1) {
       if (name.trim().length < NAME_MIN) return { message: "Conte como podemos te chamar.", step: 0 };
       if (!persona) return { message: "Escolha o perfil que mais combina com você.", step: 0 };
+      if (!ageBand) return { message: "Escolha a sua faixa de idade.", step: 0 };
     }
     if (target >= 2) {
       if (chosen.length === 0) {
@@ -205,7 +233,12 @@ export function OnboardingForm({
 
   function handleSubmit() {
     const problem = validate(2);
-    if (problem || !persona) {
+    if (!problem && !acceptedLegal) {
+      setError("Aceite os Termos e a Política de Privacidade para entrar.");
+      document.getElementById("onboarding-legal")?.focus();
+      return;
+    }
+    if (problem || !persona || !ageBand) {
       setError(problem?.message ?? "Escolha um perfil.");
       // Volta para a etapa com o campo faltando.
       if (problem && problem.step !== step) {
@@ -224,6 +257,8 @@ export function OnboardingForm({
         const result = await completeOnboarding({
           name,
           personaType: persona,
+          ageBand,
+          acceptedLegal,
           leagues: chosen.map(({ league, state }) => ({
             leagueId: league.id,
             relationType: state.relationType!,
@@ -308,7 +343,7 @@ export function OnboardingForm({
                 <div className="mt-4 flex items-center gap-4">
                   <Avatar url={initial.avatarUrl} name={name} />
                   <div className="min-w-0 flex-1">
-                    <input
+                    <Input
                       id="onboarding-name"
                       type="text"
                       autoComplete="name"
@@ -319,7 +354,7 @@ export function OnboardingForm({
                         setError(null);
                       }}
                       placeholder="Seu nome"
-                      className="input input-bordered input-lg w-full rounded-tl-xl rounded-br-xl"
+                      className="h-12 w-full text-lg"
                       aria-label="Seu nome"
                     />
                     {initial.email && (
@@ -330,6 +365,45 @@ export function OnboardingForm({
                   </div>
                 </div>
               </section>
+
+              <fieldset className="mt-12">
+                <legend>
+                  <FieldLabel kicker="IDADE" title="Quantos anos você tem?" />
+                </legend>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/60">
+                  Guardamos só a faixa, não a sua data de nascimento. Ela serve para ligar as proteções de menores de idade.{" "}
+                  <strong className="text-base-content">
+                    {ageLocked ? "Você já respondeu, e a faixa não muda por aqui." : "Confira antes de continuar: depois do cadastro, não dá para mudar."}
+                  </strong>
+                </p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  {AGE_BANDS.map((band) => (
+                    <label
+                      key={band}
+                      className={`${cardShell} flex cursor-pointer items-start gap-3 p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${
+                        ageBand === band ? "border-base-content bg-base-200" : ageLocked ? "cursor-not-allowed opacity-50" : "hover:border-base-content/40"
+                      }`}
+                    >
+                      <ToolRadio
+                        name="age-band"
+                        className="mt-0.5"
+                        checked={ageBand === band}
+                        disabled={ageLocked && ageBand !== band}
+                        onChange={() => chooseAge(band)}
+                      />
+                      <span>
+                        <span className="block font-bold">{AGE_BAND_META[band].label}</span>
+                        <span className="mt-0.5 block text-xs leading-5 text-base-content/60">{AGE_BAND_META[band].hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {ageBand === "under_12" && (
+                  <p role="status" className="mt-4 rounded-tl-xl rounded-br-xl border border-warning bg-warning/10 p-4 text-sm leading-6">
+                    Chame um adulto para terminar o cadastro com você. No fim, pedimos o e-mail do seu responsável: o painel só abre depois que ele autorizar.
+                  </p>
+                )}
+              </fieldset>
 
               <div className="mt-12">
                 <FieldLabel kicker="PERFIL" title="Como você participa?" />
@@ -373,6 +447,7 @@ export function OnboardingForm({
                     );
                   })}
                 </div>
+                {persona && <PersonaAccess persona={persona} className="mt-4" />}
               </div>
             </>
           )}
@@ -430,13 +505,40 @@ export function OnboardingForm({
                     checked={allowTeamInvites}
                     onChange={setAllowTeamInvites}
                   />
-                  <ToggleRow
+                  {minor && (
+                    <p className="text-sm leading-6 text-base-content/65">
+                      Os convites começam desligados para menores de 18 anos. Ligue se a sua equipe for te adicionar.
+                    </p>
+                  )}
+                  {!minor && <ToggleRow
                     icon={<Mail className="size-5" />}
                     title="Receber novidades do RoboStage"
                     description="No máximo um e-mail por semana com ferramentas novas e temporadas. Descadastro em um clique. Avisos importantes sobre a sua conta chegam de qualquer jeito."
                     checked={emailProductUpdates}
                     onChange={setEmailProductUpdates}
-                  />
+                  />}
+                  <label className={`${cardShell} flex cursor-pointer items-start gap-3 p-4`}>
+                    <ToolCheckbox
+                      id="onboarding-legal"
+                      className="mt-0.5"
+                      checked={acceptedLegal}
+                      onChange={(e) => {
+                        setAcceptedLegal(e.target.checked);
+                        setError(null);
+                      }}
+                    />
+                    <span className="text-sm leading-6">
+                      Li e aceito os{" "}
+                      <a href="/legal/terms" target="_blank" rel="noopener" className={textLink("inline", "font-bold")}>
+                        Termos de Uso
+                      <NewTabNote /></a>{" "}
+                      e a{" "}
+                      <a href="/legal/privacy" target="_blank" rel="noopener" className={textLink("inline", "font-bold")}>
+                        Política de Privacidade
+                      <NewTabNote /></a>
+                      {minor ? ", e meu responsável sabe que vou usar o RoboStage." : "."}
+                    </span>
+                  </label>
                 </section>
 
                 <section className={`${cardShell} overflow-hidden shadow-[8px_8px_0_0_var(--color-primary)]`}>
@@ -468,13 +570,9 @@ export function OnboardingForm({
                                   : "Acompanhando"}
                               </p>
                             </div>
-                            <span
-                              className={`badge badge-sm ${
-                                state.relationType === "participante" ? "badge-primary" : "badge-ghost"
-                              }`}
-                            >
+                            <ToolBadge tone={state.relationType === "participante" ? "primary" : "paper"}>
                               {state.relationType === "participante" ? "Participo" : "Acompanho"}
-                            </span>
+                            </ToolBadge>
                           </li>
                         ))}
                       </ul>
@@ -510,35 +608,23 @@ export function OnboardingForm({
 
           <div className="flex shrink-0 items-center gap-2">
             {step > 0 && (
-              <button
-                type="button"
-                className="btn btn-ghost"
+              <Button
+                tone="ghost"
+                iconLeft={<ArrowLeft className="size-4" />}
                 onClick={() => goTo((step - 1) as Step)}
                 disabled={isPending}
               >
-                <ArrowLeft className="size-4" />
                 Voltar
-              </button>
+              </Button>
             )}
             {step < 2 ? (
-              <button type="button" className={primaryBtn} onClick={() => goTo((step + 1) as Step)}>
+              <Button onClick={() => goTo((step + 1) as Step)} iconRight={<ArrowRight className="size-4" />}>
                 Continuar
-                <ArrowRight className="size-4" />
-              </button>
+              </Button>
             ) : (
-              <button type="button" className={primaryBtn} onClick={handleSubmit} disabled={isPending}>
-                {isPending ? (
-                  <>
-                    <span className="loading loading-spinner loading-sm" />
-                    Preparando o palco…
-                  </>
-                ) : (
-                  <>
-                    Entrar no RoboStage
-                    <ArrowRight className="size-4" />
-                  </>
-                )}
-              </button>
+              <Button onClick={handleSubmit} loading={isPending} iconRight={isPending ? undefined : <ArrowRight className="size-4" />}>
+                {isPending ? "Preparando o palco…" : "Entrar no RoboStage"}
+              </Button>
             )}
           </div>
         </div>
@@ -686,22 +772,17 @@ function LeagueCard({
           {options.map((o) => {
             const on = state?.relationType === o.relation;
             return (
-              <button
+              <Button
                 key={o.relation}
-                type="button"
+                size="sm"
+                flat
+                tone={!on ? "outline" : o.relation === "participante" ? "primary" : "ink"}
                 aria-pressed={on}
                 onClick={() => onToggle(o.relation)}
-                className={`btn btn-sm rounded-tl-lg rounded-br-lg rounded-tr-none rounded-bl-none ${
-                  on
-                    ? o.relation === "participante"
-                      ? "btn-primary"
-                      : "btn-neutral"
-                    : "btn-outline border-base-300"
-                }`}
               >
                 {o.icon}
                 {o.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -710,7 +791,7 @@ function LeagueCard({
           <div className="mt-4 space-y-3 border-t border-dashed border-base-300 pt-4">
             <label className="block">
               <RequiredLabel text="EQUIPE" />
-              <input
+              <ToolInput
                 type="text"
                 required
                 maxLength={80}
@@ -718,13 +799,13 @@ function LeagueCard({
                 onChange={(e) => onField("teamName", e.target.value)}
                 placeholder="Nome ou número da equipe"
                 aria-invalid={teamMissing}
-                className={`input input-bordered input-sm mt-1 w-full ${teamMissing ? "input-error" : ""}`}
+                className={teamMissing ? "mt-1 border-error" : "mt-1"}
               />
               {teamMissing && <FieldError text="Informe a equipe." />}
             </label>
             <label className="block">
               <RequiredLabel text="TEMPORADA" />
-              <input
+              <ToolInput
                 type="text"
                 required
                 maxLength={40}
@@ -733,7 +814,7 @@ function LeagueCard({
                 value={state.season}
                 onChange={(e) => onField("season", e.target.value)}
                 placeholder={brand.seasons[0] ?? "ex.: 2026"}
-                className={`input input-bordered input-sm mt-1 w-full ${seasonMissing ? "input-error" : ""}`}
+                className={seasonMissing ? "mt-1 border-error" : "mt-1"}
               />
               {seasonMissing && <FieldError text="Informe a temporada." />}
               {brand.seasons.length > 0 && (
@@ -788,9 +869,9 @@ function ToggleRow({
         <span className="block font-bold">{title}</span>
         <span className="mt-1 block text-sm leading-relaxed text-base-content/60">{description}</span>
       </span>
-      <input
-        type="checkbox"
-        className="toggle toggle-primary mt-1"
+      <ToolToggle
+        size="sm"
+        className="mt-1"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -813,10 +894,9 @@ function SummaryRow({
         <span className="font-mono text-[10px] font-bold tracking-[0.15em] text-base-content/45">
           {label.toUpperCase()}
         </span>
-        <button type="button" onClick={onEdit} className="btn btn-ghost btn-xs gap-1 text-base-content/55">
-          <Pencil className="size-3" />
+        <ToolButton variant="ghost" size="xs" icon={<Pencil />} onClick={onEdit}>
           Editar
-        </button>
+        </ToolButton>
       </div>
       <div className="mt-0.5">{children}</div>
     </div>

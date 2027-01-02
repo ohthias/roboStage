@@ -33,7 +33,8 @@ import {
   Sparkle,
   StickerTag,
   Timeline,
-} from "@/components/stage";
+} from "@robostage/stageui";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "FIRST® CANOPY™",
@@ -81,7 +82,7 @@ const programs = [
     image:
       "https://www.ftcbenelux.eu/wp-content/themes/yootheme/cache/a3/FTC-Championship-2024-door-Thomas-Vugs-2024-02-24-LR067.jpg_compressed-a3c55c3f.jpeg",
     icon: Bot,
-    color: "#C98C02",
+    color: "#8F6200",
     href: "/ftc",
   },
   {
@@ -262,10 +263,10 @@ export default function Page() {
           href={IMAGE_CREDIT}
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute bottom-2 right-3 z-10 text-[11px] text-white/40 underline hover:text-white"
+          className="absolute bottom-2 right-3 z-10 text-[11px] text-white/60 underline hover:text-white"
         >
           Imagem de magnific
-        </a>
+        <NewTabNote /></a>
       </header>
 
       {/* ============================================================ TEMA */}
@@ -291,7 +292,7 @@ export default function Page() {
 
           <div className="relative mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:px-8">
             <Reveal>
-              <Kicker className="text-white/55">O DESAFIO</Kicker>
+              <Kicker className="text-white/80">O DESAFIO</Kicker>
               <h2 className="stage-display mt-3 text-4xl leading-[1.05] sm:text-5xl">
                 Engenhe um{" "}
                 <span className="stage-noise inline-block -rotate-1 px-2 italic text-[#0B1F0E]" style={{ backgroundColor: CANOPY.leaf }}>
@@ -315,7 +316,7 @@ export default function Page() {
                       </span>
                       <div>
                         <p className="font-black italic">{title}</p>
-                        <p className="mt-1 text-sm leading-6 text-white/65">
+                        <p className="mt-1 text-sm leading-6 text-white/80">
                           {text}
                         </p>
                       </div>
@@ -331,7 +332,7 @@ export default function Page() {
         </div>
       </section>
 
-      <main className="relative overflow-x-clip">
+      <main id="conteudo" className="relative overflow-x-clip">
         {/* ======================================================= PROGRAMAS */}
         <Section id="programas" innerClassName="pt-32">
           <div className="mx-auto max-w-7xl">
@@ -393,14 +394,14 @@ export default function Page() {
                       </div>
 
                       <div className="flex flex-1 flex-col p-6 pt-2">
-                        <p className="stage-kicker text-white/75">{subtitle}</p>
+                        <p className="stage-kicker text-white/90">{subtitle}</p>
                         <h3 className="stage-display mt-1 text-3xl italic">{title}</h3>
                         <p className="mt-3 flex-1 text-sm leading-6 text-white/90">
                           {description}
                         </p>
 
                         <div className="mt-8 flex items-center justify-between gap-3 border-t border-white/20 pt-4">
-                          <span className="flex items-center gap-1.5 font-mono text-xs text-white/80">
+                          <span className="flex items-center gap-1.5 font-mono text-xs text-white/90">
                             <CalendarDays size={14} aria-hidden />
                             {release}
                           </span>
@@ -536,7 +537,7 @@ export default function Page() {
 
           <div className="relative mx-auto max-w-5xl px-6 pb-28 pt-36 text-center">
             <Reveal>
-              <Kicker className="text-white/55">ROBOSTAGE</Kicker>
+              <Kicker className="text-white/80">ROBOSTAGE</Kicker>
               <h2 className="stage-display mt-3 text-4xl leading-tight md:text-6xl">
                 Bem-vindo à{" "}
                 <span className="italic" style={{ color: CANOPY.leaf }}>

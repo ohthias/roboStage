@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { browserStorage, loadJson, saveJson } from "@/features/leagues/obr/bug/shared/lib/progress";
 import { CHAPTERS, QUIZ, QUIZ_KEY } from "../lib/content";
+import { ToolRadio } from "@/components/kit";
 
 type Saved = { answers: Record<string, number>; checked: boolean };
 const EMPTY: Saved = { answers: {}, checked: false };
@@ -52,7 +53,7 @@ export function ArenaQuiz() {
                         saved.checked && i === q.answer && "border-success bg-success/10",
                       )}
                     >
-                      <input type="radio" name={`quiz-${q.id}`} className="radio radio-xs" checked={a === i} onChange={() => update({ ...saved, answers: { ...saved.answers, [q.id]: i } })} />
+                      <ToolRadio name={`quiz-${q.id}`} size="xs" checked={a === i} onChange={() => update({ ...saved, answers: { ...saved.answers, [q.id]: i } })} />
                       ({LETTERS[i]}) {o}
                     </label>
                   ))}

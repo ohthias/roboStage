@@ -1,10 +1,9 @@
 "use client";
 import { useState, useRef } from "react";
 import { useChangeNotifier } from "@/lib/hooks/useChangeNotifier";
-import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
-import { Image, RotateCcw } from "lucide-react";
-import { Panel, ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@/components/stage";
+import { Image as ImageIcon, RotateCcw } from "lucide-react";
+import { MoveSelect, Panel, ToolBadge, ToolButton, ToolScope, Toolbar, ToolbarGroup, ToolbarSpacer, cn } from "@robostage/stageui";
 
 export const SWOTCanvas = ({
   missions,
@@ -47,7 +46,10 @@ export const SWOTCanvas = ({
     const fromQuadrant = e.dataTransfer.getData("fromQuadrant");
     if (!transferData) return;
 
-    const mission = JSON.parse(transferData);
+    moveMission(JSON.parse(transferData), targetQuadrant, fromQuadrant);
+  };
+
+  const moveMission = (mission: any, targetQuadrant: string, fromQuadrant?: string) => {
     if (!fromQuadrant) {
       setMissions(missions.filter((m) => m.id !== mission.id));
     }
@@ -90,6 +92,7 @@ export const SWOTCanvas = ({
     element.style.height = "auto";
     element.style.padding = `${padding}px`;
 
+    const { default: html2canvas } = await import("html2canvas-pro");
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
@@ -136,7 +139,7 @@ export const SWOTCanvas = ({
           <ToolButton variant="ghost" icon={<RotateCcw />} onClick={resetSwot}>
             Resetar
           </ToolButton>
-          <ToolButton variant="primary" icon={<Image />} onClick={exportPNG}>
+          <ToolButton variant="primary" icon={<ImageIcon />} onClick={exportPNG}>
             Exportar PNG
           </ToolButton>
         </ToolbarGroup>
@@ -155,6 +158,12 @@ export const SWOTCanvas = ({
                 title={m.name}
               >
                 <img src={m.image} alt={m.name} className="h-full w-full object-contain p-2" />
+                <MoveSelect
+                  label={`Mover ${m.name} para`}
+                  options={quadrants.map((q) => ({ value: q.id, label: q.label }))}
+                  onMove={(to) => moveMission(m, to)}
+                  className="absolute left-1 top-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                />
                 <span className="absolute bottom-1 right-1 rounded bg-base-content px-1 font-mono text-[10px] font-bold text-base-100">{m.id}</span>
               </div>
             ))}
@@ -198,10 +207,16 @@ export const SWOTCanvas = ({
                     key={m.id}
                     draggable
                     onDragStart={(e) => handleDragStart(e, m, q.id)}
-                    className="relative aspect-square w-20 cursor-grab overflow-hidden rounded-md border border-base-300 bg-white shadow-sm active:cursor-grabbing"
+                    className="group relative aspect-square w-20 cursor-grab overflow-hidden rounded-md border border-base-300 bg-white shadow-sm active:cursor-grabbing"
                     title={m.name}
                   >
                     <img src={m.image} alt={m.name} className="h-full w-full object-contain" />
+                    <MoveSelect
+                      label={`Mover ${m.name} para`}
+                      options={quadrants.filter((o) => o.id !== q.id).map((o) => ({ value: o.id, label: o.label }))}
+                      onMove={(to) => moveMission(m, to, q.id)}
+                      className="absolute left-0.5 top-0.5 max-w-[4.6rem] opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                    />
                     <span className="absolute bottom-1 right-1 rounded bg-base-content px-1 font-mono text-[10px] font-bold text-base-100">{m.id}</span>
                   </div>
                 ))}

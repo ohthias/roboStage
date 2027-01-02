@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ChartLine, FileStack, FileUp, FlaskConical, LayoutDashboard, ListTree, NotebookPen, Trash2, TriangleAlert } from "lucide-react";
-import { InlineAlert, ToolBadge, ToolButton, ToolScope, ToolTabs, useToast, useToolConfirm } from "@/components/stage";
+import { InlineAlert, ToolBadge, ToolButton, ToolScope, ToolTabs, useToast, useToolConfirm } from "@robostage/stageui";
 import { useLogProcessor } from "../hooks/useLogProcessor";
 import { ACCEPTED_EXTENSIONS } from "../lib/config";
 import { DEMO_CSV_NAME, DEMO_LOG_NAME, demoCsv, demoLog } from "../lib/demo";
@@ -192,7 +192,7 @@ export default function DebugDeck() {
             Relatório e exportação{marked.size ? ` (${marked.size})` : ""}
           </ToolButton>
           <ToolButton variant="ghost" icon={<Trash2 />} onClick={clearSession} aria-label="Limpar sessão">
-            <span className="hidden sm:inline">Limpar sessão</span>
+            <span className="max-sm:sr-only">Limpar sessão</span>
           </ToolButton>
         </div>
       </header>

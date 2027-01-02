@@ -26,6 +26,9 @@ import { ACTION_LABEL, ACTION_LANE, fmtTime, newAction, orderedParticipants, sce
 import type { ActionKind, ShowDoc } from "@/features/quickbrick/stage-map/lib/show-types";
 import { insertKeyframeAt } from "@/features/quickbrick/stage-map/lib/choreo";
 import { useClock, useStore, type SelItem, type SelKind } from "@/features/quickbrick/stage-map/hooks/store";
+import { ToolRange, ToolSelectBox, toolGroup, toolMenuPanel } from "@/components/kit";
+import { ToolButton, Segmented } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
 
 const HEADER = 190;
 const LANE_COLORS: Record<string, string> = { mechanical: "#f97316", lighting: "#eab308", sfx: "#8b5cf6", animation: "#ec4899", interaction: "#14b8a6" };
@@ -77,6 +80,18 @@ function shiftItems(doc: ShowDoc, items: SelItem[], dt: number, edge: DragKind):
       if (edge === "start") {
         const nt = clampScene(si, Math.min(x.t + x.duration - 0.1, x.t + dt));
         return { ...x, t: nt, duration: x.duration - (nt - x.t) };
+      }
+      return { ...x, t: clampScene(si, x.t + dt) };
+    }),
+    screen: doc.screen.map((x) => {
+      if (!has("screen", x.id)) return x;
+      const si = sceneOf.get(x.sceneId) ?? 0;
+      if (edge === "end") return { ...x, duration: Math.max(0.1, x.duration + dt) };
+      if (edge === "start") {
+        const nt = clampScene(si, Math.min(x.t + x.duration - 0.1, x.t + dt));
+        const cut = nt - x.t;
+        // no vídeo, aparar o começo pula o trecho aparado
+        return { ...x, t: nt, duration: x.duration - cut, offset: x.kind === "video" ? Math.max(0, x.offset + cut) : x.offset };
       }
       return { ...x, t: clampScene(si, x.t + dt) };
     }),
@@ -282,7 +297,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
     return (
       <div
         key={opts.id}
-        className={`absolute top-0.5 flex h-6 cursor-grab items-center overflow-hidden rounded px-1 text-[10px] font-medium text-white shadow-sm ${sel ? "ring-2 ring-sky-400" : ""}`}
+        className={`absolute top-0.5 flex h-6 cursor-grab items-center overflow-hidden rounded px-1 text-[10px] font-medium text-white shadow-sm ${sel ? "ring-2 ring-info" : ""}`}
         style={{ left, width: w, background: opts.color }}
         onPointerDown={(e) => startDrag(e, { kind: opts.kind, id: opts.id, owner: opts.owner })}
         onPointerMove={onDragMove}
@@ -314,11 +329,11 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
         title={opts.title}
       >
         {opts.shape === "flag" ? (
-          <div className={`rounded-sm px-1 text-[9px] font-bold text-white ${sel ? "ring-2 ring-sky-400" : ""}`} style={{ background: opts.color }}>
+          <div className={`rounded-sm px-1 text-[9px] font-bold text-white ${sel ? "ring-2 ring-info" : ""}`} style={{ background: opts.color }}>
             {opts.title.split(" ")[0]}
           </div>
         ) : (
-          <div className={`h-3 w-3 ${opts.shape === "circle" ? "rounded-full" : "rotate-45"} border ${sel ? "scale-125 border-sky-400 ring-2 ring-sky-300" : "border-black/40"}`} style={{ background: opts.color }} />
+          <div className={`h-3 w-3 ${opts.shape === "circle" ? "rounded-full" : "rotate-45"} border ${sel ? "scale-125 border-info ring-2 ring-info/50" : "border-black/40"}`} style={{ background: opts.color }} />
         )}
       </div>
     );
@@ -334,60 +349,63 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
     <div className="flex h-full min-h-0 flex-col bg-base-100">
       {/* transporte */}
       <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-300 px-2 py-1">
-        <div className="join">
-          <button className="btn btn-xs join-item" onClick={() => st.seekGlobal(range.a)} title="Início (Home)">
+        <div className={toolGroup}>
+          <ToolButton variant="ghost" size="xs" onClick={() => st.seekGlobal(range.a)} title="Início (Home)">
             <SkipBack size={13} />
-          </button>
-          <button className="btn btn-xs join-item" onClick={() => st.seekGlobal(Math.max(range.a, now - 1 / doc.technical.fps))} title="Quadro anterior (←)">
+          </ToolButton>
+          <ToolButton variant="ghost" size="xs" onClick={() => st.seekGlobal(Math.max(range.a, now - 1 / doc.technical.fps))} title="Quadro anterior (←)">
             <StepBack size={13} />
-          </button>
-          <button className="btn btn-xs btn-primary join-item w-10" onClick={() => clock.toggle()} title="Reproduzir/pausar (Espaço)">
+          </ToolButton>
+          <ToolButton variant="primary" size="xs" className="w-10" onClick={() => clock.toggle()} title="Reproduzir/pausar (Espaço)">
             {playing ? <Pause size={13} /> : <Play size={13} />}
-          </button>
-          <button className="btn btn-xs join-item" onClick={() => st.seekGlobal(Math.min(range.b, now + 1 / doc.technical.fps))} title="Próximo quadro (→)">
+          </ToolButton>
+          <ToolButton variant="ghost" size="xs" onClick={() => st.seekGlobal(Math.min(range.b, now + 1 / doc.technical.fps))} title="Próximo quadro (→)">
             <StepForward size={13} />
-          </button>
-          <button className="btn btn-xs join-item" onClick={() => st.seekGlobal(range.b)} title="Fim (End)">
+          </ToolButton>
+          <ToolButton variant="ghost" size="xs" onClick={() => st.seekGlobal(range.b)} title="Fim (End)">
             <SkipForward size={13} />
-          </button>
+          </ToolButton>
         </div>
         <span className="min-w-28 rounded bg-base-200 px-2 py-0.5 font-mono text-xs tabular-nums" title="Tempo global · tempo na cena">
-          {fmtTime(now, 2)} <span className="opacity-50">· {fmtTime(Math.max(0, now - s0), 1)}</span>
+          {fmtTime(now, 2)} <span className="opacity-75">· {fmtTime(Math.max(0, now - s0), 1)}</span>
         </span>
-        <select className="select select-xs w-20" value={rate} onChange={(e) => clock.setRate(Number(e.target.value))} aria-label="Velocidade de reprodução">
+        <ToolSelectBox className="h-7 text-xs w-20" value={rate} onChange={(e) => clock.setRate(Number(e.target.value))} aria-label="Velocidade de reprodução">
           {[0.25, 0.5, 1, 1.5, 2].map((r) => (
             <option key={r} value={r}>
               {r}×
             </option>
           ))}
-        </select>
-        <button className={`btn btn-xs ${loopOn ? "btn-active" : ""}`} onClick={() => setLoopOn(!loopOn)} title="Loop (Shift + arrastar na régua define a região)">
+        </ToolSelectBox>
+        <ToolButton size="xs" active={loopOn} onClick={() => setLoopOn(!loopOn)} title="Loop (Shift + arrastar na régua define a região)">
           <Repeat size={13} /> {loopRange && loopOn ? `${loopRange.a.toFixed(1)}–${loopRange.b.toFixed(1)} s` : "Loop"}
-        </button>
+        </ToolButton>
         {loopRange && (
-          <button className="btn btn-ghost btn-xs" onClick={() => setLoopRange(null)}>
+          <ToolButton variant="ghost" size="xs" onClick={() => setLoopRange(null)}>
             Limpar região
-          </button>
+          </ToolButton>
         )}
-        <div role="tablist" className="tabs tabs-box tabs-xs ml-1 bg-base-200">
-          <button role="tab" className={`tab ${scope === "scene" ? "tab-active" : ""}`} onClick={() => setScope("scene")}>
-            Cena atual
-          </button>
-          <button role="tab" className={`tab ${scope === "show" ? "tab-active" : ""}`} onClick={() => setScope("show")}>
-            Apresentação completa
-          </button>
-        </div>
+        <Segmented
+          size="xs"
+          label="Trecho da timeline"
+          className="ml-1"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: "scene", label: "Cena atual" },
+            { value: "show", label: "Apresentação completa" },
+          ]}
+        />
         <div className="flex-1" />
-        <button className={`btn btn-xs ${view.snapTime ? "btn-active" : ""}`} onClick={() => setView({ ...view, snapTime: !view.snapTime })} title="Ímã temporal (keyframes, marcadores, batidas; Alt desliga)">
+        <ToolButton size="xs" active={view.snapTime} onClick={() => setView({ ...view, snapTime: !view.snapTime })} title="Ímã temporal (keyframes, marcadores, batidas; Alt desliga)">
           <Magnet size={12} />
-        </button>
-        <button className="btn btn-xs" onClick={() => setPps(Math.max(4, pps / 1.4))} aria-label="Diminuir zoom">
+        </ToolButton>
+        <ToolButton size="xs" onClick={() => setPps(Math.max(4, pps / 1.4))} aria-label="Diminuir zoom">
           <ZoomOut size={12} />
-        </button>
-        <input type="range" min={4} max={300} value={pps} onChange={(e) => setPps(Number(e.target.value))} className="range range-xs w-24" aria-label="Zoom da timeline" />
-        <button className="btn btn-xs" onClick={() => setPps(Math.min(300, pps * 1.4))} aria-label="Aumentar zoom">
+        </ToolButton>
+        <ToolRange min={4} max={300} value={pps} onChange={(e) => setPps(Number(e.target.value))} className="w-24" aria-label="Zoom da timeline" />
+        <ToolButton size="xs" onClick={() => setPps(Math.min(300, pps * 1.4))} aria-label="Aumentar zoom">
           <ZoomIn size={12} />
-        </button>
+        </ToolButton>
       </div>
 
       <div
@@ -409,7 +427,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
             <div className="relative h-7 cursor-text border-b border-base-300 bg-base-200" style={{ width }} onPointerDown={seekFromEvent}>
               {loopRange && <div className="absolute inset-y-0 bg-primary/20" style={{ left: xOf(loopRange.a), width: Math.max(2, (loopRange.b - loopRange.a) * pps) }} />}
               {beats.map((b, i) => (
-                <div key={`b${i}`} className="absolute bottom-0 h-1.5 w-px bg-violet-500/60" style={{ left: xOf(b) }} />
+                <div key={`b${i}`} className="absolute bottom-0 h-1.5 w-px bg-secondary/60" style={{ left: xOf(b) }} />
               ))}
               {ticks.map((t) => (
                 <div key={t} className="absolute top-0 h-full border-l border-base-content/20 pl-0.5 text-[9px] opacity-70" style={{ left: xOf(t) }}>
@@ -426,7 +444,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
                 m.t >= range.a && m.t <= range.b ? (
                   <div
                     key={m.id}
-                    className={`absolute top-0 z-10 h-3 w-2 -translate-x-1/2 cursor-grab ${m.kind === "beat" ? "bg-violet-500" : m.kind === "section" ? "bg-emerald-500" : "bg-amber-500"} ${isSel(m.id) ? "ring-2 ring-sky-400" : ""}`}
+                    className={`absolute top-0 z-10 h-3 w-2 -translate-x-1/2 cursor-grab ${m.kind === "beat" ? "bg-secondary" : m.kind === "section" ? "bg-success" : "bg-amber-500"} ${isSel(m.id) ? "ring-2 ring-info" : ""}`}
                     style={{ left: xOf(m.t), clipPath: "polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)" }}
                     title={`${m.label || m.kind} · ${m.t.toFixed(2)} s`}
                     onPointerDown={(e) => startDrag(e, { kind: "marker", id: m.id })}
@@ -451,7 +469,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
                 laneKey={k}
                 color="#8b5cf6"
                 extra={
-                  <button className="opacity-50 hover:opacity-100" onClick={() => toggleLane(k, "muted")} title={lane(k).muted ? "Ativar som" : "Silenciar"} aria-label="Silenciar faixa">
+                  <button className="grid size-6 place-items-center opacity-70 hover:opacity-100" onClick={() => toggleLane(k, "muted")} title={lane(k).muted ? "Ativar som" : "Silenciar"} aria-label="Silenciar faixa">
                     {lane(k).muted ? <VolumeX size={11} /> : <Volume2 size={11} />}
                   </button>
                 }
@@ -478,6 +496,15 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
               </Row>
             );
           })}
+
+          {/* telão */}
+          <Row {...rowProps} label="Telão" laneKey="screen" color="#0f766e">
+            {doc.screen.map((x) => {
+              const si = doc.scenes.findIndex((s) => s.id === x.sceneId);
+              if (si < 0 || !inScope(si)) return null;
+              return clip({ id: x.id, kind: "screen", owner: "screen", g0: sceneStart(doc, si) + x.t, dur: x.duration, color: lane("screen").hidden ? "#64748b" : "#0f766e", label: x.kind === "text" ? x.text || "(sem texto)" : x.name, resizable: true });
+            })}
+          </Row>
 
           {/* roteiro */}
           <Row {...rowProps} label="Falas e roteiro" laneKey="script" color="#0ea5e9">
@@ -584,7 +611,7 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
                           <button tabIndex={0} className="opacity-60 hover:opacity-100" title="Adicionar ação no cursor" aria-label="Adicionar ação">
                             <Plus size={12} />
                           </button>
-                          <ul tabIndex={0} className="menu dropdown-content z-50 w-52 rounded-box bg-base-100 p-1 text-xs shadow-lg">
+                          <ul tabIndex={0} className={cn(toolMenuPanel, "dropdown-content z-50 w-52")}>
                             {(Object.keys(ACTION_LABEL) as ActionKind[]).map((k) => (
                               <li key={k}>
                                 <button onClick={() => addAction(p.id, k)}>
@@ -611,8 +638,8 @@ export default function Timeline({ expanded = false }: { expanded?: boolean }) {
           {participants.length === 0 && <div className="sticky left-0 p-4 text-xs opacity-60">Adicione atores e robôs na biblioteca de participantes para criar faixas.</div>}
 
           {/* cursor */}
-          <div className="pointer-events-none absolute bottom-0 top-0 z-30 w-px bg-red-500" style={{ left: HEADER + xOf(now) }}>
-            <div className="absolute -left-1.5 top-0 h-2.5 w-3 bg-red-500" style={{ clipPath: "polygon(0 0,100% 0,50% 100%)" }} />
+          <div className="pointer-events-none absolute bottom-0 top-0 z-30 w-px bg-primary" style={{ left: HEADER + xOf(now) }}>
+            <div className="absolute -left-1.5 top-0 h-2.5 w-3 bg-primary" style={{ clipPath: "polygon(0 0,100% 0,50% 100%)" }} />
           </div>
         </div>
       </div>
@@ -655,10 +682,10 @@ function Row({
         {extra}
         {laneKey && (
           <>
-            <button className="opacity-50 hover:opacity-100" onClick={() => toggleLane(laneKey, "hidden")} title={ls.hidden ? "Mostrar" : "Ocultar"} aria-label="Ocultar faixa">
+            <button className="grid size-6 place-items-center opacity-70 hover:opacity-100" onClick={() => toggleLane(laneKey, "hidden")} title={ls.hidden ? "Mostrar" : "Ocultar"} aria-label="Ocultar faixa">
               {ls.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
             </button>
-            <button className="opacity-50 hover:opacity-100" onClick={() => toggleLane(laneKey, "locked")} title={ls.locked ? "Desbloquear" : "Bloquear"} aria-label="Bloquear faixa">
+            <button className="grid size-6 place-items-center opacity-70 hover:opacity-100" onClick={() => toggleLane(laneKey, "locked")} title={ls.locked ? "Desbloquear" : "Bloquear"} aria-label="Bloquear faixa">
               {ls.locked ? <Lock size={11} /> : <LockOpen size={11} />}
             </button>
           </>
@@ -689,8 +716,8 @@ function itemGlobalTime(doc: ShowDoc, it: SelItem, edge: DragKind): number | nul
       if (a) return base + a.t;
     }
   }
-  if (it.kind === "script" || it.kind === "cue") {
-    const x = it.kind === "script" ? doc.script.find((y) => y.id === it.id) : doc.cues.find((y) => y.id === it.id);
+  if (it.kind === "script" || it.kind === "cue" || it.kind === "screen") {
+    const x = it.kind === "screen" ? doc.screen.find((y) => y.id === it.id) : it.kind === "script" ? doc.script.find((y) => y.id === it.id) : doc.cues.find((y) => y.id === it.id);
     if (!x) return null;
     const si = doc.scenes.findIndex((s) => s.id === x.sceneId);
     const dur = "duration" in x ? x.duration : 0;

@@ -1,3 +1,5 @@
+import { lateBefore } from "@/lib/day";
+import { upcomingEvents } from "@/features/stagebook/calendar/lib/events.server";
 import "server-only";
 
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
@@ -22,7 +24,7 @@ import {
 } from "@/db/schema";
 import {
   milestoneColumns,
-  milestoneUsageByKind,
+  milestoneUsageByKind, cardsByMilestone,
   toMilestoneDTO,
 } from "./labels-core";
 import { isStaffRole, isTeamRole, type TeamRole } from "./team-permissions";
@@ -175,18 +177,9 @@ export async function getTeamGoals(teamId: string, today: string): Promise<TeamG
   const ids = base.map((m) => m.id);
   if (!ids.length) return [];
 
-  const [{ usage }, cardRows, entryRows] = await Promise.all([
+  const [{ usage }, cards, entryRows] = await Promise.all([
     milestoneUsageByKind(ids),
-    db
-      .select({
-        milestoneId: boardCards.milestoneId,
-        total: sql<number>`count(*)::int`,
-        done: sql<number>`count(${boardCards.completedAt})::int`,
-      })
-      .from(boardCards)
-      .innerJoin(boards, eq(boards.id, boardCards.boardId))
-      .where(and(eq(boards.teamId, teamId), inArray(boardCards.milestoneId, ids)))
-      .groupBy(boardCards.milestoneId),
+    cardsByMilestone(ids),
     db
       .select({
         id: journalEntries.id,
@@ -204,7 +197,6 @@ export async function getTeamGoals(teamId: string, today: string): Promise<TeamG
       .limit(2000),
   ]);
 
-  const cards = new Map(cardRows.flatMap((r) => (r.milestoneId ? [[r.milestoneId, { done: r.done, total: r.total }] as const] : [])));
   // Semana i (0..7) termina em today - 7*(7-i): a última é a semana atual.
   const weekStart = addDays(today, -55);
   const emptyUsage = () => Object.fromEntries(LABELABLE_KINDS.map((k) => [k, 0])) as Record<LabelableKind, number>;
@@ -288,7 +280,7 @@ export type TeamOverview = {
     boardName: string;
     columnName: string;
   }[];
-  upcomingEvents: { id: string; title: string; startAt: string; type: string; location: string | null }[];
+  upcomingEvents: { id: string; title: string; startAt: string; allDay: boolean; type: string; location: string | null }[];
   /** Próximo marco com prazo (para a contagem regressiva da aba Geral). */
   nextMilestone: { id: string; name: string; dueAt: string; color: string | null } | null;
 };
@@ -328,22 +320,11 @@ export async function getTeamOverview(teamId: string, userId: string): Promise<T
         .where(and(eq(boardCardAssignees.userId, userId), eq(boards.teamId, teamId)))
         .orderBy(asc(boardCards.dueAt))
         .limit(8),
-      db
-        .select({
-          id: calendarEvents.id,
-          title: calendarEvents.title,
-          startAt: calendarEvents.startAt,
-          type: calendarEvents.type,
-          location: calendarEvents.location,
-        })
-        .from(calendarEvents)
-        .where(and(eq(calendarEvents.teamId, teamId), gte(calendarEvents.startAt, now)))
-        .orderBy(asc(calendarEvents.startAt))
-        .limit(5),
+      upcomingEvents(eq(calendarEvents.teamId, teamId), { from: now, limit: 5 }),
       db
         .select({ id: milestones.id, name: milestones.name, dueAt: milestones.dueAt, color: milestones.color })
         .from(milestones)
-        .where(and(eq(milestones.teamId, teamId), gte(milestones.dueAt, new Date(now.getTime() - 86_400_000))))
+        .where(and(eq(milestones.teamId, teamId), isNull(milestones.completedAt), gte(milestones.dueAt, lateBefore(now))))
         .orderBy(asc(milestones.dueAt))
         .limit(1)
         .then((rows) => rows[0] ?? null),
@@ -360,7 +341,7 @@ export async function getTeamOverview(teamId: string, userId: string): Promise<T
       sessions: sessionsN,
     },
     myCards: myCards.map((c) => ({ ...c, dueAt: iso(c.dueAt) })),
-    upcomingEvents: upcoming.map((e) => ({ ...e, startAt: e.startAt.toISOString() })),
+    upcomingEvents: upcoming.map((e) => ({ id: e.id, title: e.title, type: e.type, location: e.location, allDay: e.allDay, startAt: e.startAt.toISOString() })),
     nextMilestone:
       nextMilestone && nextMilestone.dueAt
         ? { ...nextMilestone, dueAt: nextMilestone.dueAt.toISOString() }

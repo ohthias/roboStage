@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { ChunkyProgress, InfoTile, ToolEmpty, cn } from "@/components/stage";
+import { ChunkyProgress, InfoTile, ToolEmpty, cn } from "@robostage/stageui";
 import { isLive, matchProgress } from "@/features/quickscout/lib/event-status";
 import { int, num } from "@/features/quickscout/lib/format";
 import { recent, upcoming } from "@/features/quickscout/lib/matches";

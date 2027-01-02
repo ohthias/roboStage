@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { describeError } from "@/lib/security/log";
 
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import type { League } from "@/types/league";
@@ -33,8 +34,13 @@ const CATEGORY_LABELS: Record<string, string> = {
   campo: "Campo e arena",
   equipe: "Recursos da equipe",
   eventos: "Eventos e resultados",
+  robomission: "RoboMission",
+  "future-innovators": "Future Innovators",
+  robosports: "RoboSports",
+  "future-engineers": "Future Engineers",
+  sites: "Sites oficiais e apoio",
 };
-const CATEGORY_ORDER = ["challenge", "explore", "future-edition", "regras", "campo", "equipe", "eventos", "geral"];
+const CATEGORY_ORDER = ["challenge", "explore", "future-edition", "regras", "campo", "equipe", "eventos", "future-engineers", "robomission", "future-innovators", "robosports", "sites", "geral"];
 
 export const isCompeticao = (c: string): c is Competicao => Object.prototype.hasOwnProperty.call(COMPETICOES, c);
 
@@ -68,6 +74,8 @@ const DOCS_SOURCES: Record<Competicao, () => Promise<{ default: unknown }>> = {
   fll: () => import("@/data/docs/fll.json"),
   obr: () => import("@/data/docs/obr.json"),
   ftc: () => import("@/data/docs/ftc.json"),
+  wro: () => import("@/data/docs/wro.json"),
+  frc: () => import("@/data/docs/frc.json"),
 };
 
 /**
@@ -89,7 +97,7 @@ export const getCompetitionDocs = cache(async (competicao: Competicao): Promise<
   try {
     raw = await readRawDocs(competicao);
   } catch (err) {
-    console.error(`Erro ao carregar data/docs/${competicao}.json:`, err);
+    console.error(`Erro ao carregar data/docs/${competicao}.json:`, describeError(err));
     return [];
   }
 

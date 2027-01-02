@@ -25,11 +25,13 @@ import type { MemberDutyHistory } from "@/features/stagebook/types/training";
 import { PersonAvatar } from "./team-avatar";
 import { RoleBadge } from "./role-badge";
 import { ConfirmDialog } from "@/features/stagebook/components/modal";
+import { ToolBadge, ToolButton, ToolInput, Panel } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolTable } from "@/components/kit";
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
-type EmailCheck = { forEmail: string; registered: boolean; name: string | null };
+type EmailCheck = { forEmail: string; registered: boolean };
 
 /**
  * Membros da equipe. Todos veem a lista; técnico e mentor convidam, trocam
@@ -74,7 +76,7 @@ export function MembersTab({
     const timeout = setTimeout(async () => {
       const result = await checkEmailRegisteredInClerk(teamId, trimmed);
       if (result.ok && result.data.valid) {
-        setEmailCheck({ forEmail: trimmed, registered: result.data.registered, name: result.data.name });
+        setEmailCheck({ forEmail: trimmed, registered: result.data.registered });
       }
     }, 500);
     return () => clearTimeout(timeout);
@@ -117,8 +119,8 @@ export function MembersTab({
 
       {/* Convidar */}
       {canManage && (
-        <div className="card border border-base-300 bg-base-100">
-          <div className="card-body gap-3 p-4">
+        <div className="rounded-lg border border-base-300 bg-base-100">
+          <div className="flex flex-col gap-2 gap-3 p-4">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-semibold">
                 <UserPlus size={15} className="text-primary" /> Convidar pessoa
@@ -127,18 +129,9 @@ export function MembersTab({
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              <label className="input w-full sm:flex-1">
-                <Mail size={14} className="opacity-50" />
-                <input
-                  type="email"
-                  placeholder="email@exemplo.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && invite()}
-                />
-              </label>
-              <select
-                className="select w-full sm:w-44"
+              <ToolInput icon={<Mail size={14} className="opacity-50" />} className="h-9 text-sm w-full sm:flex-1" type="email" placeholder="email@exemplo.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && invite()} />
+              <ToolSelectBox
+                className="h-9 text-sm w-full sm:w-44"
                 value={role}
                 onChange={(e) => setRole(e.target.value as TeamRole)}
                 aria-label="Cargo do convidado"
@@ -148,11 +141,11 @@ export function MembersTab({
                     {ROLE_META[r].label}
                   </option>
                 ))}
-              </select>
-              <button type="button" className="btn btn-primary gap-1.5" onClick={invite} disabled={isPending || !trimmed}>
+              </ToolSelectBox>
+              <ToolButton type="button" variant="primary" size="md" className="gap-1.5" onClick={invite} disabled={isPending || !trimmed}>
                 {isPending ? <Loader2 size={15} className="animate-spin" /> : <UserPlus size={15} />}
                 Convidar
-              </button>
+              </ToolButton>
             </div>
 
             <p className="min-h-4 text-xs" aria-live="polite">
@@ -163,7 +156,7 @@ export function MembersTab({
               )}
               {!checking && emailCheck?.forEmail === trimmed && emailCheck.registered && (
                 <span className="flex items-center gap-1.5 text-success">
-                  <CheckCircle2 size={12} /> Já tem conta{emailCheck.name ? ` — ${emailCheck.name}` : ""}.
+                  <CheckCircle2 size={12} /> Já tem conta no RoboStage.
                 </span>
               )}
               {!checking && emailCheck?.forEmail === trimmed && !emailCheck.registered && (
@@ -178,11 +171,11 @@ export function MembersTab({
 
       {/* Convites pendentes */}
       {canManage && invitations.length > 0 && (
-        <div className="card border border-base-300 bg-base-100">
-          <div className="card-body gap-2 p-4">
+        <div className="rounded-lg border border-base-300 bg-base-100">
+          <div className="flex flex-col gap-2 p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <Clock size={15} className="text-warning" /> Convites pendentes
-              <span className="badge badge-warning badge-soft badge-sm">{invitations.length}</span>
+              <ToolBadge tone="warning">{invitations.length}</ToolBadge>
             </h3>
             <ul className="divide-y divide-base-200">
               {invitations.map((inv) => (
@@ -191,16 +184,16 @@ export function MembersTab({
                     <span className="truncate text-sm">{inv.emailAddress}</span>
                     <RoleBadge role={inv.role} size="xs" />
                   </div>
-                  <button
+                  <ToolButton
                     type="button"
-                    className="btn btn-ghost btn-xs btn-square text-base-content/40 hover:bg-error/10 hover:text-error"
+                    variant="ghost" size="xs" className="size-7 px-0 text-base-content/40 hover:bg-error/10 hover:text-error"
                     title="Cancelar convite"
                     aria-label={`Cancelar convite de ${inv.emailAddress}`}
                     disabled={isPending}
                     onClick={() => run(() => revokeInvitation(teamId, inv.id), "Convite cancelado.")}
                   >
                     <X size={14} />
-                  </button>
+                  </ToolButton>
                 </li>
               ))}
             </ul>
@@ -209,9 +202,9 @@ export function MembersTab({
       )}
 
       {/* Tabela de membros */}
-      <div className="card overflow-hidden border border-base-300 bg-base-100">
+      <div className="rounded-lg border border-base-300 overflow-hidden bg-base-100">
         <div className="overflow-x-auto">
-          <table className="table">
+          <ToolTable>
             <thead>
               <tr>
                 <th>Nome</th>
@@ -254,8 +247,8 @@ export function MembersTab({
                     </td>
                     <td>
                       {canManage && !locked ? (
-                        <select
-                          className="select select-sm w-36"
+                        <ToolSelectBox
+                          className="w-36"
                           value={member.role}
                           disabled={isPending || lastOwner}
                           title={lastOwner ? "A equipe precisa de ao menos um técnico." : undefined}
@@ -272,7 +265,7 @@ export function MembersTab({
                               {ROLE_META[r].label}
                             </option>
                           ))}
-                        </select>
+                        </ToolSelectBox>
                       ) : (
                         <RoleBadge role={member.role} />
                       )}
@@ -283,16 +276,16 @@ export function MembersTab({
                     {canManage && (
                       <td className="text-right">
                         {!isSelf && !locked && (
-                          <button
+                          <ToolButton
                             type="button"
-                            className="btn btn-ghost btn-xs btn-square text-base-content/35 hover:bg-error/10 hover:text-error"
+                            variant="ghost" size="xs" className="size-7 px-0 text-base-content/35 hover:bg-error/10 hover:text-error"
                             title="Remover da equipe"
                             aria-label={`Remover ${member.name ?? "membro"} da equipe`}
                             disabled={isPending}
                             onClick={() => setRemoving(member)}
                           >
                             <Trash2 size={14} />
-                          </button>
+                          </ToolButton>
                         )}
                       </td>
                     )}
@@ -300,27 +293,21 @@ export function MembersTab({
                 );
               })}
             </tbody>
-          </table>
+          </ToolTable>
         </div>
       </div>
 
       {/* O que cada cargo pode */}
-      <div className="collapse collapse-arrow border border-base-300 bg-base-100">
-        <input type="checkbox" aria-label="Mostrar o que cada cargo pode fazer" />
-        <div className="collapse-title flex items-center gap-2 text-sm font-semibold">
-          <ShieldCheck size={15} className="text-primary" /> O que cada cargo pode fazer
-        </div>
-        <div className="collapse-content">
-          <ul className="space-y-2 pt-1 text-sm">
-            {TEAM_ROLES.map((r) => (
-              <li key={r} className="flex items-start gap-2">
-                <RoleBadge role={r} />
-                <span className="text-base-content/60">{ROLE_META[r].description}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <Panel title="O que cada cargo pode fazer" icon={<ShieldCheck />} collapsible defaultOpen={false}>
+        <ul className="space-y-2 text-sm">
+          {TEAM_ROLES.map((r) => (
+            <li key={r} className="flex items-start gap-2">
+              <RoleBadge role={r} />
+              <span className="text-base-content/60">{ROLE_META[r].description}</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
 
       <ConfirmDialog
         open={removing !== null}

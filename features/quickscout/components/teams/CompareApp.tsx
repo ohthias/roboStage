@@ -8,7 +8,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, Plus, Radar as RadarIcon, Table2, X } from "lucide-react";
-import { Segmented, SkeletonBlock, ToolEmpty, cn } from "@/components/stage";
+import { Segmented, SkeletonBlock, ToolEmpty, cn } from "@robostage/stageui";
 import { eventPath } from "@/features/quickscout/lib/constants";
 import { num, pct, signed } from "@/features/quickscout/lib/format";
 import { percentile } from "@/features/quickscout/lib/calculations/stats";
@@ -19,6 +19,7 @@ import { DerivedBadge, QsLink, ReliabilityTag } from "../shared/Bits";
 import { SimulatedBanner } from "../shared/DataNotice";
 import { CompareBars, CompareRadar } from "../analytics/LazyCharts";
 import { PageLoading } from "../shared/PageLoading";
+import { IconButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 type Metric = { key: string; label: string; get: (t: TeamAnalytics) => number | undefined; fmt?: (v?: number) => string; lowerBetter?: boolean };
 
@@ -89,10 +90,8 @@ export default function CompareApp({ season }: { season: number }) {
               <label className="sr-only" htmlFor="qs-add-team">
                 Adicionar equipe
               </label>
-              <input id="qs-add-team" value={add} onChange={(e) => setAdd(e.target.value.replace(/\D/g, "").slice(0, 5))} inputMode="numeric" placeholder="nº da equipe" className="input input-sm w-28 font-mono" />
-              <button type="submit" className="btn btn-sm btn-square" aria-label="Adicionar">
-                <Plus className="size-4" />
-              </button>
+              <ToolInput id="qs-add-team" value={add} onChange={(e) => setAdd(e.target.value.replace(/\D/g, "").slice(0, 5))} inputMode="numeric" placeholder="nº da equipe" className="w-28 font-mono" />
+              <IconButton label="Adicionar" icon={<Plus className="size-4" />} variant="outline" type="submit" />
             </form>
           )}
         </div>

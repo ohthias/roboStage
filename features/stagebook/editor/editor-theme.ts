@@ -35,7 +35,7 @@ export const editorTheme: EditorThemeClasses = {
     underlineStrikethrough: "underline line-through",
     code: "rounded bg-base-200 px-1.5 py-0.5 font-mono text-[0.85em] text-error",
   },
-  code: "editor-code relative my-4 block overflow-x-auto whitespace-pre rounded-xl bg-[#0d1117] py-4 pl-14 pr-24 font-mono text-[13px] leading-6 text-[#e6edf3] [tab-size:2]",
+  code: "editor-code relative my-3 block overflow-x-auto whitespace-pre rounded-lg py-3 pl-11 pr-4 font-mono text-[13px] leading-6 [tab-size:2]",
   table: "editor-table my-4 w-full table-fixed border-collapse",
   tableScrollableWrapper: "my-4 overflow-x-auto",
   tableRow: "",

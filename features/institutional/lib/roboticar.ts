@@ -189,6 +189,8 @@ export type Initiative = {
   description: string;
   url: string;
   by: string;
+  /** Aparece em "Feito no Brasil", no topo da página. */
+  featured?: boolean;
 };
 
 // Iniciativas feitas por equipes (ou ex-integrantes) para ajudar outras equipes.
@@ -322,6 +324,7 @@ export const initiatives: Initiative[] = [
     description: "Programa que leva robótica a jovens, principalmente de escolas públicas, com kits, material didático e mentorias semanais. Tem uma competição própria, a Robocopa, e já atendeu mais de 1.300 jovens.",
     url: "https://www.institutoamigosdroids.ong.br",
     by: "Instituto Amigos Droids (Belo Horizonte/MG)",
+    featured: true,
   },
   {
     name: "Transicionando da FLL para a FTC",
@@ -331,6 +334,7 @@ export const initiatives: Initiative[] = [
     description: "Guia em português para equipes que vão sair da FLL e entrar na FTC: como montar a equipe, o robô e o jogo, e o que muda entre as duas competições.",
     url: "https://docs.stemos.com.br/books/transicionando-da-fll-para-a-ftc",
     by: "The Moment Makers (FTC 19502), traduzido pela Justice FTC Team (21036, Goiânia/GO)",
+    featured: true,
   },
   {
     name: "FIRST em Libras",
@@ -340,6 +344,7 @@ export const initiatives: Initiative[] = [
     description: "Glossário de termos de robótica em Libras para ensinar robótica a crianças e adolescentes surdos.",
     url: "https://noticias.portaldaindustria.com.br/noticias/robotica/como-preservar-nossa-historia-robotiquers-apresentam-solucoes-inspiradas-para-arqueologia/",
     by: "Equipe Fúria do Norte (SESI Marabá/PA)",
+    featured: true,
   },
 ];
 

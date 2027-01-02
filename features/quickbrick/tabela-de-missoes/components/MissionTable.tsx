@@ -23,8 +23,6 @@ import {
   ColumnType,
   ScoreValue,
 } from "@/features/scoring/types";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import {
   Panel,
   ToolBadge,
@@ -38,7 +36,7 @@ import {
   ToolbarSpacer,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 // Classes do kit ferramenta para os campos dentro das células da tabela.
 const kitField =
@@ -52,6 +50,7 @@ import {
   updateMissionValue,
   isSubMissionUnlocked,
 } from "@/features/scoring/lib/mission-scoring";
+import { ToolToggle } from "@/components/kit";
 
 interface MissionTableProps {
   missions: Mission[];
@@ -246,15 +245,16 @@ export const MissionTable: React.FC<MissionTableProps> = ({
   const getIconForType = (type: ColumnType) => {
     switch (type) {
       case "number":
-        return <Hash size={14} className="text-blue-500" />;
+        return <Hash size={14} className="text-info" />;
       case "select":
-        return <List size={14} className="text-purple-500" />;
+        return <List size={14} className="text-secondary" />;
       default:
-        return <Type size={14} className="text-slate-500" />;
+        return <Type size={14} className="text-base-content/50" />;
     }
   };
 
-  const exportToPdf = () => {
+  const exportToPdf = async () => {
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
     const doc = new jsPDF();
 
     const tableColumn = columns.map((col) => col.label);
@@ -331,9 +331,8 @@ export const MissionTable: React.FC<MissionTableProps> = ({
     if (scoring.kind === "boolean") {
       return (
         <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            className="toggle toggle-sm toggle-success"
+          <ToolToggle
+            size="sm" tone="success"
             checked={mission.value === true}
             onChange={(e) =>
               handleValueChange(mission.id, "self", e.target.checked)
@@ -348,7 +347,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     if (scoring.kind === "options") {
       return (
-        <select
+        <select aria-label={`Resultado de ${mission.name}`}
           className={cn(kitField, "h-7 w-full max-w-[160px] pr-6")}
           value={typeof mission.value === "string" ? mission.value : ""}
           onChange={(e) =>
@@ -369,7 +368,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
     const val = typeof mission.value === "number" ? mission.value : 0;
     return (
       <div className="flex items-center gap-1">
-        <input
+        <input aria-label={`Quantidade em ${mission.name}`}
           type="number"
           min={scoring.min}
           max={scoring.max}
@@ -396,12 +395,13 @@ export const MissionTable: React.FC<MissionTableProps> = ({
         )
       : true;
     const value = mission.subValues?.[subId];
+    const sub = mission.definition?.subMissions.find((s) => s.id === subId);
+    const subLabel = `${mission.name}: ${sub?.label ?? subId}`;
 
     if (scoring.kind === "boolean") {
       return (
-        <input
-          type="checkbox"
-          className="toggle toggle-xs toggle-success"
+        <ToolToggle aria-label={subLabel}
+          tone="success"
           disabled={!unlocked}
           checked={value === true}
           onChange={(e) =>
@@ -413,7 +413,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     if (scoring.kind === "options") {
       return (
-        <select
+        <select aria-label={subLabel}
           className={cn(kitField, "h-7 w-full max-w-[160px] pr-6")}
           disabled={!unlocked}
           value={typeof value === "string" ? value : ""}
@@ -433,7 +433,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
 
     const val = typeof value === "number" ? value : 0;
     return (
-      <input
+      <input aria-label={subLabel}
         type="number"
         min={scoring.min}
         max={scoring.max}
@@ -599,7 +599,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
         <table className="w-full border-collapse text-[13px]">
           <thead className="sticky top-0 z-10 border-b border-base-300 bg-base-200/90 text-left text-[11px] uppercase tracking-wider text-base-content/55 backdrop-blur">
             <tr>
-              <th className="px-2 py-3 w-8"></th>
+              <th className="px-2 py-3 w-8"><span className="sr-only">Mover</span></th>
               {columns.map((col) => (
                 <React.Fragment key={col.id}>
                   {col.id === "points" && (
@@ -611,7 +611,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       {editingColId === col.id ? (
                         <div className="flex items-center gap-1 flex-1">
-                          <input
+                          <input aria-label="Nome da coluna"
                             className={cn(kitField, "h-7 w-full")}
                             value={editLabel}
                             onChange={(e) => setEditLabel(e.target.value)}
@@ -632,6 +632,9 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                       {!col.isSystem && (
                         <div className="relative">
                           <button
+                            type="button"
+                            aria-label={`Opções da coluna ${col.label}`}
+                            aria-expanded={activeMenuColId === col.id}
                             onClick={() =>
                               setActiveMenuColId(
                                 activeMenuColId === col.id ? null : col.id,
@@ -670,7 +673,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                   </th>
                 </React.Fragment>
               ))}
-              <th className="px-4 py-3 w-16 text-center"></th>
+              <th className="px-4 py-3 w-16 text-center"><span className="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody className="bg-base-100">
@@ -761,7 +764,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                               {mission[col.id] ?? 0}
                             </span>
                           ) : col.type === "select" ? (
-                            <select
+                            <select aria-label={`${col.label} de ${mission.name}`}
                               value={mission[col.id] || ""}
                               onChange={(e) =>
                                 handleCellChange(
@@ -782,7 +785,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                               ))}
                             </select>
                           ) : col.type === "number" ? (
-                            <input
+                            <input aria-label={`${col.label} de ${mission.name}`}
                               type="number"
                               value={mission[col.id] ?? ""}
                               onChange={(e) => {
@@ -797,7 +800,7 @@ export const MissionTable: React.FC<MissionTableProps> = ({
                               placeholder="-"
                             />
                           ) : (
-                            <input
+                            <input aria-label={`${col.label} de ${mission.name}`}
                               type="text"
                               value={mission[col.id] || ""}
                               onChange={(e) =>

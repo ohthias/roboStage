@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { memo } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { StickerTag } from "@/components/stage";
+import { StickerTag } from "@robostage/stageui";
 import type { MissionGuideMission } from "@/features/leagues/fll/mission-guide/lib/types";
 import { countObjectives, formatPoints } from "@/features/leagues/fll/mission-guide/lib/utils";
 

@@ -1,6 +1,6 @@
 "use client";
 import { ShieldAlert } from "lucide-react";
-import { Starburst, Stepper, cn } from "@/components/stage";
+import { Starburst, Stepper, cn } from "@robostage/stageui";
 import { PenaltyBlock, PenaltyTier } from "@/features/scoring/future-edition/types";
 
 interface PenaltyCardProps {

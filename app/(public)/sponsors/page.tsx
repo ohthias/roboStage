@@ -34,7 +34,7 @@ import {
   buttonClasses,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { communities } from "@/features/institutional/lib/community";
 import ShareButton, { CopyLinkButton } from "@/features/institutional/components/ShareButton";
 import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
@@ -82,7 +82,7 @@ const ways: {
 const noCode: { icon: LucideIcon; title: string; text: string; href: string; label: string }[] = [
   { icon: Bug, title: "Reporte um bug", text: "Algo não funcionou como deveria? Conte o que aconteceu e como reproduzir.", href: `${REPO}/issues/new?template=bug_report.md`, label: "Abrir relato" },
   { icon: Lightbulb, title: "Sugira uma ideia", text: "Uma ferramenta que faria falta no treino? As sugestões guiam as próximas versões.", href: `${REPO}/issues/new?template=feature_request.md`, label: "Sugerir" },
-  { icon: FileText, title: "Melhore a documentação", text: "Guias, textos da plataforma, exemplos e mensagens de erro mais claras.", href: `https://docs.roboStage.com.br`, label: "Ver documentação" },
+  { icon: FileText, title: "Melhore a documentação", text: "Guias, textos da plataforma, exemplos e mensagens de erro mais claras.", href: `https://docs.robostage.com.br`, label: "Ver documentação" },
   { icon: MessageSquare, title: "Tire uma dúvida", text: "Perguntas também ajudam: elas mostram onde a plataforma precisa ficar mais clara.", href: `${REPO}/issues/new?template=question.md`, label: "Perguntar" },
   { icon: Users, title: "Ajude a comunidade", text: "Responda dúvidas, compartilhe experiências e traga necessidades reais das equipes.", href: "/roboticar", label: "Conhecer o Roboticar" },
 ];
@@ -105,7 +105,7 @@ export default function SupportPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="APOIE O ROBOSTAGE"
           title="Apoie"

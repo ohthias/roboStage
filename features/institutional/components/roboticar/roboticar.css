@@ -1,0 +1,50 @@
+/* ------------------------------------------------------------------ */
+/*  Roboticar — movimento do símbolo (RoboticarMark animated).          */
+/*  Mesma regra da Stage UI: anima por padrão; para com o "reduzir      */
+/*  movimento" do sistema (a menos que <html data-motion="full">), com  */
+/*  data-motion="off", no modo leve e fora da tela (data-paused).        */
+/* ------------------------------------------------------------------ */
+
+[data-roboticar-mark="animated"] .roboticar-spin {
+  animation: roboticar-spin 48s linear infinite;
+}
+[data-roboticar-mark="animated"] .roboticar-signal {
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 114;
+  animation: roboticar-signal 3.3s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+[data-roboticar-mark="animated"] .roboticar-ping {
+  animation: roboticar-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes roboticar-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes roboticar-signal {
+  0% { stroke-dashoffset: 114; opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes roboticar-ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Sinais escondidos quando parado: o desenho fica limpo. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping) { animation: none; }
+  html:not([data-motion="full"]) [data-roboticar-mark] .roboticar-signal { animation: none; opacity: 0; }
+}
+html[data-motion="off"] [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping),
+html[data-perf="lite"] [data-roboticar-mark] :is(.roboticar-spin, .roboticar-ping) {
+  animation: none;
+}
+html[data-motion="off"] [data-roboticar-mark] .roboticar-signal,
+html[data-perf="lite"] [data-roboticar-mark] .roboticar-signal {
+  animation: none;
+  opacity: 0;
+}
+[data-paused] [data-roboticar-mark] :is(.roboticar-spin, .roboticar-signal, .roboticar-ping) {
+  animation-play-state: paused;
+}

@@ -12,11 +12,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Bot,
   Box,
-  CalendarDays,
   Camera,
   Check,
+  Copy,
+  Ellipsis,
+  Printer,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -32,7 +33,6 @@ import {
   RefreshCw,
   RotateCcw,
   Trash2,
-  Trophy,
   Upload,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
@@ -42,45 +42,43 @@ import {
   Select,
   SwitchRow,
   Textarea,
-} from "@/components/stage/core/Form";
-import { StageImage, type MediaFrame } from "@/components/stage/core/Media";
+} from "@robostage/stageui/core/Form";
+import { StageImage, type MediaFrame } from "@robostage/stageui/core/Media";
 import {
   ImageGallery,
   MediaDropzone,
-} from "@/components/stage/core/MediaClient";
-import { Chip } from "@/components/stage/core/Tag";
-import { FactList } from "@/components/stage/core/Typography";
-import { DocCard } from "@/components/stage/platform/InfoCards";
-import { RobotCard } from "@/components/stage/platform/MoreCards";
+} from "@robostage/stageui/core/MediaClient";
+import { Chip } from "@robostage/stageui/core/Tag";
+import { FactList } from "@robostage/stageui/core/Typography";
+import { RobotCard } from "@robostage/stageui/platform/MoreCards";
 import {
   IconButton,
   InlineAlert,
-  ListItem,
   Panel,
   Segmented,
   ToolBadge,
   ToolButton,
   ToolDialog,
   ToolEmpty,
+  ToolMenu,
   ToolSwitch,
   ToolTabs,
-} from "@/components/stage/tool/Tool";
+} from "@robostage/stageui/tool/Tool";
 import { useHotkey } from "@/features/labtest/hooks/useHotkey";
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { formatBytes } from "@/lib/format";
 import {
-  DIAGRAM_META,
   NOTEBOOK_MAX_PHOTOS,
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
   STUDIO_MAX_BYTES,
   seasonName,
-  type DiagramKind,
   type NotebookDiagramDTO,
   type NotebookPhotoDTO,
 } from "@/features/quickbrick/notebook/lib/notebook";
 import {
   confirmStudioUpload,
+  copyNotebook,
   deleteDiagram,
   deleteNotebook,
   deletePhoto,
@@ -90,7 +88,6 @@ import {
   updatePhoto,
   type NotebookDetail,
 } from "@/features/quickbrick/shared/actions";
-import { DiagramIcon } from "./diagram-icon";
 import { NotebookFormModal } from "./notebook-form";
 import {
   CompareModal,
@@ -106,24 +103,18 @@ import {
   putToSignedUrl,
   toLocalInput,
 } from "./upload";
+import { ToolProgress, ToolSpinner, toolButton } from "@/components/kit";
+import { ToolHeader } from "@/components/kit/ToolPage";
+import { CopyDiagramDialog } from "./copy-diagram";
+import { DiagramList } from "./diagram-list";
+import { textLink } from "@/components/kit/TextLink";
 
 type View = "3d" | "photo";
 type Focus =
   | { type: "photo"; id: string }
-  | { type: "diagram"; id: string }
   | { type: "notebook" };
 type Tab = "galeria" | "comparar" | "diagramas";
 type ConfirmKind = "notebook" | "photo" | "studio" | "diagram";
-
-/** Siglas curtas para o ícone de documento do DocCard. */
-const DIAGRAM_CODE: Record<DiagramKind, string> = {
-  estrategia: "MESA",
-  "matriz-risco": "RISCO",
-  swot: "SWOT",
-  "swot-missoes": "SWOT·M",
-  "tabela-missoes": "MISS",
-  heatmap: "CALOR",
-};
 
 const FRAMES: { value: MediaFrame; label: string }[] = [
   { value: "polaroid", label: "Polaroid" },
@@ -184,14 +175,13 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   const [activePhotoId, setActivePhotoId] = useState<string | null>(
     latest?.id ?? null,
   );
-  const [tab, setTab] = useState<Tab>("galeria");
+  const [tab, setTab] = useState<Tab>(
+    // Sem foto, a galeria vazia não ajuda: os diagramas são o conteúdo.
+    detail.photos.length ? "galeria" : "diagramas",
+  );
 
   const activeIndex = photos.findIndex((p) => p.id === activePhotoId);
   const activePhoto = activeIndex >= 0 ? photos[activeIndex] : null;
-  const focusedDiagram =
-    focus.type === "diagram"
-      ? (diagrams.find((d) => d.id === focus.id) ?? null)
-      : null;
 
   // Visualizador 3D
   const viewerRef = useRef<StudioViewerHandle>(null);
@@ -203,13 +193,13 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   const [frame, setFrame] = useState<MediaFrame>("polaroid");
   const [tape, setTape] = useState(true);
   const [tilt, setTilt] = useState(true);
-  const [kindFilter, setKindFilter] = useState<DiagramKind | "all">("all");
 
   // Modais
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [dropKey, setDropKey] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
   const [newDiagramOpen, setNewDiagramOpen] = useState(false);
+  const [copying, setCopying] = useState<NotebookDiagramDTO | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [confirm, setConfirm] = useState<null | {
     kind: ConfirmKind;
@@ -241,11 +231,12 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     enabled: view === "photo" && photos.length > 1 && !compareOpen,
   });
 
-  // Só ligas com suporte (hoje, FLL Challenge) aceitam conteúdo novo.
+  // Sem competição não dá para saber quais diagramas valem: o caderno só consulta.
   const league = notebook.league;
+  const profile = league?.profile ?? null;
   const locked = !league?.supported;
   const lockedMessage = league
-    ? `O QuickBrick Studio ainda não tem suporte para ${league.code}. Por enquanto só a FLL.`
+    ? `O QuickBrick Studio ainda não tem suporte para ${league.code}.`
     : "Defina a competição do caderno em “Editar” para continuar.";
   const openNewDiagram = () =>
     locked ? addToast(lockedMessage, "warning") : setNewDiagramOpen(true);
@@ -316,11 +307,6 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     }
   };
 
-  const getStudioUrl = useCallback(async () => {
-    const res = await getStudioFileUrl(notebook.id);
-    if (!res.ok) throw new Error(res.error);
-    return res.data.url;
-  }, [notebook.id]);
 
   const downloadStudio = async () => {
     const res = await getStudioFileUrl(notebook.id);
@@ -372,7 +358,6 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
       if (confirm.kind === "diagram") {
         const res = await deleteDiagram(confirm.id);
         if (!res.ok) return addToast(res.error, "error");
-        setFocus({ type: "notebook" });
         router.refresh();
       }
       setConfirm(null);
@@ -401,20 +386,14 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
     (checklist.filter((c) => c.done).length / checklist.length) * 100,
   );
 
-  const diagramKinds = [...new Set(diagrams.map((d) => d.kind))];
-  const shownDiagrams =
-    kindFilter === "all"
-      ? diagrams
-      : diagrams.filter((d) => d.kind === kindFilter);
-  const diagramHref = (d: NotebookDiagramDTO) =>
-    `/dashboard/quickbrick/${notebook.id}/diagramas/${d.id}`;
 
-  const goGallery = () => {
-    setTab("galeria");
-    document
-      .getElementById("qb-gallery")
-      ?.scrollIntoView({ behavior: "smooth" });
-  };
+  const duplicate = () =>
+    start(async () => {
+      const res = await copyNotebook(notebook.id);
+      if (!res.ok) return addToast(res.error, "error");
+      addToast("Caderno duplicado, sem as fotos e o arquivo .io.", "success");
+      router.push(`/dashboard/quickbrick/${res.data.id}`);
+    });
 
   const heading =
     view === "3d"
@@ -436,83 +415,43 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
   return (
     <div className="qb-paper h-full min-h-screen px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       {/* ── Cabeçalho ─────────────────────────────────────── */}
-      <header className="mx-auto mb-6 flex max-w-[1500px] flex-wrap items-end justify-between gap-4 border-b border-base-300 pb-5 motion-safe:animate-rise">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link
-            href="/dashboard/quickbrick"
-            className="stage-noise grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl text-white shadow-[3px_3px_0_0_var(--stage-shadow)] transition duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:-translate-y-0.5"
-            aria-label="Voltar aos cadernos"
-            title="Voltar aos cadernos"
-            style={{
-              background: notebook.coverColor ?? "var(--color-primary)",
-            }}
-          >
-            <NotebookPen className="size-6" strokeWidth={1.8} />
-          </Link>
-          <div className="min-w-0">
-            <nav
-              aria-label="Caminho"
-              className="stage-kicker flex items-center gap-1 text-base-content/45"
-            >
-              <Link href="/dashboard/quickbrick" className="hover:text-primary">
-                / QuickBrick Studio
+      <div className="mx-auto mb-6 max-w-[1500px] border-b border-base-300 pb-5">
+        <Link href="/dashboard/quickbrick" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium hover:underline">
+          <ChevronLeft className="size-4" /> Cadernos
+        </Link>
+        <ToolHeader
+          icon={<span aria-hidden className="block h-9 w-2 rounded-sm" style={{ background: notebook.coverColor ?? "var(--color-primary)" }} />}
+          title={notebook.name}
+          actions={
+            <>
+              <ToolButton size="md" variant="primary" icon={<Layers3 />} onClick={openNewDiagram}>
+                Novo diagrama
+              </ToolButton>
+              <Link href={`/dashboard/quickbrick/${notebook.id}/dossie`} className={toolButton({ size: "md" })}>
+                <Printer /> Dossiê
               </Link>
-              <span>/ Caderno</span>
-            </nav>
-            <h1 className="mt-1 truncate text-3xl font-black leading-tight tracking-tight sm:text-4xl">
-              {notebook.name}
-            </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {league ? (
-                <Chip
-                  active={league.supported}
-                  tone="primary"
-                  soon={!league.supported}
-                  icon={<Trophy size={12} />}
-                >
-                  {league.code}
-                </Chip>
-              ) : (
-                <Chip soon icon={<Trophy size={12} />}>
-                  Sem competição
-                </Chip>
-              )}
-              {notebook.season && (
-                <Chip icon={<CalendarDays size={12} />}>
-                  {seasonName(notebook.season) ?? notebook.season}
-                </Chip>
-              )}
-              {notebook.robotName && (
-                <Chip icon={<Bot size={12} />}>Robô {notebook.robotName}</Chip>
-              )}
-              <span className="text-xs text-base-content/45">
-                Atualizado em {fmtDate(notebook.updatedAt)}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div
-          role="toolbar"
-          aria-label="Ações do caderno"
-          className="flex flex-wrap items-center gap-1.5"
+              <ToolButton size="md" icon={<Pencil />} onClick={() => setEditOpen(true)}>
+                Editar
+              </ToolButton>
+              <ToolMenu
+                label=""
+                title="Mais ações do caderno"
+                icon={<Ellipsis />}
+                align="end"
+                items={[
+                  { label: "Duplicar caderno", icon: <Copy />, disabled: pending || locked, onSelect: duplicate },
+                  "divider",
+                  { label: "Excluir caderno", icon: <Trash2 />, danger: true, onSelect: () => setConfirm({ kind: "notebook", id: notebook.id }) },
+                ]}
+              />
+            </>
+          }
         >
-          <ToolButton variant="ghost" icon={<Images />} onClick={goGallery}>
-            Galeria
-          </ToolButton>
-          <ToolButton icon={<Layers3 />} onClick={openNewDiagram}>
-            Novo diagrama
-          </ToolButton>
-          <ToolButton icon={<Pencil />} onClick={() => setEditOpen(true)}>
-            Editar
-          </ToolButton>
-          <IconButton
-            label="Excluir caderno"
-            icon={<Trash2 />}
-            className="hover:border-error/40 hover:bg-error/10 hover:text-error"
-            onClick={() => setConfirm({ kind: "notebook", id: notebook.id })}
-          />
-        </div>
-      </header>
+          <p className="text-sm text-base-content/80">
+            {[league?.code ?? "Sem competição", notebook.season && (seasonName(notebook.season) ?? notebook.season), notebook.robotName && `Robô ${notebook.robotName}`, `atualizado em ${fmtDate(notebook.updatedAt)}`].filter(Boolean).join(", ")}
+          </p>
+        </ToolHeader>
+      </div>
 
       {(locked || !storageReady) && (
         <div className="mx-auto mb-5 grid max-w-[1500px] gap-2">
@@ -531,8 +470,8 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
           )}
           {!storageReady && (
             <InlineAlert type="warning" title="Armazenamento indisponível">
-              O R2 não está configurado neste servidor — fotos e o arquivo do
-              Studio não podem ser enviados.
+              Este servidor está sem armazenamento de arquivos. Fotos e o arquivo
+              do Studio não podem ser enviados.
             </InlineAlert>
           )}
         </div>
@@ -638,66 +577,6 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
             )}
           </Panel>
 
-          <Panel
-            className="motion-safe:animate-rise"
-            icon={<Layers3 />}
-            title={
-              <span className="flex items-center gap-2">
-                Diagramas <ToolBadge>{diagrams.length}</ToolBadge>
-              </span>
-            }
-            actions={
-              <IconButton
-                size="xs"
-                label="Novo diagrama"
-                icon={<Plus />}
-                onClick={openNewDiagram}
-                disabled={locked}
-              />
-            }
-            footer={
-              diagrams.length > 0 ? (
-                <ToolButton
-                  size="xs"
-                  variant="ghost"
-                  iconRight={<ArrowRight />}
-                  onClick={() => setTab("diagramas")}
-                >
-                  Ver todos
-                </ToolButton>
-              ) : undefined
-            }
-          >
-            {diagrams.length === 0 ? (
-              <ToolEmpty
-                icon={<Layers3 />}
-                title="Sem diagramas"
-                description="Estratégia, riscos, SWOT, missões e mapa de calor ficam aqui."
-              />
-            ) : (
-              <ul className="-mx-1 space-y-0.5">
-                {diagrams.map((d) => (
-                  <li key={d.id}>
-                    <ListItem
-                      title={d.title}
-                      description={DIAGRAM_META[d.kind].label}
-                      selected={focus.type === "diagram" && focus.id === d.id}
-                      onClick={() => setFocus({ type: "diagram", id: d.id })}
-                      leading={
-                        <span
-                          className="grid size-7 place-items-center rounded-md text-white"
-                          style={{ background: DIAGRAM_META[d.kind].color }}
-                        >
-                          <DiagramIcon kind={d.kind} className="size-3.5" />
-                        </span>
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
           <Panel className="motion-safe:animate-rise" icon={<Upload />} title="Enviar foto">
             {canAddPhoto ? (
               <MediaDropzone
@@ -760,7 +639,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
                   <StudioViewer
                     key={viewerKey}
                     ref={viewerRef}
-                    getUrl={getStudioUrl}
+                    notebookId={notebook.id}
                     autoRotate={autoRotate}
                     showEdges={showEdges}
                   />
@@ -826,8 +705,8 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               {studioProgress !== null && (
                 <div className="absolute inset-x-6 bottom-4 flex items-center gap-3 rounded-md border border-base-300 bg-base-100/90 px-3 py-2 text-xs font-semibold">
                   Enviando .io
-                  <progress
-                    className="progress progress-primary flex-1"
+                  <ToolProgress
+                    className="flex-1"
                     value={Math.round(studioProgress * 100)}
                     max={100}
                   />
@@ -937,12 +816,24 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               value={tab}
               onChange={setTab}
               tabs={[
+                { value: "diagramas", label: "Diagramas", count: diagrams.length },
                 { value: "galeria", label: "Galeria", count: photos.length },
                 { value: "comparar", label: "Comparar versões" },
               ]}
             />
 
             <div key={tab} className="pt-5 motion-safe:animate-rise">
+              {tab === "diagramas" && (
+                <DiagramList
+                  notebookId={notebook.id}
+                  diagrams={diagrams}
+                  locked={locked}
+                  onNew={openNewDiagram}
+                  onCopy={setCopying}
+                  onDelete={(id) => setConfirm({ kind: "diagram", id })}
+                />
+              )}
+
               {tab === "galeria" && (
                 <div className="space-y-5">
                   {photos.some((p) => p.url) ? (
@@ -1084,15 +975,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
             </div>
           </div>
 
-          {focusedDiagram ? (
-            <DiagramDetails
-              diagram={focusedDiagram}
-              href={diagramHref(focusedDiagram)}
-              onDelete={() =>
-                setConfirm({ kind: "diagram", id: focusedDiagram.id })
-              }
-            />
-          ) : activePhoto && focus.type === "photo" ? (
+          {activePhoto && focus.type === "photo" ? (
             <VersionDetails
               key={activePhoto.id}
               photo={activePhoto}
@@ -1205,7 +1088,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
                     href="https://www.bricklink.com/v3/studio/download.page"
                     target="_blank"
                     rel="noreferrer"
-                    className="link link-primary"
+                    className={textLink()}
                   >
                     BrickLink Studio 2.0
                   </a>{" "}
@@ -1271,9 +1154,11 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
       <NewDiagramModal
         open={newDiagramOpen}
         notebookId={notebook.id}
+        profile={profile}
         defaultSeason={notebook.season}
         onClose={() => setNewDiagramOpen(false)}
       />
+      {copying && <CopyDiagramDialog diagram={copying} notebookId={notebook.id} onClose={() => setCopying(null)} />}
       {compareOpen && (
         <CompareModal
           open
@@ -1309,7 +1194,7 @@ export function NotebookStudio({ detail }: { detail: NotebookDetail }) {
               variant="danger"
               icon={
                 pending ? (
-                  <span className="loading loading-spinner loading-xs" />
+                  <ToolSpinner size="xs" />
                 ) : (
                   <Trash2 />
                 )
@@ -1433,7 +1318,7 @@ function VersionDetails({
             variant="primary"
             icon={
               saving ? (
-                <span className="loading loading-spinner loading-xs" />
+                <ToolSpinner size="xs" />
               ) : (
                 <Check />
               )
@@ -1478,7 +1363,6 @@ function VersionDetails({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
             placeholder={`Versão ${number}`}
-            className="input-sm"
           />
         </Field>
         <Field label="Data e hora">
@@ -1486,7 +1370,6 @@ function VersionDetails({
             type="datetime-local"
             value={takenAt}
             onChange={(e) => setTakenAt(e.target.value)}
-            className="input-sm"
           />
         </Field>
         <Field
@@ -1530,79 +1413,6 @@ function VersionDetails({
           },
           { label: "Tamanho", value: formatBytes(photo.size) },
         ]}
-      />
-    </Panel>
-  );
-}
-
-function DiagramDetails({
-  diagram,
-  href,
-  onDelete,
-}: {
-  diagram: NotebookDiagramDTO;
-  href: string;
-  onDelete: () => void;
-}) {
-  const meta = DIAGRAM_META[diagram.kind];
-  return (
-    <Panel
-      className="motion-safe:animate-rise"
-      title="Detalhes do diagrama"
-      icon={<Layers3 />}
-      actions={
-        <IconButton
-          size="xs"
-          label="Excluir diagrama"
-          icon={<Trash2 />}
-          className="hover:text-error"
-          onClick={onDelete}
-        />
-      }
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className="stage-noise grid size-14 shrink-0 place-items-center rounded-tl-xl rounded-br-xl text-white shadow-[3px_3px_0_0_var(--stage-shadow)]"
-          style={{ background: meta.color }}
-        >
-          <DiagramIcon kind={diagram.kind} className="size-6" />
-        </span>
-        <div className="min-w-0">
-          <ToolBadge>{meta.label}</ToolBadge>
-          <p className="qb-serif mt-1 truncate text-xl leading-tight">
-            {diagram.title}
-          </p>
-        </div>
-      </div>
-      <FactList
-        className="mt-3 text-sm [&>div]:py-2"
-        items={[
-          { label: "Conteúdo", value: diagram.summary },
-          ...(diagram.season
-            ? [
-                {
-                  label: "Temporada",
-                  value: seasonName(diagram.season) ?? diagram.season,
-                },
-              ]
-            : []),
-          {
-            label: "Editado",
-            value: `${fmtDate(diagram.updatedAt)} · ${fmtTime(diagram.updatedAt)}`,
-          },
-        ]}
-      />
-      <p className="qb-hand mt-3 text-base leading-snug text-base-content/55">
-        {meta.description}
-      </p>
-      <DocCard
-        className="mt-4"
-        title="Abrir no editor"
-        meta={meta.label}
-        href={href}
-        kind="link"
-        label={DIAGRAM_CODE[diagram.kind]}
-        color={meta.color}
       />
     </Panel>
   );

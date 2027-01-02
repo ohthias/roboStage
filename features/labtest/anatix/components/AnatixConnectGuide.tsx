@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Cpu, ExternalLink, ToyBrick } from "lucide-react";
-import { IconButton, Panel, ToolTabs } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
-import { Code, Highlight, Kbd } from "@/components/stage/core/Typography";
+import { IconButton, Panel, ToolTabs } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { Code, Highlight, Kbd } from "@robostage/stageui/core/Typography";
 
 const SNIPPET_ARDUINO = `#include <Anatix.h>
 
@@ -151,7 +151,7 @@ export function AnatixConnectGuide() {
               onClick={copy}
             />
           </figcaption>
-          <pre className="overflow-x-auto p-3 text-xs leading-relaxed">
+          <pre tabIndex={0} className="overflow-x-auto p-3 text-xs leading-relaxed">
             <code>{guide.code}</code>
           </pre>
         </figure>

@@ -1,10 +1,27 @@
+import "server-only";
+import { describeError } from "@/lib/security/log";
+
 import { Webhook } from "svix";
 import { headers } from "next/headers";
+import { clerkClient } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "./client";
 import { users, teams, teamMembers } from "./schema";
 import { mapClerkOrgRole, reconcileClerkOrgRole } from "@/features/stagebook/lib/clerk-roles";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
+import { ensureTeamHasOwner, eraseTeam, eraseUser } from "@/features/stagebook/lib/account-erasure";
+
+/** Organizações que ficaram sem ninguém. Falhar aqui não refaz a exclusão: o banco já está limpo. */
+async function removeEmptyOrganizations(ids: string[]) {
+  if (!ids.length) return;
+  const client = await clerkClient();
+  for (const organizationId of ids) {
+    await client.organizations.deleteOrganization(organizationId).catch((error: unknown) => {
+      console.error("[clerk] Organização vazia não foi removida:", describeError(error));
+    });
+  }
+}
 
 async function ensureMembershipUser(userData: {
   user_id?: string;
@@ -31,7 +48,7 @@ async function ensureMembershipUser(userData: {
  * Configure no painel do Clerk os eventos: user.created, user.updated,
  * user.deleted, organization.updated, organization.deleted,
  * organizationMembership.created, organizationMembership.updated,
- * organizationMembership.deleted.
+ * organizationMembership.deleted, session.created (histórico de entradas).
  * Requer CLERK_WEBHOOK_SECRET no ambiente.
  *
  * Observação: personaType e onboardingCompletedAt NÃO são preenchidos aqui —
@@ -101,8 +118,20 @@ export async function handleClerkWebhook(req: Request) {
     case "user.deleted": {
       const { id } = event.data;
       if (id) {
-        await db.delete(users).where(eq(users.id, id));
+        // Mesma regra da tela de Configurações: equipes passam adiante, autoria
+        // vira "Desconhecido". Se falhar, o 500 faz o Clerk reenviar o evento.
+        const { deletedTeamOrgs } = await eraseUser(id);
+        await removeEmptyOrganizations(deletedTeamOrgs);
       }
+      break;
+    }
+
+    // Entrada na conta, para o histórico da Central. Sem IP nem aparelho: isso
+    // aparece ao vivo em "Sessões ativas", direto do Clerk.
+    case "session.created": {
+      const userId = event.data?.user_id;
+      const known = typeof userId === "string" && (await db.query.users.findFirst({ where: eq(users.id, userId), columns: { id: true } }));
+      if (known) await recordAccountEvent(userId, "login");
       break;
     }
 
@@ -118,10 +147,10 @@ export async function handleClerkWebhook(req: Request) {
     }
     case "organization.deleted": {
       const { id } = event.data;
-      // onDelete cascade nas FKs de teamId cuida de folders/documents/boards/
-      // calendar_events/tests dessa equipe automaticamente.
+      // `eraseTeam` também apaga os arquivos no R2; o resto cai em cascata.
       if (id) {
-        await db.delete(teams).where(eq(teams.clerkOrgId, id));
+        const team = await db.query.teams.findFirst({ where: eq(teams.clerkOrgId, id), columns: { id: true } });
+        if (team) await eraseTeam(team.id);
       }
       break;
     }
@@ -200,6 +229,8 @@ export async function handleClerkWebhook(req: Request) {
           .where(
             and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, public_user_data.user_id))
           );
+        // Saiu pelo Clerk sendo o único técnico: a equipe não pode ficar sem responsável.
+        await ensureTeamHasOwner(team.id);
       }
       break;
     }

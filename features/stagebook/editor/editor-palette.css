@@ -1,0 +1,89 @@
+/* Usada pelo editor e pela aula publicada. */
+/* ---------- Paleta de cores (texto / fundo / divisor) ---------- */
+:root {
+  --ed-gray-text: #52525b;
+  --ed-gray-bg: #e4e4e7;
+  --ed-gray-solid: #3f3f46;
+  --ed-gray-on: #ffffff;
+  --ed-brown-text: #92400e;
+  --ed-brown-bg: #f3e3d3;
+  --ed-brown-solid: #78350f;
+  --ed-brown-on: #ffffff;
+  --ed-orange-text: #c2410c;
+  --ed-orange-bg: #ffedd5;
+  --ed-orange-solid: #c2410c;
+  --ed-orange-on: #ffffff;
+  --ed-yellow-text: #a16207;
+  --ed-yellow-bg: #fef9c3;
+  --ed-yellow-solid: #fde047;
+  --ed-yellow-on: #422006;
+  --ed-green-text: #15803d;
+  --ed-green-bg: #dcfce7;
+  --ed-green-solid: #15803d;
+  --ed-green-on: #ffffff;
+  --ed-teal-text: #0f766e;
+  --ed-teal-bg: #ccfbf1;
+  --ed-teal-solid: #0f766e;
+  --ed-teal-on: #ffffff;
+  --ed-blue-text: #1d4ed8;
+  --ed-blue-bg: #dbeafe;
+  --ed-blue-solid: #1d4ed8;
+  --ed-blue-on: #ffffff;
+  --ed-purple-text: #7e22ce;
+  --ed-purple-bg: #f3e8ff;
+  --ed-purple-solid: #7e22ce;
+  --ed-purple-on: #ffffff;
+  --ed-pink-text: #be185d;
+  --ed-pink-bg: #fce7f3;
+  --ed-pink-solid: #be185d;
+  --ed-pink-on: #ffffff;
+  --ed-red-text: #b91c1c;
+  --ed-red-bg: #fee2e2;
+  --ed-red-solid: #b91c1c;
+  --ed-red-on: #ffffff;
+  --ed-divider-default: color-mix(in oklab, currentColor 28%, transparent);
+}
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    --ed-gray-text: light-dark(#52525b, #a1a1aa);
+    --ed-gray-bg: light-dark(#e4e4e7, rgba(161,161,170,.15));
+    --ed-gray-solid: light-dark(#3f3f46, #d4d4d8);
+    --ed-gray-on: light-dark(#ffffff, #18181b);
+    --ed-brown-text: light-dark(#92400e, #d9a066);
+    --ed-brown-bg: light-dark(#f3e3d3, rgba(217,160,102,.15));
+    --ed-brown-solid: light-dark(#78350f, #e7c9a5);
+    --ed-brown-on: light-dark(#ffffff, #2a1405);
+    --ed-orange-text: light-dark(#c2410c, #fb923c);
+    --ed-orange-bg: light-dark(#ffedd5, rgba(251,146,60,.15));
+    --ed-orange-solid: light-dark(#c2410c, #fb923c);
+    --ed-orange-on: light-dark(#ffffff, #2a0f02);
+    --ed-yellow-text: light-dark(#a16207, #facc15);
+    --ed-yellow-bg: light-dark(#fef9c3, rgba(250,204,21,.15));
+    --ed-yellow-solid: light-dark(#fde047, #facc15);
+    --ed-yellow-on: light-dark(#422006, #2b1d00);
+    --ed-green-text: light-dark(#15803d, #4ade80);
+    --ed-green-bg: light-dark(#dcfce7, rgba(74,222,128,.15));
+    --ed-green-solid: light-dark(#15803d, #4ade80);
+    --ed-green-on: light-dark(#ffffff, #04210f);
+    --ed-teal-text: light-dark(#0f766e, #2dd4bf);
+    --ed-teal-bg: light-dark(#ccfbf1, rgba(45,212,191,.15));
+    --ed-teal-solid: light-dark(#0f766e, #2dd4bf);
+    --ed-teal-on: light-dark(#ffffff, #03211e);
+    --ed-blue-text: light-dark(#1d4ed8, #60a5fa);
+    --ed-blue-bg: light-dark(#dbeafe, rgba(96,165,250,.15));
+    --ed-blue-solid: light-dark(#1d4ed8, #60a5fa);
+    --ed-blue-on: light-dark(#ffffff, #06152e);
+    --ed-purple-text: light-dark(#7e22ce, #c084fc);
+    --ed-purple-bg: light-dark(#f3e8ff, rgba(192,132,252,.15));
+    --ed-purple-solid: light-dark(#7e22ce, #c084fc);
+    --ed-purple-on: light-dark(#ffffff, #1b0833);
+    --ed-pink-text: light-dark(#be185d, #f472b6);
+    --ed-pink-bg: light-dark(#fce7f3, rgba(244,114,182,.15));
+    --ed-pink-solid: light-dark(#be185d, #f472b6);
+    --ed-pink-on: light-dark(#ffffff, #2e0716);
+    --ed-red-text: light-dark(#b91c1c, #f87171);
+    --ed-red-bg: light-dark(#fee2e2, rgba(248,113,113,.15));
+    --ed-red-solid: light-dark(#b91c1c, #f87171);
+    --ed-red-on: light-dark(#ffffff, #2e0707);
+  }
+}

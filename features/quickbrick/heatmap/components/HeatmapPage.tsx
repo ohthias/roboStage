@@ -11,7 +11,7 @@ import { exportCanvasPNG } from "@/features/quickbrick/heatmap/lib/exportCanvas"
 import { useToast } from "@/components/providers/ToastContext";
 import HeaderTool from "@/features/quickbrick/shared/components/HeaderTool";
 import { Flame, Keyboard } from "lucide-react";
-import { ToolScope, useToolConfirm } from "@/components/stage";
+import { ToolScope, useToolConfirm } from "@robostage/stageui";
 import { loadMatMissions, missionHeat } from "@/features/quickbrick/heatmap/lib/missions";
 import { DEFAULT_MISSIONS } from "@/features/quickbrick/sharks-simulator/components/missions.service";
 import type { Mission } from "@/features/quickbrick/sharks-simulator/types";

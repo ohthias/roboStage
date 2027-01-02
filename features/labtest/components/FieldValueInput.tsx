@@ -7,7 +7,48 @@
 // código específico.
 // ---------------------------------------------------------------------------
 
+import { useEffect, useRef, useState } from "react";
+import { Play, Square } from "lucide-react";
 import type { FieldDefinition, FieldValue } from "@/features/labtest/types";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
+
+/** Cronômetro do campo de duração: iniciar e parar preenche o valor (s). */
+function Stopwatch({ label, onStop }: { label: string; onStop: (sec: number) => void }) {
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+  const timer = useRef<number | null>(null);
+  useEffect(() => {
+    if (startedAt === null) return;
+    timer.current = window.setInterval(() => setNow(performance.now()), 100);
+    return () => {
+      if (timer.current) window.clearInterval(timer.current);
+    };
+  }, [startedAt]);
+  const running = startedAt !== null;
+  const elapsed = running ? Math.max(0, now - startedAt) / 1000 : 0;
+  return (
+    <ToolButton
+      type="button"
+      aria-label={running ? `Parar cronômetro de ${label}` : `Cronometrar ${label}`}
+      onClick={() => {
+        if (running) {
+          onStop(Math.round(((performance.now() - startedAt) / 1000) * 10) / 10);
+          setStartedAt(null);
+        } else {
+          const t = performance.now();
+          setNow(t);
+          setStartedAt(t);
+        }
+      }}
+      variant={running ? "primary" : "outline"} className="gap-1.5"
+    >
+      {running ? <Square className="size-3.5" /> : <Play className="size-3.5" />}
+      {running ? <span className="font-mono tabular-nums">{elapsed.toFixed(1)} s</span> : "Cronometrar"}
+    </ToolButton>
+  );
+}
 
 const segBase =
   "cursor-pointer rounded-tl-lg rounded-br-lg px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -25,7 +66,7 @@ export function FieldValueInput({
   id?: string;
   invalid?: boolean;
 }) {
-  const invalidCls = invalid ? "input-error" : "";
+  const invalidCls = invalid ? "border-error" : "";
 
   switch (field.type) {
     case "boolean":
@@ -64,9 +105,9 @@ export function FieldValueInput({
 
     case "select":
       return (
-        <select
+        <ToolSelectBox
           id={id}
-          className={`select w-full ${invalid ? "select-error" : ""}`}
+          className={cn("h-9 text-sm w-full", invalid ? "border-error" : "")}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -76,17 +117,17 @@ export function FieldValueInput({
               {o.label}
             </option>
           ))}
-        </select>
+        </ToolSelectBox>
       );
 
     case "text":
       return (
-        <input
+        <ToolInput
           id={id}
           type="text"
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
-          className={`input w-full ${invalidCls}`}
+          className={cn("h-9 text-sm w-full", invalidCls)}
           placeholder="Escreva aqui"
         />
       );
@@ -99,27 +140,14 @@ export function FieldValueInput({
       const unit = field.unit ?? (field.type === "duration" ? "s" : null);
       return (
         <div className="flex flex-wrap items-center gap-2">
-          <label className={`input w-full max-w-56 ${invalidCls}`}>
-            <input
-              id={id}
-              type="number"
-              inputMode="decimal"
-              step="any"
-              min={min}
-              max={max}
-              placeholder={
-                min !== undefined && max !== undefined ? `${min} a ${max}` : "0"
-              }
-              value={typeof value === "number" ? value : ""}
-              onChange={(e) =>
-                onChange(e.target.value === "" ? null : Number(e.target.value))
-              }
-              className="grow tabular-nums"
-            />
-            {unit && (
+          <ToolInput suffix={unit && (
               <span className="text-xs text-base-content/45">{unit}</span>
-            )}
-          </label>
+            )} className={cn("h-9 text-sm w-full max-w-56", invalidCls)} id={id} type="number" inputMode="decimal" step="any" min={min} max={max} placeholder={
+                min !== undefined && max !== undefined ? `${min} a ${max}` : "0"
+              } value={typeof value === "number" ? value : ""} onChange={(e) =>
+                onChange(e.target.value === "" ? null : Number(e.target.value))
+              } />
+          {field.type === "duration" && <Stopwatch label={field.label} onStop={(sec) => onChange(sec)} />}
           {field.targetValue != null && (
             <span className="font-mono text-xs text-base-content/50">
               meta {field.targetValue}

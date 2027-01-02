@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
-import { ButtonLink, DocCard, EmptyState, PillChoice, Reveal } from "@/components/stage";
+import { ButtonLink, DocCard, EmptyState, PillChoice, Reveal } from "@robostage/stageui";
 import {
   ACERVO,
   NIVEIS,
@@ -13,6 +13,7 @@ import {
   type NivelId,
   type ProvaArquivo,
 } from "../lib/teorica";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Filtro = NivelId | "todos";
 
@@ -79,7 +80,7 @@ export default function ProvasExplorer({ initialNivel }: { initialNivel?: NivelI
           action={
             <ButtonLink href={TEORICA_LINKS.documentos} target="_blank" rel="noopener noreferrer" iconRight={<ArrowUpRight size={16} />}>
               Abrir Documentos e Manuais
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
           }
         />
       ) : (

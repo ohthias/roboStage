@@ -1,5 +1,6 @@
 import React from "react";
 import { RotateCcw, Home, Trophy, AlertTriangle, ArrowRight } from "lucide-react";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
 
 interface ResultScreenProps {
   totalQuestions: number;
@@ -70,21 +71,21 @@ const ResultScreen: React.FC<ResultScreenProps> = ({
         </div>
 
         <div className="relative mt-7 flex flex-col gap-3 border-t border-base-300 pt-5 sm:flex-row">
-          <button
+          <ToolButton
             onClick={onRestart}
-            className="group btn btn-primary flex-1 justify-between rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none"
+            variant="primary" size="md" className="group flex-1 justify-between"
           >
             <span className="flex items-center gap-2">
               <RotateCcw size={16} /> Treinar de novo
             </span>
             <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-          </button>
-          <button
+          </ToolButton>
+          <ToolButton
             onClick={onHome}
-            className="btn btn-ghost flex-1 gap-2 rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none border border-base-300"
+            size="md" className="flex-1 gap-2"
           >
             <Home size={16} /> Menu do Recall
-          </button>
+          </ToolButton>
         </div>
       </div>
     </div>

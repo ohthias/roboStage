@@ -5,7 +5,7 @@
 // existentes (Dashboard, View, Form).
 // ---------------------------------------------------------------------------
 
-import { FlaskConical, Gauge, Target, Sparkles, type LucideIcon } from "lucide-react";
+import { FlaskConical, Gauge, Trophy, Sparkles, type LucideIcon } from "lucide-react";
 import type { ModeId } from "@/features/labtest/types";
 
 export type AccentColor = "primary" | "secondary" | "accent" | "info";
@@ -19,11 +19,12 @@ export interface ModeDefinition {
 }
 
 export const LAB_TEST_MODES: Record<ModeId, ModeDefinition> = {
+  // "runs" é o identificador legado do modo Competitivo.
   runs: {
     id: "runs",
-    label: "Runs",
-    description: "Pontuação de missões por round de competição",
-    icon: Target,
+    label: "Competitivo",
+    description: "Testes orientados às competições: missões, rounds, partidas e apresentações",
+    icon: Trophy,
     accent: "primary",
   },
   calibrabot: {
@@ -63,7 +64,6 @@ export const ACCENT_STYLES: Record<
     bgSoft3: string;
     text: string;
     borderSoft: string;
-    badgeBorder: string;
   }
 > = {
   primary: {
@@ -71,27 +71,23 @@ export const ACCENT_STYLES: Record<
     bgSoft3: "bg-primary/5",
     text: "text-primary",
     borderSoft: "border-primary/20",
-    badgeBorder: "badge-primary",
   },
   secondary: {
     bgSoft: "bg-secondary/10",
     bgSoft3: "bg-secondary/5",
     text: "text-secondary",
     borderSoft: "border-secondary/20",
-    badgeBorder: "badge-secondary",
   },
   accent: {
     bgSoft: "bg-accent/10",
     bgSoft3: "bg-accent/5",
     text: "text-accent",
     borderSoft: "border-accent/20",
-    badgeBorder: "badge-accent",
   },
   info: {
     bgSoft: "bg-info/10",
     bgSoft3: "bg-info/5",
     text: "text-info",
     borderSoft: "border-info/20",
-    badgeBorder: "badge-info",
   },
 };

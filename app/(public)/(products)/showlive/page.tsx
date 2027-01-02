@@ -26,7 +26,7 @@ import {
 
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
-import RevealOnScroll from "@/components/stage/core/RevealOnScroll";
+import RevealOnScroll from "@robostage/stageui/core/RevealOnScroll";
 import {
   AnimatedBackground,
   SectionTitle,
@@ -35,9 +35,10 @@ import {
 } from "@/features/home/components/shared";
 import {
   CtaBlock,
-  cornerBtn,
 } from "@/features/leagues/shared/components/CompetitionSections";
+import { buttonClasses } from "@robostage/stageui/core/Button";
 import "@/features/home/components/home.css";
+import { textLink } from "@/components/kit/TextLink";
 
 const SHOWLIVE_URL =
   process.env.NEXT_PUBLIC_SHOWLIVE_URL ?? "https://showlive.robostage.com.br";
@@ -312,7 +313,7 @@ export default function ShowLivePage() {
     <>
       <Navbar />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* =========================================================== HERO */}
         <section className="relative isolate overflow-hidden px-6 pb-20 pt-14 sm:pt-20">
           <AnimatedBackground />
@@ -337,19 +338,19 @@ export default function ShowLivePage() {
               <div className="mt-9 flex flex-wrap items-center gap-3">
                 <a
                   href={SHOWLIVE_URL}
-                  className={`btn btn-primary btn-lg ${cornerBtn} shadow-[4px_4px_0_0_var(--color-base-content)] transition-all hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-base-content)]`}
+                  className={buttonClasses({ size: "lg" })}
                 >
                   <Radio size={20} />
                   Criar meu evento
                 </a>
-                <a href={JOIN_URL} className="btn btn-ghost btn-lg">
+                <a href={JOIN_URL} className={buttonClasses({ tone: "ghost", size: "lg" })}>
                   <KeyRound size={18} />
                   Entrar com código
                 </a>
               </div>
               <p className="mt-5 font-mono text-xs text-base-content/45">
                 Use a mesma conta do RoboStage.{" "}
-                <a href="#como-funciona" className="link link-hover">
+                <a href="#como-funciona" className={textLink("quiet")}>
                   Como funciona
                   <ArrowDown size={12} className="ml-1 inline" />
                 </a>

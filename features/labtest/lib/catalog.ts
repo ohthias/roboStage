@@ -1,13 +1,20 @@
 import { asset } from "@/lib/assets";
 import {
+  Activity,
+  Clapperboard,
+  Cog,
   Flag,
+  Gamepad2,
+  Repeat,
+  Route,
+  Star,
   Gauge,
   Hourglass,
   Layers,
-  ListChecks,
   ListOrdered,
   SlidersHorizontal,
   Timer,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { MISSION_IMAGES } from "./mission-images";
@@ -15,50 +22,65 @@ import { FE_EDITION, formatClock, getMatchDuration } from "./future-edition";
 import { getKitPreset } from "./kit-ia";
 import { getObrPreset } from "./obr-presets";
 import { OBR_EDITION } from "./obr";
+import { readProtocolConfig } from "@/features/labtest/protocols/runtime";
+import { getModality, getProtocol } from "@/features/labtest/competitions/registry";
+import type { EngineId } from "@/features/labtest/core/types";
+
+/** Selo de cada motor nos cartões dos testes de protocolo. */
+const ENGINE_ICON: Record<EngineId, LucideIcon> = {
+  mission: Flag,
+  navigation: Route,
+  mechanism: Cog,
+  cycle: Repeat,
+  performance: Clapperboard,
+  rubric: Star,
+  match: Gamepad2,
+};
+
+/** Protocolo do Competitivo gravado no config (null nos testes legados). */
+function protocolOf(config: unknown) {
+  const stored = readProtocolConfig(config);
+  if (!stored) return null;
+  const protocol = getProtocol(stored.protocol.id);
+  const modality = getModality(stored.competition.id, stored.competition.modality);
+  return protocol && modality ? { protocol, modality } : null;
+}
 
 export const MODE_META = {
+  // "runs" é o identificador legado do modo Competitivo (mantido no banco).
   runs: {
-    label: "Runs",
-    icon: ListChecks,
-    badgeClass: "badge-primary",
+    label: "Competitivo",
+    icon: Trophy,
   },
   calibrabot: {
-    label: "Calibrabot",
+    label: "CalibraBot",
     icon: Gauge,
-    badgeClass: "badge-info",
   },
   individual: {
-    label: "Calibrabot · Motores",
+    label: "CalibraBot · Motores",
     icon: Gauge,
-    badgeClass: "badge-info",
   },
   custom: {
-    label: "Customizado",
+    label: "Personalizado",
     icon: SlidersHorizontal,
-    badgeClass: "badge-secondary",
   },
 } as const;
 
 export const STATUS_META = {
   planejamento: {
     label: "Planejamento",
-    badgeClass: "badge-ghost",
   },
   em_andamento: {
     label: "Em andamento",
-    badgeClass: "badge-warning",
   },
   concluido: {
     label: "Concluído",
-    badgeClass: "badge-success",
   },
   reaberto: {
     label: "Reaberto após conclusão",
-    badgeClass: "badge-warning",
   },
   cancelado: {
     label: "Cancelado",
-    badgeClass: "badge-error",
   },
 } as const;
 
@@ -84,7 +106,6 @@ export function getModeMeta(mode: string) {
   return MODE_META[mode as ModeKey] ?? {
     label: mode,
     icon: Layers,
-    badgeClass: "badge-neutral",
   };
 }
 
@@ -116,7 +137,7 @@ const RUN_VARIANTS: Record<
     logo: (season) => (season ? FLL_SEASON_LOGOS[season] : undefined),
     modes: {
       round: { label: "Round 2:30", icon: Timer },
-      "run-completa": { label: "Run completa", icon: ListOrdered },
+      "run-completa": { label: "Round completo", icon: ListOrdered },
     },
   },
 };
@@ -154,6 +175,15 @@ export function getRunVariant(test: {
   if (test.mode !== "runs" || !test.config || typeof test.config !== "object") return null;
   const config = test.config as Record<string, unknown>;
 
+  const fromRegistry = protocolOf(config);
+  if (fromRegistry) {
+    return {
+      competition: fromRegistry.modality.name,
+      label: fromRegistry.protocol.name,
+      icon: ENGINE_ICON[fromRegistry.protocol.engine] ?? Activity,
+    };
+  }
+
   // OBR Resgate: rodada pontuada como no Pontuador.
   if (config.edition === OBR_EDITION) {
     return { competition: "OBR Resgate", label: "Rodada OBR", icon: Flag };
@@ -187,6 +217,9 @@ export function summarizeConfig(mode: string, config: unknown): string {
 
   const values = config as Record<string, unknown>;
 
+  const fromRegistry = mode === "runs" ? protocolOf(config) : null;
+  if (fromRegistry) return `${fromRegistry.modality.name} · ${fromRegistry.protocol.name}`;
+
   if (mode === "runs" && values.edition === FE_EDITION) {
     return `Future Edition · partida de ${formatClock(getMatchDuration(values))}`;
   }
@@ -197,6 +230,13 @@ export function summarizeConfig(mode: string, config: unknown): string {
         ? (values.arena as { name?: unknown }).name
         : null;
     return `OBR Resgate · rodada${typeof arena === "string" ? ` · arena “${arena}”` : ""}`;
+  }
+
+  if (mode === "calibrabot" && values.tipo === "biblioteca") {
+    const count = Array.isArray(values.parametros) ? values.parametros.length : 0;
+    const lib = typeof values.bibliotecaNome === "string" ? values.bibliotecaNome : "Biblioteca";
+    const name = typeof values.presetNome === "string" ? values.presetNome : "teste";
+    return `${lib} · ${name} · ${count} medição(ões)`;
   }
 
   if (mode === "calibrabot" && values.tipo === "obr") {
@@ -218,7 +258,7 @@ export function summarizeConfig(mode: string, config: unknown): string {
       return `Round 2:30 · ${missions} ${missions === 1 ? "missão" : "missões"} + inspeção`;
     }
     const missions = list.length;
-    const prefix = values.runMode === "run-completa" ? "Run completa · " : "";
+    const prefix = values.runMode === "run-completa" ? "Round completo · " : "Saída · ";
     return `${prefix}${missions} ${missions === 1 ? "missão" : "missões"}`;
   }
 
@@ -269,6 +309,13 @@ export function getTestImage(test: {
   if (test.mode === "runs" && test.config && typeof test.config === "object") {
     const values = test.config as Record<string, unknown>;
 
+    const fromRegistry = protocolOf(values);
+    if (fromRegistry) {
+      return fromRegistry.protocol.competition === "obr" && fromRegistry.modality.id === "rescue"
+        ? asset("/images/products/labtest/run_OBR.png")
+        : [];
+    }
+
     if (values.edition === FE_EDITION) {
       return asset("/images/products/labtest/run_FE.png");
     }
@@ -287,6 +334,12 @@ export function getTestImage(test: {
     const values = test.config as Record<string, unknown>;
 
     if (values.tipo === "obr") return "/images/products/labtest/calibrabot_obr.png";
+    if (values.tipo === "biblioteca") {
+      if (values.biblioteca === "obr-resgate") return "/images/products/labtest/calibrabot_obr.png";
+      if (values.biblioteca === "fll-future-edition") return asset("/images/products/labtest/calibrabot_kitIA.png");
+      if (values.biblioteca === "fll-challenge") return asset("/images/products/labtest/calibrabot_motores_individual.png");
+      return asset("/images/products/labtest/calibrabot_gyro.png");
+    }
     if (values.tipo === "motores") {
       return values.modo === "duplas"
         ? asset("/images/products/labtest/calibrabot_motores_duplas.png")

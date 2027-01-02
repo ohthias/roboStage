@@ -6,10 +6,12 @@ import type {
   ChecklistField,
   ChecklistItemValue,
   DocField,
+  DocImage,
   DocMeta,
   DocTemplate,
   DocValues,
   FieldValue,
+  ImagesField,
   TableField,
   TableRowValue,
 } from "@/features/quickdoc/types";
@@ -32,7 +34,10 @@ export function emptyValue(field: DocField): FieldValue {
     case "checklist":
       return field.items.map((i) => ({ id: i.id, label: i.label, checked: false }));
     case "table":
+      if (field.presetRows) return field.presetRows.map((cells) => ({ id: newId(), cells: { ...emptyRow(field).cells, ...cells } }));
       return Array.from({ length: field.initialRows ?? 3 }, () => emptyRow(field));
+    case "images":
+      return [];
     default:
       return "";
   }
@@ -82,6 +87,22 @@ function readTable(field: TableField, raw: unknown): TableRowValue[] {
     });
 }
 
+export const maxImages = (field: ImagesField) => field.max ?? 6;
+
+function readImages(field: ImagesField, raw: unknown): DocImage[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isObj)
+    .filter((i) => str(i.id, 80) && Number(i.width) > 0 && Number(i.height) > 0)
+    .slice(0, maxImages(field))
+    .map((i) => ({ id: str(i.id, 80), caption: str(i.caption, 300), width: Number(i.width), height: Number(i.height) }));
+}
+
+/** Ids das imagens usadas num documento. */
+export function imageIds(template: DocTemplate, values: DocValues): string[] {
+  return allFields(template).flatMap((f) => (f.type === "images" ? ((values[f.id] as DocImage[] | undefined) ?? []).map((i) => i.id) : []));
+}
+
 /**
  * Reconstrói os valores a partir do que estava salvo, campo a campo pelo
  * schema atual: campo novo ganha valor vazio, campo removido é ignorado e tipo
@@ -94,7 +115,8 @@ export function readValues(template: DocTemplate, raw: unknown): DocValues {
     const v = src[f.id];
     if (f.type === "checklist") out[f.id] = readChecklist(f, v);
     else if (f.type === "table") out[f.id] = readTable(f, v);
-    else out[f.id] = str(v, f.type === "textarea" ? 8000 : 500);
+    else if (f.type === "images") out[f.id] = readImages(f, v);
+    else out[f.id] = str(v, f.type !== "textarea" ? 500 : f.code ? 20_000 : 8000);
   }
   return out;
 }
@@ -106,8 +128,11 @@ export function readMeta(raw: unknown): DocMeta {
 
 /* ---------------------------------------------------------- vazio/cheio */
 
-export function isRowEmpty(row: TableRowValue) {
-  return Object.values(row.cells).every((c) => c === false || (typeof c === "string" && !c.trim()));
+export function isRowEmpty(row: TableRowValue, field?: TableField) {
+  // o que já veio escrito no modelo não conta como resposta
+  const given = new Set((field?.presetRows ?? []).flatMap((r) => Object.keys(r)));
+  const own = Object.entries(row.cells).filter(([k, v]) => !given.has(k) || !field?.presetRows?.some((p) => p[k] === v));
+  return own.every(([, c]) => c === false || (typeof c === "string" && !c.trim()));
 }
 
 export function isFieldEmpty(field: DocField, value: FieldValue | undefined): boolean {
@@ -118,7 +143,8 @@ export function isFieldEmpty(field: DocField, value: FieldValue | undefined): bo
     // sem itens do modelo, conta o que a pessoa incluiu.
     return field.items.length === 0 ? !items.some((i) => i.label.trim()) : !items.some((i) => i.checked);
   }
-  if (field.type === "table") return (value as TableRowValue[]).every(isRowEmpty);
+  if (field.type === "table") return (value as TableRowValue[]).every((r) => isRowEmpty(r, field));
+  if (field.type === "images") return (value as DocImage[]).length === 0;
   return !(value as string).trim();
 }
 
@@ -127,6 +153,17 @@ export function progress(template: DocTemplate, values: DocValues) {
   const fields = allFields(template);
   const filled = fields.filter((f) => !isFieldEmpty(f, values[f.id])).length;
   return { filled, total: fields.length };
+}
+
+/** Nome do documento na lista: modelo + a primeira resposta curta ("Registro de rodada · Rodada 2"). */
+export function docName(template: DocTemplate, values: DocValues) {
+  // só os dois primeiros: mais adiante vêm horários e detalhes que não identificam nada
+  const f = allFields(template)
+    .filter((x) => x.type === "text" || x.type === "textarea")
+    .slice(0, 2)
+    .find((x) => !isFieldEmpty(x, values[x.id]));
+  const first = f ? (values[f.id] as string).trim().split("\n")[0].slice(0, 60) : "";
+  return first ? `${template.title} · ${first}` : template.title;
 }
 
 /* -------------------------------------------------------------- formato */

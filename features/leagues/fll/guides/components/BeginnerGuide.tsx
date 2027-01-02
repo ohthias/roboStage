@@ -19,9 +19,10 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import type { ToolItem } from "@/features/leagues/shared/components/CompetitionSections";
 import GuideChecklist from "./GuideChecklist";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export type BeginnerGuideData = {
   slug: string;
@@ -104,7 +105,7 @@ function ExternalCard({
         {new URL(href).hostname.replace(/^www\./, "")}
         <ArrowUpRight size={16} className="transition-transform group-hover:rotate-45 group-hover:text-base-content" />
       </span>
-    </a>
+    <NewTabNote /></a>
   );
 }
 
@@ -114,7 +115,7 @@ const asFeatureTone = (t: string): FeatureTone => ((featureTones as readonly str
 
 export default function BeginnerGuide({ data }: { data: BeginnerGuideData }) {
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================== HERO */}
       <Section tone="glow" innerClassName="pb-16 pt-14 sm:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] [&>*]:min-w-0">
@@ -297,7 +298,7 @@ export default function BeginnerGuide({ data }: { data: BeginnerGuideData }) {
                     >
                       {label}
                       <ArrowUpRight size={15} className="shrink-0 text-base-content/35 transition-transform group-hover:rotate-45 group-hover:text-primary" />
-                    </a>
+                    <NewTabNote /></a>
                   </li>
                 ))}
               </ul>

@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Category, FlashQAMode, GameSettings, questionsFor } from "@/features/flashqa/types";
 import { ArrowRight, BookOpen, Clock, List, RotateCw, Timer, LucideIcon } from "lucide-react";
 import Header from "@/components/layout/Header";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { ToolRange } from "@/components/kit";
 
 interface SetupScreenProps {
   mode: FlashQAMode;
@@ -150,10 +152,10 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart, initialCategor
                 className="absolute inset-0 flex flex-col justify-between rounded-tl-xl rounded-br-xl bg-neutral p-4 text-left text-neutral-content [backface-visibility:hidden]"
                 style={{ transform: "rotateY(180deg)" }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-60">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] opacity-90">
                   Exemplo · dica
                 </span>
-                <p className="text-xs leading-relaxed opacity-80">
+                <p className="text-xs leading-relaxed">
                   No verso fica uma dica, não a resposta. Use o tempo para pensar e responder em voz alta.
                 </p>
               </div>
@@ -165,15 +167,15 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart, initialCategor
             Duração estimada: {totalLabel}
           </div>
 
-          <button
+          <ToolButton
             type="button"
             onClick={() => onStart({ category, count: effectiveCount, timePerCard })}
             disabled={effectiveCount === 0}
-            className="group btn btn-primary relative mt-4 w-full justify-between rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none"
+            variant="primary" size="md" className="group relative mt-4 w-full justify-between"
           >
             Iniciar desafio
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
-          </button>
+          </ToolButton>
         </section>
 
         {/* ===== QUANTIDADE ===== */}
@@ -185,13 +187,12 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ mode, onStart, initialCategor
             title={`${count} cards`}
             hint="Quantos cards você vai enfrentar."
           />
-          <input
-            type="range"
+          <ToolRange aria-label="Quantidade de cards"
             min={1}
             max={20}
             value={count}
             onChange={(e) => setCount(Number(e.target.value))}
-            className="range range-primary range-sm relative mt-5 w-full"
+            className="relative mt-5 w-full"
           />
           <div className="mt-2 flex justify-between font-mono text-[10px] text-base-content/40">
             <span>1</span>

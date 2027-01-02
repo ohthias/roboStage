@@ -65,7 +65,7 @@ export interface ConfereAIState {
 export const CONFERE_AI_STATE_VERSION = 1;
 
 /** Competições com checklist própria. Cada uma tem seu JSON e seu estado salvo. */
-export type ConfereAICompetition = "fll" | "obr" | "ftc";
+export type ConfereAICompetition = "fll" | "obr" | "ftc" | "wro" | "frc";
 
 export const CONFERE_AI_COMPETITIONS: Record<
   ConfereAICompetition,
@@ -84,6 +84,20 @@ export const CONFERE_AI_COMPETITIONS: Record<
     description:
       "Organize sua equipe para os treinos e etapas da OBR. Confira robô, sensores, calibração e materiais antes de cada round, e acompanhe o progresso de forma simples. ",
     nextStepLabel: "Próximo round: robô calibrado e pronto.",
+  },
+  wro: {
+    label: "WRO",
+    loadConfig: () => import("@/data/leagues/wro/confere-ai.json").then((m) => m.default as unknown as ConfereAIConfig),
+    description:
+      "Organize a equipe para a WRO: o que resolver antes das regras de 2027, o que levar na viagem e o que conferir antes de cada rodada. ",
+    nextStepLabel: "Próxima rodada: robô conferido e pronto.",
+  },
+  frc: {
+    label: "FRC",
+    loadConfig: () => import("@/data/leagues/frc/confere-ai.json").then((m) => m.default as unknown as ConfereAIConfig),
+    description:
+      "Organize a equipe para a FRC: a oficina antes do kickoff, a temporada de construção e cada partida do regional. ",
+    nextStepLabel: "Próxima partida: robô inspecionado e pronto.",
   },
   ftc: {
     label: "FTC",

@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-**Última atualização: 1º de setembro de 2026**
+**Última atualização: 30 de dezembro de 2026**
 
 A privacidade dos usuários é importante para o **RoboStage**.
 
@@ -26,7 +26,10 @@ Quando o usuário cria ou utiliza uma conta, podemos receber informações como:
 * endereço de e-mail;
 * foto ou imagem de perfil, quando disponibilizada pelo provedor de autenticação;
 * identificadores relacionados à conta;
-* informações necessárias para autenticação e segurança da conta.
+* informações necessárias para autenticação e segurança da conta;
+* **faixa de idade** (menos de 12, de 12 a 17, 18 ou mais). Não pedimos a data de nascimento;
+* a versão dos Termos e desta Política que você aceitou, e quando;
+* um **histórico de atividades** da conta, como entradas, trocas de cargo, exclusões e exportações, que só você vê. Ele não guarda IP nem conteúdo.
 
 Quando a autenticação for realizada por um serviço externo, como um provedor de identidade, algumas dessas informações poderão ser fornecidas pelo respectivo serviço, de acordo com suas próprias políticas.
 
@@ -69,11 +72,29 @@ Essas informações poderão ser armazenadas e processadas para permitir o funci
 
 Quando essas informações estiverem associadas a uma pessoa identificável, elas poderão ser consideradas dados pessoais e estarão sujeitas às disposições desta Política.
 
+#### Provas e simulados
+
+Quem responde uma prova pelo código **não precisa de conta**. Nesse caso guardamos só o nome que a pessoa digita, as respostas, a nota e os horários de início e entrega. Não pedimos e-mail, idade nem escola, e um apelido combinado com o professor basta.
+
+Quem vê o nome, as respostas e a nota é **quem aplicou a prova** e, em prova de equipe, os técnicos e mentores dela. Outros professores e alunos não veem. O professor pode apagar a entrega de um aluno a qualquer momento.
+
+#### Denúncias, pedidos e análise de anomalias
+
+* **Denúncia:** o que você escreveu, a página, a cópia do relato ou comentário denunciado e, se você não tem conta, o e-mail que quiser deixar. A pessoa denunciada não fica sabendo quem enviou.
+* **Pedidos e contestações:** o texto, a resposta e as datas.
+* **Análise de anomalias (Stage Integrity):** o tipo do alerta, o item, os valores que o dispararam, as suas explicações e as decisões. Só você e quem revisa veem.
+* **Medidas sobre a conta:** motivo, regra, prazo e quem decidiu.
+
+O aviso de dados pessoais antes de exportar ou publicar confere o texto no navegador ou, em alguns casos, no servidor. Nada do que ele encontra é guardado.
+
 ### 2.5. Dados sensíveis
 
-O RoboStage **não tem como finalidade coletar dados pessoais sensíveis**.
+O RoboStage não pede dados sensíveis para funcionar. A exceção é o **Faz Parte**, um espaço opcional sobre emoções na robótica. O que você escreve ali pode revelar algo sobre a sua saúde.
 
-Recomendamos que os usuários não insiram informações sensíveis nas ferramentas, formulários, projetos ou campos de texto da plataforma, salvo quando uma funcionalidade específica solicitar legitimamente esse tipo de informação.
+* **Relatos** só são publicados com a sua autorização específica, dada a cada envio. Você pode retirá-la quando quiser, e o relato sai do site na hora.
+* **Reflexões privadas** só são gravadas se você tocar em salvar. Só você as vê: nem a moderação tem acesso pela plataforma. Você pode apagar uma ou todas.
+
+Nas outras ferramentas, evite incluir informações de saúde, religião, política ou documentos de qualquer pessoa.
 
 ## 3. Para que utilizamos os dados
 
@@ -121,66 +142,56 @@ O RoboStage não incentiva e não autoriza a utilização dos dados da plataform
 
 ## 5. Base legal para o tratamento
 
-O tratamento de dados pessoais poderá ocorrer com base em uma ou mais hipóteses previstas na LGPD, conforme a finalidade específica, incluindo, quando aplicável:
-
-* fornecimento e execução de serviços solicitados pelo usuário;
-* cumprimento de obrigação legal ou regulatória;
-* exercício regular de direitos;
-* legítimo interesse, observados os direitos e liberdades do titular;
-* consentimento, quando necessário;
-* outras hipóteses legalmente previstas.
-
-A base legal utilizada poderá variar de acordo com o tipo de dado e a finalidade do tratamento.
+| Para quê | Dados | Base legal (LGPD) |
+|---|---|---|
+| Criar a conta e manter você conectado | Nome, e-mail, foto, identificador | Execução de contrato (art. 7º, V) |
+| Guardar projetos, testes e o trabalho da equipe | Conteúdo que você cria | Execução de contrato (art. 7º, V) |
+| Ligar as proteções de menores de idade | Faixa de idade | Obrigação legal (art. 7º, II) e melhor interesse (art. 14) |
+| Registrar o aceite dos Termos | Versão e data | Exercício regular de direitos (art. 7º, VI) |
+| Evitar abuso e proteger a plataforma | Dados técnicos, código calculado a partir do IP | Legítimo interesse (art. 7º, IX) |
+| Medir visitas e desempenho, sem cookies | Página, país, tipo de aparelho | Legítimo interesse (art. 7º, IX) |
+| Enviar novidades por e-mail | E-mail | Consentimento (art. 7º, I), desligado por padrão e só para maiores de 18 anos |
+| Publicar um relato no Faz Parte | Texto, nome público, imagem | Consentimento específico (art. 11, I) |
+| Pedir a autorização do responsável, para um relato ou para a conta de menor de 12 anos | Nome e e-mail do responsável | Consentimento do responsável (art. 14, § 1º) |
+| Analisar denúncias e proteger as pessoas | O que foi enviado, cópia do conteúdo, conta envolvida | Legítimo interesse (art. 7º, IX) e, com menores, melhor interesse (art. 14) |
+| Identificar registros fora do padrão | Valores do registro, explicações e decisões | Legítimo interesse (art. 7º, IX), com direito a revisão (art. 20) |
+| Responder aos seus pedidos sobre dados | Pedido e resposta | Obrigação legal (art. 7º, II) |
+| Mostrar o histórico da sua conta | Tipo da ação e data | Legítimo interesse (art. 7º, IX) |
 
 ## 6. Compartilhamento de dados
 
-O RoboStage **não vende dados pessoais dos usuários**.
+O RoboStage **não vende dados pessoais**.
 
-Algumas informações poderão ser processadas por prestadores de serviços necessários para o funcionamento da plataforma, como serviços de:
+Quem participa de uma equipe com você vê o seu nome, a sua foto, o seu cargo e o que você cria no espaço dela. O seu e-mail só aparece para técnicos e mentores.
 
-* hospedagem;
-* autenticação;
-* banco de dados;
-* armazenamento;
-* segurança;
-* infraestrutura;
-* monitoramento;
-* envio de comunicações;
-* outros serviços técnicos necessários à operação do RoboStage.
+Dados também podem ser entregues para cumprir a lei ou uma ordem de autoridade, defender direitos ou investigar fraude, abuso ou incidentes de segurança.
 
-Quando terceiros realizarem o tratamento de dados em nome do RoboStage, buscamos utilizar serviços adequados à finalidade contratada e adotar medidas razoáveis para proteção das informações.
+## 7. Empresas que processam dados para o RoboStage
 
-Dados também poderão ser divulgados quando necessário para:
+| Empresa | O que faz |
+|---|---|
+| Clerk | Login, sessões e equipes |
+| Vercel | Hospedagem e estatísticas sem cookies |
+| Neon | Banco de dados |
+| Cloudflare | Proteção e entrega do site: cada acesso a robostage.com.br passa por ela antes de chegar à Vercel, com o endereço IP e o conteúdo enviado e recebido. Também guarda os arquivos enviados (Cloudflare R2) |
+| Supabase | Notícias do site |
+| Resend | Envio de e-mails |
 
-* cumprimento de obrigação legal;
-* atendimento de determinação de autoridade competente;
-* proteção dos direitos e segurança do RoboStage ou de seus usuários;
-* prevenção ou investigação de fraude, abuso ou incidentes de segurança;
-* exercício regular de direitos.
-
-## 7. Serviços de terceiros
-
-O RoboStage pode depender de serviços fornecidos por terceiros.
-
-Esses serviços podem possuir suas próprias políticas de privacidade e regras de tratamento de dados.
-
-O usuário deve consultar as políticas dos respectivos fornecedores quando utilizar funcionalidades que dependam desses serviços.
+Cada uma recebe só o necessário para a sua função. Vídeos do YouTube e do Vimeo só carregam quando você clica.
 
 ## 8. Cookies e tecnologias semelhantes
 
-O RoboStage poderá utilizar cookies, armazenamento local e tecnologias semelhantes para:
+O RoboStage usa cookies e o armazenamento do navegador para:
 
-* manter sessões de usuário;
-* realizar autenticação;
-* armazenar preferências;
-* garantir o funcionamento de determinadas funcionalidades;
-* melhorar a experiência de navegação;
-* compreender estatísticas de utilização;
-* auxiliar na segurança da plataforma.
+* manter você conectado e proteger a sua sessão;
+* lembrar escolhas que você fez, como o espaço ativo no painel e o progresso do Confere Aí;
+* guardar preferências de interface e o trabalho de ferramentas que funcionam sem login.
 
-Alguns cookies podem ser essenciais para o funcionamento do site, enquanto outros podem depender das configurações adotadas pela plataforma e das permissões aplicáveis.
+O RoboStage **não usa cookies de publicidade** nem cookies que acompanham você em outros sites. As estatísticas de visita e de desempenho do site são medidas sem cookies.
 
-O usuário pode controlar ou bloquear cookies por meio das configurações do navegador. Entretanto, o bloqueio de determinados cookies pode impedir o funcionamento correto de algumas funcionalidades.
+A lista completa, com nomes, finalidades e durações, está na **[Política de Cookies](/legal/cookies)**.
+
+O usuário pode controlar ou bloquear cookies por meio das configurações do navegador. Entretanto, o bloqueio dos cookies essenciais impede o login, e apagar os dados do site remove o trabalho guardado apenas no navegador.
 
 ## 9. Segurança dos dados
 
@@ -197,60 +208,73 @@ Entre as medidas adotadas podem estar mecanismos de autenticação, controle de 
 
 Apesar dos esforços empregados, **nenhum sistema conectado à internet pode garantir segurança absoluta**.
 
-Caso ocorra um incidente de segurança relevante envolvendo dados pessoais, serão adotadas as medidas cabíveis conforme a legislação aplicável.
+Se um incidente de segurança puder causar risco ou dano relevante a você, vamos avisar você e a Autoridade Nacional de Proteção de Dados (ANPD) dentro do prazo legal, dizendo o que aconteceu, quais dados foram afetados e o que fazer.
 
-## 10. Retenção dos dados
+## 10. Por quanto tempo guardamos
 
-Os dados poderão ser mantidos pelo período necessário para:
+| Dado | Prazo |
+|---|---|
+| Conta, preferências e espaço pessoal | Até você apagar ou excluir a conta |
+| Conteúdo criado em uma equipe | Enquanto a equipe existir |
+| Notificações e lista de itens recentes | 1 ano |
+| Registro de lembretes enviados | 90 dias |
+| Respostas de prova feitas sem login | 1 ano |
+| Respostas de prova feitas com login | Até a prova ou a conta ser excluída |
+| Códigos de limite de uso (calculados a partir do IP) | Até 2 dias |
+| Pedido ao responsável sem resposta | 14 dias. O relato volta a ser rascunho; a conta continua fechada |
+| Pedido ao responsável recusado ou retirado | 30 dias |
+| Pedido ao responsável autorizado | Enquanto o relato ou a conta existir, como prova da autorização |
+| Versões dos Termos que você aceitou | Até excluir a conta |
+| Histórico de atividades da conta | 1 ano |
+| Alerta de integridade encerrado sem problema | 180 dias |
+| Alerta de integridade confirmado | 2 anos depois da decisão |
+| Denúncias, pedidos e contestações | 2 anos depois de encerrados |
+| Medidas sobre a conta | Até excluir a conta |
+| Registro das ações da equipe de revisão | 5 anos |
 
-* cumprir as finalidades para as quais foram coletados;
-* manter funcionalidades solicitadas pelo usuário;
-* cumprir obrigações legais ou regulatórias;
-* preservar registros necessários à segurança;
-* exercer ou defender direitos;
-* atender outras finalidades permitidas pela legislação.
-
-Quando os dados não forem mais necessários e não existir obrigação legal ou outra justificativa legítima para sua manutenção, eles poderão ser excluídos, anonimizados ou submetidos a medidas equivalentes de proteção.
+Cópias de segurança dos nossos fornecedores podem guardar dados por um período curto depois da exclusão.
 
 ## 11. Exclusão da conta e dos dados
 
-Quando a plataforma oferecer mecanismos de exclusão de conta, o usuário poderá solicitar a exclusão de seus dados pessoais, observadas as limitações legais.
+Você pode excluir a conta em **Configurações → Dados**. A exclusão acontece na hora e não pode ser desfeita.
 
-A exclusão poderá não resultar na remoção imediata de todas as informações quando determinados dados precisarem ser mantidos para:
+* **O que é apagado:** conta, preferências, espaço pessoal, arquivos pessoais, relatos e reflexões.
+* **O que fica:** o que você criou dentro de uma equipe, porque o trabalho é dela. O seu nome, e-mail e foto somem, e a autoria aparece como **"Desconhecido"**. Se você escreveu dados pessoais no meio de um texto da equipe, apague-os antes ou peça a remoção.
+* **Denúncias:** as que você enviou e as que tratam de você continuam guardadas pelo prazo da seção 10, sem o seu nome, e-mail ou identificador.
+* **Se você era o único técnico:** o cargo passa para o membro mais antigo da equipe, que recebe um aviso.
+* **Se só você estava na equipe:** ela é apagada com os arquivos.
 
-* cumprimento de obrigação legal;
-* prevenção de fraude ou abuso;
-* segurança da plataforma;
-* exercício regular de direitos;
-* cumprimento de outras obrigações legalmente previstas.
+Eventos do ShowLive ficam em outro serviço. Para apagá-los, escreva para o contato da seção 17.
 
-Quando isso ocorrer, os dados serão mantidos apenas pelo período necessário e para a finalidade correspondente.
+Também dá para apagar só o conteúdo do espaço pessoal, sem excluir a conta, na mesma tela.
 
-## 12. Direitos dos titulares
+## 12. Seus direitos
 
-Nos termos da LGPD, o titular poderá exercer, conforme aplicável:
+Você pode, a qualquer momento e de graça:
 
-* confirmação da existência de tratamento;
-* acesso aos dados pessoais;
-* correção de dados incompletos, inexatos ou desatualizados;
-* anonimização, bloqueio ou eliminação de dados desnecessários ou tratados em desconformidade;
-* portabilidade, observadas as normas aplicáveis;
-* eliminação dos dados tratados com base em consentimento, quando aplicável;
-* informação sobre compartilhamento de dados;
-* informação sobre as consequências de eventual negativa de consentimento;
-* revogação do consentimento, quando essa for a base legal utilizada;
-* oposição ao tratamento realizado em determinadas hipóteses;
-* revisão de decisões tomadas unicamente com base em tratamento automatizado, quando aplicável.
+* **ver e baixar os seus dados:** Configurações → Dados → Baixar meus dados;
+* **corrigir** nome, foto e e-mail: Configurações;
+* **corrigir a faixa de idade:** ela é informada uma vez, no cadastro, e não muda pelas telas, para que as proteções de menores não sejam desligadas. Se estiver errada ou você completou 18 anos, peça a correção em Configurações → Denúncias e pedidos;
+* **excluir** a conta ou parte do conteúdo: Configurações → Dados;
+* **retirar um consentimento:** e-mails de novidades em Configurações → Preferências; relatos em Faz Parte → Meus relatos;
+* saber com quem os dados são compartilhados, opor-se a um tratamento ou pedir anonimização, bloqueio ou portabilidade.
 
-As solicitações poderão estar sujeitas à verificação de identidade e às limitações previstas na legislação.
+Faça o pedido em **Configurações → Denúncias e pedidos** ou escreva para o contato da seção 17. Respondemos em até **15 dias**. Podemos confirmar a sua identidade antes, para não entregar os seus dados a outra pessoa.
+
+Se não ficar satisfeito com a resposta, você pode reclamar à [ANPD](https://www.gov.br/anpd).
 
 ## 13. Privacidade de crianças e adolescentes
 
-O RoboStage pode ser utilizado em contextos educacionais e de competições de robótica que envolvam crianças e adolescentes.
+O RoboStage é usado por muitas crianças e adolescentes, e o **melhor interesse** deles vem primeiro.
 
-Quando houver tratamento de dados pessoais de crianças e adolescentes, o RoboStage buscará observar as disposições aplicáveis da LGPD e considerar o **melhor interesse da criança e do adolescente**.
+* O cadastro pergunta a **faixa de idade**, sem pedir documentos. Depois do cadastro, ela não pode ser mudada pela própria pessoa.
+* Para menores de 18 anos, os convites de equipe começam desligados e os e-mails de novidades não podem ser ligados.
+* A conta de um menor de 12 anos só funciona depois que o responsável **autoriza por um link enviado ao e-mail dele**. Pelo mesmo link, ele retira a autorização ou pede a exclusão dos dados.
+* Um relato de menor no Faz Parte só é publicado se o responsável **ler e autorizar por um link enviado ao e-mail dele**. Pelo mesmo link, ele pode voltar atrás.
 
-Não recomendamos o fornecimento de informações pessoais além daquelas estritamente necessárias para a utilização da funcionalidade.
+Pais e responsáveis podem pedir acesso, correção ou exclusão dos dados de um menor pelo contato da seção 17.
+
+Leia também a **[Política de Proteção de Crianças e Adolescentes](/legal/protecao-infantojuvenil)**.
 
 ## 14. Dados de terceiros fornecidos pelo usuário
 
@@ -260,9 +284,9 @@ O usuário deve evitar inserir dados pessoais de terceiros que não sejam necess
 
 ## 15. Transferência internacional de dados
 
-Alguns fornecedores de infraestrutura ou serviços utilizados pelo RoboStage podem processar dados fora do Brasil.
+As empresas da seção 7 têm sede ou servidores fora do Brasil, principalmente nos **Estados Unidos**. Por isso, os seus dados podem ser guardados ou processados lá.
 
-Quando houver transferência internacional de dados pessoais, o tratamento deverá observar os requisitos e mecanismos previstos na legislação aplicável.
+A LGPD permite essa transferência nas condições dos arts. 33 a 36. Você pode pedir informações sobre o mecanismo usado com cada empresa pelo contato da seção 17.
 
 ## 16. Alterações nesta Política
 
@@ -280,7 +304,7 @@ Quando houver alterações relevantes, o RoboStage poderá utilizar meios razoá
 
 ## 17. Contato
 
-Caso tenha dúvidas sobre esta Política, queira exercer seus direitos ou tenha alguma questão relacionada ao tratamento de seus dados pessoais, entre em contato pelos canais oficiais do RoboStage.
+Caso tenha dúvidas sobre esta Política, queira exercer seus direitos ou tenha alguma questão relacionada ao tratamento de seus dados pessoais, escreva para o canal de privacidade do RoboStage. Pedidos sobre dados de menores têm prioridade.
 
 * **Site:** https://www.robostage.com.br
 * **E-mail:** [robostage.dev@gmail.com](mailto:robostage.dev@gmail.com)

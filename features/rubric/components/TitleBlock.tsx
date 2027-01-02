@@ -1,6 +1,6 @@
 "use client";
 
-import { Panel, ToolInput } from "@/components/stage";
+import { Panel, ToolInput } from "@robostage/stageui";
 import { Users } from "lucide-react";
 
 interface TitleBlockProps {

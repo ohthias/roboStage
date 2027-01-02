@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { ArrowRight, FileClock, Search, X } from "lucide-react";
 
-import { IconButton, PlainCard, ToolBadge, ToolButton, ToolEmpty, ToolInput, cn, toneSoft } from "@/components/stage";
+import { IconButton, PlainCard, ToolBadge, ToolButton, ToolEmpty, ToolInput, cn, toneSoft } from "@robostage/stageui";
 import type { Competicao } from "@/features/leagues/shared/lib/routes";
 import type { DocCategory, DocModality, DocTemplate } from "@/features/quickdoc/types";
 import { CATEGORIES, CATEGORY_LABEL, getTemplatesForCompetition, MODALITIES, MODALITY_LABEL } from "@/features/quickdoc/lib/templates";
@@ -95,7 +95,6 @@ export function TemplateLibrary({ competition, onOpen, drafts, lastId }: { compe
     <section aria-labelledby={`${searchId}-title`} className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="stage-kicker text-base-content/50">Etapa 1 de 3</p>
           <h2 id={`${searchId}-title`} className="text-xl font-black tracking-tight">
             Escolha um modelo
           </h2>

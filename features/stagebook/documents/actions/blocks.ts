@@ -19,7 +19,8 @@ import {
   type DecisionData,
   type Snippet,
 } from "@/features/stagebook/lib/page-links";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 
 /**
  * Server actions dos blocos novos do editor: blocos sincronizados, ficha do
@@ -182,7 +183,7 @@ export async function getSyncedBlockUsage(id: string) {
 /** Conteúdo de vários blocos (exportação em PDF/HTML/Markdown). */
 export async function getSyncedBlocksForExport(ids: string[]) {
   return runAction(async () => {
-    const clean = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 100);
+    const clean = Array.isArray(ids) ? [...new Set(ids.slice(0, 1000).filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 100) : [];
     if (clean.length === 0) return {} as Record<string, { title: string; content: Record<string, unknown> | null }>;
     const scope = await resolveStagebookScope();
     const rows = await db
@@ -260,7 +261,7 @@ async function loadRobotMedia(notebookId: string) {
     db.select({ n: count() }).from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, notebookId)),
   ]);
   const photoUrl = latest && isR2Configured()
-    ? await presignDownload(latest.objectKey, { expiresIn: 3600 })
+    ? await createFileLink(latest.objectKey, { expiresIn: 3600 })
     : null;
   return { latest, photoUrl, versions: versions?.n ?? 0, diagrams: diagrams?.n ?? 0 };
 }

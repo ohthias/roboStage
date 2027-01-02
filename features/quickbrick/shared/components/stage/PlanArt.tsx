@@ -5,8 +5,11 @@
  * StageMap, pelo palco 2D do StageMotion, pelas miniaturas, exportações e pela textura
  * do piso no 3D. Só desenha — interações ficam nos editores.
  */
-import { TileArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
+import { memo, useMemo } from "react";
+import { RobotTop } from "@/features/quickbrick/shared/components/stage/RobotArt";
+import { CellArt } from "@/features/quickbrick/arena-builder/components/TileSvg";
 import type { StageMarking, StageObject, StageSpec, StartPosition } from "@/features/quickbrick/shared/lib/stage-core/contract";
+import { buildPiece, topView, type PieceInput } from "@/features/quickbrick/shared/lib/stage-core/pieces";
 import { isZone } from "@/features/quickbrick/shared/lib/stage-core/library";
 import { objectSize } from "@/features/quickbrick/shared/lib/stage-core/spec";
 
@@ -75,28 +78,34 @@ export function MarkingShape({ m }: { m: StageMarking }) {
   }
 }
 
-/** pegada de um objeto vista de cima */
+/** partes de uma peça vistas de cima, centradas em (0, 0) */
+export const PieceTop = memo(function PieceTop({ id, kind, w, d, h, thickness, color, material, texture }: Omit<PieceInput, "scale">) {
+  const shapes = useMemo(() => topView(buildPiece({ id, kind, w, d, h, thickness, scale: 1, color, material, texture }).parts), [id, kind, w, d, h, thickness, color, material, texture]);
+  const line = Math.min(4, Math.min(w, d) / 30);
+  return shapes.map((s, i) => s.line ? <polyline key={i} points={s.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill="none" stroke={s.color} strokeWidth={s.line} strokeLinejoin="round" /> : <polygon key={i} points={s.points.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} fill={s.color} stroke="#0f172a" strokeOpacity=".45" strokeWidth={line} strokeLinejoin="round" />);
+});
+
+/** objeto do palco visto de cima: as mesmas partes do 3D */
 export function ObjectTop({ o, selected = false, label = true }: { o: StageObject; selected?: boolean; label?: boolean }) {
-  const { w, d } = objectSize(o);
+  const { w, d, h } = objectSize(o);
   const zone = isZone(o.kind);
-  const round = o.collision === "cylinder" || o.kind === "sphere" || o.kind === "cylinder" || o.kind === "tube" || o.kind === "tree" || o.kind === "rock";
-  const fill = zone ? `${o.color}2e` : o.color;
-  const stroke = selected ? "#0ea5e9" : zone ? o.color : "#0f172a";
+  const solid = zone || o.kind === "model";
+  const round = o.collision === "cylinder" && solid;
+  const fill = zone ? `${o.color}2e` : solid ? o.color : "transparent";
+  const stroke = selected ? "#0ea5e9" : zone ? o.color : solid ? "#0f172a" : "transparent";
   const sw = selected ? 14 : zone ? 10 : 6;
   return (
     <g transform={`translate(${o.x} ${o.y}) rotate(${o.rot})`} opacity={o.visible ? 1 : 0.3}>
+      {!solid && <PieceTop id={o.id} kind={o.kind} w={w} d={d} h={h} thickness={o.thickness * o.scale} color={o.color} material={o.material} texture={o.texture} />}
       {round ? (
-        <ellipse rx={w / 2} ry={d / 2} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={zone ? "40 25" : undefined} />
+        <ellipse rx={w / 2} ry={d / 2} fill={fill} stroke={stroke} strokeWidth={sw} />
       ) : (
-        <rect x={-w / 2} y={-d / 2} width={w} height={d} rx={Math.min(w, d) * 0.04} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={zone ? "40 25" : undefined} />
+        <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={fill} stroke={stroke} strokeWidth={sw} strokeDasharray={zone ? "40 25" : undefined} />
       )}
-      {o.kind === "ramp" && <path d={`M0 ${d / 2 - 30}L0 ${-d / 2 + 30}M-40 ${-d / 2 + 90}L0 ${-d / 2 + 30}L40 ${-d / 2 + 90}`} stroke="#0f172a" strokeWidth="10" fill="none" />}
-      {o.kind === "stairs" &&
-        Array.from({ length: 4 }, (_, i) => <line key={i} x1={-w / 2} x2={w / 2} y1={-d / 2 + ((i + 1) * d) / 5} y2={-d / 2 + ((i + 1) * d) / 5} stroke="#0f172a" strokeWidth="6" />)}
-      {o.kind === "tunnel" && <rect x={-w / 2 + o.thickness} y={-d / 2} width={Math.max(0, w - 2 * o.thickness)} height={d} fill="#0f172a33" />}
+      {o.kind === "ramp" && <path d={`M0 ${d / 2 - 30}L0 ${-d / 2 + 30}M-40 ${-d / 2 + 90}L0 ${-d / 2 + 30}L40 ${-d / 2 + 90}`} stroke="#f8fafc" strokeWidth="10" fill="none" />}
       {label && (
         <text
-          y={Math.min(d / 2, 60) * 0 + 25}
+          y={25}
           textAnchor="middle"
           fontSize={Math.max(55, Math.min(90, Math.min(w, d) * 0.25))}
           fontWeight="700"
@@ -115,10 +124,11 @@ export function ObjectTop({ o, selected = false, label = true }: { o: StageObjec
 
 export function StartMark({ s }: { s: StartPosition }) {
   const r = s.size / 2;
+  const robot = s.kind === "robot" ? s.robot : null;
   return (
     <g transform={`translate(${s.x} ${s.y}) rotate(${s.angle})`}>
       <circle r={r} fill={`${s.color}22`} stroke={s.color} strokeWidth="10" strokeDasharray="30 20" />
-      <path d={`M${-r * 0.4} ${r * 0.1}L0 ${r * 0.75}L${r * 0.4} ${r * 0.1}`} fill={s.color} />
+      {robot ? <RobotTop robot={robot} /> : <path d={`M${-r * 0.4} ${r * 0.1}L0 ${r * 0.75}L${r * 0.4} ${r * 0.1}`} fill={s.color} />}
       <text y={-r - 30} textAnchor="middle" fontSize="70" fontWeight="700" fill={s.color} transform={`rotate(${-s.angle})`}>
         {s.label}
       </text>
@@ -130,6 +140,8 @@ export interface PlanFloorOptions {
   grid?: boolean;
   /** zonas desenhadas no piso (padrão: sim) */
   zones?: boolean;
+  /** nomes nos ladrilhos (padrão: sim); no 3D da arena o piso é o de verdade, sem eles */
+  tileLabels?: boolean;
   layerFilter?: (layerId: string) => boolean;
 }
 
@@ -176,7 +188,7 @@ export function PlanFloor({ spec, options = {} }: { spec: StageSpec; options?: P
                 {b.tiles.map((tl, i) =>
                   tl.shape === "empty" ? null : (
                     <g key={i} transform={`translate(${(i % 3) * 30} ${Math.floor(i / 3) * 30})`}>
-                      <TileArt tile={tl} />
+                      <CellArt tile={tl} labels={options.tileLabels} />
                     </g>
                   ),
                 )}

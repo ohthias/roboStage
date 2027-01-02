@@ -1,7 +1,7 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
 import { ArrowRight, BookOpen, Clock, Cuboid, Trophy, Users, type LucideIcon } from "lucide-react";
-import { ButtonLink, Flower, Kicker, Reveal, SectionEdge, Sparkle, StickerTag } from "@/components/stage";
+import { ButtonLink, Flower, Kicker, Reveal, SectionEdge, Sparkle, StickerTag } from "@robostage/stageui";
 
 /** Verde-noite da BIOGLOW: fundo da faixa e cor da borda de baixo. */
 const NIGHT = "#07110A";
@@ -158,7 +158,7 @@ export default function FLLHighlightSeason() {
           </Reveal>
         </div>
 
-        <p className="absolute bottom-3 right-4 text-[10px] text-white/40 sm:right-6">Imagem de fundo: Freepik</p>
+        <p className="absolute bottom-3 right-4 text-[10px] text-white/60 sm:right-6">Imagem de fundo: Freepik</p>
       </div>
 
       {/* Borda de onda descendo sobre a seção seguinte */}

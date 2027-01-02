@@ -15,7 +15,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerCircle } from "@/features/timers/components/TimerCircle";
 import { TimerShell } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 
 /* ================= REGRAS OBR ================= */
 export const OBR_CALIBRATION_SECONDS = 2 * 60; // 2min de calibração
@@ -342,11 +342,11 @@ export function ObrRound({ backHref = "/obr/timers" }: Props) {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Desistências</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Desistências</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">{giveUps.length}</p>
               </div>
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Tempo retirado</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Tempo retirado</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">-{formatTime(penalty)}</p>
               </div>
             </div>
@@ -373,7 +373,7 @@ export function ObrRound({ backHref = "/obr/timers" }: Props) {
               </Button>
             )}
 
-            <p className="mt-5 text-[11px] leading-relaxed text-base-content/40">
+            <p className="mt-5 text-[11px] leading-relaxed text-base-content/40 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar · <Kbd>D</Kbd> desistência · <Kbd>Z</Kbd> desfazer
             </p>
           </div>

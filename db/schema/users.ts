@@ -24,11 +24,20 @@ export const users = pgTable(
 
     // Perfil dentro do universo de robótica.
     personaType: personaTypeEnum("persona_type"),
+    /** Troca única para Professor depois das 48 h: quando foi e qual era o tipo antes. */
+    personaSwitchedAt: timestamp("persona_switched_at", { withTimezone: true }),
+    personaPrevious: personaTypeEnum("persona_previous"),
 
     // Marca quando o usuário concluiu o onboarding (persona + ligas).
     onboardingCompletedAt: timestamp("onboarding_completed_at", {
       withTimezone: true,
     }),
+
+    /** Faixa declarada: "under_12" | "12_17" | "18_plus" (features/account/lib/age.ts). Nunca a data. */
+    ageBand: text("age_band"),
+    /** Versão dos Termos e da Privacidade aceita, e quando (LGPD, art. 8º, § 2º). */
+    legalVersion: text("legal_version"),
+    legalAcceptedAt: timestamp("legal_accepted_at", { withTimezone: true }),
 
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

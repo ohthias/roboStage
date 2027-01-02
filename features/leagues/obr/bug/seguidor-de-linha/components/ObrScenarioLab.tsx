@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Play, RotateCcw, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { ARENA_SPECS, GAP_MAX_CM, SCENARIOS, WRONG_FEEDBACK, type Scenario, type ScenarioOption } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/arena";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useBugReducedMotion, useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
+import { ToolRadio, ToolSelectBox } from "@/components/kit";
 
 const LINE = 8;
 const GREEN = 11;
@@ -142,11 +143,11 @@ export function ObrScenarioLab() {
         <div className="space-y-4">
           <label className="block text-sm font-semibold">
             Cenário
-            <select className="select select-sm mt-2 w-full" value={index} onChange={(e) => goTo(Number(e.target.value))}>
+            <ToolSelectBox className="mt-2 w-full" value={index} onChange={(e) => goTo(Number(e.target.value))}>
               {SCENARIOS.map((s, i) => (
                 <option key={s.kind} value={i}>{`${i + 1}. ${s.title}`}</option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
           <fieldset disabled={confirmed}>
             <legend className="text-sm font-semibold">Escolher ação</legend>
@@ -161,7 +162,7 @@ export function ObrScenarioLab() {
                     confirmed && o.correct && "border-success bg-success/10",
                   )}
                 >
-                  <input type="radio" name="bug-arena" className="radio radio-xs mt-0.5" checked={choice === o.id} onChange={() => setChoice(o.id)} />
+                  <ToolRadio name="bug-arena" size="xs" className="mt-0.5" checked={choice === o.id} onChange={() => setChoice(o.id)} />
                   <span>{o.label}</span>
                 </label>
               ))}

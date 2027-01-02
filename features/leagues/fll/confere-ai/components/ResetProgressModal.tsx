@@ -1,6 +1,6 @@
 "use client";
 
-import { ToolConfirmDialog } from "@/components/stage";
+import { ToolConfirmDialog } from "@robostage/stageui";
 
 interface ResetProgressModalProps {
   open: boolean;

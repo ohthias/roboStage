@@ -11,7 +11,7 @@ import {
   cn,
   toneFill,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 /** Tira a barra do começo: o `Kicker` da Stage UI já desenha "/ ". */
 export const cleanKicker = (k: string) => k.replace(/^\s*\/\s*/, "");

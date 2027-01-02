@@ -2,6 +2,7 @@
 import { asset } from "@/lib/assets";
 
 import { useId } from "react";
+import dynamic from "next/dynamic";
 import type { Layer } from "@/features/quickbrick/estrategia/types";
 import type { Risco } from "@/features/quickbrick/matriz-risco/types";
 import type { HeatPoint, HeatmapConfig } from "@/features/quickbrick/heatmap/types";
@@ -17,7 +18,7 @@ import type { DiagramKind, SwotQuadrant } from "@/features/quickbrick/notebook/l
 // Mesmo sistema de coordenadas da Estratégia de Mesa (CanvasBoard).
 const MAT_W = 900;
 const MAT_H = 513;
-const MAT_IMAGE = asset("/images/products/quickbrick/Estrategia_fundo.png");
+const MAT_IMAGE = asset("/images/products/quickbrick/Estrategia_fundo.webp");
 
 type AnyRecord = Record<string, unknown>;
 const asRecord = (value: unknown): AnyRecord =>
@@ -43,8 +44,20 @@ export function QuickbrickDiagramPreview({ kind, data }: { kind: DiagramKind; da
       return <SwotPreview swot={asRecord(d.swot)} />;
     case "tabela-missoes":
       return <MissionsPreview missions={asArray<Mission>(d.missions)} />;
+    case "arena-resgate":
+    case "mapa-falhas":
+    case "desafios-resgate":
+    case "plano-rodada":
+    case "nota-nacional":
+      return <ObrPreview kind={kind} data={d} />;
+    default:
+      return <RobotPreview kind={kind} data={d} />;
   }
 }
+
+// Só baixa o desenho do tipo que está na página.
+const ObrPreview = dynamic(() => import("@/features/quickbrick/notebook/components/obr-previews"));
+const RobotPreview = dynamic(() => import("@/features/quickbrick/robot-diagrams/components/diagram-views").then((m) => m.RobotDiagramView));
 
 // ---------------------------------------------------------------------------
 // Estratégia de Mesa
@@ -184,10 +197,10 @@ function HeatmapPreview({ points, config }: { points: HeatPoint[]; config: Parti
 // ---------------------------------------------------------------------------
 
 function riskTone(score: number) {
-  if (score >= 15) return "bg-red-500/80 text-white";
-  if (score >= 8) return "bg-orange-400/70 text-white";
-  if (score >= 4) return "bg-yellow-300/70 text-yellow-950";
-  return "bg-green-400/50 text-green-950";
+  if (score >= 15) return "bg-error/80 text-error-content";
+  if (score >= 8) return "bg-warning/80 text-warning-content";
+  if (score >= 4) return "bg-warning/35 text-base-content";
+  return "bg-success/30 text-base-content";
 }
 
 function RiskPreview({ riscos }: { riscos: Risco[] }) {
@@ -268,10 +281,10 @@ function RiskPreview({ riscos }: { riscos: Risco[] }) {
 // ---------------------------------------------------------------------------
 
 const QUADRANTS: { id: SwotQuadrant; label: string; tone: string }[] = [
-  { id: "strengths", label: "Forças", tone: "border-green-500/40 bg-green-500/10" },
-  { id: "weaknesses", label: "Fraquezas", tone: "border-red-500/40 bg-red-500/10" },
-  { id: "opportunities", label: "Oportunidades", tone: "border-blue-500/40 bg-blue-500/10" },
-  { id: "threats", label: "Ameaças", tone: "border-amber-500/40 bg-amber-500/10" },
+  { id: "strengths", label: "Forças", tone: "border-success/40 bg-success/10" },
+  { id: "weaknesses", label: "Fraquezas", tone: "border-error/40 bg-error/10" },
+  { id: "opportunities", label: "Oportunidades", tone: "border-info/40 bg-info/10" },
+  { id: "threats", label: "Ameaças", tone: "border-warning/50 bg-warning/10" },
 ];
 
 type SwotItem = { id: string; text?: string; name?: string; image?: string };

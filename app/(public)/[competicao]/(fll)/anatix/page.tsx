@@ -35,8 +35,9 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { CodeBlock } from "@/features/labtest/anatix/components/anatix-interactive";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Anatix para FLL | RoboStage",
@@ -191,7 +192,7 @@ export default async function FllAnatixPage({
   if (competicao !== "fll") notFound();
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ================================================================ HERO */}
       <Section tone="glow" innerClassName="pb-20 pt-16 sm:pt-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
@@ -264,8 +265,8 @@ export default async function FllAnatixPage({
           </Reveal>
           <ol className="mt-12 grid gap-5 md:grid-cols-3 [&>*]:min-w-0">
             {steps.map(({ number, icon: Icon, title, description }, i) => (
-              <Reveal key={number} delay={i * 80} className="h-full">
-                <li className="h-full border-t-2 border-base-content pt-5">
+              <li key={number} className="h-full">
+                <Reveal delay={i * 80} className="h-full border-t-2 border-base-content pt-5">
                   <div className="flex items-center justify-between">
                     <span className="stage-display text-5xl text-primary">{number}</span>
                     <span className="grid size-10 place-items-center rounded-tl-lg rounded-br-lg bg-base-content text-base-100">
@@ -274,8 +275,8 @@ export default async function FllAnatixPage({
                   </div>
                   <h3 className="mt-4 text-lg font-black tracking-tight">{title}</h3>
                   <p className="mt-2 text-sm leading-6 text-base-content/60">{description}</p>
-                </li>
-              </Reveal>
+                </Reveal>
+              </li>
             ))}
           </ol>
 
@@ -346,13 +347,13 @@ export default async function FllAnatixPage({
             <div className="flex flex-wrap items-end justify-between gap-6">
               <SectionTitle kicker="/ ONDE PEGAR" title="Biblioteca e" highlight="exemplos." />
               <a
-                href="https://github.com/ohthias/Anatix_C/blob/master/docs/PROTOCOLO.md"
+                href="https://github.com/RoboStage/Anatix_C/blob/master/docs/PROTOCOLO.md"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonClasses({ tone: "outline", className: "font-mono font-medium" })}
               >
                 Protocolo Anatix v1 <ArrowUpRight size={15} />
-              </a>
+              <NewTabNote /></a>
             </div>
           </Reveal>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">

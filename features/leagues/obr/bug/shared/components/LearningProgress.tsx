@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { PartyPopper, Trash2 } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { ConfirmModal } from "@/components/stage/core/Modals";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { ConfirmModal } from "@robostage/stageui/core/Modals";
+import { cn } from "@robostage/stageui/lib";
 import { browserStorage, clearProgress, loadProgress, saveProgress, toggleId } from "../lib/progress";
 
 import type { ProgressItem } from "../lib/types";
+import { ToolCheckbox, ToolProgress } from "@/components/kit";
 export type { ProgressItem };
 
 /** Checklist de desafios de uma jornada .BUG, salvo só neste dispositivo. */
@@ -49,7 +50,7 @@ export function LearningProgress({
           <p className="text-sm font-bold" aria-live="polite">
             {count} de {total} desafios concluídos
           </p>
-          <progress className="progress progress-primary mt-2 h-2 w-full max-w-sm" value={count} max={total} aria-label="Progresso nos desafios" />
+          <ToolProgress className="mt-2 h-2 w-full max-w-sm" value={count} max={total} aria-label="Progresso nos desafios" />
         </div>
         <Button tone="ghost" size="sm" iconLeft={<Trash2 size={14} />} disabled={!count} onClick={() => setConfirm(true)}>
           {total > 8 ? "Reiniciar progresso" : "Limpar progresso"}
@@ -62,9 +63,8 @@ export function LearningProgress({
           return (
             <li key={c.id} className={cn("flex h-full flex-col rounded-tl-2xl rounded-br-2xl border p-4 transition-colors", on ? "border-success bg-success/10" : "border-base-300 bg-base-100")}>
               <label className="flex cursor-pointer items-start gap-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-sm checkbox-success mt-1"
+                <ToolCheckbox
+                  tone="success" className="mt-1"
                   checked={on}
                   disabled={!ready}
                   onChange={() => update(toggleId(done, c.id, ids))}

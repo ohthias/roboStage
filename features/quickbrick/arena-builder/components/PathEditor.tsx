@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { collides, rotateBoard, rotatedIndex, emptyBoard } from "@/features/quickbrick/arena-builder/lib/project";
 import { roomCols, roomRows, roomH, roomW, WALL_T } from "@/features/quickbrick/arena-builder/lib/rescue";
 import {
@@ -13,27 +13,36 @@ import {
   emptyTile,
   HAZARDS,
   hazardAllowed,
+  layerTile,
   ROWS,
   rotateTile,
   setShape,
   SHAPE_GROUPS,
   SHAPE_LABEL,
   SHAPES,
+  stackTile,
+  swapLayers,
   toggleHazard,
+  withLayer,
+  type Layer,
+  type ShapeGroup,
 } from "@/features/quickbrick/arena-builder/lib/tiles";
+import { canBeCheckpoint, markedTiles, MAX_CHECKPOINTS, tileKey, withCheckpoints } from "@/features/quickbrick/arena-builder/lib/checkpoints";
 import type { Project, Tile } from "@/features/quickbrick/arena-builder/lib/types";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eraser, Maximize2, MousePointer2, Pipette, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { heightsCm, isRamp } from "@/features/quickbrick/arena-builder/lib/elevation";
+import { boardAt, extendStroke, traceLine, type Spot } from "@/features/quickbrick/arena-builder/lib/trace";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Eraser, Flag, Maximize2, MousePointer2, PaintBucket, PenLine, Pipette, RotateCcw, RotateCw, Scan, ZoomIn, ZoomOut } from "lucide-react";
 import { StatusBar, StatusItem } from "@/features/quickbrick/shared/components/LocalLibrary";
 import type { CellRef } from "@/features/quickbrick/arena-builder/lib/analysis";
-import { IconButton, Kbd, ToolBadge, ToolButton, ToolSelect, cn } from "@/components/stage";
+import { IconButton, Kbd, Segmented, ToolButton, ToolSelect, ToolTabs, cn } from "@robostage/stageui";
 import RescueArt from "./RescueArt";
-import { SvgDefs, TileArt, TilePreview } from "./TileSvg";
+import { CellArt, SvgDefs, TilePreview } from "./TileSvg";
 
 export interface Selection {
   boardId: number;
   idx: number;
 }
-export type Mode = "select" | "paint";
+export type Mode = "select" | "paint" | "trace";
 
 interface Props {
   project: Project;
@@ -67,6 +76,17 @@ const ZOOMS = [0.75, 1, 1.25, 1.5, 2];
 const BASE_SHAPES = SHAPES.filter((s) => s.group === "base");
 
 const PAD_TOP = 16;
+const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/** enquadra o que está em uso, com espaço em volta para mover as peças */
+function fitBox(p: Project, showRoom: boolean) {
+  const rects = [...p.boards.map((b) => ({ x: b.col, y: b.row, w: 3, h: 3 })), ...(showRoom ? [{ x: p.roomPos.col, y: p.roomPos.row, w: roomCols(p.rescue), h: roomRows(p.rescue) }] : [])];
+  const x0 = Math.max(0, Math.min(...rects.map((q) => q.x)) - 1);
+  const y0 = Math.max(0, Math.min(...rects.map((q) => q.y)) - 0.4);
+  const x1 = Math.min(COLS, Math.max(...rects.map((q) => q.x + q.w)) + 1);
+  const y1 = Math.min(ROWS, Math.max(...rects.map((q) => q.y + q.h)) + 0.4);
+  return `${x0 * CELL - 2} ${y0 * CELL - 10} ${(x1 - x0) * CELL + 4} ${(y1 - y0) * CELL + 12}`;
+}
 
 export default function PathEditor(props: Props) {
   const { project, commit, live, checkpoint, selection, setSelection, mode, setMode, brush, setBrush, svgRef, onEditRescue } = props;
@@ -77,6 +97,11 @@ export default function PathEditor(props: Props) {
   const [dragging, setDragging] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
+  const [whole, setWhole] = useState(false);
+  const [group, setGroup] = useState<ShapeGroup>("base");
+  /** traço em andamento: a arena de antes do gesto e as posições por onde passou */
+  const stroke = useRef<{ base: Project; spots: Spot[] } | null>(null);
+  const painting = useRef(false);
   const [hoverCell, setHoverCell] = useState<{ boardId: number; idx: number } | null>(null);
   const clipboard = useRef<Tile | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -86,10 +111,14 @@ export default function PathEditor(props: Props) {
   };
   const highlighted = new Set((props.highlight ?? []).map((c) => `${c.boardId}:${c.idx}`));
 
-  const selTile =
-    selection &&
-    project.boards.find((b) => b.id === selection.boardId)?.tiles[selection.idx];
-  const target: Tile | null = mode === "paint" ? brush : selTile ?? null;
+  /** andar editado nas posições com dois ladrilhos (padrão: o de cima, que é o visível) */
+  const [layer, setLayer] = useState<Layer>(1);
+  const erasing = mode === "paint" && brush.shape === "empty";
+  const selCell = selection && project.boards.find((b) => b.id === selection.boardId)?.tiles[selection.idx];
+  const selTile = selCell && layerTile(selCell, layer);
+  // no palco da Artística não há andares
+  const heights = useMemo(() => (showRoom ? heightsCm(project) : null), [project, showRoom]);
+  const target: Tile | null = mode === "paint" ? (erasing ? null : brush) : mode === "select" ? (selTile ?? null) : null;
 
   /* ------------------------------ edição ------------------------------ */
 
@@ -104,8 +133,20 @@ export default function PathEditor(props: Props) {
       boards: project.boards.map((b) =>
         b.id !== selection.boardId
           ? b
-          : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? fn(t) : t)) },
+          : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? withLayer(t, layer, fn(layerTile(t, layer))) : t)) },
       ),
+    });
+  }
+
+  const marked = useMemo(() => markedTiles(project), [project]);
+  const tileId = selection && tileKey({ ...selection, layer: project.boards.find((b) => b.id === selection.boardId)?.tiles[selection.idx].over ? layer : 0 });
+
+  /** muda a posição inteira, com os dois andares */
+  function patchCell(fn: (cell: Tile) => Tile) {
+    if (!selection) return;
+    commit({
+      ...project,
+      boards: project.boards.map((b) => (b.id !== selection.boardId ? b : { ...b, tiles: b.tiles.map((t, i) => (i === selection.idx ? fn(t) : t)) })),
     });
   }
 
@@ -130,7 +171,7 @@ export default function PathEditor(props: Props) {
     commit({
       ...project,
       boards: project.boards.map((b) =>
-        b.id !== boardId ? b : { ...b, tiles: b.tiles.map((x, i) => (i === idx ? { ...t, hazards: [...t.hazards] } : x)) },
+        b.id !== boardId ? b : { ...b, tiles: b.tiles.map((x, i) => (i === idx ? withLayer(x, layer, t) : x)) },
       ),
     });
   }
@@ -146,14 +187,10 @@ export default function PathEditor(props: Props) {
   }
 
   function paintCell(boardId: number, idx: number) {
-    commit({
-      ...project,
-      boards: project.boards.map((b) =>
-        b.id !== boardId
-          ? b
-          : { ...b, tiles: b.tiles.map((t, i) => (i === idx ? { ...brush, hazards: [...brush.hazards] } : t)) },
-      ),
-    });
+    const old = project.boards.find((b) => b.id === boardId)!.tiles[idx];
+    const next = withLayer(old, layer, brush);
+    if (JSON.stringify(old) === JSON.stringify(next)) return;
+    live({ ...project, boards: project.boards.map((b) => (b.id !== boardId ? b : { ...b, tiles: b.tiles.map((t, i) => (i === idx ? next : t)) })) });
   }
 
   function clearBoard(id: number) {
@@ -234,6 +271,50 @@ export default function PathEditor(props: Props) {
     return { col, row };
   }
 
+  /** posição (em ladrilhos) sob o ponteiro */
+  function spotAt(e: React.PointerEvent): Spot {
+    const p = svgPoint(e);
+    return { x: Math.floor(p.x / CELL), y: Math.floor(p.y / CELL) };
+  }
+
+  /** pintar e traçar valem no mapa inteiro, também com o dedo */
+  function onMapDown(e: React.PointerEvent) {
+    if (mode === "select" || e.button !== 0) return;
+    const at = spotAt(e);
+    const b = boardAt(project, at);
+    if (!b) return;
+    rootRef.current?.focus({ preventScroll: true });
+    const idx = (at.y - b.row) * 3 + (at.x - b.col);
+    if (e.altKey) return pickBrush(layerTile(b.tiles[idx], layer));
+    svgRef.current?.setPointerCapture(e.pointerId);
+    checkpoint();
+    if (mode === "trace") stroke.current = { base: project, spots: [at] };
+    else {
+      painting.current = true;
+      paintCell(b.id, idx);
+    }
+  }
+  function onMapMove(e: React.PointerEvent) {
+    const t = stroke.current;
+    if (!t && !painting.current) return;
+    const at = spotAt(e);
+    if (t) {
+      const spots = extendStroke(t.base, t.spots, at);
+      if (spots === t.spots) return;
+      t.spots = spots;
+      live(traceLine(t.base, spots));
+      return;
+    }
+    const b = boardAt(project, at);
+    if (b) paintCell(b.id, (at.y - b.row) * 3 + (at.x - b.col));
+  }
+  function onMapUp() {
+    const t = stroke.current;
+    if (t && t.spots.length === 1) flash("Arraste por mais de um ladrilho para traçar a linha");
+    stroke.current = null;
+    painting.current = false;
+  }
+
   function onHandleDown(e: React.PointerEvent, key: string) {
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -289,6 +370,10 @@ export default function PathEditor(props: Props) {
       if (n) setSelection(n);
       return;
     }
+    if (k === "l") {
+      setMode(mode === "trace" ? "select" : "trace");
+      return;
+    }
     if (k === "b") {
       setMode(mode === "paint" ? "select" : "paint");
       return;
@@ -312,13 +397,17 @@ export default function PathEditor(props: Props) {
       e.preventDefault();
       patchTarget(() => emptyTile());
     } else if (k === "escape") {
-      if (mode === "paint") setMode("select");
+      if (mode !== "select") setMode("select");
       else setSelection(null);
     }
   }
 
   const W = COLS * CELL;
   const H = ROWS * CELL;
+  const fit = fitBox(project, showRoom);
+  const all = `-2 ${-PAD_TOP} ${W + 4} ${H + PAD_TOP + 2}`;
+  // arrastando um tablado o quadro abre para a área toda e só volta quando solta
+  const viewBox = whole || dragging || props.area ? all : fit;
 
   const showHandle = (key: string) => hover === key || dragging === key;
 
@@ -345,7 +434,7 @@ export default function PathEditor(props: Props) {
           width={width}
           height="7.4"
           rx="1.6"
-          fill="#334155"
+          fill="#2a2925"
           className="cursor-grab active:cursor-grabbing"
           onPointerDown={(e) => onHandleDown(e, k)}
           onPointerMove={onHandleMove}
@@ -353,9 +442,9 @@ export default function PathEditor(props: Props) {
           onPointerCancel={onHandleUp}
         />
         <text x="3" y={y + 5} fontSize="4" fontWeight="700" fill="#fff" pointerEvents="none">
-          ⠿ {title}
+          {title}
         </text>
-        <text x={width - 3 - actionsW} y={y + 4.9} fontSize="3" textAnchor="end" fill="#cbd5e1" pointerEvents="none">
+        <text x={width - 3 - actionsW} y={y + 4.9} fontSize="3" textAnchor="end" fill="#cfcabd" pointerEvents="none">
           {sub}
         </text>
         {actions.map((a, i) => {
@@ -363,7 +452,7 @@ export default function PathEditor(props: Props) {
           return (
             <g key={a.label} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={a.run}>
               <title>{a.title}</title>
-              <rect x={x} y={y + 1} width={BTN} height="5.4" rx="1.2" fill={a.danger ? "#dc2626" : "#0ea5e9"} />
+              <rect x={x} y={y + 1} width={BTN} height="5.4" rx="1.2" fill={a.danger ? "#cf2a2a" : "#5a574e"} />
               <text x={x + BTN / 2} y={y + 4.9} fontSize="3" fontWeight="700" textAnchor="middle" fill="#fff" pointerEvents="none">
                 {a.label}
               </text>
@@ -377,90 +466,75 @@ export default function PathEditor(props: Props) {
   return (
     <div
       ref={rootRef}
-      className="grid items-start gap-4 outline-none lg:grid-cols-[11.5rem_minmax(0,1fr)] xl:grid-cols-[11.5rem_minmax(0,1fr)_17.5rem] 2xl:grid-cols-[13rem_minmax(0,1fr)_19rem]"
+      className="grid items-start gap-3 outline-none xl:grid-cols-[minmax(0,1fr)_19rem]"
       onKeyDown={onKeyDown}
       tabIndex={0}
     >
-      {/* ------------------------------- paleta ------------------------------- */}
-      <aside aria-label="Paleta de peças" className="h-fit overflow-hidden rounded-lg border border-base-300 bg-base-100 lg:sticky lg:top-[calc(var(--stage-nav-h)+1rem)]">
-        <div className="border-b border-base-300 p-2">
-          <button
-            type="button"
-            aria-pressed={mode === "select"}
-            onClick={() => setMode("select")}
-            className={cn(
-              "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
-              mode === "select" ? "bg-primary/10 text-primary" : "hover:bg-base-content/[0.05]",
-            )}
-          >
-            <MousePointer2 className="size-4" />
-            Selecionar
-            <span className="ml-auto font-mono text-[10px] text-base-content/40">Esc</span>
-          </button>
-        </div>
-        <div className="p-2">
-          <p className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Pintar com</p>
-          {SHAPE_GROUPS.map((g) => {
-            const items = SHAPES.filter((x) => x.group === g.id);
-            const grid = (
-              <div className="grid grid-cols-3 gap-1">
-                {items.map((sh) => {
-                  const active = mode === "paint" && brush.shape === sh.id;
-                  const n = g.id === "base" ? BASE_SHAPES.findIndex((x) => x.id === sh.id) + 1 : 0;
-                  return (
-                    <button
-                      key={sh.id}
-                      type="button"
-                      title={`${sh.label}: ${sh.hint}${n ? ` (tecla ${n})` : ""}`}
-                      aria-pressed={active}
-                      onClick={() => pickShape(sh.id)}
-                      className={cn(
-                        "relative flex flex-col items-center gap-0.5 rounded-md border p-1 text-[10px] font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-primary",
-                        active ? "border-primary bg-primary/10 text-primary" : "border-transparent hover:border-base-300 hover:bg-base-200/60",
-                      )}
-                    >
-                      <TilePreview
-                        className="size-10"
-                        tile={{ shape: sh.id, rot: active ? brush.rot : 0, hazards: [], markL: false, markR: false }}
-                      />
-                      <span className="line-clamp-2 text-center">{sh.label}</span>
-                      {n > 0 && <span className="absolute left-1 top-0.5 font-mono text-[9px] text-base-content/35">{n}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            );
-            if (g.id === "base") return <div key={g.id}>{grid}</div>;
-            const hasActive = mode === "paint" && items.some((x) => x.id === brush.shape);
-            return (
-              <details key={g.id} name="shape-palette-groups" className="group mt-1.5 border-t border-base-300 pt-1.5" open={hasActive || undefined}>
-                <summary className="flex cursor-pointer select-none items-center gap-1.5 rounded px-1 py-1 text-[12px] font-semibold text-base-content/65 hover:text-base-content">
-                  {g.label}
-                  <ToolBadge className="ml-auto">{items.length}</ToolBadge>
-                </summary>
-                <div className="pt-1">{grid}</div>
-              </details>
-            );
-          })}
-        </div>
-      </aside>
-
-      {/* ----------------------------- espaço de trabalho ----------------------------- */}
       <div className="flex min-w-0 flex-col gap-3">
         <div className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
-          <div className="relative max-h-[80vh] overflow-auto">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-base-300 px-3 py-2">
+            <ToolButton size="sm" icon={<MousePointer2 />} active={mode === "select"} aria-pressed={mode === "select"} title="Selecionar (Esc)" onClick={() => setMode("select")}>
+              Selecionar
+            </ToolButton>
+            <ToolButton size="sm" icon={<PenLine />} active={mode === "trace"} aria-pressed={mode === "trace"} title="Traçar a linha arrastando (L)" onClick={() => setMode("trace")}>
+              Traçar linha
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              icon={<PaintBucket />}
+              active={mode === "paint" && !erasing}
+              aria-pressed={mode === "paint" && !erasing}
+              title="Pintar com o ladrilho escolhido (B)"
+              onClick={() => {
+                if (brush.shape === "empty") setBrush(setShape(emptyTile(), "straight"));
+                setMode("paint");
+              }}
+            >
+              Pintar
+            </ToolButton>
+            <ToolButton
+              size="sm"
+              icon={<Eraser />}
+              active={erasing}
+              aria-pressed={erasing}
+              title="Apagar ladrilhos (1)"
+              onClick={() => {
+                setBrush(emptyTile());
+                setMode("paint");
+              }}
+            >
+              Apagar
+            </ToolButton>
+            <span className="ml-1 min-w-0 flex-1 text-sm text-base-content/65 max-md:basis-full" role="status">
+              {notice ??
+                {
+                  select: showRoom ? "Toque num ladrilho para editar. Tablados e sala se movem pela barra de título." : "Toque num ladrilho para editar.",
+                  trace: "Arraste pelos ladrilhos. Retas, curvas e cruzamentos saem do caminho que você fizer.",
+                  paint: erasing ? "Toque ou arraste para apagar." : `Toque ou arraste para pôr: ${lower(SHAPE_LABEL[brush.shape])}. R gira.`,
+                }[mode]}
+            </span>
+            <IconButton size="xs" label="Afastar (−)" icon={<ZoomOut />} disabled={zoom === ZOOMS[0]} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])} />
+            <IconButton size="xs" label="Aproximar (+)" icon={<ZoomIn />} disabled={zoom === ZOOMS[ZOOMS.length - 1]} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])} />
+            <IconButton size="xs" label={whole ? "Enquadrar a arena" : "Ver toda a área"} icon={whole ? <Scan /> : <Maximize2 />} onClick={() => { setWhole(!whole); setZoom(1); }} />
+          </div>
+
+          <div className="relative overflow-auto bg-[#d5d1c7]">
             <svg
               ref={svgRef}
-              viewBox={`-2 ${-PAD_TOP} ${W + 4} ${H + PAD_TOP + 2}`}
-              className="arena-canvas mx-auto block"
-              style={{ width: `${100 * zoom}%`, minWidth: 720 * zoom, maxWidth: zoom > 1 ? "none" : 1500 }}
+              viewBox={viewBox}
+              className={cn("arena-canvas mx-auto block", mode !== "select" && "cursor-crosshair touch-none")}
+              style={{ width: `${100 * zoom}%`, height: `calc(${zoom} * max(20rem, 58vh))` }}
               role="img"
-              aria-label="Espaço de trabalho com 3 tablados de 3 por 3 ladrilhos e a sala de resgate"
+              aria-label="Mapa da arena, com os tablados de 3 por 3 ladrilhos e a sala de resgate"
+              onPointerDown={onMapDown}
+              onPointerMove={onMapMove}
+              onPointerUp={onMapUp}
+              onPointerCancel={onMapUp}
             >
               <SvgDefs />
-              <rect x="-2" y={-PAD_TOP} width={W + 4} height={H + PAD_TOP + 2} fill="#f3f3f3" />
+              <rect x="-2" y={-PAD_TOP} width={W + 4} height={H + PAD_TOP + 2} fill="#d5d1c7" />
               {/* grade do chão: 1 ladrilho = 30 cm */}
-              <g stroke="#cbd5e1" strokeWidth=".3">
+              <g stroke="#c6c1b5" strokeWidth=".25">
                 {Array.from({ length: COLS + 1 }, (_, i) => (
                   <line key={`v${i}`} x1={i * CELL} y1="0" x2={i * CELL} y2={H} />
                 ))}
@@ -468,10 +542,6 @@ export default function PathEditor(props: Props) {
                   <line key={`h${i}`} x1="0" y1={i * CELL} x2={W} y2={i * CELL} />
                 ))}
               </g>
-              <text x={W} y={H + 1.2} textAnchor="end" fontSize="3" fill="#64748b" className="pointer-events-none">
-                quadrícula = 30 cm
-              </text>
-
               {props.area && (
                 <g pointerEvents="none">
                   <rect
@@ -530,8 +600,9 @@ export default function PathEditor(props: Props) {
                     onPointerEnter={() => setHover(key)}
                     onPointerLeave={() => setHover((h) => (h === key ? null : h))}
                   >
-                    <rect width="90" height="90" fill="#fff" stroke="#334155" strokeWidth=".8" />
-                    <g stroke="#94a3b8" strokeWidth=".3" strokeDasharray="1.5 1.5">
+                    <rect x="1" y="1.6" width="90" height="90" fill="#000" fillOpacity=".12" />
+                    <rect width="90" height="90" fill="#fbf9f4" stroke="#b9995f" strokeWidth=".9" />
+                    <g stroke="#cfc9bb" strokeWidth=".25">
                       <path d="M30 0V90M60 0V90M0 30H90M0 60H90" />
                     </g>
                     {b.tiles.map((t, i) => {
@@ -540,22 +611,25 @@ export default function PathEditor(props: Props) {
                       const selected = selection?.boardId === b.id && selection.idx === i && mode === "select";
                       return (
                         <g key={i} transform={`translate(${c * CELL} ${r * CELL})`}>
-                          <TileArt tile={t} />
+                          <CellArt tile={t} dim={selected && t.over ? (layer === 1 ? 0 : 1) : null} />
+                          {[0, 1].some((l) => marked.includes(tileKey({ boardId: b.id, idx: i, layer: l as 0 | 1 }))) && (
+                            <g pointerEvents="none">
+                              <circle cx="25.5" cy="4.5" r="2.6" fill="#f97316" stroke="#fff" strokeWidth=".6" />
+                              <path d="M24.6 5.9V3L26.8 3.8L24.6 4.7" fill="#fff" stroke="#fff" strokeWidth=".3" />
+                            </g>
+                          )}
+                          <HeightBadge cm={heights?.get(`${b.id}:${i}:${t.over ? 1 : 0}`) ?? 0} ramp={isRamp(layerTile(t, 1))} />
                           <rect
                             width="30"
                             height="30"
                             fill="transparent"
-                            className={cn("no-export cursor-pointer hover:fill-sky-500/10", mode === "paint" && "cursor-crosshair hover:fill-primary/15")}
-                            onPointerDown={(e) => {
-                              rootRef.current?.focus();
-                              if (e.altKey) return pickBrush(t);
-                              if (mode === "paint") paintCell(b.id, i);
-                              else setSelection({ boardId: b.id, idx: i });
+                            className={cn("no-export", mode === "select" ? "cursor-pointer hover:fill-black/5" : "hover:fill-primary/10")}
+                            onPointerDown={() => {
+                              if (mode !== "select") return;
+                              rootRef.current?.focus({ preventScroll: true });
+                              setSelection({ boardId: b.id, idx: i });
                             }}
-                            onPointerEnter={(e) => {
-                              setHoverCell({ boardId: b.id, idx: i });
-                              if (mode === "paint" && e.buttons === 1) paintCell(b.id, i);
-                            }}
+                            onPointerEnter={() => setHoverCell({ boardId: b.id, idx: i })}
                             onPointerLeave={() => setHoverCell((h) => (h?.boardId === b.id && h.idx === i ? null : h))}
                             onDoubleClick={() => {
                               if (mode === "select") {
@@ -566,7 +640,7 @@ export default function PathEditor(props: Props) {
                                     boards: project.boards.map((bb) =>
                                       bb.id !== b.id
                                         ? bb
-                                        : { ...bb, tiles: bb.tiles.map((tt, k) => (k === i ? rotateTile(tt, 1) : tt)) },
+                                        : { ...bb, tiles: bb.tiles.map((tt, k) => (k === i ? withLayer(tt, layer, rotateTile(layerTile(tt, layer), 1)) : tt)) },
                                     ),
                                   });
                               }
@@ -574,7 +648,7 @@ export default function PathEditor(props: Props) {
                           />
                           {highlighted.has(`${b.id}:${i}`) && (
                             <rect
-                              className="no-export animate-pulse"
+                              className="no-export"
                               x="1"
                               y="1"
                               width="28"
@@ -594,9 +668,8 @@ export default function PathEditor(props: Props) {
                               width="28.8"
                               height="28.8"
                               fill="none"
-                              stroke="#2563eb"
-                              strokeWidth="1"
-                              strokeDasharray="3 1.5"
+                              stroke="#cf2a2a"
+                              strokeWidth="1.1"
                               pointerEvents="none"
                             />
                           )}
@@ -622,62 +695,75 @@ export default function PathEditor(props: Props) {
             </svg>
           </div>
           <StatusBar className="font-sans">
-            <StatusItem label={mode === "paint" ? "pintando" : "selecionando"}>{mode === "paint" ? SHAPE_LABEL[brush.shape] : "clique num ladrilho"}</StatusItem>
             {(() => {
               const c = hoverCell ?? selection;
               const b = c && project.boards.find((x) => x.id === c.boardId);
-              if (!c || !b) return <StatusItem>{showRoom ? "arraste tablados e sala pela barra de título" : "arraste as peças pela barra de título"}</StatusItem>;
-              const t = b.tiles[c.idx];
+              if (!c || !b) return <StatusItem>Cada quadrado tem 30 cm</StatusItem>;
+              const t = layerTile(b.tiles[c.idx], layer);
+              const cm = heights?.get(`${b.id}:${c.idx}:${b.tiles[c.idx].over ? layer : 0}`) ?? 0;
               return (
-                <StatusItem label={`${boardLabel.toLowerCase()} ${b.id}`}>
-                  L{Math.floor(c.idx / 3) + 1} C{(c.idx % 3) + 1} · {SHAPE_LABEL[t.shape]}
-                  {t.shape !== "empty" ? ` ${t.rot * 90}°` : ""}
-                  {t.hazards.length ? ` · ${t.hazards.length} perigo(s)` : ""}
+                <StatusItem>
+                  {[
+                    `${boardLabel} ${b.id}, linha ${Math.floor(c.idx / 3) + 1}, coluna ${(c.idx % 3) + 1}: ${lower(SHAPE_LABEL[t.shape])}`,
+                    ...HAZARDS.filter((h) => t.hazards.includes(h.id)).map((h) => h.label.toLowerCase()),
+                    ...(cm > 0 ? [`a ${cm.toLocaleString("pt-BR")} cm do chão`] : []),
+                  ].join(", ")}
                 </StatusItem>
               );
             })()}
-            {notice && <StatusItem tone="ok">{notice}</StatusItem>}
             {props.status}
-            <span className="ml-auto flex items-center gap-0.5">
-              <IconButton size="xs" label="Afastar (−)" icon={<ZoomOut />} disabled={zoom === ZOOMS[0]} onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])} />
-              <button
-                type="button"
-                className="h-6 w-11 rounded font-mono text-[11px] font-semibold hover:bg-base-content/[0.06]"
-                title="Voltar a 100%"
-                onClick={() => setZoom(1)}
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <IconButton size="xs" label="Aproximar (+)" icon={<ZoomIn />} disabled={zoom === ZOOMS[ZOOMS.length - 1]} onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(zoom) + 1)])} />
-              <IconButton size="xs" label="Ajustar à tela" icon={<Maximize2 />} onClick={() => setZoom(1)} />
-            </span>
           </StatusBar>
-        </div>
 
+          <section aria-label="Bandeja de ladrilhos" className="border-t border-base-300">
+            <ToolTabs label="Tipo de ladrilho" className="overflow-x-auto px-3 pt-1 [&_[role=tab]]:shrink-0 [&_[role=tab]]:whitespace-nowrap" value={group} onChange={setGroup} tabs={SHAPE_GROUPS.map((g) => ({ value: g.id, label: g.label }))} />
+            <ul className="flex gap-1 overflow-x-auto px-3 py-2">
+              {SHAPES.filter((x) => x.group === group && x.id !== "empty").map((sh) => {
+                const active = mode === "paint" && brush.shape === sh.id;
+                const n = BASE_SHAPES.findIndex((x) => x.id === sh.id) + 1;
+                return (
+                  <li key={sh.id} className="shrink-0">
+                    <button
+                      type="button"
+                      title={`${sh.label}: ${sh.hint}${n ? ` (tecla ${n})` : ""}`}
+                      aria-pressed={active}
+                      onClick={() => pickShape(sh.id)}
+                      className={cn(
+                        "flex h-full w-24 flex-col items-center gap-1 rounded-md px-1.5 py-2 text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                        active ? "bg-primary/10 text-primary" : "hover:bg-base-200",
+                      )}
+                    >
+                      <TilePreview className="size-14" tile={{ shape: sh.id, rot: active ? brush.rot : 0, hazards: [], markL: false, markR: false }} />
+                      <span className="line-clamp-2 text-xs leading-tight">{sh.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
       </div>
 
       {/* --------------------------- painel do ladrilho --------------------------- */}
-      <div className="flex flex-col gap-3 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start xl:col-span-1 xl:sticky xl:top-[calc(var(--stage-nav-h)+1rem)] xl:flex xl:flex-col">
+      <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start xl:sticky xl:top-[calc(var(--stage-nav-h)+1rem)] xl:flex xl:flex-col xl:items-stretch">
         <section aria-label="Ladrilho" className="overflow-hidden rounded-lg border border-base-300 bg-base-100">
           {target ? (
             <>
               <header className="flex items-center gap-3 border-b border-base-300 p-3">
                 <TilePreview className="size-14 shrink-0" tile={target} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
+                  <p className="text-xs text-base-content/60">
                     {mode === "paint"
                       ? "Pincel"
-                      : `${boardLabel} ${selection!.boardId} · L${Math.floor(selection!.idx / 3) + 1} C${(selection!.idx % 3) + 1}`}
+                      : `${boardLabel} ${selection!.boardId}, linha ${Math.floor(selection!.idx / 3) + 1}, coluna ${(selection!.idx % 3) + 1}`}
                   </p>
                   <p className="truncate text-[15px] font-bold">{SHAPE_LABEL[target.shape]}</p>
-                  {target.shape !== "empty" && <p className="text-[11px] text-base-content/55">girado {target.rot * 90}°</p>}
                 </div>
               </header>
 
               <div className="flex flex-col gap-3 p-3">
                 {mode === "paint" ? (
-                  <p className="rounded-md bg-primary/[0.07] px-2.5 py-2 text-[12px] leading-snug text-base-content/75">
-                    Clique ou arraste no mapa para pintar. <Kbd>Esc</Kbd> volta a selecionar.
+                  <p className="text-xs leading-relaxed text-base-content/65">
+                    O que você marcar aqui vai junto em cada ladrilho pintado. <Kbd>Esc</Kbd> volta a selecionar.
                   </p>
                 ) : (
                   <label className="flex flex-col gap-1 text-[11px] font-semibold text-base-content/60">
@@ -709,7 +795,7 @@ export default function PathEditor(props: Props) {
 
                 {target.shape !== "empty" && (
                   <div>
-                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Perigos</p>
+                    <p className="mb-1.5 text-xs font-bold">Perigos</p>
                     <div className="grid grid-cols-2 gap-1">
                       {HAZARDS.map((h) => {
                         const builtin = isBuiltinHazard(target.shape, h.id);
@@ -738,9 +824,49 @@ export default function PathEditor(props: Props) {
                   </div>
                 )}
 
+                {showRoom && isRamp(target) && (
+                  <div className="flex flex-col gap-1.5">
+                    <ToolButton icon={<ArrowUpDown />} onClick={() => patchTarget((t) => rotateTile(rotateTile(t, 1), 1))}>
+                      Inverter a subida
+                    </ToolButton>
+                    <p className="text-xs leading-relaxed text-base-content/60">A seta aponta para o lado alto. O que vem depois continua nessa altura até uma rampa de descida.</p>
+                  </div>
+                )}
+
+                {showRoom && mode === "select" && selCell && selCell.shape !== "empty" && (
+                  <div className="border-t border-base-300 pt-3">
+                    <p className="mb-1.5 text-xs font-bold">Andares</p>
+                    {selCell.over ? (
+                      <div className="flex flex-col gap-1.5">
+                        <Segmented
+                          label="Andar editado"
+                          value={layer === 1 ? "over" : "under"}
+                          onChange={(v) => setLayer(v === "over" ? 1 : 0)}
+                          options={[
+                            { value: "over", label: "Em cima" },
+                            { value: "under", label: "Embaixo" },
+                          ]}
+                        />
+                        <ToolButton size="xs" icon={<ArrowUpDown />} onClick={() => patchCell(swapLayers)}>
+                          Trocar os andares
+                        </ToolButton>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-1">
+                        <ToolButton size="xs" onClick={() => { patchCell((c) => stackTile(c, "under")); setLayer(0); }}>
+                          Passar por baixo
+                        </ToolButton>
+                        <ToolButton size="xs" onClick={() => { patchCell((c) => stackTile(c, "over")); setLayer(1); }}>
+                          Passar por cima
+                        </ToolButton>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {canHaveMarks(target.shape) && (
                   <div>
-                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Marcações verdes</p>
+                    <p className="mb-1.5 text-xs font-bold">Marcações verdes</p>
                     <div className="grid grid-cols-2 gap-1">
                       {markSlots(target.shape).map((m) => {
                         const on = !!target[m.key];
@@ -760,7 +886,33 @@ export default function PathEditor(props: Props) {
                         );
                       })}
                     </div>
-                    {MARK_HINT[target.shape] && <p className="mt-1 text-[11px] leading-4 text-base-content/55">{MARK_HINT[target.shape]}</p>}
+                    {MARK_HINT[target.shape] && <p className="mt-1 text-xs leading-relaxed text-base-content/60">{MARK_HINT[target.shape]}</p>}
+                  </div>
+                )}
+
+                {showRoom && mode === "select" && tileId && canBeCheckpoint(target) && (
+                  <div>
+                    <p className="mb-1.5 text-xs font-bold">Checkpoint</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <ToolButton
+                        size="xs"
+                        icon={<Flag />}
+                        active={marked.includes(tileId)}
+                        aria-pressed={marked.includes(tileId)}
+                        disabled={!marked.includes(tileId) && marked.length >= MAX_CHECKPOINTS}
+                        onClick={() => commit(withCheckpoints(project, marked.includes(tileId) ? marked.filter((k) => k !== tileId) : [...marked, tileId]))}
+                      >
+                        {marked.includes(tileId) ? "Desmarcar" : "Marcar aqui"}
+                      </ToolButton>
+                      {project.checkpoints === "manual" && (
+                        <ToolButton size="xs" onClick={() => commit(withCheckpoints(project, null))}>
+                          Voltar ao automático
+                        </ToolButton>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-base-content/60">
+                      {project.checkpoints === "manual" ? `${marked.length} de ${MAX_CHECKPOINTS} marcados. O simulador usa estes.` : `Automáticos: o simulador espalha até ${MAX_CHECKPOINTS} pelo trajeto. Marque um para escolher você.`}
+                    </p>
                   </div>
                 )}
 
@@ -770,7 +922,7 @@ export default function PathEditor(props: Props) {
                       Pintar com este
                     </ToolButton>
                     <ToolButton size="xs" variant="danger" icon={<Eraser />} onClick={() => patchTarget(() => emptyTile())} title="Apagar (Del)">
-                      Apagar
+                      {selCell?.over ? "Apagar este andar" : "Apagar"}
                     </ToolButton>
                   </div>
                 )}
@@ -780,7 +932,7 @@ export default function PathEditor(props: Props) {
                 <footer className="flex items-center gap-3 border-t border-base-300 bg-base-200/40 p-3">
                   <NudgePad onMove={(dc, dr) => nudge(`b${selection.boardId}`, dc, dr)} />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">
+                    <p className="text-xs font-bold">
                       {boardLabel} {selection.boardId}
                     </p>
                     <ToolButton size="xs" icon={<RotateCw />} onClick={() => turnBoard(selection.boardId)}>
@@ -794,30 +946,36 @@ export default function PathEditor(props: Props) {
               )}
             </>
           ) : (
-            <div className="p-4">
-              <p className="text-[13px] font-bold">Como montar</p>
-              <ol className="mt-2 space-y-2 text-[12px] leading-snug text-base-content/70">
-                {[
-                  "Escolha uma peça na paleta (ou tecle 1 a 9).",
-                  "Clique ou arraste no mapa para pintar.",
-                  "Em Selecionar, clique num ladrilho para girar, trocar a peça e marcar perigos.",
-                  showRoom ? "Arraste tablados e a sala pela barra de título." : "Arraste as peças pela barra de título.",
-                ].map((t, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="grid size-5 shrink-0 place-items-center rounded bg-primary/10 font-mono text-[10px] font-bold text-primary">{i + 1}</span>
-                    {t}
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-3 text-[11px] text-base-content/50">
-                <Kbd>?</Kbd> mostra todos os atalhos.
-              </p>
+            <div className="p-4 text-sm leading-relaxed text-base-content/70">
+              {mode === "trace" ? (
+                <>
+                  <p className="font-bold text-base-content">Traçar a linha</p>
+                  <p className="mt-1">Comece na partida e arraste até a fita prata. Passar por cima de uma linha cria um cruzamento, e voltar pelo mesmo caminho desfaz.</p>
+                </>
+              ) : erasing ? (
+                <p>Os ladrilhos apagados voltam a ser piso vazio. Dá para desfazer.</p>
+              ) : (
+                <>
+                  <p className="font-bold text-base-content">Nenhum ladrilho escolhido</p>
+                  <p className="mt-1">Toque em um no mapa para girar e pôr gap, rampa, obstáculo e marcação verde.</p>
+                </>
+              )}
             </div>
           )}
         </section>
         {props.sidebar}
       </div>
     </div>
+  );
+}
+
+/** altura do ladrilho no mapa, quando o trajeto está acima do chão */
+function HeightBadge({ cm, ramp }: { cm: number; ramp: boolean }) {
+  if (cm <= 0 || ramp) return null;
+  return (
+    <text x="1.4" y="28.6" fontSize="2.8" fill="#7d7563" pointerEvents="none">
+      {`${cm.toLocaleString("pt-BR")} cm`}
+    </text>
   );
 }
 

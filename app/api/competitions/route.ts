@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { describeError } from "@/lib/security/log";
 import { auth } from "@clerk/nextjs/server";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
 
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(rows);
   } catch (err) {
-    console.error("Erro ao buscar competições do usuário:", err);
+    console.error("Erro ao buscar competições do usuário:", describeError(err));
     return NextResponse.json(
       { error: "Não foi possível carregar as competições." },
       { status: 500 }

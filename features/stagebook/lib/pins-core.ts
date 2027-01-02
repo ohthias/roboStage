@@ -1,9 +1,12 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { documents, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
-import { creatorScopeWhere, isOwnedByScope } from "./permissions";
+import { canSeeKind } from "@/features/account/lib/capabilities";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
+import { documents, engrenaProjects, examQuestions, exams, quickbrickNotebooks, tests, thinklab, userPins } from "@/db/schema";
+import { creatorScopeWhere, isOwnedByScope, scopeWhere } from "./permissions";
+import { roleCan } from "./team-permissions";
 import type { StagebookScope } from "./scope";
 import { pinHref, type PinCandidate, type PinDTO, type PinKind } from "@/features/stagebook/types/pins";
 
@@ -20,6 +23,8 @@ type Row = {
   userId: string | null;
   teamId: string | null;
   updatedAt: Date;
+  /** Na equipe, só técnico e mentor veem (questão, prova em rascunho). */
+  staffOnly?: boolean;
 };
 
 type Source = {
@@ -32,7 +37,54 @@ type Source = {
 const like = (column: AnyColumn, q: string): SQL | undefined =>
   q ? sql`${column} ilike ${`%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}` : undefined;
 
+const managesExams = (scope: StagebookScope) => scope.type === "personal" || roleCan(scope.role, "exam.manage");
+const examColumns = { id: exams.id, title: exams.title, icon: sql<null>`null`, userId: exams.userId, teamId: exams.teamId, updatedAt: exams.updatedAt, staffOnly: sql<boolean>`${exams.status} = 'draft'` };
+const questionColumns = { id: examQuestions.id, title: sql<string>`left(${examQuestions.statement}, 120)`, icon: sql<null>`null`, userId: examQuestions.userId, teamId: examQuestions.teamId, updatedAt: examQuestions.updatedAt, staffOnly: sql<boolean>`true` };
+
 const SOURCES: Record<PinKind, Source> = {
+  exam: {
+    byIds: (ids) => db.select(examColumns).from(exams).where(inArray(exams.id, ids)),
+    search: (scope, q, limit) =>
+      db
+        .select(examColumns)
+        .from(exams)
+        .where(and(scopeWhere(scope, { userId: exams.userId, teamId: exams.teamId }), managesExams(scope) ? undefined : ne(exams.status, "draft"), like(exams.title, q)))
+        .orderBy(desc(exams.updatedAt))
+        .limit(limit),
+  },
+  question: {
+    byIds: (ids) => db.select(questionColumns).from(examQuestions).where(inArray(examQuestions.id, ids)),
+    search: async (scope, q, limit) =>
+      managesExams(scope)
+        ? db
+            .select(questionColumns)
+            .from(examQuestions)
+            .where(and(scopeWhere(scope, { userId: examQuestions.userId, teamId: examQuestions.teamId }), like(examQuestions.statement, q)))
+            .orderBy(desc(examQuestions.updatedAt))
+            .limit(limit)
+        : [],
+  },
+  project: {
+    byIds: (ids) =>
+      db
+        .select({ id: engrenaProjects.id, title: engrenaProjects.name, icon: engrenaProjects.icon, userId: engrenaProjects.userId, teamId: engrenaProjects.teamId, updatedAt: engrenaProjects.updatedAt })
+        .from(engrenaProjects)
+        .where(inArray(engrenaProjects.id, ids)),
+    search: (scope, q, limit) =>
+      db
+        .select({ id: engrenaProjects.id, title: engrenaProjects.name, icon: engrenaProjects.icon, userId: engrenaProjects.userId, teamId: engrenaProjects.teamId, updatedAt: engrenaProjects.updatedAt })
+        .from(engrenaProjects)
+        .where(
+          and(
+            scope.type === "personal"
+              ? and(eq(engrenaProjects.userId, scope.userId), isNull(engrenaProjects.teamId))
+              : eq(engrenaProjects.teamId, scope.teamId),
+            like(engrenaProjects.name, q),
+          ),
+        )
+        .orderBy(desc(engrenaProjects.updatedAt))
+        .limit(limit),
+  },
   labtest: {
     byIds: (ids) =>
       db
@@ -143,6 +195,7 @@ export async function getPinsForScope(scope: StagebookScope): Promise<PinDTO[]> 
     }),
   );
 
+  const { capabilities } = await getAccountAccess(scope.userId);
   const out: PinDTO[] = [];
   const stale: string[] = [];
   for (const p of pins) {
@@ -152,6 +205,8 @@ export async function getPinsForScope(scope: StagebookScope): Promise<PinDTO[]> 
       stale.push(p.id);
       continue;
     }
+    // ferramenta fora do tipo de conta: o fixado continua salvo e volta se o acesso voltar
+    if (!canSeeKind(capabilities, kind) || (row.staffOnly && !managesExams(scope))) continue;
     out.push({
       id: p.id,
       kind,
@@ -176,8 +231,9 @@ export async function searchPinCandidates(
       (p) => `${p.kind}:${p.id}`,
     ),
   );
+  const { capabilities } = await getAccountAccess(scope.userId);
   const lists = await Promise.all(
-    kinds.map(async (kind) =>
+    kinds.filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) =>
       (await SOURCES[kind].search(scope, query, perKind)).map(
         (row): PinCandidate => ({
           kind,
@@ -198,8 +254,8 @@ export async function searchPinCandidates(
 // Itens do espaço (genérico): também usado pelos vínculos do Diário.
 // ---------------------------------------------------------------------------
 
-export type WorkspaceItem = {
-  kind: PinKind;
+export type WorkspaceItem<K extends PinKind = PinKind> = {
+  kind: K;
   id: string;
   title: string;
   icon: string | null;
@@ -224,13 +280,16 @@ export async function workspaceItemsByIds(scope: StagebookScope, kind: PinKind, 
 }
 
 /** Busca por título nas ferramentas escolhidas, mais recentes primeiro. */
-export async function searchWorkspaceItems(
+export async function searchWorkspaceItems<K extends PinKind>(
   scope: StagebookScope,
-  { q = "", kinds, perKind = 6 }: { q?: string; kinds: PinKind[]; perKind?: number },
-): Promise<WorkspaceItem[]> {
+  { q = "", kinds, perKind = 6 }: { q?: string; kinds: K[]; perKind?: number },
+): Promise<WorkspaceItem<K>[]> {
   const query = q.trim().slice(0, 80);
+  const { capabilities } = await getAccountAccess(scope.userId);
   const lists = await Promise.all(
-    kinds.map(async (kind) => (await SOURCES[kind].search(scope, query, perKind)).map((row) => toItem(kind, row))),
+    kinds.filter((kind) => canSeeKind(capabilities, kind)).map(async (kind) =>
+      (await SOURCES[kind].search(scope, query, perKind)).map((row) => ({ ...toItem(kind, row), kind })),
+    ),
   );
   return lists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

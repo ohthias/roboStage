@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
-import { ChunkyProgress, StickerTag, cn } from "@/components/stage";
+import { ChunkyProgress, StickerTag, cn } from "@robostage/stageui";
 
 // Checklist com progresso. O estado fica só neste navegador (localStorage).
 export default function GuideChecklist({ items, storageKey }: { items: string[]; storageKey: string }) {

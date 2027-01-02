@@ -5,7 +5,7 @@
  * não modal: o mapa continua respondendo por cima dele.
  */
 import { ArrowRight, CalendarDays, MapPin, Star, Users, X } from "lucide-react";
-import { ButtonLink, ChunkyProgress, SkeletonBlock, cn } from "@/components/stage";
+import { ButtonLink, ChunkyProgress, SkeletonBlock, cn } from "@robostage/stageui";
 import { eventPath, officialEventUrl } from "@/features/quickscout/lib/constants";
 import { isPlainClick, startNavigation } from "../shared/NavigationLoader";
 import { matchProgress } from "@/features/quickscout/lib/event-status";

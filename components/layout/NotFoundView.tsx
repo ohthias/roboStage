@@ -1,6 +1,6 @@
 import { Compass, Home, LayoutDashboard } from "lucide-react";
-import { ButtonLink } from "@/components/stage/core/Button";
-import { BackgroundStars } from "@/components/stage/decor/BackgroundStars";
+import { ButtonLink } from "@robostage/stageui/core/Button";
+import { BackgroundStars } from "@robostage/stageui/decor/BackgroundStars";
 import { BackButton } from "./NotFoundBack";
 
 type Link = { href: string; label: string };
@@ -25,7 +25,7 @@ export function NotFoundView({
 }) {
   const inline = variant === "inline";
   return (
-    <main
+    <main id="conteudo"
       className={
         inline
           ? "relative isolate flex min-h-[60vh] items-center justify-center px-4 py-16"
@@ -59,7 +59,7 @@ export function NotFoundView({
 /** 404 dentro do painel: mantém a barra lateral e oferece o início do painel. */
 export function DashboardNotFoundView() {
   return (
-    <main className="flex min-h-[60vh] items-center justify-center px-4 py-16">
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-16">
       <div className="mx-auto max-w-md text-center">
         <p className="stage-kicker text-base-content/45">/ ERRO 404</p>
         <h1 className="mt-2 text-6xl font-black tracking-tight">404</h1>
@@ -73,6 +73,6 @@ export function DashboardNotFoundView() {
           <BackButton size="sm" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,0 +1,19 @@
+@keyframes torque-reveal {
+  from { opacity: 0.2; }
+}
+@keyframes torque-refuse {
+  25%, 75% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+}
+/* Letra fora da palavra: cinza cheio, com um risco de canto a canto atrás dela. */
+.torque-miss {
+  --risco: color-mix(in oklab, var(--color-base-content) 30%, var(--color-base-100));
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--risco) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    color-mix(in oklab, var(--color-base-content) 18%, var(--color-base-100));
+}
+.torque-reveal { animation: torque-reveal 0.18s ease-out backwards; }
+.torque-refuse { animation: torque-refuse 0.22s linear; }
+@media (prefers-reduced-motion: reduce) {
+  .torque-reveal, .torque-refuse { animation: none; }
+}

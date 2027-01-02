@@ -1,6 +1,6 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import {
   Activity,
   ArrowRight,
@@ -47,8 +47,9 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ================================================================ DADOS */
 
@@ -212,7 +213,7 @@ export default async function FLLHome() {
   const news = await getLatestNews(3, "FLL");
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <Hero />
       <AboutSection />
       <JudgedAreasSection />
@@ -277,7 +278,7 @@ function AboutSection() {
               iconRight={<ArrowUpRight size={17} />}
             >
               Conhecer a competição
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink href="/roboticar#dados" tone="ghost" shape="rounded" iconLeft={<Globe2 size={17} />}>
               Dados da robótica no Brasil
             </ButtonLink>

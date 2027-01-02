@@ -139,6 +139,6 @@ describe("StageBook — rodada 3 (abas, menções, sincronizados, inteligentes)"
     expect(html).toContain("sb-smart-decision");
 
     // Sem o conteúdo do sincronizado: aviso no lugar.
-    expect(documentToMarkdown(json, { title: "Robô" })).toContain("Bloco sincronizado (abra no Stagebook)");
+    expect(documentToMarkdown(json, { title: "Robô" })).toContain("Bloco sincronizado (abra no Engrena)");
   });
 });

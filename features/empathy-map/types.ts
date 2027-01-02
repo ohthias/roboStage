@@ -47,9 +47,6 @@ export interface CategoryDefinition {
   subtitle: string;
   guidingQuestion: string;
   accentColor: string;
-  bgLight: string;
-  borderLight: string;
-  badgeBg: string;
   iconName: string;
 }
 

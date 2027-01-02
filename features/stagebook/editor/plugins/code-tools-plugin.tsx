@@ -15,7 +15,7 @@ import {
   COMMAND_PRIORITY_HIGH,
   KEY_ENTER_COMMAND,
 } from "lexical";
-import { Check, Copy, CornerDownLeft } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import {
   CODE_LANGUAGES,
   normalizeLanguage,
@@ -213,9 +213,11 @@ export function CodeToolsPlugin() {
   }, [editor, activeKey]);
 
   useEffect(() => {
-    measure();
-
-    let frameId: number | null = null;
+    // Primeira medida no próximo quadro (o DOM do bloco já existe).
+    let frameId: number | null = requestAnimationFrame(() => {
+      frameId = null;
+      measure();
+    });
 
     const on = () => {
       if (frameId !== null) {
@@ -297,13 +299,13 @@ export function CodeToolsPlugin() {
   if (!overlay || typeof document === "undefined") return null;
   const { rect } = overlay;
   if (rect.bottom < 0 || rect.top > window.innerHeight) return null;
-  const top = Math.max(8, Math.min(rect.top + 8, rect.bottom - 40));
+  const top = Math.max(8, Math.min(rect.top + 6, rect.bottom - 34));
 
   return createPortal(
     <div
       data-code-overlay
-      className="fixed z-[55] flex items-center gap-1 rounded-lg border border-white/10 bg-[#161b22]/95 p-1 text-[#c9d1d9] shadow-lg backdrop-blur"
-      style={{ top, right: Math.max(8, window.innerWidth - rect.right + 8) }}
+      className="fixed z-[55] flex items-center gap-0.5 rounded-md border border-base-300/80 bg-base-100/95 p-0.5 text-base-content/60 shadow-sm backdrop-blur"
+      style={{ top, right: Math.max(8, window.innerWidth - rect.right + 6) }}
       onMouseEnter={() => {
         if (hideTimer.current) clearTimeout(hideTimer.current);
         setHoverKey(overlay.key);
@@ -312,20 +314,17 @@ export function CodeToolsPlugin() {
     >
       <select
         aria-label="Linguagem do código"
+        title="Linguagem · Ctrl/Cmd + Enter sai do bloco"
         value={
           CODE_LANGUAGES.some((l) => l.value === overlay.language)
             ? overlay.language
             : "plain"
         }
         onChange={(e) => setLanguage(e.target.value)}
-        className="h-7 cursor-pointer rounded-md border-0 bg-transparent px-2 text-xs text-[#c9d1d9] outline-none hover:bg-white/10 focus:bg-white/10"
+        className="h-6 cursor-pointer rounded border-0 bg-transparent px-1.5 text-[11px] text-base-content/60 outline-none hover:bg-base-200 hover:text-base-content focus:bg-base-200"
       >
         {CODE_LANGUAGES.map((l) => (
-          <option
-            key={l.value}
-            value={l.value}
-            className="bg-[#161b22] text-[#c9d1d9]"
-          >
+          <option key={l.value} value={l.value}>
             {l.label}
           </option>
         ))}
@@ -334,23 +333,12 @@ export function CodeToolsPlugin() {
         type="button"
         onMouseDown={(e) => e.preventDefault()}
         onClick={copy}
-        title="Copiar código"
+        title={copied ? "Copiado" : "Copiar código"}
         aria-label="Copiar código"
-        className="flex h-7 items-center gap-1 rounded-md px-2 text-xs hover:bg-white/10"
+        className="flex size-6 items-center justify-center rounded hover:bg-base-200 hover:text-base-content"
       >
-        {copied ? (
-          <Check size={13} className="text-green-400" />
-        ) : (
-          <Copy size={13} />
-        )}
-        {copied ? "Copiado" : "Copiar"}
+        {copied ? <Check size={13} className="text-success" /> : <Copy size={13} />}
       </button>
-      <span
-        title="Ctrl/Cmd + Enter para sair do bloco de código"
-        className="flex h-7 items-center gap-1 px-1.5 text-[11px] text-[#8b949e]"
-      >
-        <CornerDownLeft size={11} /> Ctrl+Enter
-      </span>
     </div>,
     document.body,
   );

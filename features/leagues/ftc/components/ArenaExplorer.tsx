@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Box, Info, MapPin, Ruler, Scale, Trophy } from "lucide-react";
 
 import { ARENA_ELEMENTS, type ArenaElement } from "@/features/leagues/ftc/lib/arena";
+import { ToolTag } from "@/components/kit";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const KIND_LABEL: Record<ArenaElement["kind"], string> = {
   estrutura: "Estrutura",
@@ -216,12 +218,12 @@ export default function ArenaExplorer() {
         </div>
       </div>
 
-      <article role="tabpanel" className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6 sm:p-8">
+      <div role="tabpanel" aria-label={el.name} className="rounded-tl-3xl rounded-br-3xl border border-base-300 bg-base-100 p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="badge badge-outline badge-sm gap-1 font-mono">
+          <ToolTag tone="outline" className="gap-1 font-mono">
             {el.kind === "peca" ? <Box size={11} /> : <MapPin size={11} />}
             {KIND_LABEL[el.kind]}
-          </span>
+          </ToolTag>
           <span className="font-mono text-xs text-base-content/45">“{el.alias}”</span>
         </div>
         <h3 className="mt-3 text-3xl font-bold tracking-tight">{el.name}</h3>
@@ -277,14 +279,14 @@ export default function ArenaExplorer() {
                     className="mr-2 rounded bg-base-200 px-1.5 py-0.5 font-mono text-xs font-bold hover:text-primary"
                   >
                     {r.code}
-                  </a>
+                  <NewTabNote /></a>
                   {r.text}
                 </li>
               ))}
             </ul>
           </div>
         )}
-      </article>
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ function clean(value: string | null | undefined, maxLength: number) {
 }
 
 function revalidate() {
-  revalidatePath("/dashboard/leagues");
+  revalidatePath("/dashboard/settings");
   revalidatePath("/dashboard");
 }
 

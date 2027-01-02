@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, cn } from "@/components/stage";
+import { Button, cn } from "@robostage/stageui";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
 
 import { DEFAULT_JUDGING_FLOW } from "@/features/timers/types";

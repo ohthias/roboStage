@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import Header from "@/components/layout/Header";
-import { FeatureCard, Reveal } from "@/components/stage";
+import { FeatureCard, Reveal } from "@robostage/stageui";
 import { getTimers } from "@/features/timers/lib/config";
 
 type Props = {
@@ -27,7 +27,7 @@ export default async function TimersPage({ params }: Props) {
   if (timers.length === 0) notFound();
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
       <Header
         type="Timers"
         name="Controle o tempo"

@@ -44,7 +44,7 @@ export function obrRules(doc: ShowDoc): RuleIssue[] {
       id: "max",
       level: "error",
       title: `Passa do máximo de ${fmtClock(OBR.maxTime)} (${fmtClock(total)})`,
-      detail: `São −${OBR.penalty} pontos a cada 10 s além do tempo (≈ −${Math.ceil((total - OBR.maxTime) / 10) * OBR.penalty} pts).`,
+      detail: `São −${OBR.penalty} pontos a cada 10 s completos além do tempo (≈ −${Math.floor((total - OBR.maxTime) / 10) * OBR.penalty} pts).`,
     });
   else if (total > OBR.maxTime - 20)
     push({ id: "max-margin", level: "warn", title: `Sem folga para recomeços (${fmtClock(total)})`, detail: `Os ${fmtClock(OBR.maxTime)} incluem os recomeços (−${OBR.penalty} pts cada).` });

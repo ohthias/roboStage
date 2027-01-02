@@ -8,7 +8,7 @@ import {
   Reveal,
   ScrollProgress,
   Section,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   Chapter,
   DataTable,
@@ -45,6 +45,7 @@ import { RescueLabLazy, RoundScoreLabLazy } from "./LazyLabs";
 import { BumpLab, ClearanceLab, RampLab, SeesawLab } from "./MechanicsLabs";
 import { ObstacleLab } from "./ObstacleLab";
 import { CheckpointTimeline, FinishLab } from "./RoundLabs";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const TITLE = ".BUG: Desafios da Arena";
 const DESCRIPTION =
@@ -102,7 +103,7 @@ const STATES = [
 /** Jornada completa (Server Component). A rota em app/ só valida a liga e renderiza. */
 export function DesafiosArenaPage() {
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <ScrollProgress tone="bg-accent" />
 
       {/* ================================================================ HERO */}
@@ -1247,7 +1248,7 @@ export function DesafiosArenaPage() {
                     className="font-semibold text-primary underline-offset-4 hover:underline"
                   >
                     obr.robocup.org.br/documentos-e-manuais
-                  </a>
+                  <NewTabNote /></a>
                   .
                 </li>
                 <li>

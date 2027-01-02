@@ -11,6 +11,235 @@ Exemplo: `2026.1` corresponde à primeira atualização oficial de 2026.
 
 ---
 
+## [Não lançado]
+
+### Simulador do Resgate: tela inteira, tarefas simultâneas e novas pistas
+
+* **Tela inteira**: o simulador ocupa a janela toda, com uma barra só. Programa e pista ficam lado a lado, e a divisória muda o tamanho de cada um. O botão **Tela cheia** usa a tela do aparelho, e Ctrl + Enter inicia e pausa.
+* **Blocos disponíveis** podem ser fechados, e o programa ocupa o espaço. A escolha fica guardada.
+* **Tarefas**: partes do programa que rodam ao mesmo tempo, em blocos (categoria Tarefas) e em C++ (`robo.repetirTarefa`, `robo.iniciarTarefa`, `robo.pararTarefa`, `robo.tarefaRodando`, `robo.encerrar`). A aba Tarefas mostra o que cada uma faz e avisa quando duas mandam nos motores. Bloco novo: "esperar até que".
+* **Cinco pistas novas**: Linha falhada, Ângulos e ziguezagues, Gangorras e lombadas, Tudo ao mesmo tempo e Maratona. Há também **pista sorteada**, em três níveis e com número para a turma treinar na mesma, e um botão que muda os elementos de lugar.
+* **QuickDoc**: o simulador leva a rodada, o programa ou o robô para um documento novo ou para um já começado. Modelo novo: **Diário do programa**. No QuickDoc, "Trazer do RoboStage" busca programa e rodadas do simulador.
+* No **celular**, agora dá para montar e editar o programa, com um painel por vez.
+
+### Editor de chapas e robôs base redesenhados
+
+* Criador de Robôs, **Chapas**: desenhar o contorno arrastando os cantos, furar e abrir janelas, com a sombra das peças presas e o outro lado igual. O editor ajusta a chapa às peças, abre espaço para as rodas, faz a passagem dos cabos, alivia o peso e põe um andar novo com espaçadores. A conferência avisa o que raspa, racha ou perde apoio.
+* Os **fios** atravessam a chapa só pela borda ou pela passagem de cabos. A chave geral ganhou a janela dela.
+* **Robôs base** refeitos com peças, chapas, fios e furos prontos: Seguidor de linha, Resgate completo, Resgate com câmera (novo), Esteira com caçamba e Omni para o palco. As medidas mudaram um pouco, e o exemplo avançado do simulador foi ajustado.
+* **16 peças novas**: suportes de motor e de sensor, cantoneira, dobradiça, velcro, para-choque, rodízios, borne de distribuição, voltímetro, porta-fusível e dois motores TT com encoder.
+
+### Conexões reais, mais peças e exportação para laser e impressora 3D
+
+* **Fios em 3D** com o conector de verdade em cada ponta: Dupont, borne de parafuso, solda, plugues do SPIKE e do EV3, XT60, USB e o cabo chato da câmera. Fios da mesma peça andam juntos, contornam as chapas pela borda e levam abraçadeira. A energia passa pela chave geral e pelo regulador, quando o robô os tem.
+* **Chapas** com os furos do que está preso nelas (placas eletrônicas e espaçadores), mais parafusos, porcas e calços. O shield L293D agora encaixa em cima do Arduino.
+* **Exportar**: robô inteiro em GLB, OBJ ou STL; bases e partes uma a uma em DXF, SVG, STL e 3MF; folha de corte arrumada por tamanho de chapa; tudo num `.zip` com a lista.
+* **53 peças novas**: 32 entre placas, pontes H, sensores, câmeras (Pixy2, HuskyLens), servo de 20 kg, baterias, reguladores, chapas e perfis, e 21 LEGO Technic.
+* **Criar peça** ganhou base do robô (com recorte das rodas e rasgos para cabos), chapa redonda, suporte de motor metálico e suporte de servo.
+
+### Garras, peças próprias, câmera e sala da equipe
+
+* **Antes do deploy, rodar `drizzle/0033_salas_de_robo.sql`** (só acrescenta, pode rodar mais de uma vez).
+* Criador de Robôs, **garras**: dedos que giram ou deslizam em paralelo, caçamba e coletor de rolo, com engrenagens e servo desenhados. Dá para escolher movimento, formato do dedo, altura e quantas vítimas cabem.
+* Os **fios** aparecem no 3D, saindo do pino certo de cada placa. O botão "Fios" esconde.
+* **Criar peça**: garra, caçamba, chapa, cantoneira, suportes, viga, roda, engrenagem, espaçador e caixa, por medidas. A peça entra no robô e baixa em STL ou 3MF.
+* **Abrir do BrickLink Studio**: arquivos `.io`, `.ldr` e `.mpd`, com a lista do que não tem correspondência.
+* 46 peças novas: 12 eletrônicas e garras (câmera do Raspberry Pi, PCA9685, TCA9548A, power bank, LCD) e 34 LEGO Technic.
+* Simulador: **câmera** com imagem ao vivo e funções para linha, cor e vítima; **segunda placa** com programa próprio e troca de mensagens; garras que levam mais de uma vítima.
+* **Salas da equipe** em `/dashboard/quickbrick/salas`: robô, programa e arena compartilhados, uma pessoa por parte. Só membros da equipe entram, e não há conversa livre.
+
+### Criador de Robôs e Simulador: fios, engenharia e Arena real
+
+* Criador de Robôs, **Ligar os fios**: cada peça num pino, numa porta ou num canal da ponte H, com ligação automática e aviso de conflito. "Testar na mesa" mostra qual roda gira e o valor de cada sensor. O programa inicial, com os pinos do robô, pode ser baixado em `.ino`.
+* Criador de Robôs, **Engenharia**: folga até tombar, com sugestão de onde pôr a bateria; carga que a garra aguenta; peso de cada peça; parafusos estimados, que também vão para a lista de peças.
+* Vista **Por baixo** e quatro peças novas: ponte H DRV8833, servo MG90S e dois motores com encoder.
+* Simulador: o C++ aceita `pinMode`, `digitalWrite`, `analogWrite`, `digitalRead`, `analogRead`, `pulseIn` e `delayMicroseconds`, valendo os fios do robô. Há blocos para os pinos e para a rotação das rodas.
+* Simulador, **Arena real**: largada, motores, luz e vítimas mudam a cada rodada. "Repetir" testa o programa dez vezes e deixa assistir a qualquer uma.
+
+### Auditoria da branch: correções
+
+* **ThinkLab:** um quadro novo abria com o conteúdo do quadro anterior, e uma falha de rede ao abrir gravava o modelo por cima do quadro salvo. As duas coisas foram corrigidas.
+* **Rotas:** endereço que não existe volta a dar 404 (ia para o login, e imagem inexistente dava erro 500). O livro de regras e a atualização da BIOGLOW abriam em 404: os arquivos foram renomeados.
+* **Banco:** a `drizzle/0027_colunas_do_painel.sql` cria três colunas que faltavam em banco novo. Em produção elas já existem.
+* **Torque:** sem `TORQUE_SEED`, o segredo sai de `CLERK_SECRET_KEY`, e não mais de um valor escrito no código. **Antes do deploy:** defina `TORQUE_SEED` e não troque depois.
+* **Limite de uso:** as páginas que o site busca sozinho para os links contam à parte. Antes, navegar rápido pelo painel terminava em "muitas ações".
+* **Celular:** Configurações, Ligas, Documentos e a página do teste do LabTest não rolam mais para o lado.
+* **Acessibilidade:** contraste nos dois temas, nomes de botões, calendário e Kanban pelo teclado, títulos nas telas de edição.
+* **Desempenho:** páginas das competições prontas no deploy, imagens dos timers e do QuickBrick em WebP, bibliotecas de PDF e 3D só quando usadas, tema escuro sem piscar claro.
+
+### LabTest: revisão, contraste e testes
+
+* **Round 2:30 da FLL:** se o salvamento falhava, a tela voltava ao teste como se tivesse dado certo e o round se perdia. Agora ela fica aberta e avisa. O cronômetro segue o relógio: com o celular lento ou a aba em segundo plano ele atrasava.
+* **Placar da FLL e da Future Edition:** o servidor refaz a conta e grava o resultado dele.
+* **Relatório:** runs da FLL e rodadas da OBR saíam sem pontuação. O PDF não corta mais linha nem gráfico no meio, e não sai mais com cartão em branco. O CSV usa vírgula decimal (o Excel lia `1.5` como data) e não executa fórmula escrita num comentário. Calibração não ganha mais um "Total" que somava leituras.
+* **Anatix:** lote que não chega ao servidor é reenviado, sem duplicar. Antes ele era descartado.
+* **Equipe:** membro apaga só as conclusões, os laboratórios e as sessões do Anatix que criou. Técnicos e mentores apagam tudo.
+* **Contraste:** no tema escuro, o vermelho e o azul dos botões ficaram um pouco mais escuros (4,6:1 com o texto; eram 3,8:1).
+* **Testes:** `security` e `exams` reescritos, e `isolamento` chama todas as Server Actions sem login e com a conta de outra pessoa.
+
+### ThinkLab refeito
+
+* **Escrever vira diagrama:** um passo por linha vira fluxograma, mapa de ideias, linha do tempo, árvore, ciclo, colunas, escada ou causa e efeito, desenhado enquanto se digita. O texto pode ser reaberto depois.
+* **Gráficos de verdade:** colunas, barras, empilhado, linha, área, rosca e radar, com números digitados, colados de uma planilha ou lidos de um teste do LabTest.
+* **Traço Palco:** os diagramas e gráficos novos usam a linguagem do RoboStage, com contorno firme, sombra dura, tarjas inclinadas e pinos de encaixe nas setas. Limpo e À mão continuam disponíveis.
+* **Adesivos:** 26 gerais e coleções da FLL, OBR Resgate, OBR Artística, FTC, WRO e FRC, que aparecem conforme as ligas do perfil. Cada competição também tem um modelo próprio.
+* **Desenhar:** caneta, marca-texto, pincel e borracha. "Endireitar" transforma o círculo torto em círculo de verdade.
+* **Escalar e agrupar:** alças para grupos e seleções, escala em %, medidas exatas, inclinação, molduras com nome, mesmo tamanho e mesmo espaço.
+* **24 formas**, entre elas balão, bandeira, bloco, engrenagem, ficha e moldura.
+* **Desenhos próprios:** 31 peças de robótica com duas cores e opções (rodas, garra, dentes, tempo), ícones e cartões de missão.
+* **Uma folha e uma barra:** as opções só aparecem para o que está selecionado. Setas ficam presas às formas, e o "+" cria o próximo passo já ligado. Tema claro e escuro, celular e teclado.
+* **No Engrena:** tarefas, testes, metas e páginas entram no quadro com o estado atual; o quadro vira página, tarefa, imagem do Acervo ou parte de um projeto. A busca encontra pelo texto do desenho, a Bancada mostra miniaturas e as páginas exportadas em HTML e PDF levam o desenho.
+* **Exportar:** PNG, SVG e PDF com as fontes embutidas, ou copiar a imagem. Dá para escolher na folha só o que vai para o arquivo.
+* **Movimento:** painéis, barras e seleção entram e saem com transições curtas, que somem para quem pede menos movimento.
+* **Teclado e leitor de tela:** dá para criar, ligar, selecionar e percorrer o quadro sem mouse; o que muda é anunciado, e o arquivo exportado leva o texto do desenho. Contraste de pelo menos 4,5:1 no claro e no escuro.
+* **Celular:** todas as 24 formas na barra, caixas de opções sempre dentro da tela e diagrama visível acima do painel enquanto se escreve.
+* **Segurança:** imagem do quadro só vem da pasta pública do site; salvar exige a versão aberta; quadro acima do limite é recusado com aviso, em vez de cortado.
+* Quadros antigos abrem convertidos e o original fica guardado no banco (`config.legacy`).
+* Corrigido: todos os quadros dividiam o mesmo rascunho no navegador; uma falha ao abrir podia gravar o modelo padrão por cima; duas pessoas da equipe apagavam o trabalho uma da outra sem aviso.
+
+### Carro autônomo, RoboSports e um só visual nos pontuadores
+
+* `/wro/score` de 2024, 2025 e 2026 ganhou o carro autônomo da Future Engineers (Open e Obstacle Challenge, com o total do evento) e a RoboSports (três partidas de Double Tennis, com sorteio do tempo em 2026).
+* Os pontuadores da WRO e da FRC agora têm o mesmo desenho do pontuador da FLL: cabeçalho, cronômetro fixo no topo, cartões de missão e resumo ao lado.
+* As peças comuns estão em `features/scoring/components` (`ScoreHero`, `TimerBar`, `MissionShell`, `ScoreInputs`, `SummaryPanel`, `ScoreLayout`). O pontuador da FLL usa as mesmas.
+
+### Temporadas anteriores na WRO e na FRC
+
+* `/wro/score` e `/frc/score` mostram as temporadas, como na FLL. Cada uma tem a sua página: WRO 2027, 2026, 2025 e 2024; FRC REBUILT, REEFSCAPE e CRESCENDO, com a BIOCORE marcada como "em breve".
+* O cronômetro da FRC também roda as três temporadas. Os documentos de cada ano estão em `/wro/docs` e `/frc/docs`.
+
+### FRC, antes do previsto
+
+* A FIRST Robotics Competition virou uma competição do RoboStage. `/frc` ganhou a preparação para a BIOCORE e a lista de ferramentas, e muda de texto sozinha no kickoff.
+* `/frc/score`: placar das duas alianças, com faltas, pontos de ranking e histórico no aparelho.
+* `/frc/timers/match`: AUTO, turnos e fim de jogo, com a aliança que está com o HUB ativo.
+* `/frc/docs`, `/frc/recall`, `/frc/cheklist`, `/frc/cycle-test` e QuickBrick. A FRC também entra na home, no menu, no rodapé e no painel.
+* Corrigido: a partida da FRC dura 2min40 (20 s de AUTO e 2min20 de TELEOP), e não 2min30.
+
+### WRO
+
+* A World Robot Olympiad virou uma competição do RoboStage. `/wro` mostra a temporada 2027 (The Future of Work), as datas, a preparação e as quatro categorias, com busca por ano de nascimento.
+* `/wro/score`: as quatro missões do Smart Warehouse (Future Engineers 2027), com total do evento, e as mesas da RoboMission para treino.
+* `/wro/timers`, `/wro/docs`, `/wro/recall`, `/wro/cheklist` e QuickBrick. A WRO também entra na home, no menu, no rodapé e no painel.
+* RoboMission, Future Innovators e RoboSports recebem as regras de 2027 quando a WRO publicar.
+
+### OBR Robótica Artística
+
+* **Central da Artística** (`/obr/artistica`), com três visões: competidor (próximo passo, recursos, ensaios, fichas e nota estimada), técnico (várias equipes, avaliação com a mesma ficha, comparação e recado) e organizador (uma tabela que já é a classificação, cronograma, montagem da área e o caminho para o ShowLive).
+* Fichas, pesos, extras e desempate de 2026, para a Estadual e a Nacional.
+* Cronômetro de palco: registra intervenções, calcula os descontos e guarda a passagem na equipe ou na etapa.
+* Ensaio da entrevista: painéis recolhíveis, ficha de 100 pontos e os mesmos quatro recursos da Central.
+* Design de palcos e Criador de cenas com interface nova: painéis num trilho de ícones, tela ocupando a janela, barra de ferramentas flutuante e propriedades do que está selecionado. Itens e elenco são arrastados para o palco; a biblioteca ganhou busca e miniaturas. Os painéis agora abrem no celular.
+* Design de palcos: medida oficial da Nacional. Criador de cenas: recursos da equipe com um toque.
+* Corrigido: o excesso de tempo desconta só blocos completos de 10 s.
+* **Peças que se ajustam ao tamanho** no Design de palcos e no Criador de cenas: a escada ganha degraus, a cortina ganha pregas, a parede ganha módulos. Desenho próprio para cada item, igual no 3D, na planta e na miniatura. Novos: tela de exibição e caixa de som.
+* **Telão** no Criador de cenas: imagem, vídeo, texto e contagem regressiva presos às cenas, na linha do tempo e no palco 3D. Abre numa janela para o projetor e grava telão e música num vídeo só. No Design de palcos, uma imagem fixa para o telão.
+* 3D refeito como maquete de cenógrafo: compensado laminado, tinta, lona e veludo; sobrado colonial, árvore em planos recortados, case de estrada, periacto e treliça. Robôs montados com Arduino, servos, motores e ultrassom; pessoas viram manequins articulados. Rodas novas também nos robôs montados com peças.
+* No 3D: entorno do palco como no manual, cotas na peça selecionada e "Ver as partes". Miniaturas da biblioteca mostram a peça de verdade.
+* Lista de corte (.csv e no PDF) e modelo 3D (.stl) de cada peça.
+* Trocar entre as medidas da Estadual e da Nacional leva os itens junto.
+* Regras conferidas nos manuais de 2026: sustentabilidade até 5 na Estadual, entrevista de 25 min na Nacional, pôster de 120 × 90 cm em retrato, reinício zera os descontos anteriores e recursos descritos como ações.
+
+### Migrações
+
+* `npm run db:migrate` agora aplica as migrações de verdade: confere o que existe no banco e roda só os arquivos que faltam, um por transação. `npm run db:status` mostra sem mudar nada. O `drizzle-kit migrate` parava na 0002.
+
+### NECTA em uma página
+
+* Notícias e calendário de eventos agora são uma página só: `/news`, com filtro por Notícias, Eventos, Comunidade, Tutoriais e Atualizações. Em Eventos ficam o calendário (Mês e Lista), os filtros e as publicações sem data.
+* `/eventos` leva à seção nova com os mesmos filtros. O arquivo `.ics` mudou para `/news/[slug]/ics`.
+
+### Importar questões e atividades
+
+* Questões em PDF, Markdown, Excel (.xlsx) ou CSV entram no banco, em uma prova em rascunho ou criam uma prova ou simulado. Dá para conferir, corrigir e marcar o gabarito antes de importar.
+* Atividades do simulador da OBR em PDF, Markdown, Excel ou CSV viram aulas em rascunho, já com o link do desafio.
+* Modelos em Excel e Markdown para baixar. O arquivo é lido no navegador e não é guardado. Figuras e PDFs digitalizados não são lidos.
+
+### Segurança e LGPD, parte 3
+
+* Limite geral de uso por minuto e limites próprios para arquivos, convites, e-mails, buscas, comentários, exportações e criação de provas. Uma turma na mesma rede responde prova sem travar.
+* O banco recusa mudar a faixa de idade e mexer no registro que assina o conteúdo de contas excluídas.
+* Listas enviadas pelo navegador têm teto e não repetem itens.
+* **Banco:** rode `drizzle/0020_banco_protegido.sql` (antes ou depois do deploy). Opcional: `drizzle/manual/papel_minimo.sql`.
+
+### Calendário de eventos
+
+* `/eventos`: torneios, etapas, seletivas, festivais e prazos publicados no NECTA, em Mês ou Lista, com filtros na URL e destaque para inscrições terminando.
+* Cada evento tem link oficial, `.ics` e "Adicionar ao meu calendário" (pessoal ou da equipe, sem duplicar).
+* Se a data, o local ou a situação mudar, quem adicionou recebe um aviso e decide se atualiza o compromisso.
+* No calendário do painel, a camada "Eventos das minhas ligas" mostra os eventos sem copiar nada.
+* **Antes do deploy:** rode `drizzle/0026_eventos_necta.sql`. A página fica vazia até os campos de evento existirem no NECTA (proposta em `docs/necta/`).
+
+### Ensino: provas, simulados, planos e aulas
+
+* **Provas e simulados** com questões do banco da OBR Teórica, próprias ou de um modelo rápido. O autor define tempo, tentativas, embaralhamento, período e quando mostrar nota e gabarito.
+* **Código para a turma** em `/prova`. O aluno responde sem conta (ou com login, se o autor pedir), retoma se a conexão cair e vê o resultado quando o autor escolheu.
+* **Equipe:** técnicos e mentores aplicam direto, sem código. Só eles veem o resultado de cada pessoa; cada competidor vê o próprio. Tema fraco vira tarefa no Kanban.
+* **Resultados** por aluno, questão e tema, com CSV.
+* **Planos e aulas** são páginas do Engrena com modelo pronto. A aula pode ser publicada em `/aula/…`, com desafios do simulador da OBR.
+* Provas, simulados e questões entram na busca, Trama, Rastro, pastas, tags, metas, fixados, comentários, revisões, calendário e nos blocos do "/".
+* Correção, tempo e gabarito ficam no servidor. Quem perde a criação de provas ainda encerra, vê e exporta as que tem.
+* **Antes do deploy:** rode `drizzle/0025_provas.sql`. A Política de Privacidade mudou, então todos confirmam a versão nova no próximo acesso.
+
+### OBR Teórica
+
+* O banco passou de 70 para 183 questões autorais: 30 ou mais por nível, com pelo menos 6 de cada tema, e agora com dificuldade.
+* Simulados prontos em todos os níveis: a mesma prova para a turma inteira, no tamanho da oficial e com os temas divididos por igual. O link `/obr/teorica/testes?simulado=n3-s1` abre direto na prova.
+* Quem tem login guarda o histórico na conta e vê o tema que mais precisa reforçar. Sem login, continua no navegador.
+* O histórico do navegador voltou a guardar a nota (antes, depois de recarregar, aparecia 0%).
+* **Antes do deploy:** rode `drizzle/0024_teorica_historico.sql`.
+
+### Tipos de conta
+
+* Novo tipo **Professor**, com página inicial e menu próprios. Não mostra LabTest nem QuickBrick no painel.
+* O tipo de conta agora define o que cada pessoa usa, e não só a ordem do menu. A mesma regra vale no menu, na home, em Criar, na busca, nos atalhos, nos fixados, na Bancada e no servidor.
+* O que a conta pode usar, mas não é prioridade, fica em **Mais recursos**. Link direto para algo indisponível explica o motivo e leva às configurações.
+* Antes de trocar de tipo, a tela mostra o que muda. Nada é apagado: o conteúdo volta quando o acesso volta.
+* Quem já passou das 48 horas pode mudar uma vez para Professor e tem 48 horas para voltar atrás.
+* Técnico/mentor ganhou a opção **Criar provas e simulados** em Preferências, desligada por padrão. A área de provas ainda não foi publicada.
+* Entusiasta tem um menu mais curto: Explorar, Criar e testar, e o restante em Mais recursos.
+* **Antes do deploy:** rode `drizzle/0023_tipos_de_conta.sql`.
+
+### Torque
+
+* Novo jogo diário em `/torque`: descubra as palavras de robótica do dia, iguais para todos, que mudam à meia-noite de Brasília.
+* Quatro modos: fácil (5 ou 6 letras), médio (7 ou 8), difícil (9 ou 10) e binário, com duas palavras ao mesmo tempo em sete linhas. Cada modo tem suas estatísticas.
+* Dica: mostra uma letra no lugar certo e gasta uma linha.
+* Dá para pular uma letra e voltar nela depois. A palavra incompleta não é enviada.
+* 327 palavras com definição, 63 delas próprias da FLL, da FTC ou da OBR. Lotes novos podem entrar em qualquer época.
+* `/torque/palavras`: os termos dos dias encerrados, com busca e filtro por liga.
+* `/torque/turma`: o professor escreve uma palavra e envia o link. Sem conta, e nada fica guardado no servidor.
+* **Antes do deploy:** defina `TORQUE_SEED` e não troque depois.
+
+### Simulador do Resgate
+
+* Nova página em `/obr/simulador`: escolha a arena e o robô, programe em blocos ou C++ e veja a rodada em 2D ou 3D.
+* Três arenas de treino (iniciante, intermediária e avançada), cada uma com um programa inicial, além das arenas do Criador de Arenas.
+* Sensores ao vivo, passo a passo, velocidade, ruído opcional, rastro e falhas por ladrilho, com a pontuação da etapa Regional e Estadual ou da Nacional.
+* Os blocos mostram o C++ equivalente, e dá para continuar o programa em C++ a partir deles.
+* O programa roda só no navegador, num processo separado, com proteção contra repetição infinita. Nada vai para o servidor.
+
+### Criador de Robôs
+
+* Nova ferramenta em `/obr/quickbrick/criador-de-robos`: monte o robô em 2D e 3D com medidas reais, a partir de quatro modelos prontos ou de um arquivo `.json`.
+* O mesmo robô pode ser usado no Criador de Arenas, no Design de Palcos e no Criador de Cenas. Projetos antigos abrem como antes.
+* Criador de Arenas ganhou **Ver em 3D**: percurso, obstáculos, sala de resgate e vítimas com volume, e o robô na partida.
+* Arenas agora têm andares: cada rampa sobe ou desce 13,5 cm e o resto do caminho continua naquela altura, inclusive a sala de resgate. Um caminho pode passar por cima ou por baixo de outro.
+* No 3D, **Percorrer** leva o robô da partida à chegada, com inclinação nas rampas e gangorras que tombam.
+* A verificação da arena acusa falta de 25 cm livres sob uma ponte, subida e descida coladas e trajeto que volta em outra altura.
+* A aba Conferir avisa se o robô não passa na passagem, na porta da sala ou nas lombadas da OBR Resgate.
+
+### Stage UI
+
+* A Stage UI agora vem do pacote **`@robostage/stageui`** (0.11.0). A cópia em `components/stage/` saiu do repositório.
+* As telas de trabalho (LabTest, Mapa de Palco, Design de Palcos, equipes, configurações, editor, Kanban, calendário, Engrena, QuickScout, ThinkLab e timers) passaram a usar o kit ferramenta no lugar das classes do daisyUI.
+* Diálogos do LabTest, do Anatix, dos palcos, do editor e da verificação de identidade agora são o `ToolDialog`: foco preso, Esc e foco de volta ao fechar.
+* `components/kit` reúne os complementos que o pacote ainda não tem.
+* Página de erro 500 redesenhada.
+* Teste novo (`tests/stage-ui-usage.test.ts`) impede a volta das classes cruas.
+
+---
+
 ## [2026.10] — Stage UI de ponta a ponta
 
 **Data:** 08/12/2026

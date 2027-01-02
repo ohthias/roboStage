@@ -1,21 +1,23 @@
 "use client";
 
+import { formatDue, isLate } from "@/lib/day";
 import { CalendarClock, Flag, KanbanSquare } from "lucide-react";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 import { TagChip } from "@/features/stagebook/components/labels/tag-chip";
 import { EmbedShell, EmbedSkeleton } from "./embed-shell";
 import { useEmbedData } from "./embed-data";
 import { EMBED_HREF } from "./embed-types";
+import { ToolBadge } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { type ToolTagTone, ToolTag } from "@/components/kit";
 
-const PRIORITY: Record<string, { label: string; cls: string }> = {
-  baixa: { label: "Baixa", cls: "badge-ghost" },
-  media: { label: "Média", cls: "badge-info badge-soft" },
-  alta: { label: "Alta", cls: "badge-warning badge-soft" },
-  urgente: { label: "Urgente", cls: "badge-error badge-soft" },
+const PRIORITY: Record<string, { label: string; tone: ToolTagTone }> = {
+  baixa: { label: "Baixa", tone: "paper" },
+  media: { label: "Média", tone: "info" },
+  alta: { label: "Alta", tone: "warning" },
+  urgente: { label: "Urgente", tone: "error" },
 };
 
-const fmtDue = (iso: string) =>
-  new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
 export function KanbanCardEmbed({
   refId,
@@ -29,7 +31,7 @@ export function KanbanCardEmbed({
   const { data, error, loading, refresh } = useEmbedData("kanban-card", refId);
   const priority = data ? (PRIORITY[data.priority] ?? PRIORITY.media) : null;
   const overdue =
-    data?.dueAt && new Date(data.dueAt).getTime() < Date.now() && !/conclu/i.test(data.columnName);
+    data && isLate(data.dueAt) && !/conclu/i.test(data.columnName);
 
   return (
     <EmbedShell
@@ -68,10 +70,10 @@ export function KanbanCardEmbed({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {priority && (
-              <span className={`badge badge-sm gap-1 ${priority.cls}`}>
+              <ToolTag tone={priority.tone}>
                 <Flag size={11} />
                 {priority.label}
-              </span>
+              </ToolTag>
             )}
             {data.dueAt && (
               <span
@@ -80,7 +82,7 @@ export function KanbanCardEmbed({
                 }`}
               >
                 <CalendarClock size={12} />
-                {fmtDue(data.dueAt)}
+                {formatDue(data.dueAt)}
                 {overdue && " · atrasado"}
               </span>
             )}

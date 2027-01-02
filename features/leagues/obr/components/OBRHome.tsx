@@ -1,15 +1,16 @@
 import { asset } from "@/lib/assets";
 import Image from "next/image";
-import Link from "@/components/stage/core/StageLink";
+import Link from "@robostage/stageui/core/StageLink";
 import {
+  Gamepad2,
   Activity,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  ClipboardList,
   Bot,
   BrainCircuit,
   Bug,
-  Clapperboard,
   Clock,
   Cuboid,
   FlaskConical,
@@ -22,7 +23,6 @@ import {
   MapPin,
   MessageSquare,
   Mountain,
-  NotepadText,
   Palette,
   Play,
   Radar,
@@ -30,7 +30,6 @@ import {
   ShieldAlert,
   Spline,
   Theater,
-  Timer,
   Trophy,
   UserPlus,
   type LucideIcon,
@@ -57,8 +56,9 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { getLatestNews } from "@/features/institutional/lib/news";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 /* ================================================================ DADOS */
 
@@ -94,7 +94,7 @@ const modalities: {
     text: "Teatro, dança, mágica ou show em que robôs autônomos dividem o palco e interagem com a equipe.",
     who: "Equipes de até 4 estudantes, por nível escolar",
     tone: "accent",
-    tools: ["Mapa de palco", "Rubrica de avaliação", "Timers"],
+    tools: ["Central da Artística", "Criador de cenas", "Design de palcos"],
     isNew: true,
   },
   {
@@ -139,6 +139,15 @@ const resgateTools: ToolItem[] = [
     tone: "secondary",
   },
   {
+    icon: Gamepad2,
+    tag: "Simulação",
+    title: "Simulador",
+    description: "Programe em blocos ou C++ e veja o robô na arena, com sensores ao vivo e as falhas de cada ladrilho.",
+    href: "/obr/simulador",
+    tone: "primary",
+    badge: "Novo",
+  },
+  {
     icon: Activity,
     tag: "Telemetria",
     title: "Anatix",
@@ -174,9 +183,9 @@ const resgateTools: ToolItem[] = [
   },
 ];
 
-/** Regras da Robótica Artística usadas pelo Mapa de palco (features/quickbrick/stage-map/lib/stage.ts). */
+/** Regras da Robótica Artística (features/leagues/obr/artistica/lib/rules.ts). */
 const stageFacts = [
-  { value: "2,70 m", label: "palco quadrado" },
+  { value: "2", label: "apresentações, vale a melhor" },
   { value: "1:30–5:00", label: "de apresentação" },
   { value: "7 min", label: "janela no palco" },
   { value: "4", label: "recursos a demonstrar" },
@@ -209,6 +218,14 @@ const teamTools: ToolItem[] = [
     tone: "accent",
   },
   {
+    icon: ClipboardList,
+    tag: "Documentos",
+    title: "QuickDoc",
+    description: "Relatório de Evolução, pôster, registro de rodada e fichas do robô, prontos para preencher e baixar.",
+    href: "/obr/docs/quickdoc",
+    tone: "secondary",
+  },
+  {
     icon: BookOpen,
     tag: "Regras",
     title: "Documentações",
@@ -232,7 +249,7 @@ const numbers = [
   { value: "+3 mil", label: "escolas representadas" },
 ];
 
-/** LabTest · modo Runs com a rodada da OBR Resgate (ver features/labtest/lib/obr.ts). */
+/** LabTest · modo Competitivo com a rodada da OBR Resgate (ver features/labtest/lib/obr.ts). */
 const runsFeatures: { icon: LucideIcon; text: string }[] = [
   { icon: Clock, text: "Mesmo cronômetro e mesma pontuação do Pontuador" },
   { icon: Mountain, text: "Tentativas por perigo (gangorra, rampa, gap…) viram taxa de sucesso" },
@@ -262,7 +279,7 @@ export default async function OBRHome() {
   const news = await getLatestNews(3, "OBR");
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       <Hero />
       <AboutSection />
       <ModalityStrip />
@@ -319,7 +336,7 @@ function AboutSection() {
               iconRight={<ArrowUpRight size={17} />}
             >
               Conhecer a competição
-            </ButtonLink>
+            <NewTabNote /></ButtonLink>
             <ButtonLink href="#numeros" tone="ghost" shape="rounded" iconRight={<ArrowRight size={17} />}>
               Ver a evolução
             </ButtonLink>
@@ -414,7 +431,7 @@ function NumbersSection() {
 
 /* ================================================== LABTEST · OBR RESGATE */
 
-/** Faixa azul com bordas de pixel: Runs e CalibraBot para a OBR Resgate. */
+/** Faixa azul com bordas de pixel: Competitivo e CalibraBot para a OBR Resgate. */
 function LabTestSection() {
   return (
     <Section tone="secondary" edgeTop="pixel" edgeBottom="pixel" innerClassName="stage-grid-on-color">
@@ -434,7 +451,7 @@ function LabTestSection() {
               </span>
             </h2>
             <p className="mt-6 max-w-2xl text-base leading-7 text-secondary-content/80 sm:text-lg">
-              No LabTest, a OBR Resgate tem dois caminhos: o modo <strong>Runs</strong>, para registrar a
+              No LabTest, a OBR Resgate tem dois caminhos: o modo <strong>Competitivo</strong>, para registrar a
               rodada inteira na arena, e o <strong>CalibraBot</strong>, com testes prontos para os sensores
               e o controle do robô.
             </p>
@@ -502,7 +519,7 @@ function LabTestSection() {
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-dashed border-base-300 px-6 py-4 sm:px-8">
                 <Link href="/labtest#modos" className="inline-flex items-center gap-1 text-sm font-bold text-secondary hover:underline">
-                  Ver o modo Runs <ArrowRight size={14} />
+                  Ver o modo Competitivo <ArrowRight size={14} />
                 </Link>
                 <span className="text-xs text-base-content/50">Liga a rodada a uma arena do Criador de Arenas.</span>
               </div>
@@ -743,53 +760,32 @@ function ArtisticaSection() {
           <StickerTag tone="primary" rotate={-3}>
             Novo no RoboStage
           </StickerTag>
-          <p className="stage-kicker mt-5 text-accent-content/70">/ 02 · MODALIDADE PRÁTICA · ARTÍSTICA</p>
+          <p className="stage-kicker mt-5 text-accent-content">/ 02 · MODALIDADE PRÁTICA · ARTÍSTICA</p>
           <h2 className="stage-display mt-3 text-3xl sm:text-5xl">
             Robôs que{" "}
             <span className="mt-2 inline-block -rotate-1 bg-primary px-3 py-1 italic text-primary-content">sobem ao palco.</span>
           </h2>
-          <p className="mt-6 max-w-lg text-base leading-7 text-accent-content/85">
+          <p className="mt-6 max-w-lg text-base leading-7 text-accent-content">
             Teatro, dança, mágica ou show: a equipe cria uma apresentação em que robôs autônomos contracenam com
-            ela. Planeje cada cena no palco, ensaie com o relógio e avalie a apresentação pelos critérios da
-            rubrica.
+            ela. Planeje cada cena no palco, ensaie com o relógio e avalie a apresentação com as fichas dos
+            juízes.
           </p>
           <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-tl-xl rounded-br-xl border border-accent-content/15 bg-accent-content/15 sm:grid-cols-4">
             {stageFacts.map(({ value, label }) => (
               <div key={label} className="bg-accent px-3 py-3">
                 <dt className="sr-only">{label}</dt>
                 <dd className="stage-display text-xl tabular-nums">{value}</dd>
-                <dd className="mt-0.5 text-[11px] leading-4 text-accent-content/70">{label}</dd>
+                <dd className="mt-0.5 text-[11px] leading-4 text-accent-content">{label}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[11px] text-accent-content/55">Regras de 2026 usadas pelo Mapa de palco.</p>
+          <p className="mt-2 text-[11px] text-accent-content">Regras de 2026 usadas em todas as ferramentas da Artística.</p>
 
           <ul className="mt-8 grid gap-3">
             {[
-              {
-                icon: Clapperboard,
-                title: "Mapa de palco",
-                text: "Cenas quadro a quadro, trajetórias dos robôs e modo ensaio em tela cheia.",
-                href: "/obr/quickbrick/mapa-de-palco",
-              },
-              {
-                icon: NotepadText,
-                title: "Rubrica de avaliação",
-                text: "Avalie a apresentação critério a critério, como a banca.",
-                href: "/obr/artistica/rubric",
-              },
-              {
-                icon: BrainCircuit,
-                title: "Recall da Artística",
-                text: "Flashcards com perguntas de entrevista sobre recursos, palco e processo.",
-                href: "/obr/recall?tema=robotica-artistica",
-              },
-              {
-                icon: Timer,
-                title: "Timer de palco",
-                text: "Cronometre a apresentação e a janela de montagem nos ensaios.",
-                href: "/obr/timers/artistica",
-              },
+              { icon: Theater, title: "Sou competidor", text: "O próximo passo, os ensaios e a nota estimada.", href: "/obr/artistica?papel=competidor" },
+              { icon: GraduationCap, title: "Sou técnico", text: "Avalie com a mesma ficha e compare com a equipe.", href: "/obr/artistica?papel=tecnico" },
+              { icon: ListCheck, title: "Sou organizador", text: "Equipes, cronograma, notas e classificação.", href: "/obr/artistica?papel=organizador" },
             ].map(({ icon: Icon, title, text, href }) => (
               <li key={href}>
                 <Link
@@ -808,6 +804,12 @@ function ArtisticaSection() {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-sm text-accent-content">
+            Para criar a apresentação:{" "}
+            <Link className="font-bold underline underline-offset-4" href="/obr/quickbrick/mapa-de-palco">Criador de cenas</Link>
+            {" e "}
+            <Link className="font-bold underline underline-offset-4" href="/obr/quickbrick/design-de-palcos">Design de palcos</Link>.
+          </p>
         </Reveal>
 
         <Reveal delay={100} effect="pop" className="relative">
@@ -990,9 +992,9 @@ function FinalCta() {
 
       <Reveal>
         <div className="relative mx-auto max-w-6xl">
-          <Kicker className="text-accent-content/70">RESGATE · ARTÍSTICA · TEÓRICA</Kicker>
+          <Kicker className="text-accent-content">RESGATE · ARTÍSTICA · TEÓRICA</Kicker>
           <h2 className="stage-display mt-4 max-w-3xl text-3xl sm:text-5xl">Na arena, no palco ou na prova.</h2>
-          <p className="mt-5 max-w-xl text-accent-content/85">
+          <p className="mt-5 max-w-xl text-accent-content">
             Resgate, Artística e Teórica: planeje, ensaie, estude e transforme cada treino em aprendizado na OBR.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">

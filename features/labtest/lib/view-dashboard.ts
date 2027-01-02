@@ -102,7 +102,7 @@ export function buildViewMetrics(
           unit: f.unit ?? (f.type === "duration" ? "s" : null),
           kind: "number",
           target: f.targetValue ?? null,
-          lowerIsBetter: f.type === "duration" || DURATION_RE.test(`${f.label} ${f.unit ?? ""}`),
+          lowerIsBetter: f.lowerIsBetter === true || f.type === "duration" || DURATION_RE.test(`${f.label} ${f.unit ?? ""}`),
           group: "campo",
         },
         pick: (e) => toNumber(getFieldValue(e.values, f.fieldKey)),
@@ -596,7 +596,14 @@ export function defaultWidgets(metrics: ViewMetric[], isFll: boolean) {
 
 // ---- Persistência (localStorage) ---------------------------------------------
 
-export type ViewTab = "analysis" | "dashboard" | "history";
+export type ViewTab = "analysis" | "focus" | "highlights" | "dashboard" | "history" | "versions";
+
+/** Painel salvo deste teste (vários layouts de "Meu painel"). */
+export interface SavedPanel {
+  id: string;
+  name: string;
+  widgets: ViewWidget[];
+}
 
 export interface ViewState {
   tab: ViewTab;
@@ -604,7 +611,13 @@ export interface ViewState {
   widgets: ViewWidget[] | null; // null = ainda não montado (usa "Visão geral")
   showSummary: boolean;
   showAside: boolean;
+  /** Painel "Leitura do teste" aberto. */
+  showInsights: boolean;
   historyLayout: "cards" | "table";
+  /** Execuções marcadas como destaque pela equipe (ids). */
+  starred: string[];
+  /** Painéis salvos deste teste. */
+  panels: SavedPanel[];
 }
 
 export const DEFAULT_VIEW_STATE: ViewState = {
@@ -613,7 +626,10 @@ export const DEFAULT_VIEW_STATE: ViewState = {
   widgets: null,
   showSummary: true,
   showAside: true,
+  showInsights: true,
   historyLayout: "cards",
+  starred: [],
+  panels: [],
 };
 
 const TYPES = new Set(VIEW_WIDGET_SPECS.map((s) => s.type));
@@ -625,11 +641,10 @@ const RANGES = new Set(Object.keys(RANGE_LABEL));
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : undefined);
 const int = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
-export function normalizeViewState(raw: unknown): ViewState {
-  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const f = o.filters && typeof o.filters === "object" ? (o.filters as Record<string, unknown>) : {};
-  const widgets = Array.isArray(o.widgets)
-    ? o.widgets.flatMap((w): ViewWidget[] => {
+/** Blocos válidos de um painel salvo (localStorage ou modelo). */
+export function normalizeWidgets(raw: unknown): ViewWidget[] | null {
+  return Array.isArray(raw)
+    ? raw.flatMap((w): ViewWidget[] => {
         if (!w || typeof w !== "object") return [];
         const x = w as Record<string, unknown>;
         if (!TYPES.has(x.type as ViewWidgetType)) return [];
@@ -655,8 +670,25 @@ export function normalizeViewState(raw: unknown): ViewState {
         ];
       }).slice(0, 24)
     : null;
+}
+
+const TABS = new Set<ViewTab>(["analysis", "focus", "highlights", "dashboard", "history", "versions"]);
+
+export function normalizeViewState(raw: unknown): ViewState {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const f = o.filters && typeof o.filters === "object" ? (o.filters as Record<string, unknown>) : {};
+  const widgets = normalizeWidgets(o.widgets);
+  const panels = Array.isArray(o.panels)
+    ? o.panels.flatMap((p): SavedPanel[] => {
+        if (!p || typeof p !== "object") return [];
+        const x = p as Record<string, unknown>;
+        const w = normalizeWidgets(x.widgets);
+        const name = str(x.name, 40)?.trim();
+        return w && name ? [{ id: str(x.id, 40) || newViewWidgetId(), name, widgets: w }] : [];
+      }).slice(0, 8)
+    : [];
   return {
-    tab: o.tab === "dashboard" || o.tab === "history" ? o.tab : "analysis",
+    tab: TABS.has(o.tab as ViewTab) ? (o.tab as ViewTab) : "analysis",
     filters: {
       range: RANGES.has(f.range as string) ? (f.range as ViewRange) : "all",
       fromExec: int(f.fromExec),
@@ -672,6 +704,9 @@ export function normalizeViewState(raw: unknown): ViewState {
     widgets,
     showSummary: o.showSummary !== false,
     showAside: o.showAside !== false,
+    showInsights: o.showInsights !== false,
     historyLayout: o.historyLayout === "table" ? "table" : "cards",
+    starred: Array.isArray(o.starred) ? o.starred.filter((id): id is string => typeof id === "string").slice(0, 50) : [],
+    panels,
   };
 }

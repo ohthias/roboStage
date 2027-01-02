@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Section, cn } from "@/components/stage";
+import { Section, cn } from "@robostage/stageui";
 
 /** Trilha `/OBR / TEÓRICA / …` no topo das páginas da seção. */
 export function TeoricaCrumb({ items }: { items: { label: string; href?: string }[] }) {

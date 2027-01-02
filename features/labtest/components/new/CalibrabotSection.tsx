@@ -7,10 +7,11 @@ import {
 } from "@/features/labtest/hooks/useCreateTest";
 import { useToast } from "@/components/providers/ToastContext";
 import { CheckChip, FieldLabel, Note, Segmented } from "./FormBits";
-import { KitIaSection } from "./KitIaSection";
-import { OBR_PRESETS } from "@/features/labtest/lib/obr-presets";
+import { LibrarySection } from "./LibrarySection";
+import type { CalibraLibrary } from "@/features/labtest/lib/calibra-libraries";
+import { IconButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
-type CalibraMode = "motores" | "giroscópio" | "pid" | "kit-ia" | "obr";
+type CalibraMode = "motores" | "giroscópio" | "pid" | "biblioteca";
 
 const MOTOR_TEST_TYPES = [
   { value: "individual", label: "Individual" },
@@ -36,27 +37,21 @@ export function CalibrabotSection({
   setPidDistance,
   pidParams,
   togglePidParam,
-  futureEditionActive,
-  kitPreset,
-  selectKitPreset,
-  kitParams,
-  toggleKitParam,
-  obrActive,
-  obrPreset,
-  selectObrPreset,
-  obrParams,
-  toggleObrParam,
+  libraries,
+  library,
+  selectLibrary,
+  libPreset,
+  selectLibPreset,
+  libParams,
+  toggleLibParam,
 }: {
-  obrActive: boolean;
-  obrPreset: string;
-  selectObrPreset: (id: string) => void;
-  obrParams: string[];
-  toggleObrParam: (name: string) => void;
-  futureEditionActive: boolean;
-  kitPreset: string;
-  selectKitPreset: (id: string) => void;
-  kitParams: string[];
-  toggleKitParam: (name: string) => void;
+  libraries: CalibraLibrary[];
+  library: string;
+  selectLibrary: (id: string) => void;
+  libPreset: string;
+  selectLibPreset: (id: string) => void;
+  libParams: string[];
+  toggleLibParam: (name: string) => void;
   calibraMode: CalibraMode;
   setCalibraMode: (value: CalibraMode) => void;
   motorInput: string;
@@ -98,8 +93,7 @@ export function CalibrabotSection({
     giroAnalysis.forEach(toggleGiroAnalysis);
     setPidDistance(0);
     pidParams.forEach(togglePidParam);
-    selectKitPreset("");
-    selectObrPreset("");
+    selectLibrary(mode === "biblioteca" && libraries.length === 1 ? libraries[0].id : "");
     setCalibraMode(mode);
   };
 
@@ -112,12 +106,8 @@ export function CalibrabotSection({
         value={calibraMode}
         options={[
           ...(CALIBRA_OPTIONS as ReadonlyArray<{ value: CalibraMode; label: string }>),
-          // Kit Ciência e IA: só com a liga FLL Future Edition ativa.
-          ...(futureEditionActive
-            ? [{ value: "kit-ia" as const, label: "Kit Ciência e IA" }]
-            : []),
-          // Testes da OBR Resgate: só com a liga OBR ativa.
-          ...(obrActive ? [{ value: "obr" as const, label: "OBR Resgate" }] : []),
+          // Testes prontos das ligas ativas na conta (FLL, OBR, FTC).
+          { value: "biblioteca" as const, label: "Biblioteca da liga" },
         ]}
         onChange={handleChangeMode}
       />
@@ -127,11 +117,11 @@ export function CalibrabotSection({
           <div>
             <FieldLabel htmlFor="motor-name">Motores</FieldLabel>
             <div className="flex gap-2">
-              <input
+              <ToolInput
                 id="motor-name"
                 type="text"
                 placeholder="ex: motor_esquerdo"
-                className="input w-full flex-1"
+                className="h-9 text-sm w-full flex-1"
                 value={motorInput}
                 autoComplete="off"
                 onChange={(e) => setMotorInput(e.target.value)}
@@ -142,16 +132,7 @@ export function CalibrabotSection({
                   }
                 }}
               />
-              <button
-                type="button"
-                className="btn btn-square btn-outline border-base-300"
-                onClick={handleAddMotor}
-                disabled={!motorInput.trim()}
-                aria-label="Adicionar motor"
-                title="Adicionar motor"
-              >
-                <Plus className="size-4" />
-              </button>
+              <IconButton label="Adicionar motor" icon={<Plus className="size-4" />} size="md" variant="outline" type="button" onClick={handleAddMotor} disabled={!motorInput.trim()} />
             </div>
 
             {motors.length > 0 ? (
@@ -162,14 +143,7 @@ export function CalibrabotSection({
                     className="flex items-center gap-1 rounded-tl-lg rounded-br-lg border border-base-300 bg-base-200/40 py-1 pl-3 pr-1 font-mono text-xs"
                   >
                     {m}
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs btn-square text-base-content/45 hover:text-error"
-                      onClick={() => removeMotor(m)}
-                      aria-label={`Remover ${m}`}
-                    >
-                      <X className="size-3.5" />
-                    </button>
+                    <IconButton label={`Remover ${m}`} icon={<X className="size-3.5" />} size="xs" className="text-base-content/45 hover:text-error" type="button" onClick={() => removeMotor(m)} />
                   </li>
                 ))}
               </ul>
@@ -224,31 +198,15 @@ export function CalibrabotSection({
         </>
       )}
 
-      {calibraMode === "kit-ia" && futureEditionActive && (
-        <KitIaSection
-          kitPreset={kitPreset}
-          selectKitPreset={selectKitPreset}
-          kitParams={kitParams}
-          toggleKitParam={toggleKitParam}
-        />
-      )}
-
-      {calibraMode === "obr" && obrActive && (
-        <KitIaSection
-          presets={OBR_PRESETS}
-          kitPreset={obrPreset}
-          selectKitPreset={selectObrPreset}
-          kitParams={obrParams}
-          toggleKitParam={toggleObrParam}
-          note={
-            <>
-              Testes típicos da <strong className="font-semibold">OBR Resgate</strong>{" "}
-              (liga ativa na sua conta). A equipe anota as medições em cada
-              execução; campos marcados <span className="font-mono text-xs">AUTO</span>{" "}
-              são calculados pelo LabTest, como a margem entre cores e as taxas
-              de acerto.
-            </>
-          }
+      {calibraMode === "biblioteca" && (
+        <LibrarySection
+          libraries={libraries}
+          library={library}
+          selectLibrary={selectLibrary}
+          preset={libPreset}
+          selectPreset={selectLibPreset}
+          params={libParams}
+          toggleParam={toggleLibParam}
         />
       )}
 
@@ -256,16 +214,7 @@ export function CalibrabotSection({
         <>
           <div className="max-w-48">
             <FieldLabel htmlFor="giro-angle">Ângulo alvo</FieldLabel>
-            <label className="input w-full">
-              <input
-                id="giro-angle"
-                type="number"
-                className="grow"
-                value={giroAngle}
-                onChange={(e) => setGiroAngle(Number(e.target.value))}
-              />
-              <span className="text-base-content/45">°</span>
-            </label>
+            <ToolInput suffix={<span className="text-base-content/45">°</span>} className="h-9 text-sm w-full" id="giro-angle" type="number" value={giroAngle} onChange={(e) => setGiroAngle(Number(e.target.value))} />
           </div>
 
           <fieldset>
@@ -291,16 +240,7 @@ export function CalibrabotSection({
         <>
           <div className="max-w-48">
             <FieldLabel htmlFor="pid-distance">Distância alvo</FieldLabel>
-            <label className="input w-full">
-              <input
-                id="pid-distance"
-                type="number"
-                className="grow"
-                value={pidDistance}
-                onChange={(e) => setPidDistance(Number(e.target.value))}
-              />
-              <span className="text-base-content/45">cm</span>
-            </label>
+            <ToolInput suffix={<span className="text-base-content/45">cm</span>} className="h-9 text-sm w-full" id="pid-distance" type="number" value={pidDistance} onChange={(e) => setPidDistance(Number(e.target.value))} />
           </div>
 
           <fieldset>

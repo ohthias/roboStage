@@ -3,11 +3,14 @@ import {
   uuid,
   text,
   boolean,
+  integer,
+  jsonb,
   timestamp,
   index,
   foreignKey,
   check,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users";
@@ -48,6 +51,25 @@ export const calendarEvents = pgTable(
     location: text("location"),
     // Milestone universal (opcional).
     milestoneId: uuid("milestone_id"),
+    // Engrena · repetição, lembrete e categoria personalizada (opcionais).
+    recurrence: jsonb("recurrence").$type<{
+      freq: "daily" | "weekly" | "monthly";
+      interval: number;
+      until?: string | null;
+      count?: number | null;
+      byWeekday?: number[];
+      /** Dias (AAAA-MM-DD) tirados da série. */
+      except?: string[];
+    } | null>(),
+    reminderMinutes: integer("reminder_minutes"),
+    categoryId: uuid("category_id"),
+    /**
+     * Evento do NECTA que virou compromisso: a publicação, como ela estava quando
+     * a pessoa adicionou ou confirmou, e a última mudança já avisada.
+     */
+    nectaSlug: text("necta_slug"),
+    nectaSnapshot: jsonb("necta_snapshot").$type<Record<string, unknown>>(),
+    nectaNotified: text("necta_notified"),
     createdBy: text("created_by").notNull(),
     updatedBy: text("updated_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -60,6 +82,8 @@ export const calendarEvents = pgTable(
   (table) => ({
     userIdIdx: index("calendar_events_user_id_idx").on(table.userId),
     teamIdIdx: index("calendar_events_team_id_idx").on(table.teamId),
+    nectaUserKey: uniqueIndex("calendar_events_necta_user_key").on(table.userId, table.nectaSlug),
+    nectaTeamKey: uniqueIndex("calendar_events_necta_team_key").on(table.teamId, table.nectaSlug),
     startAtIdx: index("calendar_events_start_at_idx").on(table.startAt),
     userStartIdx: index("calendar_events_user_start_idx").on(
       table.userId,

@@ -6,7 +6,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type { AccentColor } from "@/features/labtest/lib/modes";
-import type { Tone } from "@/components/stage/lib";
+import type { Tone } from "@robostage/stageui/lib";
 import { normalizeStatus, STATUS_META, type StatusKey } from "@/features/labtest/lib/catalog";
 
 /** Tom do ToolBadge para cada status do teste. */
@@ -67,7 +67,7 @@ export function StatCard({
 }) {
   const tone = TONES[accent];
   const className = `flex flex-col gap-3 rounded-tl-2xl rounded-br-2xl border p-4 sm:p-5 ${tone.card} ${
-    href ? "transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50" : ""
+    href ? "transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--stage-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" : ""
   } ${active ? "border-base-content shadow-[4px_4px_0_0_var(--stage-shadow)]" : ""}`;
   const body = (
     <>

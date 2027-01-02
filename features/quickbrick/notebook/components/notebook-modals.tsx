@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight, CalendarClock, ImagePlus, Plus, Tag } from "lucide-react";
-import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@/components/stage/core/FormDialog";
-import { Field, Input, Select, Stepper, Textarea } from "@/components/stage/core/Form";
-import { StageImage } from "@/components/stage/core/Media";
-import { FactList } from "@/components/stage/core/Typography";
-import { ToolBadge, ToolDialog } from "@/components/stage/tool/Tool";
+import { DialogNote, FieldGroup, FormDialog, OptionCard } from "@robostage/stageui/core/FormDialog";
+import { Field, Input, Select, Stepper, Textarea } from "@robostage/stageui/core/Form";
+import { StageImage } from "@robostage/stageui/core/Media";
+import { FactList } from "@robostage/stageui/core/Typography";
+import { ToolBadge, ToolDialog, ToolButton } from "@robostage/stageui/tool/Tool";
 import { formatBytes } from "@/lib/format";
 import {
   confirmPhotoUpload,
@@ -15,14 +15,23 @@ import {
   requestPhotoUpload,
 } from "@/features/quickbrick/shared/actions";
 import {
-  DIAGRAM_KINDS,
+  DIAGRAM_GROUPS,
   DIAGRAM_META,
-  NOTEBOOK_SEASONS,
+  type DiagramGroup,
   type DiagramKind,
   type NotebookPhotoDTO,
+  type QuickbrickProfile,
 } from "@/features/quickbrick/notebook/lib/notebook";
+import {
+  PROFILE_DIAGRAMS,
+  PROFILE_LABEL,
+  isExclusiveDiagram,
+  seasonForProfile,
+  seasonsFor,
+} from "@/features/quickbrick/notebook/lib/notebook-profiles";
 import { DiagramIcon } from "./diagram-icon";
 import { fmtDelta, fmtFull, putToSignedUrl, toLocalInput } from "./upload";
+import { ToolProgress, ToolSpinner } from "@/components/kit";
 
 // ---------------------------------------------------------------------------
 // Nova versão (foto + data/hora + observações)
@@ -93,13 +102,13 @@ export function PhotoUploadModal({
         <>
           <span className="text-xs text-base-content/50">{file ? `${file.name} · ${formatBytes(file.size)}` : ""}</span>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={busy}>
+            <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={busy}>
               Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary gap-2 rounded-lg" disabled={busy || !takenAt}>
-              {busy ? <span className="loading loading-spinner loading-sm" /> : <ImagePlus className="size-4" />}
+            </ToolButton>
+            <ToolButton type="submit" variant="primary" size="md" className="gap-2" disabled={busy || !takenAt}>
+              {busy ? <ToolSpinner /> : <ImagePlus className="size-4" />}
               Salvar versão
-            </button>
+            </ToolButton>
           </div>
         </>
       }
@@ -155,7 +164,7 @@ export function PhotoUploadModal({
 
           {progress !== null && (
             <div className="flex items-center gap-3 text-xs font-semibold">
-              <progress className="progress progress-primary flex-1" value={Math.round(progress * 100)} max={100} />
+              <ToolProgress className="flex-1" value={Math.round(progress * 100)} max={100} />
               {Math.round(progress * 100)}%
             </div>
           )}
@@ -173,18 +182,22 @@ export function PhotoUploadModal({
 export function NewDiagramModal({
   open,
   notebookId,
+  profile,
   defaultSeason,
   onClose,
 }: {
   open: boolean;
   notebookId: string;
+  /** Perfil do Studio da liga do caderno: decide as ferramentas oferecidas. */
+  profile: QuickbrickProfile | null;
   defaultSeason: string | null;
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState<DiagramKind>("estrategia");
+  const kinds = PROFILE_DIAGRAMS[profile ?? "geral"];
+  const [kind, setKind] = useState<DiagramKind>(kinds[0]);
   const [title, setTitle] = useState("");
-  const [season, setSeason] = useState(defaultSeason ?? "bioglow");
+  const [season, setSeason] = useState(() => seasonForProfile(defaultSeason, profile));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const meta = DIAGRAM_META[kind];
@@ -202,9 +215,10 @@ export function NewDiagramModal({
     <FormDialog
       open={open}
       onClose={onClose}
-      eyebrow="QuickBrick · Diagrama"
       title="Novo diagrama"
-      description="As mesmas ferramentas do QuickBrick, salvas dentro do caderno."
+      description={
+        "Fica salvo no caderno e vira bloco nos Documentos. Vários já abrem com um exemplo para editar."
+      }
       size="lg"
       busy={pending}
       onSubmit={submit}
@@ -212,35 +226,43 @@ export function NewDiagramModal({
         <>
           <span />
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost rounded-lg" onClick={onClose} disabled={pending}>
+            <ToolButton type="button" variant="ghost" size="md" onClick={onClose} disabled={pending}>
               Cancelar
-            </button>
-            <button type="submit" className="btn btn-primary gap-2 rounded-lg" disabled={pending}>
-              {pending ? <span className="loading loading-spinner loading-sm" /> : <Plus size={16} />}
+            </ToolButton>
+            <ToolButton type="submit" variant="primary" size="md" className="gap-2" disabled={pending}>
+              {pending ? <ToolSpinner /> : <Plus size={16} />}
               Criar e abrir
-            </button>
+            </ToolButton>
           </div>
         </>
       }
     >
-      <FieldGroup legend="Ferramenta">
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de diagrama">
-          {DIAGRAM_KINDS.map((k) => {
-            const m = DIAGRAM_META[k];
-            return (
-              <OptionCard
-                key={k}
-                active={k === kind}
-                onClick={() => setKind(k)}
-                color={m.color}
-                icon={<DiagramIcon kind={k} className="size-4" />}
-                title={m.label}
-                description={m.description}
-              />
-            );
-          })}
-        </div>
-      </FieldGroup>
+      {(Object.keys(DIAGRAM_GROUPS) as DiagramGroup[]).map((g) => {
+        const list = kinds.filter((k) => DIAGRAM_META[k].group === g);
+        return (
+          list.length > 0 && (
+            <FieldGroup key={g} legend={DIAGRAM_GROUPS[g]}>
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={DIAGRAM_GROUPS[g]}>
+                {list.map((k) => {
+                  const m = DIAGRAM_META[k];
+                  return (
+                    <OptionCard
+                      key={k}
+                      active={k === kind}
+                      onClick={() => setKind(k)}
+                      color={m.color}
+                      icon={<DiagramIcon kind={k} className="size-4" />}
+                      title={m.label}
+                      badge={profile && isExclusiveDiagram(k, profile) ? `Só ${PROFILE_LABEL[profile]}` : undefined}
+                      description={m.description}
+                    />
+                  );
+                })}
+              </div>
+            </FieldGroup>
+          )
+        );
+      })}
 
       <div className={`grid gap-4 ${meta.needsSeason ? "sm:grid-cols-2" : ""}`}>
         <Field label="Título (opcional)" hint={`Se ficar vazio, usamos “${meta.label}”.`}>
@@ -249,13 +271,12 @@ export function NewDiagramModal({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
             placeholder={meta.label}
-            autoFocus
           />
         </Field>
         {meta.needsSeason && (
           <Field label="Temporada">
             <Select value={season} onChange={(e) => setSeason(e.target.value)}>
-              {NOTEBOOK_SEASONS.map((s) => (
+              {seasonsFor(profile).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>

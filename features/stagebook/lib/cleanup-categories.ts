@@ -13,7 +13,7 @@ export type CleanupCategory = (typeof CLEANUP_CATEGORIES)[number];
 export type CleanupResult = Partial<Record<CleanupCategory, number>>;
 
 export const CLEANUP_META: Record<CleanupCategory, { label: string; description: string }> = {
-  documents: { label: "Páginas e pastas", description: "Páginas do StageBook e pastas pessoais." },
+  documents: { label: "Páginas e pastas", description: "Páginas dos Documentos e pastas pessoais." },
   kanban: { label: "Kanbans", description: "Quadros pessoais, com colunas e cards." },
   thinklab: { label: "Quadros do ThinkLab", description: "Diagramas e ideias pessoais." },
   tests: { label: "LabTests", description: "Testes pessoais e todas as execuções registradas." },

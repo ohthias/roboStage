@@ -71,7 +71,7 @@ import {
   TeamAvatar,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, LinkArrow, LinkCard, PublicCta, ToneLabel, extProps } from "@/features/institutional/components/public/PublicKit";
 import { NEXT_VERSION } from "@/features/institutional/lib/roadmap-2027";
 import { audience, referrers, search, snapshot, topPages } from "@/features/institutional/lib/platform-stats";
@@ -212,7 +212,7 @@ const tools: ToolItem[] = [
   { icon: Target, tag: "FTC", title: "Estratégia da Aliança", description: "Prancheta tática na arena: robôs, trajetórias, fases da partida, reprodução e briefing.", href: "/ftc/quickbrick/alliance-strategy", tone: "primary" },
   { icon: Radar, tag: "FTC", title: "Scouting", description: "Dados da FTCScout com as notas dos scouts: OPR, parceiros e simulação de alianças.", href: "/ftc/scouting", tone: "secondary" },
   { icon: Flag, tag: "FTC", title: "Arena BIOBUZZ", description: "Elementos de campo, fases da partida, pontos, Ranking Points e faltas.", href: "/ftc/arena", tone: "accent" },
-  { icon: LayoutTemplateIcon, tag: "DIAGRAMAÇÃO", title: "ThinkLab", description: "Crie diagramas e fluxos de trabalho com facilidade.", href: "/stagebook", tone: "primary", status: "beta" },
+  { icon: LayoutTemplateIcon, tag: "DIAGRAMAÇÃO", title: "ThinkLab", description: "Crie diagramas e fluxos de trabalho com facilidade.", href: "/engrena", tone: "primary", status: "beta" },
 ];
 
 const seasonFlow = [
@@ -252,7 +252,7 @@ const faq = [
   },
   {
     q: "Quais competições são atendidas?",
-    a: "FIRST LEGO League (incluindo a Future Edition), OBR e, desde a v2026.9, a FIRST Tech Challenge com a temporada BIOBUZZ. A BIOGLOW é a última temporada da FLL: em 2027 o roadmap traz FRC, WRO, LEGO League, o novo programa K-8 da FIRST e o TBR.",
+    a: "FIRST LEGO League (incluindo a Future Edition), OBR, FIRST Tech Challenge com a temporada BIOBUZZ , World Robot Olympiad (WRO) e FIRST Robotics Competition (FRC), as duas na preparação para 2027. A BIOGLOW é a última temporada da FLL: em 2027 o roadmap traz LEGO League, o novo programa K-8 da FIRST e o TBR.",
   },
   {
     q: "Comecei sozinho. Dá para levar meu trabalho para a equipe?",
@@ -278,7 +278,7 @@ export default function AboutPage() {
   return (
     <>
       <Navbar />
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         <PageHero
           kicker="SOBRE O ROBOSTAGE"
           title="Sobre"
@@ -849,7 +849,7 @@ export default function AboutPage() {
             </ul>
             <Reveal delay={200}>
               <p className="mt-8 text-sm text-base-content/60">
-                Quer mexer no visual? Os componentes do site ficam em <Code>components/stage</Code>, a Stage UI. Clone o repositório
+                Quer mexer no visual? Os componentes do site ficam em <Code>@robostage/stageui</Code>, a Stage UI. Clone o repositório
                 e rode <Code>npm run dev</Code>.
               </p>
             </Reveal>

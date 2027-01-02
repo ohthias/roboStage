@@ -11,6 +11,10 @@ function block(b: DocBlock): string[] {
       return b.cells.map((c) => `${c.label}: ${c.value ?? (c.options ? c.options.map((o) => `( ) ${o}`).join("  ") : BLANK)}`);
     case "text":
       return [...head(b.label), b.text ?? BLANK, ""];
+    case "code":
+      return [...head(b.label), b.text ?? BLANK, ""];
+    case "images":
+      return [...head(b.label), ...b.items.filter((i) => i.src || i.caption).map((i) => `[imagem] ${i.caption || "sem legenda"}`), ""];
     case "checklist":
       return [
         ...head(b.label),
@@ -45,6 +49,6 @@ export function documentToText(model: DocModel): string {
     for (const role of model.signatures) out.push(`${role}: ${BLANK}`);
     out.push("");
   }
-  out.push("Gerado com QuickDoc · RoboStage");
+  if (!model.clean) out.push("Gerado com QuickDoc · RoboStage");
   return out.join("\n").replace(/\n{3,}/g, "\n\n");
 }

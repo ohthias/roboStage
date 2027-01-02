@@ -1,7 +1,7 @@
 "use client";
 
+import { dayKey, floatingDay, formatDay, formatDue } from "@/lib/day";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
   $createParagraphNode,
@@ -18,9 +18,9 @@ import {
   FlaskConical,
   KanbanSquare,
   Loader2,
+  Plus,
   Search,
   Shapes,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastContext";
@@ -34,8 +34,9 @@ import {
   listEmbeddableQuickbrickDiagrams,
   listEmbeddableQuickbrickPhotos,
 } from "@/features/stagebook/documents/actions/embeds";
+import { createBoard } from "@/features/thinklab/actions/thinklab";
 import { $createEmbedNode } from "../nodes/embed-node";
-import { EVENT_TYPE_COLOR } from "../embeds/calendar-event-embed";
+import { EVENT_TYPE_COLOR } from "@/features/stagebook/calendar/lib/constants";
 import {
   EMBED_LABELS,
   type CardPickerItem,
@@ -49,10 +50,17 @@ import {
   type QuickbrickPhotoPickerItem,
 } from "../embeds/embed-types";
 import { DIAGRAM_META } from "@/features/quickbrick/notebook/lib/notebook";
+import { Network, Puzzle } from "lucide-react";
+import { ResourcePicker } from "@/features/engrena/connections/components/resource-picker";
+import { isResourceKind } from "@/features/engrena/shared/resources";
 import { DiagramIcon } from "@/features/quickbrick/notebook/components/diagram-icon";
+import { ToolDialog } from "@robostage/stageui/tool/Tool";
 
 export type OpenEmbedPickerPayload = {
   kind: EmbedKind;
+  /** Blocos do Engrena: tipos de recurso aceitos no seletor (e título dele). */
+  resourceKinds?: string[];
+  pickerTitle?: string;
   /** Bloco (chave do nó) onde o menu "/" foi aberto — o embed entra ali. */
   anchorKey: string | null;
 };
@@ -95,7 +103,7 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
         <span className="block truncate text-sm font-medium">{c.title}</span>
         <span className="block truncate text-xs text-base-content/50">
           {c.boardName} › {c.columnName}
-          {c.dueAt ? ` · prazo ${shortDate(c.dueAt)}` : ""}
+          {c.dueAt ? ` · prazo ${formatDue(c.dueAt)}` : ""}
         </span>
       </>
     ),
@@ -118,7 +126,7 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
     },
     id: (e) => e.id,
     label: (e) => e.title,
-    searchText: (e: EventPickerItem) => `${e.title} ${e.type} ${shortDate(e.startAt)}`,
+    searchText: (e: EventPickerItem) => `${e.title} ${e.type} ${formatDay(e.allDay ? floatingDay(e.startAt) : dayKey(e.startAt), { day: "2-digit", month: "short", year: "numeric" })}`,
     row: (e: EventPickerItem) => (
       <span className="flex items-center gap-2">
         <span
@@ -128,7 +136,7 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{e.title}</span>
           <span className="block truncate text-xs text-base-content/50">
-            {shortDate(e.startAt)}
+            {formatDay(e.allDay ? floatingDay(e.startAt) : dayKey(e.startAt), { day: "2-digit", month: "short", year: "numeric" })}
             {e.allDay ? " · dia inteiro" : ""}
           </span>
         </span>
@@ -231,6 +239,29 @@ const PICKERS: { [K in EmbedKind]: PickerConfig<K> } = {
       </span>
     ),
   },
+  // Escolhidos pelo seletor do Engrena (ResourcePicker), não por esta lista.
+  "engrena-block": {
+    icon: Puzzle,
+    title: "Inserir recurso conectado",
+    placeholder: "",
+    empty: "",
+    load: async () => [],
+    id: (i) => i.id,
+    label: (i) => i.title,
+    searchText: (i) => i.title,
+    row: (i) => <span>{i.title}</span>,
+  },
+  "engrena-related": {
+    icon: Network,
+    title: "Relacionados",
+    placeholder: "",
+    empty: "",
+    load: async () => [],
+    id: (i) => i.id,
+    label: (i) => i.title,
+    searchText: (i) => i.title,
+    row: (i) => <span>{i.title}</span>,
+  },
 };
 
 function EmbedPickerDialog({
@@ -283,15 +314,14 @@ function EmbedPickerDialog({
 
   const Icon = config.icon;
 
-  return createPortal(
+  return (
+    <ToolDialog open size="md" onClose={onClose} title={config.title} icon={<Icon />} bodyClassName="p-0">
     <div
-      className="no-print modal modal-open modal-bottom z-[100] sm:modal-middle"
-      role="dialog"
-      aria-modal="true"
-      aria-label={config.title}
+      className="flex max-h-[60vh] flex-col"
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-        else if (e.key === "ArrowDown") {
+        // Só a busca comanda a lista: nos botões, Enter e setas são deles.
+        if (!(e.target instanceof HTMLInputElement)) return;
+        if (e.key === "ArrowDown") {
           e.preventDefault();
           setActive((i) => Math.min(i + 1, Math.max(filtered.length - 1, 0)));
         } else if (e.key === "ArrowUp") {
@@ -303,27 +333,21 @@ function EmbedPickerDialog({
         }
       }}
     >
-      <div className="modal-box flex max-h-[80vh] max-w-lg flex-col p-0">
-        <div className="flex items-center gap-2 border-b border-base-200 px-4 py-3">
-          <Icon size={18} className="text-primary" />
-          <h2 className="flex-1 text-base font-semibold">{config.title}</h2>
-          <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="Fechar" onClick={onClose}>
-            <X size={16} />
-          </button>
-        </div>
-
         <label className="flex items-center gap-2 border-b border-base-200 px-4 py-2.5">
           <Search size={15} className="text-base-content/40" />
           <input
             autoFocus
+            data-autofocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={config.placeholder}
+            aria-label={config.placeholder || config.title}
             className="w-full bg-transparent text-sm outline-none placeholder:text-base-content/35"
           />
         </label>
 
-        <div ref={listRef} className="min-h-40 flex-1 overflow-y-auto p-1.5" role="listbox">
+        {kind === "thinklab-board" && <NewDrawing onCreated={(id, label) => onPick(kind, id, label, {})} />}
+        <div ref={listRef} className="min-h-40 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label={config.title}>
           {error ? (
             <p className="px-3 py-8 text-center text-sm text-error">{error}</p>
           ) : !items ? (
@@ -353,10 +377,36 @@ function EmbedPickerDialog({
             ))
           )}
         </div>
-      </div>
-      <button type="button" className="modal-backdrop" aria-label="Fechar" onClick={onClose} />
-    </div>,
-    document.body,
+    </div>
+    </ToolDialog>
+  );
+}
+
+/** Desenho que ainda não existe: nasce ligado a esta página e abre no ThinkLab, em outra aba. */
+function NewDrawing({ onCreated }: { onCreated: (id: string, label: string) => void }) {
+  const { addToast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    // A aba precisa abrir no próprio clique; o endereço chega depois.
+    const tab = window.open("", "_blank");
+    setBusy(true);
+    const result = await createBoard({ name: "Desenho da página" }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo." }));
+    setBusy(false);
+    if (!result.ok) {
+      tab?.close();
+      addToast(result.error, "error");
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = `/dashboard/thinklab/${result.data.id}`;
+    }
+    onCreated(result.data.id, "Desenho da página");
+  };
+  return (
+    <button type="button" disabled={busy} onClick={() => void create()} className="mx-1.5 mt-1.5 flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-base-200/60 disabled:opacity-60">
+      {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Criar um desenho novo
+    </button>
   );
 }
 
@@ -370,29 +420,8 @@ export function EmbedPlugin({ documentId }: { documentId: string }) {
   const { addToast } = useToast();
   const [open, setOpen] = useState<OpenEmbedPickerPayload | null>(null);
 
-  useEffect(
-    () =>
-      editor.registerCommand(
-        OPEN_EMBED_PICKER_COMMAND,
-        (payload) => {
-          setOpen(payload);
-          return true;
-        },
-        COMMAND_PRIORITY_LOW,
-      ),
-    [editor],
-  );
-
-  const close = useCallback(() => {
-    setOpen(null);
-    editor.focus();
-  }, [editor]);
-
-  const handlePick = useCallback(
-    (kind: EmbedKind, refId: string, label: string, options: EmbedOptions) => {
-      const anchorKey = open?.anchorKey ?? null;
-      setOpen(null);
-
+  const insertAt = useCallback(
+    (anchorKey: string | null, kind: EmbedKind, refId: string, label: string, options: EmbedOptions) => {
       editor.update(() => {
         const node = $createEmbedNode(kind, refId, label, options);
         const anchor = anchorKey ? $getNodeByKey(anchorKey) : null;
@@ -429,9 +458,50 @@ export function EmbedPlugin({ documentId }: { documentId: string }) {
           .catch((err) => console.warn("Não foi possível vincular a página ao item", err));
       }
     },
-    [addToast, documentId, editor, open],
+    [addToast, documentId, editor],
   );
 
-  if (!open) return null;
+  useEffect(
+    () =>
+      editor.registerCommand(
+        OPEN_EMBED_PICKER_COMMAND,
+        (payload) => {
+          // "Relacionados" não tem seletor: o bloco aponta para esta própria página.
+          if (payload.kind === "engrena-related") insertAt(payload.anchorKey, "engrena-related", documentId, "Relacionados", {});
+          else setOpen(payload);
+          return true;
+        },
+        COMMAND_PRIORITY_LOW,
+      ),
+    [editor, insertAt, documentId],
+  );
+
+  const close = useCallback(() => {
+    setOpen(null);
+    editor.focus();
+  }, [editor]);
+
+  const handlePick = useCallback(
+    (kind: EmbedKind, refId: string, label: string, options: EmbedOptions) => {
+      const anchorKey = open?.anchorKey ?? null;
+      setOpen(null);
+      insertAt(anchorKey, kind, refId, label, options);
+    },
+    [insertAt, open],
+  );
+
+  if (!open || open.kind === "engrena-related") return null;
+  if (open.kind === "engrena-block") {
+    return (
+      <ResourcePicker
+        open
+        onClose={close}
+        title={open.pickerTitle ?? "Inserir recurso conectado"}
+        description="O bloco mostra sempre os dados atuais do recurso, com as permissões de quem lê a página."
+        kinds={(open.resourceKinds ?? []).filter(isResourceKind)}
+        onPick={({ resource }) => handlePick("engrena-block", `${resource.kind}:${resource.id}`, resource.title, { resourceKind: resource.kind })}
+      />
+    );
+  }
   return <EmbedPickerDialog kind={open.kind} onPick={handlePick} onClose={close} />;
 }

@@ -14,7 +14,7 @@ import {
   ToolbarSpacer,
   cn,
   confetti,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useConfereAI } from "@/features/leagues/fll/confere-ai/hooks/useConfereAI";
 import {
   calculateProgress,
@@ -31,6 +31,7 @@ import {
   CONFERE_AI_COMPETITIONS,
   ConfereAICompetition,
 } from "@/features/leagues/fll/confere-ai/lib/types";
+import { ToolSpinner } from "@/components/kit";
 
 export default function ConfereAI({
   competicao = "fll",
@@ -66,7 +67,7 @@ export default function ConfereAI({
   if (status === "loading") {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center" role="status">
-        <span className="loading loading-spinner loading-lg text-primary" aria-hidden="true" />
+        <ToolSpinner size="lg" className="text-primary" aria-hidden="true" />
         <p className="text-base-content/70">Carregando suas checklists...</p>
       </div>
     );
@@ -115,7 +116,7 @@ export default function ConfereAI({
   const hasCustom = checklistEntries.some((e) => e.custom);
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-5 sm:py-8 lg:px-6 lg:py-12">
       <Header name="Confia," highlight="mas Confira!" type="Checklist" description={info.description} />
 
       {/* Seleção de modo */}

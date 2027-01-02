@@ -1,4 +1,5 @@
 import { FlaskConical, KanbanSquare, Lightbulb, type LucideIcon } from "lucide-react";
+import type { ToolTagTone } from "@/components/kit";
 
 export type ResourceKind = "kanban" | "thinklab" | "labtest";
 
@@ -56,17 +57,17 @@ export const RESOURCE_META: Record<
 };
 
 export const TEST_MODE_LABEL: Record<string, string> = {
-  runs: "Runs",
+  runs: "Competitivo",
   calibrabot: "Calibrabot",
   individual: "Calibrabot · Motores",
   custom: "Customizado",
 };
 
-export const TEST_STATUS_META: Record<string, { label: string; badgeClass: string }> = {
-  planejamento: { label: "Planejamento", badgeClass: "badge-ghost" },
-  em_andamento: { label: "Em andamento", badgeClass: "badge-warning" },
-  concluido: { label: "Concluído", badgeClass: "badge-success" },
-  cancelado: { label: "Cancelado", badgeClass: "badge-error" },
+export const TEST_STATUS_META: Record<string, { label: string; tone: ToolTagTone }> = {
+  planejamento: { label: "Planejamento", tone: "paper" },
+  em_andamento: { label: "Em andamento", tone: "warning" },
+  concluido: { label: "Concluído", tone: "success" },
+  cancelado: { label: "Cancelado", tone: "error" },
 };
 
 export const TEST_MODE_OPTIONS = ["runs", "calibrabot", "individual", "custom"] as const;

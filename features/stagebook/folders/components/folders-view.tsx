@@ -1,5 +1,6 @@
 "use client";
 
+import { ToolFact, ToolHeader } from "@/components/kit/ToolPage";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
@@ -8,8 +9,8 @@ import { useToast } from "@/components/providers/ToastContext";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
 import { folderColorStyles } from "@/features/stagebook/lib/folder-colors";
 import { createFolder, deleteFolder, renameFolder } from "@/features/stagebook/documents/actions/documents";
-import { IconButton, ToolButton, ToolEmpty, ToolInput, cn, kit, useToolConfirm } from "@/components/stage";
-import { HeaderStat, PageHeader, PageShell } from "@/components/stage/platform/PageHeader";
+import { IconButton, ToolButton, ToolEmpty, ToolInput, cn, kit, useToolConfirm } from "@robostage/stageui";
+import { PageShell } from "@robostage/stageui/platform/PageHeader";
 import { FolderAppearanceMenu, type FolderAppearance } from "./folder-appearance-menu";
 
 import type { FolderItem } from "@/features/stagebook/types/folders";
@@ -116,8 +117,8 @@ export function FoldersView({ folders: serverFolders, headerAction }: { folders:
       title: `Excluir a pasta “${folder.name}”?`,
       message:
         folder.documentCount > 0
-          ? `As ${folder.documentCount} páginas dela voltam para a raiz do StageBook. Nada é apagado além da pasta.`
-          : "As páginas que estiverem nela voltam para a raiz do StageBook.",
+          ? `As ${folder.documentCount} páginas dela voltam para a raiz dos Documentos. Nada é apagado além da pasta.`
+          : "As páginas que estiverem nela voltam para a raiz dos Documentos.",
       intent: "danger",
       confirmLabel: "Excluir pasta",
     });
@@ -140,11 +141,9 @@ export function FoldersView({ folders: serverFolders, headerAction }: { folders:
 
   return (
     <PageShell width="xl">
-      <PageHeader
-        kicker="Organizar"
+      <ToolHeader
         title="Pastas"
-        sticker="gear"
-        description="Junte páginas do StageBook, testes do LabTest e diagramas do ThinkLab do mesmo assunto. Crie subpastas para cada etapa ou subsistema do robô."
+        description="Junte páginas, testes do LabTest e diagramas do ThinkLab do mesmo assunto. Crie subpastas para cada etapa ou subsistema do robô."
         actions={
           <>
             {headerAction}
@@ -155,11 +154,11 @@ export function FoldersView({ folders: serverFolders, headerAction }: { folders:
         }
       >
         <div className="flex flex-wrap gap-3">
-          <HeaderStat filled label={folders.length === 1 ? "pasta" : "pastas"} value={folders.length} />
-          <HeaderStat label={roots.length === 1 ? "pasta na raiz" : "pastas na raiz"} value={roots.length} />
-          <HeaderStat label={totalPages === 1 ? "página organizada" : "páginas organizadas"} value={totalPages} />
+          <ToolFact label={folders.length === 1 ? "pasta" : "pastas"} value={folders.length} />
+          <ToolFact label={roots.length === 1 ? "pasta na raiz" : "pastas na raiz"} value={roots.length} />
+          <ToolFact label={totalPages === 1 ? "página organizada" : "páginas organizadas"} value={totalPages} />
         </div>
-      </PageHeader>
+      </ToolHeader>
 
       {folders.length === 0 ? (
         <ToolEmpty

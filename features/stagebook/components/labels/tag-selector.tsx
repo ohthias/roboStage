@@ -11,7 +11,7 @@ import { LABEL_PALETTE, resolveLabelColor } from "@/features/stagebook/lib/label
 import type { TagDTO } from "@/features/stagebook/types/labels";
 import { LabelColorPicker } from "./color-picker";
 import { TagChip } from "./tag-chip";
-import { IconButton, ToolButton, ToolInput } from "@/components/stage";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui";
 import { usePopover } from "./use-popover";
 
 import { unwrapAction } from "@/lib/action-result";

@@ -3,13 +3,14 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { BarChart3, FileJson, FileSpreadsheet, GitCompareArrows, History, MoreHorizontal, Pencil, Repeat, Search, Trash2, Upload, X } from "lucide-react";
 
-import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolMenu, ToolSelect, cn, useToolConfirm } from "@/components/stage";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput, ToolMenu, ToolSelect, cn, useToolConfirm } from "@robostage/stageui";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 
 import type { CycleSession, TestType } from "../types";
 import { LIMITS, TEST_TYPES, formatDuration, formatPercent, modeSummary, testTypeLabel } from "../lib/presets";
 import { sessionStats } from "../lib/stats";
 import { CompareView } from "./CompareView";
+import { ToolCheckbox } from "@/components/kit";
 
 export type HistoryActions = {
   open: (id: string) => void;
@@ -169,9 +170,8 @@ export function HistoryView({ history, actions, canRepeat }: { history: CycleSes
                   isSel ? "border-primary ring-2 ring-primary/15" : "border-base-300 hover:border-base-content/25",
                 )}
               >
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-primary checkbox-sm mt-1 sm:mt-0"
+                <ToolCheckbox
+                  className="mt-1 sm:mt-0"
                   checked={isSel}
                   onChange={() => toggleSelect(s.id)}
                   aria-label={`Selecionar ${s.name} para comparar`}

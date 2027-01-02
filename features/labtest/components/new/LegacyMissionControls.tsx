@@ -5,6 +5,8 @@ import {
   type LegacyType,
   isFEMission,
 } from "@/features/labtest/hooks/useCreateTest";
+import { ToolBadge, ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolSelectBox, ToolToggle } from "@/components/kit";
 
 export function LegacyMissionControls({
   mission,
@@ -29,7 +31,7 @@ export function LegacyMissionControls({
             {mission.mission}
           </p>
           <div className="flex justify-end">
-            <TypeControl type={mission.type} value={value} onChange={onChange} />
+            <TypeControl label={mission.mission} type={mission.type} value={value} onChange={onChange} />
           </div>
         </div>
       </div>
@@ -50,9 +52,9 @@ export function LegacyMissionControls({
               </div>
             </div>
 
-            <span className="badge badge-neutral badge-sm">
+            <ToolBadge tone="neutral">
               {subMissions.length}
-            </span>
+            </ToolBadge>
           </div>
 
           <div className="divide-y divide-base-300">
@@ -88,6 +90,7 @@ export function LegacyMissionControls({
                   <div className="self-end rounded-lg p-1 sm:shrink-0 sm:self-auto">
                     <div className="flex justify-end">
                       <TypeControl
+                        label={s.submission ?? s.id ?? subId}
                         type={s.type}
                         value={subAnswers[subId] ?? 0}
                         onChange={(v) => onSubChange(subId, v)}
@@ -118,10 +121,13 @@ export function LegacyMissionControls({
 }
 
 function TypeControl({
+  label,
   type,
   value,
   onChange,
 }: {
+  /** Nome da missão: o controle não tem rótulo visível próprio. */
+  label: string;
   type: LegacyType;
   value: number;
   onChange: (v: number) => void;
@@ -129,11 +135,11 @@ function TypeControl({
   if (type[0] === "range") {
     const [, min, max] = type;
     return (
-      <input
+      <ToolInput aria-label={label}
         type="number"
         min={min}
         max={max}
-        className="input input-bordered input-xs w-20"
+        className="h-7 text-xs w-20"
         value={value}
         onChange={(e) =>
           onChange(Math.min(max, Math.max(min, Number(e.target.value))))
@@ -146,9 +152,8 @@ function TypeControl({
 
   if (labels.length === 0) {
     return (
-      <input
-        type="checkbox"
-        className="toggle toggle-sm toggle-primary"
+      <ToolToggle aria-label={label}
+        size="sm"
         checked={value === 1}
         onChange={(e) => onChange(e.target.checked ? 1 : 0)}
       />
@@ -156,8 +161,8 @@ function TypeControl({
   }
 
   return (
-    <select
-      className="select select-bordered select-xs"
+    <ToolSelectBox aria-label={label}
+      className="h-7 text-xs max-w-xs"
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
     >
@@ -166,7 +171,7 @@ function TypeControl({
           {l}
         </option>
       ))}
-    </select>
+    </ToolSelectBox>
   );
 }
 
@@ -194,18 +199,17 @@ export function MissionBody({
             <span className="text-xs font-medium">{o.label}</span>
 
             {o.type === "toggle" ? (
-              <input
-                type="checkbox"
-                className="toggle toggle-primary toggle-sm"
+              <ToolToggle aria-label={o.label}
+                size="sm"
                 checked={Boolean(value)}
                 onChange={(e) => onChange(e.target.checked ? 1 : 0)}
               />
             ) : (
-              <input
+              <ToolInput aria-label={o.label}
                 type="number"
                 min={o.min ?? 0}
                 max={o.max}
-                className="input input-bordered input-sm w-24 bg-base-100 text-right"
+                className="w-24 text-right"
                 value={value ?? o.min ?? 0}
                 onChange={(e) => onChange(Number(e.target.value))}
               />

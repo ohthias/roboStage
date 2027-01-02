@@ -15,6 +15,7 @@
  * O formato é independente da interface: nada aqui depende de React, three.js ou DOM.
  */
 import type { Project } from "@/features/quickbrick/arena-builder/lib/types";
+import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
 
 export const STAGE_FORMAT = "robostage.stage" as const;
 export const STAGE_SPEC_VERSION = 1 as const;
@@ -53,6 +54,10 @@ export type StageObjectKind =
   | "prism"
   | "tube"
   | "plate"
+  // equipamentos do evento
+  | "screen"
+  | "speaker"
+  | "truss"
   // áreas (sem volume físico)
   | "zone-entry"
   | "zone-exit"
@@ -65,10 +70,15 @@ export type MaterialKind = "matte" | "wood" | "metal" | "plastic" | "fabric" | "
 export type TextureKind = "none" | "wood" | "checker" | "stripes" | "grid" | "noise";
 export type CollisionShape = "box" | "cylinder" | "none";
 
+/** elemento da arena do Resgate com desenho próprio em `stage3d/arena-props.ts` */
+export type ArenaProp = "bricks" | "concrete" | "passage" | "bump" | "area-green" | "area-red" | "room-wall" | "pillar" | "marker" | "victim-alive" | "victim-dead";
+
 export interface StageObject {
   id: string;
   name: string;
   kind: StageObjectKind;
+  /** só na arena, que é gerada na hora: não vai para arquivos de palco */
+  prop?: ArenaProp;
   layerId: string;
   groupId: string | null;
   /** centro da base, em mm */
@@ -99,6 +109,8 @@ export interface StageObject {
   /** referência a um modelo importado em `assets` */
   assetId: string | null;
   notes: string;
+  /** volume simples, sem se ajustar: marcadores e paredes da arena do Resgate. Não é gravado. */
+  plain?: boolean;
 }
 
 export type StageMarkingKind = "tape" | "rect" | "circle" | "cross" | "text";
@@ -155,6 +167,8 @@ export interface StartPosition {
   /** diâmetro/lado aproximado, mm */
   size: number;
   color: string;
+  /** cópia do robô do Criador de Robôs (só quando `kind` é "robot") */
+  robot?: RobotSpec | null;
 }
 
 export interface CameraPreset {
@@ -191,6 +205,14 @@ export interface StageAsset {
   data?: string;
 }
 
+/** imagem que fica no telão quando a cena não manda outra coisa */
+export interface ScreenImage {
+  name: string;
+  blobKey: string;
+  mime: string;
+  data?: string;
+}
+
 export interface StageSpec {
   format: typeof STAGE_FORMAT;
   version: typeof STAGE_SPEC_VERSION;
@@ -215,6 +237,7 @@ export interface StageSpec {
   startPositions: StartPosition[];
   cameras: CameraPreset[];
   assets: StageAsset[];
+  screenImage?: ScreenImage | null;
   notes: string;
 }
 

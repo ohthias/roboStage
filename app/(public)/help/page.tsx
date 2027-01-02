@@ -21,7 +21,7 @@ import {
   Sparkle,
   StickerTag,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import {
   BookOpen,
   ClipboardCheck,
@@ -36,6 +36,7 @@ import {
   Gamepad2,
   LifeBuoy,
 } from "lucide-react";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 interface ToolDetail {
   title: string;
@@ -161,7 +162,7 @@ export default function HelpDesk() {
   return (
     <>
       <Navbar />
-      <main className="relative min-h-screen overflow-x-clip bg-base-100">
+      <main id="conteudo" className="relative min-h-screen overflow-x-clip bg-base-100">
         {/* ============================================================ TOPO */}
         <section className="relative isolate overflow-hidden">
           <AnimatedBackground />
@@ -368,7 +369,7 @@ export default function HelpDesk() {
               </p>
               <ButtonLink href="https://github.com/ohthias/roboStage/issues/new/choose" target="_blank" rel="noopener noreferrer" tone="outline" size="sm" shape="rounded">
                 Perguntar no GitHub
-              </ButtonLink>
+              <NewTabNote /></ButtonLink>
             </Card>
           </Reveal>
         </Section>

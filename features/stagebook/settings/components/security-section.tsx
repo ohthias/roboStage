@@ -18,6 +18,8 @@ import { useToast } from "@/components/providers/ToastContext";
 import { FieldRow, SettingsGroup } from "./settings-card";
 import { clerkErrorMessage, wasCancelled } from "../lib/clerk-errors";
 import { useReverify } from "./reverify";
+import { IconButton, InlineAlert, ToolBadge, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { textLink } from "@/components/kit/TextLink";
 
 export function SecuritySection() {
   return (
@@ -115,7 +117,7 @@ function SessionRows({
           <FieldRow
             key={s.id}
             title={`${device}${a?.deviceType ? ` · ${a.deviceType}` : ""}`}
-            badge={mine && <span className="badge badge-primary badge-soft badge-sm">Este dispositivo</span>}
+            badge={mine && <ToolBadge tone="primary">Este dispositivo</ToolBadge>}
             description={
               <span className="flex items-start gap-2">
                 <Icon size={15} className="mt-1 shrink-0 opacity-60" />
@@ -129,15 +131,15 @@ function SessionRows({
           >
             {!mine && (
               <div className="md:text-right">
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-sm gap-2 text-error"
+                  variant="ghost" className="gap-2 text-error"
                   disabled={busyId !== null}
                   onClick={() => void end([s], s.id)}
                 >
                   {busyId === s.id ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
                   Encerrar
-                </button>
+                </ToolButton>
               </div>
             )}
           </FieldRow>
@@ -149,9 +151,9 @@ function SessionRows({
         </p>
       )}
       {error && (
-        <div role="alert" className="alert alert-error alert-soft my-4 py-2 text-sm">
+        <InlineAlert type="error" className="my-4">
           {error}
-        </div>
+        </InlineAlert>
       )}
     </>
   );
@@ -166,15 +168,15 @@ function SessionsGroup() {
       description="Dispositivos com a sua conta aberta. Encerre o que você não reconhece."
       action={
         others.length > 0 && (
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-outline btn-sm gap-2"
+            className="gap-2"
             disabled={busyId !== null}
             onClick={() => void end(others, "all")}
           >
             {busyId === "all" ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
             Sair dos outros ({others.length})
-          </button>
+          </ToolButton>
         )
       }
     >
@@ -261,11 +263,11 @@ function TwoFactorGroup() {
         title="App autenticador"
         badge={
           current.totpEnabled ? (
-            <span className="badge badge-success badge-soft badge-sm gap-1">
+            <ToolBadge tone="success" className="gap-1">
               <ShieldCheck size={11} /> Ativo
-            </span>
+            </ToolBadge>
           ) : (
-            <span className="badge badge-ghost badge-sm">Desativado</span>
+            <ToolBadge tone="paper">Desativado</ToolBadge>
           )
         }
         description={
@@ -276,16 +278,16 @@ function TwoFactorGroup() {
       >
         <div className="flex flex-wrap gap-2 md:justify-end">
           {current.totpEnabled ? (
-            <button type="button" className="btn btn-ghost btn-sm gap-2 text-error" disabled={busy !== null} onClick={() => void disable()}>
+            <ToolButton type="button" variant="ghost" className="gap-2 text-error" disabled={busy !== null} onClick={() => void disable()}>
               {busy === "disable" ? <Loader2 size={14} className="animate-spin" /> : <ShieldOff size={14} />}
               Desativar
-            </button>
+            </ToolButton>
           ) : (
             !setup && (
-              <button type="button" className="btn btn-primary btn-sm gap-2" disabled={busy !== null} onClick={() => void start()}>
+              <ToolButton type="button" variant="primary" className="gap-2" disabled={busy !== null} onClick={() => void start()}>
                 {busy === "start" ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                 Ativar
-              </button>
+              </ToolButton>
             )
           )}
         </div>
@@ -296,7 +298,7 @@ function TwoFactorGroup() {
               <li>Abra o app autenticador e escolha “adicionar conta”.</li>
               <li>
                 No celular, toque em{" "}
-                <a className="link link-primary" href={setup.uri}>
+                <a className={textLink()} href={setup.uri}>
                   abrir no app
                 </a>
                 . No computador, digite a chave abaixo.
@@ -307,9 +309,7 @@ function TwoFactorGroup() {
               <code className="flex-1 break-all rounded-field bg-base-100 px-3 py-2 font-mono text-sm tracking-wider">
                 {formatSecret(setup.secret)}
               </code>
-              <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="Copiar chave" onClick={() => void copy(setup.secret ?? "")}>
-                <Copy size={14} />
-              </button>
+              <IconButton label="Copiar chave" icon={<Copy size={14} />} type="button" onClick={() => void copy(setup.secret ?? "")} />
             </div>
             <form
               className="flex gap-2"
@@ -318,22 +318,22 @@ function TwoFactorGroup() {
                 void confirm();
               }}
             >
-              <input
+              <ToolInput
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
-                className="input w-full font-mono tracking-[0.4em]"
+                className="h-9 text-sm w-full font-mono tracking-[0.4em]"
                 placeholder="000000"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               />
-              <button type="button" className="btn btn-ghost" onClick={() => setSetup(null)}>
+              <ToolButton type="button" variant="ghost" size="md" onClick={() => setSetup(null)}>
                 Cancelar
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={code.length < 6 || busy !== null}>
+              </ToolButton>
+              <ToolButton type="submit" variant="primary" size="md" disabled={code.length < 6 || busy !== null}>
                 {busy === "verify" && <Loader2 size={14} className="animate-spin" />}
                 Confirmar
-              </button>
+              </ToolButton>
             </form>
           </div>
         )}
@@ -345,10 +345,10 @@ function TwoFactorGroup() {
           description="Use um destes se perder o celular. Cada código vale uma vez. Gerar novos invalida os antigos."
         >
           <div className="md:text-right">
-            <button type="button" className="btn btn-outline btn-sm gap-2" disabled={busy !== null} onClick={() => void regenerate()}>
+            <ToolButton type="button" className="gap-2" disabled={busy !== null} onClick={() => void regenerate()}>
               {busy === "backup" ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
               Gerar novos códigos
-            </button>
+            </ToolButton>
           </div>
         </FieldRow>
       )}
@@ -364,20 +364,20 @@ function TwoFactorGroup() {
             ))}
           </ul>
           <div className="mt-3 flex gap-2">
-            <button type="button" className="btn btn-sm gap-2" onClick={() => void copy(backupCodes.join("\n"))}>
+            <ToolButton type="button" className="gap-2" onClick={() => void copy(backupCodes.join("\n"))}>
               <Copy size={14} /> Copiar todos
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setBackupCodes(null)}>
+            </ToolButton>
+            <ToolButton type="button" variant="ghost" onClick={() => setBackupCodes(null)}>
               Já guardei
-            </button>
+            </ToolButton>
           </div>
         </div>
       )}
 
       {error && (
-        <div role="alert" className="alert alert-error alert-soft my-4 py-2 text-sm">
+        <InlineAlert type="error" className="my-4">
           {error}
-        </div>
+        </InlineAlert>
       )}
     </SettingsGroup>
   );

@@ -1,3 +1,4 @@
+import { dueDay } from "@/lib/day";
 import "server-only";
 
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
@@ -101,7 +102,7 @@ const sessionDate = sql<Date>`coalesce(${trainingSessions.startedAt}, ${training
 
 function milestoneMeta(m: { dueAt: Date | null; completedAt: Date | null }): string | null {
   if (m.completedAt) return `concluída em ${shortDate(m.completedAt)}`;
-  if (m.dueAt) return `prazo ${shortDate(m.dueAt)}`;
+  if (m.dueAt) return `prazo ${shortDate(dueDay(m.dueAt))}`;
   return null;
 }
 

@@ -9,6 +9,7 @@ import {
   getEmbedQuickbrickDiagram,
   getEmbedQuickbrickPhoto,
 } from "@/features/stagebook/documents/actions/embeds";
+import { getEmbedEngrenaBlock, getEmbedRelated } from "@/features/engrena/integrations/actions";
 import type { EmbedDataMap, EmbedKind } from "./embed-types";
 
 const fetchers: { [K in EmbedKind]: (id: string) => Promise<EmbedDataMap[K]> } = {
@@ -18,6 +19,8 @@ const fetchers: { [K in EmbedKind]: (id: string) => Promise<EmbedDataMap[K]> } =
   "thinklab-board": getEmbedThinkLab,
   "quickbrick-photo": getEmbedQuickbrickPhoto,
   "quickbrick-diagram": getEmbedQuickbrickDiagram,
+  "engrena-block": getEmbedEngrenaBlock,
+  "engrena-related": getEmbedRelated,
 };
 
 /**

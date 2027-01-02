@@ -17,6 +17,16 @@ export enum Category {
   FTC_SENSORS = 'Sensores',
   FTC_PROGRAMMING = 'Programação',
   FTC_STRATEGY = 'Estratégia de Prova',
+  // WRO
+  WRO_PROJECT = 'Projeto e Pesquisa',
+  WRO_ROBOT = 'Robô e Mecanismos',
+  WRO_CODE = 'Código e Sensores',
+  WRO_STRATEGY = 'Estratégia da Rodada',
+  // FRC
+  FRC_ROBOT = 'Robô e Fabricação',
+  FRC_CODE = 'Controle e Autônomo',
+  FRC_STRATEGY = 'Estratégia e Scouting',
+  FRC_TEAM = 'Equipe e Impacto',
 }
 
 export interface Question {

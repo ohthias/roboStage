@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Play, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
+import { Button } from "@robostage/stageui/core/Button";
 import { ChoiceGroup, LabFrame, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useBugReducedMotion, useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { buildLedger } from "../lib/ledger";
 import { OBSTACLE_TRAJECTORIES, type ObstacleTrajectory } from "../lib/scenes";
+import { ToolRadio, ToolToggle } from "@/components/kit";
 
 type Layout = "reta" | "curva";
 
@@ -107,7 +108,7 @@ export function ObstacleLab() {
             <div className="space-y-1.5">
               {(Object.keys(OBSTACLE_TRAJECTORIES) as ObstacleTrajectory[]).map((k) => (
                 <label key={k} className="flex cursor-pointer items-start gap-2 rounded-tl-lg rounded-br-lg border border-base-300 p-2 text-sm has-[:checked]:border-base-content has-[:checked]:bg-base-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
-                  <input type="radio" name="bug-obstacle" className="radio radio-xs mt-0.5" checked={traj === k} onChange={() => setTraj(k)} />
+                  <ToolRadio name="bug-obstacle" size="xs" className="mt-0.5" checked={traj === k} onChange={() => setTraj(k)} />
                   <span>
                     <strong>Trajetória {k}</strong> — {OBSTACLE_TRAJECTORIES[k].label}
                   </span>
@@ -117,7 +118,7 @@ export function ObstacleLab() {
           </fieldset>
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Mostrar caminho
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={showPath} onChange={(e) => setShowPath(e.target.checked)} />
+            <ToolToggle size="sm" checked={showPath} onChange={(e) => setShowPath(e.target.checked)} />
           </label>
           <div className="flex flex-wrap gap-2">
             {!confirmed ? (

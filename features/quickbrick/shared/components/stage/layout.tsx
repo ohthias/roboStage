@@ -29,13 +29,15 @@ export function usePanelSize(key: string, initial: number, min: number, max: num
 }
 
 /** alça para arrastar e redimensionar um painel */
-export function ResizeHandle({ dir, onDelta, label }: { dir: "x" | "y"; onDelta: (d: number) => void; label: string }) {
+export function ResizeHandle({ dir, value, onDelta, label }: { dir: "x" | "y"; /** Tamanho atual do painel, em px. */ value: number; onDelta: (d: number) => void; label: string }) {
   const last = useRef<number | null>(null);
   return (
     <div
       role="separator"
       aria-orientation={dir === "x" ? "vertical" : "horizontal"}
       aria-label={label}
+      aria-valuenow={Math.round(value)}
+      aria-valuetext={`${Math.round(value)} pixels`}
       tabIndex={0}
       className={`group relative z-10 shrink-0 ${dir === "x" ? "w-1.5 cursor-col-resize" : "h-1.5 cursor-row-resize"} bg-transparent hover:bg-primary/30 focus:bg-primary/40 focus:outline-none`}
       onPointerDown={(e) => {

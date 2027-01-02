@@ -10,6 +10,7 @@ import {
   DEFAULT_FILTERS,
   RANGE_LABEL,
   presetsFor,
+  type ViewPreset,
   activeFilterCount,
   type ViewFilters,
   type ViewMetric,
@@ -22,6 +23,8 @@ import {
   filterOption,
   filterPill as pill,
 } from "../filter-styles";
+import { ToolInput } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox } from "@/components/kit";
 
 const shortDate = (v: string) => {
   const [, m, d] = v.split("-");
@@ -45,8 +48,11 @@ export function ViewFilterBar({
   onPreset,
   presetsOpenRef,
   isFll = false,
+  extraPresets = [],
 }: {
   isFll?: boolean;
+  /** Painéis prontos da competição/modo do teste (aparecem primeiro). */
+  extraPresets?: ViewPreset[];
   filters: ViewFilters;
   onChange: (f: ViewFilters) => void;
   metrics: ViewMetric[];
@@ -114,20 +120,20 @@ export function ViewFilterBar({
           {filters.range === "execs" && (
             <div className="mt-2 flex items-center gap-1.5 border-t border-base-300 px-1 pt-2.5 text-xs text-base-content/60">
               <span>de #</span>
-              <input type="number" min={1} className="input input-bordered input-xs w-16" value={filters.fromExec ?? ""} onChange={(e) => set({ fromExec: e.target.value ? Number(e.target.value) : null })} aria-label="Da execução" />
+              <ToolInput type="number" min={1} className="h-7 text-xs w-16" value={filters.fromExec ?? ""} onChange={(e) => set({ fromExec: e.target.value ? Number(e.target.value) : null })} aria-label="Da execução" />
               <span>até #</span>
-              <input type="number" min={1} className="input input-bordered input-xs w-16" value={filters.toExec ?? ""} onChange={(e) => set({ toExec: e.target.value ? Number(e.target.value) : null })} aria-label="Até a execução" />
+              <ToolInput type="number" min={1} className="h-7 text-xs w-16" value={filters.toExec ?? ""} onChange={(e) => set({ toExec: e.target.value ? Number(e.target.value) : null })} aria-label="Até a execução" />
             </div>
           )}
           {filters.range === "dates" && (
             <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-base-300 px-1 pt-2.5 text-[11px] text-base-content/60">
               <label className="flex flex-col gap-1">
                 De
-                <input type="date" className="input input-bordered input-xs w-full" value={filters.fromDate ?? ""} onChange={(e) => set({ fromDate: e.target.value || null })} />
+                <ToolInput type="date" className="h-7 text-xs w-full" value={filters.fromDate ?? ""} onChange={(e) => set({ fromDate: e.target.value || null })} />
               </label>
               <label className="flex flex-col gap-1">
                 Até
-                <input type="date" className="input input-bordered input-xs w-full" value={filters.toDate ?? ""} onChange={(e) => set({ toDate: e.target.value || null })} />
+                <ToolInput type="date" className="h-7 text-xs w-full" value={filters.toDate ?? ""} onChange={(e) => set({ toDate: e.target.value || null })} />
               </label>
             </div>
           )}
@@ -152,7 +158,7 @@ export function ViewFilterBar({
           <button type="button" tabIndex={0} className={pill(hidden.size > 0)}>
             <Eye size={13} className="opacity-70" />
             Métricas
-            <span className="font-mono text-[10px] opacity-60">
+            <span className="font-mono text-[10px] opacity-85">
               {metrics.length - hidden.size}/{metrics.length}
             </span>
             <ChevronDown size={12} className="opacity-50" />
@@ -172,9 +178,8 @@ export function ViewFilterBar({
               {metrics.map((m) => (
                 <li key={m.key}>
                   <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-base-200">
-                    <input
-                      type="checkbox"
-                      className="checkbox checkbox-xs checkbox-primary"
+                    <ToolCheckbox
+                      size="xs"
                       checked={!hidden.has(m.key)}
                       disabled={!hidden.has(m.key) && hidden.size >= metrics.length - 1}
                       onChange={(e) => {
@@ -226,7 +231,7 @@ export function ViewFilterBar({
             <li className="px-2 pb-1.5 pt-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-base-content/45">
               Monta o painel e ajusta os filtros
             </li>
-            {presetsFor(isFll).map((p) => (
+            {[...extraPresets, ...presetsFor(isFll)].map((p) => (
               <li key={p.key}>
                 <button
                   type="button"

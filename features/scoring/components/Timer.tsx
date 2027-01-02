@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Pause, TimerReset, Trash } from "lucide-react";
-import { IconButton, ToolButton, cn } from "@/components/stage";
+import { Trash } from "lucide-react";
+import { ToolButton } from "@robostage/stageui";
+import { TimerBar } from "./TimerBar";
 
 interface TimerProps {
   duration?: number;
@@ -100,79 +101,28 @@ export default function Timer({
     onReset?.();
   };
 
-  const progress = (timeLeft / duration) * 100;
-  const tone = timeLeft <= 10 ? "error" : timeLeft <= 30 ? "warning" : "primary";
-
-  const formatTime = (seconds: number) => {
-    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const sec = String(seconds % 60).padStart(2, "0");
-    return `${m}:${sec}`;
-  };
-
   return (
-    <section
-      aria-label="Cronômetro da partida"
-      className={cn(
-        "stage-paper sticky top-[calc(var(--stage-nav-h)+1rem)] z-20 mx-auto w-full overflow-hidden rounded-tl-[1.25rem] rounded-br-[1.25rem] border border-base-300 bg-base-100/95 backdrop-blur",
-        className,
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:px-5">
-        <div className="flex items-baseline gap-3">
-          <span
-            role="timer"
-            aria-live="off"
-            className={cn(
-              "stage-display text-4xl tabular-nums sm:text-5xl",
-              tone === "error" && "text-error",
-              tone === "warning" && "text-[color-mix(in_oklab,var(--color-warning)_70%,var(--color-base-content))]",
-            )}
-          >
-            {formatTime(timeLeft)}
-          </span>
-          <span className="stage-kicker hidden text-base-content/45 sm:inline">
-            / {timerRunning ? "EM JOGO" : timeLeft === 0 ? "FIM" : hasStarted ? "PAUSADO" : "PRONTO"}
-          </span>
-        </div>
-
-        {aside && <div className="order-last flex w-full justify-center sm:order-none sm:ml-auto sm:w-auto">{aside}</div>}
-
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          {timerRunning ? (
-            <ToolButton size="md" variant="secondary" icon={<Pause />} onClick={pauseTimer}>
-              Pausar
+    <TimerBar
+      timeLeft={timeLeft}
+      duration={duration}
+      status={timerRunning ? "EM JOGO" : timeLeft === 0 ? "FIM" : hasStarted ? "PAUSADO" : "PRONTO"}
+      running={timerRunning}
+      started={hasStarted}
+      onStart={startTimer}
+      onPause={pauseTimer}
+      onReset={resetTimer}
+      aside={aside}
+      className={className}
+      actions={
+        showResetScore && (
+          <>
+            <span aria-hidden className="mx-1 hidden h-6 w-px bg-base-300 sm:block" />
+            <ToolButton size="md" variant="danger" icon={<Trash />} onClick={onResetScore}>
+              <span className="max-sm:sr-only">Zerar pontos</span>
             </ToolButton>
-          ) : (
-            <ToolButton size="md" variant="primary" icon={<Play />} onClick={startTimer}>
-              {hasStarted && timeLeft > 0 ? "Continuar" : "Iniciar"}
-            </ToolButton>
-          )}
-          <IconButton label="Reiniciar tempo" icon={<TimerReset />} size="md" variant="outline" onClick={resetTimer} />
-          {showResetScore && (
-            <>
-              <span aria-hidden className="mx-1 hidden h-6 w-px bg-base-300 sm:block" />
-              <ToolButton size="md" variant="danger" icon={<Trash />} onClick={onResetScore}>
-                <span className="hidden sm:inline">Zerar pontos</span>
-              </ToolButton>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="h-1.5 bg-base-200">
-        <div
-          className={cn(
-            "h-full transition-[width] duration-1000 ease-linear",
-            tone === "error" ? "bg-error" : tone === "warning" ? "bg-warning" : "bg-primary",
-          )}
-          style={{ width: `${progress}%` }}
-          role="progressbar"
-          aria-label="Tempo restante"
-          aria-valuenow={Math.round(progress)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        />
-      </div>
-    </section>
+          </>
+        )
+      }
+    />
   );
 }

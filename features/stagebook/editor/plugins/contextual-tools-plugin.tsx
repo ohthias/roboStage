@@ -81,6 +81,9 @@ import {
 } from "../block-utils";
 import { blockTypeIcon, TURN_INTO_TYPES } from "../block-icons";
 import { STAGEBOOK_SEARCH_EVENT } from "../stagebook-context";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { toolMenuPanel } from "@/components/kit";
 
 type Kind = "text" | "code" | "table" | "divider";
 
@@ -128,7 +131,7 @@ function rectOf(r: DOMRect) {
   return { top: r.top, left: r.left, width: r.width, height: r.height };
 }
 
-function ToolButton({
+function BarButton({
   label,
   active,
   danger,
@@ -142,18 +145,7 @@ function ToolButton({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      onClick={onClick}
-      className={`btn btn-ghost btn-xs btn-square h-8 min-h-8 w-8 ${
-        active ? "bg-primary/15 text-primary" : ""
-      } ${danger ? "text-error hover:bg-error/10" : ""}`}
-    >
-      {children}
-    </button>
+    <IconButton label={label} icon={children} size="xs" className={cn("h-8 w-8", active ? "bg-primary/15 text-primary" : "", danger ? "text-error hover:bg-error/10" : "")} type="button" aria-pressed={active} onClick={onClick} />
   );
 }
 
@@ -258,13 +250,13 @@ function ColorPanel({
       </div>
 
       {(textColor || bgColor) && (
-        <button
+        <ToolButton
           type="button"
-          className="btn btn-ghost btn-xs mt-3 w-full"
+          variant="ghost" size="xs" className="mt-3 w-full"
           onClick={() => onApply({ color: null, "background-color": null })}
         >
           Limpar cores
-        </button>
+        </ToolButton>
       )}
     </div>
   );
@@ -283,7 +275,7 @@ function FontPanel({
     <ul
       role="listbox"
       aria-label="Fonte do texto"
-      className="menu absolute left-1/2 top-full z-10 mt-2 w-48 -translate-x-1/2 rounded-xl border border-base-300 bg-base-100 p-1 shadow-xl"
+      className={cn(toolMenuPanel, "absolute left-1/2 top-full z-10 mt-2 w-48 -translate-x-1/2")}
     >
       {DOC_FONTS.map((font) => (
         <li key={font.id}>
@@ -572,9 +564,9 @@ export function ContextualToolsPlugin() {
     >
       {linkInput !== null ? (
         <div className="flex items-center gap-1 px-1">
-          <input
+          <ToolInput aria-label="Cole ou digite um link"
             autoFocus
-            className="input input-sm input-bordered w-64"
+            className="w-64"
             placeholder="Cole ou digite um link"
             value={linkInput}
             onChange={(e) => setLinkInput(e.target.value)}
@@ -590,10 +582,10 @@ export function ContextualToolsPlugin() {
               }
             }}
           />
-          <ToolButton label="Aplicar link" onClick={applyLink}>
+          <BarButton label="Aplicar link" onClick={applyLink}>
             <Check size={15} />
-          </ToolButton>
-          <ToolButton
+          </BarButton>
+          <BarButton
             label="Cancelar"
             onClick={() => {
               linkLocked.current = false;
@@ -602,7 +594,7 @@ export function ContextualToolsPlugin() {
             }}
           >
             <X size={15} />
-          </ToolButton>
+          </BarButton>
         </div>
       ) : state.kind === "divider" ? (
         <div className="flex flex-col gap-2 p-1.5">
@@ -634,25 +626,22 @@ export function ContextualToolsPlugin() {
           </div>
           <div className="flex items-center gap-1">
             {DIVIDER_WEIGHTS.map((w) => (
-              <button
+              <ToolButton
                 key={w.value}
                 type="button"
-                aria-pressed={state.dividerWeight === w.value}
                 onClick={() => patchDivider((n) => n?.setWeight(w.value))}
-                className={`btn btn-xs h-7 min-h-7 flex-1 font-normal ${
-                  state.dividerWeight === w.value ? "btn-primary" : "btn-ghost"
-                }`}
+                variant="ghost" size="xs" active={state.dividerWeight === w.value} className="h-7 flex-1 font-normal"
               >
                 {w.label}
-              </button>
+              </ToolButton>
             ))}
-            <ToolButton
+            <BarButton
               label="Remover divisor"
               danger
               onClick={() => editor.update(() => state.blockKey && $deleteBlock(state.blockKey))}
             >
               <Trash2 size={15} />
-            </ToolButton>
+            </BarButton>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -679,54 +668,54 @@ export function ContextualToolsPlugin() {
         </div>
       ) : state.kind === "table" ? (
         <>
-          <ToolButton
+          <BarButton
             label="Inserir linha acima"
             onClick={() =>
               tableAction(() => void $insertTableRowAtSelection(false))
             }
           >
             <ArrowUpToLine size={15} />
-          </ToolButton>
-          <ToolButton
+          </BarButton>
+          <BarButton
             label="Inserir linha abaixo"
             onClick={() =>
               tableAction(() => void $insertTableRowAtSelection(true))
             }
           >
             <ArrowDownToLine size={15} />
-          </ToolButton>
-          <ToolButton
+          </BarButton>
+          <BarButton
             label="Inserir coluna à esquerda"
             onClick={() =>
               tableAction(() => void $insertTableColumnAtSelection(false))
             }
           >
             <ArrowLeftToLine size={15} />
-          </ToolButton>
-          <ToolButton
+          </BarButton>
+          <BarButton
             label="Inserir coluna à direita"
             onClick={() =>
               tableAction(() => void $insertTableColumnAtSelection(true))
             }
           >
             <ArrowRightToLine size={15} />
-          </ToolButton>
+          </BarButton>
           <Divider />
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-xs h-8 min-h-8 text-error hover:bg-error/10"
+            variant="ghost" size="xs" className="h-8 text-error hover:bg-error/10"
             onClick={() => tableAction(() => $deleteTableRowAtSelection())}
           >
             Excluir linha
-          </button>
-          <button
+          </ToolButton>
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-xs h-8 min-h-8 text-error hover:bg-error/10"
+            variant="ghost" size="xs" className="h-8 text-error hover:bg-error/10"
             onClick={() => tableAction(() => $deleteTableColumnAtSelection())}
           >
             Excluir coluna
-          </button>
-          <ToolButton
+          </ToolButton>
+          <BarButton
             label="Excluir tabela"
             danger
             onClick={() =>
@@ -740,15 +729,15 @@ export function ContextualToolsPlugin() {
             }
           >
             <Trash2 size={15} />
-          </ToolButton>
+          </BarButton>
         </>
       ) : (
         <>
           {/* Seletor do tipo de bloco */}
           <div className="relative">
-            <button
+            <ToolButton
               type="button"
-              className="btn btn-ghost btn-xs h-8 min-h-8 gap-1 px-2 font-normal"
+              variant="ghost" size="xs" className="h-8 gap-1 px-2 font-normal"
               aria-haspopup="listbox"
               aria-expanded={showTurnInto}
               onClick={() => {
@@ -759,11 +748,11 @@ export function ContextualToolsPlugin() {
             >
               {state.kind === "code" ? "Código" : current}
               <ChevronDown size={13} />
-            </button>
+            </ToolButton>
             {showTurnInto && (
               <ul
                 role="listbox"
-                className="menu absolute left-0 top-full z-10 mt-2 max-h-80 w-52 flex-nowrap overflow-y-auto rounded-xl border border-base-300 bg-base-100 p-1 shadow-xl"
+                className={cn(toolMenuPanel, "absolute left-0 top-full z-10 mt-2 max-h-80 w-52 flex-nowrap overflow-y-auto")}
               >
                 {TURN_INTO.map((type) => (
                   <li key={type}>
@@ -786,7 +775,7 @@ export function ContextualToolsPlugin() {
           <Divider />
 
           {state.kind === "code" ? (
-            <ToolButton
+            <BarButton
               label="Copiar código"
               onClick={() => {
                 const text = editor.read(() => {
@@ -797,46 +786,46 @@ export function ContextualToolsPlugin() {
               }}
             >
               <Copy size={15} />
-            </ToolButton>
+            </BarButton>
           ) : (
             <>
-              <ToolButton
+              <BarButton
                 label="Negrito (Ctrl+B)"
                 active={state.bold}
                 onClick={() => format("bold")}
               >
                 <Bold size={15} />
-              </ToolButton>
-              <ToolButton
+              </BarButton>
+              <BarButton
                 label="Itálico (Ctrl+I)"
                 active={state.italic}
                 onClick={() => format("italic")}
               >
                 <Italic size={15} />
-              </ToolButton>
-              <ToolButton
+              </BarButton>
+              <BarButton
                 label="Sublinhado (Ctrl+U)"
                 active={state.underline}
                 onClick={() => format("underline")}
               >
                 <Underline size={15} />
-              </ToolButton>
-              <ToolButton
+              </BarButton>
+              <BarButton
                 label="Tachado"
                 active={state.strikethrough}
                 onClick={() => format("strikethrough")}
               >
                 <Strikethrough size={15} />
-              </ToolButton>
-              <ToolButton
+              </BarButton>
+              <BarButton
                 label="Código em linha"
                 active={state.code}
                 onClick={() => format("code")}
               >
                 <Code size={15} />
-              </ToolButton>
+              </BarButton>
               <div className="relative">
-                <ToolButton
+                <BarButton
                   label="Fonte"
                   active={showFonts || !!state.fontFamily}
                   onClick={() => {
@@ -846,7 +835,7 @@ export function ContextualToolsPlugin() {
                   }}
                 >
                   <Type size={15} />
-                </ToolButton>
+                </BarButton>
                 {showFonts && (
                   <FontPanel
                     current={state.fontFamily}
@@ -855,7 +844,7 @@ export function ContextualToolsPlugin() {
                 )}
               </div>
               <div className="relative">
-                <ToolButton
+                <BarButton
                   label="Cores do texto e do fundo"
                   active={showColors || !!state.textColor || !!state.bgColor}
                   onClick={() => {
@@ -865,7 +854,7 @@ export function ContextualToolsPlugin() {
                   }}
                 >
                   <Palette size={15} />
-                </ToolButton>
+                </BarButton>
                 {showColors && (
                   <ColorPanel
                     textColor={state.textColor}
@@ -876,7 +865,7 @@ export function ContextualToolsPlugin() {
               </div>
               <Divider />
               {state.link ? (
-                <ToolButton
+                <BarButton
                   label="Remover link"
                   active
                   onClick={() =>
@@ -884,16 +873,16 @@ export function ContextualToolsPlugin() {
                   }
                 >
                   <Link2Off size={15} />
-                </ToolButton>
+                </BarButton>
               ) : (
-                <ToolButton
+                <BarButton
                   label="Adicionar link (Ctrl+K)"
                   onClick={() => setLinkInput("https://")}
                 >
                   <Link2 size={15} />
-                </ToolButton>
+                </BarButton>
               )}
-              <ToolButton
+              <BarButton
                 label="Buscar este trecho nas outras páginas"
                 onClick={() => {
                   const text = editor.read(() => $getSelection()?.getTextContent() ?? "").trim().slice(0, 80);
@@ -901,7 +890,7 @@ export function ContextualToolsPlugin() {
                 }}
               >
                 <TextSearch size={15} />
-              </ToolButton>
+              </BarButton>
             </>
           )}
         </>

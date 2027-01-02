@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PencilRuler } from "lucide-react";
-import { ToolButton, ToolSelect } from "@/components/stage";
+import { ToolButton, ToolSelect } from "@robostage/stageui";
 import {
   BORE_LABEL,
   BORE_SHAPES,

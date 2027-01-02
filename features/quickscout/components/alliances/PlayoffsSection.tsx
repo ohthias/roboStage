@@ -1,6 +1,6 @@
 "use client";
 
-import { ToolEmpty, cn } from "@/components/stage";
+import { ToolEmpty, cn } from "@robostage/stageui";
 import { int, timeIn } from "@/features/quickscout/lib/format";
 import type { QsAlliance, QsMatch } from "@/features/quickscout/lib/types";
 import { useHub } from "../competition/context";

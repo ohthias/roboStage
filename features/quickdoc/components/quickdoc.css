@@ -210,6 +210,8 @@
 /* Etiqueta mono (stage-label) */
 .qd-label {
   display: block;
+  break-after: avoid;
+  page-break-after: avoid;
   margin-bottom: 0.9mm;
   font-family: var(--qd-mono);
   font-weight: 700;
@@ -429,6 +431,101 @@
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--qd-muted);
+}
+
+.qd-code {
+  margin: 0;
+  padding: 2.2mm;
+  background: var(--qd-paper-2);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.78em;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qd-images {
+  display: grid;
+  gap: 3mm 5mm;
+}
+.qd-images figure {
+  margin: 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qd-images img {
+  display: block;
+  max-width: 100%;
+  max-height: var(--qd-img-h);
+}
+.qd-paper[data-size="A5"] .qd-images img {
+  max-height: calc(var(--qd-img-h) * 0.7);
+}
+.qd-image-blank {
+  max-width: 100%;
+  max-height: var(--qd-img-h);
+  border: 0.3mm dashed var(--qd-rule);
+}
+.qd-images figcaption {
+  margin-top: 1mm;
+  font-size: 0.82em;
+  color: var(--qd-ink-2);
+}
+
+/* ── Estilo limpo: o que a equipe entrega aos juízes ── */
+.qd-paper[data-clean] .qd-header {
+  margin: 0 0 4mm;
+  padding: 0 0 3mm;
+  background: none;
+  border: 0;
+  border-bottom: 0.9mm solid var(--qd-accent);
+  border-radius: 0;
+  box-shadow: none;
+}
+.qd-paper[data-clean] .qd-title {
+  margin: 0;
+  font-size: 2.3em;
+}
+.qd-paper[data-clean] .qd-team {
+  padding: 0;
+  transform: none;
+  background: none;
+  color: var(--qd-accent-ink, var(--qd-accent));
+  font-style: normal;
+  font-weight: 700;
+}
+.qd-paper[data-clean] .qd-logo {
+  max-height: 18mm;
+  max-width: 40mm;
+}
+.qd-paper[data-clean] .qd-blank-tag {
+  display: none;
+}
+.qd-paper[data-clean] .qd-meta {
+  border-radius: 0;
+}
+.qd-paper[data-clean] .qd-section-title {
+  display: block;
+  font-size: 1.35em;
+}
+.qd-paper[data-clean] :is(.qd-label, .qd-table th) {
+  font-family: inherit;
+  font-size: 0.84em;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--qd-ink-2);
+}
+.qd-paper[data-clean] .qd-table th {
+  background: var(--qd-paper-2);
+  border-color: var(--qd-rule);
+  border-top: 0.2mm solid var(--qd-rule);
+  font-size: 0.95em;
+  color: var(--qd-ink);
+}
+.qd-paper[data-clean] .qd-table th:first-child {
+  border-left: 0.2mm solid var(--qd-rule);
+}
+.qd-paper[data-clean] .qd-table tbody tr:nth-child(even) td {
+  background: none;
 }
 
 /* ------------------------------------------------------- impressão */

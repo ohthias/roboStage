@@ -475,7 +475,7 @@ export type JournalAuthor = { id: string; name: string | null; avatarUrl: string
 export const JOURNAL_LINK_KINDS = ["stagebook", "labtest", "quickbrick", "thinklab"] as const;
 export type JournalLinkKind = (typeof JOURNAL_LINK_KINDS)[number];
 export const JOURNAL_LINK_LABEL: Record<JournalLinkKind, { label: string; noun: string }> = {
-  stagebook: { label: "StageBook", noun: "página" },
+  stagebook: { label: "Documentos", noun: "página" },
   labtest: { label: "LabTest", noun: "teste" },
   quickbrick: { label: "QuickBrick", noun: "caderno" },
   thinklab: { label: "ThinkLab", noun: "quadro" },

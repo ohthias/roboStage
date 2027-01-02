@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeftRight, ExternalLink, RefreshCw, UserRound } from "lucide-react";
-import { cn, useToast } from "@/components/stage";
+import { cn, useToast } from "@robostage/stageui";
 import { SEASONS } from "@/features/quickscout/lib/constants";
 import { getJson, type ResourceState } from "@/features/quickscout/lib/client/use-quickscout";
 import { countryLabel } from "@/features/quickscout/lib/event-types";
@@ -12,6 +12,8 @@ import { CalendarPill, DataPill, QsLink } from "../shared/Bits";
 import { UpdatedAt } from "../shared/DataNotice";
 import { useHub } from "./context";
 import { TeamPicker } from "./TeamPicker";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 
 /** Cabeçalho compacto: nome, situação, temporada, sincronização, atualizar, equipe, trocar evento. */
 export function CompetitionHeader({ res, season, code }: { res: ResourceState<EventBundle>; season: number; code: string }) {
@@ -63,25 +65,25 @@ export function CompetitionHeader({ res, season, code }: { res: ResourceState<Ev
           <span className="mr-1 text-xs text-base-content/55" aria-live="polite">
             <UpdatedAt iso={bundle.sync.oldestFetchedAt ?? bundle.sync.generatedAt} />
           </span>
-          <button type="button" onClick={refresh} disabled={busy} className="btn btn-sm btn-ghost gap-1.5" aria-label="Atualizar dados">
+          <ToolButton type="button" onClick={refresh} disabled={busy} variant="ghost" className="gap-1.5" aria-label="Atualizar dados">
             <RefreshCw className={cn("size-4", (busy || res.loading) && "animate-spin motion-reduce:animate-none")} />
-            <span className="hidden sm:inline">Atualizar</span>
-          </button>
-          <button type="button" onClick={() => setPicker(true)} className={cn("btn btn-sm gap-1.5", team ? "btn-outline" : "btn-primary")}>
+            <span className="max-sm:sr-only">Atualizar</span>
+          </ToolButton>
+          <ToolButton type="button" onClick={() => setPicker(true)} variant={team ? "outline" : "primary"} className="gap-1.5">
             <UserRound className="size-4" />
             {team ? (
               <span className="max-w-[10rem] truncate">
-                <span className="font-mono">{team}</span> <span className="hidden sm:inline">{teamName(team)}</span>
+                <span className="font-mono">{team}</span> <span className="max-sm:sr-only">{teamName(team)}</span>
               </span>
             ) : (
               "Escolher equipe"
             )}
-          </button>
-          <QsLink href={`/ftc/scouting?season=${season}`} className="btn btn-sm btn-ghost gap-1.5" aria-label="Trocar de competição">
+          </ToolButton>
+          <QsLink href={`/ftc/scouting?season=${season}`} className={toolButton({ variant: "ghost", className: "gap-1.5" })} aria-label="Trocar de competição">
             <ArrowLeftRight className="size-4" />
-            <span className="hidden sm:inline">Trocar</span>
+            <span className="max-sm:sr-only">Trocar</span>
           </QsLink>
-          <a href={bundle.officialUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-ghost btn-square hidden sm:inline-flex" aria-label="Abrir o evento no FTCScout" title="Ver no FTCScout">
+          <a href={bundle.officialUrl} target="_blank" rel="noopener noreferrer" className={toolButton({ variant: "ghost", square: true, className: "hidden sm:inline-flex" })} aria-label="Abrir o evento no FTCScout" title="Ver no FTCScout">
             <ExternalLink className="size-4" />
           </a>
         </div>

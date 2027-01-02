@@ -4,9 +4,14 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { PERF_BOOT_SCRIPT } from "@/components/stage/core/perf-script";
-import { PerfProbe } from "@/components/stage/core/Perf";
-import { NavigationProgress } from "@/components/stage/core/NavigationProgress";
+import { PERF_BOOT_SCRIPT } from "@robostage/stageui/core/perf-script";
+import { A11Y_BOOT_SCRIPT } from "@robostage/stageui/core/a11y-prefs";
+import { KeyboardNav } from "@robostage/stageui/core/KeyboardNav";
+import { THEME_BOOT_SCRIPT } from "@/components/providers/theme-boot";
+import { SkipLink } from "@robostage/stageui/core/SkipLink";
+import { PerfProbe } from "@robostage/stageui/core/Perf";
+import { NavigationProgress } from "@robostage/stageui/core/NavigationProgress";
+import { Preloader, PRELOADER_BOOT_SCRIPT } from "@robostage/stageui/core/Preloader";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -57,14 +62,26 @@ export default function RootLayout({
   return (
     // suppressHydrationWarning: o script abaixo põe data-perf no <html> antes
     // do React hidratar (o servidor não sabe se o aparelho é fraco).
-    <html lang="pt-BR" data-motion="full" suppressHydrationWarning>
+    // Sem data-motion: vale o "reduzir movimento" do sistema. Quem quer outra
+    // coisa escolhe em Configurações › Preferências (core/a11y-prefs.ts).
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        {/* Tema claro ou escuro (components/providers/theme-boot.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* Movimento e contraste escolhidos pela pessoa (core/a11y-prefs.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         {/* Modo leve da Stage UI: decide antes da 1ª pintura (core/perf-script.ts). */}
         <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
+        {/* Preloader do 1º carregamento: decide antes da 1ª pintura (core/Preloader.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_BOOT_SCRIPT }} />
       </head>
       <body className={`${roboto.variable} antialiased`}>
+        <SkipLink />
+        <KeyboardNav />
+        <Preloader />
         <PerfProbe />
-        <NavigationProgress />
+        {/* O scouting já mostra o próprio indicador de navegação. */}
+        <NavigationProgress ignorePattern="\/scouting(\/|$)" />
         <AppProviders>
           <Analytics />
           <SpeedInsights />

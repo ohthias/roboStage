@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ListOrdered, X } from "lucide-react";
-import { IconButton, ToolBadge, ToolEmpty } from "@/components/stage";
+import { IconButton, ToolBadge, ToolEmpty } from "@robostage/stageui";
 import type { Mission } from "@/features/leagues/fll/partiu-mesa/lib/types";
 
 interface MissionSequenceProps {

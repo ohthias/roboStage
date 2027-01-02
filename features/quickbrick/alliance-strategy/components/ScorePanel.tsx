@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, TriangleAlert, Info } from "lucide-react";
-import { CountUp, ToolInput, cn } from "@/components/stage";
+import { CountUp, ToolInput, cn } from "@robostage/stageui";
 import { RANKING_POINTS } from "@/features/leagues/ftc/lib/biobuzz";
 import type { AlliancePlan, Scenario } from "../types";
 import { PHASE_KEYS, clamp, phaseInfo, robotLabel } from "../lib/model";

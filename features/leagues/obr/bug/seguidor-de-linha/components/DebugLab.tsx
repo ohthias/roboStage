@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, RotateCcw, Terminal, XCircle } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { DEBUG_CASES } from "@/features/leagues/obr/bug/seguidor-de-linha/lib/content";
 import { LabFrame } from "@/features/leagues/obr/bug/shared/components/ui";
+import { ToolRadio, ToolSelectBox } from "@/components/kit";
 
 /** Ordem das alternativas fixa por caso (sem aleatoriedade: SSR = cliente). */
 const ORDER = [
@@ -69,13 +70,13 @@ export function DebugLab() {
         <div className="space-y-4">
           <label className="block text-sm font-semibold">
             Selecionar problema
-            <select className="select select-sm mt-2 w-full" value={caseIdx} onChange={(e) => select(Number(e.target.value))}>
+            <ToolSelectBox className="mt-2 w-full" value={caseIdx} onChange={(e) => select(Number(e.target.value))}>
               {DEBUG_CASES.map((d, i) => (
                 <option key={d.id} value={i}>
                   {d.title}
                 </option>
               ))}
-            </select>
+            </ToolSelectBox>
           </label>
           <fieldset disabled={checked}>
             <legend className="text-sm font-semibold">Escolher hipótese</legend>
@@ -88,7 +89,7 @@ export function DebugLab() {
                     choice === o ? "border-base-content bg-base-200" : "border-base-300 hover:border-base-content/40",
                   )}
                 >
-                  <input type="radio" name="bug-debug" className="radio radio-xs mt-0.5" checked={choice === o} onChange={() => setChoice(o)} />
+                  <ToolRadio name="bug-debug" size="xs" className="mt-0.5" checked={choice === o} onChange={() => setChoice(o)} />
                   <span>{o}</span>
                 </label>
               ))}
@@ -121,7 +122,7 @@ export function DebugLab() {
           <p className="flex items-center gap-2 border-b border-white/10 px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/60">
             <Terminal size={13} aria-hidden /> Monitor Serial (simulado) · 9600 baud
           </p>
-          <pre className="overflow-x-auto px-3 py-3 font-mono text-[12px] leading-6" aria-label={`Leituras do caso: ${c.serialNote}`}>
+          <pre tabIndex={0} className="overflow-x-auto px-3 py-3 font-mono text-[12px] leading-6" aria-label={`Leituras do caso: ${c.serialNote}`}>
             {c.serial.map(serialLine).join("\n")}
           </pre>
           <p className="border-t border-white/10 px-3 py-2 text-xs text-white/70">{c.serialNote}</p>

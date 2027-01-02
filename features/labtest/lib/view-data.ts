@@ -11,6 +11,13 @@ import { isValidCalc } from "@/features/labtest/lib/calc";
 import { MISSIONS_CATALOG } from "@/lib/data/static-data";
 import type { FllMissionDefinition } from "@/features/labtest/lib/fll";
 import { computeFllRunBreakdown } from "@/features/labtest/lib/fll-run-score";
+import {
+  flattenRecord,
+  protocolFieldDefinitions,
+  readProtocolConfig,
+  readStoredRecord,
+} from "@/features/labtest/protocols/runtime";
+import { getProtocol } from "@/features/labtest/competitions/registry";
 
 // ---------------------------------------------------------------------------
 // Linhas do banco (teste + execuções) → dados da tela do LabTest (campos e
@@ -40,7 +47,8 @@ function normalizeScalar(value: unknown): number | boolean | string | null {
   return String(value);
 }
 
-function normalizeResults(raw: unknown): Record<string, unknown> {
+/** Valores de uma execução (objeto, lista ou `{ values }`) como `{ campo: valor }`. */
+export function normalizeResults(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== "object") return {};
 
   const obj = raw as Record<string, unknown>;
@@ -267,6 +275,7 @@ function buildFieldsFromConfig(
           typeof item.unidade === "string" ? item.unidade : (known?.unit ?? null),
         required: item.obrigatorio === true,
         calc: isValidCalc(item.calc) ? item.calc : null,
+        ...(item.menorMelhor === true ? { lowerIsBetter: true } : {}),
         min: typeof item.min === "number" ? item.min : null,
         max: typeof item.max === "number" ? item.max : null,
         order: index,
@@ -314,6 +323,32 @@ export function buildLabTestViewData(
     test.mode === "runs" && test.season && config.runMode === "run-completa"
       ? ((MISSIONS_CATALOG[test.season] ?? []) as FllMissionDefinition[])
       : null;
+
+  // Testes de protocolo (Competitivo): os valores genéricos de cada execução
+  // são os indicadores da tentativa, então histórico, "Meu painel" e
+  // exportação funcionam sem código específico.
+  const protocolConfig = readProtocolConfig(config);
+  const protocol = protocolConfig ? getProtocol(protocolConfig.protocol.id) : null;
+  if (protocolConfig && protocol) {
+    const entries: TestEntry[] = executionRows.map((execution) => {
+      const record = readStoredRecord((execution.results as Record<string, unknown> | null)?.protocol);
+      return {
+        id: execution.id,
+        executionNumber: execution.executionNumber,
+        notes: execution.notes,
+        createdAt: execution.createdAt.toISOString(),
+        values: record ? flattenRecord(protocol, protocolConfig.settings, record, protocolConfig.catalog) : [],
+        protocol: record ?? undefined,
+        versionId: execution.versionId ?? null,
+      };
+    });
+    return {
+      test: toRecord(test),
+      fields: protocolFieldDefinitions(protocol, protocolConfig.goals),
+      entries,
+      nextExecutionNumber: entries.length ? Math.max(...entries.map((e) => e.executionNumber)) + 1 : 1,
+    };
+  }
 
   const entries: TestEntry[] = executionRows.map((execution) => {
     const normalized = normalizeResults(execution.results);
@@ -398,6 +433,7 @@ export function buildLabTestViewData(
           }
         : undefined,
 
+      versionId: execution.versionId ?? null,
       precisionDiscs: precisionDiscs
         ? {
             total: precisionDiscs.total ?? 6,
@@ -410,17 +446,7 @@ export function buildLabTestViewData(
     };
   });
 
-  const record: TestRecord = {
-    id: test.id,
-    name: test.name,
-    description: test.description,
-    mode: test.mode,
-    season: test.season,
-    status: test.status,
-    config: (test.config ?? {}) as Record<string, unknown>,
-    createdAt: test.createdAt.toISOString(),
-    updatedAt: test.updatedAt.toISOString(),
-  };
+  const record = toRecord(test);
 
   const fields = resolveFields(record);
   const nextExecutionNumber = entries.length
@@ -434,3 +460,19 @@ export function buildLabTestViewData(
     nextExecutionNumber,
   };
 }
+
+function toRecord(test: typeof tests.$inferSelect): TestRecord {
+  return {
+    id: test.id,
+    name: test.name,
+    description: test.description,
+    mode: test.mode,
+    season: test.season,
+    status: test.status,
+    config: (test.config ?? {}) as Record<string, unknown>,
+    createdAt: test.createdAt.toISOString(),
+    updatedAt: test.updatedAt.toISOString(),
+  };
+}
+
+export type LabTestViewData = ReturnType<typeof buildLabTestViewData>;

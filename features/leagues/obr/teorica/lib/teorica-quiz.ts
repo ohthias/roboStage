@@ -3,7 +3,7 @@
 // só quando existe, para rodar também nos testes).
 
 import { nivelById, type NivelId } from "./teorica";
-import { QUESTOES, TEMAS, type Questao, type Tema } from "./teorica-questoes";
+import { QUESTOES, TEMAS, type Dificuldade, type Questao, type Tema } from "./teorica-questoes";
 
 export type Modo = "treino" | "simulado";
 
@@ -34,6 +34,9 @@ export type MontarOpcoes = {
   modo: Modo;
   /** Só no treino; vazio = todos os temas. */
   temas?: Tema[];
+  dificuldade?: Dificuldade | null;
+  /** Simulado pronto: estas questões, nesta ordem. */
+  fixas?: readonly string[];
   /** Refazer só estas questões (ids). */
   somente?: string[];
   seed: number;
@@ -43,10 +46,16 @@ export type MontarOpcoes = {
  * Treino: todas as questões do nível (ou dos temas escolhidos).
  * Simulado: todas do nível, limitadas ao nº de questões da prova oficial.
  */
-export function montarTeste({ nivel, modo, temas = [], somente, seed }: MontarOpcoes): Questao[] {
+export function montarTeste({ nivel, modo, temas = [], dificuldade, fixas, somente, seed }: MontarOpcoes): Questao[] {
   let pool = QUESTOES.filter((q) => q.nivel === nivel);
+  if (fixas && !somente?.length) {
+    return fixas.flatMap((id) => pool.filter((q) => q.id === id)).map((q, i) => embaralharAlternativas(q, seed + i + 1));
+  }
   if (somente?.length) pool = pool.filter((q) => somente.includes(q.id));
-  else if (modo === "treino" && temas.length) pool = pool.filter((q) => temas.includes(q.tema));
+  else if (modo === "treino") {
+    if (temas.length) pool = pool.filter((q) => temas.includes(q.tema));
+    if (dificuldade) pool = pool.filter((q) => q.dificuldade === dificuldade);
+  }
   const ordered = shuffle(pool, seed);
   const picked = modo === "simulado" ? ordered.slice(0, nivelById(nivel).questoes) : ordered;
   return picked.map((q, i) => embaralharAlternativas(q, seed + i + 1));
@@ -66,6 +75,7 @@ export function embaralharAlternativas(q: Questao, seed: number): Questao {
     ...q,
     opcoes: order.map((i) => q.opcoes[i]) as Questao["opcoes"],
     correta: order.indexOf(q.correta) as Questao["correta"],
+    ordem: order,
   };
 }
 
@@ -143,9 +153,13 @@ export type Tentativa = {
   data: string;
   /** Segundos gastos (simulado). */
   tempo?: number;
+  /** Simulado pronto usado. */
+  simulado?: string | null;
+  /** Só no histórico da conta. */
+  porTema?: { tema: Tema; acertos: number; total: number }[];
 };
 
-type TentativaPersistida = Pick<Tentativa, "nivel" | "modo" | "data">;
+type TentativaPersistida = Pick<Tentativa, "nivel" | "modo" | "data" | "acertos" | "total" | "pct" | "tempo" | "simulado">;
 
 export const HISTORICO_KEY = "obr-teorica:historico";
 const MAX_TENTATIVAS = 30;
@@ -175,6 +189,7 @@ export function parseHistorico(raw: string): Tentativa[] {
         pct: typeof t.pct === "number" ? t.pct : 0,
         data: typeof t.data === "string" ? t.data : new Date(0).toISOString(),
         tempo: typeof t.tempo === "number" ? t.tempo : undefined,
+        simulado: typeof t.simulado === "string" ? t.simulado : null,
       };
     });
   } catch {
@@ -198,7 +213,7 @@ export function assinarHistorico(cb: () => void) {
 
 export function salvarTentativa(t: Tentativa): Tentativa[] {
   const list = [t, ...lerHistorico()].slice(0, MAX_TENTATIVAS);
-  const persisted: TentativaPersistida[] = list.map(({ nivel, modo, data }) => ({ nivel, modo, data }));
+  const persisted: TentativaPersistida[] = list.map(({ nivel, modo, data, acertos, total, pct, tempo, simulado }) => ({ nivel, modo, data, acertos, total, pct, tempo, simulado }));
   try {
     localStorage.setItem(HISTORICO_KEY, JSON.stringify(persisted));
     window.dispatchEvent(new Event(HISTORICO_EVENT));
@@ -211,6 +226,22 @@ export function salvarTentativa(t: Tentativa): Tentativa[] {
 /** Melhor porcentagem por nível. */
 export function melhoresPorNivel(list: readonly Tentativa[]): Partial<Record<NivelId, number>> {
   const best: Partial<Record<NivelId, number>> = {};
-  for (const t of list) best[t.nivel] = Math.max(best[t.nivel] ?? 0, t.pct);
+  // tentativas antigas do navegador foram salvas sem a nota
+  for (const t of list) if (t.total) best[t.nivel] = Math.max(best[t.nivel] ?? 0, t.pct);
   return best;
+}
+
+/** Soma dos temas no histórico da conta, do mais fraco para o mais forte. */
+export function temasAReforcar(list: readonly Tentativa[], nivel: NivelId): { tema: Tema; pct: number; total: number }[] {
+  const soma = new Map<Tema, { acertos: number; total: number }>();
+  for (const t of list) {
+    if (t.nivel !== nivel) continue;
+    for (const p of t.porTema ?? []) {
+      const s = soma.get(p.tema) ?? { acertos: 0, total: 0 };
+      soma.set(p.tema, { acertos: s.acertos + p.acertos, total: s.total + p.total });
+    }
+  }
+  return [...soma]
+    .map(([tema, s]) => ({ tema, pct: Math.round((s.acertos / s.total) * 100), total: s.total }))
+    .sort((a, b) => a.pct - b.pct || TEMAS.indexOf(a.tema) - TEMAS.indexOf(b.tema));
 }

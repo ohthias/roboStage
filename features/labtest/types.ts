@@ -1,14 +1,19 @@
 import type { FEExecutionResult } from "@/features/labtest/lib/future-edition";
 import type { ObrRoundResult } from "@/features/labtest/lib/obr";
+import type { ProtocolRecord } from "@/features/labtest/core/types";
 
 // ---------------------------------------------------------------------------
 // Tipos genéricos do LabTest.
-// Tudo (Runs, CalibraBot, Individual, Personalizado) usa exatamente estas
+// Tudo (Competitivo, CalibraBot, Individual, Personalizado) usa exatamente estas
 // mesmas formas — é isso que permite um único motor de UI para os 4 modos.
 // ---------------------------------------------------------------------------
 
 export type FieldType = "number" | "boolean" | "text" | "select" | "duration";
 export type FieldSource = "manual" | "device";
+/**
+ * Modos gravados no banco. "runs" é o identificador legado do modo
+ * Competitivo: mantido para não quebrar dados, links e filtros antigos.
+ */
 export type ModeId = "runs" | "calibrabot" | "individual" | "custom";
 
 export interface FieldOption {
@@ -32,6 +37,8 @@ export interface FieldDefinition {
   max?: number | null;
   /** Campo calculado (presets): fórmula de `features/labtest/lib/calc.ts`. */
   calc?: string | null;
+  /** Erro, desvio, tempo…: quanto menor, melhor (bibliotecas do CalibraBot). */
+  lowerIsBetter?: boolean;
 }
 
 export interface FieldValue {
@@ -64,6 +71,10 @@ export interface TestEntry {
   futureEdition?: FEExecutionResult;
   /** Rodada da OBR Resgate (modo runs). */
   obrRound?: ObrRoundResult;
+  /** Tentativa de um protocolo do registry (modo Competitivo). */
+  protocol?: ProtocolRecord;
+  /** Versão do experimento vigente quando a execução foi registrada. */
+  versionId?: string | null;
   /** Modo "Round 2:30": placar completo (missões + inspeção + tokens). */
   roundTotal?: number;
   roundSeconds?: number;

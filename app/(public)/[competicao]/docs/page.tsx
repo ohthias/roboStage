@@ -27,10 +27,11 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import DocsSearch from "@/features/leagues/shared/components/DocsSearch";
 import { COMPETICOES } from "@/features/leagues/shared/lib/competicoes";
 import { getCompetitionDocs, isCompeticao, type DocItem } from "@/features/leagues/shared/lib/docs";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 type Params = { params: Promise<{ competicao: string }> };
 
@@ -44,6 +45,11 @@ const GROUP_TONE: Record<string, Tone> = {
   campo: "secondary",
   equipe: "accent",
   eventos: "secondary",
+  "future-engineers": "secondary",
+  robomission: "primary",
+  "future-innovators": "accent",
+  robosports: "secondary",
+  sites: "accent",
 };
 
 export function generateStaticParams() {
@@ -120,7 +126,7 @@ function DocCard({ doc, tone }: { doc: DocItem; tone: Tone }) {
             <span aria-hidden className={cn("grid size-7 place-items-center rounded-tl-md rounded-br-md transition-colors", toneSoft[tone])}>
               <ArrowUpRight size={14} className="transition-transform duration-200 group-hover:rotate-45" />
             </span>
-          </a>
+          <NewTabNote /></a>
         ) : (
           <span className="shrink-0 text-xs text-base-content/40">Sem link</span>
         )}
@@ -167,7 +173,7 @@ export default async function DocsPage({ params }: Params) {
   };
 
   return (
-    <main className="flex-1 overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="flex-1 overflow-x-clip bg-base-100 text-base-content">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <Section tone="glow" innerClassName="pb-20 pt-14 sm:pt-20">
@@ -198,6 +204,16 @@ export default async function DocsPage({ params }: Params) {
               {competicao === "ftc" && (
                 <ButtonLink href="/ftc/arena" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
                   Arena BIOBUZZ
+                </ButtonLink>
+              )}
+              {competicao === "frc" && (
+                <ButtonLink href="/frc#biocore" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
+                  Preparar a BIOCORE
+                </ButtonLink>
+              )}
+              {competicao === "wro" && (
+                <ButtonLink href="/wro#categorias" tone="ghost" size="lg" shape="rounded" iconRight={<ArrowRight size={18} />}>
+                  Categorias e faixas
                 </ButtonLink>
               )}
               {competicao === "obr" && (

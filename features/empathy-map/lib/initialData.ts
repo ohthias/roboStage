@@ -7,9 +7,6 @@ export const CATEGORIES: Record<EmpathyCategory, CategoryDefinition> = {
     subtitle: 'Preocupações e pensamentos que talvez não expresse.',
     guidingQuestion: 'O que passa pela mente da persona? Crenças, aspirações e dúvidas silenciosas.',
     accentColor: '#3B82F6',
-    bgLight: 'bg-blue-50/60',
-    borderLight: 'border-blue-200/80',
-    badgeBg: 'text-blue-700 bg-blue-100',
     iconName: 'Brain',
   },
   feels: {
@@ -18,9 +15,6 @@ export const CATEGORIES: Record<EmpathyCategory, CategoryDefinition> = {
     subtitle: 'Emoções, medos e estados de espírito.',
     guidingQuestion: 'Quais emoções guiam o usuário? O que o deixa ansioso, frustrado ou animado?',
     accentColor: '#EC4899',
-    bgLight: 'bg-pink-50/60',
-    borderLight: 'border-pink-200/80',
-    badgeBg: 'text-pink-700 bg-pink-100',
     iconName: 'Heart',
   },
   says: {
@@ -29,9 +23,6 @@ export const CATEGORIES: Record<EmpathyCategory, CategoryDefinition> = {
     subtitle: 'Citações verbais e declarações diretas.',
     guidingQuestion: 'O que o usuário verbaliza em conversas, entrevistas ou feedbacks?',
     accentColor: '#10B981',
-    bgLight: 'bg-emerald-50/60',
-    borderLight: 'border-emerald-200/80',
-    badgeBg: 'text-emerald-700 bg-emerald-100',
     iconName: 'MessageSquareQuote',
   },
   does: {
@@ -40,9 +31,6 @@ export const CATEGORIES: Record<EmpathyCategory, CategoryDefinition> = {
     subtitle: 'Ações práticas, rotinas e hábitos.',
     guidingQuestion: 'Quais comportamentos observáveis o usuário realiza na prática?',
     accentColor: '#8B5CF6',
-    bgLight: 'bg-purple-50/60',
-    borderLight: 'border-purple-200/80',
-    badgeBg: 'text-purple-700 bg-purple-100',
     iconName: 'Activity',
   },
   pains: {
@@ -51,9 +39,6 @@ export const CATEGORIES: Record<EmpathyCategory, CategoryDefinition> = {
     subtitle: 'Obstáculos, atritos e receios.',
     guidingQuestion: 'Quais são as principais barreiras, atritos ou medos do usuário?',
     accentColor: '#EF4444',
-    bgLight: 'bg-rose-50/60',
-    borderLight: 'border-rose-200/80',
-    badgeBg: 'text-rose-700 bg-rose-100',
     iconName: 'AlertTriangle',
   },
   gains: {
@@ -62,9 +47,6 @@ export const CATEGORIES: Record<EmpathyCategory, CategoryDefinition> = {
     subtitle: 'Objetivos, desejos e critérios de sucesso.',
     guidingQuestion: 'O que o usuário deseja alcançar? Quais resultados trariam real alívio?',
     accentColor: '#F59E0B',
-    bgLight: 'bg-amber-50/60',
-    borderLight: 'border-amber-200/80',
-    badgeBg: 'text-amber-700 bg-amber-100',
     iconName: 'Sparkles',
   },
 };

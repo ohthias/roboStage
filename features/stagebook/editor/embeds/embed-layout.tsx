@@ -21,6 +21,9 @@ import {
   normalizeEmbedLayout,
   widthFromDrag,
 } from "./embed-options";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { ToolRange, toolGroup, toolButton } from "@/components/kit";
 
 // ---------------------------------------------------------------------------
 // Moldura: largura + posição + alças de arraste
@@ -181,7 +184,7 @@ export function EmbedPopover({
       <button
         ref={buttonRef}
         type="button"
-        className={`btn btn-ghost btn-xs btn-square relative ${open ? "btn-active" : ""}`}
+        className={toolButton({ variant: open ? "primary" : "ghost", size: "xs", square: true, className: "relative" })}
         title={label}
         aria-label={label}
         aria-expanded={open}
@@ -208,14 +211,7 @@ export function EmbedPopover({
               <span className="text-xs font-semibold uppercase tracking-wide text-base-content/55">
                 {label}
               </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs btn-square"
-                aria-label="Fechar"
-                onClick={() => setOpen(false)}
-              >
-                <X size={13} />
-              </button>
+              <IconButton label="Fechar" icon={<X size={13} />} size="xs" type="button" onClick={() => setOpen(false)} />
             </div>
             <div className="space-y-4">{children}</div>
           </div>,
@@ -263,22 +259,22 @@ export function LayoutControls({
   return (
     <>
       <PopoverSection title="Posição na página">
-        <div className="join w-full" role="radiogroup" aria-label="Posição na página">
+        <div className={cn(toolGroup, "w-full")} role="radiogroup" aria-label="Posição na página">
           {(["left", "center", "right"] as const).map((a) => {
             const Icon = ALIGN_ICONS[a];
             return (
-              <button
+              <ToolButton
                 key={a}
                 type="button"
                 role="radio"
                 aria-checked={align === a}
                 disabled={width >= MAX_EMBED_WIDTH}
                 onClick={() => onChange({ ...layout, align: a })}
-                className={`btn join-item btn-sm flex-1 gap-1.5 ${align === a ? "btn-neutral" : "btn-ghost border-base-300"}`}
+                variant={align === a ? "primary" : "outline"} className="flex-1 gap-1.5"
               >
                 <Icon size={14} />
                 <span className="text-xs">{ALIGN_LABELS[a]}</span>
-              </button>
+              </ToolButton>
             );
           })}
         </div>
@@ -288,24 +284,22 @@ export function LayoutControls({
       </PopoverSection>
 
       <PopoverSection title={`Largura · ${draft}%`}>
-        <div className="join w-full" role="radiogroup" aria-label="Largura">
+        <div className={cn(toolGroup, "w-full")} role="radiogroup" aria-label="Largura">
           {WIDTH_PRESETS.map((p) => (
-            <button
+            <ToolButton
               key={p.value}
               type="button"
               role="radio"
               aria-checked={width === p.value}
               title={p.title}
               onClick={() => onChange({ ...layout, width: p.value })}
-              className={`btn join-item btn-sm flex-1 text-xs ${width === p.value ? "btn-neutral" : "btn-ghost border-base-300"}`}
+              variant={width === p.value ? "primary" : "outline"} className="flex-1 text-xs"
             >
               {p.label}
-            </button>
+            </ToolButton>
           ))}
         </div>
-        <input
-          type="range"
-          className="range range-xs range-primary"
+        <ToolRange
           min={MIN_EMBED_WIDTH}
           max={MAX_EMBED_WIDTH}
           step={5}
@@ -332,18 +326,18 @@ export function HeightControls({
 }) {
   return (
     <PopoverSection title={title}>
-      <div className="join w-full" role="radiogroup" aria-label={title}>
+      <div className={cn(toolGroup, "w-full")} role="radiogroup" aria-label={title}>
         {(Object.keys(HEIGHT_LABELS) as EmbedHeight[]).map((h) => (
-          <button
+          <ToolButton
             key={h}
             type="button"
             role="radio"
             aria-checked={value === h}
             onClick={() => onChange(h)}
-            className={`btn join-item btn-sm flex-1 px-1 text-xs ${value === h ? "btn-neutral" : "btn-ghost border-base-300"}`}
+            variant={value === h ? "primary" : "outline"} className="flex-1 px-1 text-xs"
           >
             {HEIGHT_LABELS[h]}
-          </button>
+          </ToolButton>
         ))}
       </div>
     </PopoverSection>

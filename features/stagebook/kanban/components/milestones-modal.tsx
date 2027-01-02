@@ -1,19 +1,17 @@
 "use client";
 
+import { formatDue, isLate } from "@/lib/day";
 import { useMemo, useState, useTransition } from "react";
 import { Flag, Milestone as MilestoneIcon, Plus, Search } from "lucide-react";
-import { ChunkyProgress } from "@/components/stage/core/Data";
-import { Input } from "@/components/stage/core/Form";
-import { PlainCard, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@/components/stage/tool/Tool";
+import { ChunkyProgress } from "@robostage/stageui/core/Data";
+import { Input } from "@robostage/stageui/core/Form";
+import { PlainCard, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolInput } from "@robostage/stageui/tool/Tool";
 import { createMilestone } from "@/features/stagebook/actions/milestones";
 import { MilestoneChip } from "@/features/stagebook/components/labels/milestone-chip";
 
 import { unwrapAction } from "@/lib/action-result";
 type Milestone = { id: string; name: string; color?: string | null; dueAt: string | Date | null };
 
-function isPast(dueAt: string | Date | null) {
-  return Boolean(dueAt && new Date(dueAt).getTime() < Date.now());
-}
 
 export function MilestonesModal({
   milestones,
@@ -53,7 +51,7 @@ export function MilestonesModal({
       size="lg"
       icon={<MilestoneIcon />}
       title="Milestones"
-      description="Compartilhadas com StageBook, Calendário, ThinkLab e LabTest. Veja o andamento dos cards deste board em cada uma."
+      description="Compartilhadas com Documentos, Calendário, ThinkLab e LabTest. Veja o andamento dos cards deste board em cada uma."
       bodyClassName="max-h-[72vh]"
       footer={<ToolButton onClick={onClose}>Fechar</ToolButton>}
     >
@@ -65,8 +63,8 @@ export function MilestonesModal({
             addMilestone();
           }}
         >
-          <Input className="input-sm flex-1" placeholder="Nova milestone" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
-          <Input className="input-sm sm:w-40" type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} aria-label="Prazo" />
+          <Input aria-label="Nova milestone" className="flex-1" placeholder="Nova milestone" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
+          <Input className="sm:w-40" type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} aria-label="Prazo" />
           <ToolButton type="submit" variant="primary" icon={<Plus />} disabled={!name.trim()}>
             Criar
           </ToolButton>
@@ -78,7 +76,7 @@ export function MilestonesModal({
           {filtered.map((milestone, i) => {
             const linked = cards.filter((card) => card.milestoneId === milestone.id);
             const done = linked.filter((card) => card.completedAt).length;
-            const past = isPast(milestone.dueAt);
+            const past = isLate(milestone.dueAt);
             return (
               <div key={milestone.id} className="motion-safe:animate-rise" style={{ animationDelay: `${Math.min(i * 40, 320)}ms` }}>
                 <PlainCard
@@ -86,7 +84,7 @@ export function MilestonesModal({
                   actions={past ? <ToolBadge tone="primary">Vencida</ToolBadge> : undefined}
                   description={
                     milestone.dueAt
-                      ? `${past ? "Prazo vencido em" : "Prazo:"} ${new Date(milestone.dueAt).toLocaleDateString("pt-BR")}`
+                      ? `${past ? "Prazo vencido em" : "Prazo:"} ${formatDue(milestone.dueAt)}`
                       : "Sem prazo definido"
                   }
                 >

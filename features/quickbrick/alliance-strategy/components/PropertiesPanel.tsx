@@ -13,7 +13,7 @@ import {
   ToolSelect,
   ToolSwitch,
   cn,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import type { StrategyPhaseKey } from "@/features/leagues/ftc/lib/biobuzz";
 import { ROLES, type Role } from "@/features/leagues/ftc/lib/strategy";
 import type { AlliancePlan, ObjectiveKind, PhaseGoals, RobotEl, Scenario, Selection } from "../types";
@@ -34,6 +34,7 @@ import {
 } from "../lib/model";
 import { pathLength } from "../lib/playback";
 import { NumberStepper, Swatches } from "./ui";
+import { ToolRange } from "@/components/kit";
 
 type Change = (plan: AlliancePlan) => void;
 
@@ -143,7 +144,7 @@ export default function PropertiesPanel({
           )}
         </ToolSection>
         {phase !== "final" && (
-          <ToolButton size="sm" icon={<ArrowRightFromLine />} onClick={onCarryForward} className="w-full">
+          <ToolButton size="sm" icon={<ArrowRightFromLine />} onClick={onCarryForward} className="h-auto min-h-8 w-full whitespace-normal py-1.5">
             Levar posições finais para a próxima fase
           </ToolButton>
         )}
@@ -194,15 +195,14 @@ export default function PropertiesPanel({
               <ToolInput type="number" step={15} value={Math.round(normAngle(pose.theta))} suffix="°" onChange={(e) => setPose({ theta: normAngle(Number(e.target.value)) })} />
             </label>
           </div>
-          <input
-            type="range"
+          <ToolRange
             min={-180}
             max={180}
             step={5}
             value={Math.round(normAngle(pose.theta))}
             onChange={(e) => setPose({ theta: Number(e.target.value) })}
             aria-label="Girar robô"
-            className="range range-xs range-primary w-full"
+            className="w-full"
           />
           <p className="text-[11px] text-base-content/45">Teclado: setas movem, [ e ] giram, Shift acelera.</p>
         </ToolSection>
@@ -467,15 +467,14 @@ function PathDuration({ duration, max, onChange }: { duration: number; max: numb
   return (
     <label className="block text-[11px] font-semibold text-base-content/60">
       Duração estimada: <span className="font-mono text-base-content">{duration.toFixed(1)} s</span>
-      <input
-        type="range"
+      <ToolRange
         min={0.5}
         max={Math.max(max, 5)}
         step={0.5}
         value={Math.min(duration, Math.max(max, 5))}
         aria-label="Duração estimada da trajetória"
         onChange={(e) => onChange(Number(e.target.value))}
-        className="range range-xs range-primary mt-1 w-full"
+        className="mt-1 w-full"
       />
     </label>
   );

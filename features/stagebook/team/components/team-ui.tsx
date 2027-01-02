@@ -118,3 +118,86 @@ export function Stat({ value, label }: { value: ReactNode; label: string }) {
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/*  Peças neutras do dia a dia (aba Hoje, hub de equipes)              */
+/*  Cartão simples com borda, título curto e, se houver, "ver tudo".  */
+/* ------------------------------------------------------------------ */
+
+/** Cartão com título; o conteúdo costuma ser uma lista de `PanelRow`. */
+export function Panel({
+  title,
+  href,
+  linkLabel = "Ver tudo",
+  action,
+  children,
+  className = "",
+}: {
+  title: ReactNode;
+  href?: string;
+  linkLabel?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`overflow-hidden rounded-xl border border-base-300/80 bg-base-100 ${className}`}>
+      <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-2">
+        <h3 className="min-w-0 truncate text-sm font-semibold">{title}</h3>
+        {action}
+        {href && (
+          <NavLink
+            href={href}
+            className="inline-flex shrink-0 items-center gap-0.5 text-xs text-base-content/50 hover:text-primary"
+          >
+            {linkLabel}
+            <ArrowUpRight size={12} />
+          </NavLink>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Linha clicável de um `Panel`: ícone (ou data), título, detalhe e seta. */
+export function PanelRow({
+  href,
+  lead,
+  title,
+  meta,
+  trailing,
+}: {
+  href: string;
+  lead: ReactNode;
+  title: ReactNode;
+  meta?: ReactNode;
+  trailing?: ReactNode;
+}) {
+  return (
+    <li>
+      <NavLink
+        href={href}
+        className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-base-200/60 focus-visible:bg-base-200/60 focus-visible:outline-none"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-base-200 text-base-content/60">
+          {lead}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{title}</span>
+          {meta && (
+            <span className="block truncate text-xs text-base-content/50" suppressHydrationWarning>
+              {meta}
+            </span>
+          )}
+        </span>
+        {trailing}
+      </NavLink>
+    </li>
+  );
+}
+
+/** Texto curto para quando um `Panel` está vazio. */
+export function PanelEmpty({ children }: { children: ReactNode }) {
+  return <p className="px-4 pb-4 pt-1 text-sm text-base-content/50">{children}</p>;
+}

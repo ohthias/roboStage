@@ -33,7 +33,8 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
+import { NewTabNote } from "@/components/kit/TextLink";
 
 const LIME = "#C8F77A";
 const LIME_INK = "#20320C";
@@ -135,7 +136,7 @@ export default async function FutureEditionPage({ params }: Params) {
   if (competicao !== "fll") notFound();
 
   return (
-    <main className="overflow-x-clip bg-base-100 text-base-content">
+    <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
       {/* ============================================================== HERO */}
       <Section tone="night" edgeBottom="circuit" innerClassName="pb-24 pt-14 sm:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
@@ -210,7 +211,7 @@ export default async function FutureEditionPage({ params }: Params) {
           A Future Edition é operada pela{" "}
           <a href="https://www.educacional.com.br" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">
             Educacional
-          </a>
+          <NewTabNote /></a>
           . As ferramentas do RoboStage têm caráter educacional e experimental, feitas para ajudar equipes, técnicos e estudantes
           interessados em conhecer o formato da competição.
         </Callout>

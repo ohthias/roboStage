@@ -14,6 +14,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 /* ------------------------------------------------------------------ */
 /* Propriedades da página no estilo Notion: linhas tipadas (status,     */
@@ -39,7 +40,7 @@ export const STATUS_OPTIONS: Option[] = [
 export const PRIORITY_OPTIONS: Option[] = [
   { value: "Baixa", dot: "bg-base-content/40", badge: "bg-base-200 text-base-content/75" },
   { value: "Média", dot: "bg-warning", badge: "bg-warning/20 text-warning-content dark:text-warning" },
-  { value: "Alta", dot: "bg-orange-500", badge: "bg-orange-500/15 text-orange-700 dark:text-orange-300" },
+  { value: "Alta", dot: "bg-primary", badge: "bg-primary/15 text-primary" },
   { value: "Urgente", dot: "bg-error", badge: "bg-error/15 text-error" },
 ];
 
@@ -353,9 +354,10 @@ function DocPropertiesPanel({
     else if (key !== "tags") onSet(key, null);
   };
 
-  // Nada preenchido e painel fechado: convite para organizar a página.
-  if (!open && !anyFilled) {
-    if (hintDismissed) return null;
+  // Painel fechado: nada aparece (as propriedades começam ocultas; o botão
+  // "Propriedades" no topo abre). O convite só aparece com o painel aberto e vazio.
+  if (!open) return null;
+  if (!anyFilled && pending.size === 0 && !hintDismissed) {
     return (
       <div className="no-print mt-4 rounded-xl border border-dashed border-base-300 bg-base-200/25 p-3">
         <div className="flex items-start gap-2.5">
@@ -386,7 +388,10 @@ function DocPropertiesPanel({
           <button
             type="button"
             className="rounded-md px-2 py-1 text-xs text-base-content/45 hover:bg-base-200 hover:text-base-content/70"
-            onClick={dismissHint}
+            onClick={() => {
+              dismissHint();
+              onOpenChange(false);
+            }}
           >
             Agora não
           </button>
@@ -394,8 +399,6 @@ function DocPropertiesPanel({
       </div>
     );
   }
-
-  if (!open) return null;
 
   return (
     <section aria-label="Propriedades da página" className="doc-properties mt-4 rounded-xl border border-base-300/70 p-1.5 sm:p-2">
@@ -522,23 +525,23 @@ function DocPropertiesPanel({
                 setCustomOpen(false);
               }}
             >
-              <input
+              <ToolInput aria-label="Nome (ex.: Versão do robô)"
                 autoFocus
-                className="input input-xs input-bordered"
+                className="h-7 text-xs max-w-xs"
                 placeholder="Nome (ex.: Versão do robô)"
                 value={customKey}
                 maxLength={60}
                 onChange={(e) => setCustomKey(e.target.value)}
               />
-              <input
-                className="input input-xs input-bordered"
+              <ToolInput aria-label="Valor (ex.: v3.2)"
+                className="h-7 text-xs max-w-xs"
                 placeholder="Valor (ex.: v3.2)"
                 value={customValue}
                 onChange={(e) => setCustomValue(e.target.value)}
               />
-              <button type="submit" className="btn btn-xs btn-primary">
+              <ToolButton type="submit" variant="primary" size="xs">
                 Adicionar
-              </button>
+              </ToolButton>
             </form>
           )}
         </div>

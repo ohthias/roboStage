@@ -12,6 +12,7 @@ import {
   type DocIconShape,
   type DocIconValue,
 } from "@/features/stagebook/lib/doc-icon";
+import { IconButton, ToolButton, ToolInput } from "@robostage/stageui/tool/Tool";
 
 const norm = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -54,7 +55,11 @@ export function DocIconPicker({
       const t = e.target as HTMLElement;
       if (!rootRef.current?.contains(t) && !t.closest("[data-icon-trigger]")) onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      onClose();
+      document.querySelector<HTMLElement>("[data-icon-trigger]")?.focus();
+    };
     document.addEventListener("mousedown", down);
     document.addEventListener("keydown", key);
     return () => {
@@ -108,19 +113,17 @@ export function DocIconPicker({
             Escolha um emoji ou ícone e personalize o fundo
           </div>
         </div>
-        <button
+        <ToolButton
           type="button"
-          className="btn btn-ghost btn-xs gap-1 text-error"
+          variant="ghost" size="xs" className="gap-1 text-error"
           onClick={() => {
             onChange(null);
             onClose();
           }}
         >
           <Trash2 size={12} /> Remover
-        </button>
-        <button type="button" className="btn btn-ghost btn-xs btn-square" aria-label="Fechar" onClick={onClose}>
-          <X size={14} />
-        </button>
+        </ToolButton>
+        <IconButton label="Fechar" icon={<X size={14} />} size="xs" type="button" onClick={onClose} />
       </div>
 
       {/* Abas */}
@@ -144,16 +147,16 @@ export function DocIconPicker({
       {tab === "emoji" ? (
         <div className="max-h-52 overflow-y-auto pr-1">
           <div className="mb-2 flex gap-1">
-            <input
-              className="input input-xs input-bordered min-w-0 flex-1"
+            <ToolInput aria-label="Colar outro emoji"
+              className="h-7 text-xs min-w-0 flex-1"
               placeholder="Colar outro emoji…"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && pickCustomEmoji()}
             />
-            <button type="button" className="btn btn-xs" onClick={pickCustomEmoji}>
+            <ToolButton type="button" size="xs" onClick={pickCustomEmoji}>
               Usar
-            </button>
+            </ToolButton>
           </div>
           {EMOJI_GROUPS.map((g) => (
             <div key={g.label} className="mb-2">
@@ -179,16 +182,7 @@ export function DocIconPicker({
         </div>
       ) : (
         <div>
-          <label className="input input-sm input-bordered mb-2 flex items-center gap-2">
-            <Search size={14} className="text-base-content/40" />
-            <input
-              className="grow"
-              placeholder="Buscar ícone (ex.: equipe, código, meta)…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              autoFocus
-            />
-          </label>
+          <ToolInput icon={<Search size={14} className="text-base-content/40" />} className="max-w-xs mb-2" placeholder="Buscar ícone (ex.: equipe, código, meta)…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
           <div className="grid max-h-44 grid-cols-8 gap-0.5 overflow-y-auto pr-1">
             {icons.map(([id, d]) => (
               <button
@@ -220,27 +214,25 @@ export function DocIconPicker({
           {hasBg && (
             <div className="flex gap-1">
               {(["round", "circle"] as DocIconShape[]).map((s) => (
-                <button
+                <ToolButton
                   key={s}
                   type="button"
-                  aria-pressed={current.shape === s}
                   onClick={() => commit({ shape: s })}
-                  className={`btn btn-xs h-6 min-h-6 px-2 font-normal ${current.shape === s ? "btn-primary" : "btn-ghost"}`}
+                  variant="ghost" size="xs" active={current.shape === s} className="h-6 px-2 font-normal"
                 >
                   {s === "round" ? "Quadrado" : "Círculo"}
-                </button>
+                </ToolButton>
               ))}
               {isPaletteBg &&
                 (["soft", "solid"] as const).map((m) => (
-                  <button
+                  <ToolButton
                     key={m}
                     type="button"
-                    aria-pressed={current.mode === m}
                     onClick={() => commit({ mode: m })}
-                    className={`btn btn-xs h-6 min-h-6 px-2 font-normal ${current.mode === m ? "btn-primary" : "btn-ghost"}`}
+                    variant="ghost" size="xs" active={current.mode === m} className="h-6 px-2 font-normal"
                   >
                     {m === "soft" ? "Suave" : "Sólido"}
-                  </button>
+                  </ToolButton>
                 ))}
             </div>
           )}

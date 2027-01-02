@@ -4,11 +4,12 @@
  * cheio, bloqueado ou indisponível: leitura e escrita nunca lançam.
  */
 import type { DocDraft, DocLogo, DocSettings, DocTemplate } from "@/features/quickdoc/types";
-import { emptyMeta, emptyValues, readMeta, readValues } from "./values";
+import { getTemplate } from "./templates";
+import { emptyMeta, emptyValues, newId, readMeta, readValues } from "./values";
 
 export const QUICKDOC_KEYS = {
   settings: "robostage:quickdoc:v1:settings",
-  /** Rascunhos por modelo: `{ [templateId]: DocDraft }`. */
+  /** Documentos por id: `{ [id]: DocDraft }`. */
   drafts: "robostage:quickdoc:v1:drafts",
   /** Último modelo aberto. */
   current: "robostage:quickdoc:v1:current",
@@ -40,6 +41,7 @@ export const defaultSettings = (): DocSettings => ({
   showSignatures: true,
   mode: "filled",
   includeOptional: true,
+  style: "auto",
 });
 
 export function safeRead(key: string): unknown {
@@ -97,18 +99,25 @@ export function readSettings(raw: unknown): DocSettings {
     showSignatures: b(raw.showSignatures, d.showSignatures),
     mode: raw.mode === "blank" ? "blank" : "filled",
     includeOptional: b(raw.includeOptional, d.includeOptional),
+    style: raw.style === "stage" || raw.style === "clean" ? raw.style : "auto",
   };
 }
 
-export function newDraft(template: DocTemplate): DocDraft {
-  return { templateId: template.id, values: emptyValues(template), meta: emptyMeta(), updatedAt: new Date().toISOString() };
+export function newDraft(template: DocTemplate, id: string = template.id): DocDraft {
+  return { id, templateId: template.id, values: emptyValues(template), meta: emptyMeta(), updatedAt: new Date().toISOString() };
 }
 
-/** Rascunho salvo do modelo, reconciliado com o schema atual. */
-export function readDraft(template: DocTemplate, all: unknown): DocDraft {
-  const raw = isObj(all) ? all[template.id] : null;
-  if (!isObj(raw)) return newDraft(template);
+const allDrafts = (): Record<string, unknown> => {
+  const all = safeRead(QUICKDOC_KEYS.drafts);
+  return isObj(all) ? all : {};
+};
+
+/** Rascunho salvo, reconciliado com o schema atual. */
+export function readDraft(template: DocTemplate, all: unknown, id: string = template.id): DocDraft {
+  const raw = isObj(all) ? all[id] : null;
+  if (!isObj(raw)) return newDraft(template, id);
   return {
+    id,
     templateId: template.id,
     values: readValues(template, raw.values),
     meta: readMeta(raw.meta),
@@ -116,22 +125,32 @@ export function readDraft(template: DocTemplate, all: unknown): DocDraft {
   };
 }
 
-export function writeDraft(draft: DocDraft): boolean {
-  const all = safeRead(QUICKDOC_KEYS.drafts);
-  const next = { ...(isObj(all) ? all : {}), [draft.templateId]: draft };
-  return safeWrite(QUICKDOC_KEYS.drafts, next);
-}
+export const writeDraft = (draft: DocDraft): boolean => safeWrite(QUICKDOC_KEYS.drafts, { ...allDrafts(), [draft.id]: draft });
 
-export function removeDraft(templateId: string) {
-  const all = safeRead(QUICKDOC_KEYS.drafts);
-  if (!isObj(all) || !(templateId in all)) return;
-  const next = { ...all };
-  delete next[templateId];
+export function removeDraft(id: string) {
+  const next = allDrafts();
+  if (!(id in next)) return;
+  delete next[id];
   safeWrite(QUICKDOC_KEYS.drafts, next);
 }
 
-/** Ids dos modelos com rascunho salvo (selo "Rascunho" na biblioteca). */
-export function draftIds(): string[] {
-  const all = safeRead(QUICKDOC_KEYS.drafts);
-  return isObj(all) ? Object.keys(all) : [];
+/** Todos os documentos deste navegador, do mais recente para o mais antigo. */
+export function listDrafts(): { template: DocTemplate; draft: DocDraft }[] {
+  const all = allDrafts();
+  return Object.entries(all)
+    .flatMap(([id, raw]) => {
+      // rascunhos antigos têm o id do modelo como chave e não trazem `id`
+      const template = getTemplate(isObj(raw) && typeof raw.templateId === "string" ? raw.templateId : id);
+      return template ? [{ template, draft: readDraft(template, all, id) }] : [];
+    })
+    .sort((a, b) => b.draft.updatedAt.localeCompare(a.draft.updatedAt));
 }
+
+/** Id livre para mais um documento do modelo; o primeiro usa o id do próprio modelo. */
+export function freeDocId(templateId: string) {
+  return templateId in allDrafts() ? `${templateId}~${newId("d")}` : templateId;
+}
+
+/** Endereço do documento dentro da página do QuickDoc. */
+export const docQuery = (draft: Pick<DocDraft, "id" | "templateId">) =>
+  `?modelo=${encodeURIComponent(draft.templateId)}${draft.id === draft.templateId ? "" : `&doc=${encodeURIComponent(draft.id)}`}`;

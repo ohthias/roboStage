@@ -20,7 +20,10 @@ import {
   newScriptItem,
   PARTICIPANT_KIND_LABEL,
   PARTICIPANT_LIBRARY,
+  participantFromRobot,
+  addToCast,
   participantFromTemplate,
+  placeInCast,
   REHEARSAL_STATUS_LABEL,
   SCRIPT_KIND_LABEL,
   sceneStart,
@@ -28,30 +31,48 @@ import {
   STATUS_LABEL,
   uid,
 } from "@/features/quickbrick/stage-map/lib/model";
-import type { Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
+import { robotBuilderUrl } from "@/features/quickbrick/shared/lib/robot-core/library";
+import type { Participant, Rehearsal, RehearsalStatus, ScriptKind } from "@/features/quickbrick/stage-map/lib/show-types";
+import { ParticipantTop } from "@/features/quickbrick/stage-map/components/Stage2D";
+import { DRAG_TYPE, Thumb } from "@/features/quickbrick/shared/components/stage/EditorShell";
+import { TextLink } from "@/components/kit/TextLink";
+import { FEATURES } from "@/features/rubric/lib/obr-artistica";
+import { useArtistica } from "@/features/leagues/obr/artistica/hooks/useArtistica";
 import { OBR_DOCS } from "@/features/quickbrick/stage-map/lib/stage";
 import { obrRules } from "@/features/quickbrick/stage-map/lib/rules";
 import { computePeaks, decodeFile, detectBeats } from "@/features/quickbrick/stage-map/lib/audio";
 import { useClock, useStore } from "@/features/quickbrick/stage-map/hooks/store";
+import { ToolBadge, ToolButton, ToolInput, Segmented, InfoTile } from "@robostage/stageui/tool/Tool";
+import { ToolCheckbox, ToolProgress, ToolSelectBox, ToolSpinner, ToolTable, ToolTag, ToolTextarea, toolMenuPanel } from "@/components/kit";
+import { cn } from "@robostage/stageui/lib";
+import { textLink } from "@/components/kit/TextLink";
 
 /* ------------------------------------------------------------------ */
 /*                           participantes                            */
 /* ------------------------------------------------------------------ */
+
+/** cores de tinta de cenário: a biblioteca lê como um conjunto */
+const CAST_COLOR: Partial<Record<Participant["kind"], string>> = { actor: "#48697a", object: "#2d3b45", "robot-static": "#c08a3a" };
+const flat = (look: Participant) => (
+  <svg viewBox={`${-look.w * 0.75} ${-look.d * 0.75} ${look.w * 1.5} ${look.d * 1.5}`} className="h-14 w-full" aria-hidden>
+    <ParticipantTop p={look} x={0} y={0} angle={0} labels={false} />
+  </svg>
+);
 
 export function ParticipantsPanel() {
   const st = useStore();
   const { doc, commit, select, selection, sceneIndex } = st;
   const [cat, setCat] = useState<"robotica" | "participantes" | "cenario">("robotica");
   const selId = selection.find((s) => s.kind === "participant")?.id;
-  function add(key: string) {
-    const t = PARTICIPANT_LIBRARY.find((x) => x.key === key)!;
-    const p = participantFromTemplate(doc, t);
-    const spec = doc.stage.snapshot;
-    const n = doc.participants.length;
-    const kf = newKeyframe(0, Math.round(spec.stage.width * (0.2 + 0.15 * (n % 5))), Math.round(spec.stage.depth * (p.kind === "actor" ? 0.8 : 0.4)), 0);
-    commit({ ...doc, participants: [...doc.participants, p], scenes: doc.scenes.map((s, i) => (i === sceneIndex ? { ...s, tracks: { ...s.tracks, [p.id]: { keyframes: [kf] } } } : s)) });
-    select({ kind: "participant", id: p.id });
-  }
+  const robots = useRobotLibrary();
+  const show = (next: { doc: typeof doc; id: string } | null) => {
+    if (!next) return;
+    commit(next.doc);
+    select({ kind: "participant", id: next.id });
+  };
+  const add = (key: string) => show(addToCast(doc, sceneIndex, key));
+  const put = (p: Participant) => show(placeInCast(doc, sceneIndex, p));
   return (
     <div className="flex flex-col gap-2 p-2">
       <div className="flex gap-1">
@@ -62,34 +83,67 @@ export function ParticipantsPanel() {
             ["cenario", "Cenário"],
           ] as const
         ).map(([k, l]) => (
-          <button key={k} className={`btn btn-xs flex-1 ${cat === k ? "btn-primary" : "btn-ghost"}`} onClick={() => setCat(k)}>
+          <ToolButton key={k} variant="ghost" size="xs" active={cat === k} className="flex-1" onClick={() => setCat(k)}>
             {l}
-          </button>
+          </ToolButton>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-1">
-        {PARTICIPANT_LIBRARY.filter((t) => t.category === cat).map((t) => (
-          <button key={t.key} className="btn btn-xs h-auto min-h-7 justify-start py-1 text-left font-normal" onClick={() => add(t.key)}>
-            <Plus size={11} className="shrink-0" /> {t.label}
-          </button>
-        ))}
+      <p className="text-xs text-base-content/60">Arraste para o palco ou toque para colocar.</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {PARTICIPANT_LIBRARY.filter((t) => t.category === cat).map((t) => {
+          const look = participantFromTemplate(doc, t);
+          return (
+            <button
+              key={t.key}
+              type="button"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(DRAG_TYPE, t.key);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              onClick={() => add(t.key)}
+              className="cursor-grab rounded-lg border border-transparent bg-base-200/70 p-1.5 text-center text-xs font-semibold hover:border-base-content/25 focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
+            >
+              {look.kind === "zone" || look.assetId ? flat(look) : (
+                <Thumb id={`cast:${t.key}`} make={() => import("@/features/quickbrick/shared/lib/stage3d/procedural").then((m) => () => m.buildParticipant({ ...look, color: CAST_COLOR[look.kind] ?? "#a8432f", robot: null }).root)}>
+                  {flat(look)}
+                </Thumb>
+              )}
+              <span className="mt-1 block leading-tight">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="divider my-0 text-[10px]">ELENCO ({doc.participants.length})</div>
+      {cat === "robotica" && (
+        <div className="flex flex-col gap-1">
+          <p className="px-1 pt-1 text-[11px] font-semibold text-base-content/60">Meus robôs</p>
+          {robots.map((r) => (
+            <ToolButton key={r.id} size="xs" className="justify-start text-left font-normal" onClick={() => put(participantFromRobot(doc, r))}>
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.appearance.body }} /> <span className="truncate">{r.name}</span>
+            </ToolButton>
+          ))}
+          <a className={textLink("inline", "px-1 text-[11px]")} href={robotBuilderUrl()} target="_blank" rel="noreferrer">
+            {robots.length ? "Abrir o Criador de Robôs" : "Monte o seu no Criador de Robôs"}
+          </a>
+        </div>
+      )}
+      <p className="border-b border-base-300 px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Elenco ({doc.participants.length})</p>
       <ul className="flex flex-col">
         {doc.participants.map((p) => {
           const present = (doc.scenes[sceneIndex].tracks[p.id]?.keyframes.length ?? 0) > 0;
           return (
             <li key={p.id}>
-              <button className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-base-200 ${selId === p.id ? "bg-primary/10 font-semibold" : ""}`} onClick={() => select({ kind: "participant", id: p.id })}>
+              <div className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-base-200 ${selId === p.id ? "bg-primary/10 font-semibold" : ""}`}>
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => select({ kind: "participant", id: p.id })}>
                 <span className="h-3 w-3 shrink-0 rounded-full border border-black/20" style={{ background: p.color }} />
                 <span className="w-7 shrink-0 font-mono opacity-60">{p.code}</span>
                 <span className="flex-1 truncate">{p.name}</span>
                 <span className="text-[10px] opacity-50">{PARTICIPANT_KIND_LABEL[p.kind]}</span>
+                </button>
                 {!present && (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    className="badge badge-ghost badge-xs"
+                  <ToolButton
+                    type="button"
+                    size="xs" className="h-5 px-1.5 text-[11px]"
                     title="Não está nesta cena: clique para colocar no centro"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -98,9 +152,9 @@ export function ParticipantsPanel() {
                     }}
                   >
                     + cena
-                  </span>
+                  </ToolButton>
                 )}
-              </button>
+              </div>
             </li>
           );
         })}
@@ -145,36 +199,34 @@ export function ScriptEditor() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-300 p-2">
-        <div role="tablist" className="tabs tabs-box tabs-xs">
-          {(
-            [
-              ["full", "Completo"],
-              ["scene", "Por cena"],
-              ["character", "Por personagem"],
-              ["technical", "Técnico"],
-              ["robots", "Robôs"],
-            ] as [ScriptView, string][]
-          ).map(([k, l]) => (
-            <button key={k} role="tab" className={`tab ${mode === k ? "tab-active" : ""}`} onClick={() => setMode(k)}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <Segmented<ScriptView>
+          size="xs"
+          label="Filtro do roteiro"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "full", label: "Completo" },
+            { value: "scene", label: "Por cena" },
+            { value: "character", label: "Por personagem" },
+            { value: "technical", label: "Técnico" },
+            { value: "robots", label: "Robôs" },
+          ]}
+        />
         {mode === "character" && (
-          <select className="select select-xs w-40" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Personagem">
+          <ToolSelectBox className="h-7 text-xs w-40" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Personagem">
             {doc.participants.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
-          </select>
+          </ToolSelectBox>
         )}
         <div className="flex-1" />
         <div className="dropdown dropdown-end">
-          <button tabIndex={0} className="btn btn-xs btn-primary">
+          <ToolButton tabIndex={0} variant="primary" size="xs">
             <Plus size={12} /> Adicionar no cursor
-          </button>
-          <ul tabIndex={0} className="menu dropdown-content z-40 w-48 rounded-box bg-base-100 p-1 text-xs shadow-lg">
+          </ToolButton>
+          <ul tabIndex={0} className={cn(toolMenuPanel, "dropdown-content z-40 w-48")}>
             {(Object.keys(SCRIPT_KIND_LABEL) as ScriptKind[]).map((k) => (
               <li key={k}>
                 <button onClick={() => add(k)}>{SCRIPT_KIND_LABEL[k]}</button>
@@ -200,14 +252,16 @@ export function ScriptEditor() {
                     st.seekLocal(si, x.t);
                   }}
                 >
-                  <span className="w-12 shrink-0 font-mono text-[11px] opacity-60">{fmtTime(x.t, 1)}</span>
+                  <button type="button" className="h-6 w-12 shrink-0 text-left font-mono text-[11px] opacity-70" aria-label={`Ir para ${fmtTime(x.t, 1)}`}>
+                    {fmtTime(x.t, 1)}
+                  </button>
                   <div className="min-w-0 flex-1">
                     <div className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: p?.color }}>
                       {p ? p.name : ""} {p ? "· " : ""}
                       <span className="opacity-60">{SCRIPT_KIND_LABEL[x.kind]}</span>
                     </div>
-                    <textarea
-                      className={`textarea textarea-ghost textarea-xs w-full resize-none p-0 leading-snug ${isLine ? "text-sm" : "text-xs italic opacity-80"}`}
+                    <ToolTextarea
+                      className={cn("h-7 text-xs border-transparent bg-transparent w-full resize-none p-0 leading-snug", isLine ? "text-sm" : "text-xs italic opacity-80")}
                       rows={Math.max(1, Math.ceil(x.text.length / 70))}
                       value={x.text}
                       placeholder={isLine ? "Fala…" : "Instrução…"}
@@ -217,8 +271,8 @@ export function ScriptEditor() {
                       aria-label="Texto do roteiro"
                     />
                   </div>
-                  <button
-                    className="btn btn-ghost btn-xs self-start opacity-40 hover:text-error hover:opacity-100"
+                  <ToolButton
+                    variant="ghost" size="xs" className="self-start opacity-40 hover:text-error hover:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation();
                       commit({ ...doc, script: doc.script.filter((y) => y.id !== x.id) });
@@ -226,7 +280,7 @@ export function ScriptEditor() {
                     aria-label="Excluir item"
                   >
                     <Trash2 size={12} />
-                  </button>
+                  </ToolButton>
                 </div>
               </li>
             );
@@ -252,8 +306,8 @@ export function CuesPanel() {
   };
   return (
     <div className="flex flex-col gap-1 p-2">
-      <button
-        className="btn btn-xs btn-primary"
+      <ToolButton
+        variant="primary" size="xs"
         onClick={() => {
           const local = Math.max(0, st.clock.time - sceneStart(doc, sceneIndex));
           const c = newCue(doc, doc.scenes[sceneIndex].id, Math.round(local * 10) / 10);
@@ -262,14 +316,14 @@ export function CuesPanel() {
         }}
       >
         <Plus size={12} /> Cue no cursor
-      </button>
+      </ToolButton>
       {list.length === 0 && <p className="p-2 text-xs opacity-60">Cues marcam momentos-chave: início da música, entradas, rotinas, encontros, transições e o encerramento.</p>}
       {list.map(({ c, si }) => {
         const bad = missingDeps(c.id);
         return (
           <button key={c.id} className={`flex flex-col rounded-lg px-2 py-1 text-left text-xs hover:bg-base-200 ${selection.some((s) => s.id === c.id) ? "bg-primary/10" : ""}`} onClick={() => { select({ kind: "cue", id: c.id }); st.seekLocal(si, c.t); }}>
             <span className="flex items-center gap-2">
-              <span className={`badge badge-xs ${c.conditional ? "badge-secondary" : "badge-error"}`}>{c.code}</span>
+              <ToolTag tone={c.conditional ? "secondary" : "error"} className="h-4 px-1 text-[10px]">{c.code}</ToolTag>
               <span className="flex-1 truncate font-semibold">{c.description || CUE_KIND_LABEL[c.kind]}</span>
               <span className="font-mono opacity-60">
                 {si + 1}·{fmtTime(c.t, 1)}
@@ -355,14 +409,14 @@ export function AudioPanel() {
   return (
     <div className="flex flex-col gap-2 p-2 text-xs">
       <div className="flex gap-1">
-        <select className="select select-xs flex-1" value={lane} onChange={(e) => setLane(e.target.value as typeof lane)} aria-label="Faixa de destino">
+        <ToolSelectBox className="h-7 text-xs flex-1" value={lane} onChange={(e) => setLane(e.target.value as typeof lane)} aria-label="Faixa de destino">
           <option value="music">Trilha musical</option>
           <option value="sfx">Efeitos sonoros</option>
           <option value="narration">Narração</option>
-        </select>
-        <button className="btn btn-xs btn-primary" disabled={busy} onClick={() => input.current?.click()}>
-          {busy ? <span className="loading loading-spinner loading-xs" /> : <Upload size={12} />} Importar
-        </button>
+        </ToolSelectBox>
+        <ToolButton variant="primary" size="xs" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? <ToolSpinner size="xs" /> : <Upload size={12} />} Importar
+        </ToolButton>
         <input ref={input} type="file" accept="audio/*" multiple className="hidden" onChange={(e) => e.target.files && importAudio(e.target.files).finally(() => (e.target.value = ""))} />
       </div>
       <ul className="flex flex-col">
@@ -376,28 +430,28 @@ export function AudioPanel() {
           </li>
         ))}
       </ul>
-      <div className="divider my-0 text-[10px]">RITMO</div>
+      <p className="border-b border-base-300 px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Ritmo</p>
       <div className="flex items-center gap-1">
         <span className="opacity-70">BPM {doc.technical.bpm}</span>
-        <button className="btn btn-xs" onClick={tap} title="Toque no ritmo (4+ toques)">
+        <ToolButton size="xs" onClick={tap} title="Toque no ritmo (4+ toques)">
           Marcar no ritmo
-        </button>
-        <button className="btn btn-xs" disabled={busy || !doc.audio.length} onClick={autoBeats} title="Recurso auxiliar: sempre revise">
+        </ToolButton>
+        <ToolButton size="xs" disabled={busy || !doc.audio.length} onClick={autoBeats} title="Recurso auxiliar: sempre revise">
           <Sparkles size={12} /> Detectar batidas
-        </button>
+        </ToolButton>
       </div>
       <div className="flex gap-1">
-        <button className="btn btn-xs flex-1" onClick={() => commit({ ...doc, markers: [...doc.markers, newMarker(st.clock.time, "beat")] })} title="Atalho: B">
+        <ToolButton size="xs" className="flex-1" onClick={() => commit({ ...doc, markers: [...doc.markers, newMarker(st.clock.time, "beat")] })} title="Atalho: B">
           + Batida no cursor
-        </button>
-        <button className="btn btn-xs flex-1" onClick={() => commit({ ...doc, markers: [...doc.markers, newMarker(st.clock.time, "marker", "Marcador")] })} title="Atalho: M">
+        </ToolButton>
+        <ToolButton size="xs" className="flex-1" onClick={() => commit({ ...doc, markers: [...doc.markers, newMarker(st.clock.time, "marker", "Marcador")] })} title="Atalho: M">
           + Marcador
-        </button>
+        </ToolButton>
       </div>
       {doc.markers.some((m) => m.kind === "beat") && (
-        <button className="btn btn-ghost btn-xs text-error" onClick={() => commit({ ...doc, markers: doc.markers.filter((m) => m.kind !== "beat") })}>
+        <ToolButton variant="ghost" size="xs" className="text-error" onClick={() => commit({ ...doc, markers: doc.markers.filter((m) => m.kind !== "beat") })}>
           Limpar batidas
-        </button>
+        </ToolButton>
       )}
       <p className="opacity-60">Com o ímã ligado, keyframes e ações grudam nas batidas e marcadores. Durante a reprodução, aperte B para marcar batidas à mão.</p>
     </div>
@@ -418,6 +472,39 @@ const ALERT_ICON: Record<AlertClass, React.ReactNode> = {
   interaction: <CheckCircle2 size={14} className="text-success" />,
 };
 
+/** Ponte com a Central da Artística: recursos da equipe e ensaio com o relógio. */
+function TeamLink() {
+  const { doc, commit } = useStore();
+  const { current: team } = useArtistica();
+  if (!team)
+    return (
+      <p className="px-2 py-1 text-xs">
+        <TextLink href="/obr/artistica">Criem a equipe na Central da Artística</TextLink> para usar os mesmos recursos aqui.
+      </p>
+    );
+  const names = team.features.map((id) => FEATURES.find((f) => f.id === id)?.name ?? "");
+  const synced = names.length > 0 && names.every((n) => doc.resources.some((r) => r.name === n));
+  /** Mantém o recurso que já tem este nome (com robô e cenas) e troca só o que falta. */
+  const fill = () => {
+    const missing = names.filter((n) => !doc.resources.some((r) => r.name === n));
+    const free = doc.resources.filter((r) => !names.includes(r.name));
+    const swap = new Map(missing.map((n, i) => [free[i]?.id, n]));
+    const extra = missing.slice(free.length).map((name) => ({ id: uid("res-"), name, participantId: null }));
+    commit({ ...doc, resources: [...doc.resources.map((r) => (swap.has(r.id) ? { ...r, name: swap.get(r.id)! } : r)), ...extra] });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-base-300 px-2 py-1.5 text-xs">
+      <span className="min-w-0 flex-1 truncate font-semibold">{team.name || "Equipe sem nome"}</span>
+      {names.length > 0 && (
+        <ToolButton size="xs" disabled={synced} onClick={fill} title="Copia os recursos escolhidos na Central da Artística">
+          {synced ? "Recursos em dia" : "Usar os recursos da equipe"}
+        </ToolButton>
+      )}
+      <a href={`/obr/timers/artistica?equipe=${team.id}`} className={textLink()}>Ensaiar no cronômetro</a>
+    </div>
+  );
+}
+
 export function AlertsPanel() {
   const st = useStore();
   const { doc, alerts, alertsBusy, commit } = st;
@@ -431,12 +518,12 @@ export function AlertsPanel() {
   return (
     <div className="flex flex-col gap-1 p-2">
       <div className="flex items-center gap-1">
-        <select className="select select-xs flex-1" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label="Filtro de alertas">
+        <ToolSelectBox className="h-7 text-xs flex-1" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label="Filtro de alertas">
           <option value="serious">Importantes</option>
           <option value="scene">Cena atual</option>
           <option value="all">Todos</option>
-        </select>
-        {alertsBusy && <span className="loading loading-spinner loading-xs" />}
+        </ToolSelectBox>
+        {alertsBusy && <ToolSpinner size="xs" />}
       </div>
       <details className="rounded-lg border border-base-300" open={rules.some((r) => r.level !== "info")}>
         <summary className="cursor-pointer px-2 py-1 text-xs font-semibold">
@@ -462,13 +549,14 @@ export function AlertsPanel() {
           ))}
           <div className="flex flex-wrap gap-2 px-2 text-[10px]">
             {OBR_DOCS.map((d) => (
-              <a key={d.url} href={d.url} target="_blank" rel="noreferrer" className="link link-primary">
+              <a key={d.url} href={d.url} target="_blank" rel="noreferrer" className={textLink()}>
                 {d.label}
               </a>
             ))}
           </div>
         </div>
       </details>
+      <TeamLink />
       <p className="rounded bg-base-200 p-1.5 text-[10px] leading-snug opacity-70">{SAFETY_DISCLAIMER}</p>
       {list.length === 0 && <p className="p-2 text-xs text-success">Nenhum alerta neste filtro.</p>}
       {list.slice(0, 200).map((a) => (
@@ -490,23 +578,23 @@ export function AlertsPanel() {
             </span>
           </button>
           {(a.cls === "collision" || a.cls === "attention" || a.cls === "proximity") && a.participants.length === 2 && (
-            <button className="btn btn-ghost btn-xs ml-7" onClick={() => markIntentional(a)} title="Registra como contato intencional (não é erro)">
+            <ToolButton variant="ghost" size="xs" className="ml-7" onClick={() => markIntentional(a)} title="Registra como contato intencional (não é erro)">
               Marcar como interação intencional
-            </button>
+            </ToolButton>
           )}
         </div>
       ))}
       {doc.intentional.length > 0 && (
         <>
-          <div className="divider my-0 text-[10px]">INTERAÇÕES INTENCIONAIS</div>
+          <p className="border-b border-base-300 px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Interações intencionais</p>
           {doc.intentional.map((c) => (
             <div key={c.id} className="flex items-center gap-1 px-2 text-xs">
               <span className="flex-1 truncate">
                 {doc.participants.find((p) => p.id === c.a)?.name} × {doc.participants.find((p) => p.id === c.b)?.name} · {c.t0.toFixed(1)}–{c.t1.toFixed(1)} s
               </span>
-              <button className="btn btn-ghost btn-xs" onClick={() => commit({ ...doc, intentional: doc.intentional.filter((x) => x.id !== c.id) })} aria-label="Remover">
+              <ToolButton variant="ghost" size="xs" onClick={() => commit({ ...doc, intentional: doc.intentional.filter((x) => x.id !== c.id) })} aria-label="Remover">
                 <Trash2 size={11} />
-              </button>
+              </ToolButton>
             </div>
           ))}
         </>
@@ -546,7 +634,7 @@ export function TechDisplay() {
         <div className="text-xs opacity-70">
           de {fmtClock(total)} · {playing ? "reproduzindo" : "pausado"}
         </div>
-        <progress className="progress progress-primary mt-1 h-1.5" value={t} max={Math.max(1, total)} />
+        <ToolProgress className="mt-1 h-1.5" value={t} max={Math.max(1, total)} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg bg-base-200 p-2">
@@ -607,9 +695,9 @@ export function TechDisplay() {
           {state.actors
             .filter((a) => a.s.opacity > 0.5)
             .map((a) => (
-              <span key={a.p.id} className="badge badge-sm" style={{ borderColor: a.p.color, background: `${a.p.color}22` }}>
+              <ToolTag key={a.p.id} style={{ borderColor: a.p.color, background: `${a.p.color}22` }}>
                 {a.p.code} {a.s.speed > 5 ? `· ${Math.round(a.s.speed)} mm/s` : ""}
-              </span>
+              </ToolTag>
             ))}
         </div>
       </div>
@@ -663,17 +751,17 @@ export function RehearsalLog() {
     <div className="flex flex-col gap-2 p-2 text-xs">
       <div className="flex gap-1">
         {!run ? (
-          <button className="btn btn-xs btn-primary flex-1" onClick={startRun} title="Cronometre um ensaio real, cena a cena">
+          <ToolButton variant="primary" size="xs" className="flex-1" onClick={startRun} title="Cronometre um ensaio real, cena a cena">
             <Timer size={12} /> Cronometrar ensaio
-          </button>
+          </ToolButton>
         ) : (
-          <button className="btn btn-xs btn-warning flex-1" onClick={lap}>
+          <ToolButton size="xs" className="border-warning/60 bg-warning/15 hover:border-warning hover:bg-warning/25 flex-1" onClick={lap}>
             Fim da cena {run.scene + 1}: {doc.scenes[run.scene].title} →
-          </button>
+          </ToolButton>
         )}
-        <button className="btn btn-xs" onClick={() => commit({ ...doc, rehearsals: [newRehearsal(doc), ...doc.rehearsals] })}>
+        <ToolButton size="xs" onClick={() => commit({ ...doc, rehearsals: [newRehearsal(doc), ...doc.rehearsals] })}>
           <Plus size={12} /> Planejar
-        </button>
+        </ToolButton>
       </div>
       {doc.rehearsals.length === 0 && <p className="opacity-60">Registre ensaios para comparar o tempo planejado com o observado e acompanhar o progresso de cada cena. Para testes dos robôs e mecanismos, use o LabTest e anote aqui as referências.</p>}
       {doc.rehearsals.map((r) => {
@@ -682,7 +770,7 @@ export function RehearsalLog() {
           <div key={r.id} className="rounded-lg border border-base-300">
             <button className="flex w-full items-center gap-2 px-2 py-1.5 text-left" onClick={() => setOpen(open === r.id ? null : r.id)}>
               <span className="font-semibold">{new Date(r.date + "T12:00").toLocaleDateString("pt-BR")}</span>
-              <span className="badge badge-xs">{REHEARSAL_STATUS_LABEL[r.status]}</span>
+              <ToolBadge className="h-4 px-1 text-[10px]">{REHEARSAL_STATUS_LABEL[r.status]}</ToolBadge>
               <span className="flex-1" />
               <span className="font-mono">
                 {fmtClock(r.observedDuration)} / {fmtClock(r.plannedDuration)}
@@ -694,24 +782,24 @@ export function RehearsalLog() {
                 <div className="grid grid-cols-3 gap-1">
                   <label className="flex flex-col">
                     <span className="opacity-60">Data</span>
-                    <input type="date" className="input input-xs" value={r.date} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, date: e.target.value } : x)) })} />
+                    <ToolInput type="date" className="h-7 text-xs max-w-xs" value={r.date} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, date: e.target.value } : x)) })} />
                   </label>
                   <label className="flex flex-col">
                     <span className="opacity-60">Observado (s)</span>
-                    <input type="number" className="input input-xs" value={r.observedDuration} onFocus={checkpoint} onChange={(e) => patch(r.id, { observedDuration: Number(e.target.value) || 0 })} />
+                    <ToolInput type="number" className="h-7 text-xs max-w-xs" value={r.observedDuration} onFocus={checkpoint} onChange={(e) => patch(r.id, { observedDuration: Number(e.target.value) || 0 })} />
                   </label>
                   <label className="flex flex-col">
                     <span className="opacity-60">Status</span>
-                    <select className="select select-xs" value={r.status} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, status: e.target.value as RehearsalStatus } : x)) })}>
+                    <ToolSelectBox className="h-7 text-xs max-w-xs" value={r.status} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, status: e.target.value as RehearsalStatus } : x)) })}>
                       {(Object.keys(REHEARSAL_STATUS_LABEL) as RehearsalStatus[]).map((k) => (
                         <option key={k} value={k}>
                           {REHEARSAL_STATUS_LABEL[k]}
                         </option>
                       ))}
-                    </select>
+                    </ToolSelectBox>
                   </label>
                 </div>
-                <table className="table-xs table">
+                <ToolTable dense>
                   <thead>
                     <tr>
                       <th>Cena</th>
@@ -725,29 +813,29 @@ export function RehearsalLog() {
                       <tr key={s.id}>
                         <td className="max-w-24 truncate">{s.title}</td>
                         <td>
-                          <input type="checkbox" className="checkbox checkbox-xs" checked={r.sceneIds.includes(s.id)} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, sceneIds: e.target.checked ? [...x.sceneIds, s.id] : x.sceneIds.filter((y) => y !== s.id) } : x)) })} />
+                          <ToolCheckbox aria-label={`Ensaiar ${s.title}`} size="xs" checked={r.sceneIds.includes(s.id)} onChange={(e) => commit({ ...doc, rehearsals: doc.rehearsals.map((x) => (x.id === r.id ? { ...x, sceneIds: e.target.checked ? [...x.sceneIds, s.id] : x.sceneIds.filter((y) => y !== s.id) } : x)) })} />
                         </td>
                         <td className="font-mono">{s.duration.toFixed(1)}</td>
                         <td>
-                          <input type="number" className="input input-xs w-16" value={r.sceneTimes[s.id] ?? ""} placeholder="—" onFocus={checkpoint} onChange={(e) => patch(r.id, { sceneTimes: { ...r.sceneTimes, [s.id]: Number(e.target.value) || 0 } })} />
+                          <ToolInput aria-label={`Tempo medido em ${s.title}, em segundos`} type="number" className="h-7 text-xs w-16" value={r.sceneTimes[s.id] ?? ""} placeholder="—" onFocus={checkpoint} onChange={(e) => patch(r.id, { sceneTimes: { ...r.sceneTimes, [s.id]: Number(e.target.value) || 0 } })} />
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ToolTable>
                 {(["problems", "adjustments", "notes"] as const).map((k) => (
                   <label key={k} className="flex flex-col">
                     <span className="opacity-60">{k === "problems" ? "Problemas identificados" : k === "adjustments" ? "Ajustes necessários" : "Observações"}</span>
-                    <textarea className="textarea textarea-xs" rows={2} value={r[k]} onFocus={checkpoint} onChange={(e) => patch(r.id, { [k]: e.target.value })} />
+                    <ToolTextarea className="h-7 text-xs max-w-xs" rows={2} value={r[k]} onFocus={checkpoint} onChange={(e) => patch(r.id, { [k]: e.target.value })} />
                   </label>
                 ))}
                 <label className="flex flex-col">
                   <span className="opacity-60">Referências do LabTest (uma por linha)</span>
-                  <textarea className="textarea textarea-xs" rows={2} value={r.labTestRefs.join("\n")} onFocus={checkpoint} onChange={(e) => patch(r.id, { labTestRefs: e.target.value.split("\n").filter(Boolean) })} />
+                  <ToolTextarea className="h-7 text-xs max-w-xs" rows={2} value={r.labTestRefs.join("\n")} onFocus={checkpoint} onChange={(e) => patch(r.id, { labTestRefs: e.target.value.split("\n").filter(Boolean) })} />
                 </label>
-                <button className="btn btn-ghost btn-xs self-start text-error" onClick={() => commit({ ...doc, rehearsals: doc.rehearsals.filter((x) => x.id !== r.id) })}>
+                <ToolButton variant="ghost" size="xs" className="self-start text-error" onClick={() => commit({ ...doc, rehearsals: doc.rehearsals.filter((x) => x.id !== r.id) })}>
                   <Trash2 size={11} /> Excluir registro
-                </button>
+                </ToolButton>
               </div>
             )}
           </div>
@@ -755,11 +843,11 @@ export function RehearsalLog() {
       })}
       {doc.scenes.length > 0 && (
         <div>
-          <div className="divider my-1 text-[10px]">PROGRESSO POR CENA</div>
+          <p className="border-b border-base-300 px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Progresso por cena</p>
           {doc.scenes.map((s) => (
             <div key={s.id} className="flex items-center gap-2">
               <span className="w-24 truncate">{s.title}</span>
-              <progress className="progress progress-primary h-1.5 flex-1" value={sceneProgress(doc, s.id) * 100} max={100} />
+              <ToolProgress className="h-1.5 flex-1" value={sceneProgress(doc, s.id) * 100} max={100} />
               <span className="w-24 truncate text-[10px] opacity-60">{STATUS_LABEL[s.status]}</span>
             </div>
           ))}
@@ -781,23 +869,11 @@ export function AnalyticsPanel() {
   return (
     <div className="flex flex-col gap-3 p-3 text-xs">
       <p className="rounded bg-base-200 p-2 text-[11px] opacity-70">Métricas objetivas do planejamento para apoiar a equipe. Não são pontuação artística nem avaliação oficial da OBR.</p>
-      <div className="stats stats-vertical bg-base-200 shadow-none sm:stats-horizontal">
-        <div className="stat px-3 py-2">
-          <div className="stat-title text-[10px]">Duração total</div>
-          <div className="stat-value text-lg">{fmtClock(m.total)}</div>
-        </div>
-        <div className="stat px-3 py-2">
-          <div className="stat-title text-[10px]">Movimentos</div>
-          <div className="stat-value text-lg">{m.moves}</div>
-        </div>
-        <div className="stat px-3 py-2">
-          <div className="stat-title text-[10px]">Ações mecânicas</div>
-          <div className="stat-value text-lg">{m.actions}</div>
-        </div>
-        <div className="stat px-3 py-2">
-          <div className="stat-title text-[10px]">Cues</div>
-          <div className="stat-value text-lg">{m.cues}</div>
-        </div>
+      <div className="grid grid-cols-2 gap-2">
+        <InfoTile label="Duração total" value={fmtClock(m.total)} />
+        <InfoTile label="Movimentos" value={m.moves} />
+        <InfoTile label="Ações mecânicas" value={m.actions} />
+        <InfoTile label="Cues" value={m.cues} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded bg-base-200 p-2">
@@ -824,7 +900,7 @@ export function AnalyticsPanel() {
         </div>
       </div>
       <div className="overflow-x-auto">
-        <table className="table-xs table">
+        <ToolTable dense>
           <thead>
             <tr>
               <th>Participante</th>
@@ -851,15 +927,15 @@ export function AnalyticsPanel() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </ToolTable>
       </div>
       <div>
         <div className="mb-1 font-semibold">Alertas por tipo</div>
         <div className="flex flex-wrap gap-1">
           {Object.entries(m.alertsByClass).map(([k, v]) => (
-            <span key={k} className="badge badge-sm">
+            <ToolBadge key={k}>
               {ALERT_LABEL[k as AlertClass]}: {v}
-            </span>
+            </ToolBadge>
           ))}
           {!Object.keys(m.alertsByClass).length && <span className="opacity-60">nenhum</span>}
         </div>

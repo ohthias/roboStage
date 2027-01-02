@@ -41,7 +41,7 @@ import {
   ToolbarSpacer,
   cn,
   useToolConfirm,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { useToast } from "@/components/providers/ToastContext";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
 import { JournalLabelsPanel, JournalGoalPanel, JournalLinksPanel } from "./journal-links";
@@ -75,6 +75,7 @@ import {
 } from "@/features/stagebook/types/journal";
 import { useClientToday } from "../hooks/use-client-value";
 import { AuthorChip, TemplateIcon, TEMPLATE_ICONS, categoryColor, categoryTone, relativeDay } from "./journal-ui";
+import { ToolCheckbox } from "@/components/kit";
 
 type Props = {
   scope: JournalScopeInfo;
@@ -360,7 +361,7 @@ export function JournalEditor(props: Props) {
   const placeholderTitle = date ? `Diário de ${formatJournalDate(date, "long")}` : "Diário do dia";
 
   return (
-    <ToolScope className="min-h-[calc(100dvh-3.5rem)]">
+    <ToolScope className="dash-fill">
       <Toolbar label="Diário" className="sticky top-14 z-10 gap-y-1.5 px-3">
         <ToolbarGroup>
           <Link
@@ -432,7 +433,7 @@ export function JournalEditor(props: Props) {
       </Toolbar>
 
       <div className="mx-auto grid w-full max-w-6xl gap-5 px-3 py-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <main className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3">
           {readOnly && (
             <InlineAlert type="info" title={`Diário de ${author.name ?? "outro membro"}`}>
               Você está lendo. Só quem escreveu pode editar esta entrada.
@@ -503,7 +504,7 @@ export function JournalEditor(props: Props) {
               </ToolButton>
             </div>
           )}
-        </main>
+        </div>
 
         <aside className="space-y-3 lg:sticky lg:top-[7.5rem] lg:self-start">
           <div className="grid grid-cols-2 gap-2">
@@ -776,10 +777,8 @@ function ItemList({
         {visible.map((item, index) => (
           <li key={item.id} className="group flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-base-content/[0.03]">
             {isChecklist ? (
-              <input
-                type="checkbox"
+              <ToolCheckbox
                 aria-label={item.done ? "Marcar como não feita" : "Marcar como feita"}
-                className="checkbox checkbox-primary checkbox-sm rounded"
                 checked={!!item.done}
                 disabled={readOnly}
                 onChange={(e) => patch(item.id, { done: e.target.checked })}
@@ -993,10 +992,10 @@ function SaveTemplateDialog({
       >
         {error && <InlineAlert type="error">{error}</InlineAlert>}
         <ToolSection title="Nome">
-          <ToolInput autoFocus value={name} maxLength={JOURNAL_LIMITS.templateName} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Treino de sábado" />
+          <ToolInput aria-label="Nome" autoFocus value={name} maxLength={JOURNAL_LIMITS.templateName} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Treino de sábado" />
         </ToolSection>
         <ToolSection title="Descrição (opcional)">
-          <ToolInput value={description} maxLength={JOURNAL_LIMITS.templateDescription} onChange={(e) => setDescription(e.target.value)} placeholder="Quando usar este template" />
+          <ToolInput aria-label="Descrição (opcional)" value={description} maxLength={JOURNAL_LIMITS.templateDescription} onChange={(e) => setDescription(e.target.value)} placeholder="Quando usar este template" />
         </ToolSection>
         <ToolSection title="Ícone">
           <div role="radiogroup" aria-label="Ícone" className="flex flex-wrap gap-1">

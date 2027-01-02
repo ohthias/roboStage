@@ -13,8 +13,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { InlineAlert } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { InlineAlert } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
 
 import type { FieldDefinition } from "@/features/labtest/types";
 import ExecuteTestForm from "@/features/labtest/components/ExecuteTestForm";
@@ -23,11 +23,15 @@ import { getMatchDuration, isFutureEditionConfig } from "@/features/labtest/lib/
 import ObrRoundExecution from "@/features/labtest/components/obr/ObrRoundExecution";
 import { getObrArena, isObrConfig } from "@/features/labtest/lib/obr";
 import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import { unwrapAction } from "@/lib/action-result";
 import { normalizeStatus } from "@/features/labtest/lib/catalog";
 import { getExecutionContext, type ExecutionContext } from "@/features/stagebook/actions/roster";
 import { ExecutionOperatorProvider } from "@/features/labtest/components/execution-operator";
 import { OperatorSelect, TrainingSessionBanner } from "@/features/stagebook/components/training-session-banner";
 import FllRoundExecution from "@/features/labtest/components/fll/FllRoundExecution";
+import ProtocolExecution from "@/features/labtest/components/protocol/ProtocolExecution";
+import { readProtocolConfig } from "@/features/labtest/protocols/runtime";
+import { getProtocol } from "@/features/labtest/competitions/registry";
 
 export default function ExecuteTestPage() {
   const params = useParams();
@@ -50,6 +54,7 @@ export default function ExecuteTestPage() {
     setError(null);
 
     getLabTestViewData(testId)
+      .then(unwrapAction)
       .then((data) => {
         if (!active) return;
         setTest(data.test);
@@ -99,6 +104,9 @@ export default function ExecuteTestPage() {
       />
     ) : null;
   const isCancelled = normalizeStatus(test?.status) === "cancelado";
+  // Teste de protocolo do Competitivo (registry): tela do motor do protocolo.
+  const protocolConfig = test ? readProtocolConfig(test.config) : null;
+  const protocol = protocolConfig ? getProtocol(protocolConfig.protocol.id) : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 md:px-8">
@@ -164,6 +172,32 @@ export default function ExecuteTestPage() {
           >
             Novos lançamentos estão bloqueados. O teste só pode ser reaberto após 2 dias, nas configurações.
           </InlineAlert>
+        ) : protocolConfig ? (
+          protocol?.compares ? (
+            <InlineAlert
+              type="info"
+              title="Comparações não têm tentativas"
+              action={
+                <Link href={`/dashboard/labtest/${testId}`} className={`${kit.btn} ${kit.xs}`}>
+                  Ver a comparação
+                </Link>
+              }
+            >
+              Esta comparação usa as tentativas dos testes escolhidos. Para alimentá-la, registre tentativas nesses testes.
+            </InlineAlert>
+          ) : protocol ? (
+            <ProtocolExecution
+              testId={test.id}
+              testName={test.name}
+              protocol={protocol}
+              config={protocolConfig}
+              nextExecutionNumber={nextExecutionNumber}
+            />
+          ) : (
+            <InlineAlert type="error" title="Protocolo indisponível">
+              O protocolo deste teste não está mais no registry. Os dados continuam salvos.
+            </InlineAlert>
+          )
         ) : isObrConfig(test.config) ? (
           <ObrRoundExecution
             testId={test.id}

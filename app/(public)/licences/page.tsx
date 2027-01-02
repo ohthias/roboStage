@@ -22,8 +22,9 @@ import {
   Section,
   StickerTag,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 import { IconTile, extProps } from "@/features/institutional/components/public/PublicKit";
+import { textLink } from "@/components/kit/TextLink";
 
 export const metadata: Metadata = {
   title: "Licenças",
@@ -120,7 +121,7 @@ export default function LicensesPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen overflow-x-clip bg-base-100">
+      <main id="conteudo" className="min-h-screen overflow-x-clip bg-base-100">
         <PageHero
           kicker="OPEN SOURCE"
           title="Licenças"
@@ -162,7 +163,7 @@ export default function LicensesPage() {
               <Callout type="warning" title="Lista indisponível">
                 <p>
                   Não foi possível ler o arquivo de licenças nesta versão do site. Consulte o{" "}
-                  <a className="link" href={LICENSES_SOURCE_URL} {...extProps(LICENSES_SOURCE_URL)}>
+                  <a className={textLink()} href={LICENSES_SOURCE_URL} {...extProps(LICENSES_SOURCE_URL)}>
                     LICENSES.md no GitHub
                   </a>
                   .

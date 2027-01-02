@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import { AlertTriangle, Cog, Link2, MousePointer2, Plus, Ruler, Wand2, Zap, Columns2, Flag } from "lucide-react";
-import { ListGroup, ToolButton } from "@/components/stage";
-import { cn } from "@/components/stage/lib";
+import { ListGroup, ToolButton } from "@robostage/stageui";
+import { cn } from "@robostage/stageui/lib";
 import type { ProjectValidation } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { fmt } from "@/features/quickbrick/gear-simulator/lib/math";
 import type { GearProject } from "@/features/quickbrick/gear-simulator/types";

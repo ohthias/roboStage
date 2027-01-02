@@ -1,6 +1,6 @@
 /** Itens fixados na barra lateral (tipos compartilhados servidor ↔ UI). */
 
-export const PIN_KINDS = ["labtest", "thinklab", "quickbrick", "stagebook"] as const;
+export const PIN_KINDS = ["labtest", "thinklab", "quickbrick", "stagebook", "project", "exam", "question"] as const;
 export type PinKind = (typeof PIN_KINDS)[number];
 
 /** Quantos itens cabem nos fixados de cada espaço. */
@@ -10,7 +10,10 @@ export const PIN_KIND_LABEL: Record<PinKind, string> = {
   labtest: "LabTest",
   thinklab: "ThinkLab",
   quickbrick: "QuickBrick",
-  stagebook: "StageBook",
+  stagebook: "Documentos",
+  project: "Projeto",
+  exam: "Provas",
+  question: "Questões",
 };
 
 export function pinHref(kind: PinKind, id: string): string {
@@ -23,6 +26,12 @@ export function pinHref(kind: PinKind, id: string): string {
       return `/dashboard/quickbrick/${id}`;
     case "stagebook":
       return `/dashboard/documents/${id}`;
+    case "project":
+      return `/dashboard/engrena/projetos/${id}`;
+    case "exam":
+      return `/dashboard/ensino/provas/${id}`;
+    case "question":
+      return `/dashboard/ensino/questoes?questao=${id}`;
   }
 }
 
@@ -35,7 +44,7 @@ export type PinDTO = {
   kind: PinKind;
   resourceId: string;
   title: string;
-  /** Emoji da página (StageBook), quando houver. */
+  /** Emoji da página ou do projeto, quando houver. */
   icon: string | null;
   href: string;
 };

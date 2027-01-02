@@ -1,6 +1,8 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { revalidatePath } from "next/cache";
+import { describeError } from "@/lib/security/log";
 import { and, count, eq, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/nextjs/server";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
@@ -30,12 +32,26 @@ import {
   requireUuid,
   cleanText,
 } from "@/features/stagebook/lib/validation";
+import { eraseTeam } from "@/features/stagebook/lib/account-erasure";
+import { hit } from "@/features/quickscout/lib/server/rate-limit";
+import { sha256 } from "@/lib/security/secrets";
+import { checkAdmin, checkDenied } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
+import { roleLabel } from "@/features/stagebook/lib/team-permissions";
 import { switchStagebookScope } from "@/features/stagebook/actions/teams";
 import { recordTeamActivity } from "@/features/stagebook/lib/team-activity";
 import { clerkRoleKeyFor, forgetClerkRoleKeys } from "@/features/stagebook/lib/clerk-org-roles";
 import { emailOptedOutOfTeamInvites } from "@/features/stagebook/lib/preferences-core";
 
 const PATH = "/dashboard/team";
+
+/** Consultas "este e-mail tem conta?" por pessoa e por hora. */
+const EMAIL_LOOKUPS_PER_HOUR = 30;
+
+async function limitEmailLookups(userId: string) {
+  const { ok } = await hit(`email-check:${sha256(userId)}`, EMAIL_LOOKUPS_PER_HOUR, 60 * 60);
+  if (!ok) throw new ValidationError("Muitas consultas de e-mail seguidas. Você ainda pode enviar o convite.");
+}
 
 /** Cargo atribuível pela tela de membros (o "Técnico" é o `owner` do banco). */
 export type AssignableRole = TeamRole;
@@ -127,31 +143,28 @@ async function countOwners(teamId: string): Promise<number> {
 /**
  * Informativo: diz se o e-mail já tem conta antes de enviar o convite. Nunca
  * bloqueia o convite (o Clerk cobre os dois casos) — só mostra o que vai
- * acontecer. Restrito à equipe técnica para não virar um oráculo de contas.
+ * acontecer. Não devolve o nome: qualquer pessoa pode criar uma equipe e virar
+ * técnica, e isto revelaria quem é o dono de um e-mail (inclusive menores).
+ * O limite por pessoa impede testar listas de e-mails.
  */
 export async function checkEmailRegisteredInClerk(
   teamId: string,
   email: string,
-): Promise<ActionResult<{ valid: boolean; registered: boolean; name: string | null }>> {
+): Promise<ActionResult<{ valid: boolean; registered: boolean }>> {
   return runAction(async () => {
-    await requireTeamCapability(teamId, "team.members.manage");
+    const { scope } = await requireTeamCapability(teamId, "team.members.manage");
 
     let cleanEmail: string;
     try {
       cleanEmail = requireEmail(email);
     } catch {
-      return { valid: false, registered: false, name: null };
+      return { valid: false, registered: false };
     }
+    await limitEmailLookups(scope.userId);
 
     const client = await clerkClient();
-    const { data } = await client.users.getUserList({ emailAddress: [cleanEmail] });
-    const match = data[0];
-
-    return {
-      valid: true,
-      registered: data.length > 0,
-      name: match ? [match.firstName, match.lastName].filter(Boolean).join(" ") || null : null,
-    };
+    const { data } = await client.users.getUserList({ emailAddress: [cleanEmail], limit: 1 });
+    return { valid: true, registered: data.length > 0 };
   });
 }
 
@@ -162,6 +175,7 @@ export async function inviteTeamMember(
 ): Promise<ActionResult> {
   return runAction(async () => {
     const { scope, team } = await requireTeamCapability(teamId, "team.members.manage");
+    await limitAction("invite", scope.userId);
 
     const cleanEmail = requireEmail(email);
     const nextRole = requireOneOf(role, assignableRolesFor(scope.role), "Cargo");
@@ -339,7 +353,10 @@ export async function updateTeamMemberRole(
     const targetRole: TeamRole = isTeamRole(target.role) ? target.role : "colaborador";
 
     const denied = memberChangeError(scope.role, targetRole, nextRole);
-    if (denied) throw new StagebookAuthError(denied);
+    if (denied) {
+      await checkDenied(scope.userId, "troca de cargos");
+      throw new StagebookAuthError(denied);
+    }
     if (targetRole === nextRole) return;
 
     // Sempre sobra ao menos um técnico: sem ele ninguém exclui a equipe nem
@@ -389,6 +406,10 @@ export async function updateTeamMemberRole(
       data: { userId: targetUserId, name: targetUser?.name ?? null, from: targetRole, to: nextRole },
       aggregate: false,
     });
+    const change = { team: team.name, from: roleLabel(targetRole), to: roleLabel(nextRole) };
+    await recordAccountEvent(targetUserId, "role_changed", change);
+    if (targetUserId !== scope.userId) await recordAccountEvent(scope.userId, "role_changed_by_me", change);
+    await checkAdmin(scope.userId, team);
     refresh();
   });
 }
@@ -414,7 +435,10 @@ export async function removeTeamMember(teamId: string, userId: string): Promise<
       isTeamRole(target.role) ? target.role : "colaborador",
       null,
     );
-    if (denied) throw new StagebookAuthError(denied);
+    if (denied) {
+      await checkDenied(scope.userId, "remoção de membros");
+      throw new StagebookAuthError(denied);
+    }
 
     // Clerk é a fonte de verdade da membership — remove lá primeiro.
     const client = await clerkClient();
@@ -436,6 +460,9 @@ export async function removeTeamMember(teamId: string, userId: string): Promise<
       .delete(teamMembers)
       .where(and(eq(teamMembers.teamId, team.id), eq(teamMembers.userId, targetUserId)));
 
+    await recordAccountEvent(targetUserId, "team_removed", { team: team.name });
+    await recordAccountEvent(scope.userId, "member_removed_by_me", { team: team.name });
+    await checkAdmin(scope.userId, team);
     refresh();
   });
 }
@@ -520,7 +547,7 @@ export async function deleteTeamOrganization(
   confirmedName: string,
 ): Promise<ActionResult> {
   return runAction(async () => {
-    const { team } = await requireTeamCapability(teamId, "team.delete");
+    const { scope, team } = await requireTeamCapability(teamId, "team.delete");
 
     if (cleanText(confirmedName, { maxLength: 200 }) !== team.name) {
       throw new ValidationError("O nome digitado não confere com o nome da equipe.");
@@ -528,8 +555,16 @@ export async function deleteTeamOrganization(
 
     const active = await resolveStagebookScope();
     const client = await clerkClient();
-    await client.organizations.deleteOrganization(team.clerkOrgId);
-    await db.delete(teams).where(eq(teams.id, team.id));
+    // Arquivos e banco primeiro: se falhar, o técnico ainda tem acesso para tentar de novo.
+    await eraseTeam(team.id);
+    await recordAccountEvent(scope.userId, "team_deleted", { team: team.name });
+    try {
+      await client.organizations.deleteOrganization(team.clerkOrgId);
+    } catch (error) {
+      if (!(isClerkAPIResponseError(error) && error.status === 404)) {
+        console.error("[equipe] Organização não foi removida do Clerk:", describeError(error));
+      }
+    }
 
     if (active.type === "team" && active.teamId === team.id) {
       await switchStagebookScope(null);

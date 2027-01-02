@@ -171,27 +171,27 @@
   overflow-x: auto;
 }
 
-.export-report table {
+.export-report .table-wrap table {
   width: 100%;
   border-collapse: collapse;
   font-size: 11px;
 }
 
-.export-report th {
+.export-report .table-wrap th {
   background: #3f4146;
   color: #fffefa;
   text-align: left;
   font-weight: 700;
 }
 
-.export-report th,
-.export-report td {
+.export-report .table-wrap th,
+.export-report .table-wrap td {
   border: 1px solid #e3ddd1;
   padding: 8px;
   vertical-align: top;
 }
 
-.export-report tr:nth-child(even) {
+.export-report .table-wrap tr:nth-child(even) {
   background: #f6f2e9;
 }
 
@@ -259,12 +259,12 @@
     break-inside: avoid;
   }
 
-  .export-report th {
+  .export-report .table-wrap th {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  .export-report tr:nth-child(even) {
+  .export-report .table-wrap tr:nth-child(even) {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

@@ -1,6 +1,6 @@
 import React from "react";
 import { FileImage, FolderArchive, CheckCircle2, XCircle } from "lucide-react";
-import { InlineAlert, ListGroup, ToolBadge, ToolButton, ToolDialog } from "@/components/stage";
+import { InlineAlert, ListGroup, ToolBadge, ToolButton, ToolDialog } from "@robostage/stageui";
 import { ExportElementCounts, ExportSummary } from "@/features/quickbrick/estrategia/types";
 
 interface ExportPreviewModalProps {

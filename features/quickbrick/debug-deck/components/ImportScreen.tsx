@@ -2,7 +2,7 @@
 
 import { useRef, useState, type DragEvent } from "react";
 import { ClipboardPaste, FileUp, FlaskConical, Lock, ScanSearch, ShieldAlert } from "lucide-react";
-import { InlineAlert, ToolButton, ToolDialog, cn } from "@/components/stage";
+import { InlineAlert, ToolButton, ToolDialog, cn } from "@robostage/stageui";
 import { ACCEPTED_EXTENSIONS, DEBUG_DECK_CONFIG } from "../lib/config";
 import LogSourcesGuide from "./LogSourcesGuide";
 import { ProcessingBar } from "./ProcessingBar";

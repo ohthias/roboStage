@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BarChart3, Check, Cpu, LayoutDashboard, Map as MapIcon, Table2, ToyBrick } from "lucide-react";
-import { InlineAlert, ToolButton, ToolInput, ToolSelect } from "@/components/stage/tool/Tool";
-import { Code } from "@/components/stage/core/Typography";
+import { InlineAlert, ToolButton, ToolInput, ToolSelect } from "@robostage/stageui/tool/Tool";
+import { Code } from "@robostage/stageui/core/Typography";
 import {
   createAnatixLab,
   updateAnatixLab,
@@ -20,6 +20,7 @@ import {
 } from "@/features/labtest/anatix/types";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox, ToolRadio, ToolSpinner } from "@/components/kit";
 const VIEW_OPTIONS: { key: AnatixViewKey; label: string; hint: string; icon: typeof BarChart3 }[] = [
   {
     key: "custom",
@@ -120,10 +121,9 @@ export function AnatixLabForm({
             key={key}
             className="flex cursor-pointer items-center gap-3 rounded-md border border-base-300 bg-base-100 p-2.5 transition-colors duration-[var(--duration-fast)] hover:border-base-content/25 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30"
           >
-            <input
-              type="radio"
+            <ToolRadio
               name="anatix-transport"
-              className="radio radio-primary radio-xs"
+              size="xs"
               checked={config.transport === key}
               onChange={() => setConfig({ ...config, transport: key })}
             />
@@ -172,9 +172,8 @@ export function AnatixLabForm({
             key={key}
             className="flex cursor-pointer items-center gap-3 rounded-md border border-base-300 bg-base-100 p-2.5 transition-colors duration-[var(--duration-fast)] hover:border-base-content/25 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30"
           >
-            <input
-              type="checkbox"
-              className="checkbox checkbox-primary checkbox-xs"
+            <ToolCheckbox
+              size="xs"
               checked={config.views[key]}
               onChange={(e) =>
                 setConfig({ ...config, views: { ...config.views, [key]: e.target.checked } })
@@ -200,7 +199,7 @@ export function AnatixLabForm({
           size="md"
           className="w-full"
           disabled={pending || noView}
-          icon={pending ? <span className="loading loading-spinner loading-xs" /> : <Check />}
+          icon={pending ? <ToolSpinner size="xs" /> : <Check />}
         >
           {lab ? "Salvar alterações" : "Criar laboratório"}
         </ToolButton>

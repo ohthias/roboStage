@@ -33,6 +33,9 @@ import {
   type MatchMode,
   type MatchPhase,
 } from "@/features/leagues/ftc/lib/matchTimer";
+import { IconButton, ToolButton } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { Kbd } from "@robostage/stageui/core/Typography";
 
 const PHASE_LABEL: Record<MatchPhase, string> = {
   idle: "Pronto",
@@ -371,14 +374,8 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
       />
 
       {/* ------------------------------------------------ barra superior */}
-      <header className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-6">
-        <button
-          onClick={handleBack}
-          className="btn btn-circle btn-ghost btn-sm text-white hover:bg-white/10"
-          aria-label="Voltar"
-        >
-          <ArrowLeft size={18} />
-        </button>
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <IconButton label="Voltar" icon={<ArrowLeft size={18} />} className="text-white hover:bg-white/10" onClick={handleBack} />
         <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-4 py-1.5 font-mono text-xs font-semibold uppercase tracking-[0.15em] text-white/80 backdrop-blur">
           <span
             className={`size-2 rounded-full ${
@@ -396,24 +393,13 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
             " (pausado)"}
         </div>
         <div className="flex items-center gap-1">
-          <button
-            onClick={() => dispatch({ type: "TOGGLE_MUTE" })}
-            className="btn btn-circle btn-ghost btn-sm text-white hover:bg-white/10"
-            aria-label={muted ? "Ativar som" : "Silenciar"}
-          >
-            {muted ? <BellOff size={17} /> : <Bell size={17} />}
-          </button>
-          <button
-            onClick={fullscreen}
-            className="btn btn-circle btn-ghost btn-sm text-white hover:bg-white/10"
-            aria-label="Tela cheia"
-          >
-            <Maximize size={17} />
-          </button>
+          <IconButton label={muted ? "Ativar som" : "Silenciar"} icon={muted ? <BellOff size={17} /> : <Bell size={17} />} className="text-white hover:bg-white/10" onClick={() => dispatch({ type: "TOGGLE_MUTE" })} />
+          <IconButton label="Tela cheia" icon={<Maximize size={17} />} className="text-white hover:bg-white/10" onClick={fullscreen} />
         </div>
-      </header>
+      </div>
 
-      <main className="relative z-10 flex flex-1 flex-col gap-8 px-4 pb-8 sm:px-8 lg:flex-row lg:items-stretch">
+      <main id="conteudo" className="relative z-10 flex flex-1 flex-col gap-8 px-4 pb-8 sm:px-8 lg:flex-row lg:items-stretch">
+        <h1 className="sr-only">Cronômetro da partida FTC</h1>
         {/* ------------------------------------------------ cronômetro */}
         <section className="flex flex-1 flex-col items-center justify-center">
           {(phase === "idle" || phase === "finished") && (
@@ -435,7 +421,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                   }`}
                 >
                   <span className="block text-sm font-bold">{m.label}</span>
-                  <span className="block font-mono text-[11px] opacity-70">
+                  <span className="block font-mono text-[11px] opacity-90">
                     {m.detail}
                   </span>
                 </button>
@@ -502,7 +488,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                   style={{ width: `${progress * 100}%` }}
                 />
               </div>
-              <div className="relative mt-2 h-5 font-mono text-[10px] text-white/45">
+              <div className="relative mt-2 h-5 font-mono text-[10px] text-white/60">
                 <span className="absolute left-0">AUTO 0:30</span>
                 {MARKERS.map((m) => (
                   <span
@@ -519,9 +505,9 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
           )}
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <button
+            <ToolButton
               onClick={toggle}
-              className="btn btn-lg min-w-40 rounded-tl-xl rounded-br-xl rounded-tr-none rounded-bl-none border-none bg-[#f5b942] text-[#141109] shadow-[4px_4px_0_0_rgba(255,255,255,0.85)] hover:bg-[#f5b942]/90"
+              size="md" className="h-11 px-5 text-base min-w-40 border-none bg-[#f5b942] text-[#141109] hover:bg-[#f5b942]/90"
             >
               {isRunning ? <Pause size={20} /> : <Play size={20} />}
               {phase === "idle"
@@ -531,20 +517,20 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                   : isRunning
                     ? "Pausar"
                     : "Continuar"}
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               onClick={() => dispatch({ type: "SKIP" })}
               disabled={phase === "idle" || phase === "finished"}
-              className="btn btn-ghost text-white hover:bg-white/10 disabled:bg-transparent disabled:text-white/25"
+              variant="ghost" size="md" className="text-white hover:bg-white/10 disabled:bg-transparent disabled:text-white/25"
             >
               <SkipForward size={18} /> Pular fase
-            </button>
-            <button
+            </ToolButton>
+            <ToolButton
               onClick={() => dispatch({ type: "RESET" })}
-              className="btn btn-ghost text-white hover:bg-white/10"
+              variant="ghost" size="md" className="text-white hover:bg-white/10"
             >
               <RotateCcw size={18} /> Zerar
-            </button>
+            </ToolButton>
           </div>
         </section>
 
@@ -554,7 +540,7 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-white/50">
               Contador de TIPs
             </p>
-            <p className="mt-1 text-xs leading-5 text-white/45">
+            <p className="mt-1 text-xs leading-5 text-white/60">
               Cada TIP da HIVE libera 1 NECTAR da ALLIANCE AREA. Com 1:00
               restante, entra todo o NECTAR.
             </p>
@@ -585,24 +571,24 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
                           : `${RANKING_POINTS.pollinator1Tips - count} p/ RP`}
                     </p>
                     <div className="mt-3 flex gap-1.5">
-                      <button
+                      <ToolButton
                         onClick={() =>
                           dispatch({ type: "TIP", alliance: color, delta: -1 })
                         }
-                        className="btn btn-sm flex-1 border-white/15 bg-white/5 text-white hover:bg-white/15"
+                        className="flex-1 border-white/15 bg-white/5 text-white hover:bg-white/15"
                         aria-label={`Remover TIP ${isRed ? "vermelha" : "azul"}`}
                       >
                         <Minus size={14} />
-                      </button>
-                      <button
+                      </ToolButton>
+                      <ToolButton
                         onClick={() =>
                           dispatch({ type: "TIP", alliance: color, delta: 1 })
                         }
-                        className={`btn btn-sm flex-[2] border-none text-white ${isRed ? "bg-red-500 hover:bg-red-500/85" : "bg-sky-500 hover:bg-sky-500/85"}`}
+                        className={cn("flex-[2] border-none text-white", isRed ? "bg-red-600 hover:bg-red-700" : "bg-sky-700 hover:bg-sky-800")}
                         aria-label={`Adicionar TIP ${isRed ? "vermelha" : "azul"}`}
                       >
                         <Plus size={14} /> TIP
-                      </button>
+                      </ToolButton>
                     </div>
                     <p className="mt-3 border-t border-white/10 pt-2 font-mono text-[11px] text-white/70">
                       NECTAR liberado: {nectar}/
@@ -627,15 +613,15 @@ export function FtcMatch({ backHref = "/ftc/timers" }: { backHref?: string }) {
               </div>
             </dl>
 
-            <p className="mt-5 text-[11px] leading-relaxed text-white/40">
-              Atalhos: <kbd className="kbd kbd-xs">Espaço</kbd> iniciar/pausar ·{" "}
-              <kbd className="kbd kbd-xs">S</kbd> pular fase ·{" "}
-              <kbd className="kbd kbd-xs">R</kbd> zerar ·{" "}
-              <kbd className="kbd kbd-xs">F</kbd> tela cheia · TIP vermelha{" "}
-              <kbd className="kbd kbd-xs">Q</kbd>/
-              <kbd className="kbd kbd-xs">A</kbd> · azul{" "}
-              <kbd className="kbd kbd-xs">P</kbd>/
-              <kbd className="kbd kbd-xs">L</kbd>
+            <p className="mt-5 text-[11px] leading-relaxed text-white/60 [&_kbd]:text-base-content">
+              Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar ·{" "}
+              <Kbd>S</Kbd> pular fase ·{" "}
+              <Kbd>R</Kbd> zerar ·{" "}
+              <Kbd>F</Kbd> tela cheia · TIP vermelha{" "}
+              <Kbd>Q</Kbd>/
+              <Kbd>A</Kbd> · azul{" "}
+              <Kbd>P</Kbd>/
+              <Kbd>L</Kbd>
             </p>
           </div>
         </aside>

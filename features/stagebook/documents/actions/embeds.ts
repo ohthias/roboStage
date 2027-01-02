@@ -18,7 +18,8 @@ import {
 } from "@/db/schema";
 import { thinklab } from "@/db/schema/thinklab";
 import { quickbrickDiagrams, quickbrickNotebooks, quickbrickPhotos } from "@/db/schema/quickbrick";
-import { isR2Configured, presignDownload } from "@/lib/r2";
+import { isR2Configured } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import { summarizeDiagram } from "@/features/quickbrick/notebook/lib/notebook";
 import { tests } from "@/db/schema/labtest";
 import {
@@ -28,7 +29,7 @@ import {
 } from "@/features/stagebook/lib/scope";
 import { assertSameScope, creatorScopeWhere, scopeWhere } from "@/features/stagebook/lib/permissions";
 import { requireUuid } from "@/features/stagebook/lib/validation";
-import type { CanvasElement } from "@/features/thinklab/types";
+import { previewBoard } from "@/features/thinklab/lib/board";
 import type {
   CardEmbedData,
   CardPickerItem,
@@ -44,11 +45,15 @@ import type {
   QuickbrickPhotoEmbedData,
   QuickbrickPhotoPickerItem,
 } from "@/features/stagebook/editor/embeds/embed-types";
-import { getLabTestViewData } from "@/features/labtest/actions/labtest";
+import { getAccountAccess } from "@/features/account/lib/capabilities.server";
+import { loadLabTestViewData } from "@/features/labtest/lib/view-data.server";
 
 /**
  * Server actions dos blocos embed (cards do Kanban, eventos do calendário,
  * gráficos do LabTest e miniaturas do ThinkLab dentro dos documentos).
+ *
+ * Listas para INSERIR só trazem ferramentas que o tipo de conta usa. O bloco que
+ * já está na página continua visível para quem pode ler a página.
  *
  * Toda leitura passa pelo scope atual (pessoal/equipe) — um documento nunca
  * enxerga um item que o usuário não poderia abrir no próprio módulo.
@@ -253,13 +258,12 @@ export async function getEmbedThinkLab(id: string): Promise<ThinkLabEmbedData> {
     .limit(1);
   if (!found) throw new Error("Quadro não encontrado.");
 
-  const config = (found.config ?? {}) as { elements?: unknown[] };
   return {
     id: found.id,
     name: found.name,
     description: found.description ?? null,
     updatedAt: new Date(found.updatedAt).toISOString(),
-    elements: (Array.isArray(config.elements) ? config.elements : []) as CanvasElement[],
+    board: previewBoard(found.config),
   };
 }
 
@@ -269,6 +273,7 @@ export async function getEmbedThinkLab(id: string): Promise<ThinkLabEmbedData> {
 
 export async function listEmbeddableLabTests(): Promise<LabTestPickerItem[]> {
   const userId = await requireAuthenticatedUser();
+  if (!(await getAccountAccess(userId)).capabilities.labtest) return [];
   const rows = await db
     .select({
       id: tests.id,
@@ -286,7 +291,7 @@ export async function listEmbeddableLabTests(): Promise<LabTestPickerItem[]> {
 }
 
 export async function getEmbedLabTest(testId: string): Promise<LabTestEmbedData> {
-  const { test, fields, entries } = await getLabTestViewData(testId);
+  const { test, fields, entries } = await loadLabTestViewData(await resolveStagebookScope(), testId);
   return { test, fields, entries };
 }
 
@@ -303,11 +308,12 @@ function notebookScope(scope: StagebookScope) {
 
 /** URL temporária (1h) da foto no R2 — o arquivo nunca fica público. */
 async function photoUrl(objectKey: string) {
-  return isR2Configured() ? presignDownload(objectKey, { expiresIn: 3600 }) : "";
+  return isR2Configured() ? createFileLink(objectKey, { expiresIn: 3600 }) : "";
 }
 
 export async function listEmbeddableQuickbrickPhotos(): Promise<QuickbrickPhotoPickerItem[]> {
   const scope = await resolveStagebookScope();
+  if (!(await getAccountAccess(scope.userId)).capabilities.quickbrick) return [];
   const rows = await db
     .select({
       id: quickbrickPhotos.id,
@@ -371,6 +377,7 @@ export async function getEmbedQuickbrickPhoto(photoId: string): Promise<Quickbri
 
 export async function listEmbeddableQuickbrickDiagrams(): Promise<QuickbrickDiagramPickerItem[]> {
   const scope = await resolveStagebookScope();
+  if (!(await getAccountAccess(scope.userId)).capabilities.quickbrick) return [];
   const rows = await db
     .select({
       id: quickbrickDiagrams.id,

@@ -1,11 +1,11 @@
 "use client";
 
-import type { CSSProperties, ComponentType } from "react";
+import type { CSSProperties, ComponentType, ReactNode } from "react";
 import {
   Archive, BarChart3, Bell, BookOpen, Bookmark, Bot, Briefcase, Brush, Bug, Building2,
-  Calendar, Camera, Car, CheckCircle2, ClipboardList, Clock, Cloud, Code2, Coffee,
+  Calendar, CalendarDays, Camera, Car, CheckCircle2, ClipboardList, Clock, Cloud, Code2, Coffee,
   Compass, Cpu, CreditCard, Crown, Database, DollarSign, Dumbbell, Eye, FileText, Flag,
-  Flame, FlaskConical, Folder, Gamepad2, Gem, Globe, GraduationCap, Hammer, Handshake,
+  Flame, FlaskConical, Folder, FolderKanban, Gamepad2, Gem, Globe, GraduationCap, Hammer, Handshake,
   Heart, Home, Image as ImageIcon, Inbox, Key, Layers, LayoutDashboard, Leaf, Lightbulb,
   Link2, ListTodo, Lock, Mail, Map, MapPin, Megaphone, MessageSquare, Mic, Microscope,
   Moon, Music, Newspaper, Notebook, Package, Palette, PenTool, PieChart, Pizza, Plane,
@@ -14,7 +14,7 @@ import {
   Workflow, Wrench, Zap,
 } from "lucide-react";
 import { SWATCHES, bgVar, onSolidVar, solidVar, textVar } from "./editor-colors";
-import { parseDocIcon, type DocIconValue } from "@/features/stagebook/lib/doc-icon";
+import { defaultDocIcon, iconIdFromName, parseDocIcon, type DocIconValue } from "@/features/stagebook/lib/doc-icon";
 import "./editor.css";
 
 type IconDef = { Icon: ComponentType<{ size?: number; strokeWidth?: number }>; label: string; tags: string };
@@ -38,11 +38,13 @@ export const ICON_CATALOG: Record<string, IconDef> = {
   gem: { Icon: Gem, label: "Gema", tags: "valor joia" },
   briefcase: { Icon: Briefcase, label: "Maleta", tags: "trabalho negocio" },
   calendar: { Icon: Calendar, label: "Calendário", tags: "data agenda evento" },
+  "calendar-days": { Icon: CalendarDays, label: "Agenda", tags: "data calendario evento semana" },
   clock: { Icon: Clock, label: "Relógio", tags: "tempo hora prazo" },
   "check-circle-2": { Icon: CheckCircle2, label: "Concluído", tags: "ok feito tarefa" },
   "list-todo": { Icon: ListTodo, label: "Tarefas", tags: "todo checklist" },
   "clipboard-list": { Icon: ClipboardList, label: "Prancheta", tags: "lista plano" },
   folder: { Icon: Folder, label: "Pasta", tags: "diretorio arquivos" },
+  "folder-kanban": { Icon: FolderKanban, label: "Projetos", tags: "kanban quadro projeto" },
   archive: { Icon: Archive, label: "Arquivo", tags: "guardar historico" },
   inbox: { Icon: Inbox, label: "Caixa de entrada", tags: "recebidos" },
   mail: { Icon: Mail, label: "E-mail", tags: "carta mensagem" },
@@ -159,20 +161,45 @@ export function docIconStyle(v: DocIconValue): { box: CSSProperties; color: stri
  * Renderiza o ícone de uma página. Aceita o valor cru do banco:
  * emoji antigo ("📝") ou formato novo ("ico:rocket;b=blue;...").
  */
+/**
+ * Lê o valor cru de qualquer recurso (página, pasta, evento, quadro, projeto)
+ * e devolve algo que dá para desenhar, ou null.
+ *
+ * Além dos formatos de `parseDocIcon`, aceita o nome de um ícone do Lucide,
+ * como os quadros do Kanban guardam ("Briefcase", "LayoutDashboard") ou um id
+ * do catálogo ("briefcase"). Texto que não é emoji nem ícone conhecido vira
+ * null, para quem chama cair no ícone do tipo em vez de mostrar o nome cru.
+ */
+export function resolveDocIcon(raw: string | DocIconValue | null | undefined): DocIconValue | null {
+  if (raw == null) return null;
+  const v = typeof raw === "string" ? parseDocIcon(raw) : raw;
+  if (!v) return null;
+  if (v.kind === "icon") return ICON_CATALOG[v.value] ? v : null;
+  // Emoji "antigo": pode ser, na verdade, o nome de um ícone.
+  if (/^[A-Za-z][A-Za-z0-9-]*$/.test(v.value)) {
+    const id = iconIdFromName(v.value);
+    if (ICON_CATALOG[id]) return { ...defaultDocIcon("icon", id), color: v.color, bg: v.bg, mode: v.mode, shape: v.shape };
+    return v.value.length <= 2 ? v : null;
+  }
+  return v;
+}
+
 export function DocIcon({
   value,
   size = 20,
   fallback = "📝",
+  fallbackNode = null,
   className = "",
 }: {
   value: string | DocIconValue | null | undefined;
   size?: number;
   fallback?: string | null;
+  /** Desenhado quando o valor não é um emoji nem um ícone conhecido (ex.: o ícone do tipo). */
+  fallbackNode?: ReactNode;
   className?: string;
 }) {
-  const parsed = typeof value === "string" || value == null ? parseDocIcon(value) : value;
-  const v = parsed ?? (fallback ? parseDocIcon(fallback) : null);
-  if (!v) return null;
+  const v = resolveDocIcon(value) ?? (fallback ? resolveDocIcon(fallback) : null);
+  if (!v) return <>{fallbackNode}</>;
 
   const { box, color } = docIconStyle(v);
   const hasBg = !!v.bg && v.shape !== "none";

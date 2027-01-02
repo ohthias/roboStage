@@ -1,12 +1,14 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
+import { resolveToolScope } from "@/features/account/lib/capabilities.server";
 import { revalidatePath } from "next/cache";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { leagues } from "@/db/schema";
-import { supportsQuickbrick } from "@/features/stagebook/lib/league-features";
+import { leagues, teams } from "@/db/schema";
+import { quickbrickProfile, type QuickbrickProfile } from "@/features/stagebook/lib/league-features";
 import { getUserLeagues } from "@/features/stagebook/lib/user-leagues";
-import { resolveStagebookScope, type StagebookScope } from "@/features/stagebook/lib/scope";
+import { type StagebookScope } from "@/features/stagebook/lib/scope";
 import { creatorScopeWhere, requireRole } from "@/features/stagebook/lib/permissions";
 import { runAction, type ActionResult } from "@/lib/action-result";
 import {
@@ -22,18 +24,20 @@ import {
   deleteObjects,
   headObject,
   isR2Configured,
-  presignDownload,
   presignUpload,
 } from "@/lib/r2";
+import { createFileLink } from "@/lib/security/file-links";
 import {
   COVER_COLORS,
   DIAGRAM_META,
   NOTEBOOK_MAX_PHOTOS,
-  NOTEBOOK_SEASONS,
   PHOTO_MAX_BYTES,
   PHOTO_TYPES,
   STUDIO_MAX_BYTES,
+  diagramAllowed,
   isDiagramKind,
+  seasonForProfile,
+  seasonsFor,
   summarizeDiagram,
   type DiagramKind,
   type NotebookCardDTO,
@@ -43,6 +47,9 @@ import {
   type NotebookPhotoDTO,
   type QuickbrickLeague,
 } from "@/features/quickbrick/notebook/lib/notebook";
+import { cleanDiagram, starterDiagram } from "@/features/quickbrick/robot-diagrams/lib";
+import { dayKey } from "@/lib/day";
+import { readArena, type NotebookArena } from "@/features/quickbrick/obr-resgate/lib/arena";
 import { quickbrickDiagrams, quickbrickNotebooks, quickbrickPhotos } from "@/db/schema/quickbrick";
 
 /**
@@ -53,9 +60,10 @@ import { quickbrickDiagrams, quickbrickNotebooks, quickbrickPhotos } from "@/db/
  * por `creatorScopeWhere`, então itens de outro espaço nunca vazam.
  *
  * Integração com as competições: todo caderno pertence a uma liga que o
- * usuário acompanha em "Ligas e Competições". Só ligas com o recurso
- * `quickbrick` liberado (hoje, a FLL Challenge) permitem criar cadernos e
- * diagramas — ver `features/stagebook/lib/league-features.ts`.
+ * usuário acompanha em "Ligas e Competições". O perfil da liga (ver
+ * `features/stagebook/lib/league-features.ts`) decide quais diagramas e
+ * temporadas valem: FLL Challenge, FTC e OBR têm os seus; as outras usam os
+ * que falam do robô.
  */
 
 const MAX_DIAGRAMS = 30;
@@ -86,9 +94,9 @@ function refresh(id?: string) {
   if (id) revalidatePath(`${BASE}/${id}`);
 }
 
-function parseSeason(value: unknown) {
+function parseSeason(value: unknown, profile: QuickbrickProfile | null) {
   if (!value) return null;
-  return NOTEBOOK_SEASONS.some((s) => s.id === value) ? String(value) : null;
+  return seasonsFor(profile).some((s) => s.id === value) ? String(value) : null;
 }
 
 function parseColor(value: unknown) {
@@ -109,7 +117,7 @@ const iso = (d: Date | string) => new Date(d).toISOString();
 
 /** Ligas que o usuário acompanha, marcando quais têm o QuickBrick liberado. */
 export async function listQuickbrickLeagues(): Promise<QuickbrickLeague[]> {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("quickbrick");
   const rows = await getUserLeagues(scope.userId);
   return rows
     .map((r) => ({
@@ -118,9 +126,14 @@ export async function listQuickbrickLeagues(): Promise<QuickbrickLeague[]> {
       name: r.name,
       relation: r.relationType,
       season: r.season,
-      supported: supportsQuickbrick(r),
+      ...supportOf(r),
     }))
     .sort((a, b) => Number(b.supported) - Number(a.supported));
+}
+
+function supportOf(league: { code: string; name: string }) {
+  const profile = quickbrickProfile(league);
+  return { profile, supported: profile !== null };
 }
 
 /**
@@ -135,10 +148,11 @@ async function requireSupportedLeague(scope: StagebookScope, leagueId: unknown) 
   if (!row) {
     throw new ValidationError("Adicione esta competição em Ligas e Competições antes de criar o caderno.");
   }
-  if (!supportsQuickbrick(row)) {
-    throw new ValidationError(`O QuickBrick Studio ainda não tem suporte para ${row.code}. Por enquanto só a FLL.`);
+  const { profile } = supportOf(row);
+  if (!profile) {
+    throw new ValidationError(`O QuickBrick Studio ainda não tem suporte para ${row.code}. `);
   }
-  return row;
+  return { ...row, profile };
 }
 
 /** Liga de cada caderno (por id), já com a marca de suporte. */
@@ -149,16 +163,17 @@ async function leaguesById(ids: (string | null)[]) {
     .select({ id: leagues.id, code: leagues.code, name: leagues.name })
     .from(leagues)
     .where(inArray(leagues.id, unique));
-  return new Map(rows.map((r) => [r.id, { ...r, supported: supportsQuickbrick(r) }]));
+  return new Map(rows.map((r) => [r.id, { ...r, ...supportOf(r) }]));
 }
 
 /** Bloqueia escrita de conteúdo em cadernos de liga sem suporte. */
 async function requireNotebookSupported(row: NotebookRow) {
   const league = (await leaguesById([row.leagueId])).get(row.leagueId ?? "");
   if (!league) throw new ValidationError("Defina a competição do caderno em “Editar” para continuar.");
-  if (!league.supported) {
+  if (!league.profile) {
     throw new ValidationError(`O QuickBrick Studio ainda não tem suporte para ${league.code}.`);
   }
+  return { ...league, profile: league.profile };
 }
 
 function toNotebookDTO(
@@ -189,7 +204,7 @@ function toNotebookDTO(
 async function toPhotoDTO(row: typeof quickbrickPhotos.$inferSelect): Promise<NotebookPhotoDTO> {
   return {
     id: row.id,
-    url: isR2Configured() ? await presignDownload(row.objectKey, { fileName: row.fileName }) : "",
+    url: isR2Configured() ? await createFileLink(row.objectKey, { fileName: row.fileName }) : "",
     fileName: row.fileName,
     contentType: row.contentType,
     size: row.size,
@@ -205,7 +220,7 @@ async function toPhotoDTO(row: typeof quickbrickPhotos.$inferSelect): Promise<No
 // ---------------------------------------------------------------------------
 
 export async function listNotebooks(): Promise<NotebookCardDTO[]> {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("quickbrick");
   const rows = await db
     .select()
     .from(quickbrickNotebooks)
@@ -255,7 +270,7 @@ export async function listNotebooks(): Promise<NotebookCardDTO[]> {
         }),
         photoCount: photoCount.get(row.id) ?? 0,
         diagramCount: diagramCount.get(row.id) ?? 0,
-        coverUrl: key && canSign ? await presignDownload(key, { expiresIn: 3600 }) : null,
+        coverUrl: key && canSign ? await createFileLink(key, { expiresIn: 3600 }) : null,
       };
     }),
   );
@@ -270,7 +285,7 @@ export async function createNotebook(input: {
   coverColor?: string;
 }): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const league = await requireSupportedLeague(scope, input.leagueId);
     const [created] = await db
       .insert(quickbrickNotebooks)
@@ -281,7 +296,7 @@ export async function createNotebook(input: {
         name: requireText(input.name, "o nome do caderno", { maxLength: 100 }),
         robotName: optionalText(input.robotName, 80),
         description: optionalText(input.description, 1000),
-        season: parseSeason(input.season),
+        season: parseSeason(input.season, league.profile) ?? seasonsFor(league.profile)[0].id,
         coverColor: parseColor(input.coverColor),
       })
       .returning({ id: quickbrickNotebooks.id });
@@ -302,16 +317,23 @@ export async function updateNotebook(
   },
 ): Promise<ActionResult> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const current = await requireNotebook(scope, id);
     const patch: Partial<NotebookRow> = { updatedAt: new Date() };
+    let profile: QuickbrickProfile | null = null;
     if (input.leagueId !== undefined && input.leagueId !== current.leagueId) {
-      patch.leagueId = (await requireSupportedLeague(scope, input.leagueId)).id;
+      const league = await requireSupportedLeague(scope, input.leagueId);
+      patch.leagueId = league.id;
+      profile = league.profile;
+      // Trocar de competição troca as temporadas válidas (FLL × OBR).
+      if (input.season === undefined) patch.season = seasonForProfile(current.season, profile);
+    } else {
+      profile = (await leaguesById([current.leagueId])).get(current.leagueId ?? "")?.profile ?? null;
     }
     if (input.name !== undefined) patch.name = requireText(input.name, "o nome do caderno", { maxLength: 100 });
     if (input.robotName !== undefined) patch.robotName = optionalText(input.robotName, 80);
     if (input.description !== undefined) patch.description = optionalText(input.description, 1000);
-    if (input.season !== undefined) patch.season = parseSeason(input.season);
+    if (input.season !== undefined) patch.season = parseSeason(input.season, profile);
     if (input.coverColor !== undefined) patch.coverColor = parseColor(input.coverColor);
     await db.update(quickbrickNotebooks).set(patch).where(eq(quickbrickNotebooks.id, id));
     refresh(id);
@@ -320,7 +342,7 @@ export async function updateNotebook(
 
 export async function deleteNotebook(id: string): Promise<ActionResult> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const notebook = await requireNotebook(scope, id);
     // Na equipe, só quem criou ou owner/mentor apaga o caderno inteiro.
     if (scope.type === "team" && notebook.userId !== scope.userId) requireRole(scope, ["owner", "mentor"]);
@@ -348,7 +370,7 @@ export type NotebookDetail = {
 };
 
 export async function getNotebook(id: string): Promise<NotebookDetail | null> {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("quickbrick");
   let row: NotebookRow;
   try {
     row = await requireNotebook(scope, id);
@@ -455,7 +477,8 @@ export async function requestPhotoUpload(
 ): Promise<ActionResult<{ key: string; uploadUrl: string }>> {
   return runAction(async () => {
     requireR2();
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
+    await limitAction("upload", scope.userId);
     await requireNotebookSupported(await requireNotebook(scope, notebookId));
     if (!(PHOTO_TYPES as readonly string[]).includes(file.contentType)) {
       throw new ValidationError("Envie uma imagem JPG, PNG ou WEBP.");
@@ -477,7 +500,7 @@ export async function confirmPhotoUpload(
 ): Promise<ActionResult<NotebookPhotoDTO>> {
   return runAction(async () => {
     requireR2();
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     await requireNotebook(scope, notebookId);
     const head = await verifyR2Upload("photo", notebookId, input.key);
 
@@ -528,7 +551,7 @@ export async function updatePhoto(
   input: { title?: string | null; notes?: string | null; takenAt?: string },
 ): Promise<ActionResult<NotebookPhotoDTO>> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const photo = await requirePhoto(scope, photoId);
     const patch: Partial<typeof quickbrickPhotos.$inferInsert> = { updatedAt: new Date() };
     if (input.title !== undefined) patch.title = optionalText(input.title, 80);
@@ -546,7 +569,7 @@ export async function updatePhoto(
 
 export async function deletePhoto(photoId: string): Promise<ActionResult> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const photo = await requirePhoto(scope, photoId);
     await db.delete(quickbrickPhotos).where(eq(quickbrickPhotos.id, photoId));
     if (isR2Configured()) await deleteObject(photo.objectKey).catch(() => undefined);
@@ -565,7 +588,8 @@ export async function requestStudioUpload(
 ): Promise<ActionResult<{ key: string; uploadUrl: string }>> {
   return runAction(async () => {
     requireR2();
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
+    await limitAction("upload", scope.userId);
     await requireNotebookSupported(await requireNotebook(scope, notebookId));
     if (!/\.io$/i.test(file.fileName)) throw new ValidationError("Envie um arquivo .io do BrickLink Studio 2.0.");
     return prepareR2Upload("studio", notebookId, file.size, "io");
@@ -578,7 +602,7 @@ export async function confirmStudioUpload(
 ): Promise<ActionResult<NonNullable<NotebookDTO["studio"]>>> {
   return runAction(async () => {
     requireR2();
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const notebook = await requireNotebook(scope, notebookId);
     const head = await verifyR2Upload("studio", notebookId, input.key);
     const now = new Date();
@@ -600,11 +624,11 @@ export async function confirmStudioUpload(
 export async function getStudioFileUrl(notebookId: string): Promise<ActionResult<{ url: string; fileName: string }>> {
   return runAction(async () => {
     requireR2();
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const notebook = await requireNotebook(scope, notebookId);
     if (!notebook.studioKey || !notebook.studioFileName) throw new ValidationError("Nenhum arquivo do Studio enviado.");
     return {
-      url: await presignDownload(notebook.studioKey, { expiresIn: 900, fileName: notebook.studioFileName }),
+      url: await createFileLink(notebook.studioKey, { expiresIn: 900, fileName: notebook.studioFileName }),
       fileName: notebook.studioFileName,
     };
   });
@@ -612,7 +636,7 @@ export async function getStudioFileUrl(notebookId: string): Promise<ActionResult
 
 export async function removeStudioFile(notebookId: string): Promise<ActionResult> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const notebook = await requireNotebook(scope, notebookId);
     await db
       .update(quickbrickNotebooks)
@@ -632,18 +656,19 @@ export async function createDiagram(
   input: { kind: string; title?: string; season?: string | null },
 ): Promise<ActionResult<{ id: string }>> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const notebook = await requireNotebook(scope, notebookId);
-    await requireNotebookSupported(notebook);
+    const league = await requireNotebookSupported(notebook);
     if (!isDiagramKind(input.kind)) throw new ValidationError("Tipo de diagrama inválido.");
-    const [{ n }] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(quickbrickDiagrams)
-      .where(eq(quickbrickDiagrams.notebookId, notebookId));
-    if (n >= MAX_DIAGRAMS) throw new ValidationError(`Limite de ${MAX_DIAGRAMS} diagramas por caderno.`);
+    if (!diagramAllowed(input.kind, league.profile)) {
+      throw new ValidationError(`${DIAGRAM_META[input.kind].label} não faz parte do Studio de ${league.code}.`);
+    }
+    await requireRoom(notebookId);
 
     const meta = DIAGRAM_META[input.kind];
-    const season = meta.needsSeason ? (parseSeason(input.season) ?? notebook.season ?? "bioglow") : null;
+    const season = meta.needsSeason
+      ? (parseSeason(input.season, league.profile) ?? seasonForProfile(notebook.season, league.profile))
+      : null;
     const [row] = await db
       .insert(quickbrickDiagrams)
       .values({
@@ -651,7 +676,7 @@ export async function createDiagram(
         kind: input.kind,
         title: optionalText(input.title, 80) ?? meta.label,
         season,
-        data: {},
+        data: starterDiagram(input.kind, league.profile, input.kind === "evolucao" ? await versionsOf(notebookId) : []),
       })
       .returning({ id: quickbrickDiagrams.id });
     await touch(notebookId);
@@ -660,10 +685,99 @@ export async function createDiagram(
   });
 }
 
+async function versionsOf(notebookId: string) {
+  const photos = await db
+    .select({ title: quickbrickPhotos.title, notes: quickbrickPhotos.notes, takenAt: quickbrickPhotos.takenAt })
+    .from(quickbrickPhotos)
+    .where(eq(quickbrickPhotos.notebookId, notebookId))
+    .orderBy(asc(quickbrickPhotos.takenAt));
+  return photos.map((p, i) => ({ title: p.title?.trim() || `Versão ${i + 1}`, day: dayKey(p.takenAt), notes: p.notes }));
+}
+
+async function requireRoom(notebookId: string) {
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, notebookId));
+  if (n >= MAX_DIAGRAMS) throw new ValidationError(`Limite de ${MAX_DIAGRAMS} diagramas por caderno.`);
+}
+
+/** Copia o diagrama no mesmo caderno ou leva para outro do espaço. */
+export async function copyDiagram(diagramId: string, targetNotebookId?: string): Promise<ActionResult<{ id: string; notebookId: string }>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    const { diagram } = await requireDiagram(scope, diagramId);
+    const notebookId = targetNotebookId ?? diagram.notebookId;
+    const target = await requireNotebook(scope, notebookId);
+    const league = await requireNotebookSupported(target);
+    if (!diagramAllowed(diagram.kind, league.profile)) throw new ValidationError(`${DIAGRAM_META[diagram.kind].label} não faz parte do Studio de ${league.code}.`);
+    await requireRoom(notebookId);
+    const same = notebookId === diagram.notebookId;
+    const [row] = await db
+      .insert(quickbrickDiagrams)
+      .values({ notebookId, kind: diagram.kind, title: same ? `${diagram.title.slice(0, 72)} (cópia)` : diagram.title, season: diagram.season, data: diagram.data })
+      .returning({ id: quickbrickDiagrams.id });
+    await touch(notebookId);
+    refresh(notebookId);
+    return { id: row.id, notebookId };
+  });
+}
+
+/** Caderno novo com os mesmos diagramas: ponto de partida da próxima temporada. Fotos e .io ficam no original. */
+export async function copyNotebook(id: string): Promise<ActionResult<{ id: string }>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    const source = await requireNotebook(scope, id);
+    await requireNotebookSupported(source);
+    const diagrams = await db.select().from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, id)).orderBy(asc(quickbrickDiagrams.createdAt));
+    const [created] = await db
+      .insert(quickbrickNotebooks)
+      .values({ userId: scope.userId, teamId: source.teamId, leagueId: source.leagueId, name: `${source.name.slice(0, 92)} (cópia)`, robotName: source.robotName, description: source.description, season: source.season, coverColor: source.coverColor })
+      .returning({ id: quickbrickNotebooks.id });
+    if (diagrams.length) {
+      const now = Date.now();
+      // Um milissegundo entre eles mantém a ordem da lista.
+      await db.insert(quickbrickDiagrams).values(diagrams.map((d, i) => ({ notebookId: created.id, kind: d.kind, title: d.title, season: d.season, data: d.data, createdAt: new Date(now + i) })));
+    }
+    refresh();
+    return { id: created.id };
+  });
+}
+
+/** Os cadernos do espaço que aceitam este tipo de diagrama. */
+export async function listCopyTargets(diagramId: string): Promise<ActionResult<{ id: string; name: string }[]>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    const { diagram } = await requireDiagram(scope, diagramId);
+    const rows = await db.select({ id: quickbrickNotebooks.id, name: quickbrickNotebooks.name, leagueId: quickbrickNotebooks.leagueId }).from(quickbrickNotebooks).where(notebookScope(scope)).orderBy(desc(quickbrickNotebooks.updatedAt)).limit(200);
+    const profiles = await leaguesById(rows.map((r) => r.leagueId));
+    return rows.filter((r) => r.id !== diagram.notebookId && diagramAllowed(diagram.kind, profiles.get(r.leagueId ?? "")?.profile)).map(({ id, name }) => ({ id, name }));
+  });
+}
+
+/** Todos os diagramas do caderno com o conteúdo, para o dossiê impresso. */
+export async function listDiagramContents(notebookId: string): Promise<(NotebookDiagramDTO & { data: unknown })[]> {
+  const scope = await resolveToolScope("quickbrick");
+  await requireNotebook(scope, notebookId);
+  const rows = await db.select().from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, notebookId)).orderBy(asc(quickbrickDiagrams.createdAt));
+  return rows.map((d) => ({ id: d.id, kind: d.kind, title: d.title, season: d.season, summary: summarizeDiagram(d.kind, d.data), updatedAt: iso(d.updatedAt), data: d.data }));
+}
+
+/** Nome da equipe dona do caderno (`null` no espaço pessoal). */
+export async function getNotebookTeamName(notebookId: string): Promise<string | null> {
+  const scope = await resolveToolScope("quickbrick");
+  const { teamId } = await requireNotebook(scope, notebookId);
+  if (!teamId) return null;
+  const [team] = await db.select({ name: teams.name }).from(teams).where(eq(teams.id, teamId)).limit(1);
+  return team?.name ?? null;
+}
+
 async function requireDiagram(scope: StagebookScope, diagramId: string) {
   requireUuid(diagramId, "diagrama");
   const [row] = await db
-    .select({ diagram: quickbrickDiagrams, notebookName: quickbrickNotebooks.name })
+    .select({
+      diagram: quickbrickDiagrams,
+      notebookName: quickbrickNotebooks.name,
+      leagueId: quickbrickNotebooks.leagueId,
+      studioKey: quickbrickNotebooks.studioKey,
+    })
     .from(quickbrickDiagrams)
     .innerJoin(quickbrickNotebooks, eq(quickbrickNotebooks.id, quickbrickDiagrams.notebookId))
     .where(and(eq(quickbrickDiagrams.id, diagramId), notebookScope(scope)))
@@ -676,26 +790,40 @@ export type DiagramDetail = {
   id: string;
   notebookId: string;
   notebookName: string;
+  /** Perfil do Studio da liga do caderno (decide os recursos do editor). */
+  profile: QuickbrickProfile | null;
   kind: DiagramKind;
   title: string;
   season: string | null;
   data: unknown;
   updatedAt: string;
+  /** Os outros diagramas do caderno, para trocar sem voltar. */
+  siblings: { id: string; kind: DiagramKind; title: string }[];
+  /** O caderno tem o arquivo do Studio 2.0 (a lista de peças conta por ele). */
+  hasStudio: boolean;
 };
 
 export async function getDiagram(diagramId: string): Promise<DiagramDetail | null> {
-  const scope = await resolveStagebookScope();
+  const scope = await resolveToolScope("quickbrick");
   try {
-    const { diagram, notebookName } = await requireDiagram(scope, diagramId);
+    const { diagram, notebookName, leagueId, studioKey } = await requireDiagram(scope, diagramId);
+    const [leagueMap, siblings] = await Promise.all([
+      leaguesById([leagueId]),
+      db.select({ id: quickbrickDiagrams.id, kind: quickbrickDiagrams.kind, title: quickbrickDiagrams.title }).from(quickbrickDiagrams).where(eq(quickbrickDiagrams.notebookId, diagram.notebookId)).orderBy(asc(quickbrickDiagrams.createdAt)),
+    ]);
+    const league = leagueMap.get(leagueId ?? "");
     return {
       id: diagram.id,
       notebookId: diagram.notebookId,
       notebookName,
+      profile: league?.profile ?? null,
       kind: diagram.kind,
       title: diagram.title,
       season: diagram.season,
       data: diagram.data,
       updatedAt: iso(diagram.updatedAt),
+      siblings,
+      hasStudio: !!studioKey,
     };
   } catch {
     return null;
@@ -704,16 +832,23 @@ export async function getDiagram(diagramId: string): Promise<DiagramDetail | nul
 
 const MAX_DIAGRAM_BYTES = 2 * 1024 * 1024;
 
-export async function saveDiagram(diagramId: string, data: unknown): Promise<ActionResult<{ updatedAt: string }>> {
+const CONFLICT = "Alguém salvou este diagrama enquanto você editava.";
+
+/**
+ * `base` = a versão que a tela carregou ou salvou por último. Se o banco já andou,
+ * nada é gravado: duas pessoas no mesmo diagrama apagavam o trabalho uma da outra.
+ */
+export async function saveDiagram(diagramId: string, data: unknown, base?: string): Promise<ActionResult<{ updatedAt: string } | { conflict: string }>> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const { diagram } = await requireDiagram(scope, diagramId);
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new ValidationError("Dados inválidos.");
     if (JSON.stringify(data).length > MAX_DIAGRAM_BYTES) {
       throw new ValidationError("O diagrama ficou grande demais para salvar (máx. 2 MB).");
     }
+    if (base && base !== iso(diagram.updatedAt)) return { conflict: CONFLICT };
     const now = new Date();
-    await db.update(quickbrickDiagrams).set({ data, updatedAt: now }).where(eq(quickbrickDiagrams.id, diagramId));
+    await db.update(quickbrickDiagrams).set({ data: cleanDiagram(diagram.kind, data), updatedAt: now }).where(eq(quickbrickDiagrams.id, diagramId));
     await touch(diagram.notebookId);
     return { updatedAt: now.toISOString() };
   });
@@ -721,22 +856,50 @@ export async function saveDiagram(diagramId: string, data: unknown): Promise<Act
 
 export async function renameDiagram(diagramId: string, title: string): Promise<ActionResult> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const { diagram } = await requireDiagram(scope, diagramId);
     await db
       .update(quickbrickDiagrams)
-      .set({ title: requireText(title, "o título", { maxLength: 80 }), updatedAt: new Date() })
+      // Não mexe em `updatedAt`: ele marca a versão do conteúdo.
+      .set({ title: requireText(title, "o título", { maxLength: 80 }) })
       .where(eq(quickbrickDiagrams.id, diagramId));
+    await touch(diagram.notebookId);
     refresh(diagram.notebookId);
   });
 }
 
 export async function deleteDiagram(diagramId: string): Promise<ActionResult> {
   return runAction(async () => {
-    const scope = await resolveStagebookScope();
+    const scope = await resolveToolScope("quickbrick");
     const { diagram } = await requireDiagram(scope, diagramId);
     await db.delete(quickbrickDiagrams).where(eq(quickbrickDiagrams.id, diagramId));
     await touch(diagram.notebookId);
     refresh(diagram.notebookId);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// OBR Resgate — arenas do caderno (fonte para Mapa de Falhas e Desafios)
+// ---------------------------------------------------------------------------
+
+/** Arenas montadas nos diagramas "Arena do Resgate" do caderno, mais recentes primeiro. */
+export async function listNotebookArenas(notebookId: string): Promise<ActionResult<NotebookArena[]>> {
+  return runAction(async () => {
+    const scope = await resolveToolScope("quickbrick");
+    await requireNotebook(scope, notebookId);
+    const rows = await db
+      .select({
+        id: quickbrickDiagrams.id,
+        title: quickbrickDiagrams.title,
+        data: quickbrickDiagrams.data,
+        updatedAt: quickbrickDiagrams.updatedAt,
+      })
+      .from(quickbrickDiagrams)
+      .where(and(eq(quickbrickDiagrams.notebookId, notebookId), eq(quickbrickDiagrams.kind, "arena-resgate")))
+      .orderBy(desc(quickbrickDiagrams.updatedAt));
+    return rows.flatMap((r) => {
+      const arena = readArena((r.data as { arena?: unknown } | null)?.arena);
+      return arena ? [{ id: r.id, title: r.title, arena, updatedAt: iso(r.updatedAt) }] : [];
+    });
   });
 }

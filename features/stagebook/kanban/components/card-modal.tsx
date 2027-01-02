@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { dayKey, formatDay } from "@/lib/day";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { BookOpen, CalendarClock, Check, CircleCheck, Trash2 } from "lucide-react";
 import {
   deleteCard,
@@ -15,14 +16,16 @@ import {
 import { ResourceLabels } from "@/features/stagebook/components/labels/resource-labels";
 import { MilestoneSelector } from "@/features/stagebook/components/labels/milestone-selector";
 import { DocIcon } from "@/features/stagebook/editor/doc-icon";
-import { TeamAvatar, AvatarStack } from "@/components/stage/core/Data";
-import { Field, Input, PillChoice, SwitchRow, Textarea } from "@/components/stage/core/Form";
-import { Chip } from "@/components/stage/core/Tag";
-import type { Tone } from "@/components/stage/lib";
-import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@/components/stage/tool/Tool";
+import { TeamAvatar, AvatarStack } from "@robostage/stageui/core/Data";
+import { Field, Input, PillChoice, SwitchRow, Textarea } from "@robostage/stageui/core/Form";
+import { Chip } from "@robostage/stageui/core/Tag";
+import type { Tone } from "@robostage/stageui/lib";
+import { InlineAlert, Panel, ToolBadge, ToolButton, ToolDialog, useToolConfirm } from "@robostage/stageui/tool/Tool";
 import type { MilestoneDTO } from "@/features/stagebook/types/labels";
+import { CardWorkPanel } from "./card-work-panel";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolCheckbox } from "@/components/kit";
 type Card = {
   id: string;
   title: string;
@@ -79,11 +82,11 @@ function useCardModalController({
   useEffect(() => {
     listPagesForCard().then(setAvailablePages);
     listEventsForCard().then(setAvailableEvents);
-    getCardLinks(card.id).then((links) => {
+    getCardLinks(boardId, card.id).then((links) => {
       setLinkedPageIds(links.documents.map((d) => d.id));
       setLinkedEventIds(links.events.map((e) => e.id));
     });
-  }, [card.id]);
+  }, [boardId, card.id]);
 
   function run(fn: () => Promise<void>) {
     setError(null);
@@ -156,6 +159,7 @@ export function CardModal({
   boardId,
   card,
   columnName,
+  movePicker,
   assignees,
   tags,
   completed,
@@ -171,6 +175,8 @@ export function CardModal({
   card: Card;
   /** Nome da coluna atual, exibido no cabeçalho. */
   columnName?: string;
+  /** "Mover para outra coluna" sem arrastar (teclado e toque). */
+  movePicker?: ReactNode;
   assignees: Assignee[];
   tags: CardTag[];
   /** Validação de tarefa concluída. */
@@ -193,7 +199,7 @@ export function CardModal({
 
   const { confirm, dialog: confirmDialog } = useToolConfirm();
   const fmtEventDate = (v: Date | string) =>
-    new Date(v).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+    formatDay(dayKey(v), { day: "2-digit", month: "short" });
   const prio = PRIORITIES.find((p) => p.value === priority);
 
   async function askDelete() {
@@ -238,6 +244,7 @@ export function CardModal({
                 {prio.label}
               </ToolBadge>
             )}
+            {movePicker}
             {assignees.length > 0 && (
               <AvatarStack people={assignees.map((a) => ({ name: a.name ?? "Sem nome", src: a.avatarUrl }))} size={22} max={4} className="ml-auto" />
             )}
@@ -391,6 +398,8 @@ export function CardModal({
             </div>
           </div>
 
+          <CardWorkPanel boardId={boardId} cardId={card.id} onChanged={onChanged} />
+
           {error && <InlineAlert type="error">{error}</InlineAlert>}
         </div>
       </ToolDialog>
@@ -423,7 +432,7 @@ function LinkList({
         ) : (
           items.map((item) => (
             <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-base-content/[0.05]">
-              <input type="checkbox" className="checkbox checkbox-xs checkbox-primary" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} />
+              <ToolCheckbox size="xs" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} />
               {item.leading}
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.trailing}

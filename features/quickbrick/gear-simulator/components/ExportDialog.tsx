@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Download, FileArchive, Files, LayoutGrid, Box } from "lucide-react";
-import { InlineAlert, Segmented, ToolButton, ToolDialog } from "@/components/stage";
+import { InlineAlert, Segmented, ToolButton, ToolDialog } from "@robostage/stageui";
 import type { ProjectValidation } from "@/features/quickbrick/gear-simulator/lib/graph";
 import { BORE_LABEL } from "@/features/quickbrick/gear-simulator/lib/bore";
 import { RESOLUTION } from "@/features/quickbrick/gear-simulator/lib/geometry";
@@ -10,6 +10,7 @@ import { fmt, gearDimensions } from "@/features/quickbrick/gear-simulator/lib/ma
 import { gearFileName, gearToStl, layoutPlate, plateToStl, slug } from "@/features/quickbrick/gear-simulator/lib/stl";
 import type { GearProject, MeshResolution } from "@/features/quickbrick/gear-simulator/types";
 import { NumberField } from "./fields";
+import { ToolSpinner } from "@/components/kit";
 
 function download(data: BlobPart, name: string, type = "model/stl") {
   const blob = new Blob([data], { type });
@@ -192,7 +193,7 @@ export function ExportDialog({
         </InlineAlert>
         {busy && (
           <p className="flex items-center gap-2 text-[12px] text-base-content/60">
-            <span className="loading loading-spinner loading-xs" /> Gerando arquivos…
+            <ToolSpinner size="xs" /> Gerando arquivos…
           </p>
         )}
         <p className="flex items-center gap-1 text-[11px] text-base-content/45">

@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { Flag, Octagon, RotateCcw, SkipForward, TriangleAlert, Zap } from "lucide-react";
-import { Button } from "@/components/stage/core/Button";
-import { cn } from "@/components/stage/lib";
+import { Button } from "@robostage/stageui/core/Button";
+import { cn } from "@robostage/stageui/lib";
 import { LabFrame, RangeField, Readout } from "@/features/leagues/obr/bug/shared/components/ui";
 import { useLoop } from "@/features/leagues/obr/bug/shared/hooks/useLoop";
 import { canSkip, newTimeline, reachCheckpoint, registerFailure, skipSegment, timelinePoints, type Timeline } from "../lib/checkpoints";
 import { finishOutcome } from "../lib/finish";
 import { checkpointRate, finishBonus, SPECS } from "../lib/rules-2026";
 import { roundScore, type RoundInput } from "../lib/score";
+import { ToolToggle } from "@/components/kit";
 
 const fmt = (v: number, d = 2) => v.toFixed(d).replace(".", ",");
 
@@ -191,7 +192,7 @@ export function RoundScoreLab() {
           <RangeField label="Número de falhas" value={i.failures} min={0} max={14} onChange={(v) => set({ failures: v })} tone="secondary" />
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Chegada válida
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" checked={i.finishValid} onChange={(e) => set({ finishValid: e.target.checked })} />
+            <ToolToggle size="sm" checked={i.finishValid} onChange={(e) => set({ finishValid: e.target.checked })} />
           </label>
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Vivas resgatadas corretamente</legend>
@@ -205,11 +206,11 @@ export function RoundScoreLab() {
           </fieldset>
           <label className={cn("flex items-center justify-between gap-3 text-sm font-semibold", i.livesValid < 2 ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
             Morta entregue corretamente após ambas as vivas
-            <input type="checkbox" className="toggle toggle-sm toggle-primary" disabled={i.livesValid < 2} checked={i.deadValid} onChange={(e) => set({ deadValid: e.target.checked })} />
+            <ToolToggle size="sm" disabled={i.livesValid < 2} checked={i.deadValid} onChange={(e) => set({ deadValid: e.target.checked })} />
           </label>
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
             Desafio Surpresa validado
-            <input type="checkbox" className="toggle toggle-sm toggle-accent" checked={i.surpriseValid} onChange={(e) => set({ surpriseValid: e.target.checked })} />
+            <ToolToggle size="sm" tone="accent" checked={i.surpriseValid} onChange={(e) => set({ surpriseValid: e.target.checked })} />
           </label>
         </div>
       }

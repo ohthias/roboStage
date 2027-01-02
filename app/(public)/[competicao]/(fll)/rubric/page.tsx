@@ -8,7 +8,7 @@ import ScorePanel from "@/features/rubric/components/ScorePanel";
 import TitleBlock from "@/features/rubric/components/TitleBlock";
 import RubricPrintReport from "@/features/rubric/components/RubricPrintReport";
 import Header from "@/components/layout/Header";
-import { ToolScope, ToolTabs, useToolConfirm } from "@/components/stage";
+import { ToolScope, ToolTabs, useToolConfirm } from "@robostage/stageui";
 
 type TabId = "feedback" | (typeof RUBRIC)[number]["id"];
 
@@ -89,7 +89,7 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl space-y-8 px-4 pb-24 pt-8">
+    <main id="conteudo" className="mx-auto min-h-screen w-full max-w-6xl space-y-8 px-4 pb-24 pt-8">
       <Header
         type="Avaliação"
         name="Rubricas"

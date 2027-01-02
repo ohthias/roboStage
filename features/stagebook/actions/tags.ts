@@ -10,6 +10,7 @@ import {
   ValidationError,
   cleanText,
   requireUuid,
+  requireUuidList,
 } from "../lib/validation";
 import { normalizeHexColor } from "../lib/label-colors";
 import {
@@ -136,6 +137,19 @@ export async function deleteTag(tagId: string): Promise<ActionResult<void>> {
   });
 }
 
+/** Exclui várias de uma vez (limpeza das que ninguém usa). Id de outro espaço é ignorado. */
+export async function deleteTags(tagIds: string[]): Promise<ActionResult<{ deleted: number }>> {
+  return runAction(async () => {
+    const scope = await resolveStagebookScope();
+    requireRole(scope, ["owner", "mentor"]);
+    const ids = requireUuidList(tagIds, "tag", 500);
+    if (!ids.length) return { deleted: 0 };
+    const gone = await db.delete(tags).where(and(inArray(tags.id, ids), tagScope(scope))).returning({ id: tags.id });
+    refresh();
+    return { deleted: gone.length };
+  });
+}
+
 /** Junta `fromId` em `intoId`: itens com a primeira passam a ter a segunda. */
 export async function mergeTags(fromId: string, intoId: string): Promise<ActionResult<void>> {
   return runAction(async () => {
@@ -157,6 +171,8 @@ export async function mergeTags(fromId: string, intoId: string): Promise<ActionR
       ["test_tags", "test_id"],
       ["quickbrick_notebook_tags", "notebook_id"],
       ["journal_entry_tags", "entry_id"],
+      ["exam_tags", "exam_id"],
+      ["exam_question_tags", "question_id"],
     ] as const;
     for (const [table, col] of links) {
       const t = sql.identifier(table);
@@ -190,11 +206,11 @@ export async function getResourcesTags(
 ): Promise<Record<string, TagDTO[]>> {
   assertKind(kind);
   const scope = await resolveStagebookScope();
-  ids.forEach((id) => requireUuid(id, "item"));
-  if (ids.length === 0) return {};
+  const wanted = requireUuidList(ids, "item", 2000);
+  if (!wanted.length) return {};
 
   // Só devolve tags do scope atual — itens de outro scope não vazam.
-  const map = await tagsForResources(kind, ids);
+  const map = await tagsForResources(kind, wanted);
   if (map.size === 0) return {};
   const visible = new Set(
     (

@@ -8,6 +8,8 @@ import { switchStagebookScope } from "@/features/stagebook/actions/teams";
 import { useToast } from "@/components/providers/ToastContext";
 import { roleLabel } from "@/features/stagebook/lib/team-permissions";
 import { TeamAvatar } from "@/features/stagebook/team/components/team-avatar";
+import { toolButton } from "@/components/kit";
+import { ShellMenu } from "@/features/stagebook/shell/components/shell-menu";
 
 type TeamOption = { id: string; name: string; role: string; imageUrl: string | null };
 
@@ -25,10 +27,6 @@ export function pathAfterSwitch(pathname: string, teamId: string | null): string
   }
   const match = pathname.match(new RegExp(`^(/dashboard/[a-z-]+)/(${UUID}|trash)(/|$)`, "i"));
   return match ? match[1] : null;
-}
-
-function closeDropdown() {
-  (document.activeElement as HTMLElement | null)?.blur();
 }
 
 /**
@@ -54,7 +52,6 @@ export function SidebarSpaceSwitcher({
   const active = teams.find((t) => t.id === activeTeamId) ?? null;
 
   function switchTo(teamId: string | null) {
-    closeDropdown();
     if (teamId === (active?.id ?? null)) return;
     startTransition(async () => {
       try {
@@ -86,13 +83,17 @@ export function SidebarSpaceSwitcher({
       </span>
     );
 
-  const row = (team: TeamOption | null) => {
+  const row = (team: TeamOption | null, close: () => void) => {
     const selected = (team?.id ?? null) === (active?.id ?? null);
     return (
       <li key={team?.id ?? "personal"}>
         <button
           type="button"
-          onClick={() => switchTo(team?.id ?? null)}
+          onClick={() => {
+            close();
+            switchTo(team?.id ?? null);
+          }}
+          aria-current={selected || undefined}
           className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left ${selected ? "bg-base-200" : ""}`}
         >
           {tile(team, "xs")}
@@ -109,62 +110,64 @@ export function SidebarSpaceSwitcher({
   };
 
   return (
-    <div className="dropdown dropdown-bottom w-full lg:is-drawer-close:dropdown-right lg:is-drawer-close:dropdown-start">
-      <div
-        tabIndex={0}
-        role="button"
-        aria-label={`Espaço atual: ${active ? active.name : "Espaço pessoal"}. Trocar de espaço`}
-        data-tip={active ? active.name : "Espaço pessoal"}
-        className="group flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors hover:bg-base-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:is-drawer-close:tooltip lg:is-drawer-close:tooltip-right lg:is-drawer-close:justify-center lg:is-drawer-close:px-0"
-      >
-        <span className="relative">
-          {tile(active)}
-          {isPending && (
-            <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-base-100/70">
-              <Loader2 size={14} className="animate-spin" />
+    <ShellMenu
+      label={`Espaço atual: ${active ? active.name : "Espaço pessoal"}. Trocar de espaço`}
+      tip={active ? active.name : "Espaço pessoal"}
+      className="dropdown-bottom w-full lg:is-drawer-close:dropdown-right lg:is-drawer-close:dropdown-start"
+      triggerClassName="group flex h-11 w-full items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors hover:bg-base-300/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:is-drawer-close:justify-center lg:is-drawer-close:px-0"
+      panelClassName="mt-1.5 w-full min-w-60 rounded-xl border border-base-300 bg-base-100 p-2 shadow-xl lg:is-drawer-close:ml-2 lg:is-drawer-close:mt-0 lg:is-drawer-close:w-64"
+      trigger={
+        <>
+          <span className="relative">
+            {tile(active)}
+            {isPending && (
+              <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-base-100/70">
+                <Loader2 size={14} className="animate-spin" />
+              </span>
+            )}
+          </span>
+          <span className="min-w-0 flex-1 lg:is-drawer-close:hidden">
+            <span className="block truncate text-sm font-semibold leading-tight">
+              {active ? active.name : "Espaço pessoal"}
             </span>
-          )}
-        </span>
-        <span className="min-w-0 flex-1 lg:is-drawer-close:hidden">
-          <span className="block truncate text-sm font-semibold leading-tight">
-            {active ? active.name : "Espaço pessoal"}
+            <span className="block truncate text-[11px] leading-tight text-base-content/45">
+              {active ? roleLabel(active.role) : "Só você"}
+            </span>
           </span>
-          <span className="block truncate text-[11px] leading-tight text-base-content/45">
-            {active ? roleLabel(active.role) : "Só você"}
-          </span>
-        </span>
-        <ChevronsUpDown size={14} className="shrink-0 text-base-content/35 lg:is-drawer-close:hidden" />
-      </div>
-
-      <div
-        tabIndex={0}
-        className="dropdown-content z-50 mt-1.5 w-full min-w-60 rounded-xl border border-base-300 bg-base-100 p-2 shadow-xl lg:is-drawer-close:ml-2 lg:is-drawer-close:mt-0 lg:is-drawer-close:w-64"
-      >
-        <p className="px-2 pb-1 pt-0.5 font-mono text-[10px] tracking-[0.18em] text-base-content/40">/ TROCAR DE ESPAÇO</p>
-        <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
-          {row(null)}
-          {teams.length > 0 && <li className="my-1 border-t border-base-300" aria-hidden="true" />}
-          {teams.map((t) => row(t))}
-        </ul>
-        <div className="mt-1 flex gap-1 border-t border-base-300 pt-1.5">
-          <Link
-            href={active ? `/dashboard/team/${active.id}` : "/dashboard/team?view=all"}
-            onClick={closeDropdown}
-            className="btn btn-ghost btn-xs flex-1 justify-start gap-1.5"
-          >
-            <LayoutGrid size={12} /> {active ? "Abrir equipe" : "Equipes"}
-          </Link>
-          {canCreateTeam && (
+          <ChevronsUpDown size={14} className="shrink-0 text-base-content/35 lg:is-drawer-close:hidden" />
+        </>
+      }
+    >
+      {(close) => (
+        <>
+          <p className="px-2 pb-1 pt-0.5 font-mono text-[10px] tracking-[0.18em] text-base-content/40">
+            / TROCAR DE ESPAÇO
+          </p>
+          <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
+            {row(null, close)}
+            {teams.length > 0 && <li className="my-1 border-t border-base-300" aria-hidden="true" />}
+            {teams.map((t) => row(t, close))}
+          </ul>
+          <div className="mt-1 flex gap-1 border-t border-base-300 pt-1.5">
             <Link
-              href="/dashboard/team?view=all"
-              onClick={closeDropdown}
-              className="btn btn-ghost btn-xs gap-1"
+              href={active ? `/dashboard/team/${active.id}` : "/dashboard/team?view=all"}
+              onClick={close}
+              className={toolButton({ variant: "ghost", size: "xs", className: "flex-1 justify-start gap-1.5" })}
             >
-              <Plus size={12} /> Nova equipe
+              <LayoutGrid size={12} /> {active ? "Abrir equipe" : "Equipes"}
             </Link>
-          )}
-        </div>
-      </div>
-    </div>
+            {canCreateTeam && (
+              <Link
+                href="/dashboard/team?view=all"
+                onClick={close}
+                className={toolButton({ variant: "ghost", size: "xs", className: "gap-1" })}
+              >
+                <Plus size={12} /> Nova equipe
+              </Link>
+            )}
+          </div>
+        </>
+      )}
+    </ShellMenu>
   );
 }

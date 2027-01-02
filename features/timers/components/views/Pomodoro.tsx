@@ -8,7 +8,7 @@ import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
 import { ControlBar } from "@/features/timers/components/ControlBar";
 import { TimerCircle } from "@/features/timers/components/TimerCircle";
 import { TimerShell, formatTimer, toggleFullscreen } from "@/features/timers/components/TimerShell";
-import { Button, Kbd, cn } from "@/components/stage";
+import { Button, Kbd, cn } from "@robostage/stageui";
 import {
   PHASE_LABEL,
   POMO_PRESETS,
@@ -18,6 +18,7 @@ import {
   pomodoroReducer,
   type PomoPhase,
 } from "@/features/timers/lib/pomodoro";
+import { ToolToggle } from "@/components/kit";
 
 const PREFS_KEY = "robostage:pomodoro:v1";
 
@@ -254,11 +255,11 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Focos</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Focos</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">{state.completed}</p>
               </div>
               <div className="stage-night rounded-tl-xl rounded-br-xl rounded-tr-sm rounded-bl-sm px-4 py-3 text-white">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-60">Min. de foco</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] opacity-90">Min. de foco</p>
                 <p className="stage-display text-3xl leading-tight tabular-nums">{focusMinutes}</p>
               </div>
             </div>
@@ -282,21 +283,20 @@ export function Pomodoro({ backHref = "/obr/timers" }: Props) {
                     )}
                   >
                     <span className="text-sm font-black">{p.label}</span>
-                    <span className={cn("font-mono text-[11px]", on ? "opacity-80" : "text-base-content/55")}>{p.hint}</span>
+                    <span className={cn("font-mono text-[11px]", on ? "" : "text-base-content/55")}>{p.hint}</span>
                   </button>
                 );
               })}
             </div>
             <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 text-sm">
               <span className="text-base-content/75">Começar a próxima fase sozinho</span>
-              <input
-                type="checkbox"
-                className="toggle toggle-primary toggle-sm"
+              <ToolToggle
+                size="sm"
                 checked={state.autoStart}
                 onChange={(e) => dispatch({ type: "SET_AUTO", value: e.target.checked })}
               />
             </label>
-            <p className="mt-4 text-[11px] leading-relaxed text-base-content/40">
+            <p className="mt-4 text-[11px] leading-relaxed text-base-content/40 [&_kbd]:text-base-content">
               Atalhos: <Kbd>Espaço</Kbd> iniciar/pausar · <Kbd>S</Kbd> pular fase. Trocar o ritmo reinicia o bloco atual.
             </p>
           </div>

@@ -1,4 +1,5 @@
 import { defaultRescue, roomCols, roomRows, wallCells } from "./rescue";
+import { canBeCheckpoint } from "./checkpoints";
 import { COLS, emptyTile, HAZARDS, keepHazards, keepMarks, ROWS, SHAPES } from "./tiles";
 import type { Board, Corner, Hazard, Project, Rescue, Rot, Shape, Tile, Wall } from "./types";
 
@@ -62,7 +63,8 @@ export function rotateBoard(b: Board): Board {
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
       const t = b.tiles[r * 3 + c];
-      tiles[c * 3 + (2 - r)] = { ...t, rot: ((t.rot + 1) % 4) as Rot };
+      const turn = (x: Tile): Tile => ({ ...x, rot: ((x.rot + 1) % 4) as Rot });
+      tiles[c * 3 + (2 - r)] = t.over ? { ...turn(t), over: turn(t.over) } : turn(t);
     }
   }
   return { ...b, tiles };
@@ -76,6 +78,14 @@ export const rotatedIndex = (idx: number) => {
 };
 
 /* ----------------------------- exemplo ----------------------------- */
+
+/** põe um ladrilho pela posição no espaço de trabalho */
+const putter =
+  (p: Project) =>
+  (x: number, y: number, shape: Shape, rot: Rot, hazards: Hazard[] = [], extra: Partial<Tile> = {}) => {
+    const b = p.boards.find((bb) => x >= bb.col && x < bb.col + 3 && y >= bb.row && y < bb.row + 3)!;
+    b.tiles[(y - b.row) * 3 + (x - b.col)] = { shape, rot, hazards, markL: false, markR: false, ...extra };
+  };
 
 export function sampleProject(): Project {
   const p = defaultProject();
@@ -95,10 +105,7 @@ export function sampleProject(): Project {
     ],
   };
 
-  const put = (x: number, y: number, shape: Shape, rot: Rot, hazards: Hazard[] = [], extra: Partial<Tile> = {}) => {
-    const b = p.boards.find((bb) => x >= bb.col && x < bb.col + 3 && y >= bb.row && y < bb.row + 3)!;
-    b.tiles[(y - b.row) * 3 + (x - b.col)] = { shape, rot, hazards, markL: false, markR: false, ...extra };
-  };
+  const put = putter(p);
 
   // trajeto de entrada: partida -> fita prata
   put(0, 2, "start", 1);
@@ -124,6 +131,52 @@ export function sampleProject(): Project {
   return p;
 }
 
+/** Exemplo com andares: sobe duas rampas, cruza por cima do próprio trajeto e desce. */
+export function bridgeProject(): Project {
+  const p = defaultProject();
+  p.name = "Arena com ponte";
+  p.boards = [emptyBoard(1, 0, 0), emptyBoard(2, 3, 0), emptyBoard(3, 3, 3)];
+  p.roomPos = { col: 0, row: 3 };
+  p.rescue = {
+    ...defaultRescue(),
+    entrance: { wall: "N", cell: 0 },
+    exit: { wall: "E", cell: 2 },
+    green: "NE",
+    red: "SW",
+    victims: [
+      { id: "a1", kind: "alive", x: 52, y: 26 },
+      { id: "a2", kind: "alive", x: 28, y: 48 },
+      { id: "d1", kind: "dead", x: 62, y: 52 },
+    ],
+  };
+  const put = putter(p);
+  put(1, 1, "start", 1);
+  put(2, 1, "straight", 1, ["bump"]);
+  put(4, 1, "straight", 1, ["gap"]);
+  put(5, 1, "curve", 2);
+  // sobe dois ladrilhos de rampa
+  put(5, 2, "straight", 2, ["ramp"]);
+  put(5, 3, "straight", 2, ["ramp"]);
+  put(5, 4, "curve", 3);
+  put(4, 4, "straight", 1, ["gap"]);
+  put(3, 4, "curve", 0);
+  put(3, 3, "straight", 0);
+  put(3, 2, "straight", 0);
+  // a ponte: por baixo passa o começo do trajeto
+  put(3, 1, "straight", 1, [], { over: { ...emptyTile(), shape: "straight" } });
+  put(3, 0, "curve", 2);
+  // desce de volta ao chão
+  put(2, 0, "straight", 1, ["ramp"]);
+  put(1, 0, "straight", 1, ["ramp"]);
+  put(0, 0, "curve", 1);
+  put(0, 1, "straight", 0);
+  put(0, 2, "silver", 2);
+  put(3, 5, "black", 3);
+  put(4, 5, "straight", 1);
+  put(5, 5, "finish", 1);
+  return p;
+}
+
 /* --------------------------- validação de import --------------------------- */
 
 const SHAPE_IDS = SHAPES.map((s) => s.id) as string[];
@@ -135,7 +188,7 @@ function num(v: unknown, fallback: number) {
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
 
-function sanitizeTile(raw: unknown): Tile {
+function sanitizeTile(raw: unknown, nested = false): Tile {
   const t = (raw ?? {}) as Record<string, unknown>;
   const shape = (SHAPE_IDS.includes(t.shape as string) ? t.shape : "empty") as Shape;
   if (shape === "empty") return emptyTile();
@@ -144,7 +197,11 @@ function sanitizeTile(raw: unknown): Tile {
     shape,
     (Array.isArray(t.hazards) ? t.hazards : []).filter((h) => HAZARD_IDS.includes(h as string)),
   );
-  return { shape, rot, hazards, ...keepMarks(shape, t) };
+  const tile: Tile = { shape, rot, hazards, ...keepMarks(shape, t) };
+  if (t.checkpoint === true && canBeCheckpoint(tile)) tile.checkpoint = true;
+  if (nested || !t.over) return tile;
+  const over = sanitizeTile(t.over, true);
+  return over.shape === "empty" ? tile : { ...tile, over };
 }
 
 function sanitizeRescue(raw: unknown): Rescue {
@@ -196,9 +253,11 @@ export function sanitizeProject(raw: unknown): Project | null {
   const proj: Project = {
     name: typeof p.name === "string" ? p.name.slice(0, 80) : "Arena importada",
     level: p.level === 2 ? 2 : 1,
+    ...(p.stage === "nacional" ? { stage: "nacional" as const } : {}),
     boards,
     rescue,
     roomPos,
+    ...(p.checkpoints === "manual" ? { checkpoints: "manual" as const } : {}),
   };
   // projetos antigos sem posição da sala: procura um lugar livre
   if (!p.roomPos || collides(proj, roomRect(proj))) proj.roomPos = findRoomSpot(proj, rescue, roomPos);

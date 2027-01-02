@@ -8,6 +8,8 @@ import { resolveStagebookScope, type StagebookScope } from "@/features/stagebook
 import { scopeWhere } from "@/features/stagebook/lib/permissions";
 import { nextPosition } from "@/features/stagebook/lib/position";
 import { ValidationError, requireUuid } from "@/features/stagebook/lib/validation";
+import { checkAdmin } from "@/features/trust/lib/integrity.server";
+import { recordAccountEvent } from "@/features/trust/lib/records.server";
 import { runAction } from "@/lib/action-result";
 import { MAX_DOCUMENT_VERSIONS } from "@/features/stagebook/lib/document-history";
 import { lexicalToPlainText } from "@/features/stagebook/lib/lexical-text";
@@ -221,7 +223,11 @@ export async function deleteDocumentForever(id: string) {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
     requireUuid(id, "Identificador da página");
-    await db.delete(documents).where(and(eq(documents.id, id), trashedDocumentWhere(scope)));
+    const [gone] = await db.delete(documents).where(and(eq(documents.id, id), trashedDocumentWhere(scope))).returning({ title: documents.title });
+    if (gone) {
+      await recordAccountEvent(scope.userId, "item_deleted", { what: "de vez a página", name: gone.title });
+      await checkAdmin(scope.userId, null);
+    }
     revalidatePath(PATH, "layout");
   });
 }
@@ -231,7 +237,8 @@ export async function emptyTrash() {
   return runAction(async () => {
     const scope = await resolveStagebookScope();
     await purgeExpiredTrash(scope);
-    await db.delete(documents).where(trashedDocumentWhere(scope));
+    const gone = await db.delete(documents).where(trashedDocumentWhere(scope)).returning({ id: documents.id });
+    if (gone.length) await recordAccountEvent(scope.userId, "item_deleted", { what: `${gone.length} ${gone.length === 1 ? "página" : "páginas"} da lixeira`, name: null });
     revalidatePath(PATH, "layout");
   });
 }

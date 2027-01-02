@@ -4,6 +4,8 @@ import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import {
+  examQuestions,
+  exams,
   boardCards,
   boards,
   calendarEvents,
@@ -73,6 +75,8 @@ export async function getUserUsage(userId: string): Promise<UserUsage> {
     tagsP,
     milestonesP, milestonesT,
     notifs,
+    provasP, provasT,
+    questoesP, questoesT,
     memberOf,
     ownerOf,
   ] = await Promise.all([
@@ -119,6 +123,11 @@ export async function getUserUsage(userId: string): Promise<UserUsage> {
 
     measure(notifications, size(notifications.title, notifications.message, notifications.data), eq(notifications.userId, userId)),
 
+    measure(exams, size(exams.title, exams.description, exams.items), eq(exams.userId, userId)),
+    measure(exams, size(exams.title, exams.description, exams.items), and(eq(exams.createdBy, userId), isNotNull(exams.teamId))),
+    measure(examQuestions, size(examQuestions.statement, examQuestions.options, examQuestions.explanation), eq(examQuestions.userId, userId)),
+    measure(examQuestions, size(examQuestions.statement, examQuestions.options, examQuestions.explanation), and(eq(examQuestions.createdBy, userId), isNotNull(examQuestions.teamId))),
+
     db.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(eq(teamMembers.userId, userId)),
     db.select({ n: sql<number>`count(*)::int` }).from(teamMembers).where(and(eq(teamMembers.userId, userId), eq(teamMembers.role, "owner"))),
   ]);
@@ -134,13 +143,15 @@ export async function getUserUsage(userId: string): Promise<UserUsage> {
   });
 
   const categories = [
-    row("documents", "Páginas (StageBook)", docsP, docsT),
+    row("documents", "Páginas (Documentos)", docsP, docsT),
     row("boards", "Kanbans", boardsP, boardsT),
     row("cards", "Cards", cardsP, cardsT),
     row("thinklab", "Quadros do ThinkLab", thinkP, thinkT),
     row("tests", "LabTests", testsP, testsT),
     row("executions", "Execuções de teste", execs),
     row("events", "Eventos do calendário", eventsP, eventsT),
+    row("exams", "Provas e simulados", provasP, provasT),
+    row("questions", "Questões", questoesP, questoesT),
     row("tags", "Tags", tagsP),
     row("milestones", "Milestones", milestonesP, milestonesT),
     row("notifications", "Notificações", notifs),

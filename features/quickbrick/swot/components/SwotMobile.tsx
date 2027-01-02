@@ -1,9 +1,8 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import html2canvas from "html2canvas-pro";
 import { useToast } from "@/components/providers/ToastContext";
-import { Image, RotateCcw, X, ArrowRightLeft } from "lucide-react";
-import { Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolScope, cn } from "@/components/stage";
+import { Image as ImageIcon, RotateCcw, X, ArrowRightLeft } from "lucide-react";
+import { Panel, Segmented, ToolBadge, ToolButton, ToolDialog, ToolEmpty, ToolScope, cn } from "@robostage/stageui";
 
 const QUAD_BAR: Record<string, string> = {
   strengths: "border-t-success",
@@ -117,6 +116,7 @@ export const SwotMobile = ({
     addToast("Salvando...", "info");
     await document.fonts.ready;
 
+    const { default: html2canvas } = await import("html2canvas-pro");
     const canvas = await html2canvas(exportRef.current, {
       scale: 2,
       useCORS: true,
@@ -254,7 +254,7 @@ export const SwotMobile = ({
         <ToolButton size="md" variant="ghost" icon={<RotateCcw />} onClick={resetSwot} disabled={totalPlaced === 0} className="flex-1">
           Resetar
         </ToolButton>
-        <ToolButton size="md" variant="primary" icon={<Image />} onClick={exportPNG} disabled={totalPlaced === 0} className="flex-1">
+        <ToolButton size="md" variant="primary" icon={<ImageIcon />} onClick={exportPNG} disabled={totalPlaced === 0} className="flex-1">
           Exportar PNG
         </ToolButton>
       </div>

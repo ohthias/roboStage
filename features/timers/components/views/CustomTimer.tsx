@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Minus, Pencil, Timer as TimerIcon } from "lucide-react";
-import { cn } from "@/components/stage";
+import { cn } from "@robostage/stageui";
 import { playSound } from "@/lib/audio";
 import { CompletionModal } from "@/features/timers/components/CompletionModal";
 import { ConfirmModal } from "@/features/timers/components/ConfirmModal";
@@ -367,7 +367,7 @@ export const CustomTimer: React.FC<{ backHref?: string }> = ({
                     )}
                   >
                     <span className="font-mono text-sm font-bold leading-none">{p.label}</span>
-                    <span className="mt-0.5 text-[9px] leading-none opacity-60">{p.unit}</span>
+                    <span className="mt-0.5 text-[9px] leading-none opacity-90">{p.unit}</span>
                   </button>
                 );
               })}

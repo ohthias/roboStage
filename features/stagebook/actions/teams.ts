@@ -1,5 +1,6 @@
 "use server";
 
+import { limitAction } from "@/lib/security/limits";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { count, eq } from "drizzle-orm";
@@ -110,6 +111,7 @@ export async function createTeam(name: string) {
   }
 
   const clean = requireText(name, "o nome da equipe", { maxLength: 120 });
+  await limitAction("createTeam", userId);
   const client = await clerkClient();
 
   const organization = await client.organizations.createOrganization({
@@ -172,6 +174,7 @@ export async function switchStagebookScope(teamId: string | null) {
   if (teamId) {
     cookieStore.set(SCOPE_COOKIE, teamId, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 365,

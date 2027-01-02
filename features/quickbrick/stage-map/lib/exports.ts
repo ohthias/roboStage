@@ -12,7 +12,7 @@ import {
   MOTION_MODE_LABEL,
   PARTICIPANT_KIND_LABEL,
   REHEARSAL_STATUS_LABEL,
-  SCRIPT_KIND_LABEL,
+  SCREEN_LABEL, SCRIPT_KIND_LABEL,
   sceneStart,
   showDuration,
   STATUS_LABEL,
@@ -27,7 +27,10 @@ export async function exportShowJson(doc: ShowDoc, embedMedia: boolean) {
   if (embedMedia) {
     const audio = await Promise.all(doc.audio.map(async (a) => ({ ...a, data: (await getBlob(a.blobKey).then((b) => (b ? blobToBase64(b) : undefined))) ?? a.data })));
     const assets = await Promise.all(doc.stage.snapshot.assets.map(async (a) => ({ ...a, data: (await getBlob(a.blobKey).then((b) => (b ? blobToBase64(b) : undefined))) ?? a.data })));
-    out = { ...out, audio, stage: { ...out.stage, snapshot: { ...out.stage.snapshot, assets } } };
+    const embed = async <T extends { blobKey: string; data?: string }>(m: T): Promise<T> => ({ ...m, data: (await getBlob(m.blobKey).then((b) => (b ? blobToBase64(b) : undefined))) ?? m.data });
+    const screen = await Promise.all(doc.screen.map((c) => (c.blobKey ? embed(c) : c)));
+    const still = doc.stage.snapshot.screenImage;
+    out = { ...out, audio, screen, stage: { ...out.stage, snapshot: { ...out.stage.snapshot, assets, ...(still ? { screenImage: await embed(still) } : {}) } } };
   }
   download(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }), `${slugify(doc.title, "apresentacao")}.apresentacao.json`);
 }
@@ -141,6 +144,7 @@ export async function exportPdf(kind: PdfKind, doc: ShowDoc, alerts: SpatialAler
       for (const a of [...s.actions].sort((p, q) => p.t - q.t))
         rows.push([fmtTime(a.t, 1), `${a.duration.toFixed(1)} s`, who(a.participantId), `${a.label}${Object.keys(a.params).length ? ` (${Object.entries(a.params).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""}`, [a.sensors && `sensores: ${a.sensors}`, a.codeRef && `código: ${a.codeRef}`, a.programmingNotes].filter(Boolean).join(" · ")]);
       for (const c of doc.cues.filter((x) => x.sceneId === s.id)) rows.push([fmtTime(c.t, 1), "cue", c.owner, `${c.code} ${c.description}`, c.conditional ? `condicional: ${c.condition}` : CUE_KIND_LABEL[c.kind]]);
+      for (const c of doc.screen.filter((x) => x.sceneId === s.id)) rows.push([fmtTime(c.t, 1), `${c.duration.toFixed(1)} s`, "Telão", `${SCREEN_LABEL[c.kind]}: ${c.kind === "text" ? c.text : c.name}`, ""]);
       for (const k of s.lightKeys) rows.push([fmtTime(k.t, 1), "luz", "", `${doc.stage.snapshot.lights.find((l) => l.id === k.lightId)?.name ?? "Luz"} → ${k.intensity.toFixed(1)} ${k.color}`, INTERP_LABEL[k.interp]]);
       for (const k of s.cameraCuts) rows.push([fmtTime(k.t, 1), "câmera", "", k.camera.startsWith("follow:") ? `Seguir ${who(k.camera.slice(7))}` : k.camera, ""]);
       for (const x of doc.script.filter((x) => x.sceneId === s.id && ["technical", "stage-direction", "sfx", "entrance", "exit", "movement"].includes(x.kind))) rows.push([fmtTime(x.t, 1), SCRIPT_KIND_LABEL[x.kind], who(x.participantId), x.text, ""]);
@@ -274,6 +278,13 @@ export async function exportScenePng(svg: SVGSVGElement, doc: ShowDoc, label: st
 }
 
 /** grava a simulação (canvas 3D + áudio) com MediaRecorder, quando o navegador suporta */
+/** o vídeo do telão prefere MP4, que é o formato pedido para o pen drive */
+export function screenVideoType(): string | null {
+  if (!videoSupport()) return null;
+  for (const t of ["video/mp4;codecs=avc1.4d401f,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4"]) if (MediaRecorder.isTypeSupported(t)) return t;
+  return videoSupport();
+}
+
 export function videoSupport(): string | null {
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement === "undefined" || !("captureStream" in HTMLCanvasElement.prototype)) return null;
   for (const t of ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]) if (MediaRecorder.isTypeSupported(t)) return t;

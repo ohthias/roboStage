@@ -91,7 +91,8 @@ export function EquationView({
     >
       <span
         ref={previewRef}
-        role={editable ? "button" : undefined}
+        role={editable && !editing ? "button" : undefined}
+        aria-label={editable && !editing ? "Editar equação" : undefined}
         tabIndex={editable && !editing ? 0 : undefined}
         title={editable ? "Clique para editar a equação" : undefined}
         className="editor-equation-render"

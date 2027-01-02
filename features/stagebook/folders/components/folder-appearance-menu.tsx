@@ -9,6 +9,8 @@ import { FOLDER_COLORS } from "@/features/stagebook/lib/folder-colors";
 import { updateFolderAppearance } from "@/features/stagebook/documents/actions/documents";
 
 import { unwrapAction } from "@/lib/action-result";
+import { ToolButton } from "@robostage/stageui/tool/Tool";
+import { toolButton } from "@/components/kit";
 export type FolderAppearance = { icon: string | null; color: string | null };
 
 /**
@@ -20,7 +22,7 @@ export function FolderAppearanceMenu({
   icon,
   color,
   onChange,
-  triggerClassName = "btn btn-ghost btn-xs btn-square",
+  triggerClassName = toolButton({ variant: "ghost", size: "xs", square: true }),
   align = "end",
   triggerLabel,
 }: {
@@ -75,24 +77,24 @@ export function FolderAppearanceMenu({
             Ícone
           </h3>
           <div className="relative flex items-center gap-2">
-            <button
+            <ToolButton
               type="button"
               data-icon-trigger
               onClick={() => setPickerOpen((open) => !open)}
               aria-expanded={pickerOpen}
-              className="btn btn-outline btn-sm flex-1 justify-start gap-2 border-base-300"
+              className="flex-1 justify-start gap-2"
             >
               {icon ? <DocIcon value={icon} size={18} /> : <Smile size={16} />}
               {icon ? "Trocar ícone" : "Escolher ícone"}
-            </button>
+            </ToolButton>
             {icon && (
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost btn-sm"
+                variant="ghost"
                 onClick={() => apply({ icon: null })}
               >
                 Remover
-              </button>
+              </ToolButton>
             )}
             {pickerOpen && (
               <DocIconPicker

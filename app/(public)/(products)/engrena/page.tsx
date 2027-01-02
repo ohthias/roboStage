@@ -40,7 +40,7 @@ import {
   toneSoft,
   toneText,
   type Tone,
-} from "@/components/stage";
+} from "@robostage/stageui";
 
 export const metadata = {
   title: "Engrena",
@@ -137,7 +137,7 @@ const rooms: {
   { name: "ThinkLab", verb: "Imagine", fn: "Quadros visuais", text: "Ishikawa, 5W2H e mapa de empatia: experimentação criativa antes da solução.", icon: BrainCircuit, href: "/dashboard/thinklab", tone: "secondary" },
   { name: "Fluxo", verb: "Execute", fn: "Kanban", text: "Cartões com responsáveis, prioridades, prazos e regras por coluna.", icon: KanbanSquare, href: "/dashboard/kanban", tone: "accent" },
   { name: "Ritmo", verb: "Planeje", fn: "Calendário", text: "Treinos, reuniões e competições da temporada, com páginas anexadas.", icon: CalendarDays, href: "/dashboard/calendar", tone: "primary" },
-  { name: "Marcos", verb: "Evolua", fn: "Tags e marcos", text: "Objetivos que reúnem documentos e cartões e mostram o quanto o projeto andou.", icon: Flag, href: "/dashboard/labels", tone: "secondary" },
+  { name: "Marcos", verb: "Evolua", fn: "Tags e marcos", text: "Objetivos que reúnem documentos e cartões e mostram o quanto o projeto andou.", icon: Flag, href: "/dashboard/settings?tab=tags", tone: "secondary" },
   { name: "Trama", verb: "Conecte", fn: "Vínculos", text: "Menções de página, blocos sincronizados e cartões ligados a documentos e eventos.", icon: Network, href: "#da-ideia-ao-teste", tone: "accent" },
   { name: "Rastro", verb: "Relembre", fn: "Diário e histórico", text: "O diário da equipe e as versões das páginas: a memória do que foi feito.", icon: History, href: "/dashboard/diario", tone: "primary" },
   { name: "Sintonia", verb: "Colabore", fn: "Equipe", text: "Membros, papéis e o espaço compartilhado, todos no mesmo ritmo.", icon: Users, href: "/dashboard/team", tone: "secondary" },
@@ -183,7 +183,7 @@ export default function EngrenaPage() {
     <>
       <Navbar />
 
-      <main className="overflow-x-clip bg-base-100 text-base-content">
+      <main id="conteudo" className="overflow-x-clip bg-base-100 text-base-content">
         {/* =========================================================== HERO */}
         <section className="relative isolate overflow-hidden px-6 pb-20 pt-14 sm:pt-20">
           <div aria-hidden className="stage-dots absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
@@ -361,7 +361,7 @@ export default function EngrenaPage() {
                       className="group relative flex h-full flex-col p-7 outline-none transition-colors duration-300 hover:bg-white/[0.04] focus-visible:bg-white/[0.06]"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-[11px] tracking-[0.16em] text-white/45">
+                        <span className="font-mono text-[11px] tracking-[0.16em] text-white/60">
                           {String(i + 1).padStart(2, "0")} · {verb.toUpperCase()}
                         </span>
                         <span className={cn("grid size-10 place-items-center rounded-tl-xl rounded-br-xl transition-colors duration-300", toneSoft[tone])}>
@@ -480,7 +480,7 @@ export default function EngrenaPage() {
                 A temporada termina.{" "}
                 <span className="mt-2 inline-block -rotate-1 bg-accent px-3 py-1 italic text-accent-content">O conhecimento continua girando.</span>
               </h2>
-              <div className="mt-6 space-y-4 text-base leading-7 opacity-80 sm:text-lg sm:leading-8">
+              <div className="mt-6 space-y-4 text-base leading-7 sm:text-lg sm:leading-8">
                 <p>
                   Ao longo de uma temporada a equipe toma centenas de decisões.
                   Algumas funcionam, outras precisam ser revistas.

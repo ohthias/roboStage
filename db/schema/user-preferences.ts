@@ -1,5 +1,6 @@
-import { boolean, foreignKey, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, foreignKey, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./users";
+import type { BenchPrefs } from "@/features/bench/lib/profile";
 
 /**
  * Preferências do usuário (uma linha por usuário; sem linha = valores padrão).
@@ -24,6 +25,22 @@ export const userPreferences = pgTable(
      * robostage-admin para montar o público das campanhas de "Novidades".
      */
     emailProductUpdates: boolean("email_product_updates").notNull().default(false),
+    /** "Criar provas e simulados" (técnico/mentor). Ver features/account/lib/capabilities.ts. */
+    examsEnabled: boolean("exams_enabled").notNull().default(false),
+    /**
+     * Bancada (/dashboard): modo de cada espaço, ferramentas à mão e blocos de
+     * cada modo. Null = padrão. Sempre lido por `normalizePrefs`
+     * (features/bench/lib/profile.ts), que ignora o formato antigo.
+     */
+    bancadaLayout: jsonb("bancada_layout").$type<BenchPrefs>(),
+    /** Tipos de notificação silenciados (`{ muted: string[] }`). Null = todos ligados. */
+    notificationPrefs: jsonb("notification_prefs").$type<{ muted: string[] }>(),
+    /**
+     * Última versão do tour do painel que o usuário viu (concluiu ou fechou).
+     * Null = nunca viu. Comparado com DASHBOARD_TOUR_VERSION em
+     * features/stagebook/shell/tour/tour-model.ts: versão diferente mostra o tour de novo.
+     */
+    dashboardTourVersion: text("dashboard_tour_version"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({

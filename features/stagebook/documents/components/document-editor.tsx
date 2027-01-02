@@ -27,6 +27,8 @@ import { saveAs } from "file-saver";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import {
+  Sparkles,
+  Layers,
   Check,
   ChevronRight,
   ClipboardCopy,
@@ -53,7 +55,14 @@ import { DocIconPicker } from "@/features/stagebook/editor/doc-icon-picker";
 import { DocCover } from "@/features/stagebook/editor/doc-cover";
 import { EDITOR_NODES } from "@/features/stagebook/editor/editor-nodes";
 import { MARKDOWN_SHORTCUTS } from "@/features/stagebook/editor/markdown-transformers";
-import { documentToHtml, documentToMarkdown, exportFileName } from "@/features/stagebook/editor/export-document";
+import { useDataGuard } from "@/features/trust/components/DataGuard";
+import { lexicalToPlainText } from "@/features/stagebook/lib/lexical-text";
+import { openExportPages } from "./export-pages-dialog";
+import { BoraButton } from "@/features/stagebook/editor/bora/bora-button";
+import { openBora } from "@/features/stagebook/editor/bora/bora";
+import { resolveDrawings } from "@/features/stagebook/editor/export-drawings";
+import { collectImageAssetIds, documentToHtml, documentToMarkdown, exportFileName } from "@/features/stagebook/editor/export-document";
+import { resolveImagesForExport } from "@/features/stagebook/editor/images/image-export";
 import { RichBlocksPlugin } from "@/features/stagebook/editor/plugins/rich-blocks-plugin";
 import type { PaletteAction, PalettePage, PaletteSearchHit } from "@/features/stagebook/editor/plugins/command-palette";
 import { recordRecentDoc } from "@/features/stagebook/editor/recent-docs";
@@ -65,12 +74,15 @@ import "@/features/stagebook/editor/editor.css";
 
 import { AutosavePlugin, type SaveState } from "@/features/stagebook/editor/plugins/auto-save-plugin";
 import { LayoutPlugin } from "@/features/stagebook/editor/plugins/layout-plugin";
+import { ImagePlugin } from "@/features/stagebook/editor/plugins/image-plugin";
 import { TimelinePlugin } from "@/features/stagebook/editor/plugins/timeline-plugin";
 import { TabsPlugin } from "@/features/stagebook/editor/plugins/tabs-plugin";
 import { StagebookEditorProvider, STAGEBOOK_SEARCH_EVENT } from "@/features/stagebook/editor/stagebook-context";
 import { collectSyncIds } from "@/features/stagebook/lib/page-links";
 import { getSyncedBlocksForExport, searchPages } from "../actions/blocks";
 import { BacklinksPanel } from "./backlinks-panel";
+import { ConnectionsPanel } from "@/features/engrena/connections/components/connections-panel";
+import { CollaborationPanel } from "@/features/engrena/collaboration/components/collaboration-panel";
 import { DividerPlugin } from "@/features/stagebook/editor/plugins/divider-plugin";
 import { EmbedPlugin } from "@/features/stagebook/editor/plugins/embed-plugin";
 import {
@@ -106,6 +118,9 @@ import { DocProperties, propertiesForExport } from "./doc-properties";
 import { DOC_FONTS, docFontFamily, isDocFontId, type DocFontId } from "@/features/stagebook/lib/doc-fonts";
 
 import { unwrapAction } from "@/lib/action-result";
+import { IconButton, ToolButton, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { cn } from "@robostage/stageui/lib";
+import { ToolSelectBox, toolButton, toolMenuPanel, toolMenuTitle } from "@/components/kit";
 const FULL_WIDTH_KEY = "notebook:full-width";
 const fullWidthListeners = new Set<() => void>();
 
@@ -171,6 +186,7 @@ export function NotebookEditor({
 }) {
   const router = useRouter();
   const { addToast } = useToast();
+  const { guard, dialog: guardDialog } = useDataGuard();
   const { tree } = useNotebook();
 
   const [title, setTitle] = useState(initialTitle);
@@ -179,12 +195,14 @@ export function NotebookEditor({
   const [cover, setCover] = useState(initialCover);
   const [pageFont, setPageFont] = useState<DocFontId>(isDocFontId(initialFont) ? initialFont : "default");
   const [properties, setProperties] = useState(initialProperties);
-  const [showAdvancedOptions, setShowAdvancedOptions] = useState(
-    Boolean(initialDescription) ||
-      Object.keys(initialProperties).length > 0 ||
-      initialTags.length > 0 ||
-      Boolean(initialMilestone),
-  );
+  // Propriedades começam fechadas: a página abre só com título e conteúdo.
+  // O botão "Propriedades" mostra quantas estão preenchidas.
+  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
+  const filledProperties =
+    (description.trim() ? 1 : 0) +
+    Object.values(properties).filter((v) => v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)).length +
+    initialTags.length +
+    (initialMilestone ? 1 : 0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showCoverPicker, setShowCoverPicker] = useState(false);
@@ -335,17 +353,21 @@ export function NotebookEditor({
     });
   }
 
-  function handleExportPdf() {
+  /** Data Guard: avisa antes de o texto da página sair em um arquivo. */
+  const okToExport = () =>
+    guard({ content: [title, description, properties, lexicalToPlainText(editorRef.current?.getEditorState().toJSON(), 200_000)], audience: "file", action: "Exportar" });
+
+  async function handleExportPdf() {
     // Fecha o menu (dropdown do daisyUI abre por foco) e abre o diálogo de
     // impressão: em "Destino", escolha "Salvar como PDF".
     closeMenus();
     setShowEmojiPicker(false);
     setShowCoverPicker(false);
-    setTimeout(() => window.print(), 150);
+    if (await okToExport()) setTimeout(() => window.print(), 150);
   }
 
-  /** Estado atual do editor + dados da página, para exportar. */
-  async function exportSource() {
+  /** Estado atual do editor + dados da página, para exportar. `embedImages`: imagens dentro do arquivo (HTML). */
+  async function exportSource(embedImages = false) {
     const editor = editorRef.current;
     if (!editor) return null;
     const state = editor.getEditorState().toJSON();
@@ -358,8 +380,11 @@ export function NotebookEditor({
         addToast("Blocos sincronizados saíram sem conteúdo na exportação.", "warning");
       }
     }
+    const imageIds = collectImageAssetIds(state);
+    const images = imageIds.length ? await resolveImagesForExport(imageIds, embedImages) : {};
     return {
       synced,
+      images,
       state,
       meta: { title: title.trim() || "Sem título", icon, description, properties: propertiesForExport(properties) },
     };
@@ -367,7 +392,8 @@ export function NotebookEditor({
 
   async function handleExportHtml() {
     closeMenus();
-    const source = await exportSource();
+    if (!(await okToExport())) return;
+    const source = await exportSource(true);
     if (!source) return;
     try {
       const hasMath = JSON.stringify(source.state).includes('"type":"equation"');
@@ -381,6 +407,8 @@ export function NotebookEditor({
         resolveColor: (value) => rootStyle.getPropertyValue(value.slice(4, -1)).trim() || value,
         fontFamily: docFontFamily(pageFont),
         synced: source.synced,
+        images: source.images,
+        drawings: await resolveDrawings([source.state]),
       });
       saveAs(new Blob([html], { type: "text/html;charset=utf-8" }), exportFileName(source.meta.title, "html"));
     } catch (error) {
@@ -391,9 +419,10 @@ export function NotebookEditor({
 
   async function handleExportMarkdown() {
     closeMenus();
+    if (!(await okToExport())) return;
     const source = await exportSource();
     if (!source) return;
-    const md = documentToMarkdown(source.state, source.meta, source.synced);
+    const md = documentToMarkdown(source.state, source.meta, source.synced, source.images);
     saveAs(new Blob([md], { type: "text/markdown;charset=utf-8" }), exportFileName(source.meta.title, "md"));
   }
 
@@ -401,7 +430,7 @@ export function NotebookEditor({
     const source = await exportSource();
     if (!source) return;
     try {
-      await navigator.clipboard.writeText(documentToMarkdown(source.state, source.meta, source.synced));
+      await navigator.clipboard.writeText(documentToMarkdown(source.state, source.meta, source.synced, source.images));
       addToast("Markdown copiado.", "success");
     } catch {
       addToast("Não foi possível copiar.", "error");
@@ -524,6 +553,8 @@ export function NotebookEditor({
   const paletteActions: PaletteAction[] = [
     { id: "export-pdf", title: "Exportar como PDF", icon: <FileDown size={16} />, keywords: ["pdf", "imprimir", "exportar", "baixar"], shortcut: "Ctrl+P", run: handleExportPdf },
     { id: "export-html", title: "Exportar como HTML", icon: <FileCode2 size={16} />, keywords: ["html", "site", "exportar", "baixar", "web"], run: handleExportHtml },
+    { id: "bora", title: "Bora!", icon: <Sparkles size={16} />, keywords: ["bora", "ia", "apresentacao", "slides", "portfolio", "relatorio", "resumo", "gerar"], run: openBora },
+    { id: "export-many", title: "Exportar várias páginas", icon: <Layers size={16} />, keywords: ["exportar", "zip", "varias", "grupo", "lote", "subpaginas", "baixar"], run: () => openExportPages(documentId) },
     { id: "export-md", title: "Exportar como Markdown", icon: <FileText size={16} />, keywords: ["markdown", "md", "exportar", "baixar", "texto"], run: handleExportMarkdown },
     { id: "copy-md", title: "Copiar página como Markdown", icon: <ClipboardCopy size={16} />, keywords: ["copiar", "markdown", "md", "clipboard"], run: handleCopyMarkdown },
     { id: "history", title: "Histórico de versões", icon: <History size={16} />, keywords: ["historico", "versoes", "restaurar", "voltar"], run: () => setShowHistory(true) },
@@ -549,17 +580,20 @@ export function NotebookEditor({
   const pageFontFamily = docFontFamily(pageFont);
 
   return (
-    <div ref={printRootRef} className="doc-print-root min-h-[calc(100vh-3.5rem)]">
+    <>
+    {guardDialog}
+    <div ref={printRootRef} className="doc-print-root min-h-[calc(100dvh-var(--dash-nav-h,3.5rem))]">
       <LexicalComposer initialConfig={initialConfig}>
        <StagebookEditorProvider value={editorContext}>
         {/* Barra superior: caminho, status do salvamento e ações */}
-        <div className="no-print sticky top-14 z-20 flex h-11 items-center gap-2 border-b border-base-300/50 bg-base-100/90 px-3 backdrop-blur sm:px-5">
+        <div className="no-print sticky top-[var(--dash-nav-h,3.5rem)] z-20 flex h-11 items-center gap-2 border-b border-base-300/50 bg-base-100/90 px-3 backdrop-blur sm:px-5">
           <nav aria-label="Caminho" className="flex min-w-0 flex-1 items-center gap-1 text-[13px] text-base-content/55">
             <IntentLink
               href="/dashboard/documents"
-              className="shrink-0 rounded px-1.5 py-0.5 hover:bg-base-200 hover:text-base-content"
+              className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 hover:bg-base-200 hover:text-base-content"
             >
-              Páginas
+              <FileText size={13} className="opacity-60" />
+              Documentos
             </IntentLink>
             {ancestors.map((node) => (
               <span key={node.id} className="flex min-w-0 items-center gap-1">
@@ -615,43 +649,43 @@ export function NotebookEditor({
             )}
           </span>
 
-          <button
+          {/* Tomada do Bora! (ver editor/bora/bora.ts): hoje mostra "em breve". */}
+          <BoraButton
+            editorRef={editorRef}
+            documentId={documentId}
+            meta={() => ({ title: title.trim() || "Sem título", icon, description, properties: propertiesForExport(properties) })}
+          />
+
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm gap-1.5 px-2 text-base-content/60 hover:text-base-content"
+            variant="ghost" className="gap-1.5 px-2 text-base-content/60 hover:text-base-content"
             onClick={() => setShowPalette(true)}
             title="Paleta de comandos (Ctrl/⌘ + K)"
             aria-label="Abrir paleta de comandos"
           >
             <Command size={16} />
-            <span className="hidden md:inline">Comandos</span>
-          </button>
+            <span className="max-md:sr-only">Comandos</span>
+          </ToolButton>
 
-          <button
+          <ToolButton
             type="button"
-            className="btn btn-ghost btn-sm gap-1.5 px-2 text-base-content/60 hover:text-base-content"
+            variant="ghost" className="gap-1.5 px-2 text-base-content/60 hover:text-base-content"
             onClick={() => setShowHistory(true)}
             title="Histórico de versões"
           >
             <History size={16} />
-            <span className="hidden md:inline">Histórico</span>
-          </button>
+            <span className="max-md:sr-only">Histórico</span>
+          </ToolButton>
 
           {/* Page actions */}
           <div className="dropdown dropdown-end">
-            <button
-              type="button"
-              tabIndex={0}
-              aria-label="Ações da página"
-              className="btn btn-ghost btn-sm btn-square text-base-content/60 hover:text-base-content"
-            >
-              <MoreHorizontal size={18} />
-            </button>
+            <IconButton label="Ações da página" icon={<MoreHorizontal size={18} />} className="text-base-content/60 hover:text-base-content" type="button" tabIndex={0} />
 
             <ul
               tabIndex={0}
-              className="menu dropdown-content z-50 mt-1 w-64 rounded-xl border border-base-300 bg-base-100 p-1 shadow-xl"
+              className={cn(toolMenuPanel, "dropdown-content z-50 mt-1 w-64")}
             >
-              <li className="menu-title px-2 pb-1 pt-1.5 text-[11px] uppercase tracking-wider">Fonte da página</li>
+              <li className={cn(toolMenuTitle, "px-2 pb-1 pt-1.5 text-[11px] uppercase tracking-wider")}>Fonte da página</li>
               <div className="grid grid-cols-5 gap-1 px-1 pb-1.5" role="radiogroup" aria-label="Fonte da página">
                 {DOC_FONTS.map((font) => (
                   <button
@@ -696,7 +730,7 @@ export function NotebookEditor({
 
               <div className="my-1 border-t border-base-300" />
 
-              <li className="menu-title px-2 pb-1 pt-1 text-[11px] uppercase tracking-wider">Exportar</li>
+              <li className={cn(toolMenuTitle, "px-2 pb-1 pt-1 text-[11px] uppercase tracking-wider")}>Exportar</li>
               <li>
                 <button type="button" onClick={handleExportPdf}>
                   <FileDown size={14} />
@@ -716,6 +750,19 @@ export function NotebookEditor({
                   <FileText size={14} />
                   Markdown
                   <span className="ml-auto text-[11px] text-base-content/40">.md</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenus();
+                    openExportPages(documentId);
+                  }}
+                >
+                  <Layers size={14} />
+                  Várias páginas…
+                  <span className="ml-auto text-[11px] text-base-content/40">.zip</span>
                 </button>
               </li>
 
@@ -794,15 +841,15 @@ export function NotebookEditor({
             {/* Ações rápidas — aparecem ao passar o mouse no cabeçalho */}
             <div className="no-print mb-1 flex flex-wrap items-center gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
               <div className="relative">
-                <button
+                <ToolButton
                   type="button"
-                  className="btn btn-ghost btn-xs gap-1.5 font-normal text-base-content/50"
+                  variant="ghost" size="xs" className="gap-1.5 font-normal text-base-content/50"
                   data-cover-trigger
                   onClick={() => setShowCoverPicker((visible) => !visible)}
                 >
                   <Palette size={13} />
                   {cover ? "Trocar capa" : "Adicionar capa"}
-                </button>
+                </ToolButton>
 
                 {showCoverPicker && (
                   <DocCoverPicker
@@ -813,15 +860,18 @@ export function NotebookEditor({
                 )}
               </div>
 
-              <button
+              <ToolButton
                 type="button"
-                className="btn btn-ghost btn-xs gap-1.5 font-normal text-base-content/50"
+                variant="ghost" size="xs" className="gap-1.5 font-normal text-base-content/50"
                 onClick={() => setShowAdvancedOptions((visible) => !visible)}
                 aria-expanded={showAdvancedOptions}
               >
                 <SlidersHorizontal size={13} />
                 {showAdvancedOptions ? "Ocultar propriedades" : "Propriedades"}
-              </button>
+                {!showAdvancedOptions && filledProperties > 0 && (
+                  <span className="rounded-full bg-base-200 px-1.5 text-[10px] tabular-nums text-base-content/60">{filledProperties}</span>
+                )}
+              </ToolButton>
             </div>
 
             {/* Title — textarea para quebrar linha em títulos longos (celular) */}
@@ -861,66 +911,53 @@ export function NotebookEditor({
                     initialTags={initialTags}
                     initialMilestone={initialMilestone}
                   />
-                  <PinToggle kind="stagebook" resourceId={documentId} className="btn btn-ghost btn-xs gap-1 text-base-content/50" />
+                  <PinToggle kind="stagebook" resourceId={documentId} className={toolButton({ variant: "ghost", size: "xs", className: "gap-1 text-base-content/50" })} />
                 </>
               }
             />
           </header>
 
-          {showMoveDialog && (
-            <div className="no-print modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true">
-              <div className="modal-box max-w-sm">
-                <h2 className="text-lg font-semibold">Mover página</h2>
-                <select
-                  className="select select-bordered mt-4 w-full"
-                  value={moveTarget}
-                  onChange={(event) => setMoveTarget(event.target.value)}
-                >
-                  <option value="root">Páginas (raiz)</option>
-                  {moveChoices.folders.length > 0 && (
-                    <optgroup label="Pastas">
-                      {moveChoices.folders.map((folder) => (
-                        <option key={folder.value} value={folder.value}>
-                          {"  ".repeat(folder.depth) + folder.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {moveChoices.pages.length > 0 && (
-                    <optgroup label="Dentro de outra página (subpage)">
-                      {moveChoices.pages.map((page) => (
-                        <option key={page.value} value={page.value}>
-                          {"  ".repeat(page.depth) + page.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-                <div className="modal-action">
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => setShowMoveDialog(false)}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleMove}
-                  >
-                    Mover
-                  </button>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="modal-backdrop"
-                aria-label="Fechar"
-                onClick={() => setShowMoveDialog(false)}
-              />
-            </div>
-          )}
+          <ToolDialog
+            open={showMoveDialog}
+            onClose={() => setShowMoveDialog(false)}
+            title="Mover página"
+            footer={
+              <>
+                <ToolButton onClick={() => setShowMoveDialog(false)}>Cancelar</ToolButton>
+                <ToolButton variant="primary" onClick={handleMove}>
+                  Mover
+                </ToolButton>
+              </>
+            }
+          >
+            <ToolSelectBox
+              className="w-full"
+              aria-label="Destino da página"
+              data-autofocus
+              value={moveTarget}
+              onChange={(event) => setMoveTarget(event.target.value)}
+            >
+              <option value="root">Páginas (raiz)</option>
+              {moveChoices.folders.length > 0 && (
+                <optgroup label="Pastas">
+                  {moveChoices.folders.map((folder) => (
+                    <option key={folder.value} value={folder.value}>
+                      {"  ".repeat(folder.depth) + folder.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {moveChoices.pages.length > 0 && (
+                <optgroup label="Dentro de outra página (subpage)">
+                  {moveChoices.pages.map((page) => (
+                    <option key={page.value} value={page.value}>
+                      {"  ".repeat(page.depth) + page.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </ToolSelectBox>
+          </ToolDialog>
 
           {/* Editor */}
           {/* md:pl-14 reserva espaço à esquerda para o handle (+ / arrastar) dos
@@ -962,6 +999,8 @@ export function NotebookEditor({
             </div>
           </div>
           {mounted && <BacklinksPanel documentId={documentId} title={title} />}
+          {mounted && <ConnectionsPanel kind="document" id={documentId} className="mt-6 border-t border-base-300/70 pt-5" />}
+          {mounted && <CollaborationPanel kind="document" id={documentId} className="mt-6" collapsible />}
         </div>
 
         <HistoryPlugin />
@@ -979,6 +1018,7 @@ export function NotebookEditor({
         <TimelinePlugin />
         <DividerPlugin />
         <EmbedPlugin documentId={documentId} />
+        <ImagePlugin />
         <TableToolsPlugin />
         <CodeToolsPlugin />
         <RichBlocksPlugin />
@@ -1011,5 +1051,6 @@ export function NotebookEditor({
        </StagebookEditorProvider>
       </LexicalComposer>
     </div>
+    </>
   );
 }

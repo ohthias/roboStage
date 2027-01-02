@@ -27,7 +27,7 @@ import {
   Coffee,
 } from "lucide-react";
 
-import { cn, useReducedMotion } from "@/components/stage";
+import { cn, useReducedMotion } from "@robostage/stageui";
 import { CardMenu, type CardMenuItem } from "@/features/timers/components/multi/CardMenu";
 import { COLOR_META } from "@/features/timers/lib/multi/colors";
 import { COLORS, KIND_SHORT, formatCountdown, formatStopwatch, type Derived } from "@/features/timers/lib/multi/engine";

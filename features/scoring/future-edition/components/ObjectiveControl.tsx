@@ -1,6 +1,6 @@
 "use client";
 import { Check, X } from "lucide-react";
-import { Stepper, cn } from "@/components/stage";
+import { Stepper, cn } from "@robostage/stageui";
 import { MissionObjective, MissionValue } from "@/features/scoring/future-edition/types";
 
 interface ObjectiveControlProps {

@@ -16,6 +16,15 @@ The following dependencies are identified as distributed under the MIT License, 
 
 ### Application dependencies
 
+- `@codemirror/autocomplete` — Marijn Haverbeke and contributors
+- `@codemirror/commands` — Marijn Haverbeke and contributors
+- `@codemirror/lang-cpp` — Marijn Haverbeke and contributors
+- `@codemirror/language` — Marijn Haverbeke and contributors
+- `@codemirror/lint` — Marijn Haverbeke and contributors
+- `@codemirror/search` — Marijn Haverbeke and contributors
+- `@codemirror/state` — Marijn Haverbeke and contributors
+- `@codemirror/view` — Marijn Haverbeke and contributors
+- `@lezer/highlight` — Marijn Haverbeke and contributors
 - `@clerk/localizations` — Clerk
 - `@clerk/nextjs` — Clerk
 - `@heroicons/react` — Tailwind Labs
@@ -116,6 +125,8 @@ The following dependencies are identified as distributed under the Apache Licens
 
 - `@electric-sql/pglite` — Electric DB Limited (development dependency, used by the test suite)
 - `@vercel/speed-insights` — Vercel
+- `@blockly/continuous-toolbox` — Google LLC
+- `blockly` — Google LLC and Raspberry Pi Foundation contributors
 - `jszip` — JSZip contributors
 - `sharp` — Sharp contributors
 - `typescript` — Microsoft and TypeScript contributors
@@ -138,15 +149,18 @@ The complete Apache License, Version 2.0, and any applicable NOTICE files must b
 
 ## Mozilla Public License, Version 2.0
 
-The following dependency is distributed under the Mozilla Public License, Version 2.0:
+The following components are distributed under the Mozilla Public License, Version 2.0:
 
 - `next-mdx-remote` — HashiCorp and contributors
+- `dictionary-pt` — Raimundo Santos Moura and the VERO project (word list in `data/torque/palavras-pt.txt.gz`)
 
 ### MPL-2.0 Notice
 
 `next-mdx-remote` is licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
 The MPL-2.0 is a file-level copyleft license. In general, modifications to MPL-covered files distributed to others must comply with the license's source-code disclosure requirements for those files. The license does not automatically impose the same obligations on every independent file in a larger application.
+
+`data/torque/palavras-pt.txt.gz` is a list of inflected forms generated from the VERO Brazilian Portuguese spelling dictionary, version 3.2, Copyright (C) 2006-2013 Raimundo Santos Moura, distributed under LGPL-3.0 or MPL-2.0 and used here under MPL-2.0. The generated list stays under the same license. The source is the npm package `dictionary-pt` (https://github.com/wooorm/dictionaries) and the conversion is in `scripts/gerar-dicionario-torque.mjs`.
 
 The complete license text is available at:
 
@@ -199,7 +213,7 @@ Verify the installed package's license metadata before redistribution.
 
 RoboStage includes the following small algorithm adapted from a public source:
 
-- **mulberry32** (seeded pseudo-random number generator) — by Tommy Ettinger, released into the public domain. Used in `components/stage/decor/BackgroundStars.tsx` to place the background stars at the same positions on the server and in the browser.
+- **mulberry32** (seeded pseudo-random number generator) — by Tommy Ettinger, released into the public domain. Used in `@robostage/stageui/decor/BackgroundStars` to place the background stars at the same positions on the server and in the browser.
 
 ---
 
@@ -254,6 +268,24 @@ https://www.freepikcompany.com/legal
 RoboStage may modify, recolor, animate, combine, or incorporate Storyset illustrations into its interfaces and related materials only to the extent permitted by the applicable license.
 
 The use of these illustrations does not transfer ownership of the original illustrations, characters, artwork, or associated intellectual property to RoboStage.
+
+---
+
+## LDraw Parts Library Visual Assets
+
+The LEGO® part shapes used by the robot builder (`public/models/pecas/*.bin.gz` and their thumbnails) are derived from the LDraw Parts Library, © the LDraw.org part authors, licensed under the Creative Commons Attribution License 2.0 (CC BY 2.0).
+
+Changes made by RoboStage: sub-parts merged, coordinates converted to millimetres, normals recalculated and files repackaged by `scripts/lego-meshes.py`. The list of source files is in `scripts/lego-parts.json`; the author of each part is named in its LDraw file.
+
+Official website:
+
+https://www.ldraw.org/
+
+License:
+
+https://creativecommons.org/licenses/by/2.0/
+
+LEGO®, SPIKE™ and MINDSTORMS® are trademarks of the LEGO Group, which does not sponsor, authorize or endorse RoboStage.
 
 ---
 
@@ -378,6 +410,7 @@ The following upstream repositories provide starting points for reviewing packag
 - Storyset: https://storyset.com/
 - Flaticon UIcons: https://www.flaticon.com/uicons
 - Magnific: https://magnific.ai/
+- LDraw: https://www.ldraw.org/
 
 ---
 

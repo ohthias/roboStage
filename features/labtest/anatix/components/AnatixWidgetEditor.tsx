@@ -24,7 +24,6 @@ import {
   Sigma,
   TableProperties,
   Timer,
-  X,
 } from "lucide-react";
 import type { AnatixStatKey, AnatixWidget, AnatixWidgetOptions, AnatixWidgetType } from "@/features/labtest/anatix/types";
 import {
@@ -38,8 +37,9 @@ import {
   createWidget,
 } from "@/features/labtest/anatix/lib/dashboard";
 import { AnatixWidgetView, type WidgetContext } from "./AnatixWidgetView";
-import { IconButton, InlineAlert, Segmented, ToolButton, ToolSwitch } from "@/components/stage/tool/Tool";
-import { kit } from "@/components/stage/tool/kit-classes";
+import { IconButton, InlineAlert, Segmented, ToolButton, ToolSwitch, ToolDialog } from "@robostage/stageui/tool/Tool";
+import { kit } from "@robostage/stageui/tool/kit-classes";
+import { ToolRange } from "@/components/kit";
 
 export const WIDGET_ICON: Record<AnatixWidgetType, typeof ChartLine> = {
   line: ChartLine,
@@ -60,12 +60,12 @@ export const WIDGET_ICON: Record<AnatixWidgetType, typeof ChartLine> = {
 };
 
 export function AnatixWidgetEditor({
-  dialogRef,
+  onClose,
   initial,
   ctx,
   onSave,
 }: {
-  dialogRef: React.RefObject<HTMLDialogElement | null>;
+  onClose: () => void;
   /** null = criar um bloco novo (começa escolhendo o tipo). Remonte com `key` para trocar. */
   initial: AnatixWidget | null;
   ctx: WidgetContext;
@@ -76,10 +76,6 @@ export function AnatixWidgetEditor({
 
   const names = [...ctx.store.metrics.keys()].sort();
   const machines = [...new Set(ctx.store.transitions.map((t) => t.machine))].sort();
-
-  function close() {
-    dialogRef.current?.close();
-  }
 
   function chooseType(type: AnatixWidgetType) {
     const spec = WIDGET_SPEC[type];
@@ -119,19 +115,37 @@ export function AnatixWidgetEditor({
   const metricsOk = !spec || spec.metrics.max === 0 || draft!.metrics.length === 0 || draft!.metrics.length >= spec.metrics.min;
 
   return (
-    <dialog ref={dialogRef} className="modal">
-      <div className="modal-box flex max-h-[92vh] w-11/12 max-w-5xl flex-col overflow-hidden rounded-lg border border-base-300 p-0 shadow-xl">
-        <header className="flex items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
-          <div className="flex items-center gap-2">
-            {draft && !initial && (
-              <IconButton label="Voltar aos tipos" icon={<ArrowLeft />} size="xs" onClick={() => setDraft(null)} />
+    <ToolDialog
+      open
+      size="2xl"
+      onClose={onClose}
+      title={!draft ? "Adicionar bloco" : initial ? "Editar bloco" : `Novo bloco · ${spec!.label}`}
+      bodyClassName="max-h-[72vh] p-0"
+      footer={
+        draft && (
+          <>
+            {!initial && (
+              <ToolButton className="mr-auto" onClick={() => setDraft(null)}>
+                <ArrowLeft /> Trocar tipo
+              </ToolButton>
             )}
-            <h3 className="text-sm font-bold">
-              {!draft ? "Adicionar bloco" : initial ? "Editar bloco" : `Novo bloco · ${spec!.label}`}
-            </h3>
-          </div>
-          <IconButton label="Fechar" icon={<X />} size="xs" onClick={close} />
-        </header>
+            <ToolButton variant="ghost" onClick={onClose}>
+              Cancelar
+            </ToolButton>
+            <ToolButton
+              variant="primary"
+              disabled={!metricsOk}
+              onClick={() => {
+                onSave({ ...draft, title: draft.title.trim() || spec!.label });
+                onClose();
+              }}
+            >
+              {initial ? "Salvar bloco" : "Adicionar ao painel"}
+            </ToolButton>
+          </>
+        )
+      }
+    >
 
         {!draft ? (
           <div className="overflow-y-auto p-4">
@@ -211,7 +225,7 @@ export function AnatixWidgetEditor({
                   </span>
                   {spec!.metrics.labels ? (
                     spec!.metrics.labels.map((label, i) => (
-                      <select
+                      <select aria-label={label}
                         key={label}
                         className={`${kit.field} h-8 w-full`}
                         value={draft.metrics[i] ?? ""}
@@ -255,7 +269,7 @@ export function AnatixWidgetEditor({
                     <p className="text-xs text-base-content/50">Nenhuma métrica recebida ainda — digite o nome abaixo.</p>
                   )}
                   <div className="flex w-full gap-1">
-                    <input
+                    <input aria-label="Outra métrica pelo nome (ex.: erro)"
                       className={`${kit.field} h-7 w-full text-xs`}
                       placeholder="Outra métrica pelo nome (ex.: erro)"
                       value={customMetric}
@@ -315,29 +329,7 @@ export function AnatixWidgetEditor({
             </div>
           </div>
         )}
-
-        {draft && (
-          <footer className="flex justify-end gap-2 border-t border-base-300 bg-base-200/40 px-4 py-2.5">
-            <ToolButton variant="ghost" onClick={close}>
-              Cancelar
-            </ToolButton>
-            <ToolButton
-              variant="primary"
-              disabled={!metricsOk}
-              onClick={() => {
-                onSave({ ...draft, title: draft.title.trim() || spec!.label });
-                close();
-              }}
-            >
-              {initial ? "Salvar bloco" : "Adicionar ao painel"}
-            </ToolButton>
-          </footer>
-        )}
-      </div>
-      <form method="dialog" className="modal-backdrop">
-        <button aria-label="Fechar">fechar</button>
-      </form>
-    </dialog>
+    </ToolDialog>
   );
 }
 
@@ -368,7 +360,7 @@ function WidgetOptionsForm({
       {has("transform") && (
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-base-content/60">Mostrar</span>
-          <select
+          <select aria-label="Mostrar"
             className={`${kit.field} h-7 w-full text-xs`}
             value={o.transform ?? "raw"}
             onChange={(e) => onChange({ transform: e.target.value as AnatixWidgetOptions["transform"] })}
@@ -380,12 +372,11 @@ function WidgetOptionsForm({
           {o.transform === "smooth" && (
             <label className="flex items-center gap-2 text-xs text-base-content/60">
               Suavizar
-              <input
-                type="range"
+              <ToolRange
                 min={2}
                 max={50}
                 value={o.smoothN ?? 5}
-                className="range range-primary range-xs flex-1"
+                className="flex-1"
                 onChange={(e) => onChange({ smoothN: Number(e.target.value) })}
               />
               <span className="w-16 text-right font-mono">{o.smoothN ?? 5} amostras</span>
@@ -437,12 +428,11 @@ function WidgetOptionsForm({
       {has("bins") && (
         <label className="flex items-center gap-2 text-xs text-base-content/60">
           {draft.type === "event-rate" ? "Blocos de tempo" : "Faixas"}
-          <input
-            type="range"
+          <ToolRange
             min={4}
             max={80}
             value={o.bins ?? 20}
-            className="range range-primary range-xs flex-1"
+            className="flex-1"
             onChange={(e) => onChange({ bins: Number(e.target.value) })}
           />
           <span className="w-8 text-right font-mono">{o.bins ?? 20}</span>

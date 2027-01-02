@@ -55,6 +55,7 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
   const used = new Set<string>();
   const vars = new Map((ws.variables ?? []).map((v) => [v.id, identifier(v.name, used)]));
   const fns = new Map<string, string>();
+  const tasks = new Map<string, string>();
   const tops = (ws.blocks?.blocks ?? []).filter((b) => !b.disabledReasons?.length);
   const put = (text: string, id: string | null = null) => {
     lines.push(text);
@@ -76,6 +77,13 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
     const e = sub(b, name);
     return e ? expr(e) : empty;
   };
+
+  /** nome, no C++, da tarefa que o bloco cita */
+  function task(b: BlockJson): string {
+    const t = tasks.get(field(b, "NOME").trim().toLowerCase());
+    if (!t) bad(b, `Não há uma tarefa chamada “${field(b, "NOME")}”.`);
+    return t ?? "tarefa";
+  }
 
   /** modo de cada pino usado: os blocos escrevem o pinMode sozinhos, no começo do setup */
   const modes = new Map<string, string>();
@@ -154,6 +162,8 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
         return "robo.receber()";
       case "obr_tempo":
         return "millis()";
+      case "obr_tarefa_rodando":
+        return `robo.tarefaRodando(${task(b)})`;
       default:
         bad(b, `O bloco “${b.type}” não tem tradução.`);
         return "0";
@@ -219,7 +229,16 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
         return say(`robo.${CLAW[field(b, "ACAO")] ?? "abrirGarra"}();`);
       case "obr_dizer":
         return say(`Serial.println(${value(b, "VALOR", "0")});`);
+      case "obr_esperar_ate":
+        // a pausa curta deixa o processador livre para as outras tarefas
+        return say(`while (!${value(b, "BOOL", "false")}) delay(5);`);
+      case "obr_tarefa_mandar": {
+        const t = task(b);
+        if (field(b, "ACAO") === "PARAR") return say(`robo.pararTarefa(${t});`);
+        return say(`robo.${once.has(t) ? "iniciar" : "repetir"}Tarefa(${t});`);
+      }
       case "obr_fim":
+        if (tasks.size) return say("robo.encerrar();");
         say("robo.parar();");
         return say("while (true) {}");
       case "obr_chamar": {
@@ -240,11 +259,31 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
     if (fns.has(key)) bad(f, `Há duas funções chamadas “${field(f, "NOME")}”.`);
     else fns.set(key, identifier(field(f, "NOME"), used));
   }
+  /** tarefas que rodam uma vez só, e as que começam junto com o robô */
+  const once = new Set<string>();
+  const begin: [name: string, id: string | null][] = [];
+  for (const b of only("obr_tarefa")) {
+    const key = field(b, "NOME").trim().toLowerCase();
+    if (tasks.has(key)) {
+      bad(b, `Há duas tarefas chamadas “${field(b, "NOME")}”.`);
+      continue;
+    }
+    const name = identifier(field(b, "NOME"), used);
+    tasks.set(key, name);
+    if (field(b, "VEZES") === "UMA") once.add(name);
+    if (field(b, "QUANDO") !== "DEPOIS") begin.push([name, b.id ?? null]);
+  }
   for (const v of vars.values()) put(`float ${v} = 0;`);
   if (vars.size) put("");
   for (const f of only("obr_funcao")) {
     put(`void ${fns.get(field(f, "NOME").trim().toLowerCase())}() {`, f.id ?? null);
     chain(sub(f, "DO"), "  ");
+    put("}");
+    put("");
+  }
+  for (const b of only("obr_tarefa")) {
+    put(`void ${tasks.get(field(b, "NOME").trim().toLowerCase())}() {`, b.id ?? null);
+    chain(sub(b, "DO"), "  ");
     put("}");
     put("");
   }
@@ -254,7 +293,10 @@ export function blocksToCpp(ws: WorkspaceJson): BlocksCpp {
   ]) {
     const all = only(type);
     put(`void ${name}() {`, all[0]?.id ?? null);
-    if (name === "setup") at = lines.length;
+    if (name === "setup") {
+      at = lines.length;
+      for (const [t, id] of begin) put(`  robo.${once.has(t) ? "iniciar" : "repetir"}Tarefa(${t});`, id);
+    }
     all.forEach((b) => chain(sub(b, "DO"), "  "));
     put("}");
     if (name === "setup") put("");

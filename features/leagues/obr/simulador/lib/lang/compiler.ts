@@ -4,7 +4,7 @@
  * a pessoa escreve vira JavaScript: não há `eval`, e o programa só enxerga a
  * API do robô.
  */
-import { API, API_INDEX, CONSTANTS, LOCKED, type ValueType } from "./api";
+import { API, API_INDEX, CONSTANTS, LOCKED, type ApiFn, type ValueType } from "./api";
 
 export interface CompileError {
   line: number;
@@ -201,7 +201,7 @@ const ARDUINO: Record<string, string> = {
 };
 
 const isNum = (t: ValueType) => t === "int" || t === "float" || t === "bool";
-const NAMES: Record<ValueType, string> = { int: "número inteiro", float: "número", bool: "verdadeiro ou falso", string: "texto", void: "nada" };
+const NAMES: Record<ValueType, string> = { int: "número inteiro", float: "número", bool: "verdadeiro ou falso", string: "texto", void: "nada", task: "o nome de uma função" };
 
 class Compiler {
   p = 0;
@@ -933,6 +933,20 @@ class Compiler {
     this.emit(Op.Call, sig.index, n, at.line);
     return sig.returns;
   }
+  /** o argumento é o nome de uma função, sem parênteses: `robo.iniciarTarefa(vigiar)` */
+  task(fn: ApiFn, index: number, at: Tok): ValueType {
+    this.need("(");
+    const t = this.name();
+    const sig = this.fns.get(t.v);
+    if (!sig) this.err(t, `Não há uma função chamada ${t.v}. Escreva void ${t.v}() { } com o que a tarefa faz.`);
+    else if (t.v === "setup" || t.v === "loop") this.err(t, `${t.v} já roda sozinho. Crie outra função para a tarefa.`);
+    else if (sig.returns !== "void" || sig.params.length) this.err(t, `Uma tarefa não recebe nem devolve valor: escreva void ${t.v}().`);
+    if (this.is("(")) throw new Failure(this.t, `Escreva só o nome da tarefa, sem parênteses: ${fn.name}(${t.v}).`);
+    this.need(")", "Faltou fechar o parêntese da função.");
+    this.emit(Op.Const, sig?.index ?? 0);
+    this.emit(Op.Api, index, 1, at.line);
+    return fn.returns;
+  }
   api(name: string, at: Tok): ValueType {
     const i = API_INDEX.get(name);
     if (i === undefined) {
@@ -943,6 +957,7 @@ class Compiler {
       return "float";
     }
     const fn = API[i];
+    if (fn.args[0]?.type === "task") return this.task(fn, i, at);
     let allInt = true;
     const n = this.args((k, type, a) => {
       const want = fn.args[k]?.type;

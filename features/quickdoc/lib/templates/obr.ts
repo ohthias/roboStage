@@ -38,7 +38,7 @@ export const relatorioDeEvolucao: DocTemplate = {
     detail: "Obrigatório na Nacional: um PDF único, enviado pelo formulário oficial, com até 15 páginas. Em 2026, o prazo foi 10 de novembro (p. 64 e 65). Confira a data da sua temporada.",
     maxPages: 15,
   },
-  sources: ["robot", "docs"],
+  sources: ["robot", "docs", "sim"],
   keywords: ["relatório", "evolução", "robô", "diário", "nacional", "engenharia", "juízes", "15 páginas", "caderno"],
   signatures: [],
   sections: [
@@ -727,6 +727,78 @@ export const registroDeRodada: DocTemplate = {
   ],
 };
 
+export const diarioDoPrograma: DocTemplate = {
+  id: "obr-diario-do-programa",
+  title: "Diário do programa",
+  description: "O código de hoje, as tarefas que rodam juntas, os testes feitos e o que mudar.",
+  icon: "notebook",
+  category: "engenharia",
+  modalities: ["obr"],
+  track: "resgate",
+  sources: ["sim"],
+  keywords: ["programa", "código", "blocos", "c++", "tarefas", "threads", "simulador", "teste", "versão", "diário", "resgate"],
+  signatures: [],
+  sections: [
+    {
+      id: "programa",
+      title: "Programa",
+      fields: [
+        { id: "versao", type: "text", label: "Versão", placeholder: "Ex.: v3, curva mais lenta", width: "third" },
+        { id: "robo", type: "text", label: "Robô", width: "third" },
+        { id: "escrito", type: "select", label: "Escrito em", options: ["Blocos", "C++", "Outra linguagem"], width: "third" },
+        { id: "objetivo", type: "textarea", label: "O que este programa precisa fazer", rows: 2, blankLines: 2 },
+        {
+          id: "tarefas",
+          type: "table",
+          label: "Tarefas que rodam ao mesmo tempo",
+          optional: true,
+          blankRows: 4,
+          initialRows: 2,
+          addLabel: "Adicionar tarefa",
+          columns: [
+            { id: "nome", label: "Tarefa", weight: 1.2 },
+            { id: "como", label: "O que ela faz", weight: 2.4, multiline: true },
+            { id: "motores", label: "Manda nos motores", type: "check", weight: 0.9 },
+          ],
+        },
+        { id: "codigo", type: "textarea", code: true, label: "Código", rows: 14, blankLines: 16 },
+      ],
+    },
+    {
+      id: "testes",
+      title: "Testes",
+      hint: "Rodadas do Simulador chegam prontas. Acrescente as da pista de verdade.",
+      fields: [
+        {
+          id: "testes",
+          type: "table",
+          label: "Rodadas",
+          blankRows: 8,
+          initialRows: 3,
+          addLabel: "Adicionar rodada",
+          columns: [
+            { id: "quando", label: "Quando", weight: 1 },
+            { id: "pista", label: "Pista", weight: 1.7 },
+            { id: "pontos", label: "Pontos", type: "number", weight: 0.8 },
+            { id: "falhas", label: "Falhas", type: "number", weight: 0.8 },
+            { id: "tempo", label: "Tempo", weight: 0.8 },
+            { id: "obs", label: "O que aconteceu", weight: 2, multiline: true },
+          ],
+        },
+        { id: "mapa", type: "images", label: "Pista", optional: true, max: 2 },
+      ],
+    },
+    {
+      id: "proximo",
+      title: "Próxima versão",
+      fields: [
+        { id: "aprendemos", type: "textarea", label: "O que aprendemos", rows: 3, blankLines: 3 },
+        { id: "proxima", type: "textarea", label: "O que mudar", rows: 3, blankLines: 3 },
+      ],
+    },
+  ],
+};
+
 export const rascunhoDeRecurso: DocTemplate = {
   id: "obr-rascunho-de-recurso",
   title: "Rascunho de recurso",
@@ -1011,7 +1083,7 @@ export const planoTeorica: DocTemplate = {
 /** Ordem da biblioteca da OBR. */
 export const OBR_GROUPS: { id: string; track: NonNullable<DocTemplate["track"]>; title: string; note: string; templates: DocTemplate[] }[] = [
   { id: "entrega", track: "resgate", title: "Resgate: o que a Nacional pede", note: "Relatório e pôster somam 20% da nota final.", templates: [relatorioDeEvolucao, conteudoDoPoster, preparoParaEntrevista] },
-  { id: "evento", track: "resgate", title: "Resgate: treino e dia da prova", note: "Folhas curtas para a bancada, a arena e a mesa do árbitro.", templates: [registroDeRodada, fichaTecnicaDoRobo, calibracao, cartaoDoCapitao, rascunhoDeRecurso] },
+  { id: "evento", track: "resgate", title: "Resgate: treino e dia da prova", note: "Folhas curtas para a bancada, a arena e a mesa do árbitro.", templates: [registroDeRodada, diarioDoPrograma, fichaTecnicaDoRobo, calibracao, cartaoDoCapitao, rascunhoDeRecurso] },
   { id: "artistica", track: "artistica", title: "Artística", note: "Para ensaiar e chegar pronto à entrevista.", templates: [roteiroDePalco, quatroRecursos] },
   { id: "teorica", track: "teorica", title: "Teórica", note: "Para organizar o estudo até a prova.", templates: [planoTeorica] },
 ];

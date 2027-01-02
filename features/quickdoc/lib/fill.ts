@@ -16,6 +16,7 @@ import { DRIVE_LABEL, GRIPPER_LABEL, SENSOR_LABEL, type RobotSensor, type RobotS
 import { robotSize } from "@/features/quickbrick/shared/lib/robot-core/geometry";
 import { HAZARD_DEFS, MAX_MORTAS, breakdown, checkpointRate, formatTime } from "@/features/leagues/obr/score/lib/scoring";
 import type { Hazards, Round } from "@/features/leagues/obr/score/lib/types";
+import type { RoundNote } from "@/features/leagues/obr/simulador/lib/rounds";
 import type { Tentativa } from "@/features/leagues/obr/teorica/lib/teorica-quiz";
 import { allFields, emptyRow, emptyValues, isFieldEmpty, isRowEmpty, newId, todayIso } from "./values";
 
@@ -240,6 +241,33 @@ export function fromSimulation(r: SimRound): Fill {
     mortas: safe("dead", "red"),
     chegada: r.finished ? "Parou na faixa" : "Não chegou",
     ocorrencias: r.failures.slice(0, 40).map((f) => ({ onde: f.where, que: f.reason })),
+  };
+}
+
+/** Programa aberto no Simulador e as rodadas feitas com ele. */
+export type SimProgram = { robot: string; blocks: boolean; code: string; /** nomes das tarefas */ tasks: string[]; rounds: readonly RoundNote[]; goal?: string };
+/** cabe no campo de código; o programa inteiro continua no arquivo salvo */
+const MAX_CODE = 19_000;
+
+export function fromProgram(p: SimProgram, photo?: DocImage): Fill {
+  const code = p.code.length > MAX_CODE ? `${p.code.slice(0, MAX_CODE)}\n// … o resto está no arquivo do programa` : p.code;
+  return {
+    robo: p.robot,
+    escrito: p.blocks ? "Blocos" : "C++",
+    ...(p.goal ? { objetivo: p.goal } : {}),
+    codigo: code,
+    // no Relatório de Evolução, é o código novo
+    depois: code,
+    ...(p.tasks.length ? { tarefas: p.tasks.map((nome) => ({ nome })), algoritmos: p.tasks.map((nome) => ({ nome, onde: "Roda ao mesmo tempo que o programa principal" })) } : {}),
+    testes: p.rounds.slice(0, 20).map((r) => ({
+      quando: new Date(r.at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }),
+      pista: `${r.arena} (simulador, ${r.conditions.toLowerCase()})`,
+      pontos: String(r.points),
+      falhas: String(r.failures),
+      tempo: formatTime(r.seconds),
+      obs: r.why ?? (r.finished ? "Chegou sem falhas" : ""),
+    })),
+    ...(photo ? { mapa: [photo] } : {}),
   };
 }
 

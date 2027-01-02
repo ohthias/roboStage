@@ -6,7 +6,7 @@ import Link from "next/link";
 import { InlineAlert, Panel, ToolButton, ToolSelect } from "@robostage/stageui";
 import { ToolSpinner } from "@/components/kit";
 import type { DocImage, DocTemplate, DocValues } from "@/features/quickdoc/types";
-import { fromArena, fromDocs, fromTheory, mergeFill, pickFill, robotFillFor, type Fill } from "@/features/quickdoc/lib/fill";
+import { fromArena, fromDocs, fromProgram, fromTheory, mergeFill, pickFill, robotFillFor, type Fill } from "@/features/quickdoc/lib/fill";
 import { listDrafts } from "@/features/quickdoc/lib/storage";
 import { allFields } from "@/features/quickdoc/lib/values";
 import { ARENA_LIBRARY } from "@/features/quickbrick/obr-resgate/lib/arena";
@@ -15,6 +15,10 @@ import { createLibrary, type LibraryItem } from "@/features/quickbrick/shared/li
 import { useRobotLibrary } from "@/features/quickbrick/shared/components/stage/RobotPicker";
 import { ROBOT_BUILDER_PATH } from "@/features/quickbrick/shared/lib/robot-core/library";
 import type { RobotSpec } from "@/features/quickbrick/shared/lib/robot-core/contract";
+import { openArena } from "@/features/leagues/obr/simulador/lib/arenas";
+import { programNote } from "@/features/leagues/obr/simulador/lib/notes";
+import { readState } from "@/features/leagues/obr/simulador/lib/programs";
+import { readRounds } from "@/features/leagues/obr/simulador/lib/rounds";
 import { lerHistorico } from "@/features/leagues/obr/teorica/lib/teorica-quiz";
 import { useDocImages } from "./images-context";
 
@@ -44,11 +48,19 @@ export function FillPanel({ template, docId, values, onApply }: { template: DocT
   const [arenaList, setArenaList] = useState<LibraryItem[]>([]);
   const [robotId, setRobotId] = useState("");
   const [arenaId, setArenaId] = useState("");
+  const [simList, setSimList] = useState<{ key: string; name: string }[]>([]);
+  const [simKey, setSimKey] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [report, setReport] = useState<Report | null>(null);
 
   useEffect(() => {
-    const load = () => setArenaList(arenas().list());
+    const load = () => {
+      setArenaList(arenas().list());
+      // a pista aberta por último vem primeiro
+      const s = readState();
+      const keys = [...new Set([s.arena, ...Object.keys(s.programs).filter((k) => !k.endsWith("#2"))])];
+      setSimList(keys.flatMap((key) => (key === "gen:livre" ? (s.arena.startsWith("gen:") ? [] : [{ key, name: "Pistas sorteadas" }]) : [{ key, name: openArena(key)?.arena.name ?? "" }])).filter((x) => x.name));
+    };
     load();
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
@@ -79,6 +91,13 @@ export function FillPanel({ template, docId, values, onApply }: { template: DocT
     if (!arena) return;
     if (wantsPhoto(["mapa"])) setPending({ kind: "arena", arena });
     else apply(fromArena(arena));
+  };
+  const bringProgram = (key: string) => {
+    const rounds = readRounds();
+    const name = openArena(key)?.arena.name;
+    const note = programNote(readState(), key, rounds.find((r) => r.arena === name)?.robot ?? "", rounds);
+    if (note) apply(fromProgram(note));
+    else setReport("nothing");
   };
   const shot = async (blob: Blob | null) => {
     if (!pending) return;
@@ -143,6 +162,20 @@ export function FillPanel({ template, docId, values, onApply }: { template: DocT
                 </Link>
               </span>
             )}
+          </Row>
+        )}
+        {sources.includes("sim") && simList.length > 0 && (
+          <Row label="Simulador">
+            <ToolSelect aria-label="Programa do Simulador" className="min-w-0 flex-1" value={simList.some((x) => x.key === simKey) ? simKey : simList[0].key} onChange={(e) => setSimKey(e.target.value)}>
+              {simList.map((x) => (
+                <option key={x.key} value={x.key}>
+                  {x.name}
+                </option>
+              ))}
+            </ToolSelect>
+            <ToolButton onClick={() => bringProgram(simList.some((x) => x.key === simKey) ? simKey : simList[0].key)} disabled={busy}>
+              Trazer programa
+            </ToolButton>
           </Row>
         )}
         {sources.includes("theory") && (

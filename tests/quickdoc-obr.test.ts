@@ -6,10 +6,13 @@ import { getTemplate, getTemplatesForCompetition, TEMPLATES } from "@/features/q
 import { OBR_TEMPLATES } from "@/features/quickdoc/lib/templates/obr";
 import { filterTemplates } from "@/features/quickdoc/lib/search";
 import { allFields, docName, emptyValues, isFieldEmpty, progress, readValues } from "@/features/quickdoc/lib/values";
-import { arenaHazards, filledDraft, fromArena, fromDocs, fromRobot, fromRound, fromSimulation, fromTheory, mergeFill, robotFillFor, SIMULATED } from "@/features/quickdoc/lib/fill";
+import { arenaHazards, filledDraft, fromArena, fromDocs, fromProgram, fromRobot, fromRound, fromSimulation, fromTheory, mergeFill, robotFillFor, SIMULATED } from "@/features/quickdoc/lib/fill";
 import { buildDocument } from "@/features/quickdoc/lib/model";
 import { documentToText } from "@/features/quickdoc/lib/text";
 import { renderPdf } from "@/features/quickdoc/lib/pdf";
+import { sendFromSim, type SimParcel } from "@/features/quickdoc/lib/open";
+import { taskNames } from "@/features/leagues/obr/simulador/lib/notes";
+import { sanitizeRounds, type RoundNote } from "@/features/leagues/obr/simulador/lib/rounds";
 import { fromFile, toFile } from "@/features/quickdoc/lib/file";
 import { defaultSettings, docQuery, freeDocId, listDrafts, newDraft, QUICKDOC_KEYS, removeDraft, writeDraft } from "@/features/quickdoc/lib/storage";
 import { ROBOT_TEMPLATES } from "@/features/quickbrick/shared/lib/robot-core/templates";
@@ -168,6 +171,48 @@ describe("trazer do RoboStage", () => {
     expect(v.nivel).toBe("Nível 3");
     expect(rows(v, "resultados")[0]).toMatchObject({ data: "2026-12-20", acertos: "11", total: "15" });
     expect(fromTheory([])).toEqual({});
+  });
+});
+
+describe("Simulador e QuickDoc", () => {
+  const robot = ROBOT_TEMPLATES[0].build();
+  const note: RoundNote = { at: "2027-01-01T12:00:00.000Z", arena: "Maratona", robot: robot.name, mode: "cpp", conditions: "Ideal", points: 210, failures: 0, seconds: 75, finished: true, why: null };
+  const parcel = (rounds = [note], code = "void setup() { robo.repetirTarefa(seguir_linha); }"): SimParcel => ({ robot, program: { robot: robot.name, blocks: false, code, tasks: taskNames(code), rounds }, round: null });
+  const draftOf = (id: string) => listDrafts().find((d) => d.draft.id === id)!.draft.values;
+
+  it("o diário nasce com código, tarefas e rodadas", () => {
+    const v = draftOf(sendFromSim("diary", parcel(), null)!.id);
+    expect(v.codigo).toContain("repetirTarefa");
+    expect(rows(v, "tarefas")[0].nome).toBe("seguir linha");
+    expect(rows(v, "testes")).toMatchObject([{ quando: "01/01", pontos: "210", tempo: "1:15", obs: "Chegou sem falhas" }]);
+  });
+  it("completar o diário acrescenta só as rodadas novas e não troca o código sem pedir", () => {
+    const { id } = sendFromSim("diary", parcel(), null)!;
+    const more = parcel([{ ...note, points: 90, failures: 2, why: "Perdeu a linha" }, note], "void loop() {}");
+    const sent = sendFromSim("diary", more, id)!;
+    expect(rows(draftOf(id), "testes").map((r) => r.pontos)).toEqual(["210", "90"]);
+    expect(sent.kept).toContain("Código");
+    expect(draftOf(id).codigo).toContain("repetirTarefa");
+    sendFromSim("diary", more, id, undefined, true);
+    expect(draftOf(id).codigo).toBe("void loop() {}");
+    expect(rows(draftOf(id), "testes")).toHaveLength(2);
+  });
+  it("no Relatório, o código entra como novo e as tarefas como algoritmos", () => {
+    const v = mergeFill(report, emptyValues(report), fromProgram(parcel().program)).values;
+    expect(v.depois).toContain("repetirTarefa");
+    expect(v.antes).toBe("");
+    expect(rows(v, "algoritmos")[0].nome).toBe("seguir linha");
+  });
+  it("sem rodada terminada não há registro, e documento apagado não é recriado", () => {
+    expect(sendFromSim("round", parcel(), null)).toBeNull();
+    expect(sendFromSim("diary", parcel(), "sumiu")).toBeNull();
+  });
+  it("código longo não é cortado ao reabrir", () => {
+    const code = "// linha\n".repeat(1500);
+    expect((draftOf(sendFromSim("diary", parcel([], code), null)!.id).codigo as string).length).toBe(code.length);
+  });
+  it("rodadas guardadas com lixo não entram", () => {
+    expect(sanitizeRounds([note, null, { at: "x" }, { ...note, points: "9", mode: "z" }])).toMatchObject([note, { points: 0, mode: "blocks" }]);
   });
 });
 
